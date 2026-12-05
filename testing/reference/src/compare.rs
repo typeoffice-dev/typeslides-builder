@@ -79,20 +79,24 @@ pub fn run(
             let name = written
                 .file_stem()
                 .map_or_else(|| "deck".into(), |s| s.to_string_lossy().into_owned());
-            compare_twice_if_needed(
+            compare_until_repeated(
                 original,
                 written,
                 &out.join(format!("{}-{name}", index + 1)),
             )
         };
         match outcome {
-            Ok((slides, first)) => {
-                let (result, detail) = judge(&slides, first.as_deref());
+            Ok((slides, earlier)) => {
+                let earlier_slices: Vec<&[Value]> = earlier.iter().map(Vec::as_slice).collect();
+                let (result, detail) = judge(&slides, &earlier_slices);
                 row["result"] = Value::from(result);
                 row["detail"] = Value::from(detail);
                 row["slides"] = Value::Array(slides);
-                if let Some(first) = first {
-                    row["first_attempt"] = Value::Array(first);
+                if !earlier.is_empty() {
+                    row["comparisons"] = Value::from(earlier.len() + 1);
+                    row["sessions_disagreed"] = Value::from(disagreed(&row["slides"], &earlier));
+                    row["earlier_attempts"] =
+                        Value::Array(earlier.into_iter().map(Value::Array).collect());
                 }
             }
             Err(failure) => {
@@ -160,43 +164,70 @@ pub fn classify(rows: &mut [Value], expected: &BTreeMap<String, String>) -> Vec<
     opened
 }
 
-/// Compares a pair, and once more in new sessions when a slide exceeds its tolerance.
-/// Returns the slides of the comparison that decides, and the first comparison's slides
-/// when there was a second.
+/// How many comparisons, each in new sessions, a pair gets at most before a difference is
+/// reported: `PowerPoint` drew one text line of `latin-table.pptx` differently in 1 of 9 first
+/// comparisons on a quiet machine, and in two comparisons in a row once on a loaded one, so a
+/// difference counts only when every one of three comparisons finds it.
+pub const COMPARISONS: usize = 3;
+
+/// Compares a pair, and again in new sessions while a slide exceeds its tolerance, at most
+/// [`COMPARISONS`] times. Returns the slides of the comparison that decides and the slides of
+/// the comparisons before it, which all found a slide past its tolerance.
 ///
 /// The tolerance is measured within one session, where `PowerPoint` drew every slide of
-/// the corpus byte for byte the same twice. Across sessions it once drew four glyphs of
-/// one slide differently and drew them the same on two later runs, so a difference counts
-/// only when a second comparison finds it again.
+/// the corpus byte for byte the same twice. Across sessions it draws a few glyphs of a slide
+/// differently now and then (four Greek glyphs of one slide; one line of `latin-table.pptx`),
+/// so a difference counts only when every comparison finds it again.
 ///
-/// A slide the second comparison finds past its tolerance is judged once more over the renders
-/// of both: the copy against the nearest of the original's four renders, within the largest
-/// difference any two of those show. `PowerPoint` draws parts of a slide differently from one
-/// export to the next (shadow-transform slide 1: the far end of a skewed, blurred shadow took
-/// three forms over two sessions, and the copy's render in the second session was the
-/// original's first render in the first, pixel for pixel).
-fn compare_twice_if_needed(
+/// A slide a later comparison finds past its tolerance is judged once more over the renders
+/// of every comparison: the copy against the nearest of the original's renders, within the
+/// largest difference any two of those show. `PowerPoint` draws parts of a slide differently
+/// from one export to the next (shadow-transform slide 1: the far end of a skewed, blurred
+/// shadow took three forms over two sessions, and the copy's render in the second session was
+/// the original's first render in the first, pixel for pixel).
+fn compare_until_repeated(
     original: &Path,
     written: &Path,
     dir: &Path,
-) -> Result<(Vec<Value>, Option<Vec<Value>>), DeckFailure> {
-    let first = compare_pair(original, written, dir)?;
-    if !first.rows.iter().any(|s| s["verdict"] == "exceeds") {
-        return Ok((first.rows, None));
+) -> Result<(Vec<Value>, Vec<Vec<Value>>), DeckFailure> {
+    let exceeds = |rows: &[Value]| rows.iter().any(|s| s["verdict"] == "exceeds");
+    let mut done = vec![compare_pair(original, written, dir)?];
+    while done.len() < COMPARISONS && done.last().is_some_and(|c| exceeds(&c.rows)) {
+        let mut retry = dir.as_os_str().to_owned();
+        retry.push(format!("-again{}", done.len()));
+        let mut next = compare_pair(original, written, Path::new(&retry))?;
+        rejudge(&mut next, &done)?;
+        done.push(next);
     }
-    let mut retry = dir.as_os_str().to_owned();
-    retry.push("-again");
-    let mut second = compare_pair(original, written, Path::new(&retry))?;
-    for (i, row) in second.rows.iter_mut().enumerate() {
+    let last = done.pop().map(|c| c.rows).unwrap_or_default();
+    Ok((last, done.into_iter().map(|c| c.rows).collect()))
+}
+
+/// Judges each slide `next` finds past its tolerance over the renders of `next` and of the
+/// comparisons `before` it: the copy's renders against the nearest of the original's, within
+/// the largest difference between any two renders of the original.
+fn rejudge(next: &mut Compared, before: &[Compared]) -> Result<(), DeckFailure> {
+    let read = |p: &PathBuf| read_png(p).map_err(|e| DeckFailure::Other(e.to_string()));
+    let own = next.pages.clone();
+    for (i, row) in next.rows.iter_mut().enumerate() {
         if row["verdict"] != "exceeds" {
             continue;
         }
-        let (Some(a), Some(b)) = (first.pages.get(i), second.pages.get(i)) else {
+        let pages: Vec<&[PathBuf; 3]> = before
+            .iter()
+            .filter_map(|c| c.pages.get(i))
+            .chain(own.get(i))
+            .collect();
+        if pages.len() < 2 {
             continue;
-        };
-        let read = |p: &PathBuf| read_png(p).map_err(|e| DeckFailure::Other(e.to_string()));
-        let originals = [read(&a[0])?, read(&a[1])?, read(&b[0])?, read(&b[1])?];
-        let copies = [read(&a[2])?, read(&b[2])?];
+        }
+        let mut originals = Vec::new();
+        let mut copies = Vec::new();
+        for page in &pages {
+            originals.push(read(&page[0])?);
+            originals.push(read(&page[1])?);
+            copies.push(read(&page[2])?);
+        }
         let mut tolerance = Difference::NONE;
         for (x, o) in originals.iter().enumerate() {
             for p in &originals[x + 1..] {
@@ -217,7 +248,16 @@ fn compare_twice_if_needed(
             .unwrap_or(0);
         *row = slide_row(slide, found, tolerance);
     }
-    Ok((second.rows, Some(first.rows)))
+    Ok(())
+}
+
+/// How many of the comparisons found a slide past its tolerance: the earlier ones all did, and
+/// the deciding one `slides` did when it still finds one.
+fn disagreed(slides: &Value, earlier: &[Vec<Value>]) -> usize {
+    let last = slides
+        .as_array()
+        .is_some_and(|s| s.iter().any(|s| s["verdict"] == "exceeds"));
+    earlier.len() + usize::from(last)
 }
 
 /// One comparison's slides, and each page's renders (the original's two and the copy's) while
@@ -228,8 +268,8 @@ struct Compared {
 }
 
 /// The pair's result and a line saying why, from the deciding comparison's slides and the
-/// first comparison's, when there were two.
-pub fn judge(slides: &[Value], first: Option<&[Value]>) -> (&'static str, String) {
+/// slides of the comparisons before it, which all found a slide past its tolerance.
+pub fn judge(slides: &[Value], earlier: &[&[Value]]) -> (&'static str, String) {
     let exceeding = |slides: &[Value]| -> Vec<u64> {
         slides
             .iter()
@@ -237,12 +277,12 @@ pub fn judge(slides: &[Value], first: Option<&[Value]>) -> (&'static str, String
             .filter_map(|s| s["slide"].as_u64())
             .collect()
     };
+    let comparisons = earlier.len() + 1;
     let now = exceeding(slides);
     if !now.is_empty() {
-        let again = if first.is_some() {
-            " on two comparisons"
-        } else {
-            ""
+        let again = match comparisons {
+            1 => String::new(),
+            n => format!(" on {n} of {n} comparisons"),
         };
         return (
             "DIFFERENT",
@@ -253,12 +293,14 @@ pub fn judge(slides: &[Value], first: Option<&[Value]>) -> (&'static str, String
         .iter()
         .filter(|s| s["tolerance"]["pixels"].as_u64() != Some(0))
         .count();
-    let unrepeated = first.map_or_else(String::new, |first| {
-        format!(
-            "; slides {:?} exceeded it on a first comparison that a second did not repeat",
-            exceeding(first)
-        )
-    });
+    let unrepeated = match earlier.first() {
+        Some(first) => format!(
+            "; slides {:?} exceeded it on {} of {comparisons} comparisons, which the last did not repeat",
+            exceeding(first),
+            earlier.len()
+        ),
+        None => String::new(),
+    };
     (
         "ok",
         format!(
