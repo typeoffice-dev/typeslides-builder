@@ -1,0 +1,71 @@
+{
+ "slides": [
+  {
+   "name": "path",
+   "background": "3080D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "path-angle-90",
+   "background": "808030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "path-angle-45-start",
+   "background": "D03080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "path-fixed",
+   "background": "303080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "parent-origin",
+   "background": "30D0D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "parent-origin-middle",
+   "background": "80D030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "text-grow-plain",
+   "background": "D08080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "text-grow-contents",
+   "background": "308080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

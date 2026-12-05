@@ -1,0 +1,97 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "HubSpoke",
+  "version": 1,
+  "level": "block",
+  "summary": "A center and what it connects to.",
+  "gallery": "diagram",
+  "relations": [
+    "link"
+  ],
+  "keywords": [
+    "hub",
+    "spoke",
+    "center",
+    "factors",
+    "radial"
+  ],
+  "roles": [
+    {
+      "name": "center",
+      "kind": "text",
+      "required": true,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The centre's text."
+    },
+    {
+      "name": "items",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "min": 1,
+      "type": {
+        "array": {
+          "union": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "The items round it, clockwise from the top."
+    }
+  ],
+  "settings": [
+    {
+      "description": "The circle the items' centres stand on.",
+      "name": "radius",
+      "type": "Length",
+      "unit": "length",
+      "group": "required"
+    },
+    {
+      "description": "Each item's diameter; half the radius when absent.",
+      "name": "nodeSize",
+      "type": "Length",
+      "unit": "length"
+    },
+    {
+      "description": "The centre's diameter; a fifth larger than an item when absent.",
+      "name": "centerSize",
+      "type": "Length",
+      "unit": "length"
+    },
+    {
+      "default": {
+        "scheme": "accent1"
+      },
+      "description": "The units' fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+      "name": "color",
+      "type": "Color"
+    },
+    {
+      "default": "14pt",
+      "description": "The units' text size.",
+      "name": "textSize",
+      "type": "FontSize",
+      "unit": "fontSize"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": []
+}

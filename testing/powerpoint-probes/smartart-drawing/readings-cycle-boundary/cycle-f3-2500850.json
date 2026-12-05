@@ -1,0 +1,120 @@
+{
+ "layout": "cycle",
+ "slide": 207,
+ "key": "cycle-f3-2500850",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 10000000,
+  "cy": 2500850
+ },
+ "items": [
+  "A",
+  "B",
+  "C"
+ ],
+ "shapes": [
+  {
+   "modelId": "{BCBFC377-8FE7-2249-881D-EB4B4535F2C7}",
+   "presName": "node",
+   "item": "A",
+   "preset": "ellipse",
+   "x": 4331054,
+   "y": 457,
+   "cx": 1337890,
+   "cy": 1337890,
+   "rot": 0,
+   "text": {
+    "x": 4526983,
+    "y": 196386,
+    "cx": 946032,
+    "cy": 946032
+   },
+   "insets": [
+    163830,
+    163830,
+    163830,
+    163830
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 4300,
+     "text": "A"
+    }
+   ]
+  },
+  {
+   "modelId": "{5E04DE52-EB2B-9040-9DCE-EA93AF8E4A8A}",
+   "presName": "node",
+   "item": "B",
+   "preset": "ellipse",
+   "x": 5001961,
+   "y": 1162502,
+   "cx": 1337890,
+   "cy": 1337890,
+   "rot": 0,
+   "text": {
+    "x": 5197890,
+    "y": 1358431,
+    "cx": 946032,
+    "cy": 946032
+   },
+   "insets": [
+    163830,
+    163830,
+    163830,
+    163830
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 4300,
+     "text": "B"
+    }
+   ]
+  },
+  {
+   "modelId": "{BB782006-F26B-6F43-8EE4-92FACADE1044}",
+   "presName": "node",
+   "item": "C",
+   "preset": "ellipse",
+   "x": 3660147,
+   "y": 1162502,
+   "cx": 1337890,
+   "cy": 1337890,
+   "rot": 0,
+   "text": {
+    "x": 3856076,
+    "y": 1358431,
+    "cx": 946032,
+    "cy": 946032
+   },
+   "insets": [
+    163830,
+    163830,
+    163830,
+    163830
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 4300,
+     "text": "C"
+    }
+   ]
+  }
+ ]
+}

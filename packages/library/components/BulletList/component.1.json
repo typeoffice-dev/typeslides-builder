@@ -1,0 +1,64 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "BulletList",
+  "version": 1,
+  "level": "block",
+  "summary": "A bulleted list of items, with sub-items one level deeper.",
+  "gallery": "text",
+  "relations": [],
+  "keywords": [
+    "bullets",
+    "list",
+    "points",
+    "items",
+    "outline"
+  ],
+  "roles": [
+    {
+      "name": "items",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "min": 1,
+      "type": {
+        "array": "ListItem"
+      },
+      "description": "The items: text, or `{ text, items }` with sub-items one level deeper."
+    }
+  ],
+  "settings": [
+    {
+      "default": {
+        "char": "•",
+        "font": "Arial"
+      },
+      "description": "The bullet of every level.",
+      "name": "bullet",
+      "type": "Bullet"
+    },
+    {
+      "description": "The placeholder the list fills, in place of a text box at a frame.",
+      "name": "placeholder",
+      "type": "PlaceholderSpec"
+    },
+    {
+      "description": "Where the shape stands and its size; a placeholder takes its layout's when absent.",
+      "name": "frame",
+      "type": "Frame",
+      "unit": "length"
+    },
+    {
+      "description": "The shape's name.",
+      "name": "name",
+      "type": "string"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": []
+}

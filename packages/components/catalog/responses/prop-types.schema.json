@@ -1,0 +1,164 @@
+{
+  "$defs": {
+    "PropType": {
+      "description": "One prop of a function component.",
+      "properties": {
+        "default": {
+          "description": "The default the parameter pattern gives, as written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "optional": {
+          "description": "Whether a call may leave it out: the annotation marks it optional or the pattern\ngives it a default.",
+          "type": "boolean"
+        },
+        "type": {
+          "$ref": "#/$defs/TypeKind"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "optional"
+      ],
+      "type": "object"
+    },
+    "TypeKind": {
+      "description": "What a prop's annotation says it holds.",
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "string",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "number",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "boolean",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "One of string literals (`\"left\" | \"right\"`).",
+          "properties": {
+            "kind": {
+              "const": "choice",
+              "type": "string"
+            },
+            "values": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "values"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "item": {
+              "$ref": "#/$defs/TypeKind"
+            },
+            "kind": {
+              "const": "array",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "item"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "fields": {
+              "items": {
+                "$ref": "#/$defs/PropType"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "object",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fields"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A type `@typeslides/components` exports (`Length`, `S.Color`), by its name there.",
+          "properties": {
+            "kind": {
+              "const": "registry",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "No annotation, or one this reading does not follow.",
+          "properties": {
+            "kind": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "items": {
+    "$ref": "#/$defs/PropType"
+  },
+  "title": "Array_of_PropType",
+  "type": "array"
+}

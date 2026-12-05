@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Dated steps along one band, each with its title and note.",
+  "properties": {
+    "design": {
+      "enum": [
+        "band"
+      ],
+      "type": "string"
+    },
+    "steps": {
+      "description": "The steps in order: when, what, and a note.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "maxLength": 12,
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "title"
+        ],
+        "type": "object"
+      },
+      "maxItems": 5,
+      "minItems": 2,
+      "type": "array"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title",
+    "steps"
+  ],
+  "title": "Timeline",
+  "type": "object"
+}

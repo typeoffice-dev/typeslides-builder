@@ -1,0 +1,464 @@
+{
+ "layout": "process",
+ "slide": 35,
+ "key": "process-tall-7",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 3500000,
+  "cy": 6000000
+ },
+ "items": [
+  "Plan",
+  "Build",
+  "Check",
+  "Ship",
+  "Learn",
+  "Measure",
+  "Adjust"
+ ],
+ "shapes": [
+  {
+   "modelId": "{EA5760FD-6B73-2440-A716-2A28CFBEAAE1}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "roundRect",
+   "x": 1388,
+   "y": 1949999,
+   "cx": 411437,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 21473,
+    "y": 1970084,
+    "cx": 371267,
+    "cy": 2059830
+   },
+   "insets": [
+    22860,
+    22860,
+    22860,
+    22860
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 600,
+     "text": "Plan"
+    }
+   ]
+  },
+  {
+   "modelId": "{97D632E0-79A3-7143-9252-705C0B36BB69}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 412826,
+   "y": 2938284,
+   "cx": 102859,
+   "cy": 123431,
+   "rot": 0,
+   "text": {
+    "x": 412826,
+    "y": 2969142,
+    "cx": 77144,
+    "cy": 61715
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{E3F4519B-81BD-CB40-902A-3A7FA1EDCC1D}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "roundRect",
+   "x": 515686,
+   "y": 1949999,
+   "cx": 411437,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 535771,
+    "y": 1970084,
+    "cx": 371267,
+    "cy": 2059830
+   },
+   "insets": [
+    22860,
+    22860,
+    22860,
+    22860
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 600,
+     "text": "Build"
+    }
+   ]
+  },
+  {
+   "modelId": "{0B336D2A-E9A2-0E40-AF5D-16D60593ECA2}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 927124,
+   "y": 2938284,
+   "cx": 102859,
+   "cy": 123431,
+   "rot": 0,
+   "text": {
+    "x": 927124,
+    "y": 2969142,
+    "cx": 77144,
+    "cy": 61715
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{40DAC454-06D7-A841-A971-B6C4129F206E}",
+   "presName": "node",
+   "item": "Check",
+   "preset": "roundRect",
+   "x": 1029983,
+   "y": 1949999,
+   "cx": 411437,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 1050068,
+    "y": 1970084,
+    "cx": 371267,
+    "cy": 2059830
+   },
+   "insets": [
+    22860,
+    22860,
+    22860,
+    22860
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 600,
+     "text": "Check"
+    }
+   ]
+  },
+  {
+   "modelId": "{95E2CDA7-0296-5947-9029-7FADA5C163FE}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 1441421,
+   "y": 2938284,
+   "cx": 102859,
+   "cy": 123431,
+   "rot": 0,
+   "text": {
+    "x": 1441421,
+    "y": 2969142,
+    "cx": 77144,
+    "cy": 61715
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{1AEE3FD5-38A2-3749-90A0-2A9540B24523}",
+   "presName": "node",
+   "item": "Ship",
+   "preset": "roundRect",
+   "x": 1544281,
+   "y": 1949999,
+   "cx": 411437,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 1564366,
+    "y": 1970084,
+    "cx": 371267,
+    "cy": 2059830
+   },
+   "insets": [
+    22860,
+    22860,
+    22860,
+    22860
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 600,
+     "text": "Ship"
+    }
+   ]
+  },
+  {
+   "modelId": "{50959BDB-2BC1-3940-A026-CF81EC2CDB65}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 1955718,
+   "y": 2938284,
+   "cx": 102859,
+   "cy": 123431,
+   "rot": 0,
+   "text": {
+    "x": 1955718,
+    "y": 2969142,
+    "cx": 77144,
+    "cy": 61715
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{4ED1C058-AF2E-6F40-A411-86A26342832B}",
+   "presName": "node",
+   "item": "Learn",
+   "preset": "roundRect",
+   "x": 2058578,
+   "y": 1949999,
+   "cx": 411437,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 2078663,
+    "y": 1970084,
+    "cx": 371267,
+    "cy": 2059830
+   },
+   "insets": [
+    22860,
+    22860,
+    22860,
+    22860
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 600,
+     "text": "Learn"
+    }
+   ]
+  },
+  {
+   "modelId": "{B19D8247-11C0-C045-B379-BDB6CB8E35C4}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 2470016,
+   "y": 2938284,
+   "cx": 102859,
+   "cy": 123431,
+   "rot": 0,
+   "text": {
+    "x": 2470016,
+    "y": 2969142,
+    "cx": 77144,
+    "cy": 61715
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{0F71C1E1-F75B-894D-BA09-0E02D5D45BDF}",
+   "presName": "node",
+   "item": "Measure",
+   "preset": "roundRect",
+   "x": 2572875,
+   "y": 1949999,
+   "cx": 411437,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 2592960,
+    "y": 1970084,
+    "cx": 371267,
+    "cy": 2059830
+   },
+   "insets": [
+    22860,
+    22860,
+    22860,
+    22860
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 600,
+     "text": "Measure"
+    }
+   ]
+  },
+  {
+   "modelId": "{551C620D-85A5-DB46-9442-A9338728FD5E}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 2984313,
+   "y": 2938284,
+   "cx": 102859,
+   "cy": 123431,
+   "rot": 0,
+   "text": {
+    "x": 2984313,
+    "y": 2969142,
+    "cx": 77144,
+    "cy": 61715
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{64E7EB37-D589-F749-8DC1-8FBB57AB2202}",
+   "presName": "node",
+   "item": "Adjust",
+   "preset": "roundRect",
+   "x": 3087173,
+   "y": 1949999,
+   "cx": 411437,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 3107258,
+    "y": 1970084,
+    "cx": 371267,
+    "cy": 2059830
+   },
+   "insets": [
+    22860,
+    22860,
+    22860,
+    22860
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 600,
+     "text": "Adjust"
+    }
+   ]
+  }
+ ]
+}

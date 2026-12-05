@@ -1,0 +1,28 @@
+{
+  "files": [
+    {
+      "parent": "a:CT_Blip",
+      "part": "slide:pictures/blip-transform",
+      "path": "preserved/pictures-blip-grey-scaled.xml",
+      "sha256": "a3f8059861fc9e97c282e8bab54a4dcbdc1c8766579277a9dfff02cbae1d1d07"
+    },
+    {
+      "parent": "a:CT_Blip",
+      "part": "slide:pictures/blip-transform",
+      "path": "preserved/pictures-blip-offset.xml",
+      "sha256": "c58c192c74147f217c9420e3b382cd07e0560f1bbd04d885e9ecfffc1687974f"
+    },
+    {
+      "parent": "a:CT_Blip",
+      "part": "slide:pictures/blip-transform",
+      "path": "preserved/pictures-blip-scale.xml",
+      "sha256": "121e2523b2d2bf667806f875eefb6d058923d53b51e434efd571c76db9449cdf"
+    },
+    {
+      "parent": "a:CT_Blip",
+      "part": "slide:pictures/blip-transform",
+      "path": "preserved/pictures-blip-skew.xml",
+      "sha256": "52020185284f441db52d56de97fe87ba0530ab74b69e9fd34fd72eae70ef2eeb"
+    }
+  ]
+}

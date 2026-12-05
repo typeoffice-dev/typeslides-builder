@@ -1,0 +1,383 @@
+{
+  "deck-files": {
+    "open": "exit=0: slides=1 1:[shape type place holder,shape type auto] ",
+    "application": null,
+    "app_version": null,
+    "parts": [
+      {
+        "part": "ppt/smartTags/smartTags1.bin",
+        "content_type": "application/vnd.ms-powerpoint.smartTags",
+        "length": 132,
+        "sha256": "2b5973c098898261133942245e33efcfd92fb79d47a569998abcff0640f6a3fe"
+      },
+      {
+        "part": "ppt/theme/themeManager1.xml",
+        "content_type": "application/vnd.openxmlformats-officedocument.themeManager+xml",
+        "length": 138,
+        "sha256": "1c29de6ef78fc774cc7823db4d0470e97651e36fbb591a1e5e94c651833f6e6e",
+        "root": "{http://schemas.openxmlformats.org/drawingml/2006/main}themeManager"
+      },
+      {
+        "part": "ppt/theme/themeManager2.xml",
+        "content_type": "application/vnd.openxmlformats-officedocument.themeManager+xml",
+        "length": 138,
+        "sha256": "1c29de6ef78fc774cc7823db4d0470e97651e36fbb591a1e5e94c651833f6e6e",
+        "root": "{http://schemas.openxmlformats.org/drawingml/2006/main}themeManager"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "content_type": "application/vnd.ms-office.themeVariantManager+xml",
+        "length": 541,
+        "sha256": "f2cba810ccd3c264fe8120be66e9fd8b7dbebe0ceb220041ae07d9647b767659",
+        "root": "{http://schemas.microsoft.com/office/thememl/2012/main}themeVariantManager"
+      }
+    ],
+    "relationships": [
+      {
+        "part": "",
+        "id": "rId2",
+        "type": "http://schemas.microsoft.com/office/2011/relationships/themeVariants",
+        "target": "themeVariants/themeVariantManager.xml"
+      },
+      {
+        "part": "ppt/presentation.xml",
+        "id": "rIdA1",
+        "type": "http://schemas.microsoft.com/office/2006/relationships/smartTags",
+        "target": "ppt/smartTags/smartTags1.bin"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "id": "rIdA1",
+        "type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
+        "target": "ppt/theme/themeManager1.xml"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "id": "rIdA2",
+        "type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
+        "target": "ppt/theme/themeManager2.xml"
+      }
+    ],
+    "references": [
+      {
+        "part": "ppt/presentation.xml",
+        "element": "p:smartTags",
+        "r:id": "rIdA1",
+        "extension_uri": null,
+        "resolves_to": "ppt/smartTags/smartTags1.bin"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "element": "thm15:themeVariant",
+        "r:id": "rIdA1",
+        "extension_uri": null,
+        "resolves_to": "ppt/theme/themeManager1.xml"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "element": "thm15:themeVariant",
+        "r:id": "rIdA2",
+        "extension_uri": null,
+        "resolves_to": "ppt/theme/themeManager2.xml"
+      }
+    ],
+    "tagged_runs": [
+      {
+        "part": "ppt/slides/slide1.xml",
+        "smtId": "1"
+      }
+    ],
+    "theme_families": []
+  },
+  "saved-deck-files": {
+    "open": "exit=0: slides=1 1:[shape type place holder,shape type auto] ",
+    "application": "Microsoft Macintosh PowerPoint",
+    "app_version": "16.0000",
+    "parts": [],
+    "relationships": [],
+    "references": [],
+    "tagged_runs": [],
+    "theme_families": []
+  },
+  "deck-files-empty": {
+    "open": "exit=0: slides=1 1:[shape type place holder,shape type auto] ",
+    "application": null,
+    "app_version": null,
+    "parts": [
+      {
+        "part": "ppt/smartTags/smartTags1.bin",
+        "content_type": "application/vnd.ms-powerpoint.smartTags",
+        "length": 20,
+        "sha256": "7efa3ad98cd38c8e139aad6d0207d691d7c657ef9d5b611852f87591d44a68bd"
+      },
+      {
+        "part": "ppt/theme/themeManager1.xml",
+        "content_type": "application/vnd.openxmlformats-officedocument.themeManager+xml",
+        "length": 138,
+        "sha256": "1c29de6ef78fc774cc7823db4d0470e97651e36fbb591a1e5e94c651833f6e6e",
+        "root": "{http://schemas.openxmlformats.org/drawingml/2006/main}themeManager"
+      },
+      {
+        "part": "ppt/theme/themeManager2.xml",
+        "content_type": "application/vnd.openxmlformats-officedocument.themeManager+xml",
+        "length": 138,
+        "sha256": "1c29de6ef78fc774cc7823db4d0470e97651e36fbb591a1e5e94c651833f6e6e",
+        "root": "{http://schemas.openxmlformats.org/drawingml/2006/main}themeManager"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "content_type": "application/vnd.ms-office.themeVariantManager+xml",
+        "length": 541,
+        "sha256": "f2cba810ccd3c264fe8120be66e9fd8b7dbebe0ceb220041ae07d9647b767659",
+        "root": "{http://schemas.microsoft.com/office/thememl/2012/main}themeVariantManager"
+      }
+    ],
+    "relationships": [
+      {
+        "part": "",
+        "id": "rId2",
+        "type": "http://schemas.microsoft.com/office/2011/relationships/themeVariants",
+        "target": "themeVariants/themeVariantManager.xml"
+      },
+      {
+        "part": "ppt/presentation.xml",
+        "id": "rIdA1",
+        "type": "http://schemas.microsoft.com/office/2006/relationships/smartTags",
+        "target": "ppt/smartTags/smartTags1.bin"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "id": "rIdA1",
+        "type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
+        "target": "ppt/theme/themeManager1.xml"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "id": "rIdA2",
+        "type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
+        "target": "ppt/theme/themeManager2.xml"
+      }
+    ],
+    "references": [
+      {
+        "part": "ppt/presentation.xml",
+        "element": "p:smartTags",
+        "r:id": "rIdA1",
+        "extension_uri": null,
+        "resolves_to": "ppt/smartTags/smartTags1.bin"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "element": "thm15:themeVariant",
+        "r:id": "rIdA1",
+        "extension_uri": null,
+        "resolves_to": "ppt/theme/themeManager1.xml"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "element": "thm15:themeVariant",
+        "r:id": "rIdA2",
+        "extension_uri": null,
+        "resolves_to": "ppt/theme/themeManager2.xml"
+      }
+    ],
+    "tagged_runs": [
+      {
+        "part": "ppt/slides/slide1.xml",
+        "smtId": "1"
+      }
+    ],
+    "theme_families": []
+  },
+  "saved-deck-files-empty": {
+    "open": "exit=0: slides=1 1:[shape type place holder,shape type auto] ",
+    "application": "Microsoft Macintosh PowerPoint",
+    "app_version": "16.0000",
+    "parts": [],
+    "relationships": [],
+    "references": [],
+    "tagged_runs": [],
+    "theme_families": []
+  },
+  "deck-files-raw": {
+    "open": "exit=0: slides=1 1:[shape type place holder,shape type auto] ",
+    "application": null,
+    "app_version": null,
+    "parts": [
+      {
+        "part": "ppt/smartTags/smartTags1.bin",
+        "content_type": "application/vnd.ms-powerpoint.smartTags",
+        "length": 4,
+        "sha256": "f3769f3a42b496fe00a1c145ac509b22330824b47ebd28ab78d4bc37f58663e2"
+      },
+      {
+        "part": "ppt/theme/themeManager1.xml",
+        "content_type": "application/vnd.openxmlformats-officedocument.themeManager+xml",
+        "length": 138,
+        "sha256": "1c29de6ef78fc774cc7823db4d0470e97651e36fbb591a1e5e94c651833f6e6e",
+        "root": "{http://schemas.openxmlformats.org/drawingml/2006/main}themeManager"
+      },
+      {
+        "part": "ppt/theme/themeManager2.xml",
+        "content_type": "application/vnd.openxmlformats-officedocument.themeManager+xml",
+        "length": 138,
+        "sha256": "1c29de6ef78fc774cc7823db4d0470e97651e36fbb591a1e5e94c651833f6e6e",
+        "root": "{http://schemas.openxmlformats.org/drawingml/2006/main}themeManager"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "content_type": "application/vnd.ms-office.themeVariantManager+xml",
+        "length": 541,
+        "sha256": "f2cba810ccd3c264fe8120be66e9fd8b7dbebe0ceb220041ae07d9647b767659",
+        "root": "{http://schemas.microsoft.com/office/thememl/2012/main}themeVariantManager"
+      }
+    ],
+    "relationships": [
+      {
+        "part": "",
+        "id": "rId2",
+        "type": "http://schemas.microsoft.com/office/2011/relationships/themeVariants",
+        "target": "themeVariants/themeVariantManager.xml"
+      },
+      {
+        "part": "ppt/presentation.xml",
+        "id": "rIdA1",
+        "type": "http://schemas.microsoft.com/office/2006/relationships/smartTags",
+        "target": "ppt/smartTags/smartTags1.bin"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "id": "rIdA1",
+        "type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
+        "target": "ppt/theme/themeManager1.xml"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "id": "rIdA2",
+        "type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
+        "target": "ppt/theme/themeManager2.xml"
+      }
+    ],
+    "references": [
+      {
+        "part": "ppt/presentation.xml",
+        "element": "p:smartTags",
+        "r:id": "rIdA1",
+        "extension_uri": null,
+        "resolves_to": "ppt/smartTags/smartTags1.bin"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "element": "thm15:themeVariant",
+        "r:id": "rIdA1",
+        "extension_uri": null,
+        "resolves_to": "ppt/theme/themeManager1.xml"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "element": "thm15:themeVariant",
+        "r:id": "rIdA2",
+        "extension_uri": null,
+        "resolves_to": "ppt/theme/themeManager2.xml"
+      }
+    ],
+    "tagged_runs": [
+      {
+        "part": "ppt/slides/slide1.xml",
+        "smtId": "1"
+      }
+    ],
+    "theme_families": []
+  },
+  "saved-deck-files-raw": {
+    "open": "exit=0: slides=1 1:[shape type place holder,shape type auto] ",
+    "application": "Microsoft Macintosh PowerPoint",
+    "app_version": "16.0000",
+    "parts": [],
+    "relationships": [],
+    "references": [],
+    "tagged_runs": [],
+    "theme_families": []
+  },
+  "deck-files-nostore": {
+    "open": "exit=0: slides=1 1:[shape type place holder,shape type auto] ",
+    "application": null,
+    "app_version": null,
+    "parts": [
+      {
+        "part": "ppt/theme/themeManager1.xml",
+        "content_type": "application/vnd.openxmlformats-officedocument.themeManager+xml",
+        "length": 138,
+        "sha256": "1c29de6ef78fc774cc7823db4d0470e97651e36fbb591a1e5e94c651833f6e6e",
+        "root": "{http://schemas.openxmlformats.org/drawingml/2006/main}themeManager"
+      },
+      {
+        "part": "ppt/theme/themeManager2.xml",
+        "content_type": "application/vnd.openxmlformats-officedocument.themeManager+xml",
+        "length": 138,
+        "sha256": "1c29de6ef78fc774cc7823db4d0470e97651e36fbb591a1e5e94c651833f6e6e",
+        "root": "{http://schemas.openxmlformats.org/drawingml/2006/main}themeManager"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "content_type": "application/vnd.ms-office.themeVariantManager+xml",
+        "length": 541,
+        "sha256": "f2cba810ccd3c264fe8120be66e9fd8b7dbebe0ceb220041ae07d9647b767659",
+        "root": "{http://schemas.microsoft.com/office/thememl/2012/main}themeVariantManager"
+      }
+    ],
+    "relationships": [
+      {
+        "part": "",
+        "id": "rId2",
+        "type": "http://schemas.microsoft.com/office/2011/relationships/themeVariants",
+        "target": "themeVariants/themeVariantManager.xml"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "id": "rIdA1",
+        "type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
+        "target": "ppt/theme/themeManager1.xml"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "id": "rIdA2",
+        "type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
+        "target": "ppt/theme/themeManager2.xml"
+      }
+    ],
+    "references": [
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "element": "thm15:themeVariant",
+        "r:id": "rIdA1",
+        "extension_uri": null,
+        "resolves_to": "ppt/theme/themeManager1.xml"
+      },
+      {
+        "part": "themeVariants/themeVariantManager.xml",
+        "element": "thm15:themeVariant",
+        "r:id": "rIdA2",
+        "extension_uri": null,
+        "resolves_to": "ppt/theme/themeManager2.xml"
+      }
+    ],
+    "tagged_runs": [
+      {
+        "part": "ppt/slides/slide1.xml",
+        "smtId": "1"
+      }
+    ],
+    "theme_families": []
+  },
+  "saved-deck-files-nostore": {
+    "open": "exit=0: slides=1 1:[shape type place holder,shape type auto] ",
+    "application": "Microsoft Macintosh PowerPoint",
+    "app_version": "16.0000",
+    "parts": [],
+    "relationships": [],
+    "references": [],
+    "tagged_runs": [],
+    "theme_families": []
+  }
+}

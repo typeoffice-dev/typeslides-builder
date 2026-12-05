@@ -1,0 +1,30 @@
+key	old	pick	old_pick	moves	paired	dropped	added	compared_px	differing_px	above_1_px	max_delta	result
+text/scripts	-	-	-	-	-	-	-	-	-	-	-	new coverage: no fixture slide to compare; PowerPoint is its oracle in stage 3
+text/runs	testing/fixtures/writer/03_rich_text.pptx:1	1,2,3	-	(0,12)x1 (0,-24)x2	3	sp	sp	306000	0	0	0	pass: no pixel differs by more than 1; the fixture's own title box (Rich Text Demo) is dropped, the deck title names the check
+text/runs	testing/fixtures/writer/01_hello_world.pptx:1	4	-	(0,312)x1	1	-	sp,sp,sp	149760	0	0	0	pass: no pixel differs by more than 1
+text/runs-2	testing/fixtures/writer/features.pptx:1	-	2,3,4,5,6,7,8	(0,72)x7	7	sp	-	361788	0	0	0	pass: no pixel differs by more than 1; the fixture's title box is dropped (old shape 1 has the size of the highlight box, hence old_pick)
+text/underlines-latin	testing/fixtures/underlines.pptx:2	-	-	(18,140)x5 (410,-340)x2 (-50,332)x3 (342,-148)x3	13	-	-	452272	204	0	1	pass: no pixel differs by more than 1; two columns set as three, frames of neighbouring columns overlap in their empty right parts, which are left out
+text/underlines-cjk	testing/fixtures/underlines.pptx:1	-	-	(0,120)x5	5	-	-	247728	18	0	1	pass: no pixel differs by more than 1
+text/autonumber-levels	testing/fixtures/auto-numbering.pptx:1	-	-	(0,116)x3	3	-	-	403952	23	0	1	pass: no pixel differs by more than 1
+text/autonumber-schemes	testing/fixtures/auto-numbering.pptx:2	-	-	(0,116)x2	2	-	-	426688	20	0	1	pass: no pixel differs by more than 1
+text/picture-bullets	testing/fixtures/text-features.pptx:1	-	-	(0,100)x1	1	-	-	166464	0	0	0	pass: no pixel differs by more than 1
+text/anchor-centre	testing/fixtures/text-features.pptx:2	-	-	(0,100)x2	2	-	-	172368	2	0	1	pass: no pixel differs by more than 1
+text/line-spacing-points	testing/fixtures/text-features.pptx:3	-	-	(0,100)x3	3	-	-	355152	0	0	0	pass: no pixel differs by more than 1
+text/right-margin	testing/fixtures/right-margin.pptx:1	-	-	(0,116)x4	4	-	-	228096	2	0	1	pass: no pixel differs by more than 1
+text/synthetic-bold	testing/fixtures/synthetic-bold.pptx:1	-	-	(0,100)x3	3	-	-	209352	5	0	1	pass: no pixel differs by more than 1
+text/font-chain	testing/fixtures/font-chain.pptx:1	-	-	(0,116)x5	5	-	-	234520	2	0	1	pass: no pixel differs by more than 1
+text/kinsoku-strict	testing/fixtures/kinsoku-strict.pptx:1	-	-	(0,100)x1	1	-	-	30624	0	0	0	pass: no pixel differs by more than 1
+text/vertical	testing/fixtures/vertical-text.pptx:1	-	-	(0,116)x3	3	-	-	178992	25	0	1	pass: no pixel differs by more than 1
+text/vertical-pitch	testing/fixtures/vertical-pitch.pptx:1	-	1,2,3,4	(0,126)x4	4	ja-JP 24 pt,ko-KR 24 pt,zh-CN 24 pt,zh-TW 24 pt	-	262704	5	0	1	pass: no pixel differs by more than 1; the fixture slide is 10 in wide and its zh-TW column starts at 9.79 in, so only its first 20 px are compared; on the deck slide the column is whole
+text/vertical-pitch-2	testing/fixtures/vertical-pitch.pptx:1	-	5,6,7,8	(0,-214)x4	4	ja-JP 18 pt,ko-KR 18 pt,zh-CN 18 pt,zh-TW 18 pt	-	262704	15	0	1	pass: no pixel differs by more than 1; split from text/vertical-pitch (two rows of 3.1 in do not fit the 5.3 in content area); zh-TW as above
+text/latin-break	testing/fixtures/writer/31_report.pptx:2	1,2	-	(0,-176)x2	2	sp,sp,sp,sp,sp,sp,sp,sp,sp,sp,sp,sp,sp,sp,sp,sp,sp,sp,sp,sp,sp	sp,sp,Mixed, latinLnBrk 1,Mixed, latinLnBrk 0	136656	76	0	1	pass: no pixel differs by more than 1; the card stating latinLnBrk 1 draws the break inside "enterprise" as the fixture did; the copy stating 0 and the mixed Latin and Korean boxes are new (added), PowerPoint is their oracle
+text/breaks-direction-tabs	testing/fixtures/writer/features.pptx:3	-	2,3,4,5,6,7,8	(0,72)x7	7	sp	-	322740	0	0	0	pass: no pixel differs by more than 1; the fixture's title box is dropped
+text/grid	testing/fixtures/writer/09_grid_layout.pptx:1	-	2,3,4,5,6,7,8,9,10,11,12,13	(0,48)x12	12	sp	-	354240	1	0	1	pass: no pixel differs by more than 1; the fixture's title box is dropped
+text/grid-nested	testing/fixtures/writer/14_grid_advanced.pptx:1	-	2,3,4,5,6,7,8,9,10,11	(0,64)x10	10	sp	-	330960	2	0	1	pass: no pixel differs by more than 1; the fixture's title box is dropped
+text/hyperlinks	testing/fixtures/writer/27_hyperlinks.pptx:1	1,2,3,4,5,6	3,4,5,6,7,8	(0,-32)x6	6	sp,sp	sp	156414	0	0	0	pass: no pixel differs by more than 1; the top bar and the title text are dropped (the deck title takes their place); the slide background 0D1B2A is the fixture's; the jump to slide 3 lands on text/latin-break
+text/hyperlinks	testing/fixtures/writer/27_hyperlinks.pptx:2	7	-	(0,160)x1	1	-	sp,sp,sp,sp,sp,sp	94608	0	0	0	pass: no pixel differs by more than 1
+text/sections-notes	testing/fixtures/writer/10_sections_notes.pptx:1	1	-	(0,-32)x1	1	-	sp,sp	126144	0	0	0	pass: no pixel differs by more than 1; the notes of slide 1 are attached (notes pages are not compared)
+text/sections-notes	testing/fixtures/writer/10_sections_notes.pptx:2	2	-	(0,112)x1	1	-	sp,sp	115632	1	0	1	pass: no pixel differs by more than 1
+text/sections-notes	testing/fixtures/writer/10_sections_notes.pptx:3	3	-	(0,256)x1	1	-	sp,sp	126144	0	0	0	pass: no pixel differs by more than 1
+text/sections-notes-2	testing/fixtures/writer/10_sections_notes.pptx:4	-	-	(0,-32)x1	1	-	-	136656	2	0	1	pass: no pixel differs by more than 1; split from text/sections-notes (four 1.5 in boxes do not fit one content area); slide 4's notes are attached (notes pages are not compared)
+text/wordart-arch	testing/fixtures/wordart-arch.pptx:1	-	-	(0,116)x4	4	-	-	335384	3	0	1	pass: no pixel differs by more than 1

@@ -1,0 +1,154 @@
+{
+  "changes": [
+    {
+      "first_pts": 79,
+      "last_pts": 535,
+      "length_ms": 1000,
+      "slide": 1,
+      "start_half_pts": 14,
+      "step": null
+    },
+    {
+      "first_pts": 911,
+      "last_pts": 1465,
+      "length_ms": 1000,
+      "slide": 1,
+      "start_half_pts": 1776,
+      "step": 1
+    },
+    {
+      "first_pts": 1723,
+      "last_pts": 1723,
+      "length_ms": 0,
+      "slide": 2,
+      "start_half_pts": 3426,
+      "step": null
+    }
+  ],
+  "commit": "7ae0696189a564de3659b6d720fcadbb07b189d8",
+  "deck": {
+    "path": "testing/vrt/cases/playback-opening/deck.pptx",
+    "sha256": "9a489259acf106603ec29ac9fc09d489085703df02aec2023f42a008b6a31013"
+  },
+  "decode": "scale=in_color_matrix=bt709:in_range=tv",
+  "dirty": true,
+  "export": "save as movie (testing/powerpoint-probes/playback/run.sh)",
+  "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "frames": [
+    {
+      "file": "s1-tr-t252.png",
+      "moving": true,
+      "pts": 158,
+      "slide": 1,
+      "step": null,
+      "t": 252,
+      "transition": true
+    },
+    {
+      "file": "s1-tr-t483.png",
+      "moving": true,
+      "pts": 297,
+      "slide": 1,
+      "step": null,
+      "t": 483,
+      "transition": true
+    },
+    {
+      "file": "s1-tr-t747.png",
+      "moving": true,
+      "pts": 455,
+      "slide": 1,
+      "step": null,
+      "t": 747,
+      "transition": true
+    },
+    {
+      "file": "s1-k0-t210.png",
+      "moving": false,
+      "pts": 733,
+      "slide": 1,
+      "step": 0,
+      "t": 210,
+      "transition": false
+    },
+    {
+      "file": "s1-k1-t237.png",
+      "moving": true,
+      "pts": 1030,
+      "slide": 1,
+      "step": 1,
+      "t": 237,
+      "transition": false
+    },
+    {
+      "file": "s1-k1-t500.png",
+      "moving": true,
+      "pts": 1188,
+      "slide": 1,
+      "step": 1,
+      "t": 500,
+      "transition": false
+    },
+    {
+      "file": "s1-k1-t763.png",
+      "moving": true,
+      "pts": 1346,
+      "slide": 1,
+      "step": 1,
+      "t": 763,
+      "transition": false
+    },
+    {
+      "file": "s1-k1-t1193.png",
+      "moving": false,
+      "pts": 1604,
+      "slide": 1,
+      "step": 1,
+      "t": 1193,
+      "transition": false
+    },
+    {
+      "file": "s2-k0-t213.png",
+      "moving": false,
+      "pts": 1841,
+      "slide": 2,
+      "step": 0,
+      "t": 213,
+      "transition": false
+    }
+  ],
+  "generated_at": "2026-10-23T21:33:26Z",
+  "inputs": [
+    "crates",
+    "packages",
+    "testing/corpus/decks",
+    "testing/consistency/decks",
+    "testing/decks",
+    "testing/feature-deck",
+    "testing/roundtrip"
+  ],
+  "macos": {
+    "build": "25G83",
+    "version": "26.6.2"
+  },
+  "movie": {
+    "frames": 100,
+    "height": 1080,
+    "sha256": "9a5ce543bf04cd1cb715601a487cf87e52eb2468d1e87537080ff7c1a78d90ac",
+    "ticks_per_second": 600,
+    "width": 1920
+  },
+  "powerpoint": {
+    "build": "16.114.26101123",
+    "version": "16.114"
+  },
+  "reading": {
+    "background": 40,
+    "blip": 6,
+    "blip_frames": 12,
+    "cell": 8,
+    "detect": 4,
+    "min_run": 4,
+    "still": 2
+  }
+}

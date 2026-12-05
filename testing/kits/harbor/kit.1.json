@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../packages/components/catalog/kit.schema.json",
+  "name": "harbor",
+  "version": 1,
+  "sourceLocale": "en",
+  "locales": ["en", "ko"],
+  "requires": { "Cover": 1, "KpiTile": 1, "ProcessSteps": 1 },
+  "typefaces": [
+    { "family": "Noto Sans KR", "weights": [400, 700], "license": "OFL-1.1", "source": "https://fonts.google.com/noto/specimen/Noto+Sans+KR" }
+  ],
+  "cover": { "component": "Cover", "design": "plain" },
+  "defaults": { "KpiTile": "tile" }
+}

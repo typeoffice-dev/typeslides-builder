@@ -1,0 +1,315 @@
+//! Slide jumps that name their slide by number rather than by relationship
+//! (`ppaction://hlinksldjump?num=<n>&sid=<id>&cid=<id>` with an empty or missing `r:id`), read as
+//! PowerPoint 16.114 reads them: `num` is the slide's 1-based
+//! position, `sid` its `p:sldId@id`, `cid` its `p14:creationId`. Walking the slides in order, a
+//! slide whose id is `sid` and whose creation id is `cid` wins at once; otherwise the first slide
+//! whose creation id is `cid`, then a slide whose id is `sid`, then the slide at position `num`.
+//! Without `sid` the slide at position `num` is taken. The jump found becomes a relationship to
+//! that slide, the form a deck holds and the writer writes; a jump that finds no slide becomes
+//! `ppaction://noaction`, as PowerPoint makes it. Measured in PowerPoint 16.114 by pasting such
+//! jumps over six slides with a creation id shared by two of them: each tier and the order
+//! between them chose the slide the rule names, a `cid` equal to a custom show's id changed
+//! nothing, and a jump with neither slide found became `ppaction://noaction`
+//! (`testing/powerpoint-probes/numbered-jumps`).
+//!
+//! Only a slide whose XML names such a jump is written and read again, so a deck without one
+//! costs one search of each slide's text.
+
+use std::collections::{BTreeMap, HashSet};
+use std::sync::Arc;
+
+use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
+use typeslides_model::deck::{SLIDE_RELATIONSHIP, Slide};
+
+use crate::Root;
+
+/// What a slide of the deck is known by: its key, `p:sldId@id` and `p14:creationId`.
+struct Known {
+    key: String,
+    id: Option<i64>,
+    creation: Option<i64>,
+}
+
+/// Turns every slide jump of `slides` that names its slide by number into a relationship, by
+/// the slides' ids (`ids`, `p:sldId@id` to the slide's key).
+pub(super) fn resolve(slides: &mut [Arc<Slide>], ids: &BTreeMap<i64, String>) {
+    let known: Vec<Known> = slides
+        .iter()
+        .map(|s| Known {
+            key: s.key.clone(),
+            id: ids.iter().find(|(_, k)| **k == s.key).map(|(id, _)| *id),
+            creation: creation_id(s),
+        })
+        .collect();
+    for shared in slides.iter_mut() {
+        let xml = Root::Slide(Box::new(shared.slide.clone())).write();
+        if !xml.contains("hlinksldjump") {
+            continue;
+        }
+        // Only a slide with a numbered jump is copied out of its share and written again.
+        let slide = Arc::make_mut(shared);
+        let mut rels = std::mem::take(&mut slide.rels);
+        let rewritten = rewrite(&xml, &known, &mut rels);
+        if let Some(rewritten) = rewritten
+            && let Ok(read) = typeslides_model::read_part(rewritten.as_bytes())
+        {
+            slide.slide = read;
+        }
+        slide.rels = rels;
+    }
+}
+
+/// The slide's `p14:creationId`, which the reader keeps in its common slide data.
+fn creation_id(slide: &Slide) -> Option<i64> {
+    slide
+        .slide
+        .c_sld
+        .as_deref()?
+        .ext_lst
+        .as_deref()?
+        .ext
+        .iter()
+        .find_map(|e| e.creation_id.as_deref()?.val)
+}
+
+/// `xml` with each numbered slide jump of an `a:hlinkClick` or `a:hlinkMouseOver` made a
+/// relationship (added to `rels`) or `ppaction://noaction`; `None` when it holds none.
+fn rewrite(xml: &str, known: &[Known], rels: &mut Vec<Relationship>) -> Option<String> {
+    let mut ids = Ids::of(rels);
+    let mut out = String::with_capacity(xml.len());
+    let mut rest = xml;
+    let mut changed = false;
+    while let Some(at) = rest.find("<a:hlink") {
+        let Some(end) = rest[at..].find('>').map(|e| at + e) else {
+            break;
+        };
+        out.push_str(&rest[..at]);
+        let tag = &rest[at..end];
+        let is_link = tag.starts_with("<a:hlinkClick ") || tag.starts_with("<a:hlinkMouseOver ");
+        match is_link
+            .then(|| rewritten_tag(tag, known, rels, &mut ids))
+            .flatten()
+        {
+            Some(new) => {
+                out.push_str(&new);
+                changed = true;
+            }
+            None => out.push_str(tag),
+        }
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    changed.then_some(out)
+}
+
+/// The tag `tag` (from `<` to before its `>`) rewritten, when it is a slide jump by number.
+fn rewritten_tag(
+    tag: &str,
+    known: &[Known],
+    rels: &mut Vec<Relationship>,
+    ids: &mut Ids,
+) -> Option<String> {
+    let action = attribute(tag, "action")?;
+    let action = unescape(&action);
+    if !(action == "ppaction://hlinksldjump" || action.starts_with("ppaction://hlinksldjump?")) {
+        return None;
+    }
+    if attribute(tag, "r:id").is_some_and(|r| !r.trim().is_empty()) {
+        return None;
+    }
+    let query = action.split_once('?').map_or("", |(_, q)| q);
+    let value = |key: &str| {
+        query
+            .split('&')
+            .filter_map(|pair| pair.split_once('='))
+            .find_map(|(k, v)| (k == key).then(|| v.trim().parse::<i64>().ok()))
+            .flatten()
+    };
+    let target = find(known, value("num"), value("sid"), value("cid"));
+    let mut tag = without(tag, "r:id");
+    tag = without(&tag, "action");
+    let (r_id, action) = match target {
+        Some(key) => {
+            let id = ids.next();
+            rels.push(Relationship {
+                id: id.clone(),
+                kind: SLIDE_RELATIONSHIP,
+                target: RelTarget::Product(ProductTarget::Unit(key.to_owned())),
+            });
+            (id, "ppaction://hlinksldjump")
+        }
+        None => (String::new(), "ppaction://noaction"),
+    };
+    let closing = if tag.ends_with('/') { "/" } else { "" };
+    let open = tag.trim_end_matches('/').trim_end();
+    Some(format!(
+        r#"{open} r:id="{r_id}" action="{action}"{closing}"#
+    ))
+}
+
+/// The key of the slide a jump by `num`, `sid` and `cid` names, by PowerPoint's order.
+fn find(known: &[Known], num: Option<i64>, sid: Option<i64>, cid: Option<i64>) -> Option<&str> {
+    let at_num = || {
+        let n = usize::try_from(num?).ok()?.checked_sub(1)?;
+        known.get(n).map(|k| k.key.as_str())
+    };
+    let Some(sid) = sid else {
+        return at_num();
+    };
+    let found = known
+        .iter()
+        .find(|k| k.id == Some(sid) && cid.is_some() && k.creation == cid)
+        .or_else(|| known.iter().find(|k| cid.is_some() && k.creation == cid))
+        .or_else(|| known.iter().find(|k| k.id == Some(sid)));
+    found.map(|k| k.key.as_str()).or_else(at_num)
+}
+
+/// The value of the attribute `name` of `tag`, as written (escaped).
+fn attribute(tag: &str, name: &str) -> Option<String> {
+    let needle = format!(" {name}=\"");
+    let at = tag.find(&needle)? + needle.len();
+    let end = tag[at..].find('"')?;
+    Some(tag[at..at + end].to_owned())
+}
+
+/// `tag` without its attribute `name`.
+fn without(tag: &str, name: &str) -> String {
+    let needle = format!(" {name}=\"");
+    let Some(at) = tag.find(&needle) else {
+        return tag.to_owned();
+    };
+    let value = at + needle.len();
+    let Some(end) = tag[value..].find('"') else {
+        return tag.to_owned();
+    };
+    format!("{}{}", &tag[..at], &tag[value + end + 1..])
+}
+
+/// `text` with the XML entities the writer escapes turned back.
+fn unescape(text: &str) -> String {
+    text.replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
+}
+
+/// The relationship ids a slide uses and the next `rIdJump<n>` to try: each id the rewrite adds
+/// is found in time that does not grow with the ids already there.
+struct Ids {
+    used: HashSet<String>,
+    next: u64,
+    /// How many candidate ids were tried, for the tests' bound.
+    #[cfg(test)]
+    tried: u64,
+}
+
+impl Ids {
+    fn of(rels: &[Relationship]) -> Self {
+        Self {
+            used: rels.iter().map(|r| r.id.clone()).collect(),
+            next: 1,
+            #[cfg(test)]
+            tried: 0,
+        }
+    }
+
+    /// A relationship id no relationship of the slide uses, taken.
+    fn next(&mut self) -> String {
+        loop {
+            let id = format!("rIdJump{}", self.next);
+            self.next += 1;
+            #[cfg(test)]
+            {
+                self.tried += 1;
+            }
+            if self.used.insert(id.clone()) {
+                return id;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use typecore_model::relationship::RelKind;
+
+    fn known() -> Vec<Known> {
+        [(256, 11), (257, 12), (258, 13)]
+            .into_iter()
+            .enumerate()
+            .map(|(i, (id, creation))| Known {
+                key: format!("s{}", i + 1),
+                id: Some(id),
+                creation: Some(creation),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_slide_is_found_in_powerpoints_order() {
+        let k = known();
+        assert_eq!(find(&k, Some(2), None, None), Some("s2"));
+        assert_eq!(find(&k, Some(9), None, None), None);
+        // sid and cid agree: that slide.
+        assert_eq!(find(&k, Some(1), Some(258), Some(13)), Some("s3"));
+        // cid wins over sid, sid over num.
+        assert_eq!(find(&k, Some(1), Some(258), Some(12)), Some("s2"));
+        assert_eq!(find(&k, Some(1), Some(258), Some(99)), Some("s3"));
+        // Neither matches: the position.
+        assert_eq!(find(&k, Some(1), Some(999), Some(99)), Some("s1"));
+        assert_eq!(find(&k, None, Some(999), None), None);
+    }
+
+    #[test]
+    fn many_jumps_on_one_slide_take_ids_in_linear_time() {
+        let k = known();
+        let jumps = 5000;
+        let mut rels: Vec<Relationship> = (1..=jumps)
+            .map(|n| Relationship {
+                id: format!("rIdJump{}", n * 2),
+                kind: RelKind::Hyperlink,
+                target: RelTarget::External("x".into()),
+            })
+            .collect();
+        let xml: String = (0..jumps)
+            .map(|_| r#"<a:hlinkClick r:id="" action="ppaction://hlinksldjump?num=1"/>"#)
+            .collect();
+        let mut ids = Ids::of(&rels);
+        for _ in 0..jumps {
+            let _ = rewritten_tag(
+                r#"<a:hlinkClick r:id="" action="ppaction://hlinksldjump?num=1"/"#,
+                &k,
+                &mut rels,
+                &mut ids,
+            );
+        }
+        // Each taken id costs at most one try past an id already used.
+        assert!(ids.tried <= 2 * jumps as u64 + 1, "{}", ids.tried);
+        let all: HashSet<&str> = rels.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(all.len(), rels.len(), "ids are unique");
+        assert!(rewrite(&xml, &k, &mut rels).is_some());
+    }
+
+    #[test]
+    fn a_jump_by_number_becomes_a_relationship_or_no_action() {
+        let k = known();
+        let mut rels = Vec::new();
+        let xml = r#"<p:x><a:hlinkClick r:id="" action="ppaction://hlinksldjump?num=2&amp;sid=999"/><a:hlinkMouseOver action="ppaction://hlinksldjump?num=7"/><a:hlinkClick r:id="rId4" action="ppaction://hlinksldjump"/></p:x>"#;
+        let out = rewrite(xml, &k, &mut rels).expect("rewritten");
+        assert_eq!(
+            out,
+            r#"<p:x><a:hlinkClick r:id="rIdJump1" action="ppaction://hlinksldjump"/><a:hlinkMouseOver r:id="" action="ppaction://noaction"/><a:hlinkClick r:id="rId4" action="ppaction://hlinksldjump"/></p:x>"#
+        );
+        assert_eq!(
+            rels,
+            vec![Relationship {
+                id: "rIdJump1".into(),
+                kind: SLIDE_RELATIONSHIP,
+                target: RelTarget::Product(ProductTarget::Unit("s2".into())),
+            }]
+        );
+        assert_eq!(rewrite("<p:x/>", &k, &mut rels), None);
+    }
+}

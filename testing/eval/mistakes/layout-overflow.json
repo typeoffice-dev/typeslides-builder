@@ -1,0 +1,32 @@
+{
+  "code": "layout-overflow",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"14cm\", width: \"4cm\", height: \"1cm\" }}>One two three four five six seven eight nine ten eleven twelve thirteen fourteen</TextBox>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"14cm\", width: \"28cm\", height: \"2cm\" }}>One two three four five six seven eight nine ten eleven twelve thirteen fourteen</TextBox>"
+      }
+    ]
+  }
+}

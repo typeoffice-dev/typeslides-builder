@@ -1,0 +1,70 @@
+{
+  "diagnostics": [
+    {
+      "code": "prop-unknown",
+      "data": {
+        "generation": 1,
+        "index": 0
+      },
+      "message": "<TextBox> has no prop fram; give the schema props of what it expands to in `shape`",
+      "range": {
+        "end": {
+          "character": 74,
+          "line": 6
+        },
+        "start": {
+          "character": 15,
+          "line": 6
+        }
+      },
+      "relatedInformation": [
+        {
+          "location": {
+            "range": {
+              "end": {
+                "character": 15,
+                "line": 14
+              },
+              "start": {
+                "character": 6,
+                "line": 14
+              }
+            },
+            "uri": "deck:deck.tsx"
+          },
+          "message": "called here"
+        }
+      ],
+      "severity": 1,
+      "source": "typeslides"
+    }
+  ],
+  "fixes": [
+    {
+      "after": [],
+      "code": "prop-unknown",
+      "edit": {
+        "changes": {
+          "deck:slides/cover.tsx": [
+            {
+              "newText": "frame",
+              "range": {
+                "end": {
+                  "character": 19,
+                  "line": 6
+                },
+                "start": {
+                  "character": 15,
+                  "line": 6
+                }
+              }
+            }
+          ]
+        }
+      },
+      "titles": [
+        "rename fram to frame"
+      ]
+    }
+  ]
+}

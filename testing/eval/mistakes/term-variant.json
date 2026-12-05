@@ -1,0 +1,25 @@
+{
+  "code": "term-variant",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": ".typeslides/glossary.json",
+        "to": "{ \"terms\": [ { \"use\": \"Tagline\", \"avoid\": [\"Subtitle\"] } ] }\n"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": ".typeslides/glossary.json",
+        "to": "{ \"terms\": [ { \"use\": \"Tagline\", \"avoid\": [\"Subtitle\"] } ] }\n"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Tagline</Subtitle>"
+      }
+    ]
+  }
+}

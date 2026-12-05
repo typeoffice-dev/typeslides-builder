@@ -1,0 +1,32 @@
+{
+  "code": "style-divergent",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { Presentation, Section, Slide, Title } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Slide layout=\"obj\" key=\"a\">\n        <Title>A</Title>\n      </Slide>\n      <Slide layout=\"obj\" key=\"b\">\n        <Title>B</Title>\n      </Slide>\n      <Slide layout=\"obj\" key=\"c\">\n        <Title frame={{ x: \"3cm\", y: \"1cm\", width: \"20cm\", height: \"3cm\" }}>C</Title>\n      </Slide>\n      <Slide layout=\"obj\" key=\"d\">\n        <Title>D</Title>\n      </Slide>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { Presentation, Section, Slide, Title } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Slide layout=\"obj\" key=\"a\">\n        <Title>A</Title>\n      </Slide>\n      <Slide layout=\"obj\" key=\"b\">\n        <Title>B</Title>\n      </Slide>\n      <Slide layout=\"obj\" key=\"c\">\n        <Title>C</Title>\n      </Slide>\n      <Slide layout=\"obj\" key=\"d\">\n        <Title>D</Title>\n      </Slide>"
+      }
+    ]
+  }
+}

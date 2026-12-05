@@ -1,0 +1,32 @@
+{
+  "code": "hex-theme",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Shape, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Shape key=\"band\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} geometry=\"rect\" fill=\"#ED7D31\" />"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Shape, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Shape key=\"band\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} geometry=\"rect\" fill={{ scheme: \"accent2\" }} />"
+      }
+    ]
+  }
+}

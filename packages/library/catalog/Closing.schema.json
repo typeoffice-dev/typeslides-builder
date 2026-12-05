@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The last word, and where to follow up.",
+  "properties": {
+    "design": {
+      "enum": [
+        "centered"
+      ],
+      "type": "string"
+    },
+    "subtitle": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "Where to follow up, under the title."
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "title": "Closing",
+  "type": "object"
+}

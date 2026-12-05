@@ -1,0 +1,260 @@
+{
+ "layout": "cycle",
+ "slide": 210,
+ "key": "cycle-c7-1250000",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 10000000,
+  "cy": 1250000
+ },
+ "items": [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "G"
+ ],
+ "shapes": [
+  {
+   "modelId": "{0189B110-F14C-1046-A073-27A072594668}",
+   "presName": "node",
+   "item": "A",
+   "preset": "ellipse",
+   "x": 4804382,
+   "y": 424,
+   "cx": 391235,
+   "cy": 391235,
+   "rot": 0,
+   "text": {
+    "x": 4861677,
+    "y": 57719,
+    "cx": 276645,
+    "cy": 276645
+   },
+   "insets": [
+    45720,
+    45720,
+    45720,
+    45720
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 1200,
+     "text": "A"
+    }
+   ]
+  },
+  {
+   "modelId": "{BA572835-83B8-6745-8F73-81CB41C5AE4F}",
+   "presName": "node",
+   "item": "B",
+   "preset": "ellipse",
+   "x": 5157226,
+   "y": 170344,
+   "cx": 391235,
+   "cy": 391235,
+   "rot": 0,
+   "text": {
+    "x": 5214521,
+    "y": 227639,
+    "cx": 276645,
+    "cy": 276645
+   },
+   "insets": [
+    45720,
+    45720,
+    45720,
+    45720
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 1200,
+     "text": "B"
+    }
+   ]
+  },
+  {
+   "modelId": "{9B39A592-4489-6D4F-A4E0-84A9D5022823}",
+   "presName": "node",
+   "item": "C",
+   "preset": "ellipse",
+   "x": 5244371,
+   "y": 552153,
+   "cx": 391235,
+   "cy": 391235,
+   "rot": 0,
+   "text": {
+    "x": 5301666,
+    "y": 609448,
+    "cx": 276645,
+    "cy": 276645
+   },
+   "insets": [
+    45720,
+    45720,
+    45720,
+    45720
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 1200,
+     "text": "C"
+    }
+   ]
+  },
+  {
+   "modelId": "{054DD084-02EA-4B4D-9BEE-F1AF87D2F002}",
+   "presName": "node",
+   "item": "D",
+   "preset": "ellipse",
+   "x": 5000196,
+   "y": 858340,
+   "cx": 391235,
+   "cy": 391235,
+   "rot": 0,
+   "text": {
+    "x": 5057491,
+    "y": 915635,
+    "cx": 276645,
+    "cy": 276645
+   },
+   "insets": [
+    45720,
+    45720,
+    45720,
+    45720
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 1200,
+     "text": "D"
+    }
+   ]
+  },
+  {
+   "modelId": "{7D771F7B-63F9-EB42-A20B-36BBD7916208}",
+   "presName": "node",
+   "item": "E",
+   "preset": "ellipse",
+   "x": 4608568,
+   "y": 858340,
+   "cx": 391235,
+   "cy": 391235,
+   "rot": 0,
+   "text": {
+    "x": 4665863,
+    "y": 915635,
+    "cx": 276645,
+    "cy": 276645
+   },
+   "insets": [
+    45720,
+    45720,
+    45720,
+    45720
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 1200,
+     "text": "E"
+    }
+   ]
+  },
+  {
+   "modelId": "{F2B0BD9F-B6E6-DA40-B371-27C15E28F08C}",
+   "presName": "node",
+   "item": "F",
+   "preset": "ellipse",
+   "x": 4364392,
+   "y": 552153,
+   "cx": 391235,
+   "cy": 391235,
+   "rot": 0,
+   "text": {
+    "x": 4421687,
+    "y": 609448,
+    "cx": 276645,
+    "cy": 276645
+   },
+   "insets": [
+    45720,
+    45720,
+    45720,
+    45720
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 1200,
+     "text": "F"
+    }
+   ]
+  },
+  {
+   "modelId": "{54F9B865-45CE-E14F-8F36-DD85A144EF8B}",
+   "presName": "node",
+   "item": "G",
+   "preset": "ellipse",
+   "x": 4451538,
+   "y": 170344,
+   "cx": 391235,
+   "cy": 391235,
+   "rot": 0,
+   "text": {
+    "x": 4508833,
+    "y": 227639,
+    "cx": 276645,
+    "cy": 276645
+   },
+   "insets": [
+    45720,
+    45720,
+    45720,
+    45720
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 1200,
+     "text": "G"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,255 @@
+{
+  "$defs": {
+    "AuthoringUnit": {
+      "description": "The unit a document's lengths are written in.",
+      "enum": [
+        "cm",
+        "in"
+      ],
+      "type": "string"
+    },
+    "EmuRect": {
+      "description": "A box in EMU.",
+      "properties": {
+        "cx": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "cy": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "x": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "cx",
+        "cy"
+      ],
+      "type": "object"
+    },
+    "PlaceholderChange": {
+      "description": "One placeholder of the slide and its pair in the new layout.",
+      "properties": {
+        "element": {
+          "description": "The element that writes the placeholder.",
+          "type": "string"
+        },
+        "holds": {
+          "$ref": "#/$defs/PlaceholderContent"
+        },
+        "paired": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlaceholderRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The new layout's placeholder it pairs with, where that one takes its content."
+        },
+        "placeholder": {
+          "$ref": "#/$defs/PlaceholderRef"
+        },
+        "treatments": {
+          "description": "What can become of it when it is not paired, the default first; none when paired.",
+          "items": {
+            "$ref": "#/$defs/Treatment"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "element",
+        "placeholder",
+        "holds",
+        "treatments"
+      ],
+      "type": "object"
+    },
+    "PlaceholderContent": {
+      "description": "What a placeholder holds, or what a layout placeholder takes.",
+      "oneOf": [
+        {
+          "enum": [
+            "picture",
+            "chart",
+            "table",
+            "diagram",
+            "date",
+            "footer",
+            "slide-number",
+            "header"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "title",
+          "description": "A slide's title, centred or not.",
+          "type": "string"
+        },
+        {
+          "const": "text",
+          "description": "Body text and a subtitle.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Media, an embedded object, or another graphic frame.",
+          "type": "string"
+        }
+      ]
+    },
+    "PlaceholderRef": {
+      "description": "A placeholder by its `type` (`obj` when absent) and `idx`.",
+      "properties": {
+        "idx": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "Rect": {
+      "description": "A box in the authoring unit, from the part's top left corner, with its EMU.",
+      "properties": {
+        "emu": {
+          "$ref": "#/$defs/EmuRect"
+        },
+        "height": {
+          "format": "double",
+          "type": "number"
+        },
+        "unit": {
+          "$ref": "#/$defs/AuthoringUnit"
+        },
+        "width": {
+          "format": "double",
+          "type": "number"
+        },
+        "x": {
+          "format": "double",
+          "type": "number"
+        },
+        "y": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "unit",
+        "x",
+        "y",
+        "width",
+        "height",
+        "emu"
+      ],
+      "type": "object"
+    },
+    "Treatment": {
+      "description": "What becomes of a placeholder the new layout does not pair with one that takes its\ncontent.",
+      "oneOf": [
+        {
+          "description": "It stays where it stands now: its applied position is written as its `frame`, so it\ndraws as it did with nothing to inherit (`placeholder-unpaired` names it).",
+          "properties": {
+            "frame": {
+              "$ref": "#/$defs/Rect"
+            },
+            "treatment": {
+              "const": "keep",
+              "type": "string"
+            }
+          },
+          "required": [
+            "treatment",
+            "frame"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "It becomes the new layout's placeholder `to`, a free one that takes its content.",
+          "properties": {
+            "to": {
+              "$ref": "#/$defs/PlaceholderRef"
+            },
+            "treatment": {
+              "const": "move",
+              "type": "string"
+            }
+          },
+          "required": [
+            "treatment",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Its text goes to the end of the slide's speaker notes, one paragraph per paragraph,\nand the placeholder is taken out.",
+          "properties": {
+            "paragraphs": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "treatment": {
+              "const": "notes",
+              "type": "string"
+            }
+          },
+          "required": [
+            "treatment",
+            "paragraphs"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What changing a slide's layout does to its placeholders.",
+  "properties": {
+    "from": {
+      "type": "string"
+    },
+    "placeholders": {
+      "items": {
+        "$ref": "#/$defs/PlaceholderChange"
+      },
+      "type": "array"
+    },
+    "slide": {
+      "description": "The `Slide` element.",
+      "type": "string"
+    },
+    "to": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "slide",
+    "from",
+    "to",
+    "placeholders"
+  ],
+  "title": "LayoutChangePlan",
+  "type": "object"
+}

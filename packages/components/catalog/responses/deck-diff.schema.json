@@ -1,0 +1,455 @@
+{
+  "$defs": {
+    "ElementDiff": {
+      "description": "One element both builds have, and how it differs.",
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/ElementName"
+        },
+        "before": {
+          "$ref": "#/$defs/ElementName"
+        },
+        "fields": {
+          "description": "What differs, by path relative to the element.",
+          "items": {
+            "$ref": "#/$defs/FieldChange"
+          },
+          "type": "array"
+        },
+        "moved": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Moved"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where it moved, when its group or its order among the elements both builds have\nbeside it changed."
+        }
+      },
+      "required": [
+        "before",
+        "after",
+        "fields"
+      ],
+      "type": "object"
+    },
+    "ElementName": {
+      "description": "A shape-tree element of a slide, as one build has it.",
+      "properties": {
+        "component": {
+          "description": "The component it was written as, or the element's local name (`sp`, `pic`) where no\nsource states it.",
+          "type": "string"
+        },
+        "element": {
+          "description": "Its element path in the evaluated tree; an element a library call expanded to has the\ncall's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Its `a16:creationId`, the identifier made from its provenance.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "key": {
+          "description": "Its JSX key.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "location": {
+          "description": "Its place in the shape tree: indices into the tree's children, then a group's.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where it was written."
+        }
+      },
+      "required": [
+        "component",
+        "location"
+      ],
+      "type": "object"
+    },
+    "FieldChange": {
+      "description": "One field that differs: its path, the value of the first build and the value of the\nsecond, and where the second build's value came from, when the sources were read.",
+      "properties": {
+        "left": {
+          "type": "string"
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueOrigin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/FieldPath"
+        },
+        "right": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "left",
+        "right"
+      ],
+      "type": "object"
+    },
+    "FieldPath": {
+      "description": "A key-based model path: a part and an element by their keys, then the XML names under them\n(`<part>:<key>/shape:<key>/spPr/prstGeom/avLst`), an attribute after `@` (`.../rPr@sz`),\nan element's text after `#text`. A sibling that repeats takes its index among the siblings\nof its name (`txBody/p[1]/r[0]`).\n\nAs a pattern ([`FieldPath::covers`]) a segment without an index stands for every index,\nand a `**` segment for any number of segments.",
+      "type": "string"
+    },
+    "Moved": {
+      "description": "An element's move: the group it stands in on each side (none for the shape tree itself),\nby its location, and its index there.",
+      "properties": {
+        "index_after": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "index_before": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "parent_after": {
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "parent_before": {
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "index_before",
+        "index_after"
+      ],
+      "type": "object"
+    },
+    "SlideChange": {
+      "description": "Whether a slide is in both builds.",
+      "oneOf": [
+        {
+          "const": "added",
+          "description": "Only the second build has it.",
+          "type": "string"
+        },
+        {
+          "const": "removed",
+          "description": "Only the first build has it.",
+          "type": "string"
+        },
+        {
+          "const": "changed",
+          "description": "Both have it.",
+          "type": "string"
+        }
+      ]
+    },
+    "SlideDiff": {
+      "description": "What changed on one slide.",
+      "properties": {
+        "added": {
+          "description": "The elements only the second build has.",
+          "items": {
+            "$ref": "#/$defs/ElementName"
+          },
+          "type": "array"
+        },
+        "change": {
+          "$ref": "#/$defs/SlideChange"
+        },
+        "changed": {
+          "description": "The elements both builds have that differ or moved.",
+          "items": {
+            "$ref": "#/$defs/ElementDiff"
+          },
+          "type": "array"
+        },
+        "fields": {
+          "description": "What differs outside the slide's elements: its own properties, background,\ntransition and timing, and its notes under `notes/`; paths relative to the slide.",
+          "items": {
+            "$ref": "#/$defs/FieldChange"
+          },
+          "type": "array"
+        },
+        "removed": {
+          "description": "The elements only the first build has.",
+          "items": {
+            "$ref": "#/$defs/ElementName"
+          },
+          "type": "array"
+        },
+        "slide": {
+          "description": "The slide's key.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slide",
+        "change",
+        "added",
+        "removed",
+        "changed",
+        "fields"
+      ],
+      "type": "object"
+    },
+    "SlideOrder": {
+      "description": "The slide keys of the two builds, in order.",
+      "properties": {
+        "after": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "before": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "before",
+        "after"
+      ],
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a node was written: the source file and the range of its JSX element, lines and\ncolumns from 1, columns in UTF-16 code units, the end exclusive. A source that records\nno end has its end at its start.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column"
+      ],
+      "type": "object"
+    },
+    "ValueOrigin": {
+      "description": "Where a value of a build came from.",
+      "oneOf": [
+        {
+          "description": "A literal of the sources: where it is written, its provenance key and how many\nplaces of the document use it.",
+          "properties": {
+            "key": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "const": "literal",
+              "type": "string"
+            },
+            "uses": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "written": {
+              "$ref": "#/$defs/Source"
+            }
+          },
+          "required": [
+            "kind",
+            "written",
+            "uses"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A read of a data file, at the call written.",
+          "properties": {
+            "kind": {
+              "const": "data",
+              "type": "string"
+            },
+            "written": {
+              "$ref": "#/$defs/Source"
+            }
+          },
+          "required": [
+            "kind",
+            "written"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A document variant's value: the variant file and its entry's provenance key.",
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "variant",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "file",
+            "key"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A value computed in the sources, with no literal of its own: an expression, the document\nstructure, several literals that write the same value.",
+          "properties": {
+            "kind": {
+              "const": "computed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A position or size the layout gives an element a `Box` or item props place.",
+          "properties": {
+            "kind": {
+              "const": "layout-placed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A value inside a preserved element, which the sources hold as XML.",
+          "properties": {
+            "kind": {
+              "const": "preserved",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A value no prop of the element writes: a default, or a field no authoring component\ntakes.",
+          "properties": {
+            "kind": {
+              "const": "unsupported",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What changed from one build of a deck to another.",
+  "properties": {
+    "compared": {
+      "description": "How many slides both builds have were compared: those whose hashes differ.",
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "order": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SlideOrder"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The slide keys of each build in order, when the orders differ."
+    },
+    "slides": {
+      "description": "Every slide with a difference: the second build's in its order, then those only the\nfirst build has, in its order.",
+      "items": {
+        "$ref": "#/$defs/SlideDiff"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "slides",
+    "compared"
+  ],
+  "title": "DeckDiff",
+  "type": "object"
+}

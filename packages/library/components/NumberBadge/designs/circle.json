@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "NumberBadge",
+  "id": "circle",
+  "version": 1,
+  "form": {
+    "native": "numbered_badge"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [
+    {
+      "description": "Schema props merged over what the expansion writes; null deletes.",
+      "name": "shape",
+      "type": {
+        "residue": "p:CT_Shape"
+      },
+      "group": "advanced"
+    }
+  ]
+}

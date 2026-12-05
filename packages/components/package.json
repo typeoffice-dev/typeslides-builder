@@ -1,0 +1,38 @@
+{
+  "name": "@typeslides/components",
+  "version": "1.0.0-alpha.0",
+  "description": "The components TypeSlides decks are written with, and their JSX runtime. Types are generated from typeslides-registry.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "typescript": "7.0.2"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./primitives/*": {
+      "types": "./src/primitives/*.d.ts",
+      "default": "./src/primitives/*.js"
+    },
+    "./preserved": {
+      "types": "./src/preserved.d.ts",
+      "default": "./src/preserved.js"
+    },
+    "./jsx-runtime": {
+      "types": "./src/jsx-runtime.d.ts",
+      "default": "./src/jsx-runtime.js"
+    },
+    "./jsx-dev-runtime": {
+      "types": "./src/jsx-dev-runtime.d.ts",
+      "default": "./src/jsx-dev-runtime.js"
+    },
+    "./catalog/*": "./catalog/*",
+    "./child-rules.json": "./child-rules.json"
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json && tsc -p catalog/tsconfig.json"
+  }
+}

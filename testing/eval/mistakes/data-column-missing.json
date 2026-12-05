@@ -1,0 +1,35 @@
+{
+  "code": "data-column-missing",
+  "deck": "new",
+  "files": {
+    "data/figures.csv": "구분,값\n매출,12\n고객,40\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, TextBox, Slide, Subtitle, data } from \"@typeslides/components\";\n\nconst figures = data(\"data/figures.csv\");"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      {figures.rows(\"A1:B3\", { key: \"구분\" }).map((r) => (\n        <TextBox key={r.key} frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"1cm\" }}>{r.text(\"금액\")}</TextBox>\n      ))}"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, TextBox, Slide, Subtitle, data } from \"@typeslides/components\";\n\nconst figures = data(\"data/figures.csv\");"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      {figures.rows(\"A1:B3\", { key: \"구분\" }).map((r) => (\n        <TextBox key={r.key} frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"1cm\" }}>{r.text(\"값\")}</TextBox>\n      ))}"
+      }
+    ]
+  }
+}

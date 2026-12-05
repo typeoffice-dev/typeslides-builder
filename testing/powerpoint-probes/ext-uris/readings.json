@@ -1,0 +1,201 @@
+{
+ "cameo-control": {
+  "saved": true,
+  "element": "p232:phTypeExt",
+  "written_under": "{5347A0E1-0000-4000-8000-00000000C0DE}",
+  "kept": true,
+  "kept_under": [
+   "{5347A0E1-0000-4000-8000-00000000C0DE}"
+  ],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ]
+  ]
+ },
+ "cameo-named": {
+  "saved": true,
+  "element": "p232:phTypeExt",
+  "written_under": "{56F484CC-4922-43CF-B6FB-B326C6A72FC8}",
+  "kept": true,
+  "kept_under": [
+   "{56F484CC-4922-43CF-B6FB-B326C6A72FC8}"
+  ],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ]
+  ]
+ },
+ "canvas-control": {
+  "saved": true,
+  "element": "a14:isCanvas",
+  "written_under": "{5347A0E1-0000-4000-8000-00000000C0DE}",
+  "kept": true,
+  "kept_under": [
+   "{5347A0E1-0000-4000-8000-00000000C0DE}"
+  ],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ]
+  ]
+ },
+ "canvas-named": {
+  "saved": true,
+  "element": "a14:isCanvas",
+  "written_under": "{42C33886-CC25-47F2-ACA8-312CCD89CECE}",
+  "kept": true,
+  "kept_under": [
+   "{42C33886-CC25-47F2-ACA8-312CCD89CECE}"
+  ],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ]
+  ]
+ },
+ "image-formula-control": {
+  "saved": true,
+  "element": "aif:imageFormula",
+  "written_under": "{5347A0E1-0000-4000-8000-00000000C0DE}",
+  "kept": true,
+  "kept_under": [
+   "{5347A0E1-0000-4000-8000-00000000C0DE}"
+  ],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ]
+  ]
+ },
+ "image-formula-named": {
+  "saved": true,
+  "element": "aif:imageFormula",
+  "written_under": "{53484399-7A02-498B-ADA4-41CD10E50FAC}",
+  "kept": true,
+  "kept_under": [
+   "{53484399-7A02-498B-ADA4-41CD10E50FAC}"
+  ],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ]
+  ]
+ },
+ "live-feed-control": {
+  "saved": true,
+  "element": "alf:liveFeedProps",
+  "written_under": "{5347A0E1-0000-4000-8000-00000000C0DE}",
+  "kept": true,
+  "kept_under": [
+   "{5347A0E1-0000-4000-8000-00000000C0DE}"
+  ],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ]
+  ]
+ },
+ "live-feed-named": {
+  "saved": true,
+  "element": "alf:liveFeedProps",
+  "written_under": "{51228E76-BA90-4043-B771-695A4F85340A}",
+  "kept": true,
+  "kept_under": [
+   "{51228E76-BA90-4043-B771-695A4F85340A}"
+  ],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ]
+  ]
+ },
+ "sketch-control": {
+  "saved": true,
+  "element": "ask:lineSketchStyleProps",
+  "written_under": "{5347A0E1-0000-4000-8000-00000000C0DE}",
+  "kept": true,
+  "kept_under": [
+   "{5347A0E1-0000-4000-8000-00000000C0DE}"
+  ],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ]
+  ]
+ },
+ "sketch-named": {
+  "saved": true,
+  "element": "ask:lineSketchStyleProps",
+  "written_under": "{C807C97D-BFC1-408E-A445-0C87EB9F89A2}",
+  "kept": false,
+  "kept_under": [],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ]
+  ]
+ },
+ "tracking-chart": {
+  "saved": true,
+  "element": "p15:chartTrackingRefBased",
+  "written_under": "",
+  "kept": false,
+  "kept_under": [],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ]
+  ]
+ },
+ "tracking-control": {
+  "saved": true,
+  "element": "p15:chartTrackingRefBased",
+  "written_under": "{5347A0E1-0000-4000-8000-00000000C0DE}",
+  "kept": true,
+  "kept_under": [
+   "{5347A0E1-0000-4000-8000-00000000C0DE}"
+  ],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ],
+   [
+    "{5347A0E1-0000-4000-8000-00000000C0DE}",
+    "p15:chartTrackingRefBased"
+   ]
+  ]
+ },
+ "tracking-named": {
+  "saved": true,
+  "element": "p15:chartTrackingRefBased",
+  "written_under": "{FD5EFAAD-0ECE-453E-9831-46B23BE46B34}",
+  "kept": true,
+  "kept_under": [
+   "{FD5EFAAD-0ECE-453E-9831-46B23BE46B34}"
+  ],
+  "presentation_extensions": [
+   [
+    "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}",
+    "p15:sldGuideLst"
+   ],
+   [
+    "{FD5EFAAD-0ECE-453E-9831-46B23BE46B34}",
+    "p15:chartTrackingRefBased"
+   ]
+  ]
+ }
+}

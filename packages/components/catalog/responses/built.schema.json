@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The server's notification that a document was built: the edit count the build saw, which a\nlater layout report request names as `sinceVersion`.",
+  "properties": {
+    "errors": {
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "root": {
+      "type": "string"
+    },
+    "version": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "root",
+    "version",
+    "errors"
+  ],
+  "title": "BuiltParams",
+  "type": "object"
+}

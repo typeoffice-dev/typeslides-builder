@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "imported": ["**"],
+    "authored": [
+      "section.ts",
+      "theme.ts",
+      "sections/*.tsx",
+      "sections/fills/background-reference-*.tsx",
+      "sections/tables/table-styles.ts",
+      "sections/text/scripts.tsx"
+    ]
+  }
+}

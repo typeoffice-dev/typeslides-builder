@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "Closing",
+  "id": "centered",
+  "version": 1,
+  "form": {
+    "tree": "centered.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [
+    "subtitle"
+  ],
+  "limits": {},
+  "settings": [],
+  "layoutType": "title"
+}

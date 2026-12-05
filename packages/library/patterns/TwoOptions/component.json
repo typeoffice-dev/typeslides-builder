@@ -1,0 +1,83 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "TwoOptions",
+  "version": 1,
+  "level": "slide",
+  "summary": "Two choices of equal weight side by side.",
+  "gallery": "text",
+  "relations": [],
+  "intents": [
+    "equal-comparison"
+  ],
+  "keywords": [
+    "compare",
+    "options",
+    "choice",
+    "versus"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "left",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true,
+          "chars": 60
+        }
+      ],
+      "min": 1,
+      "max": 5,
+      "type": {
+        "array": "ListItem"
+      },
+      "description": "The first choice: its name, then its points.",
+      "levels": 2
+    },
+    {
+      "name": "right",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true,
+          "chars": 60
+        }
+      ],
+      "min": 1,
+      "max": 5,
+      "type": {
+        "array": "ListItem"
+      },
+      "description": "The second choice: its name, then its points.",
+      "levels": 2
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "title",
+      "body",
+      "body"
+    ]
+  },
+  "defaultDesign": "columns",
+  "mappings": []
+}

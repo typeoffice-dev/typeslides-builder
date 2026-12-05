@@ -1,0 +1,5 @@
+key	old	pick	old_pick	moves	paired	dropped	added	compared_px	differing_px	above_1_px	max_delta	result
+math/omml-structures	testing/fixtures/equations.pptx:1	-	-	(0,114)x4	4	Refused	-	221088	9	0	1	pass: no pixel differs by more than 1; the Refused box (an m:f with no m:den) is dropped: PowerPoint's reference and TypeSlides draw nothing for it, typeslides export refuses a fraction without its denominator, and the padded import drew 1 over an empty denominator (108 px above 1, max 255); an empty area keeps the fixture's visible result
+math/equation-wrap	testing/fixtures/equation-wrap.pptx:1	-	-	(8,114)x3	3	-	-	169560	1	0	1	pass: no pixel differs by more than 1
+math/latex-equations	testing/fixtures/writer/11_equations.pptx:1	-	-	(0,10)x3	3	sp	-	287820	0	0	0	pass: no pixel differs by more than 1; the fixture's title box is dropped
+math/inline-equations	testing/fixtures/writer/11_equations.pptx:2	-	-	(0,10)x1	1	sp	-	98280	0	0	0	pass: no pixel differs by more than 1; the fixture's title box is dropped

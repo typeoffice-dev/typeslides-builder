@@ -1,0 +1,605 @@
+{
+ "key": "colors-repeat-1c-5",
+ "layout": "<dgm:layoutNode name=\"diagram\"><dgm:varLst><dgm:dir/><dgm:resizeHandles val=\"exact\"/></dgm:varLst><dgm:alg type=\"snake\"/><dgm:shape r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:constrLst><dgm:constr type=\"w\" for=\"ch\" forName=\"node\" refType=\"w\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"node\" refType=\"w\" refFor=\"ch\" refForName=\"node\" fact=\"0.6\"/><dgm:constr type=\"w\" for=\"ch\" forName=\"space\" refType=\"w\" refFor=\"ch\" refForName=\"node\" fact=\"0.1\"/><dgm:constr type=\"sp\" refType=\"w\" refFor=\"ch\" refForName=\"space\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"node\" op=\"equ\" val=\"65\"/></dgm:constrLst><dgm:ruleLst/><dgm:forEach name=\"nodes\" axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"node\" styleLbl=\"node1\"><dgm:varLst><dgm:bulletEnabled val=\"1\"/></dgm:varLst><dgm:alg type=\"tx\"></dgm:alg><dgm:shape type=\"rect\" r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf axis=\"desOrSelf\" ptType=\"node\"/><dgm:constrLst><dgm:constr type=\"tMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"bMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"lMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"rMarg\" refType=\"primFontSz\" fact=\"0.3\"/></dgm:constrLst><dgm:ruleLst><dgm:rule type=\"primFontSz\" val=\"5\" fact=\"NaN\" max=\"NaN\"/></dgm:ruleLst></dgm:layoutNode><dgm:forEach name=\"between\" axis=\"followSib\" ptType=\"sibTrans\" cnt=\"1\"><dgm:layoutNode name=\"space\"><dgm:alg type=\"sp\"/><dgm:shape r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf /><dgm:constrLst></dgm:constrLst><dgm:ruleLst/></dgm:layoutNode></dgm:forEach></dgm:forEach></dgm:layoutNode>",
+ "data": [
+  {
+   "text": "Plan",
+   "items": []
+  },
+  {
+   "text": "Build",
+   "items": []
+  },
+  {
+   "text": "Check",
+   "items": []
+  },
+  {
+   "text": "Ship",
+   "items": []
+  },
+  {
+   "text": "Learn",
+   "items": []
+  }
+ ],
+ "frame": [
+  8128000,
+  5418667
+ ],
+ "colors": [
+  "repeat",
+  [
+   "accent2"
+  ],
+  "cw"
+ ],
+ "slide": 136,
+ "shapes": [
+  {
+   "modelId": "{4C6D3380-53C3-0247-B669-A900887C8051}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "rect",
+   "x": 1221978,
+   "y": 2645,
+   "cx": 2706687,
+   "cy": 1624012,
+   "rot": 0,
+   "text": {
+    "x": 1221978,
+    "y": 2645,
+    "cx": 2706687,
+    "cy": 1624012
+   },
+   "insets": [
+    247650,
+    247650,
+    247650,
+    247650
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 6500,
+     "text": "Plan"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": {
+    "schemeClr": "accent2",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{F3130E1D-26C4-2A44-9175-F28BF17CBC2A}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "rect",
+   "x": 4199334,
+   "y": 2645,
+   "cx": 2706687,
+   "cy": 1624012,
+   "rot": 0,
+   "text": {
+    "x": 4199334,
+    "y": 2645,
+    "cx": 2706687,
+    "cy": 1624012
+   },
+   "insets": [
+    247650,
+    247650,
+    247650,
+    247650
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 6500,
+     "text": "Build"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": {
+    "schemeClr": "accent2",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{2A9029EB-A0D4-F648-865C-4E03F7349F3C}",
+   "presName": "node",
+   "item": "Check",
+   "preset": "rect",
+   "x": 1221978,
+   "y": 1897327,
+   "cx": 2706687,
+   "cy": 1624012,
+   "rot": 0,
+   "text": {
+    "x": 1221978,
+    "y": 1897327,
+    "cx": 2706687,
+    "cy": 1624012
+   },
+   "insets": [
+    247650,
+    247650,
+    247650,
+    247650
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 6500,
+     "text": "Check"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": {
+    "schemeClr": "accent2",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{FEA82338-1205-6B48-9AF4-198F40586427}",
+   "presName": "node",
+   "item": "Ship",
+   "preset": "rect",
+   "x": 4199334,
+   "y": 1897327,
+   "cx": 2706687,
+   "cy": 1624012,
+   "rot": 0,
+   "text": {
+    "x": 4199334,
+    "y": 1897327,
+    "cx": 2706687,
+    "cy": 1624012
+   },
+   "insets": [
+    247650,
+    247650,
+    247650,
+    247650
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 6500,
+     "text": "Ship"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": {
+    "schemeClr": "accent2",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{2A56D0ED-ACD2-504B-BDD4-A916879ED086}",
+   "presName": "node",
+   "item": "Learn",
+   "preset": "rect",
+   "x": 1221978,
+   "y": 3792008,
+   "cx": 2706687,
+   "cy": 1624012,
+   "rot": 0,
+   "text": {
+    "x": 1221978,
+    "y": 3792008,
+    "cx": 2706687,
+    "cy": 1624012
+   },
+   "insets": [
+    247650,
+    247650,
+    247650,
+    247650
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 6500,
+     "text": "Learn"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": {
+    "schemeClr": "accent2",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+  "code": "value-range",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }}><R size=\"0.5pt\">Note</R></TextBox>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }}><R size=\"12pt\">Note</R></TextBox>"
+      }
+    ]
+  }
+}

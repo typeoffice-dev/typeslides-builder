@@ -1,0 +1,141 @@
+{
+  "$defs": {
+    "Migrated": {
+      "description": "One alias call a migration rewrites.",
+      "properties": {
+        "alias": {
+          "type": "string"
+        },
+        "component": {
+          "type": "string"
+        },
+        "design": {
+          "type": "string"
+        },
+        "element": {
+          "description": "The call's element path before the migration.",
+          "type": "string"
+        },
+        "file": {
+          "description": "Where its JSX element starts.",
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "element",
+        "file",
+        "line",
+        "alias",
+        "component",
+        "design"
+      ],
+      "type": "object"
+    },
+    "Rekeyed": {
+      "description": "One provenance key written anew.",
+      "properties": {
+        "file": {
+          "description": "The variant file that holds the key.",
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "SourceEdit": {
+      "description": "One edit of a source: the range from `line:column` to `end_line:end_column` (from 1,\ncolumns in UTF-16 code units, the end exclusive) becomes `text`.\n\nAn edit with `create` set makes the file `file`, which the deck must not have yet, hold\n`text`; its range is `1:1` to `1:1`. An edit without `create` of a file the deck does not\nhave is refused, so a mistyped path never makes a module. An edit with `delete` set takes\nthe file `file`, which the deck has, out of the deck; its range is `1:1` to `1:1`, its text\nempty, and no other edit of the request touches that file.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "create": {
+          "description": "Whether the edit creates `file`.",
+          "type": "boolean"
+        },
+        "delete": {
+          "description": "Whether the edit takes `file` out of the deck.",
+          "type": "boolean"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column",
+        "text"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What a migration of a deck's alias tags writes.",
+  "properties": {
+    "edits": {
+      "description": "The source edits that make them, the imports included: each changed module written\nwhole.",
+      "items": {
+        "$ref": "#/$defs/SourceEdit"
+      },
+      "type": "array"
+    },
+    "migrated": {
+      "description": "The alias calls, one per JSX element, in source order.",
+      "items": {
+        "$ref": "#/$defs/Migrated"
+      },
+      "type": "array"
+    },
+    "rekeyed": {
+      "description": "The variant-file keys written under the new element paths.",
+      "items": {
+        "$ref": "#/$defs/Rekeyed"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "migrated",
+    "rekeyed",
+    "edits"
+  ],
+  "title": "Migration",
+  "type": "object"
+}

@@ -1,0 +1,225 @@
+//! Transitions drawn by the rules measured on PowerPoint 16.114's movie of the playback
+//! transition deck (`testing/vrt/cases/playback-transitions`).
+
+use crate::tests::{black_then_white, raster, share_of_b};
+use crate::transition;
+
+/// The share of the incoming (white) slide over the outgoing (black) one at points given as
+/// shares of the slide, the transition `body` drawn at `ms`.
+fn shares(body: &str, ms: u32, points: &[(f64, f64)]) -> Vec<f64> {
+    let (a, b, t) = black_then_white(body);
+    let played = transition(&a, &b, &t, ms).expect("composes");
+    played.frame.list.validate().expect("a valid list");
+    let (pixels, w, h) = raster(&played);
+    points
+        .iter()
+        .map(|&(x, y)| share_of_b(&pixels, w, x * f64::from(w), y * f64::from(h)))
+        .collect()
+}
+
+#[test]
+fn a_zoom_in_closes_a_window_on_the_outgoing_slide_unscaled() {
+    let zoom = r#"<p:zoom dir="in"/>"#;
+    assert!(!black_then_white(zoom).2.approximated());
+    // Before a quarter of the way the window still covers the slide, its edge past the corner.
+    let early = shares(zoom, 200, &[(0.1, 0.5), (0.001, 0.001)]);
+    assert!(early.iter().all(|s| *s < 0.02), "{early:?}");
+    // Half way the window is half the slide's size about the centre: the outgoing slide at
+    // the centre, the incoming one a tenth of the way in from the side and from the top.
+    let half = shares(zoom, 500, &[(0.5, 0.5), (0.1, 0.5), (0.5, 0.1)]);
+    assert!(
+        half[0] < 0.02 && half[1] > 0.98 && half[2] > 0.98,
+        "{half:?}"
+    );
+    // Past three quarters the window has closed.
+    let late = shares(zoom, 800, &[(0.5, 0.5)]);
+    assert!(late[0] > 0.98, "{late:?}");
+}
+
+#[test]
+fn a_zoom_out_opens_a_window_on_the_incoming_slide() {
+    let zoom = r#"<p:zoom dir="out"/>"#;
+    let early = shares(zoom, 200, &[(0.5, 0.5)]);
+    assert!(early[0] < 0.02, "{early:?}");
+    let half = shares(zoom, 500, &[(0.5, 0.5), (0.1, 0.5)]);
+    assert!(half[0] > 0.98 && half[1] < 0.02, "{half:?}");
+    let late = shares(zoom, 800, &[(0.001, 0.001)]);
+    assert!(
+        late[0] > 0.98,
+        "the window has opened past the corners: {late:?}"
+    );
+}
+
+#[test]
+fn the_measured_curves_and_the_fitted_models_report_as_measured() {
+    for body in [
+        r#"<p:pull dir="r"/>"#,
+        r#"<p:pull dir="u"/>"#,
+        r#"<p:pull dir="rd"/>"#,
+        r#"<p:cover dir="l"/>"#,
+        r#"<p:comb/>"#,
+    ] {
+        assert!(!black_then_white(body).2.approximated(), "{body}");
+    }
+    for body in [r#"<p:blinds/>"#, r#"<p:checker/>"#, r#"<p:newsflash/>"#] {
+        assert!(black_then_white(body).2.approximated(), "{body}");
+    }
+}
+
+#[test]
+fn a_show_that_comes_from_no_slide_fades_its_first_slide_in_from_black() {
+    let (_, b, t) = black_then_white("<p:fade/>");
+    let black = crate::Frame::black(&b).expect("a black picture");
+    assert_eq!(black.list.bounds(), b.list.bounds(), "the slide's size");
+    for (ms, low, high) in [(0, 0.0, 0.02), (500, 0.3, 0.7), (1000, 0.98, 1.0)] {
+        let played = transition(&black, &b, &t, ms).expect("composes");
+        let (pixels, w, h) = raster(&played);
+        let share = share_of_b(&pixels, w, f64::from(w) / 2.0, f64::from(h) / 2.0);
+        assert!(
+            (low..=high).contains(&share),
+            "at {ms} ms the white slide shows {share} over black"
+        );
+    }
+}
+/// The slide's width over its height in the test deck.
+fn aspect() -> f64 {
+    let (a, _, _) = black_then_white("<p:circle/>");
+    let b = a.list.bounds();
+    b.width / b.height
+}
+
+#[test]
+fn the_soft_shapes_ramp_by_their_measure() {
+    let wide = aspect();
+    // Half way, a circle's edge is half shown where its distance from the centre is half the
+    // half diagonal, the slide round on the slide.
+    let reach = libm::hypot(wide, 1.0) / 2.0;
+    let x = 0.5 * reach / wide;
+    let circle = shares(
+        "<p:circle/>",
+        500,
+        &[(0.5, 0.5), (0.5 + x, 0.5), (0.98, 0.5)],
+    );
+    assert!(circle[0] > 0.98, "{circle:?}");
+    assert!((circle[1] - 0.5).abs() < 0.06, "{circle:?}");
+    assert!(circle[2] < 0.3, "{circle:?}");
+    // The edge runs linearly in time: a quarter of the way it is 0.35 shown a fifth of the
+    // half diagonal out ((4/3 · 0.25 - 0.2) · 3 = 0.4 of the ramp).
+    let early = shares("<p:circle/>", 250, &[(0.5 + 0.2 * reach / wide, 0.5)]);
+    assert!((early[0] - 0.345).abs() < 0.06, "{early:?}");
+    // A wheel of one spoke has shown a quarter turn clockwise from the top, not the left.
+    let wheel = shares(r#"<p:wheel spokes="1"/>"#, 500, &[(0.8, 0.5), (0.2, 0.5)]);
+    assert!(wheel[0] > 0.98 && wheel[1] < 0.02, "{wheel:?}");
+    let reverse = shares(
+        r#"<p14:wheelReverse spokes="1"/>"#,
+        500,
+        &[(0.8, 0.5), (0.2, 0.5)],
+    );
+    assert!(reverse[0] < 0.02 && reverse[1] > 0.98, "{reverse:?}");
+    // The split from the centre line out shows its middle first, the band as wide as half.
+    let split = shares(
+        r#"<p:split orient="horz" dir="out"/>"#,
+        500,
+        &[(0.5, 0.5), (0.5, 0.25), (0.5, 0.02)],
+    );
+    assert!(
+        split[0] > 0.98 && (split[1] - 0.5).abs() < 0.06 && split[2] < 0.02,
+        "{split:?}"
+    );
+    for body in ["<p:circle/>", "<p:diamond/>", r#"<p:strips dir="rd"/>"#] {
+        assert!(!black_then_white(body).2.approximated(), "{body}");
+    }
+}
+
+#[test]
+fn blinds_turn_their_slats_from_the_middle() {
+    let blinds = r#"<p:blinds dir="horz"/>"#;
+    let start = shares(blinds, 0, &[(0.3, 0.5), (0.3, 0.02)]);
+    assert!(start.iter().all(|s| *s < 0.02), "{start:?}");
+    // Half way the middle slats have turned to the incoming slide; the top one not yet.
+    let half = shares(blinds, 500, &[(0.3, 0.5), (0.3, 0.02)]);
+    assert!(half[0] > 0.9 && half[1] < 0.1, "{half:?}");
+    let end = shares(blinds, 1000, &[(0.3, 0.5), (0.3, 0.02), (0.3, 0.98)]);
+    assert!(end.iter().all(|s| *s > 0.98), "{end:?}");
+}
+
+#[test]
+fn the_frames_of_a_3d_transition_draw_each_slide_once() {
+    let (a, b, t) = black_then_white(r#"<p:blinds dir="vert"/>"#);
+    let (mut drawn, mut reused) = (0, 0);
+    for ms in (100..=900).step_by(100) {
+        let played = transition(&a, &b, &t, ms).expect("composes");
+        let r = typecore_raster::render(&played.frame.list, &played.frame.faces, 0.25)
+            .expect("rasters");
+        drawn += r.warped().0;
+        reused += r.warped().1;
+    }
+    // The outgoing and the incoming slide, each drawn once; every later frame reuses them.
+    assert!(drawn <= 2, "{drawn} drawn, {reused} reused");
+    assert!(reused >= 9, "{drawn} drawn, {reused} reused");
+}
+
+#[test]
+fn a_checker_turns_each_cell_at_its_measured_time() {
+    let checker = r#"<p:checker/>"#;
+    // The bottom left cell turns among the first, the top right among the last.
+    let (first, last) = ((0.5 / 7.0, 4.5 / 5.0), (6.5 / 7.0, 0.5 / 5.0));
+    let early = shares(checker, 100, &[first, last]);
+    assert!(early.iter().all(|s| *s < 0.02), "{early:?}");
+    let between = shares(checker, 650, &[first, last]);
+    assert!(between[0] > 0.98 && between[1] < 0.02, "{between:?}");
+    let (a, b, t) = black_then_white(checker);
+    let played = transition(&a, &b, &t, 650).expect("composes");
+    let r =
+        typecore_raster::render(&played.frame.list, &played.frame.faces, 0.25).expect("rasters");
+    let (drawn, reused) = r.warped();
+    assert!(drawn + reused > 0, "the cells are laid on warps");
+}
+
+#[test]
+fn a_random_transition_is_one_of_powerpoints_picks_seeded_by_the_slide() {
+    use crate::{TransitionKind, random_pick};
+    // The same key picks the same transition on every run.
+    assert_eq!(
+        random_pick("ppt/slides/slide3.xml"),
+        random_pick("ppt/slides/slide3.xml")
+    );
+    // Over many keys the kinds come out about as often as PowerPoint drew them in 360 random
+    // transitions: cover 64 times, the dissolve 17, the strips never.
+    let mut cover = 0;
+    let mut dissolve = 0;
+    let n = 36_000;
+    for i in 0..n {
+        match random_pick(&format!("slide{i}")) {
+            TransitionKind::Cover(_) => cover += 1,
+            TransitionKind::Dissolve => dissolve += 1,
+            TransitionKind::Cut { .. }
+            | TransitionKind::Blinds { .. }
+            | TransitionKind::Checker { .. }
+            | TransitionKind::Fade {
+                through_black: true,
+            }
+            | TransitionKind::Pull(_)
+            | TransitionKind::RandomBar { .. }
+            | TransitionKind::Wipe(_)
+            | TransitionKind::Zoom { .. }
+            | TransitionKind::Split { .. }
+            | TransitionKind::Wheel(1..=4) => {}
+            other => panic!("{other:?} is not among PowerPoint's picks"),
+        }
+    }
+    assert!((5_900..6_900).contains(&cover), "{cover}");
+    assert!((1_450..1_950).contains(&dissolve), "{dissolve}");
+    // The slide reports that the pick is its own, not PowerPoint's.
+    let (a, b, t) = black_then_white("<p:random/>");
+    assert!(t.random);
+    let played = transition(&a, &b, &t, 500).expect("composes");
+    assert!(
+        played
+            .approximated
+            .iter()
+            .any(|u| u.what.starts_with("p:random")),
+        "{:?}",
+        played.approximated
+    );
+}

@@ -1,0 +1,183 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "LineChart",
+  "version": 1,
+  "level": "block",
+  "summary": "A line chart of series over categories.",
+  "gallery": "chart",
+  "relations": [],
+  "keywords": [
+    "line",
+    "trend",
+    "time",
+    "series"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": false,
+      "type": "string",
+      "description": "The chart title; none when absent."
+    },
+    {
+      "name": "categories",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "type": {
+        "array": {
+          "union": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "The category labels, in order."
+    },
+    {
+      "name": "series",
+      "kind": "chart",
+      "required": true,
+      "type": {
+        "array": "ChartSeries"
+      },
+      "description": "The series: each its name, values and color."
+    }
+  ],
+  "settings": [
+    {
+      "description": "Where the chart stands; a layout places it when absent.",
+      "name": "frame",
+      "type": "Frame",
+      "unit": "length"
+    },
+    {
+      "description": "The graphic frame's name.",
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "default": "r",
+      "description": "Where the legend stands, or false for none.",
+      "name": "legend",
+      "type": "ChartLegend"
+    },
+    {
+      "description": "Show each value.",
+      "name": "dataLabels",
+      "type": "boolean"
+    },
+    {
+      "default": true,
+      "description": "Mark each point.",
+      "name": "markers",
+      "type": "boolean"
+    },
+    {
+      "default": false,
+      "description": "Draw smoothed lines.",
+      "name": "smooth",
+      "type": "boolean"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": [
+    {
+      "target": "BarChart",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "categories",
+          "categories"
+        ],
+        [
+          "series",
+          "series"
+        ]
+      ],
+      "warns": false
+    },
+    {
+      "target": "PieChart",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "categories",
+          "categories"
+        ],
+        [
+          "series",
+          "series"
+        ]
+      ],
+      "warns": true
+    },
+    {
+      "target": "AreaChart",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "categories",
+          "categories"
+        ],
+        [
+          "series",
+          "series"
+        ]
+      ],
+      "warns": false
+    },
+    {
+      "target": "ScatterChart",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "categories",
+          "categories"
+        ],
+        [
+          "series",
+          "series"
+        ]
+      ],
+      "warns": true
+    },
+    {
+      "target": "RadarChart",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "categories",
+          "categories"
+        ],
+        [
+          "series",
+          "series"
+        ]
+      ],
+      "warns": false
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Cover",
+  "version": 1,
+  "level": "slide",
+  "summary": "The deck's title and what it is about.",
+  "gallery": "text",
+  "relations": [],
+  "intents": [
+    "focal-claim"
+  ],
+  "keywords": [
+    "cover",
+    "title",
+    "opening",
+    "first"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "subtitle",
+      "kind": "text",
+      "required": false,
+      "chars": 80,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "What the deck is about, under the title."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "ctrTitle",
+      "subTitle"
+    ]
+  },
+  "defaultDesign": "centered",
+  "mappings": [
+    {
+      "target": "SectionBreak",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "subtitle",
+          "subtitle"
+        ]
+      ],
+      "warns": false
+    },
+    {
+      "target": "Closing",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "subtitle",
+          "subtitle"
+        ]
+      ],
+      "warns": false
+    }
+  ]
+}

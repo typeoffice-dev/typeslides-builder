@@ -1,0 +1,41 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "PageField",
+  "version": 1,
+  "level": "slide",
+  "summary": "The whole slide one colored field, the message on it.",
+  "gallery": "text",
+  "relations": [],
+  "intents": [
+    "page-field",
+    "focal-claim"
+  ],
+  "keywords": [
+    "field",
+    "statement",
+    "full",
+    "color",
+    "message"
+  ],
+  "roles": [
+    {
+      "name": "message",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The message the field carries."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": []
+  },
+  "defaultDesign": "field",
+  "mappings": []
+}

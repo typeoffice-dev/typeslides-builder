@@ -1,0 +1,20 @@
+[package]
+name = "typeslides-author"
+description = "Authoring a presentation: its components and library read by the authoring, its animation, ink and hidden-slide edits, and the TSX printer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+oxc.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+typeslides-registry.workspace = true
+typecore-author.workspace = true
+typecore-registry.workspace = true

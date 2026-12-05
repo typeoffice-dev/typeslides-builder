@@ -1,0 +1,141 @@
+{
+  "deck": "standard",
+  "note": "A seed session written by hand in the format the runner records: a second slide joins the section, then a table refused for a row longer than its columns gives way to a pie chart, and a text box on the 4:3 cover is refused once.",
+  "steps": [
+    {
+      "creates": [
+        "slides/agenda.tsx"
+      ],
+      "request": {
+        "edits": [
+          {
+            "file": "slides/agenda.tsx",
+            "line": 1,
+            "column": 1,
+            "end_line": 1,
+            "end_column": 1,
+            "text": "import { Placeholder, Slide, Title } from \"@typeslides/components\";\n\nexport default function Agenda() {\n  return (\n    <Slide layout=\"obj\" key=\"agenda\">\n      <Title>Agenda</Title>\n      <Placeholder key=\"items\" type=\"body\" idx={1} items={[\"Results\", \"Plan\"]} />\n    </Slide>\n  );\n}\n"
+          },
+          {
+            "file": "deck.tsx",
+            "line": 7,
+            "column": 1,
+            "end_line": 7,
+            "end_column": 1,
+            "text": "import AgendaSlide from \"./slides/agenda\";\n"
+          },
+          {
+            "file": "deck.tsx",
+            "line": 13,
+            "column": 5,
+            "end_line": 13,
+            "end_column": 5,
+            "text": "  <AgendaSlide />\n  "
+          }
+        ]
+      },
+      "accepted": true,
+      "note": "a second slide joins the section, as a run adds one"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "file": "slides/cover.tsx",
+            "line": 1,
+            "column": 1,
+            "end_line": 1,
+            "end_column": 74,
+            "text": "import { CenteredTitle, DataTable, Slide, Subtitle } from \"@typeslides/components\";"
+          },
+          {
+            "file": "slides/cover.tsx",
+            "line": 7,
+            "column": 1,
+            "end_line": 7,
+            "end_column": 36,
+            "text": "      <Subtitle>Subtitle</Subtitle>\n      <DataTable key=\"share\" descr=\"Share by region\" frame={{ x: \"2cm\", y: \"11cm\", width: \"8cm\", height: \"3cm\" }} columns={[\"4cm\", \"4cm\"]} rows={[[\"North\", \"60\", \"55\"], [\"South\", \"40\", \"45\"]]} />"
+          }
+        ]
+      },
+      "accepted": false,
+      "refused_by": [
+        "library-invalid"
+      ],
+      "note": "a table row longer than its columns"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "file": "slides/cover.tsx",
+            "line": 1,
+            "column": 1,
+            "end_line": 1,
+            "end_column": 74,
+            "text": "import { CenteredTitle, PieChart, Slide, Subtitle } from \"@typeslides/components\";"
+          },
+          {
+            "file": "slides/cover.tsx",
+            "line": 7,
+            "column": 1,
+            "end_line": 7,
+            "end_column": 36,
+            "text": "      <Subtitle>Subtitle</Subtitle>\n      <PieChart key=\"share\" descr=\"Share by region\" frame={{ x: \"2cm\", y: \"11cm\", width: \"8cm\", height: \"6cm\" }} categories={[\"North\", \"South\"]} series={[{ name: \"2026\", values: [55, 45] }]} />"
+          }
+        ]
+      },
+      "accepted": true
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "file": "slides/cover.tsx",
+            "line": 1,
+            "column": 42,
+            "end_line": 1,
+            "end_column": 52,
+            "text": "Subtitle, TextBox }"
+          },
+          {
+            "file": "slides/cover.tsx",
+            "line": 8,
+            "column": 171,
+            "end_line": 8,
+            "end_column": 194,
+            "text": "values: [55, 45] }]} />\n      <TextBox key=\"note\" frame={{ x: \"12cm\", y: \"11cm\", width: \"4cm\", height: \"1cm\" }}>North held its share through the quarter while South gained five points in the last month</TextBox>"
+          }
+        ]
+      },
+      "accepted": false,
+      "refused_by": [
+        "layout-overflow"
+      ],
+      "note": "text longer than its box"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "file": "slides/cover.tsx",
+            "line": 1,
+            "column": 42,
+            "end_line": 1,
+            "end_column": 52,
+            "text": "Subtitle, TextBox }"
+          },
+          {
+            "file": "slides/cover.tsx",
+            "line": 8,
+            "column": 171,
+            "end_line": 8,
+            "end_column": 194,
+            "text": "values: [55, 45] }]} />\n      <TextBox key=\"note\" frame={{ x: \"12cm\", y: \"11cm\", width: \"11cm\", height: \"5cm\" }}>North held its share through the quarter while South gained five points in the last month</TextBox>"
+          }
+        ]
+      },
+      "accepted": true
+    }
+  ]
+}

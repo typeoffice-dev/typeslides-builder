@@ -1,0 +1,27 @@
+[package]
+name = "typeslides-model"
+description = "The presentation model: slides, masters, layouts, shapes, text, tables, charts, pictures and animations, aligned with PPTX"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+typecore-model.workspace = true
+typecore-color.workspace = true
+typecore-ooxml.workspace = true
+typecore-ooxml-derive.workspace = true
+# Slide jumps are read without a schema (`references`).
+quick-xml.workspace = true
+
+[dev-dependencies]
+# The TypeCORE checkout the schema tests read, from `cargo metadata`.
+serde_json.workspace = true
+# Curves of the edited paths the shape edit tests compare.
+kurbo.workspace = true
+libm.workspace = true
+sha2.workspace = true

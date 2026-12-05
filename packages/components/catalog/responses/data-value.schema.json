@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "DataUse": {
+      "description": "One read a document makes of a data file, and the value it gave.",
+      "properties": {
+        "at": {
+          "description": "Where it read: `실적!B3`, `'분기 실적'!A1:D5`, a JSON path; absent when it names nothing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "column": {
+          "description": "A row read's column and the row's index after the header row.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file": {
+          "type": "string"
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "method": {
+          "description": "`cell`, `table` or `rows`, or a row's `text` or `value`.",
+          "type": "string"
+        },
+        "reference": {
+          "description": "The reference or range as written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "row": {
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "site": {
+          "$ref": "#/$defs/Source",
+          "description": "Where the read is written."
+        },
+        "value": true
+      },
+      "required": [
+        "file",
+        "method",
+        "value",
+        "site"
+      ],
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a node was written: the source file and the range of its JSX element, lines and\ncolumns from 1, columns in UTF-16 code units, the end exclusive. A source that records\nno end has its end at its start.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What a value of an element is and the data read it came from.",
+  "properties": {
+    "data": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DataUse"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The read it came from: the file, the cell or range read, the format; absent for a value\nno data read gave."
+    },
+    "element": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "value": {
+      "description": "The value as the element has it."
+    }
+  },
+  "required": [
+    "element",
+    "path",
+    "value"
+  ],
+  "title": "DataValue",
+  "type": "object"
+}

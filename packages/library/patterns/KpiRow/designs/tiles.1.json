@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "KpiRow",
+  "id": "tiles",
+  "version": 1,
+  "form": {
+    "tree": "tiles.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [],
+  "layoutType": "titleOnly"
+}

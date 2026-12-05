@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "KpiTile",
+  "id": "basic",
+  "version": 1,
+  "form": {
+    "native": "kpi_tile"
+  },
+  "requiresContract": 1,
+  "renders": [
+    "delta",
+    "trend"
+  ],
+  "limits": {},
+  "settings": [
+    {
+      "name": "upColor",
+      "type": "Color",
+      "default": "#2E7D32",
+      "description": "The color a rise is shown in."
+    },
+    {
+      "name": "downColor",
+      "type": "Color",
+      "default": "#C62828",
+      "description": "The color a fall is shown in."
+    }
+  ]
+}

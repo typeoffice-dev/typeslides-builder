@@ -1,0 +1,414 @@
+{
+ "layout": "cycle",
+ "slide": 36,
+ "key": "cycle-tall-7-sub",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 3500000,
+  "cy": 6000000
+ },
+ "items": [
+  {
+   "text": "Plan",
+   "items": [
+    "Plan one",
+    "Plan two"
+   ]
+  },
+  {
+   "text": "Build",
+   "items": [
+    "Build one",
+    "Build two"
+   ]
+  },
+  {
+   "text": "Check",
+   "items": [
+    "Check one",
+    "Check two"
+   ]
+  },
+  {
+   "text": "Ship",
+   "items": [
+    "Ship one",
+    "Ship two"
+   ]
+  },
+  {
+   "text": "Learn",
+   "items": [
+    "Learn one",
+    "Learn two"
+   ]
+  },
+  {
+   "text": "Measure",
+   "items": [
+    "Measure one",
+    "Measure two"
+   ]
+  },
+  {
+   "text": "Adjust",
+   "items": [
+    "Adjust one",
+    "Adjust two"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "modelId": "{53288836-1AB5-B84B-B9CF-7B11E6424F69}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "ellipse",
+   "x": 1312499,
+   "y": 1284126,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 1440640,
+    "y": 1412267,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    34290,
+    34290,
+    34290,
+    34290
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 900,
+     "text": "Plan"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Plan one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Plan two"
+    }
+   ]
+  },
+  {
+   "modelId": "{A92F8E38-6C77-4E41-B754-4E095C526FFD}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "ellipse",
+   "x": 2364040,
+   "y": 1790521,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 2492181,
+    "y": 1918662,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    34290,
+    34290,
+    34290,
+    34290
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 900,
+     "text": "Build"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Build one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Build two"
+    }
+   ]
+  },
+  {
+   "modelId": "{F9A284D3-83CF-2E47-8F8D-4B5E0C02CB4A}",
+   "presName": "node",
+   "item": "Check",
+   "preset": "ellipse",
+   "x": 2623749,
+   "y": 2928381,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 2751890,
+    "y": 3056522,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    34290,
+    34290,
+    34290,
+    34290
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 900,
+     "text": "Check"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Check one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Check two"
+    }
+   ]
+  },
+  {
+   "modelId": "{9A1547BB-0FB1-1A48-889A-35AE9CD18E78}",
+   "presName": "node",
+   "item": "Ship",
+   "preset": "ellipse",
+   "x": 1896060,
+   "y": 3840873,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 2024201,
+    "y": 3969014,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    34290,
+    34290,
+    34290,
+    34290
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 900,
+     "text": "Ship"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Ship one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Ship two"
+    }
+   ]
+  },
+  {
+   "modelId": "{7D0C32C3-9F8C-3749-9D21-F47EFB136516}",
+   "presName": "node",
+   "item": "Learn",
+   "preset": "ellipse",
+   "x": 728939,
+   "y": 3840873,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 857080,
+    "y": 3969014,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    34290,
+    34290,
+    34290,
+    34290
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 900,
+     "text": "Learn"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Learn one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Learn two"
+    }
+   ]
+  },
+  {
+   "modelId": "{C37D3376-DE72-1946-B734-C92ACB023B29}",
+   "presName": "node",
+   "item": "Measure",
+   "preset": "ellipse",
+   "x": 1250,
+   "y": 2928381,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 129391,
+    "y": 3056522,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    34290,
+    34290,
+    34290,
+    34290
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 900,
+     "text": "Measure"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Measure one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Measure two"
+    }
+   ]
+  },
+  {
+   "modelId": "{E83DCEB8-CB05-DD44-8083-E36AC5F3917A}",
+   "presName": "node",
+   "item": "Adjust",
+   "preset": "ellipse",
+   "x": 260959,
+   "y": 1790521,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 389100,
+    "y": 1918662,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    34290,
+    34290,
+    34290,
+    34290
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 900,
+     "text": "Adjust"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Adjust one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 700,
+     "text": "Adjust two"
+    }
+   ]
+  }
+ ]
+}

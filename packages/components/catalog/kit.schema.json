@@ -1,0 +1,128 @@
+{
+  "$defs": {
+    "CoverFile": {
+      "additionalProperties": false,
+      "description": "The cover slide of a kit: a slide pattern and the kit's design of it.",
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "design": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "design"
+      ],
+      "type": "object"
+    },
+    "TypefaceFile": {
+      "additionalProperties": false,
+      "description": "One typeface a kit names: what it is called and where it is got, never the font itself.",
+      "properties": {
+        "family": {
+          "type": "string"
+        },
+        "license": {
+          "description": "The licence, as an SPDX identifier (`OFL-1.1`).",
+          "type": "string"
+        },
+        "source": {
+          "description": "Where the typeface is got.",
+          "type": "string"
+        },
+        "weights": {
+          "items": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "family",
+        "weights",
+        "license",
+        "source"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`kit.json`.",
+  "properties": {
+    "$schema": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cover": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CoverFile"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The slide a gallery shows for the kit."
+    },
+    "defaults": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "The design each component's calls take when the kit has none that replaces their\ndesign, by component.",
+      "type": "object"
+    },
+    "locales": {
+      "description": "Every language the kit's strings hold.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "name": {
+      "description": "The kit's name: lowercase letters, digits and hyphens, a letter first. A deck's copy\nstands in `kits/<name>/` and its designs are named `\"<name>/<design>\"`.",
+      "type": "string"
+    },
+    "requires": {
+      "additionalProperties": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "description": "The least contract version of each library component the kit designs.",
+      "type": "object"
+    },
+    "sourceLocale": {
+      "description": "The language the kit's text is written in first.",
+      "type": "string"
+    },
+    "typefaces": {
+      "description": "The typefaces the kit's master and designs name, which a deck gets on its own.",
+      "items": {
+        "$ref": "#/$defs/TypefaceFile"
+      },
+      "type": "array"
+    },
+    "version": {
+      "description": "The kit's version, from 1; the published files of it are `<file>.<version>.<ext>`.",
+      "format": "uint32",
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "sourceLocale",
+    "locales"
+  ],
+  "title": "KitFile",
+  "type": "object"
+}

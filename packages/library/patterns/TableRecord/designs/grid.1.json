@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "TableRecord",
+  "id": "grid",
+  "version": 1,
+  "form": {
+    "tree": "grid.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [],
+  "layoutType": "titleOnly"
+}

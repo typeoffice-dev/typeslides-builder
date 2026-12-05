@@ -1,0 +1,2197 @@
+{
+  "decks": {
+    "new": {
+      "from": "testing/eval/decks/new",
+      "note": "a new 16:9 deck on the default master, its slides in one section"
+    },
+    "quarterly": {
+      "from": "testing/decks/quarterly",
+      "note": "the quarterly deck"
+    },
+    "imported": {
+      "from": "testing/decks/quarterly",
+      "through": "export-import",
+      "note": "the quarterly deck exported and imported again (typeslides export, typeslides import)"
+    },
+    "standard": {
+      "from": "testing/eval/decks/standard",
+      "note": "a 4:3 deck on the default master, its slides in one section"
+    }
+  },
+  "languages": [
+    "en",
+    "ko",
+    "ja",
+    "zh-Hans",
+    "zh-Hant",
+    "mixed"
+  ],
+  "kinds": [
+    {
+      "id": "cover",
+      "brief": "A cover slide: the deck's title, its subtitle and the date.",
+      "content": {
+        "en": {
+          "title": "Third Quarter Review",
+          "subtitle": "Results, risks and the plan for the fourth quarter",
+          "date": "16 October 2026"
+        },
+        "ko": {
+          "title": "3분기 실적 검토",
+          "subtitle": "실적, 위험 요인, 4분기 계획",
+          "date": "2026년 10월 16일"
+        },
+        "ja": {
+          "title": "第3四半期レビュー",
+          "subtitle": "実績、リスク、第4四半期の計画",
+          "date": "2026年10月16日"
+        },
+        "zh-Hans": {
+          "title": "第三季度回顾",
+          "subtitle": "业绩、风险与第四季度计划",
+          "date": "2026年10月16日"
+        },
+        "zh-Hant": {
+          "title": "第三季度回顧",
+          "subtitle": "業績、風險與第四季度計畫",
+          "date": "2026年10月16日"
+        },
+        "mixed": {
+          "title": "Q3 실적 Review",
+          "subtitle": "실적, Risk, Q4 Plan",
+          "date": "2026-10-16"
+        }
+      }
+    },
+    {
+      "id": "agenda",
+      "brief": "An agenda slide: the title and the items in order.",
+      "content": {
+        "en": {
+          "title": "Agenda",
+          "items": [
+            "Results",
+            "Customers",
+            "Risks",
+            "Plan"
+          ]
+        },
+        "ko": {
+          "title": "목차",
+          "items": [
+            "실적",
+            "고객",
+            "위험 요인",
+            "계획"
+          ]
+        },
+        "ja": {
+          "title": "アジェンダ",
+          "items": [
+            "実績",
+            "顧客",
+            "リスク",
+            "計画"
+          ]
+        },
+        "zh-Hans": {
+          "title": "议程",
+          "items": [
+            "业绩",
+            "客户",
+            "风险",
+            "计划"
+          ]
+        },
+        "zh-Hant": {
+          "title": "議程",
+          "items": [
+            "業績",
+            "客戶",
+            "風險",
+            "計畫"
+          ]
+        },
+        "mixed": {
+          "title": "Agenda 목차",
+          "items": [
+            "Results 실적",
+            "Customer 동향",
+            "Risk 요인",
+            "Q4 Plan"
+          ]
+        }
+      }
+    },
+    {
+      "id": "section",
+      "brief": "A section divider: the section's number and title.",
+      "content": {
+        "en": {
+          "number": "01",
+          "title": "Results"
+        },
+        "ko": {
+          "number": "01",
+          "title": "실적"
+        },
+        "ja": {
+          "number": "01",
+          "title": "実績"
+        },
+        "zh-Hans": {
+          "number": "01",
+          "title": "业绩"
+        },
+        "zh-Hant": {
+          "number": "01",
+          "title": "業績"
+        },
+        "mixed": {
+          "number": "01",
+          "title": "Part 1 실적"
+        }
+      }
+    },
+    {
+      "id": "bullets-short",
+      "brief": "A slide of a few short bullets under its title.",
+      "content": {
+        "en": {
+          "title": "Highlights",
+          "items": [
+            "Revenue grew 12% over the quarter",
+            "Margin held at 18%",
+            "Two new regions opened"
+          ]
+        },
+        "ko": {
+          "title": "주요 성과",
+          "items": [
+            "매출이 분기 대비 12% 늘었다",
+            "이익률은 18%를 유지했다",
+            "두 개 지역에 새로 진출했다"
+          ]
+        },
+        "ja": {
+          "title": "ハイライト",
+          "items": [
+            "売上は前四半期比12%増加",
+            "利益率は18%を維持",
+            "2つの新地域に進出"
+          ]
+        },
+        "zh-Hans": {
+          "title": "亮点",
+          "items": [
+            "收入环比增长12%",
+            "利润率保持在18%",
+            "新开拓两个地区"
+          ]
+        },
+        "zh-Hant": {
+          "title": "亮點",
+          "items": [
+            "營收季增12%",
+            "利潤率維持在18%",
+            "新拓展兩個地區"
+          ]
+        },
+        "mixed": {
+          "title": "Highlights 요약",
+          "items": [
+            "Revenue 12% 증가",
+            "Margin 18% 유지",
+            "신규 Region 2곳 진출"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bullets-long",
+      "brief": "A slide of many bullets under its title, one of them long: every word fits.",
+      "content": {
+        "en": {
+          "title": "What changed",
+          "items": [
+            "Orders arrived earlier in the quarter",
+            "Support tickets fell by a third",
+            "The new pricing took effect in August",
+            "Hiring finished two weeks late",
+            "Inventory turned over 6.2 times",
+            "The northern region, which had been flat for three quarters, grew 9% after the distributor agreement signed in July and the regional campaign that followed it in August and September"
+          ]
+        },
+        "ko": {
+          "title": "달라진 점",
+          "items": [
+            "주문이 분기 초에 몰렸다",
+            "지원 요청이 3분의 1 줄었다",
+            "새 가격이 8월부터 적용됐다",
+            "채용은 2주 늦게 끝났다",
+            "재고 회전율은 6.2회였다",
+            "세 분기 동안 제자리였던 북부 지역은 7월에 체결한 유통 계약과 8월과 9월에 이어진 지역 캠페인 덕분에 9% 성장했다"
+          ]
+        },
+        "ja": {
+          "title": "変化した点",
+          "items": [
+            "受注が四半期の前半に集中した",
+            "サポート依頼が3分の1減少した",
+            "新価格は8月から適用された",
+            "採用は2週間遅れて完了した",
+            "在庫回転数は6.2回だった",
+            "3四半期にわたり横ばいだった北部地域は、7月に締結した販売代理店契約と、それに続く8月と9月の地域キャンペーンにより9%成長した"
+          ]
+        },
+        "zh-Hans": {
+          "title": "变化",
+          "items": [
+            "订单集中在季度初",
+            "支持工单减少三分之一",
+            "新价格自8月起生效",
+            "招聘晚两周完成",
+            "库存周转6.2次",
+            "此前连续三个季度持平的北部地区，在7月签署经销协议以及随后8月和9月开展的区域推广活动之后，增长了9%"
+          ]
+        },
+        "zh-Hant": {
+          "title": "變化",
+          "items": [
+            "訂單集中在季度初",
+            "支援工單減少三分之一",
+            "新價格自8月起生效",
+            "招聘晚兩週完成",
+            "庫存週轉6.2次",
+            "此前連續三個季度持平的北部地區，在7月簽署經銷協議以及隨後8月和9月展開的區域推廣活動之後，成長了9%"
+          ]
+        },
+        "mixed": {
+          "title": "What changed 변화",
+          "items": [
+            "Order가 분기 초에 집중",
+            "Support ticket 1/3 감소",
+            "New pricing 8월 적용",
+            "Hiring 2주 지연 완료",
+            "Inventory turnover 6.2회",
+            "세 분기 동안 flat이던 North region은 7월 distributor 계약과 8~9월 regional campaign 이후 9% 성장했다"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bullets-two-level",
+      "brief": "A slide of bullets with sub-bullets one level deeper.",
+      "content": {
+        "en": {
+          "title": "Priorities",
+          "items": [
+            {
+              "text": "Grow the enterprise segment",
+              "items": [
+                "Two partners signed",
+                "Pipeline at 4.1M"
+              ]
+            },
+            {
+              "text": "Cut delivery time",
+              "items": [
+                "Second warehouse in March",
+                "Target: 3 days"
+              ]
+            },
+            {
+              "text": "Hold the margin",
+              "items": [
+                "Freeze discretionary spending",
+                "Review supplier terms"
+              ]
+            }
+          ]
+        },
+        "ko": {
+          "title": "우선순위",
+          "items": [
+            {
+              "text": "기업 고객 부문 확대",
+              "items": [
+                "파트너 두 곳 계약",
+                "파이프라인 410만"
+              ]
+            },
+            {
+              "text": "납기 단축",
+              "items": [
+                "3월 두 번째 창고",
+                "목표 3일"
+              ]
+            },
+            {
+              "text": "이익률 유지",
+              "items": [
+                "재량 지출 동결",
+                "공급 조건 재검토"
+              ]
+            }
+          ]
+        },
+        "ja": {
+          "title": "優先事項",
+          "items": [
+            {
+              "text": "法人部門の拡大",
+              "items": [
+                "パートナー2社と契約",
+                "パイプライン410万"
+              ]
+            },
+            {
+              "text": "納期の短縮",
+              "items": [
+                "3月に第2倉庫",
+                "目標3日"
+              ]
+            },
+            {
+              "text": "利益率の維持",
+              "items": [
+                "裁量支出の凍結",
+                "仕入条件の見直し"
+              ]
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "优先事项",
+          "items": [
+            {
+              "text": "扩大企业客户业务",
+              "items": [
+                "签约两家合作伙伴",
+                "销售管道410万"
+              ]
+            },
+            {
+              "text": "缩短交付时间",
+              "items": [
+                "3月启用第二仓库",
+                "目标3天"
+              ]
+            },
+            {
+              "text": "保持利润率",
+              "items": [
+                "冻结可自由支配支出",
+                "重新审视供应条款"
+              ]
+            }
+          ]
+        },
+        "zh-Hant": {
+          "title": "優先事項",
+          "items": [
+            {
+              "text": "擴大企業客戶業務",
+              "items": [
+                "簽約兩家合作夥伴",
+                "銷售管道410萬"
+              ]
+            },
+            {
+              "text": "縮短交付時間",
+              "items": [
+                "3月啟用第二倉庫",
+                "目標3天"
+              ]
+            },
+            {
+              "text": "維持利潤率",
+              "items": [
+                "凍結可自由支配支出",
+                "重新審視供應條款"
+              ]
+            }
+          ]
+        },
+        "mixed": {
+          "title": "Priority 정리",
+          "items": [
+            {
+              "text": "Enterprise 부문 확대",
+              "items": [
+                "Partner 2곳 계약",
+                "Pipeline 4.1M"
+              ]
+            },
+            {
+              "text": "Delivery time 단축",
+              "items": [
+                "3월 2nd warehouse",
+                "Target 3일"
+              ]
+            },
+            {
+              "text": "Margin 유지",
+              "items": [
+                "Discretionary spend 동결",
+                "Supplier 조건 재검토"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "comparison",
+      "brief": "Two columns compared side by side, each with its heading and items.",
+      "content": {
+        "en": {
+          "title": "Build or buy",
+          "left": {
+            "heading": "Build",
+            "items": [
+              "Fits our process",
+              "Nine months to launch",
+              "Two engineers to maintain"
+            ]
+          },
+          "right": {
+            "heading": "Buy",
+            "items": [
+              "Ready in six weeks",
+              "Licence at 120K a year",
+              "Changes wait for the vendor"
+            ]
+          }
+        },
+        "ko": {
+          "title": "직접 개발과 구매",
+          "left": {
+            "heading": "직접 개발",
+            "items": [
+              "우리 업무에 맞음",
+              "출시까지 9개월",
+              "유지에 엔지니어 2명"
+            ]
+          },
+          "right": {
+            "heading": "구매",
+            "items": [
+              "6주면 준비 완료",
+              "연 12만 라이선스",
+              "변경은 공급사 일정에 따름"
+            ]
+          }
+        },
+        "ja": {
+          "title": "自社開発か購入か",
+          "left": {
+            "heading": "自社開発",
+            "items": [
+              "業務に合う",
+              "リリースまで9か月",
+              "保守に技術者2名"
+            ]
+          },
+          "right": {
+            "heading": "購入",
+            "items": [
+              "6週間で導入",
+              "年12万のライセンス",
+              "変更はベンダー次第"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "title": "自建还是采购",
+          "left": {
+            "heading": "自建",
+            "items": [
+              "契合现有流程",
+              "九个月上线",
+              "需两名工程师维护"
+            ]
+          },
+          "right": {
+            "heading": "采购",
+            "items": [
+              "六周可用",
+              "每年12万许可费",
+              "变更取决于供应商"
+            ]
+          }
+        },
+        "zh-Hant": {
+          "title": "自建還是採購",
+          "left": {
+            "heading": "自建",
+            "items": [
+              "契合現有流程",
+              "九個月上線",
+              "需兩名工程師維護"
+            ]
+          },
+          "right": {
+            "heading": "採購",
+            "items": [
+              "六週可用",
+              "每年12萬授權費",
+              "變更取決於供應商"
+            ]
+          }
+        },
+        "mixed": {
+          "title": "Build vs Buy 비교",
+          "left": {
+            "heading": "Build 직접 개발",
+            "items": [
+              "Process에 적합",
+              "Launch까지 9개월",
+              "유지 engineer 2명"
+            ]
+          },
+          "right": {
+            "heading": "Buy 구매",
+            "items": [
+              "6주 내 Ready",
+              "License 연 120K",
+              "변경은 Vendor 일정"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "metrics-3",
+      "brief": "Three metric tiles, each its label, value and change.",
+      "content": {
+        "en": {
+          "title": "Quarter in numbers",
+          "tiles": [
+            {
+              "label": "Revenue",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "Margin",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "Customers",
+              "value": "1,240",
+              "change": "+86"
+            }
+          ]
+        },
+        "ko": {
+          "title": "숫자로 본 분기",
+          "tiles": [
+            {
+              "label": "매출",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "이익률",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "고객 수",
+              "value": "1,240",
+              "change": "+86"
+            }
+          ]
+        },
+        "ja": {
+          "title": "数字で見る四半期",
+          "tiles": [
+            {
+              "label": "売上",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "利益率",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "顧客数",
+              "value": "1,240",
+              "change": "+86"
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "数字看本季度",
+          "tiles": [
+            {
+              "label": "收入",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "利润率",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "客户数",
+              "value": "1,240",
+              "change": "+86"
+            }
+          ]
+        },
+        "zh-Hant": {
+          "title": "數字看本季度",
+          "tiles": [
+            {
+              "label": "營收",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "利潤率",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "客戶數",
+              "value": "1,240",
+              "change": "+86"
+            }
+          ]
+        },
+        "mixed": {
+          "title": "Q3 Numbers",
+          "tiles": [
+            {
+              "label": "Revenue 매출",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "Margin 이익률",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "Customer 수",
+              "value": "1,240",
+              "change": "+86"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "metrics-4",
+      "brief": "Four metric tiles, each its label, value and change.",
+      "content": {
+        "en": {
+          "title": "Quarter in numbers",
+          "tiles": [
+            {
+              "label": "Revenue",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "Margin",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "Customers",
+              "value": "1,240",
+              "change": "+86"
+            },
+            {
+              "label": "Churn",
+              "value": "2.1%",
+              "change": "-0.3pt"
+            }
+          ]
+        },
+        "ko": {
+          "title": "숫자로 본 분기",
+          "tiles": [
+            {
+              "label": "매출",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "이익률",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "고객 수",
+              "value": "1,240",
+              "change": "+86"
+            },
+            {
+              "label": "이탈률",
+              "value": "2.1%",
+              "change": "-0.3pt"
+            }
+          ]
+        },
+        "ja": {
+          "title": "数字で見る四半期",
+          "tiles": [
+            {
+              "label": "売上",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "利益率",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "顧客数",
+              "value": "1,240",
+              "change": "+86"
+            },
+            {
+              "label": "解約率",
+              "value": "2.1%",
+              "change": "-0.3pt"
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "数字看本季度",
+          "tiles": [
+            {
+              "label": "收入",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "利润率",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "客户数",
+              "value": "1,240",
+              "change": "+86"
+            },
+            {
+              "label": "流失率",
+              "value": "2.1%",
+              "change": "-0.3pt"
+            }
+          ]
+        },
+        "zh-Hant": {
+          "title": "數字看本季度",
+          "tiles": [
+            {
+              "label": "營收",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "利潤率",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "客戶數",
+              "value": "1,240",
+              "change": "+86"
+            },
+            {
+              "label": "流失率",
+              "value": "2.1%",
+              "change": "-0.3pt"
+            }
+          ]
+        },
+        "mixed": {
+          "title": "Q3 Numbers",
+          "tiles": [
+            {
+              "label": "Revenue 매출",
+              "value": "4.2M",
+              "change": "+12%"
+            },
+            {
+              "label": "Margin 이익률",
+              "value": "18%",
+              "change": "+0.4pt"
+            },
+            {
+              "label": "Customer 수",
+              "value": "1,240",
+              "change": "+86"
+            },
+            {
+              "label": "Churn 이탈률",
+              "value": "2.1%",
+              "change": "-0.3pt"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "timeline-5",
+      "brief": "A timeline of five dated steps.",
+      "content": {
+        "en": {
+          "title": "Roadmap",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "Plan"
+            },
+            {
+              "date": "2026-03",
+              "label": "Design"
+            },
+            {
+              "date": "2026-05",
+              "label": "Build"
+            },
+            {
+              "date": "2026-08",
+              "label": "Test"
+            },
+            {
+              "date": "2026-10",
+              "label": "Launch"
+            }
+          ]
+        },
+        "ko": {
+          "title": "로드맵",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "계획"
+            },
+            {
+              "date": "2026-03",
+              "label": "설계"
+            },
+            {
+              "date": "2026-05",
+              "label": "개발"
+            },
+            {
+              "date": "2026-08",
+              "label": "시험"
+            },
+            {
+              "date": "2026-10",
+              "label": "출시"
+            }
+          ]
+        },
+        "ja": {
+          "title": "ロードマップ",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "計画"
+            },
+            {
+              "date": "2026-03",
+              "label": "設計"
+            },
+            {
+              "date": "2026-05",
+              "label": "開発"
+            },
+            {
+              "date": "2026-08",
+              "label": "テスト"
+            },
+            {
+              "date": "2026-10",
+              "label": "リリース"
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "路线图",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "计划"
+            },
+            {
+              "date": "2026-03",
+              "label": "设计"
+            },
+            {
+              "date": "2026-05",
+              "label": "开发"
+            },
+            {
+              "date": "2026-08",
+              "label": "测试"
+            },
+            {
+              "date": "2026-10",
+              "label": "发布"
+            }
+          ]
+        },
+        "zh-Hant": {
+          "title": "路線圖",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "計畫"
+            },
+            {
+              "date": "2026-03",
+              "label": "設計"
+            },
+            {
+              "date": "2026-05",
+              "label": "開發"
+            },
+            {
+              "date": "2026-08",
+              "label": "測試"
+            },
+            {
+              "date": "2026-10",
+              "label": "發布"
+            }
+          ]
+        },
+        "mixed": {
+          "title": "Roadmap 일정",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "Plan 수립"
+            },
+            {
+              "date": "2026-03",
+              "label": "Design 설계"
+            },
+            {
+              "date": "2026-05",
+              "label": "Build 개발"
+            },
+            {
+              "date": "2026-08",
+              "label": "Test 시험"
+            },
+            {
+              "date": "2026-10",
+              "label": "Launch 출시"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "timeline-8",
+      "brief": "A timeline of eight dated steps.",
+      "content": {
+        "en": {
+          "title": "Roadmap",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "Plan"
+            },
+            {
+              "date": "2026-02",
+              "label": "Design"
+            },
+            {
+              "date": "2026-04",
+              "label": "Build"
+            },
+            {
+              "date": "2026-05",
+              "label": "Test"
+            },
+            {
+              "date": "2026-07",
+              "label": "Launch"
+            },
+            {
+              "date": "2026-08",
+              "label": "Train"
+            },
+            {
+              "date": "2026-10",
+              "label": "Expand"
+            },
+            {
+              "date": "2026-12",
+              "label": "Review"
+            }
+          ]
+        },
+        "ko": {
+          "title": "로드맵",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "계획"
+            },
+            {
+              "date": "2026-02",
+              "label": "설계"
+            },
+            {
+              "date": "2026-04",
+              "label": "개발"
+            },
+            {
+              "date": "2026-05",
+              "label": "시험"
+            },
+            {
+              "date": "2026-07",
+              "label": "출시"
+            },
+            {
+              "date": "2026-08",
+              "label": "교육"
+            },
+            {
+              "date": "2026-10",
+              "label": "확대"
+            },
+            {
+              "date": "2026-12",
+              "label": "검토"
+            }
+          ]
+        },
+        "ja": {
+          "title": "ロードマップ",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "計画"
+            },
+            {
+              "date": "2026-02",
+              "label": "設計"
+            },
+            {
+              "date": "2026-04",
+              "label": "開発"
+            },
+            {
+              "date": "2026-05",
+              "label": "テスト"
+            },
+            {
+              "date": "2026-07",
+              "label": "リリース"
+            },
+            {
+              "date": "2026-08",
+              "label": "研修"
+            },
+            {
+              "date": "2026-10",
+              "label": "拡大"
+            },
+            {
+              "date": "2026-12",
+              "label": "レビュー"
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "路线图",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "计划"
+            },
+            {
+              "date": "2026-02",
+              "label": "设计"
+            },
+            {
+              "date": "2026-04",
+              "label": "开发"
+            },
+            {
+              "date": "2026-05",
+              "label": "测试"
+            },
+            {
+              "date": "2026-07",
+              "label": "发布"
+            },
+            {
+              "date": "2026-08",
+              "label": "培训"
+            },
+            {
+              "date": "2026-10",
+              "label": "扩展"
+            },
+            {
+              "date": "2026-12",
+              "label": "复盘"
+            }
+          ]
+        },
+        "zh-Hant": {
+          "title": "路線圖",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "計畫"
+            },
+            {
+              "date": "2026-02",
+              "label": "設計"
+            },
+            {
+              "date": "2026-04",
+              "label": "開發"
+            },
+            {
+              "date": "2026-05",
+              "label": "測試"
+            },
+            {
+              "date": "2026-07",
+              "label": "發布"
+            },
+            {
+              "date": "2026-08",
+              "label": "培訓"
+            },
+            {
+              "date": "2026-10",
+              "label": "擴展"
+            },
+            {
+              "date": "2026-12",
+              "label": "檢討"
+            }
+          ]
+        },
+        "mixed": {
+          "title": "Roadmap 일정",
+          "steps": [
+            {
+              "date": "2026-01",
+              "label": "Plan 수립"
+            },
+            {
+              "date": "2026-02",
+              "label": "Design 설계"
+            },
+            {
+              "date": "2026-04",
+              "label": "Build 개발"
+            },
+            {
+              "date": "2026-05",
+              "label": "Test 시험"
+            },
+            {
+              "date": "2026-07",
+              "label": "Launch 출시"
+            },
+            {
+              "date": "2026-08",
+              "label": "Training 교육"
+            },
+            {
+              "date": "2026-10",
+              "label": "Expand 확대"
+            },
+            {
+              "date": "2026-12",
+              "label": "Review 검토"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "procedure",
+      "brief": "A procedure: numbered steps, each with its detail.",
+      "content": {
+        "en": {
+          "title": "How an order ships",
+          "steps": [
+            {
+              "label": "Receive",
+              "detail": "The order is checked against stock and credit before it is accepted"
+            },
+            {
+              "label": "Pick",
+              "detail": "Items are picked in one pass"
+            },
+            {
+              "label": "Pack",
+              "detail": "Each box is weighed and labelled"
+            },
+            {
+              "label": "Ship",
+              "detail": "The carrier collects before 4 pm"
+            }
+          ]
+        },
+        "ko": {
+          "title": "주문 출고 절차",
+          "steps": [
+            {
+              "label": "접수",
+              "detail": "재고와 신용을 확인한 뒤 주문을 받는다"
+            },
+            {
+              "label": "피킹",
+              "detail": "한 번에 모아 꺼낸다"
+            },
+            {
+              "label": "포장",
+              "detail": "상자마다 무게를 재고 라벨을 붙인다"
+            },
+            {
+              "label": "출고",
+              "detail": "운송사가 오후 4시 전에 수거한다"
+            }
+          ]
+        },
+        "ja": {
+          "title": "受注から出荷まで",
+          "steps": [
+            {
+              "label": "受付",
+              "detail": "在庫と与信を確認してから受注する"
+            },
+            {
+              "label": "ピッキング",
+              "detail": "一度にまとめて取り出す"
+            },
+            {
+              "label": "梱包",
+              "detail": "箱ごとに計量しラベルを貼る"
+            },
+            {
+              "label": "出荷",
+              "detail": "運送会社が16時前に集荷する"
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "订单发货流程",
+          "steps": [
+            {
+              "label": "接单",
+              "detail": "核对库存和信用后接单"
+            },
+            {
+              "label": "拣货",
+              "detail": "一次拣齐"
+            },
+            {
+              "label": "包装",
+              "detail": "每箱称重并贴标签"
+            },
+            {
+              "label": "发货",
+              "detail": "承运商下午4点前取货"
+            }
+          ]
+        },
+        "zh-Hant": {
+          "title": "訂單出貨流程",
+          "steps": [
+            {
+              "label": "接單",
+              "detail": "核對庫存與信用後接單"
+            },
+            {
+              "label": "揀貨",
+              "detail": "一次揀齊"
+            },
+            {
+              "label": "包裝",
+              "detail": "每箱秤重並貼標籤"
+            },
+            {
+              "label": "出貨",
+              "detail": "承運商下午4點前取貨"
+            }
+          ]
+        },
+        "mixed": {
+          "title": "Order 출고 절차",
+          "steps": [
+            {
+              "label": "Receive 접수",
+              "detail": "Stock과 credit 확인 후 접수"
+            },
+            {
+              "label": "Picking",
+              "detail": "One pass로 picking"
+            },
+            {
+              "label": "Packing 포장",
+              "detail": "Box별 weight·label"
+            },
+            {
+              "label": "Ship 출고",
+              "detail": "Carrier가 4 pm 전 수거"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "table",
+      "brief": "A table of five columns and four rows, the cells `merge` names merged into one.",
+      "content": {
+        "en": {
+          "title": "Revenue by region",
+          "columns": [
+            "Region",
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "rows": [
+            [
+              "North",
+              "1.1",
+              "1.2",
+              "1.3",
+              "1.4"
+            ],
+            [
+              "South",
+              "0.9",
+              "1.0",
+              "1.0",
+              "1.1"
+            ],
+            [
+              "East",
+              "0.8",
+              "0.8",
+              "0.9",
+              "1.0"
+            ],
+            [
+              "Total",
+              "2.8",
+              "3.0",
+              "3.2",
+              "3.5"
+            ]
+          ],
+          "merge": {
+            "row": 3,
+            "from_column": 1,
+            "to_column": 2,
+            "note": "Q1 and Q2 of the total row are one cell holding 5.8",
+            "value": "5.8"
+          }
+        },
+        "ko": {
+          "title": "지역별 매출",
+          "columns": [
+            "지역",
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "rows": [
+            [
+              "북부",
+              "1.1",
+              "1.2",
+              "1.3",
+              "1.4"
+            ],
+            [
+              "남부",
+              "0.9",
+              "1.0",
+              "1.0",
+              "1.1"
+            ],
+            [
+              "동부",
+              "0.8",
+              "0.8",
+              "0.9",
+              "1.0"
+            ],
+            [
+              "합계",
+              "2.8",
+              "3.0",
+              "3.2",
+              "3.5"
+            ]
+          ],
+          "merge": {
+            "row": 3,
+            "from_column": 1,
+            "to_column": 2,
+            "note": "Q1 and Q2 of the total row are one cell holding 5.8",
+            "value": "5.8"
+          }
+        },
+        "ja": {
+          "title": "地域別売上",
+          "columns": [
+            "地域",
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "rows": [
+            [
+              "北部",
+              "1.1",
+              "1.2",
+              "1.3",
+              "1.4"
+            ],
+            [
+              "南部",
+              "0.9",
+              "1.0",
+              "1.0",
+              "1.1"
+            ],
+            [
+              "東部",
+              "0.8",
+              "0.8",
+              "0.9",
+              "1.0"
+            ],
+            [
+              "合計",
+              "2.8",
+              "3.0",
+              "3.2",
+              "3.5"
+            ]
+          ],
+          "merge": {
+            "row": 3,
+            "from_column": 1,
+            "to_column": 2,
+            "note": "Q1 and Q2 of the total row are one cell holding 5.8",
+            "value": "5.8"
+          }
+        },
+        "zh-Hans": {
+          "title": "各地区收入",
+          "columns": [
+            "地区",
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "rows": [
+            [
+              "北部",
+              "1.1",
+              "1.2",
+              "1.3",
+              "1.4"
+            ],
+            [
+              "南部",
+              "0.9",
+              "1.0",
+              "1.0",
+              "1.1"
+            ],
+            [
+              "东部",
+              "0.8",
+              "0.8",
+              "0.9",
+              "1.0"
+            ],
+            [
+              "合计",
+              "2.8",
+              "3.0",
+              "3.2",
+              "3.5"
+            ]
+          ],
+          "merge": {
+            "row": 3,
+            "from_column": 1,
+            "to_column": 2,
+            "note": "Q1 and Q2 of the total row are one cell holding 5.8",
+            "value": "5.8"
+          }
+        },
+        "zh-Hant": {
+          "title": "各地區營收",
+          "columns": [
+            "地區",
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "rows": [
+            [
+              "北部",
+              "1.1",
+              "1.2",
+              "1.3",
+              "1.4"
+            ],
+            [
+              "南部",
+              "0.9",
+              "1.0",
+              "1.0",
+              "1.1"
+            ],
+            [
+              "東部",
+              "0.8",
+              "0.8",
+              "0.9",
+              "1.0"
+            ],
+            [
+              "合計",
+              "2.8",
+              "3.0",
+              "3.2",
+              "3.5"
+            ]
+          ],
+          "merge": {
+            "row": 3,
+            "from_column": 1,
+            "to_column": 2,
+            "note": "Q1 and Q2 of the total row are one cell holding 5.8",
+            "value": "5.8"
+          }
+        },
+        "mixed": {
+          "title": "Region별 Revenue",
+          "columns": [
+            "Region 지역",
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "rows": [
+            [
+              "North 북부",
+              "1.1",
+              "1.2",
+              "1.3",
+              "1.4"
+            ],
+            [
+              "South 남부",
+              "0.9",
+              "1.0",
+              "1.0",
+              "1.1"
+            ],
+            [
+              "East 동부",
+              "0.8",
+              "0.8",
+              "0.9",
+              "1.0"
+            ],
+            [
+              "Total 합계",
+              "2.8",
+              "3.0",
+              "3.2",
+              "3.5"
+            ]
+          ],
+          "merge": {
+            "row": 3,
+            "from_column": 1,
+            "to_column": 2,
+            "note": "Q1 and Q2 of the total row are one cell holding 5.8",
+            "value": "5.8"
+          }
+        }
+      }
+    },
+    {
+      "id": "chart-bar",
+      "brief": "A bar chart of the series over the categories, with its commentary beside it.",
+      "content": {
+        "en": {
+          "title": "Revenue by product",
+          "commentary": "Product A led every quarter; B closed the gap in Q4",
+          "categories": [
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "series": [
+            {
+              "name": "Product A",
+              "values": [
+                12,
+                15,
+                18,
+                21
+              ]
+            },
+            {
+              "name": "Product B",
+              "values": [
+                8,
+                9.5,
+                11,
+                19
+              ]
+            }
+          ]
+        },
+        "ko": {
+          "title": "제품별 매출",
+          "commentary": "제품 A가 모든 분기에 앞섰고 B는 4분기에 격차를 좁혔다",
+          "categories": [
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "series": [
+            {
+              "name": "제품 A",
+              "values": [
+                12,
+                15,
+                18,
+                21
+              ]
+            },
+            {
+              "name": "제품 B",
+              "values": [
+                8,
+                9.5,
+                11,
+                19
+              ]
+            }
+          ]
+        },
+        "ja": {
+          "title": "製品別売上",
+          "commentary": "製品Aが全四半期で首位、Bは第4四半期に差を縮めた",
+          "categories": [
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "series": [
+            {
+              "name": "製品A",
+              "values": [
+                12,
+                15,
+                18,
+                21
+              ]
+            },
+            {
+              "name": "製品B",
+              "values": [
+                8,
+                9.5,
+                11,
+                19
+              ]
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "各产品收入",
+          "commentary": "产品A每季度领先，B在第四季度缩小差距",
+          "categories": [
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "series": [
+            {
+              "name": "产品A",
+              "values": [
+                12,
+                15,
+                18,
+                21
+              ]
+            },
+            {
+              "name": "产品B",
+              "values": [
+                8,
+                9.5,
+                11,
+                19
+              ]
+            }
+          ]
+        },
+        "zh-Hant": {
+          "title": "各產品營收",
+          "commentary": "產品A每季領先，B在第四季縮小差距",
+          "categories": [
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "series": [
+            {
+              "name": "產品A",
+              "values": [
+                12,
+                15,
+                18,
+                21
+              ]
+            },
+            {
+              "name": "產品B",
+              "values": [
+                8,
+                9.5,
+                11,
+                19
+              ]
+            }
+          ]
+        },
+        "mixed": {
+          "title": "Product별 Revenue",
+          "commentary": "Product A가 매 분기 1위, B는 Q4에 격차 축소",
+          "categories": [
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "series": [
+            {
+              "name": "Product A",
+              "values": [
+                12,
+                15,
+                18,
+                21
+              ]
+            },
+            {
+              "name": "Product B",
+              "values": [
+                8,
+                9.5,
+                11,
+                19
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "chart-line",
+      "brief": "A line chart of the series over the categories, with its commentary beside it.",
+      "content": {
+        "en": {
+          "title": "Monthly active users",
+          "commentary": "Users doubled in six months after the mobile launch",
+          "categories": [
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep"
+          ],
+          "series": [
+            {
+              "name": "Users (K)",
+              "values": [
+                210,
+                250,
+                290,
+                330,
+                380,
+                420
+              ]
+            }
+          ]
+        },
+        "ko": {
+          "title": "월간 활성 사용자",
+          "commentary": "모바일 출시 후 6개월 만에 사용자가 두 배가 됐다",
+          "categories": [
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep"
+          ],
+          "series": [
+            {
+              "name": "사용자(천 명)",
+              "values": [
+                210,
+                250,
+                290,
+                330,
+                380,
+                420
+              ]
+            }
+          ]
+        },
+        "ja": {
+          "title": "月間アクティブユーザー",
+          "commentary": "モバイル版公開後6か月で利用者が倍増",
+          "categories": [
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep"
+          ],
+          "series": [
+            {
+              "name": "利用者(千人)",
+              "values": [
+                210,
+                250,
+                290,
+                330,
+                380,
+                420
+              ]
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "月活跃用户",
+          "commentary": "移动端上线后六个月用户翻倍",
+          "categories": [
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep"
+          ],
+          "series": [
+            {
+              "name": "用户(千)",
+              "values": [
+                210,
+                250,
+                290,
+                330,
+                380,
+                420
+              ]
+            }
+          ]
+        },
+        "zh-Hant": {
+          "title": "月活躍使用者",
+          "commentary": "行動版上線後六個月使用者倍增",
+          "categories": [
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep"
+          ],
+          "series": [
+            {
+              "name": "使用者(千)",
+              "values": [
+                210,
+                250,
+                290,
+                330,
+                380,
+                420
+              ]
+            }
+          ]
+        },
+        "mixed": {
+          "title": "MAU 추이",
+          "commentary": "Mobile launch 후 6개월 만에 2배",
+          "categories": [
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep"
+          ],
+          "series": [
+            {
+              "name": "Users (K)",
+              "values": [
+                210,
+                250,
+                290,
+                330,
+                380,
+                420
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "chart-pie",
+      "brief": "A pie chart of the values by category, with its commentary beside it.",
+      "content": {
+        "en": {
+          "title": "Revenue mix",
+          "commentary": "Services passed a quarter of revenue for the first time",
+          "categories": [
+            "Licences",
+            "Services",
+            "Hardware",
+            "Other"
+          ],
+          "values": [
+            52,
+            26,
+            15,
+            7
+          ]
+        },
+        "ko": {
+          "title": "매출 구성",
+          "commentary": "서비스 매출이 처음으로 4분의 1을 넘었다",
+          "categories": [
+            "라이선스",
+            "서비스",
+            "하드웨어",
+            "기타"
+          ],
+          "values": [
+            52,
+            26,
+            15,
+            7
+          ]
+        },
+        "ja": {
+          "title": "売上構成",
+          "commentary": "サービス売上が初めて4分の1を超えた",
+          "categories": [
+            "ライセンス",
+            "サービス",
+            "ハードウェア",
+            "その他"
+          ],
+          "values": [
+            52,
+            26,
+            15,
+            7
+          ]
+        },
+        "zh-Hans": {
+          "title": "收入构成",
+          "commentary": "服务收入首次超过四分之一",
+          "categories": [
+            "许可",
+            "服务",
+            "硬件",
+            "其他"
+          ],
+          "values": [
+            52,
+            26,
+            15,
+            7
+          ]
+        },
+        "zh-Hant": {
+          "title": "營收構成",
+          "commentary": "服務營收首次超過四分之一",
+          "categories": [
+            "授權",
+            "服務",
+            "硬體",
+            "其他"
+          ],
+          "values": [
+            52,
+            26,
+            15,
+            7
+          ]
+        },
+        "mixed": {
+          "title": "Revenue mix 구성",
+          "commentary": "Services가 처음으로 25% 돌파",
+          "categories": [
+            "License",
+            "Services 서비스",
+            "Hardware",
+            "기타 Other"
+          ],
+          "values": [
+            52,
+            26,
+            15,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "id": "picture",
+      "brief": "The picture with its caption under it.",
+      "content": {
+        "en": {
+          "title": "The new warehouse",
+          "caption": "Opened in September, it holds 40% of our stock",
+          "picture": "media/photo.png"
+        },
+        "ko": {
+          "title": "새 물류 창고",
+          "caption": "9월에 문을 열었고 재고의 40%를 보관한다",
+          "picture": "media/photo.png"
+        },
+        "ja": {
+          "title": "新しい倉庫",
+          "caption": "9月に開設し、在庫の40%を保管している",
+          "picture": "media/photo.png"
+        },
+        "zh-Hans": {
+          "title": "新仓库",
+          "caption": "9月启用，存放40%的库存",
+          "picture": "media/photo.png"
+        },
+        "zh-Hant": {
+          "title": "新倉庫",
+          "caption": "9月啟用，存放40%的庫存",
+          "picture": "media/photo.png"
+        },
+        "mixed": {
+          "title": "New warehouse 전경",
+          "caption": "9월 오픈, Stock의 40% 보관",
+          "picture": "media/photo.png"
+        }
+      }
+    },
+    {
+      "id": "quote",
+      "brief": "A quote and who said it.",
+      "content": {
+        "en": {
+          "quote": "We moved to the new system in a weekend and nobody noticed, which is the best thing I can say about a migration",
+          "attribution": "Dana Kim, operations lead"
+        },
+        "ko": {
+          "quote": "주말 사이에 새 시스템으로 옮겼는데 아무도 눈치채지 못했다. 이전 작업에 대해 할 수 있는 최고의 칭찬이다",
+          "attribution": "김다나, 운영 책임자"
+        },
+        "ja": {
+          "quote": "週末のうちに新システムへ移行したが誰も気づかなかった。移行作業への最高の褒め言葉だ",
+          "attribution": "キム・ダナ、運用責任者"
+        },
+        "zh-Hans": {
+          "quote": "我们在一个周末完成了新系统迁移，没有人察觉，这是对一次迁移的最高评价",
+          "attribution": "金达娜，运营负责人"
+        },
+        "zh-Hant": {
+          "quote": "我們在一個週末完成了新系統遷移，沒有人察覺，這是對一次遷移的最高評價",
+          "attribution": "金達娜，營運負責人"
+        },
+        "mixed": {
+          "quote": "주말 사이 New system으로 migration했는데 아무도 몰랐다. Migration에 대한 최고의 칭찬이다",
+          "attribution": "김다나, Operations lead"
+        }
+      }
+    },
+    {
+      "id": "closing",
+      "brief": "A closing slide: the title, the message and the contact.",
+      "content": {
+        "en": {
+          "title": "Thank you",
+          "message": "Questions to the finance team",
+          "contact": "finance@example.com"
+        },
+        "ko": {
+          "title": "감사합니다",
+          "message": "문의는 재무팀으로",
+          "contact": "finance@example.com"
+        },
+        "ja": {
+          "title": "ありがとうございました",
+          "message": "ご質問は財務チームまで",
+          "contact": "finance@example.com"
+        },
+        "zh-Hans": {
+          "title": "谢谢",
+          "message": "如有问题请联系财务团队",
+          "contact": "finance@example.com"
+        },
+        "zh-Hant": {
+          "title": "謝謝",
+          "message": "如有問題請聯繫財務團隊",
+          "contact": "finance@example.com"
+        },
+        "mixed": {
+          "title": "Thank you 감사합니다",
+          "message": "문의는 Finance team으로",
+          "contact": "finance@example.com"
+        }
+      }
+    }
+  ]
+}

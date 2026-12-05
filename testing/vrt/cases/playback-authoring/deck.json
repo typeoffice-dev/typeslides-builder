@@ -1,0 +1,170 @@
+{
+ "slides": [
+  {
+   "name": "appear-fade",
+   "background": "3080D0",
+   "steps": [
+    1,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "fly-in",
+   "background": "808030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "wipe-split",
+   "background": "D03080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "zoom-float-in",
+   "background": "303080",
+   "steps": [
+    2000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "fade-out-spin",
+   "background": "30D0D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "grow-transparency-path",
+   "background": "80D030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "split",
+   "background": "D08080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "zoom",
+   "background": "308080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "circle",
+   "background": "8030D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "diamond",
+   "background": "D03030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "plus",
+   "background": "D0D080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "wedge",
+   "background": "30D080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "wheel",
+   "background": "8080D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "strips",
+   "background": "D08030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "blinds",
+   "background": "308030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "checker",
+   "background": "803080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "comb",
+   "background": "80D0D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "random-bar",
+   "background": "D0D030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "newsflash",
+   "background": "30D030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "dissolve",
+   "background": "808080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "cut",
+   "background": "D030D0",
+   "steps": [],
+   "transition_ms": 0
+  },
+  {
+   "name": "fade-through-black",
+   "background": "3030D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "push-left",
+   "background": "803030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "wipe-up",
+   "background": "80D080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "cover-corner",
+   "background": "D080D0",
+   "steps": [],
+   "transition_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 400,
+ "transition_ms": 1000
+}

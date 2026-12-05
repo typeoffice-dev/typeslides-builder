@@ -1,0 +1,22 @@
+{
+  "code": "slide-title-missing",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <CenteredTitle>Deck title</CenteredTitle>",
+        "to": "      <CenteredTitle></CenteredTitle>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <CenteredTitle>Deck title</CenteredTitle>",
+        "to": "      <CenteredTitle>Opening</CenteredTitle>"
+      }
+    ]
+  }
+}

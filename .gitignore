@@ -1,0 +1,20 @@
+/target/
+/target-*/
+node_modules/
+dist/
+.DS_Store
+*.log
+.claude/
+CLAUDE.md
+__pycache__/
+
+# Local implementation plans; not part of the repository.
+.plans/
+
+# build outputs of the workspaces under testing/ and tools/
+target/
+
+# measurements typeslides keeps beside a deck between runs
+**/.typeslides/measures.json
+**/.typeslides/measures/
+**/.typeslides/watch/

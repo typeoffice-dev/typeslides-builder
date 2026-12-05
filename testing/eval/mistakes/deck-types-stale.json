@@ -1,0 +1,21 @@
+{
+  "code": "deck-types-stale",
+  "deck": "new",
+  "through": "language-server",
+  "broken": {
+    "edits": [
+      {
+        "file": ".typeslides/deck.d.ts",
+        "to": "// Written before the slide layouts changed.\nexport {};\n"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": ".typeslides/deck.d.ts",
+        "types": true
+      }
+    ]
+  }
+}

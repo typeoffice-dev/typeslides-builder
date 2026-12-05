@@ -1,0 +1,154 @@
+{
+  "powerpoint": "Microsoft PowerPoint for Mac 16.113.4",
+  "measured": "2026-10-14",
+  "automation": "AppleScript open, save as Open XML presentation, save as PDF",
+  "cases": {
+    "A_control": {
+      "input_sha256": "ae422edfdd95e7831894f34374c8961ae763ff825fe8f398d40b6809143dbd6e",
+      "opened_without_repair": true,
+      "group_children_before_save": [],
+      "group_children_after_powerpoint_save": [],
+      "structure_kept_on_save": true,
+      "pdf_words_identical_to_control": true
+    },
+    "B1_title_ph_inherit_in_group": {
+      "input_sha256": "b45fe6c59bfedef4100fc40694e989df18b6c0c46b7c7a9cc4805948977a70f5",
+      "opened_without_repair": true,
+      "group_children_before_save": [
+        {
+          "element": "sp",
+          "placeholder": {
+            "type": "title"
+          }
+        },
+        {
+          "element": "sp",
+          "placeholder": null
+        }
+      ],
+      "group_children_after_powerpoint_save": [
+        {
+          "element": "sp",
+          "placeholder": {
+            "type": "title"
+          }
+        },
+        {
+          "element": "sp",
+          "placeholder": null
+        }
+      ],
+      "structure_kept_on_save": true,
+      "pdf_words_identical_to_control": true
+    },
+    "B2_title_ph_xfrm_in_group": {
+      "input_sha256": "42be5ea3a7e3d3965eae06f71bfaab0545d0457e85ba747300be6d71fbc5787b",
+      "opened_without_repair": true,
+      "group_children_before_save": [
+        {
+          "element": "sp",
+          "placeholder": {
+            "type": "title"
+          }
+        },
+        {
+          "element": "sp",
+          "placeholder": null
+        }
+      ],
+      "group_children_after_powerpoint_save": [
+        {
+          "element": "sp",
+          "placeholder": {
+            "type": "title"
+          }
+        },
+        {
+          "element": "sp",
+          "placeholder": null
+        }
+      ],
+      "structure_kept_on_save": true
+    },
+    "C_body_ph_inherit_in_group": {
+      "input_sha256": "a171f680debd7b17000ea762a349e690b236ac0440ea17d8b915eec3cabfaf74",
+      "opened_without_repair": true,
+      "group_children_before_save": [
+        {
+          "element": "sp",
+          "placeholder": {
+            "idx": "1"
+          }
+        },
+        {
+          "element": "sp",
+          "placeholder": null
+        }
+      ],
+      "group_children_after_powerpoint_save": [
+        {
+          "element": "sp",
+          "placeholder": {
+            "idx": "1"
+          }
+        },
+        {
+          "element": "sp",
+          "placeholder": null
+        }
+      ],
+      "structure_kept_on_save": true,
+      "pdf_words_identical_to_control": true
+    },
+    "D_table_in_group": {
+      "input_sha256": "1016d3f05f6df359643c0c8347f11c578d1c4ef8f60dd24d7f88f4679695edb8",
+      "opened_without_repair": true,
+      "group_children_before_save": [
+        {
+          "element": "graphicFrame",
+          "placeholder": null
+        },
+        {
+          "element": "sp",
+          "placeholder": null
+        }
+      ],
+      "group_children_after_powerpoint_save": [
+        {
+          "element": "graphicFrame",
+          "placeholder": null
+        },
+        {
+          "element": "sp",
+          "placeholder": null
+        }
+      ],
+      "structure_kept_on_save": true
+    },
+    "E_chart_in_group": {
+      "input_sha256": "54c2e8c21b718a197e544d2e8edb9d569d535ce8f4d3c2e09f91ff24599b3a4f",
+      "opened_without_repair": true,
+      "group_children_before_save": [
+        {
+          "element": "graphicFrame",
+          "placeholder": null
+        },
+        {
+          "element": "sp",
+          "placeholder": null
+        }
+      ],
+      "group_children_after_powerpoint_save": [
+        {
+          "element": "graphicFrame",
+          "placeholder": null
+        },
+        {
+          "element": "sp",
+          "placeholder": null
+        }
+      ],
+      "structure_kept_on_save": true
+    }
+  }
+}

@@ -1,0 +1,421 @@
+//! The inheritance resolver against decks written as XML parts: each case states a chain
+//! and checks the effective value and the stage that set it.
+
+#[path = "../common/mod.rs"]
+mod common;
+mod frames;
+mod tables_and_fonts;
+
+use common::*;
+use typecore_model::resolve::RunFill;
+use typecore_model::resolve::Typeface;
+use typecore_model::resolve::{Applied, DefaultRule, Source};
+use typecore_model::schema::a;
+use typecore_ooxml::value::{Emu, FontSize, TextPoint};
+use typeslides_model::deck::Deck;
+use typeslides_model::read_part;
+use typeslides_model::resolve::stage;
+use typeslides_model::resolve::{MasterTextStyle, Placed, ResolveError, Scope};
+use typeslides_model::schema::p;
+
+/// The first run of the slide's first shape, resolved.
+fn first_run(
+    deck: &Deck,
+) -> (
+    typecore_model::resolve::AppliedParagraph<'_>,
+    typecore_model::resolve::AppliedRun<'_>,
+) {
+    let scope = Scope::slide(deck, 0).unwrap();
+    let shape = slide_shapes(deck)[0];
+    let chain = scope.shape_text(shape);
+    let para = &shape.tx_body.as_deref().unwrap().p[0];
+    let applied = chain.paragraph(para);
+    let r_pr = match &para.choice[0] {
+        a::TextParagraphChoiceChoice::R(r) => r.r_pr.as_deref(),
+        _ => None,
+    };
+    let run = chain.run_properties(&applied, r_pr);
+    (applied, run)
+}
+
+fn value<'a, T: Clone>(v: &Option<Applied<'a, T>>) -> Option<(T, Source<'a>)> {
+    v.as_ref().map(|a| (a.value.clone(), a.source))
+}
+
+const TITLE_PH: &str = r#"<p:ph type="title"/>"#;
+const MEASURED: Source<'static> = Source::Default(DefaultRule::Measured);
+
+#[test]
+fn alignment_falls_back_to_left_when_the_chain_is_empty() {
+    let deck = Fixture {
+        slide: sp(2, "", "", Some(&body("", "", ONE_RUN))),
+        ..Fixture::default()
+    }
+    .deck();
+    let (para, _) = first_run(&deck);
+    assert_eq!(para.algn.value, a::TextAlignType::L);
+    assert_eq!(para.algn.source, Source::Default(DefaultRule::Schema));
+}
+
+#[test]
+fn a_run_takes_its_size_from_the_master_placeholder_through_a_layout_stating_none() {
+    let deck = Fixture {
+        master: sp(
+            2,
+            TITLE_PH,
+            "",
+            Some(&body(
+                "",
+                r#"<a:lvl1pPr><a:defRPr sz="4400" kern="1200"/></a:lvl1pPr>"#,
+                "<a:p/>",
+            )),
+        ),
+        layout: sp(2, TITLE_PH, "", Some(&body("", "", "<a:p/>"))),
+        slide: sp(2, TITLE_PH, "", Some(&body("", "", ONE_RUN))),
+        ..Fixture::default()
+    }
+    .deck();
+    let (_, run) = first_run(&deck);
+    assert_eq!(value(&run.sz), Some((FontSize(4400), stage::master("m"))));
+    assert_eq!(value(&run.kern), Some((1200, stage::master("m"))));
+}
+
+/// A paragraph's own `a:defRPr` gives a run stating none its size, typeface and language,
+/// over the body's list style, and a run's own value wins over it: PowerPoint 16.114 for Mac
+/// drew such runs at 32 pt over a list style's 10 pt, in Times New Roman and with `‘ “` in
+/// the slot the paragraph's language gives them (TypeCORE's `testing/powerpoint-probes/east-asian-slot`,
+/// `paragraph`).
+#[test]
+fn a_paragraphs_default_run_properties_stand_between_the_run_and_the_list_style() {
+    let paragraph = |run: &str| {
+        format!(
+            r#"<a:p><a:pPr><a:defRPr sz="3200" lang="ko-KR"><a:latin typeface="Times New Roman"/></a:defRPr></a:pPr><a:r>{run}<a:t>x</a:t></a:r></a:p>"#
+        )
+    };
+    let list = r#"<a:lvl1pPr><a:defRPr sz="1000" lang="en-US"><a:latin typeface="Arial"/></a:defRPr></a:lvl1pPr>"#;
+    let deck = Fixture {
+        slide: sp(2, "", "", Some(&body("", list, &paragraph("<a:rPr/>")))),
+        ..Fixture::default()
+    }
+    .deck();
+    let (_, run) = first_run(&deck);
+    assert_eq!(value(&run.sz), Some((FontSize(3200), Source::Own)));
+    assert_eq!(value(&run.lang), Some(("ko-KR", Source::Own)));
+    assert_eq!(
+        value(&run.latin),
+        Some((Typeface::Named("Times New Roman"), Source::Own))
+    );
+    let deck = Fixture {
+        slide: sp(
+            2,
+            "",
+            "",
+            Some(&body(
+                "",
+                list,
+                &paragraph(r#"<a:rPr sz="1400" lang="en-US"/>"#),
+            )),
+        ),
+        ..Fixture::default()
+    }
+    .deck();
+    let (_, run) = first_run(&deck);
+    assert_eq!(value(&run.sz), Some((FontSize(1400), Source::Own)));
+    assert_eq!(value(&run.lang), Some(("en-US", Source::Own)));
+}
+
+#[test]
+fn the_layout_outranks_the_master_and_the_shapes_own_list_style_outranks_both() {
+    let master = sp(
+        2,
+        TITLE_PH,
+        "",
+        Some(&body(
+            "",
+            r#"<a:lvl1pPr algn="r"><a:defRPr sz="4400" b="1"/></a:lvl1pPr>"#,
+            "<a:p/>",
+        )),
+    );
+    let layout = sp(
+        2,
+        TITLE_PH,
+        "",
+        Some(&body(
+            "",
+            r#"<a:lvl1pPr><a:defRPr sz="3200"/></a:lvl1pPr>"#,
+            "<a:p/>",
+        )),
+    );
+    let deck = Fixture {
+        master: master.clone(),
+        layout: layout.clone(),
+        slide: sp(
+            2,
+            TITLE_PH,
+            "",
+            Some(&body("", r#"<a:lvl1pPr algn="ctr"/>"#, ONE_RUN)),
+        ),
+        ..Fixture::default()
+    }
+    .deck();
+    let (para, run) = first_run(&deck);
+    assert_eq!(value(&run.sz), Some((FontSize(3200), stage::layout("l"))));
+    assert_eq!(value(&run.b), Some((true, stage::master("m"))));
+    assert_eq!(para.algn.value, a::TextAlignType::Ctr);
+    assert_eq!(para.algn.source, Source::ListStyle);
+}
+
+#[test]
+fn a_centred_title_takes_the_master_title_and_its_text_style() {
+    let deck = Fixture {
+        master: sp(2, TITLE_PH, "", Some(&body("", "", "<a:p/>"))),
+        tx_styles: r#"<p:titleStyle><a:lvl1pPr algn="ctr"><a:defRPr sz="4000"/></a:lvl1pPr></p:titleStyle><p:bodyStyle><a:lvl1pPr><a:defRPr sz="2800"/></a:lvl1pPr></p:bodyStyle>"#.into(),
+        layout: sp(2, r#"<p:ph type="ctrTitle"/>"#, "", Some(&body("", "", "<a:p/>"))),
+        slide: sp(2, r#"<p:ph type="ctrTitle"/>"#, "", Some(&body("", "", ONE_RUN))),
+        ..Fixture::default()
+    }
+    .deck();
+    let (para, run) = first_run(&deck);
+    let title = stage::master_text_style("m", MasterTextStyle::Title);
+    assert_eq!(value(&run.sz), Some((FontSize(4000), title)));
+    assert_eq!(para.algn.source, title);
+}
+
+#[test]
+fn a_shape_that_is_not_a_placeholder_takes_the_other_style() {
+    let deck = Fixture {
+        tx_styles: r#"<p:titleStyle><a:lvl1pPr algn="ctr"/></p:titleStyle><p:otherStyle><a:lvl1pPr algn="just"/></p:otherStyle>"#.into(),
+        slide: sp(2, "", "", Some(&body("", "", ONE_RUN))),
+        ..Fixture::default()
+    }
+    .deck();
+    let (para, _) = first_run(&deck);
+    assert_eq!(para.algn.value, a::TextAlignType::Just);
+}
+
+#[test]
+fn the_master_is_matched_by_type_and_never_by_idx() {
+    // SlideGlance 1 corpus `lecture-en` slide 7: a slide body numbered 2 under a master
+    // whose date placeholder is numbered 2 takes the master's body style.
+    let deck = Fixture {
+        master: [
+            sp(
+                2,
+                r#"<p:ph type="dt" idx="2"/>"#,
+                "",
+                Some(&body(
+                    "",
+                    r#"<a:lvl1pPr><a:defRPr sz="1200" i="1"/></a:lvl1pPr>"#,
+                    "<a:p/>",
+                )),
+            ),
+            sp(
+                3,
+                r#"<p:ph type="body" idx="1"/>"#,
+                "",
+                Some(&body(
+                    "",
+                    r#"<a:lvl1pPr><a:defRPr sz="2800" cap="all" spc="-50"/></a:lvl1pPr>"#,
+                    "<a:p/>",
+                )),
+            ),
+        ]
+        .concat(),
+        layout: sp(2, r#"<p:ph idx="2"/>"#, "", Some(&body("", "", "<a:p/>"))),
+        slide: sp(2, r#"<p:ph idx="2"/>"#, "", Some(&body("", "", ONE_RUN))),
+        ..Fixture::default()
+    }
+    .deck();
+    let (_, run) = first_run(&deck);
+    assert_eq!(value(&run.sz), Some((FontSize(2800), stage::master("m"))));
+    assert_eq!(
+        value(&run.cap),
+        Some((a::TextCapsType::All, stage::master("m")))
+    );
+    assert_eq!(value(&run.spc), Some((TextPoint(-50), stage::master("m"))));
+    assert_eq!(run.i, None);
+}
+
+#[test]
+fn a_master_placeholder_inside_a_group_is_paired() {
+    let grouped = format!(
+        r#"<p:grpSp><p:nvGrpSpPr><p:cNvPr id="9" name="g"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{}</p:grpSp>"#,
+        sp(
+            2,
+            TITLE_PH,
+            "",
+            Some(&body(
+                "",
+                r#"<a:lvl1pPr><a:defRPr sz="5000"/></a:lvl1pPr>"#,
+                "<a:p/>"
+            ))
+        )
+    );
+    let deck = Fixture {
+        master: grouped,
+        layout: sp(2, TITLE_PH, "", Some(&body("", "", "<a:p/>"))),
+        slide: sp(2, TITLE_PH, "", Some(&body("", "", ONE_RUN))),
+        ..Fixture::default()
+    }
+    .deck();
+    let (_, run) = first_run(&deck);
+    assert_eq!(value(&run.sz), Some((FontSize(5000), stage::master("m"))));
+}
+
+#[test]
+fn the_master_text_style_is_skipped_when_a_paired_placeholder_has_no_body() {
+    // testing/powerpoint-probes/placeholders: 40 pt only when both bodies exist.
+    let tx_styles = r#"<p:titleStyle><a:lvl1pPr><a:defRPr sz="4000"/></a:lvl1pPr></p:titleStyle>"#;
+    let default = r#"<a:lvl1pPr><a:defRPr sz="1800"/></a:lvl1pPr>"#;
+    let case = |master_body: bool, layout_body: bool| {
+        let deck = Fixture {
+            master: sp(
+                2,
+                TITLE_PH,
+                "",
+                master_body.then(|| body("", "", "<a:p/>")).as_deref(),
+            ),
+            layout: sp(
+                2,
+                TITLE_PH,
+                "",
+                layout_body.then(|| body("", "", "<a:p/>")).as_deref(),
+            ),
+            slide: sp(2, TITLE_PH, "", Some(&body("", "", ONE_RUN))),
+            tx_styles: tx_styles.into(),
+            default_text_style: Some(default.into()),
+            ..Fixture::default()
+        }
+        .deck();
+        let (_, run) = first_run(&deck);
+        run.sz.map(|s| s.value)
+    };
+    assert_eq!(case(true, true), Some(FontSize(4000)));
+    assert_eq!(case(true, false), Some(FontSize(1800)));
+    assert_eq!(case(false, true), Some(FontSize(1800)));
+    assert_eq!(case(false, false), Some(FontSize(1800)));
+}
+
+fn bullet_case(layout_lvl: &str, master_lvl: &str, own: &str) -> Deck {
+    Fixture {
+        master: sp(
+            2,
+            r#"<p:ph type="body" idx="1"/>"#,
+            "",
+            Some(&body(
+                "",
+                &format!("<a:lvl1pPr>{master_lvl}</a:lvl1pPr>"),
+                "<a:p/>",
+            )),
+        ),
+        layout: sp(
+            2,
+            r#"<p:ph type="body" idx="1"/>"#,
+            "",
+            Some(&body(
+                "",
+                &format!("<a:lvl1pPr>{layout_lvl}</a:lvl1pPr>"),
+                "<a:p/>",
+            )),
+        ),
+        slide: sp(
+            2,
+            r#"<p:ph type="body" idx="1"/>"#,
+            "",
+            Some(&body(
+                "",
+                "",
+                &format!("<a:p><a:pPr>{own}</a:pPr><a:r><a:t>x</a:t></a:r></a:p>"),
+            )),
+        ),
+        ..Fixture::default()
+    }
+    .deck()
+}
+
+const MASTER_BULLET: &str = r#"<a:buClr><a:srgbClr val="FF0000"/></a:buClr><a:buSzPct val="80000"/><a:buFont typeface="Arial"/><a:buChar char="•"/>"#;
+
+#[test]
+fn a_visible_bullet_inherits_colour_size_and_face() {
+    let deck = bullet_case("", MASTER_BULLET, "");
+    let (para, _) = first_run(&deck);
+    assert!(matches!(
+        para.bullet.as_ref().unwrap().value,
+        a::TextParagraphPropertiesChoice4Choice::BuChar(_)
+    ));
+    assert!(matches!(
+        para.bullet_color.as_ref().unwrap().value,
+        a::TextParagraphPropertiesChoiceChoice::BuClr(_)
+    ));
+    assert!(matches!(
+        para.bullet_size.as_ref().unwrap().value,
+        a::TextParagraphPropertiesChoice2Choice::BuSzPct(_)
+    ));
+    assert!(matches!(
+        para.bullet_font.as_ref().unwrap().value,
+        a::TextParagraphPropertiesChoice3Choice::BuFont(_)
+    ));
+    assert_eq!(para.bullet_color.unwrap().source, stage::master("m"));
+}
+
+#[test]
+fn no_bullet_inherits_no_colour_size_or_face() {
+    let deck = bullet_case("<a:buNone/>", MASTER_BULLET, "");
+    let (para, _) = first_run(&deck);
+    assert_eq!(para.bullet.as_ref().unwrap().source, stage::layout("l"));
+    assert_eq!(para.bullet_color, None);
+    assert_eq!(para.bullet_size, None);
+    assert_eq!(para.bullet_font, None);
+}
+
+#[test]
+fn follow_text_on_the_layout_stops_the_masters_bullet_colour_size_and_face() {
+    let deck = bullet_case("<a:buClrTx/><a:buSzTx/><a:buFontTx/>", MASTER_BULLET, "");
+    let (para, _) = first_run(&deck);
+    assert!(matches!(
+        para.bullet_color.as_ref().unwrap().value,
+        a::TextParagraphPropertiesChoiceChoice::BuClrTx(_)
+    ));
+    assert!(matches!(
+        para.bullet_size.as_ref().unwrap().value,
+        a::TextParagraphPropertiesChoice2Choice::BuSzTx(_)
+    ));
+    assert!(matches!(
+        para.bullet_font.as_ref().unwrap().value,
+        a::TextParagraphPropertiesChoice3Choice::BuFontTx(_)
+    ));
+    assert_eq!(para.bullet_color.unwrap().source, stage::layout("l"));
+}
+
+#[test]
+fn follow_text_on_the_paragraph_itself_stops_the_whole_chain() {
+    let deck = bullet_case("", MASTER_BULLET, "<a:buClrTx/>");
+    let (para, _) = first_run(&deck);
+    let color = para.bullet_color.unwrap();
+    assert!(matches!(
+        color.value,
+        a::TextParagraphPropertiesChoiceChoice::BuClrTx(_)
+    ));
+    assert_eq!(color.source, Source::Own);
+}
+
+#[test]
+fn the_paragraph_level_picks_the_list_level() {
+    let deck = Fixture {
+        slide: sp(
+            2,
+            "",
+            "",
+            Some(&body(
+                "",
+                r#"<a:lvl1pPr marL="0"/><a:lvl3pPr marL="914400"/>"#,
+                r#"<a:p><a:pPr lvl="2"/><a:r><a:t>x</a:t></a:r></a:p>"#,
+            )),
+        ),
+        ..Fixture::default()
+    }
+    .deck();
+    let (para, _) = first_run(&deck);
+    assert_eq!(para.level, 2);
+    assert_eq!(value(&para.mar_l), Some((Emu(914400), Source::ListStyle)));
+}

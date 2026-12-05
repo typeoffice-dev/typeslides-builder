@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "PictureCaption",
+  "id": "side",
+  "version": 1,
+  "form": {
+    "tree": "side.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [],
+  "layoutType": "picTx"
+}

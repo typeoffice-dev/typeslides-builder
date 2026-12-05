@@ -1,0 +1,163 @@
+name: ci
+
+# Runs on pull requests and on demand; Actions minutes are limited, so pushes do not trigger it.
+on:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries for eframe
+        run: sudo apt-get update && sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libgtk-3-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@nextest
+      # The tests measure in the app font set pinned in fonts/fonts.lock.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/typecore-fonts
+          key: fonts-${{ hashFiles('fonts/fonts.lock') }}
+      - run: python3 -I scripts/fetch-fonts.py --dest ~/.cache/typecore-fonts
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: TYPECORE_FONTS=~/.cache/typecore-fonts cargo nextest run --workspace --no-tests=pass
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      # rquickjs builds QuickJS from C for wasm32.
+      - run: sudo apt-get update && sudo apt-get install -y clang llvm
+      - run: cargo check --target wasm32-unknown-unknown --workspace --exclude typeslides-cli --exclude typeslides-eval
+  coverage:
+    # Every schema row is bound to a model field; the committed table, joined with the
+    # instances job's committed per-row record, is current.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: testing/coverage
+      - run: mkdir -p target
+      # The schema files are byte copies; a changed byte stops every step that reads them.
+      - run: python3 "$(python3 testing/typecore_checkout.py)/testing/schemas/verify.py"
+      - run: cargo run --release --manifest-path testing/coverage/Cargo.toml -- target/bindings.json
+      - run: schemas="$(python3 testing/typecore_checkout.py)/testing/schemas"; python3 testing/coverage/rows.py "$schemas/ecma-376" "$schemas/open-xml-sdk" > target/rows.json
+      - run: cmp target/rows.json testing/coverage/rows.json
+      - run: python3 -m unittest discover -s testing/coverage -p 'test_*.py'
+      - run: python3 testing/coverage/join.py testing/coverage/rows.json target/bindings.json testing/coverage/read-write.json testing/coverage/render-uses.json testing/coverage/coverage.md --check
+  render:
+    # The model's fields and variants are marked in a scratch copy of the workspace, the drawing
+    # stack is checked against it, and the uses the compiler reports are the committed record.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: testing/coverage
+      - run: mkdir -p target
+      - run: cargo run --release --manifest-path testing/coverage/Cargo.toml -- target/bindings.json
+      - run: python3 testing/coverage/render_uses.py testing/coverage/render.json target/bindings.json target/render-uses.json
+      - run: cmp target/render-uses.json testing/coverage/render-uses.json
+  roundtrip:
+    # Every committed deck reads and writes back identical, keeps no opaque fragment that is
+    # a row of the coverage table, writing adds no schema error the original does not have,
+    # and each reads back into the deck it would be written from, which writes the same
+    # package again.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: testing/roundtrip
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: mkdir -p target/roundtrip-out
+      - run: find testing/corpus/decks testing/consistency/decks -name '*.pptx' | LC_ALL=C sort > target/decks.txt
+      - run: cargo run --release --manifest-path testing/roundtrip/Cargo.toml --bin typeslides-roundtrip -- target/decks.txt target/roundtrip-report.json --out target/roundtrip-out --rows testing/coverage/rows.json
+      - run: dotnet run --project testing/ooxml-validate -c Release -- --written target/decks.txt target/roundtrip-out
+      # Every deck in the list comes back the same; the count is the list's own.
+      - run: cargo run --release --manifest-path testing/roundtrip/Cargo.toml --bin decks -- target/decks.txt --components --tsx --expect-same "$(wc -l < target/decks.txt | tr -d ' ')"
+      # Imported restructured at tier A, the decks that come back byte for byte
+      # (`typeslides_doc::round_trip`); the count only grows.
+      - run: cargo run --release --manifest-path testing/roundtrip/Cargo.toml --bin decks -- target/decks.txt --components --strict --expect-strict 53
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: roundtrip-report
+          path: target/roundtrip-report.json
+  instances:
+    # Every row reachable from a part root, written as XSD-valid instances, reads
+    # into the model and writes back unchanged; the per-row record is the committed one.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: testing/roundtrip
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install lxml
+      - run: python "$(python testing/typecore_checkout.py)/testing/schemas/verify.py"
+      - run: python -m unittest discover -s testing/schema-instances -p 'test_*.py'
+      - run: schemas="$(python testing/typecore_checkout.py)/testing/schemas"; python testing/schema-instances/generate.py "$schemas/ecma-376" "$schemas/open-xml-sdk" target/instances
+      - run: cargo test --release --manifest-path testing/roundtrip/Cargo.toml --lib --test corpus
+      - run: cargo run --release --manifest-path testing/roundtrip/Cargo.toml --bin instances -- target/instances --rows target/read-write.json
+      - run: cmp target/read-write.json testing/coverage/read-write.json
+      - run: cargo run --release --manifest-path testing/roundtrip/Cargo.toml --bin components -- target/instances
+  components:
+    # The generated declarations, the decks under testing/decks and the evaluation's decks type-check.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @typeslides/components exec tsc -p tsconfig.json
+      - run: pnpm --filter @typeslides/components exec tsc -p catalog/tsconfig.json
+      # The library's declarations and every tree design against the contract it draws.
+      - run: packages/components/node_modules/.bin/tsc -p packages/library/tsconfig.json
+      - run: packages/components/node_modules/.bin/tsc -p testing/decks/quarterly/tsconfig.json
+      - run: pnpm --filter typeslides run check
+      # The evaluation's starting decks, and the unit differential's verdicts (testing/eval/units).
+      - run: packages/components/node_modules/.bin/tsc -p testing/eval/decks/new/tsconfig.json
+      - run: packages/components/node_modules/.bin/tsc -p testing/eval/decks/standard/tsconfig.json
+      - run: packages/components/node_modules/.bin/tsc -p testing/eval/units/tsconfig.json
+  vscode:
+    # The VS Code extension, run in VS Code against `typeslides lsp` on a copy of the quarterly deck.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: cargo build -p typeslides-cli
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter typeslides run check
+      - run: xvfb-run -a pnpm --filter typeslides test
+  deck:
+    # A TSX deck exports a package the Open XML SDK validator accepts.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@nextest
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: cargo nextest run -p typeslides-doc
+      - run: mkdir -p target/validate && cp target/tmp/quarterly.pptx target/tmp/node-deck.pptx target/validate/
+      - run: dotnet run --project testing/ooxml-validate -c Release -- target/validate

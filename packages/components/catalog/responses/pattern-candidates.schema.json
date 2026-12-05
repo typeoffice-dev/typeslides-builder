@@ -1,0 +1,144 @@
+{
+  "$defs": {
+    "PatternCandidate": {
+      "description": "A slide pattern and design that takes a slide's content units.",
+      "properties": {
+        "design": {
+          "type": "string"
+        },
+        "intended": {
+          "description": "Whether one of the pattern's intents is the slide's planned intent.",
+          "type": "boolean"
+        },
+        "layout": {
+          "description": "The deck's slide layout the design is placed on; none where no layout holds every\nplaceholder it fills.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mapping": {
+          "description": "The mapping [`pattern_fill`](crate::pattern_fill) writes the call from: each unit a\nrole takes, the others left where they are.",
+          "items": {
+            "$ref": "#/$defs/UnitChoice"
+          },
+          "type": "array"
+        },
+        "moved": {
+          "description": "How many units the roles take within their capacity on the deck.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "overflowing": {
+          "description": "The units a role would take but its capacity on the deck does not hold, by element.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "units": {
+          "description": "How many units the slide has.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pattern",
+        "design",
+        "moved",
+        "units",
+        "intended",
+        "mapping"
+      ],
+      "type": "object"
+    },
+    "UnitChoice": {
+      "description": "One content unit: an element of the slide, the value at `path` in it (its text when\n`path` is empty), and what becomes of it.",
+      "oneOf": [
+        {
+          "description": "The value of the pattern's role `role`; the units a list role takes are its items in\nthe order the mapping names them.",
+          "properties": {
+            "role": {
+              "type": "string"
+            },
+            "to": {
+              "const": "role",
+              "type": "string"
+            }
+          },
+          "required": [
+            "to",
+            "role"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A paragraph at the end of the speaker notes.",
+          "properties": {
+            "to": {
+              "const": "notes",
+              "type": "string"
+            }
+          },
+          "required": [
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "It stays on the slide where it is, beside the pattern call.",
+          "properties": {
+            "to": {
+              "const": "free",
+              "type": "string"
+            }
+          },
+          "required": [
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "It is taken out.",
+          "properties": {
+            "to": {
+              "const": "drop",
+              "type": "string"
+            }
+          },
+          "required": [
+            "to"
+          ],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "element": {
+          "type": "string"
+        },
+        "path": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "element"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "items": {
+    "$ref": "#/$defs/PatternCandidate"
+  },
+  "title": "Array_of_PatternCandidate",
+  "type": "array"
+}

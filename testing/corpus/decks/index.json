@@ -1,0 +1,209 @@
+{
+ "generated/arabic-bullets.pptx": [
+  "Arabic",
+  "Latin"
+ ],
+ "generated/arabic-paragraphs.pptx": [
+  "Arabic",
+  "Latin"
+ ],
+ "generated/arabic-table.pptx": [
+  "Arabic",
+  "Latin"
+ ],
+ "generated/cyrillic-bullets.pptx": [
+  "Cyrillic",
+  "Latin"
+ ],
+ "generated/cyrillic-paragraphs.pptx": [
+  "Cyrillic",
+  "Latin"
+ ],
+ "generated/cyrillic-table.pptx": [
+  "Cyrillic",
+  "Latin"
+ ],
+ "generated/devanagari-bullets.pptx": [
+  "Devanagari",
+  "Latin"
+ ],
+ "generated/devanagari-paragraphs.pptx": [
+  "Devanagari",
+  "Latin"
+ ],
+ "generated/devanagari-table.pptx": [
+  "Devanagari",
+  "Latin"
+ ],
+ "generated/greek-bullets.pptx": [
+  "Greek",
+  "Latin"
+ ],
+ "generated/greek-paragraphs.pptx": [
+  "Greek",
+  "Latin"
+ ],
+ "generated/greek-table.pptx": [
+  "Greek",
+  "Latin"
+ ],
+ "generated/hebrew-bullets.pptx": [
+  "Hebrew",
+  "Latin"
+ ],
+ "generated/hebrew-paragraphs.pptx": [
+  "Hebrew",
+  "Latin"
+ ],
+ "generated/hebrew-table.pptx": [
+  "Hebrew",
+  "Latin"
+ ],
+ "generated/japanese-bullets.pptx": [
+  "Japanese",
+  "Latin"
+ ],
+ "generated/japanese-paragraphs.pptx": [
+  "Japanese",
+  "Latin"
+ ],
+ "generated/japanese-table.pptx": [
+  "Japanese",
+  "Latin"
+ ],
+ "generated/korean-bullets.pptx": [
+  "Korean",
+  "Latin"
+ ],
+ "generated/korean-paragraphs.pptx": [
+  "Korean",
+  "Latin"
+ ],
+ "generated/korean-table.pptx": [
+  "Korean",
+  "Latin"
+ ],
+ "generated/latin-bullets.pptx": [
+  "Latin"
+ ],
+ "generated/latin-paragraphs.pptx": [
+  "Latin"
+ ],
+ "generated/latin-table.pptx": [
+  "Latin"
+ ],
+ "generated/simplified-chinese-bullets.pptx": [
+  "Latin",
+  "SimplifiedChinese"
+ ],
+ "generated/simplified-chinese-paragraphs.pptx": [
+  "Latin",
+  "SimplifiedChinese"
+ ],
+ "generated/simplified-chinese-table.pptx": [
+  "Latin",
+  "SimplifiedChinese"
+ ],
+ "generated/thai-bullets.pptx": [
+  "Latin",
+  "Thai"
+ ],
+ "generated/thai-paragraphs.pptx": [
+  "Latin",
+  "Thai"
+ ],
+ "generated/thai-table.pptx": [
+  "Latin",
+  "Thai"
+ ],
+ "generated/traditional-chinese-bullets.pptx": [
+  "Latin",
+  "TraditionalChinese"
+ ],
+ "generated/traditional-chinese-paragraphs.pptx": [
+  "Latin",
+  "TraditionalChinese"
+ ],
+ "generated/traditional-chinese-table.pptx": [
+  "Latin",
+  "TraditionalChinese"
+ ],
+ "generated/vietnamese-bullets.pptx": [
+  "Latin",
+  "Vietnamese"
+ ],
+ "generated/vietnamese-paragraphs.pptx": [
+  "Latin",
+  "Vietnamese"
+ ],
+ "generated/vietnamese-table.pptx": [
+  "Latin",
+  "Vietnamese"
+ ],
+ "poi/SimpleMacro.pptm": [
+  "Latin"
+ ],
+ "poi/bug59273.potx": [
+  "Latin"
+ ],
+ "poi/testPPT.ppsm": [
+  "Latin"
+ ],
+ "poi/testPPT.ppsx": [
+  "Latin"
+ ],
+ "poi/testPPT.pptm": [
+  "Latin"
+ ],
+ "first-product/chartex-box.pptx": [
+  "Latin"
+ ],
+ "first-product/chartex-funnel.pptx": [
+  "Latin"
+ ],
+ "first-product/chartex-histogram.pptx": [
+  "Latin"
+ ],
+ "first-product/chartex-offset.pptx": [
+  "Latin"
+ ],
+ "first-product/chartex-pareto.pptx": [
+  "Latin"
+ ],
+ "first-product/chartex-sunburst.pptx": [
+  "Latin"
+ ],
+ "first-product/chartex-treemap.pptx": [
+  "Latin"
+ ],
+ "first-product/chartex-waterfall.pptx": [
+  "Latin"
+ ],
+ "first-product/ink-bare.pptx": [
+  "Latin"
+ ],
+ "first-product/ink-inkxml-rel.pptx": [
+  "Latin"
+ ],
+ "first-product/ink-p14-element.pptx": [
+  "Latin"
+ ],
+ "first-product/ink-units-in.pptx": [
+  "Latin"
+ ],
+ "first-product/ink-units-mm.pptx": [
+  "Latin"
+ ],
+ "first-product/ink.pptx": [
+  "Latin"
+ ],
+ "first-product/math-settings.pptx": [
+  "Latin"
+ ],
+ "first-product/math-wrap.pptx": [
+  "Latin"
+ ],
+ "first-product/math.pptx": [
+  "Latin"
+ ]
+}

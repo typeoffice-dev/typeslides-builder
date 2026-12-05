@@ -1,0 +1,1107 @@
+{
+ "tool": "powerpoint-open",
+ "powerpoint": {
+  "version": "16.114",
+  "build": "16.114.26101123"
+ },
+ "macos": {
+  "version": "26.6.2",
+  "build": "25G83"
+ },
+ "commit": "7691031ea90a905b743b90b34992bbfe3190836b",
+ "dirty": true,
+ "inputs": [
+  "crates",
+  "packages",
+  "testing/corpus/decks",
+  "testing/consistency/decks",
+  "testing/decks",
+  "testing/feature-deck",
+  "testing/roundtrip"
+ ],
+ "generated_at": "2026-10-23T12:53:46Z",
+ "counts": {
+  "ok": 178,
+  "REPAIR": 0,
+  "TIMEOUT": 0,
+  "ERROR": 0,
+  "EXPECTED_REPAIR": 1
+ },
+ "decks": [
+  {
+   "path": "authored/deck-files.pptx",
+   "sha256": "12a2db1d0ba6009ee29f78666cdfd0c3bcf36fe7aff31e451d6218b120d93f04",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type auto]"
+  },
+  {
+   "path": "authored/feature-deck.pptx",
+   "sha256": "86c745c2e9b8aabb3205cbb3af33dd8a501cbf14638d51632b48bb1d464ca014",
+   "result": "ok",
+   "detail": "exit=0: slides=203 1:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box] 2:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box] 3:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 4:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 5:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 6:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box] 7:[shape type place holder,shape type place holder,shape type text box,shape type text box] 8:[shape type place holder,shape type place holder,shape type text box] 9:[shape type place holder,shape type place holder,shape type text box,shape type text box] 10:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box] 11:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box] 12:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box] 13:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 14:[shape type place holder,shape type place holder,shape type text box] 15:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box] 16:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box] 17:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box] 18:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type auto,shape type text box,shape type text box,shape type text box] 19:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 20:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box] 21:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box] 22:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type text box] 23:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box] 24:[shape type place holder,shape type place holder,shape type text box] 25:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box] 26:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 27:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 28:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box] 29:[shape type place holder,shape type place holder,shape type text box,shape type text box] 30:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box] 31:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box] 32:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box] 33:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box] 34:[shape type place holder,shape type place holder,shape type text box] 35:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 36:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box] 37:[shape type place holder,shape type place holder,shape type free form,shape type free form,shape type free form] 38:[shape type place holder,shape type place holder,shape type free form,shape type free form,shape type free form,shape type free form,shape type free form,shape type free form] 39:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type auto] 40:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 41:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto] 42:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto] 43:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto] 44:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto] 45:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box] 46:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto] 47:[shape type place holder,shape type place holder,shape type auto,shape type auto] 48:[shape type place holder,shape type place holder,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type auto] 49:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 50:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type picture,shape type picture,shape type picture,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 51:[shape type place holder,shape type place holder,shape type text box] 52:[shape type place holder,shape type place holder,shape type text box] 53:[shape type place holder,shape type place holder,shape type text box] 54:[shape type place holder,shape type place holder,shape type text box] 55:[shape type place holder,shape type place holder,shape type text box,shape type text box] 56:[shape type place holder,shape type place holder,shape type text box] 57:[shape type place holder,shape type place holder] 58:[shape type place holder,shape type place holder] 59:[shape type place holder,shape type place holder] 60:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box] 61:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type picture,shape type line,shape type text box] 62:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto] 63:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto] 64:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 65:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto] 66:[shape type place holder,shape type place holder,shape type auto] 67:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type text box,shape type text box] 68:[shape type place holder,shape type place holder,shape type picture,shape type picture,shape type picture,shape type picture,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 69:[shape type place holder,shape type place holder,shape type picture,shape type picture,shape type picture,shape type picture] 70:[shape type place holder,shape type place holder,shape type picture,shape type picture,shape type picture,shape type picture,shape type picture,shape type picture,shape type picture,shape type picture,shape type picture,shape type picture] 71:[shape type place holder,shape type place holder,shape type picture,shape type picture,shape type picture,shape type picture,shape type picture] 72:[shape type place holder,shape type place holder,shape type graphic,shape type graphic] 73:[shape type place holder,shape type place holder,shape type picture] 74:[shape type place holder,shape type place holder,shape type picture,shape type picture,shape type picture,shape type picture,shape type picture,shape type picture] 75:[shape type place holder,shape type place holder,shape type table] 76:[shape type place holder,shape type place holder,shape type table] 77:[shape type place holder,shape type place holder,shape type table] 78:[shape type place holder,shape type place holder,shape type table] 79:[shape type place holder,shape type place holder,shape type table] 80:[shape type place holder,shape type place holder,shape type table] 81:[shape type place holder,shape type place holder,shape type table] 82:[shape type place holder,shape type place holder,shape type table] 83:[shape type place holder,shape type place holder,shape type table] 84:[shape type place holder,shape type place holder,shape type table] 85:[shape type place holder,shape type place holder,shape type chart] 86:[shape type place holder,shape type place holder,shape type chart] 87:[shape type place holder,shape type place holder,shape type chart] 88:[shape type place holder,shape type place holder,shape type chart] 89:[shape type place holder,shape type place holder,shape type chart] 90:[shape type place holder,shape type place holder,shape type chart] 91:[shape type place holder,shape type place holder,shape type chart] 92:[shape type place holder,shape type place holder,shape type chart] 93:[shape type place holder,shape type place holder,shape type chart] 94:[shape type place holder,shape type place holder,shape type chart] 95:[shape type place holder,shape type place holder,shape type chart] 96:[shape type place holder,shape type place holder,shape type chart] 97:[shape type place holder,shape type place holder,shape type chart] 98:[shape type place holder,shape type place holder,shape type chart] 99:[shape type place holder,shape type place holder,shape type chart] 100:[shape type place holder,shape type place holder,shape type chart] 101:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type chart,shape type auto,shape type text box,shape type text box] 102:[shape type place holder,shape type place holder,shape type chart] 103:[shape type place holder,shape type place holder,shape type chart] 104:[shape type place holder,shape type place holder,shape type chart] 105:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type chart] 106:[shape type place holder,shape type place holder,shape type auto,shape type chart,shape type auto,shape type chart] 107:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type chart] 108:[shape type place holder,shape type place holder,shape type chart] 109:[shape type place holder,shape type place holder,shape type chart] 110:[shape type place holder,shape type place holder,shape type chart] 111:[shape type place holder,shape type place holder,shape type chart] 112:[shape type place holder,shape type place holder,shape type chart] 113:[shape type place holder,shape type place holder,shape type chart] 114:[shape type place holder,shape type place holder,shape type chart] 115:[shape type place holder,shape type place holder,shape type chart] 116:[shape type place holder,shape type place holder,shape type chart] 117:[shape type place holder,shape type place holder,shape type chart] 118:[shape type place holder,shape type place holder,shape type chart] 119:[shape type place holder,shape type place holder,shape type chart] 120:[shape type place holder,shape type place holder,shape type chart] 121:[shape type place holder,shape type place holder,shape type chart] 122:[shape type place holder,shape type place holder,shape type chart] 123:[shape type place holder,shape type place holder,shape type chart] 124:[shape type place holder,shape type place holder,shape type chart] 125:[shape type place holder,shape type place holder,shape type chart] 126:[shape type place holder,shape type place holder,shape type chart] 127:[shape type place holder,shape type place holder,shape type chart] 128:[shape type place holder,shape type place holder,shape type chart] 129:[shape type place holder,shape type place holder,shape type chart] 130:[shape type place holder,shape type place holder,shape type chart] 131:[shape type place holder,shape type place holder,shape type chart] 132:[shape type place holder,shape type place holder,shape type chart] 133:[shape type place holder,shape type place holder,shape type chart] 134:[shape type place holder,shape type place holder,shape type chart] 135:[shape type place holder,shape type place holder,shape type chart] 136:[shape type place holder,shape type place holder,shape type chart] 137:[shape type place holder,shape type place holder,shape type chart] 138:[shape type place holder,shape type place holder,shape type chart] 139:[shape type place holder,shape type place holder,shape type chart] 140:[shape type place holder,shape type place holder,shape type chart] 141:[shape type place holder,shape type place holder,shape type chart] 142:[shape type place holder,shape type place holder,shape type chart] 143:[shape type place holder,shape type place holder,shape type chart] 144:[shape type place holder,shape type place holder,shape type chart] 145:[shape type place holder,shape type place holder,shape type chart] 146:[shape type place holder,shape type place holder,shape type chart] 147:[shape type place holder,shape type place holder,shape type chart] 148:[shape type place holder,shape type place holder,shape type chart] 149:[shape type place holder,shape type place holder,shape type chart] 150:[shape type place holder,shape type place holder,shape type chart] 151:[shape type place holder,shape type place holder,shape type chart] 152:[shape type place holder,shape type place holder,shape type chart] 153:[shape type place holder,shape type place holder,shape type chart] 154:[shape type place holder,shape type place holder,shape type chart] 155:[shape type place holder,shape type place holder,shape type chart] 156:[shape type place holder,shape type place holder,shape type chart] 157:[shape type place holder,shape type place holder,shape type chart] 158:[shape type place holder,shape type place holder,shape type chart] 159:[shape type place holder,shape type place holder,shape type chart] 160:[shape type place holder,shape type place holder,shape type chart] 161:[shape type place holder,shape type place holder,shape type chart] 162:[shape type place holder,shape type place holder,shape type chart] 163:[shape type place holder,shape type place holder,shape type chart] 164:[shape type place holder,shape type place holder,shape type chart] 165:[shape type place holder,shape type place holder,shape type chart] 166:[shape type place holder,shape type place holder,shape type chart] 167:[shape type place holder,shape type place holder,shape type chart] 168:[shape type place holder,shape type place holder,shape type chart] 169:[shape type place holder,shape type place holder,shape type chart] 170:[shape type place holder,shape type place holder,shape type chart] 171:[shape type place holder,shape type place holder,shape type chart] 172:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box] 173:[shape type place holder,shape type place holder,shape type text box] 174:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type auto,shape type auto] 175:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box] 176:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto] 177:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box] 178:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box] 179:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box] 180:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box] 181:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box] 182:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box] 183:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box] 184:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box] 185:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box] 186:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box] 187:[shape type place holder,shape type place holder,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type text box] 188:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box,shape type text box] 189:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type auto] 190:[shape type place holder,shape type place holder,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box] 191:[shape type place holder,shape type place holder,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box] 192:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box] 193:[shape type place holder,shape type place holder,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type text box] 194:[shape type place holder,shape type place holder,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box] 195:[shape type place holder,shape type place holder,shape type auto,shape type text box,shape type text box,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 196:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box,shape type auto,shape type text box] 197:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type text box] 198:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type text box,shape type auto,shape type text box,shape type text box,shape type text box] 199:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type picture,shape type text box] 200:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box] 201:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box] 202:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type text box] 203:[shape type place holder,shape type place holder,shape type smartart graphic]"
+  },
+  {
+   "path": "authored/kinsoku-standard.pptx",
+   "sha256": "c48b88384e1c0bc03c5a81d0449d84e4a0ae7b13ea8542edd0ee014170e57915",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder,shape type text box]"
+  },
+  {
+   "path": "authored/no-default-text-style.pptx",
+   "sha256": "5bea075002cecb97c9babee0326006b0672b81a1cea9bca762a9364ec4b64669",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder,shape type text box]"
+  },
+  {
+   "path": "authored/node-deck.pptx",
+   "sha256": "184fe86d4b0c0b7cff750318188c6db74e210cf978ec55876eecc447fdbec43b",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type place holder] 2:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "authored/quarterly.pptx",
+   "sha256": "12e32464553f2c18a0bc1a4390d4ab64589028fdc9fcac0a07ff028326b5241b",
+   "result": "ok",
+   "detail": "exit=0: slides=7 1:[shape type place holder] 2:[shape type place holder,shape type place holder] 3:[shape type place holder,shape type chart,shape type chart] 4:[shape type place holder,shape type picture,shape type text box,shape type media,shape type media] 5:[shape type place holder,shape type smartart graphic,shape type smartart graphic] 6:[shape type place holder,shape type text box,shape type text box,shape type auto,shape type picture,shape type group] 7:[shape type place holder,shape type text box,shape type table,shape type place holder,shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__05_charts.pptx",
+   "sha256": "0781f22ffe29c9e460b71bb7f970b7018fec21343b13e6689210c517126e28ae",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type text box,shape type chart] 2:[shape type text box,shape type chart] 3:[shape type text box,shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__12_new_features.pptx",
+   "sha256": "ed49a037db3a04243b003c9fe35056fe767ccc02caad05a15d2414b0f5808910",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type auto,shape type auto,shape type auto,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__31_report.pptx",
+   "sha256": "a425642a636b8a09aac0a5ff9e1a9c32dd6bf1570d62733507610849477ae403",
+   "result": "ok",
+   "detail": "exit=0: slides=6 1:[shape type auto,shape type text box,shape type text box] 2:[shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type text box,shape type auto,shape type text box] 3:[shape type text box,shape type chart] 4:[shape type text box,shape type table] 5:[shape type text box,shape type chart] 6:[shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__auto-numbering.pptx",
+   "sha256": "6f86705533682fbbdcd47219165df65478e1a782613288a97add1bbb647ce993",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type text box,shape type text box,shape type text box] 2:[shape type text box,shape type text box] 3:[shape type place holder,shape type text box,shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__background-reference.pptx",
+   "sha256": "3e00ed78246b94ebd0b20c74a9bf8746fb72cec9d82598cbc645cd867bb48391",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[missing value] 2:[missing value] 3:[missing value]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__cell-3d.pptx",
+   "sha256": "06c34863d6847976b0866f294b71f947a57ea7d3c1c0bc2baf946398de31e7d8",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type table] 2:[shape type place holder,shape type place holder] 3:[shape type place holder,shape type text box,shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__chart-series-effects.pptx",
+   "sha256": "c2c25f3bc09e5d7dda59abab9977b06db574c7a0a4089a0d0ef079bb38545032",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type chart] 2:[shape type chart] 3:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__custom-dash-hsl.pptx",
+   "sha256": "9cd6dae63a1926ea01c4fd659faa4481a37c5fb465f2b8a88521a2191b9239fc",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 2:[shape type place holder,shape type place holder] 3:[shape type place holder,shape type text box,shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__inset-stroke.pptx",
+   "sha256": "a6b538ad93ecd60938c837861daf7b498da880e79595c19634c52e967400c7f0",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 2:[shape type place holder,shape type place holder] 3:[shape type place holder,shape type text box,shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__path-fill-modes.pptx",
+   "sha256": "a9e1b884f53271f4cf20a0d9e103e9d4c3e8e3f436914d8d5525b9c80e949c2c",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type free form,shape type free form,shape type free form,shape type free form,shape type free form,shape type free form] 2:[shape type place holder,shape type place holder] 3:[shape type place holder,shape type text box,shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__shadow-transform.pptx",
+   "sha256": "916b80b7ca5324fd6d61af823a4016bc9ddf0ae8e2f36f913ddb0a2d0869c00d",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type picture,shape type line,shape type text box] 2:[shape type place holder,shape type place holder] 3:[shape type place holder,shape type text box,shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__soft-edges.pptx",
+   "sha256": "349d50eb2a4e4373648111bac75cc252bbb1d824f4938ccb03d325705022b00d",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type auto,shape type auto,shape type auto] 2:[shape type chart] 3:[shape type auto,shape type auto,shape type auto,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__consistency__decks__transform-effect.pptx",
+   "sha256": "00ff62ad98aba66ea2ca729c717ee10ed970619f7842b7f23df7141da9150458",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 2:[shape type picture,shape type picture,shape type picture,shape type picture,shape type picture] 3:[shape type place holder,shape type text box,shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__arabic-bullets.pptx",
+   "sha256": "d557e9fa25e737113ec07d7263a962091c061f5663bb4024fcd05a63237b0566",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__arabic-paragraphs.pptx",
+   "sha256": "f20b61c19c82d7a8e968a687e33a9c0bd9b925c737e5f25dd18cbb7b68883837",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__arabic-table.pptx",
+   "sha256": "fc8dd380aa6840df560a38e0970ee7f89c9ad32c8742ee515f0ea04967fa79c6",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__cyrillic-bullets.pptx",
+   "sha256": "198520cf7c1270441da55ebafb3129848798c1f46fb3fac056c377ab9808f96b",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__cyrillic-paragraphs.pptx",
+   "sha256": "7fc10f0aa9411824991c80d8e56ffde7a4a5f1d525ed4cd1bbbe2c4ee6d19659",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__cyrillic-table.pptx",
+   "sha256": "5f7036f05fb77862c26931f81ae9094a72d7f0f3c132d40a55767456086c9b75",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__devanagari-bullets.pptx",
+   "sha256": "b1eed92fa405a3657a79dd4ed061c6f6207f8cf9e903776d47ce799f2f638f63",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__devanagari-paragraphs.pptx",
+   "sha256": "1e39c275c9e2f184157df3ed7d66e5c17b671cbf414e5c4e560b8025f48782c6",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__devanagari-table.pptx",
+   "sha256": "d564afe8d08f94f68b5ca8465209f0a21e53e6384202980ee24ec06e42bf3bc0",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__greek-bullets.pptx",
+   "sha256": "886fb5e278011b297e3900746e19fbcd9dfa74f061b5b48bbf1bf1c85216c979",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__greek-paragraphs.pptx",
+   "sha256": "a0d81228601e4f84af2049f734ca958e4efc9b9bbf697678a3a8520691d315cc",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__greek-table.pptx",
+   "sha256": "139f1823e96ee8f36011e8215607f811646b0d6a5375957bef9e73bdb9b26bd3",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__hebrew-bullets.pptx",
+   "sha256": "ee55002bb5d6022a70d74241e2988db886641019e451ac708e37659c00c5f3e2",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__hebrew-paragraphs.pptx",
+   "sha256": "639a20d1591c86422d331c3c23ee3aaa7dc4b2de9a0f0379dc190c92f8e4a20a",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__hebrew-table.pptx",
+   "sha256": "60b680dd8c55c9240f798600d84d546d14b41cd819376bc09fa5d2fce8456ad6",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-arabic.pptx",
+   "sha256": "8b6cb4779674a4af92c62a3dc1cf787a416a685d3b0221fd2e3551b1a96ee784",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-cyrillic.pptx",
+   "sha256": "6ae3f1a4d8cb15fe3845689d140eec1c892eb7823bcdfbfd8674a9b04ea21887",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-devanagari.pptx",
+   "sha256": "1543a2344ed0872effa4d6b730e83a4a9ef74602e985e2fd08f4b7b49f22f2e6",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-greek.pptx",
+   "sha256": "6e3e9bcc5686348ea935ae0a1a8a72057043f099f7b5e6717e7d24b44809df4b",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-hebrew.pptx",
+   "sha256": "e468dd6f79914d1dba0db2e47471f4b13f3f45ae71ce4e3d907767aa8fe3ed32",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-japanese.pptx",
+   "sha256": "032e9ce4d7ae541c2f10b9d0c49a0f66c75d7101c7fb87980c9a1db7452e073d",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-korean.pptx",
+   "sha256": "bda539aa78106b4646ea06535f2f98f1d6b31244294b4c0b7e183d51f0e7a7a6",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-latin.pptx",
+   "sha256": "f08e3c095995417e6bc568bf65d19cfca63364c23548346c7c81acdcec812638",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-simplified-chinese.pptx",
+   "sha256": "9716d77784913ddec35d5d8bf2eca450622325c3c6ab1780bb88663de455a9ad",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-thai.pptx",
+   "sha256": "04acab8509f8078829d2fb0182bf787f6c2915143d9414f730cb1c607b34678b",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-traditional-chinese.pptx",
+   "sha256": "027553296a6f87ba69dd2e4bd2cd8e606bdcc3526c359f4246aa4b6746b94f3a",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__inherit-vietnamese.pptx",
+   "sha256": "3c3a8bda5c3df528d508b07d3895844b7dadfab303556966a9033c4a04e75e1a",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__japanese-bullets.pptx",
+   "sha256": "9eef6e656b7a8555c7e3c333b966f1e7af710f552b12f280baed871957a6e7f2",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__japanese-paragraphs.pptx",
+   "sha256": "f9655b8f5cee81444fd411c973f0e326ceca2be2c98526a3b5cd35e9eefff637",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__japanese-table.pptx",
+   "sha256": "4e82cc42629a84870db4ec86f7a41fa663cbb1efb247c5a3a44b6b6ec7445628",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__korean-bullets.pptx",
+   "sha256": "5420f9eff72cdf25dd772c74a383a66484830f46fa0a49b7cd0f1fd48ea6e473",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__korean-paragraphs.pptx",
+   "sha256": "621afa057b4bb7d974db2d170b7921737da24f438d612df8cd5042e023564a31",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__korean-table.pptx",
+   "sha256": "ee16148ce613bdd3a71c28882ac9beede2ae7305c8684b4bcb59897aab580cb0",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__latin-bullets.pptx",
+   "sha256": "f861bb912751316a9e181c56f23551b9d5ea3db459eb91aef9020aa9bf155257",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__latin-paragraphs.pptx",
+   "sha256": "c421c2775148327c69199b265d2c6eeeef2955d53c4d9b6ad87043b9d1884fa9",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__latin-table.pptx",
+   "sha256": "c3f286995b7c5e60ad71cda29192af93034e2198243eb431ed36347de1fe4f85",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__locale-formats.pptx",
+   "sha256": "dcd3f588b83e3243b41c251ba98c51755f05c697e37b525da7c283f35f85b6f9",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type chart,shape type chart,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__rtl-list-arabic.pptx",
+   "sha256": "a86455260a9416be38382cc729b224bac75dded6cc4aafac2791c66d075bd4c5",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__rtl-list-hebrew.pptx",
+   "sha256": "23e5c52a2ceb62874f640bd971b68beae322b1a79231f5bd684e6282369c7787",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__simplified-chinese-bullets.pptx",
+   "sha256": "0f206105de64d5c2d635f6ca24a211cd527773d2aa1c6f6e85a5a78e18ce8a91",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__simplified-chinese-paragraphs.pptx",
+   "sha256": "698ec4db9030dd37de8e3279878394cba614f1ec0ffde4d7e2daa02fbfa82f26",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__simplified-chinese-table.pptx",
+   "sha256": "408824735343796c1ab9a95b94dfbc492929e4cf37bfbde23ef82fd52476085c",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__thai-bullets.pptx",
+   "sha256": "38f2cae5f123a6497164922cbf57d2485531834474847c081697b46ada91d34a",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__thai-paragraphs.pptx",
+   "sha256": "da5f06dbf9604f9bd3edf947aa7e4d066f3b061e0fdc92aa87bd77802f2a1682",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__thai-table.pptx",
+   "sha256": "1d89dcd0479a807a43dc8902c8fec7540c9bfb1b2c807c9a931ece791861b281",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__traditional-chinese-bullets.pptx",
+   "sha256": "118d52ef7ce11c1d07cc31e3e2673704baf57606ca68b2b8cd2c62aa81f3f62c",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__traditional-chinese-paragraphs.pptx",
+   "sha256": "2b794a4c28442df9da84440e6510fd7221aa2cbff878ad1ffc3d67f5a68dab04",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__traditional-chinese-table.pptx",
+   "sha256": "02673b9290f06e2d8c4f8e5b30a51d33949f12f57f5a320a820fe7f5765a9626",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__vertical-eaVert.pptx",
+   "sha256": "5fa69ed49f6eb6e6a12eba046e8c4539d01e3380a44e195330374df2ebd4b857",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type text box,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__vertical-mongolianVert.pptx",
+   "sha256": "177a43761f702d1480b124612b8967f59d946a6f47410c4c5d8745817b8401ee",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type text box,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__vertical-vert.pptx",
+   "sha256": "163b6ee194aa0b6056787e923c08f60fbfefcd7af95b043e67408861de6e7b59",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type text box,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__vertical-vert270.pptx",
+   "sha256": "0ba87beec6276396553a3fa0d90f4c209b87ea5bb4713903d79e968f734b01f4",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type text box,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__vertical-wordArtVert.pptx",
+   "sha256": "f6a280babc7564762ee1139035f9e5533f5b7ffb43479e2bf07f888091fb5b5e",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type text box,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__vietnamese-bullets.pptx",
+   "sha256": "bbe1a3742c57b607d47703480a008825512f1da3037e528080f422d367130705",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__vietnamese-paragraphs.pptx",
+   "sha256": "6cb6fde55a56330b0996103609d99554f598f06394abd611db03886b589f515e",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__vietnamese-table.pptx",
+   "sha256": "d332647853b66e988cd67a469fcbbd15c7af5c4ff81ca69364f711fdd226fddd",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type table] 2:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__wrap-japanese.pptx",
+   "sha256": "a559eb4caf31183762368a63b55e66cffbeee7dad9cb17c9a2b51c315c1cf85b",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__wrap-korean.pptx",
+   "sha256": "61f61ec7b66c2e82c250ce00e3036e2ec140120cccd3933915d55ef932fec447",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__wrap-simplified-chinese.pptx",
+   "sha256": "600a2ad6b63b545df2f93f8bc1c5a474c1d0a19dfcd924241a1aed7b94d79b6e",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__generated__wrap-traditional-chinese.pptx",
+   "sha256": "56910ad0080e5f61fdb815280d87d875b5bdd2c9ad1499f3d32675a0a2863e91",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__libreoffice__bullet-indent.pptx",
+   "sha256": "d64db9556f4a59151e0f45a81525dbbc2f574e576424e5ae517199ab5f8c2585",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__libreoffice__layout-clrmap-override.pptx",
+   "sha256": "83332aca2f4aed5843f699898fbe5c5c2de745b71f7b8e81bec271e4da45db4a",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__libreoffice__tablescale.pptx",
+   "sha256": "b011ac6e75d7f054c41c07caa88fc197ef4fed9ac358c11d793c492c721a247e",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type table,shape type auto,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__libreoffice__tdf119015.pptx",
+   "sha256": "615bad82db6bccffd6cb8c85b059458471812d1af8d098535f14c2a451579775",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__libreoffice__tdf136830.pptx",
+   "sha256": "23b79d7c0d1c1f99189d83e2629c752f2b8733970c5c3781484be5054bc8e7d6",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type group]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__libreoffice__tdf160487.pptx",
+   "sha256": "4116db9664cf095fd35fbe00bd9a4def457e8b8133b63ec4f14e8e45a172a1be",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__libreoffice__tdf165261.pptx",
+   "sha256": "a55aa5e07aa6c8ce49976ae837b4bf69fef39be4fd7d4bdf4a901a5003024e18",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type group,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__libreoffice__tdf98603.pptx",
+   "sha256": "0d222d59f3bec902b386ea2ea3df3e945f74de3a9eedf9b167c8f5d5664f74b6",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__open-xml-sdk__AllSlidesConverterSC.pptx",
+   "sha256": "df64cf38adf74ee667517bf5d2d215f6db976f4d8f3600ebb1ba5b541d892c24",
+   "result": "ok",
+   "detail": "exit=0: slides=5 1:[shape type place holder,shape type place holder] 2:[shape type place holder,shape type place holder] 3:[shape type place holder,shape type place holder] 4:[shape type place holder,shape type place holder] 5:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__open-xml-sdk__AllSlidesConverterTC.pptx",
+   "sha256": "aad1d797a117c672e26d6a983d421e67f6a7119560fcdc1bcc3ad5ef6d77df3b",
+   "result": "ok",
+   "detail": "exit=0: slides=5 1:[shape type place holder,shape type place holder] 2:[shape type place holder,shape type place holder] 3:[shape type place holder,shape type place holder] 4:[shape type place holder,shape type place holder] 5:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__open-xml-sdk__block_hyperlink_crash.pptx",
+   "sha256": "d1a876b529dcfb7bd87bd9ce4dff25b1020d8a8203257c5de902a171e7dfaef8",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__open-xml-sdk__main_rpr_strike_dblstrike.pptx",
+   "sha256": "d31c0e9162146b89a505a3fee1136542e7b7e078b077f68a6046eb0e64ffbed6",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__open-xml-sdk__spc-400000_rPr_CharacterSpacingMinimum.pptx",
+   "sha256": "7ceb6a54c0eccd8aa244f3e5502b0bfd950a26a392f32b7adc675a808d4ece85",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__open-xml-sdk__uDbl_rprU_UnderlineDouble.pptx",
+   "sha256": "3c516adfdb5119144f6d79db39ae9fb3039c9705edf81000d0b45414155b2ca9",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__open-xml-sdk__uWavy_rprU_UnderlineWavy.pptx",
+   "sha256": "a34406b2dd51239ae56a03f69fb98b714d5de3809aae89775c1a1bcfcc7c6507",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__open-xml-sdk__wrapEAvert_bodyPrVert_VerticalTextEAvert.pptx",
+   "sha256": "e8f12c51369496262b1c844ddda1f20b5ac17a95519249f5a3e9c534d4a7a35c",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__poi__bug60993.pptx",
+   "sha256": "445b8a69691153e36aaeffe2f23eab35de66a8f2a2bea4770405cbee4fc05ac0",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__poi__bug63290.pptx",
+   "sha256": "b9e21b3e76be7f248d2f5365583d7d91612de6612227e5210dd022968429197f",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__poi__copy-slide-demo.pptx",
+   "sha256": "dc7b2f1ccc733cca2ac6bd02a46b96d24bfddf0ff990b9ed90bb2d58fb81b976",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__poi__present1.pptx",
+   "sha256": "5a130aeb22f832a7884d546e370c61568634f0aed5126556ed4cd390067ffc69",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder,shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__poi__prProps.pptx",
+   "sha256": "b9778b04c7f2ef926edf9bafa1c5bed0212819d188cc34db4bcd12e3b992e6a2",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type auto,shape type auto,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__poi__table_test2.pptx",
+   "sha256": "7df23b2c87e79704d5b0c7a07e696f96370b2be0c58eb2070b7ce8c859e19b0e",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__poi__text-highlight.pptx",
+   "sha256": "8b3806080627392bf4966f7651992a280e3ad0c9e65732fdb1dfce21eecf46df",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__poi__with_japanese.pptx",
+   "sha256": "f8e5f5d56fe28150c1553a1ee7a5d5085db4cd46f9e37a65720ce74738795fab",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder,shape type table,shape type auto,shape type text box,shape type auto,shape type auto,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__python-pptx__missing_rels_item.pptx",
+   "sha256": "82ad9d8432fe7f477378744973811263049918e20ac70f2beea252649d2894b7",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__python-pptx__no-core-props.pptx",
+   "sha256": "8e54dd1789caf763e3d978e912744b1c71b199ec0137874cbef6b49ff97fea00",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__python-pptx__test_slides.pptx",
+   "sha256": "df5ac3f7f1c377b41549b0db70f11553d3e0a9e695f7d79cf335fd55ddaf6cbe",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder,shape type picture,shape type text box,shape type group,shape type auto,shape type auto,shape type auto,shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__python-pptx__test.pptx",
+   "sha256": "4ef648f8a4a4759f0f2ab8d08a465548274677a6dc5c7c167ed33b31276f9d5f",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__003-chart.pptx",
+   "sha256": "b5f1c4e66479e4b7b3ed7d4faf327b8dcced791db1da876740c98bde8cc26ccc",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__004-chart.pptx",
+   "sha256": "2d45125f1bfd9717db95003baf954c2b3ef0b5969d3fa4e98c6e625f8efa5591",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__005-chart.pptx",
+   "sha256": "d20f01365de36f8d08a9618a6f78b1633ca1ed60f128d3f0c1374a86fab86c8f",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type chart,shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__006_1-slides.pptx",
+   "sha256": "8376c2b3b831e7688fb3d2304f6776a4598355ddd80305e3598dd31946639820",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__009_table.pptx",
+   "sha256": "77854973c65861fa8b4de123c7d80fc3e245cc1410f4926a86c619308ced4a6f",
+   "result": "ok",
+   "detail": "exit=0: slides=5 1:[shape type auto,shape type picture,shape type table,shape type chart,shape type group,shape type auto] 2:[shape type group,shape type auto,shape type picture,shape type embedded OLE control,shape type embedded OLE control,shape type auto,shape type auto,shape type auto] 3:[shape type auto,shape type auto,shape type table,shape type chart,shape type chart] 4:[shape type place holder,shape type place holder,shape type picture,shape type picture,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 5:[shape type chart,shape type chart,shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__010.pptx",
+   "sha256": "52cf94ee29fd303a8f41687c0c48bed25d2f91ed9c1bd745e96c1100385444f3",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__014.pptx",
+   "sha256": "7552d59846a2e71d9faaecf15c1fa0e7068d678c7938a423f36d19ffcfa8564c",
+   "result": "ok",
+   "detail": "exit=0: slides=6 1:[shape type place holder] 2:[shape type place holder] 3:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type text box] 4:[shape type place holder] 5:[shape type place holder] 6:[shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__015.pptx",
+   "sha256": "e68b905603a6f9f39cf303f815d80a1e83704a9fbf8456326a5af691a085a570",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box] 2:[shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__018.pptx",
+   "sha256": "5f44e134feaf082e37bbea80bd3726ac2841bf8345ea2757dc69e33a38b795bd",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__019.pptx",
+   "sha256": "053d149ed11bd4b7366ced0c2e515828c137f2e234831e506196492ae5b2e5ab",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type chart,shape type place holder] 2:[missing value]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__020.pptx",
+   "sha256": "6157299e732816b4b549394725748d91ccc84269558f0aa31fefc9669966a4ca",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type auto,shape type text box,shape type text box] 2:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 3:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__021.pptx",
+   "sha256": "709bc9566e43626ee7cf0013cc81d930b7c7eec6c7033f77bf37b4335060c200",
+   "result": "ok",
+   "detail": "exit=0: slides=4 1:[shape type free form,shape type chart,shape type chart] 2:[shape type chart,shape type chart] 3:[shape type chart] 4:[shape type place holder,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__025_chart.pptx",
+   "sha256": "d9c455c92226f36af029aef733402169385b30163cf2d565ad94cd20eee5ddd8",
+   "result": "ok",
+   "detail": "exit=0: slides=4 1:[shape type chart,shape type chart,shape type chart,shape type chart] 2:[shape type chart,shape type chart] 3:[shape type auto,shape type picture,shape type chart,shape type table] 4:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__032.pptx",
+   "sha256": "2f5ac2cce165a8b9fe5de290636434092d1e07f3ce50db635ec6b6979788b4b3",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__034.pptx",
+   "sha256": "bf31db320adf07c2a5f66279b3026f914c89e255016a4bb4b2faf92d66321e73",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__040_video.pptx",
+   "sha256": "80e602402c6bb1dfaf4c594646e2dc0f5272258e6b183a89388f46e5370a4ea4",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type media]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__050_title-placeholder.pptx",
+   "sha256": "45c4b4b4c8c1254b2480d18af9a81aee5282d36d3b95de4969f1d97e8cac68eb",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__059_crop-images.pptx",
+   "sha256": "c22c98332eb2dac08ffd511c955b7598090b2c2ef65939e3a1baa3881a1457b0",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type graphic,shape type graphic,shape type graphic,shape type graphic,shape type graphic,shape type graphic,shape type graphic,shape type graphic]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__062_shape-adjustments.pptx",
+   "sha256": "c83db1e079e9d58cc5c1792d36f4c409c34807510dbb81991126a08d6ffa450a",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 2:[shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type callout,shape type callout,shape type callout,shape type callout,shape type callout,shape type callout,shape type callout,shape type callout,shape type callout,shape type callout,shape type callout,shape type callout,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__074-google-slides.pptx",
+   "sha256": "e1b0a2c823c0116fabe0e843667a2d36a64aa4873ca9815e56b3e4b50b3c1c27",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__084-charts.pptx",
+   "sha256": "2dfe99de1c586b8b627ec87c1f2a93a0072905bd98b3284f9ddfa53e8e636ba9",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[missing value] 2:[shape type place holder,shape type place holder,shape type auto,shape type chart,shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__085-fill-transparency-when-saving-image.pptx",
+   "sha256": "2afb2fa9ce1da9296f16770372c82945db22aa115e392e41c6c14162738dd0c4",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type auto,shape type auto,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__autoshape-case001.pptx",
+   "sha256": "8d06e3ea02cf0e7c697b5e52e00e7aa64d0fb559c6f6fa460b3d38c5d8cb3a14",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type text box,shape type smartart graphic,shape type place holder,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__autoshape-case006_field.pptx",
+   "sha256": "f3ae0c33993c99c8fced31353b004d09d667bd4c9edd4f81255738740c3b062a",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__autoshape-case008_text-frame.pptx",
+   "sha256": "f60382342a16283cacc032825227ac7350d77277fb57b2fd198fe19c1aa01978",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__autoshape-case009.pptx",
+   "sha256": "e3a91f0bb91f36bd43ef7ff812169f9123bfc481e092c910bec876f87ff12e88",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder,shape type picture,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__autoshape-case012.pptx",
+   "sha256": "34324f38e1ed1888be3f20ae143b96c7f5515eda3bd9365f1bd46dc24f7d1655",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__autoshape-case013.pptx",
+   "sha256": "9ef1364cec62b774f6669a761334ab809920b84270cfe6d124b53c81a89e00bb",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__autoshape-case016.pptx",
+   "sha256": "0efbeaf29c8aba9e4296fa6e2b3a5326e4b12a102a0dd4a86f0b0a3252dc3778",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__autoshape-grouping.pptx",
+   "sha256": "12c302546b459157f9dc419e12363602957da3141566f0f4254f450a12fe611b",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type group,shape type group,shape type place holder,shape type auto,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__shapecrawler__table-case004.pptx",
+   "sha256": "05d4d38aeb616c8a1826f3538e9c37fcc7808e00f901e2a134a6df15fd8fdbbd",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type table]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__chartex-box.pptx",
+   "sha256": "8e9c5e64583b1e84526b88a8f51d47a75a26d51a966a1a39e00e3ac4d836f179",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type chart] 2:[shape type chart] 3:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__chartex-funnel.pptx",
+   "sha256": "1c80229be9d4c7cc312dadd7b6b2866a492b7436a3fa4174314bb5b7934a5597",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type chart] 2:[shape type chart] 3:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__chartex-histogram.pptx",
+   "sha256": "1c8bd6cf991c374582b5f6f6aaad5d408e339bf4ffb97c14f87d9ac03ac2aa90",
+   "result": "ok",
+   "detail": "exit=0: slides=4 1:[shape type chart] 2:[shape type chart] 3:[shape type chart] 4:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__chartex-offset.pptx",
+   "sha256": "a9b6248833cbf1a364a776d5d8ea38dc735c0c344c00c9a9658138de1f8bc9f1",
+   "result": "ok",
+   "detail": "exit=0: slides=6 1:[shape type chart] 2:[shape type chart] 3:[shape type chart] 4:[shape type chart] 5:[shape type chart] 6:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__chartex-pareto.pptx",
+   "sha256": "0c26b15b956ea0ec4880c59fa554e6eee455630c5e637538f6fe7046912a753c",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type chart] 2:[shape type chart] 3:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__chartex-sunburst.pptx",
+   "sha256": "a18a5153feb8c4d1e7f45f3c58433aa359539c4d951ef4e173c075e0b5f6a39f",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type chart] 2:[shape type chart] 3:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__chartex-treemap.pptx",
+   "sha256": "ef4c5c01247df656affd66b92929b6ff1d11ea1515d5d0d520f19e578e822e6d",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type chart] 2:[shape type chart] 3:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__chartex-waterfall.pptx",
+   "sha256": "8bf5f94f04dfe4b1a1e2f85d5df3511a7f4f1b48a5d830f53bf425d2018d974b",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type chart] 2:[shape type chart] 3:[shape type chart]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__ink-bare.pptx",
+   "sha256": "64856f8b5984d99d41623065a503044a77eb0a3ed7e2a0b2f3666319fa13f893",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type ink comment]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__ink-inkxml-rel.pptx",
+   "sha256": "480f83329332cb5fc3d43c01549b42f2bf39df9b87a56606bf1df7ed53636163",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[missing value]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__ink-p14-element.pptx",
+   "sha256": "61734239e924df39b621b9558d2a728209e1fe0d98cbd4c25e776bc5aba262e1",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[missing value] 2:[missing value]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__ink-units-in.pptx",
+   "sha256": "1e3c22c1fa4bcde1f83bc6f0f44928480f3983630aa57559280e454750b2fa3d",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type ink comment]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__ink-units-mm.pptx",
+   "sha256": "66bf48c751e973093920c939178f37e6f0c368a2808bc2a4585fee75a1441b82",
+   "result": "EXPECTED_REPAIR",
+   "detail": "REPAIR: PowerPoint asked to repair the deck (prompt inside a document window)",
+   "expected_repair": "PowerPoint 16.113.4 asks to repair the original deck as well as its written copy: ppt/ink/ink1.xml gives the InkML channels units=\"mm\" and their resolution units=\"1/mm\" (it still asks with ink-units-in.pptx's slide in place of its own, so the ink part is the cause). The round trip still tests it."
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__ink.pptx",
+   "sha256": "2b47726fb95b3ca7a38ef5428e66a7b0094991f42ca009ec21bcc866fcb66d1a",
+   "result": "ok",
+   "detail": "exit=0: slides=10 1:[shape type ink comment] 2:[shape type ink comment,shape type ink comment,shape type ink comment] 3:[shape type ink comment,shape type ink comment,shape type ink comment] 4:[shape type ink comment,shape type ink comment] 5:[shape type auto,shape type ink comment,shape type ink comment,shape type ink comment] 6:[shape type auto,shape type ink comment,shape type ink comment] 7:[shape type ink comment,shape type ink comment,shape type ink comment] 8:[shape type ink comment] 9:[shape type ink comment] 10:[shape type group]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__math-settings.pptx",
+   "sha256": "08a0d3985990746a226f9bc7b0d37425738b8300c1a251943d17b8bf039729df",
+   "result": "ok",
+   "detail": "exit=0: slides=4 1:[shape type text box,shape type text box,shape type text box,shape type text box] 2:[shape type text box,shape type text box,shape type text box,shape type text box] 3:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 4:[shape type text box,shape type text box,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__math-wrap.pptx",
+   "sha256": "bc04ad635d09abbbad829857815178a8559c33422a6c3b50bbdee4b84ca74aac",
+   "result": "ok",
+   "detail": "exit=0: slides=12 1:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 2:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 3:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 4:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 5:[shape type text box,shape type text box,shape type text box,shape type text box] 6:[shape type text box,shape type text box,shape type text box,shape type text box] 7:[shape type text box,shape type text box,shape type text box,shape type text box] 8:[shape type text box,shape type text box,shape type text box,shape type text box] 9:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 10:[shape type text box,shape type text box,shape type text box,shape type text box] 11:[shape type text box,shape type text box,shape type text box,shape type text box] 12:[shape type text box,shape type text box,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__first-product__math.pptx",
+   "sha256": "8450918042c534f9e38dad7eb8bec52946d1d4aaa2228085e21b4a24df8c3837",
+   "result": "ok",
+   "detail": "exit=0: slides=16 1:[shape type text box,shape type text box,shape type text box,shape type text box] 2:[shape type text box,shape type text box,shape type text box,shape type text box] 3:[shape type text box,shape type text box,shape type text box,shape type text box] 4:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 5:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 6:[shape type text box,shape type text box,shape type text box] 7:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 8:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box] 9:[shape type text box,shape type text box,shape type text box,shape type text box] 10:[shape type text box,shape type text box,shape type text box,shape type text box] 11:[shape type text box,shape type text box,shape type text box,shape type text box] 12:[shape type text box,shape type text box,shape type text box] 13:[shape type text box,shape type text box,shape type text box,shape type text box] 14:[shape type text box,shape type text box,shape type text box,shape type text box] 15:[shape type text box,shape type text box,shape type text box,shape type text box] 16:[shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__test_embedded_zip.pptx",
+   "sha256": "f26ac6d98fb9073e09ebc90d398c622bb6651e0cbf5ab5b5853ff028084d4b8c",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type picture,shape type place holder,shape type place holder] 2:[shape type place holder,shape type place holder,shape type embedded OLE control] 3:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__testMSChart-govdocs-428996.pptx",
+   "sha256": "3137528b88ac3ecdf496fa11c2d6156a1d6c29af9a8569fe506280840d17b9da",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type embedded OLE control,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__testPPT_autodate.pptx",
+   "sha256": "f21bacc1608b78e8b7efb1b23dcdb24d3ebdbcf788918064275f1cf987f93d26",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__testPPT_custom_props.pptx",
+   "sha256": "f455e59e98f040fc6b67a9237183d0f7129da620d0b0f7485583eeedd70ffff9",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__testPPT_diagramData.pptx",
+   "sha256": "64963cbfd141f574b0218da8430d9bb7deb0c2290172e8945b676857855be8a3",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type smartart graphic]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__testPPT_embedded_two_slides.pptx",
+   "sha256": "b969f6770fc57da009144997ddbaf7ff63694a01d6ed0013abca959781691826",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type place holder,shape type picture,shape type picture,shape type media,shape type embedded OLE control,shape type embedded OLE control,shape type embedded OLE control] 2:[shape type place holder,shape type picture,shape type picture,shape type media,shape type embedded OLE control,shape type embedded OLE control,shape type embedded OLE control]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__testPPT_embeddedMP3.pptx",
+   "sha256": "cf367354cbff7fcba54b2ce60aed2f6eb827e61969fb96753de3892b5a253a30",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder,shape type media]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__testPPT_groups.pptx",
+   "sha256": "86a618595f404983c0421325896ebe95db527edf2fffff2ce2592d75c247ff81",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type place holder,shape type place holder] 2:[shape type place holder,shape type place holder,shape type group,shape type group,shape type group,shape type group,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__testPPT_signed.pptx",
+   "sha256": "5961e3184273aa9e9607ee425d23d7b7834cf3fa22ddef47c58434092ce582e5",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__testPPT_various2.pptx",
+   "sha256": "56c8a80c36660a7237501c7200b9bbdc66253956fa01206db30349561714ef64",
+   "result": "ok",
+   "detail": "exit=0: slides=10 1:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 2:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type text box,shape type table,shape type embedded OLE control] 3:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type auto] 4:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 5:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 6:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type embedded OLE control] 7:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type embedded OLE control] 8:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type text box,shape type ink comment] 9:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 10:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__testWordArt.pptx",
+   "sha256": "350bdcfb82e60c5b86ade75c733b9eef1cb63d69fcf290136fb293e37001a74a",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type place holder,shape type place holder,shape type auto]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__tika__testWPSAttachment.pptx",
+   "sha256": "61f75c33dbd9a7aff03feba0c514239be9e700de38467314a7fe22a8f3a53c4d",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type embedded OLE control,shape type embedded OLE control,shape type embedded OLE control,shape type embedded OLE control,shape type embedded OLE control,shape type embedded OLE control,shape type embedded OLE control,shape type embedded OLE control,shape type embedded OLE control]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__11083521-Progress-report.pptx",
+   "sha256": "3b5d3b263dc29905747262ea459bf66bc0feae76486caf201875a7d66c23bc03",
+   "result": "ok",
+   "detail": "exit=0: slides=8 1:[shape type auto,shape type auto,shape type auto,shape type place holder,shape type place holder,shape type line] 2:[shape type auto,shape type group,shape type auto,shape type place holder,shape type place holder,shape type line] 3:[shape type auto,shape type group,shape type auto,shape type place holder,shape type place holder,shape type line] 4:[shape type auto,shape type group,shape type auto,shape type place holder,shape type place holder,shape type line] 5:[shape type auto,shape type group,shape type auto,shape type place holder,shape type place holder,shape type line] 6:[shape type auto,shape type group,shape type auto,shape type place holder,shape type place holder,shape type line] 7:[shape type auto,shape type group,shape type auto,shape type place holder,shape type place holder,shape type line] 8:[shape type auto,shape type auto,shape type auto,shape type place holder,shape type line]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__13347639-Poster-Template-Open-Science-Event-TUe-2024.pptx",
+   "sha256": "1f5b7440b23e5afd8ddff822959adeb3df89ad1110fe14bb6ee811c212840604",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type free form,shape type free form,shape type free form,shape type free form,shape type group,shape type free form,shape type free form,shape type free form,shape type free form,shape type free form,shape type free form,shape type free form,shape type text box,shape type text box,shape type text box,shape type text box,shape type group,shape type text box,shape type text box,shape type free form,shape type free form,shape type free form,shape type text box,shape type group,shape type group,shape type text box,shape type text box,shape type text box,shape type picture]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__3942767-Interaksi-Verbal.pptx",
+   "sha256": "0d8012e56134c27635a4a7e54ba2e707056c6b85753280c26cd5444c0934921b",
+   "result": "ok",
+   "detail": "exit=0: slides=11 1:[shape type place holder,shape type text box,shape type picture,shape type picture] 2:[shape type smartart graphic,shape type smartart graphic] 3:[shape type smartart graphic,shape type smartart graphic] 4:[shape type smartart graphic,shape type picture,shape type smartart graphic,shape type text box,shape type text box,shape type auto,shape type auto] 5:[shape type smartart graphic] 6:[shape type smartart graphic,shape type smartart graphic] 7:[shape type picture,shape type auto] 8:[shape type smartart graphic] 9:[shape type auto,shape type text box] 10:[shape type table,shape type text box] 11:[shape type auto,shape type picture]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__4139321-OA-Monitoring-Thinkathon-Berlin-Brandenburg-2020.pptx",
+   "sha256": "a95bc90b3e4256291b8d980af5822ce25315add4cc8bf91a40cb3bf74a9a2980",
+   "result": "ok",
+   "detail": "exit=0: slides=8 1:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type picture] 2:[shape type place holder] 3:[shape type place holder,shape type place holder] 4:[shape type place holder,shape type place holder] 5:[shape type place holder,shape type place holder] 6:[shape type place holder,shape type place holder] 7:[shape type place holder,shape type text box] 8:[shape type place holder,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__4443968-Figure-e1-2.pptx",
+   "sha256": "e3d796538d4da8062b7cc15b9332fb723eb1afb87239ed4ffa430db2952122cd",
+   "result": "ok",
+   "detail": "exit=0: slides=2 1:[shape type text box,shape type text box,shape type text box,shape type text box,shape type free form,shape type line,shape type line,shape type text box] 2:[shape type group,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__4933417-Figure-1.pptx",
+   "sha256": "486c14a61e0183e830f21ba8f13907f08eba1aa3e4de9620752f06d091f9081f",
+   "result": "ok",
+   "detail": "exit=0: slides=1 1:[shape type text box,shape type text box,shape type text box,shape type text box,shape type picture,shape type picture,shape type line,shape type line,shape type auto,shape type auto,shape type line,shape type auto,shape type line,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type line,shape type auto,shape type auto,shape type auto,shape type line,shape type line,shape type line,shape type line,shape type line,shape type auto,shape type auto,shape type text box,shape type text box,shape type line,shape type line,shape type text box,shape type text box,shape type text box,shape type group]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__5535654-OEGlobal-Public.pptx",
+   "sha256": "199eec46d0c71d81ee51a31cf8b47216f3c0823832d09d9f0413c78500a13fd0",
+   "result": "ok",
+   "detail": "exit=0: slides=26 1:[shape type place holder,shape type place holder,shape type picture,shape type picture,shape type picture,shape type picture,shape type picture] 2:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 3:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type picture] 4:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 5:[shape type place holder,shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type text box,shape type place holder] 6:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type picture] 7:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 8:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 9:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto] 10:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 11:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 12:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type picture] 13:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 14:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type table] 15:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 16:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 17:[shape type auto,shape type auto,shape type text box,shape type line,shape type auto,shape type text box,shape type auto,shape type line,shape type auto,shape type group,shape type group,shape type group,shape type group,shape type group,shape type picture,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type text box,shape type table,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type group,shape type graphic,shape type group,shape type graphic,shape type graphic,shape type graphic,shape type graphic,shape type graphic,shape type auto,shape type auto] 18:[shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type table,shape type auto,shape type auto,shape type auto,shape type graphic,shape type graphic,shape type group,shape type text box,shape type auto,shape type line,shape type auto,shape type group,shape type group,shape type group,shape type group,shape type group,shape type picture,shape type auto,shape type auto,shape type auto,shape type text box,shape type auto,shape type group] 19:[shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type table,shape type auto,shape type auto,shape type auto,shape type text box,shape type group,shape type graphic,shape type auto,shape type auto,shape type text box,shape type line,shape type auto,shape type text box,shape type auto,shape type line,shape type auto,shape type group,shape type group,shape type group,shape type group,shape type group,shape type auto,shape type text box,shape type auto,shape type group,shape type graphic,shape type graphic,shape type graphic,shape type graphic,shape type picture] 20:[shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type table,shape type auto,shape type group,shape type text box,shape type auto,shape type line,shape type auto,shape type group,shape type group,shape type group,shape type group,shape type group,shape type picture,shape type auto,shape type auto,shape type auto,shape type text box,shape type auto,shape type group] 21:[shape type auto,shape type auto,shape type auto,shape type group,shape type auto,shape type auto,shape type text box,shape type line,shape type group,shape type text box,shape type auto,shape type line,shape type auto,shape type group,shape type group,shape type auto,shape type auto,shape type auto,shape type group,shape type auto,shape type graphic,shape type auto,shape type free form,shape type auto,shape type auto,shape type graphic,shape type group,shape type auto,shape type auto,shape type free form,shape type graphic,shape type auto,shape type text box,shape type group,shape type auto,shape type text box,shape type group,shape type line,shape type line,shape type group,shape type text box] 22:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type chart,shape type text box] 23:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type chart,shape type text box] 24:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 25:[shape type place holder,shape type place holder] 26:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type picture,shape type auto,shape type auto,shape type picture]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__5855078-ppt-kelompok-3.pptx",
+   "sha256": "28e41cfa665472a17707abada20608b0046ecd6e6539ec59a3c97a73e4431b0b",
+   "result": "ok",
+   "detail": "exit=0: slides=8 1:[shape type place holder,shape type place holder] 2:[shape type place holder,shape type place holder] 3:[shape type place holder,shape type place holder,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 4:[shape type auto] 5:[shape type place holder,shape type place holder] 6:[shape type auto] 7:[shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 8:[shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__6505435-presentation-ESA-RN-01-VER2-Previtali.pptx",
+   "sha256": "b0bd9b575cd35181c8cbe28ce190b019e4221b22df71df8392eb1b10c98a9c85",
+   "result": "ok",
+   "detail": "exit=0: slides=17 1:[shape type place holder,shape type place holder,shape type picture,shape type text box,shape type picture] 2:[shape type place holder,shape type place holder,shape type place holder,shape type place holder,shape type place holder] 3:[shape type place holder,shape type place holder,shape type place holder,shape type text box] 4:[shape type place holder,shape type place holder,shape type place holder,shape type picture] 5:[shape type place holder,shape type place holder,shape type place holder,shape type text box] 6:[shape type place holder,shape type place holder,shape type place holder,shape type text box] 7:[shape type place holder,shape type place holder,shape type place holder,shape type text box] 8:[shape type place holder,shape type place holder,shape type place holder,shape type text box] 9:[shape type place holder,shape type place holder,shape type place holder,shape type text box,shape type picture] 10:[shape type place holder,shape type place holder,shape type place holder,shape type text box,shape type text box,shape type picture,shape type text box] 11:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type picture,shape type text box] 12:[shape type place holder,shape type place holder,shape type text box,shape type text box,shape type text box,shape type picture,shape type text box] 13:[shape type place holder,shape type place holder,shape type place holder,shape type text box,shape type auto,shape type auto,shape type text box,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 14:[shape type place holder,shape type place holder,shape type place holder,shape type text box,shape type text box,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 15:[shape type place holder,shape type place holder,shape type place holder,shape type text box] 16:[shape type place holder,shape type place holder,shape type place holder,shape type text box,shape type auto,shape type text box] 17:[shape type place holder,shape type place holder,shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__7056720-Schuldatenbank-ERM-Vorlage.pptx",
+   "sha256": "ac1ef7771021269284a8f11504bb922f47a1f53dffcd7fa29794fd2d5445fa7b",
+   "result": "ok",
+   "detail": "exit=0: slides=3 1:[shape type text box,shape type auto,shape type auto,shape type auto,shape type auto,shape type group,shape type line,shape type place holder,shape type text box,shape type text box,shape type text box,shape type group,shape type group,shape type auto,shape type auto,shape type auto,shape type auto,shape type text box,shape type text box,shape type group,shape type line,shape type text box,shape type text box,shape type group,shape type line,shape type text box,shape type text box,shape type line,shape type text box,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto,shape type auto] 2:[shape type text box,shape type text box,shape type group,shape type auto,shape type group,shape type auto,shape type group,shape type group,shape type group,shape type text box,shape type group,shape type text box,shape type text box,shape type auto,shape type auto,shape type line,shape type line,shape type line,shape type line,shape type line,shape type place holder,shape type text box,shape type group,shape type text box,shape type text box,shape type text box,shape type auto,shape type auto] 3:[shape type place holder,shape type place holder,shape type place holder]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__7937614-Licenses-for-Research-Data.pptx",
+   "sha256": "54c4ba1528023373178421eafc8d12be201f2f8321f97d2cb436d3374eef6558",
+   "result": "ok",
+   "detail": "exit=0: slides=11 1:[shape type place holder,shape type place holder,shape type picture] 2:[shape type picture,shape type place holder,shape type place holder,shape type text box] 3:[shape type place holder,shape type place holder,shape type smartart graphic] 4:[shape type place holder,shape type text box,shape type smartart graphic] 5:[shape type place holder,shape type text box,shape type text box,shape type smartart graphic] 6:[shape type place holder,shape type smartart graphic,shape type place holder,shape type group] 7:[shape type place holder,shape type group,shape type group,shape type text box,shape type group,shape type group,shape type text box,shape type text box,shape type group,shape type text box] 8:[shape type text box,shape type text box,shape type text box,shape type auto] 9:[shape type smartart graphic,shape type text box] 10:[shape type text box] 11:[shape type text box,shape type text box,shape type text box,shape type text box]"
+  },
+  {
+   "path": "roundtrip-out/testing__corpus__decks__zenodo__8181282-Copyright-in-the-scientific-publishing-process.pptx",
+   "sha256": "248068164bf1f7c26cf28f8675bb86f70e4414461ecae8e1e4143051327fb91b",
+   "result": "ok",
+   "detail": "exit=0: slides=29 1:[shape type place holder,shape type place holder] 2:[shape type place holder,shape type place holder,shape type smartart graphic] 3:[shape type place holder,shape type place holder] 4:[shape type place holder] 5:[shape type place holder,shape type place holder,shape type text box,shape type auto,shape type text box] 6:[shape type place holder,shape type place holder,shape type place holder,shape type text box] 7:[shape type place holder,shape type place holder,shape type place holder] 8:[shape type place holder,shape type text box,shape type smartart graphic] 9:[shape type place holder,shape type place holder,shape type auto,shape type text box] 10:[shape type place holder] 11:[shape type place holder,shape type place holder,shape type place holder] 12:[shape type place holder,shape type place holder,shape type place holder] 13:[shape type place holder,shape type text box] 14:[shape type place holder,shape type smartart graphic] 15:[shape type place holder] 16:[shape type auto,shape type text box] 17:[shape type place holder,shape type smartart graphic,shape type auto] 18:[shape type place holder,shape type text box] 19:[shape type place holder,shape type auto,shape type text box,shape type text box,shape type auto,shape type text box] 20:[shape type place holder,shape type smartart graphic] 21:[shape type place holder] 22:[shape type place holder,shape type smartart graphic] 23:[shape type place holder] 24:[shape type place holder,shape type place holder,shape type place holder] 25:[shape type place holder,shape type text box] 26:[shape type place holder] 27:[shape type place holder,shape type smartart graphic] 28:[shape type place holder,shape type place holder] 29:[shape type place holder]"
+  }
+ ]
+}

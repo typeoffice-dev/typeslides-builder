@@ -1,0 +1,227 @@
+{
+ "powerpoint": "16.114",
+ "export": "save as picture, PNG, per slide's picture",
+ "slides": [
+  {
+   "slide": 1,
+   "case": "baseline, whole",
+   "drawn": "drawn; bottom right 1B1B1B"
+  },
+  {
+   "slide": 2,
+   "case": "baseline, cut at a half, no EOI",
+   "drawn": "drawn; bottom right 808080"
+  },
+  {
+   "slide": 3,
+   "case": "baseline, cut at a half, EOI",
+   "drawn": "drawn; bottom right 808080"
+  },
+  {
+   "slide": 4,
+   "case": "baseline, cut at a tenth, EOI",
+   "drawn": "drawn; bottom right 808080"
+  },
+  {
+   "slide": 5,
+   "case": "baseline, no entropy data, EOI",
+   "drawn": "drawn; bottom right 808080"
+  },
+  {
+   "slide": 6,
+   "case": "progressive, whole",
+   "drawn": "drawn; bottom right 1B1B1B"
+  },
+  {
+   "slide": 7,
+   "case": "progressive, cut in its first scan at a half, EOI",
+   "drawn": "drawn; bottom right AEAEAE"
+  },
+  {
+   "slide": 8,
+   "case": "progressive, cut at 60 % of the file, EOI",
+   "drawn": "drawn; bottom right AEAEAE"
+  },
+  {
+   "slide": 9,
+   "case": "baseline claiming 30000 x 30000, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 10,
+   "case": "baseline claiming 4096 x 4096, 200 entropy bytes, EOI",
+   "drawn": "drawn; bottom right D11217"
+  },
+  {
+   "slide": 11,
+   "case": "baseline claiming 4096 x 3072, 200 entropy bytes, EOI",
+   "drawn": "drawn; bottom right 808080"
+  },
+  {
+   "slide": 12,
+   "case": "baseline claiming 4112 x 3072, 200 entropy bytes, EOI",
+   "drawn": "drawn; bottom right 808080"
+  },
+  {
+   "slide": 13,
+   "case": "baseline claiming 2048 x 2048, 200 entropy bytes, EOI",
+   "drawn": "drawn; bottom right D11217"
+  },
+  {
+   "slide": 14,
+   "case": "baseline claiming 8192 x 8192, 200 entropy bytes, EOI",
+   "drawn": "drawn; bottom right D11217"
+  },
+  {
+   "slide": 15,
+   "case": "baseline claiming 12000 x 12000, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 16,
+   "case": "baseline claiming 16384 x 16384, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 17,
+   "case": "baseline claiming 20000 x 20000, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 18,
+   "case": "baseline claiming 25000 x 25000, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 19,
+   "case": "baseline claiming 65000 x 1000, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 20,
+   "case": "baseline claiming 9000 x 9000, 200 entropy bytes, EOI",
+   "drawn": "drawn; bottom right D11217"
+  },
+  {
+   "slide": 21,
+   "case": "baseline claiming 10000 x 10000, 200 entropy bytes, EOI",
+   "drawn": "drawn; bottom right D11217"
+  },
+  {
+   "slide": 22,
+   "case": "baseline claiming 11000 x 11000, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 23,
+   "case": "baseline claiming 16384 x 4096, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 24,
+   "case": "baseline claiming 16385 x 1000, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 25,
+   "case": "baseline claiming 20000 x 1000, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 26,
+   "case": "baseline claiming 32767 x 1000, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 27,
+   "case": "baseline claiming 32768 x 1000, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 28,
+   "case": "baseline claiming 1000 x 40000, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 29,
+   "case": "baseline claiming 8192 x 8193, 200 entropy bytes, EOI",
+   "drawn": "drawn; bottom right D11217"
+  },
+  {
+   "slide": 30,
+   "case": "baseline claiming 10240 x 100, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 31,
+   "case": "baseline claiming 10241 x 100, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 32,
+   "case": "baseline claiming 10100 x 100, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 33,
+   "case": "baseline claiming 10500 x 100, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 34,
+   "case": "baseline claiming 100 x 10241, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 35,
+   "case": "baseline claiming 100 x 10240, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 36,
+   "case": "baseline claiming 10000 x 10240, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 37,
+   "case": "baseline claiming 10001 x 100, 200 entropy bytes, EOI",
+   "drawn": "frame: the picture can't be displayed"
+  },
+  {
+   "slide": 38,
+   "case": "baseline 10001 x 100, whole",
+   "drawn": "drawn; bottom right 000000"
+  },
+  {
+   "slide": 39,
+   "case": "baseline 12000 x 500, whole",
+   "drawn": "drawn; bottom right 000000"
+  },
+  {
+   "slide": 40,
+   "case": "baseline 100 x 12000, whole",
+   "drawn": "drawn; bottom right 000000"
+  },
+  {
+   "slide": 41,
+   "case": "baseline 12000 x 500, cut at a half, EOI",
+   "drawn": "drawn; bottom right 808080"
+  },
+  {
+   "slide": 42,
+   "case": "baseline 6000 x 4000, cut at a half, EOI",
+   "drawn": "drawn; bottom right 1EB33B"
+  },
+  {
+   "slide": 43,
+   "case": "baseline 4096 x 3072, cut at a half, EOI",
+   "drawn": "drawn; bottom right 808080"
+  }
+ ],
+ "notes": [
+  "Slides 2 to 4, 7, 8, 11, 12 and the 4096 x 3072 cut: the blocks after the data's end are 808080 (zero coefficients), the blocks before it kept, as libjpeg-turbo 3.2.0's djpeg decodes the same files.",
+  "Slide 5 (a scan with no data) drew differently on each of five runs: a pattern of white and black blocks, the whole picture of slide 1, then grey: memory left from another decode, not a rule.",
+  "The 2048 x 2048, 4096 x 4096, 8192 x 8192, 9000 x 9000, 10000 x 10000 and 8192 x 8193 claims and the 6000 x 4000 cut drew the blocks after the end in the colour of the last block decoded, all of one colour; which pictures PowerPoint draws so was not settled by size or shape.",
+  "Refused, drawn as the frame saying the picture can't be displayed: the 30000 x 30000, 11000 x 11000 and larger claims, and every claim of more than 10000 pixels a side with 200 bytes of data; a whole 12000 x 500 or 100 x 12000 picture and a 12000 x 500 one cut at a half are drawn."
+ ]
+}

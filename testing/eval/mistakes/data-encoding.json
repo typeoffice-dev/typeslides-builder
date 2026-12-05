@@ -1,0 +1,35 @@
+{
+  "code": "data-encoding",
+  "deck": "new",
+  "files_base64": {
+    "data/figures.csv": "sbi60Cywqgq4xcPiLDEyCrDtsLQsNDAK"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, data } from \"@typeslides/components\";\n\nconst figures = data(\"data/figures.csv\");"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>{figures.cell(\"figures!B2\")}</Subtitle>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, data } from \"@typeslides/components\";\n\nconst figures = data(\"data/figures.csv\", { encoding: \"euc-kr\" });"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>{figures.cell(\"figures!B2\")}</Subtitle>"
+      }
+    ]
+  }
+}

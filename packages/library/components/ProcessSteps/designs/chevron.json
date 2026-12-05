@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "ProcessSteps",
+  "id": "chevron",
+  "version": 1,
+  "form": {
+    "native": "chevron_steps"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": []
+}

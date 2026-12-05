@@ -1,0 +1,8 @@
+{
+  "$schema": "../../../../../../packages/components/catalog/kit-design.schema.json",
+  "component": "KpiTile",
+  "id": "tile",
+  "version": 1,
+  "form": { "values": { "base": "basic", "values": { "valueSize": "32pt" } } },
+  "requiresContract": 1
+}

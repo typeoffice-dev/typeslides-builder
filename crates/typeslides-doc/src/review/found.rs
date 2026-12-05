@@ -1,0 +1,266 @@
+//! The review diagnostics as the passes make them: each with the elements it was found at,
+//! placed where they were written once every pass has run.
+//!
+//! A diagnostic names its element by the JSX element path of the node it was written at,
+//! and that path is not an identity: the elements a library call expands to all stand at
+//! the call, and an element the build recorded no site for takes its slide's. What a finding
+//! concerns is therefore carried from the place a pass found it, and never read back from
+//! the diagnostic. A finding is placed at the end ([`place`]), from the sites of the build
+//! being reviewed: a slide's findings kept from an earlier review are placed where its
+//! elements stand now, which the lines an edit added above them move.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use typecore_doc::Built;
+use typecore_registry::sites::ShapeSite;
+use typecore_registry::{Diagnostic, Site};
+
+use super::inventory::{Item, Slide};
+
+/// An element of the deck: its slide's index in the deck and its location in the slide's
+/// shape tree.
+pub(super) type Spot = (usize, Vec<usize>);
+
+/// Where a finding is placed.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) enum Place {
+    /// Where the element at its first spot was written, else where its slide was.
+    Element,
+    /// Where its slide was written.
+    Slide(usize),
+    /// Where it was placed when it was made, or nowhere: a deck's finding.
+    Made,
+}
+
+/// A review diagnostic and the elements it was found at.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct Finding {
+    pub diagnostic: Diagnostic,
+    /// One element for most codes, both elements of the pair for `layout-overlap`, none
+    /// for a finding that concerns the deck or a slide as a whole.
+    pub at: Vec<Spot>,
+    pub place: Place,
+}
+
+impl Finding {
+    /// The finding as made for the slide now at `index`, found when it stood at another.
+    pub fn moved_to(mut self, index: usize) -> Self {
+        for (slide, _) in &mut self.at {
+            *slide = index;
+        }
+        if let Place::Slide(slide) = &mut self.place {
+            *slide = index;
+        }
+        self
+    }
+}
+
+/// The findings of the review passes, in the order they were made.
+#[derive(Debug, Default)]
+pub(super) struct Found(Vec<Finding>);
+
+impl Found {
+    /// A finding that concerns no element of a shape tree, placed as it was made.
+    pub fn push(&mut self, diagnostic: Diagnostic) {
+        self.0.push(Finding {
+            diagnostic,
+            at: Vec::new(),
+            place: Place::Made,
+        });
+    }
+
+    /// A finding about the slide at `index` as a whole, placed where the slide was written.
+    pub fn slide(&mut self, index: usize, diagnostic: Diagnostic) {
+        self.0.push(Finding {
+            diagnostic,
+            at: Vec::new(),
+            place: Place::Slide(index),
+        });
+    }
+
+    /// A finding at `item` of `slide`, placed where the element was written.
+    pub fn at(&mut self, slide: &Slide<'_>, item: &Item<'_>, diagnostic: Diagnostic) {
+        self.element((slide.index, item.location.clone()), diagnostic);
+    }
+
+    /// A finding at the element at `spot`, placed where the element was written.
+    pub fn element(&mut self, spot: Spot, diagnostic: Diagnostic) {
+        self.0.push(Finding {
+            diagnostic,
+            at: vec![spot],
+            place: Place::Element,
+        });
+    }
+
+    /// A finding about two elements of `slide`, placed where the first was written.
+    pub fn between(
+        &mut self,
+        slide: &Slide<'_>,
+        first: &Item<'_>,
+        second: &Item<'_>,
+        diagnostic: Diagnostic,
+    ) {
+        self.0.push(Finding {
+            diagnostic,
+            at: vec![
+                (slide.index, first.location.clone()),
+                (slide.index, second.location.clone()),
+            ],
+            place: Place::Element,
+        });
+    }
+
+    pub fn into_findings(self) -> Vec<Finding> {
+        self.0
+    }
+}
+
+/// Every finding placed where `built` wrote what it concerns: an element's finding at the
+/// element's site, or its slide's where the build recorded none; a slide's at the slide's.
+/// An element's site is looked up among its own slide's sites only
+/// ([`Sites::unit_run`](typecore_registry::sites::Sites::unit_run)), so placing reads the
+/// slides the findings are on and no other.
+pub(super) fn place(findings: Vec<Finding>, built: &Built) -> Vec<Finding> {
+    findings
+        .into_iter()
+        .map(|mut f| {
+            let site = match &f.place {
+                Place::Made => None,
+                Place::Slide(s) => Some(slide_site(built, *s)),
+                Place::Element => {
+                    f.at.first()
+                        .map(|(s, location)| element_site(built, *s, location))
+                }
+            };
+            if let Some(site) = site {
+                f.diagnostic = f.diagnostic.at(site);
+            }
+            f
+        })
+        .collect()
+}
+
+/// The site of the slide at `index` of `built`, empty where the build recorded none.
+pub(crate) fn slide_site(built: &Built, index: usize) -> Site {
+    built
+        .sites
+        .units
+        .get(index)
+        .map(|site| Site::clone(site))
+        .unwrap_or_default()
+}
+
+/// The site of the element at `location` of the slide at `index` of `built`, the last one
+/// recorded there, or the slide's where the build recorded none.
+pub(crate) fn element_site(built: &Built, index: usize, location: &[usize]) -> Site {
+    built
+        .sites
+        .unit_run(index)
+        .iter()
+        .rev()
+        .find(|s| s.location == location)
+        .map_or_else(|| slide_site(built, index), |s| s.site.clone())
+}
+
+/// Which of a slide's own passes a run of findings came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Pass {
+    Layout,
+    Visual,
+    Redundant,
+    Breathing,
+    Access,
+}
+
+/// One slide's findings of one pass as placed, with what placing them read.
+struct PlacedRun {
+    /// The reading of the slide the findings came from.
+    reading: u64,
+    index: usize,
+    /// The slide's shape sites and its own site in the build placed by, held so a build that
+    /// kept the slide is told apart by pointer.
+    shapes: Option<Arc<[ShapeSite]>>,
+    slide: Option<Arc<Site>>,
+    findings: Vec<Finding>,
+}
+
+/// Each slide's own findings as placed ([`place`]), by slide key and pass, so a review places
+/// again only the slides read again, moved, or whose sites the build wrote again.
+///
+/// Bound: one run per pass of each slide of the last review that has findings.
+#[derive(Default)]
+pub(super) struct PlacedRuns {
+    runs: BTreeMap<(String, Pass), PlacedRun>,
+}
+
+impl PlacedRuns {
+    /// `findings` of pass `pass` of the slide keyed `key` (its reading `reading`, made at
+    /// `read_at`), now at `index` of `built`, placed: the last placing's where the reading, the
+    /// index and the slide's sites are the ones it placed by.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn placed(
+        &mut self,
+        key: &str,
+        pass: Pass,
+        reading: u64,
+        read_at: usize,
+        index: usize,
+        built: &Built,
+        findings: &[Finding],
+    ) -> Vec<Finding> {
+        let shapes = built.sites.parts.units.get(index);
+        let slide = built.sites.units.get(index);
+        let same = |a: Option<&Arc<[ShapeSite]>>, b: Option<&Arc<[ShapeSite]>>| match (a, b) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        };
+        let same_site = |a: Option<&Arc<Site>>, b: Option<&Arc<Site>>| match (a, b) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        };
+        let id = (key.to_string(), pass);
+        if let Some(run) = self.runs.get(&id)
+            && run.reading == reading
+            && run.index == index
+            && same(run.shapes.as_ref(), shapes)
+            && same_site(run.slide.as_ref(), slide)
+        {
+            return run.findings.clone();
+        }
+        let moved: Vec<Finding> = findings
+            .iter()
+            .map(|f| {
+                if read_at == index {
+                    f.clone()
+                } else {
+                    f.clone().moved_to(index)
+                }
+            })
+            .collect();
+        let placed = place(moved, built);
+        self.runs.insert(
+            id,
+            PlacedRun {
+                reading,
+                index,
+                shapes: shapes.cloned(),
+                slide: slide.cloned(),
+                findings: placed.clone(),
+            },
+        );
+        placed
+    }
+
+    /// Forgets the runs of the slides not keyed in `keys`.
+    pub(super) fn retain(&mut self, keys: &BTreeSet<&str>) {
+        self.runs.retain(|(key, _), _| keys.contains(key.as_str()));
+    }
+
+    /// Forgets every run.
+    pub(super) fn clear(&mut self) {
+        self.runs.clear();
+    }
+}

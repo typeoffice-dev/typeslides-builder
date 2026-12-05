@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The name of the part that starts here.",
+  "properties": {
+    "design": {
+      "enum": [
+        "heading"
+      ],
+      "type": "string"
+    },
+    "subtitle": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "What the part covers, under its name."
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 50,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "title": "SectionBreak",
+  "type": "object"
+}

@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Two choices of equal weight side by side.",
+  "properties": {
+    "design": {
+      "enum": [
+        "columns"
+      ],
+      "type": "string"
+    },
+    "left": {
+      "description": "The first choice: its name, then its points.",
+      "items": {
+        "anyOf": [
+          {
+            "maxLength": 60,
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "type": "array"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "type": "array"
+    },
+    "right": {
+      "description": "The second choice: its name, then its points.",
+      "items": {
+        "anyOf": [
+          {
+            "maxLength": 60,
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "type": "array"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "type": "array"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title",
+    "left",
+    "right"
+  ],
+  "title": "TwoOptions",
+  "type": "object"
+}

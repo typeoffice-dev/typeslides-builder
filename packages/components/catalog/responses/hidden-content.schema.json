@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What a call's design does not draw.",
+  "properties": {
+    "component": {
+      "type": "string"
+    },
+    "design": {
+      "type": "string"
+    },
+    "drawn_by": {
+      "description": "The designs of the component that draw all of them.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "hidden": {
+      "description": "The roles and list items the call states that its design does not draw.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "component",
+    "design",
+    "hidden",
+    "drawn_by"
+  ],
+  "title": "HiddenContent",
+  "type": "object"
+}

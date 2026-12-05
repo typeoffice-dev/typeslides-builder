@@ -1,0 +1,129 @@
+{
+ "layout": "list",
+ "slide": 16,
+ "key": "list-wide-2-sub",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 10000000,
+  "cy": 2500000
+ },
+ "items": [
+  {
+   "text": "Plan",
+   "items": [
+    "Plan one",
+    "Plan two"
+   ]
+  },
+  {
+   "text": "Build",
+   "items": [
+    "Build one",
+    "Build two"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "modelId": "{E66D4739-A1A6-294A-87D5-AB5B49231E31}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "rect",
+   "x": 626708,
+   "y": 488,
+   "cx": 4165039,
+   "cy": 2499023,
+   "rot": 0,
+   "text": {
+    "x": 626708,
+    "y": 488,
+    "cx": 4165039,
+    "cy": 2499023
+   },
+   "insets": [
+    186690,
+    186690,
+    186690,
+    186690
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 4900,
+     "text": "Plan"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3800,
+     "text": "Plan one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3800,
+     "text": "Plan two"
+    }
+   ]
+  },
+  {
+   "modelId": "{392D9627-D006-4A4C-9B19-B2601609D5FA}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "rect",
+   "x": 5208251,
+   "y": 488,
+   "cx": 4165039,
+   "cy": 2499023,
+   "rot": 0,
+   "text": {
+    "x": 5208251,
+    "y": 488,
+    "cx": 4165039,
+    "cy": 2499023
+   },
+   "insets": [
+    186690,
+    186690,
+    186690,
+    186690
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 4900,
+     "text": "Build"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3800,
+     "text": "Build one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3800,
+     "text": "Build two"
+    }
+   ]
+  }
+ ]
+}

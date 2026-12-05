@@ -1,0 +1,10 @@
+//! The tests of the shared drawers that draw through a slide: the presentation's walk over a
+//! slide's shape tree reaching each drawer, and what the drawing reports.
+
+mod boxes;
+mod diagram;
+mod model3d;
+pub(crate) mod picture;
+mod shape;
+pub(crate) mod text;
+mod three_d;

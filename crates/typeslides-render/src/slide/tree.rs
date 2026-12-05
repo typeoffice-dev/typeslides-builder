@@ -1,0 +1,447 @@
+//! A shape tree drawn element by element, groups entered.
+
+use typecore_draw::{Affine, Group, Item, NodeKey, Point};
+use typecore_model::element::{ElementKind, Locks};
+use typecore_model::resolve::Source;
+use typecore_model::schema::a;
+use typecore_ooxml::{Choice, Element};
+use typeslides_model::element::presentation;
+use typeslides_model::resolve::Placed;
+use typeslides_model::schema::p;
+
+use super::walker::Walker;
+use super::{GroupScene, Place, Renderer, SlidePart};
+use crate::grayscale::{self, ColourMode};
+use crate::{canvas, ink, ole, table};
+use typecore_render::boxes::edit::Record;
+use typecore_render::error::RenderError;
+use typecore_render::geometry::Geometry;
+use typecore_render::three_d::spec::scene_spec;
+use typecore_render::transform::{Frame, child_space};
+use typecore_render::{chart, connector, diagram, model3d, picture, shape};
+
+/// Why a graphic frame is not drawn: it shows none of a table, an OLE object's preview, a
+/// chart, an extended chart, a diagram and a locked canvas, the graphic content the renderer
+/// knows, and the deck stores no picture of it. PowerPoint asks to repair a deck whose frame
+/// shows content it does not know either (`testing/powerpoint-probes/frames-and-pictures`).
+pub(crate) const GRAPHIC_FRAME: &str = "a graphic frame of content the renderer does not know";
+
+/// What a frame of content the renderer does not know, drawn from the picture the deck
+/// stores of it, approximates: PowerPoint asks to repair a deck whose chosen frame shows
+/// content it does not know, and draws a stored picture only from an `mc:Fallback` whose
+/// `mc:Choice` requires a namespace it does not know (`frames-and-pictures`).
+pub(crate) const FRAME_PICTURE: &str =
+    "a graphic frame drawn from the picture the deck stores of it";
+
+/// Every element of the shape tree `tree` of `part`, drawn.
+pub(crate) fn draw_tree<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    tree: &'a p::GroupShape,
+) -> Result<Vec<Item>, RenderError> {
+    draw_children(
+        r,
+        walker,
+        part,
+        &top_place(tree),
+        tree,
+        &format!("{}/", part.key),
+        true,
+    )
+}
+
+/// The `p:cNvPr` of an element, where it has one.
+fn c_nv_pr(child: &p::GroupShapeChoiceChoice) -> Option<&a::NonVisualDrawingProps> {
+    match child {
+        p::GroupShapeChoiceChoice::Sp(s) => s.nv_sp_pr.as_deref()?.c_nv_pr.as_deref(),
+        p::GroupShapeChoiceChoice::GrpSp(g) => g.nv_grp_sp_pr.as_deref()?.c_nv_pr.as_deref(),
+        p::GroupShapeChoiceChoice::GraphicFrame(f) => {
+            f.nv_graphic_frame_pr.as_deref()?.c_nv_pr.as_deref()
+        }
+        p::GroupShapeChoiceChoice::CxnSp(c) => c.nv_cxn_sp_pr.as_deref()?.c_nv_pr.as_deref(),
+        p::GroupShapeChoiceChoice::Pic(pic) => pic.nv_pic_pr.as_deref()?.c_nv_pr.as_deref(),
+        p::GroupShapeChoiceChoice::ContentPart(_) | p::GroupShapeChoiceChoice::ContentPart14(_) => {
+            None
+        }
+    }
+}
+
+/// Whether an element is a placeholder.
+fn is_placeholder(child: &p::GroupShapeChoiceChoice) -> bool {
+    let placed = match child {
+        p::GroupShapeChoiceChoice::Sp(s) => Placed::Shape(s),
+        p::GroupShapeChoiceChoice::Pic(pic) => Placed::Picture(pic),
+        p::GroupShapeChoiceChoice::GraphicFrame(f) => Placed::Frame(f),
+        p::GroupShapeChoiceChoice::CxnSp(c) => Placed::Connector(c),
+        p::GroupShapeChoiceChoice::GrpSp(_)
+        | p::GroupShapeChoiceChoice::ContentPart(_)
+        | p::GroupShapeChoiceChoice::ContentPart14(_) => return false,
+    };
+    placed.placeholder().is_some()
+}
+
+/// The children of `group`, each keyed `prefix` and its index. `top` is true
+/// for a part's own shape tree, where a master's or a layout's placeholders
+/// stand.
+pub(crate) fn draw_children<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    group: &'a p::GroupShape,
+    prefix: &str,
+    top: bool,
+) -> Result<Vec<Item>, RenderError> {
+    let mut items = Vec::new();
+    for (index, child) in group.choice.iter().enumerate() {
+        if is_hidden(child) {
+            continue;
+        }
+        if top && !part.is_slide && is_placeholder(child) {
+            continue;
+        }
+        let key = format!("{prefix}{index}");
+        if !r.draws(&key) {
+            continue;
+        }
+        let drawn = draw_child(r, walker, part, place, child, &key)?;
+        if kept_alternate(group, index) {
+            r.record_kept(&key);
+        }
+        items.extend(drawn);
+    }
+    Ok(items)
+}
+
+/// Whether `group`'s child `index` was read from the `mc:Fallback` of an
+/// `mc:AlternateContent` whose other branches are kept as written (an `mc:Choice` requiring a
+/// namespace the reader does not know, such as a slide zoom's): the element stands for
+/// content kept as written. An alternate's position counts every declared child, so the
+/// group's own properties stand before its shapes.
+fn kept_alternate(group: &p::GroupShape, index: usize) -> bool {
+    let before = usize::from(group.nv_grp_sp_pr.is_some()) + usize::from(group.grp_sp_pr.is_some());
+    let at = before + index;
+    group.unknown.alternates.iter().any(|alt| {
+        alt.chosen_fallback
+            && alt.at <= at
+            && at < alt.at + alt.count
+            && alt.branches.iter().any(Option::is_some)
+    })
+}
+
+/// One element of a shape tree, keyed `key`; `None` for one that draws
+/// nothing.
+pub(crate) fn draw_child<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    child: &'a p::GroupShapeChoiceChoice,
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    let mut drawn = draw_element(r, walker, part, place, child, key)?;
+    // A group's children were each toned as they were drawn.
+    if walker.colour == ColourMode::Grayscale
+        && !matches!(child, p::GroupShapeChoiceChoice::GrpSp(_))
+        && let Some(item) = drawn.take()
+    {
+        drawn = grayscale::element(item, bw_mode(child))?;
+    }
+    if r.records_elements && drawn.is_some() {
+        record_boxed(r, walker, part, place, child, key)?;
+    }
+    Ok(drawn)
+}
+
+/// The black-and-white mode `child` states (`a:spPr@bwMode`); `None` for a graphic frame or
+/// an element stating none.
+fn bw_mode(child: &p::GroupShapeChoiceChoice) -> Option<&a::BlackWhiteMode> {
+    match child {
+        p::GroupShapeChoiceChoice::Sp(s) => s.sp_pr.as_deref()?.bw_mode.as_ref(),
+        p::GroupShapeChoiceChoice::CxnSp(c) => c.sp_pr.as_deref()?.bw_mode.as_ref(),
+        p::GroupShapeChoiceChoice::Pic(pic) => pic.sp_pr.as_deref()?.bw_mode.as_ref(),
+        _ => None,
+    }
+}
+
+/// Records a drawn picture or graphic frame for edit mode: a picture by the geometry it is
+/// cut to, a graphic frame by its box. Shapes, connectors and groups record themselves.
+fn record_boxed<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    child: &'a p::GroupShapeChoiceChoice,
+    key: &str,
+) -> Result<(), RenderError> {
+    let (kind, placed) = match child {
+        p::GroupShapeChoiceChoice::Pic(pic) => (ElementKind::Picture, Placed::Picture(pic)),
+        p::GroupShapeChoiceChoice::GraphicFrame(f) => (ElementKind::Frame, Placed::Frame(f)),
+        _ => return Ok(()),
+    };
+    let Some(xfrm) = part.scope.transform(placed) else {
+        return Ok(());
+    };
+    let (geometry, line_width) = match child {
+        p::GroupShapeChoiceChoice::Pic(pic) => {
+            let applied = part.scope.picture_properties(pic);
+            let line = r.paints(part).outline(&applied.line)?;
+            (
+                Some(Geometry::of(applied.geometry.as_ref().map(|g| g.value))),
+                line.map_or(0.0, |o| o.width),
+            )
+        }
+        _ => (None, 0.0),
+    };
+    r.record_element(
+        Record {
+            key,
+            part_key: part.key,
+            own_part: part.is_slide,
+            kind,
+            frame: Frame::of(xfrm.value),
+            frame_inherited: xfrm.source != Source::Own,
+            to_page: place.to_page,
+            geometry: geometry.as_ref(),
+            fills: true,
+            line_width,
+            text: false,
+            locks: match child {
+                p::GroupShapeChoiceChoice::Pic(pic) => presentation::picture_locks(pic),
+                p::GroupShapeChoiceChoice::GraphicFrame(f) => presentation::frame_locks(f),
+                _ => Locks::default(),
+            },
+        },
+        &|f| child.walk(f),
+        walker.cells_of(key),
+    );
+    // An OLE frame draws its preview picture too; only a picture's record takes the crop.
+    if kind == ElementKind::Picture {
+        r.record_crop(key);
+    } else {
+        r.drawn_crop = None;
+    }
+    Ok(())
+}
+
+/// One element of a shape tree drawn, keyed `key`.
+fn draw_element<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    child: &'a p::GroupShapeChoiceChoice,
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    Ok(match child {
+        p::GroupShapeChoiceChoice::Sp(s) => shape::draw(
+            r,
+            part,
+            place,
+            &presentation::shape_view(s),
+            &|f| s.walk(f),
+            key,
+        )?,
+        p::GroupShapeChoiceChoice::CxnSp(c) => connector::draw(
+            r,
+            part,
+            place,
+            &presentation::connector_view(c),
+            &|f| c.walk(f),
+            key,
+        )?,
+        p::GroupShapeChoiceChoice::GrpSp(g) => draw_group(r, walker, part, place, g, key)?,
+        p::GroupShapeChoiceChoice::Pic(pic) => {
+            picture::draw(r, part, place, &presentation::picture_view(pic), key)?
+        }
+        p::GroupShapeChoiceChoice::GraphicFrame(f) => {
+            let view = presentation::frame_view(f);
+            match ole::draw(r, part, place, f, key)? {
+                Some(drawn) => drawn,
+                None => match table::table_of(f) {
+                    Some(t) => table::draw(r, walker, part, place, f, t, key)?,
+                    None => match chart::draw(r, part, place, &view, key)? {
+                        Some(drawn) => drawn,
+                        None => match chart::chartex::draw(r, part, place, &view, key)? {
+                            Some(drawn) => drawn,
+                            None => match diagram::draw(r, part, place, &view, key)? {
+                                Some(drawn) => drawn,
+                                None => match canvas::draw(r, walker, part, place, f, key)? {
+                                    Some(drawn) => drawn,
+                                    None => match model3d::draw(r, part, place, &view, key)? {
+                                        Some(drawn) => drawn,
+                                        None => unknown_frame(r, walker, part, place, f, key)?,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            }
+        }
+        p::GroupShapeChoiceChoice::ContentPart(c) => ink::draw(r, walker, part, place, c, key)?,
+        // PowerPoint draws nothing for a `p14:contentPart`.
+        p::GroupShapeChoiceChoice::ContentPart14(_) => None,
+    })
+}
+
+/// A graphic frame of content the renderer does not know: the picture the deck stores of
+/// it, where it stores one, drawn and reported as approximated; nothing otherwise.
+fn unknown_frame<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    frame: &'a p::GraphicalObjectFrame,
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    let Some(stored) = walker
+        .frames
+        .and_then(|all| all.fallback(&presentation::frame_view(frame)))
+    else {
+        r.not_drawn(key, GRAPHIC_FRAME)?;
+        return Ok(None);
+    };
+    r.approximated(key, FRAME_PICTURE);
+    picture::draw(r, part, place, &stored, key)
+}
+
+/// Whether an element is hidden (`p:cNvPr @hidden`).
+pub(crate) fn is_hidden(child: &p::GroupShapeChoiceChoice) -> bool {
+    c_nv_pr(child).and_then(|c| c.hidden).unwrap_or(false)
+}
+
+/// The place of an element at the top of a part's shape tree.
+pub(crate) fn top_place<'a>(tree: &'a p::GroupShape) -> Place<'a> {
+    Place {
+        to_page: Affine::IDENTITY,
+        ancestors: vec![presentation::group_view(tree)],
+        stroke_scale: 1.0,
+        scene: None,
+    }
+}
+
+/// A `p:grpSp`: its children drawn in its child space, placed in its box.
+fn draw_group<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    group: &'a p::GroupShape,
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    let Some(xfrm) = group.grp_sp_pr.as_deref().and_then(|g| g.xfrm.as_deref()) else {
+        return Ok(None);
+    };
+    let frame = Frame::of_group(xfrm);
+    r.record_element(
+        Record {
+            key,
+            part_key: part.key,
+            own_part: part.is_slide,
+            kind: ElementKind::Group,
+            frame,
+            frame_inherited: false,
+            to_page: place.to_page,
+            geometry: None,
+            fills: false,
+            line_width: 0.0,
+            text: false,
+            locks: presentation::group_locks(group),
+        },
+        &|f| group.walk(f),
+        Vec::new(),
+    );
+    let inner = child_space(xfrm);
+    let transform = frame.affine().then(inner);
+    // A line keeps its stated width whatever the group's scale, so the
+    // children's lines are drawn by the inverse of the scale's geometric
+    // mean.
+    let (sx, sy) = inner.axis_scales();
+    let mean = (sx * sy).sqrt();
+    let stroke_scale = if mean > 0.0 && mean.is_finite() {
+        place.stroke_scale / mean
+    } else {
+        place.stroke_scale
+    };
+    let mut ancestors = Vec::with_capacity(place.ancestors.len() + 1);
+    ancestors.push(presentation::group_view(group));
+    ancestors.extend(place.ancestors.iter().copied());
+    let to_page = place.to_page.then(transform);
+    let scene = match group
+        .grp_sp_pr
+        .as_deref()
+        .and_then(|g| g.scene3d.as_deref())
+    {
+        Some(scene) => Some(GroupScene {
+            scene: scene_spec(scene),
+            centre: {
+                let c = place.to_page.then(frame.affine()).apply(Point {
+                    x: frame.w / 2.0,
+                    y: frame.h / 2.0,
+                });
+                (c.x, c.y)
+            },
+        }),
+        None => place.scene.clone(),
+    };
+    let inner_place = Place {
+        to_page,
+        ancestors,
+        stroke_scale,
+        scene,
+    };
+    let children = draw_children(
+        r,
+        walker,
+        part,
+        &inner_place,
+        group,
+        &format!("{key}."),
+        false,
+    )?;
+    let mut drawn = Group::new(children);
+    drawn.transform = transform;
+    drawn.key = Some(NodeKey::new(key)?);
+    Ok(Some(Item::Group(drawn)))
+}
+
+/// The preview pictures of `controls` (ActiveX controls, `p:controls`),
+/// over the shape tree, each keyed `c` and its index after the part's key.
+pub(crate) fn draw_controls<'a>(
+    r: &mut Renderer<'a>,
+    part: &SlidePart<'a>,
+    controls: &'a p::ControlList,
+) -> Result<Vec<Item>, RenderError> {
+    let place = Place {
+        to_page: Affine::IDENTITY,
+        ancestors: Vec::new(),
+        stroke_scale: 1.0,
+        scene: None,
+    };
+    let mut items = Vec::new();
+    for (index, control) in controls.control.iter().enumerate() {
+        let Some(pic) = control.pic.as_deref() else {
+            continue;
+        };
+        let hidden = pic
+            .nv_pic_pr
+            .as_deref()
+            .and_then(|nv| nv.c_nv_pr.as_deref())
+            .and_then(|c| c.hidden)
+            .unwrap_or(false);
+        if hidden {
+            continue;
+        }
+        let key = format!("{}/c{index}", part.key);
+        items.extend(picture::draw(
+            r,
+            part,
+            &place,
+            &presentation::picture_view(pic),
+            &key,
+        )?);
+    }
+    Ok(items)
+}

@@ -1,0 +1,35 @@
+{
+  "code": "module-unresolved",
+  "deck": "new",
+  "files": {
+    "slides/agenda.tsx": "import { Placeholder, Slide, Title } from \"@typeslides/components\";\n\nexport default function Agenda() {\n  return (\n    <Slide layout=\"obj\" key=\"agenda\">\n      <Title>Agenda</Title>\n      <Placeholder key=\"items\" type=\"body\" idx={1} items={[\"Results\", \"Plan\"]} />\n    </Slide>\n  );\n}\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import Cover from \"./slides/cover\";",
+        "to": "import Cover from \"./slides/cover\";\nimport Agenda from \"./slides/agnda\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Agenda />"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import Cover from \"./slides/cover\";",
+        "to": "import Cover from \"./slides/cover\";\nimport Agenda from \"./slides/agenda\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Agenda />"
+      }
+    ]
+  }
+}

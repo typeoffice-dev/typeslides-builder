@@ -1,0 +1,22 @@
+{
+  "code": "layout-unknown",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "    <Slide layout=\"title\" key=\"cover\">",
+        "to": "    <Slide layout=\"titel\" key=\"cover\">"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "    <Slide layout=\"title\" key=\"cover\">",
+        "to": "    <Slide layout=\"title\" key=\"cover\">"
+      }
+    ]
+  }
+}

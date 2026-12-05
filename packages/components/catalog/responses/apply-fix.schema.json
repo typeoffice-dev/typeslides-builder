@@ -1,0 +1,565 @@
+{
+  "$defs": {
+    "Applicability": {
+      "description": "Whether a fix may be applied without asking (`docs/design/agent-authoring.md`, fix\ngrades).",
+      "enum": [
+        "MachineApplicable",
+        "MaybeIncorrect"
+      ],
+      "type": "string"
+    },
+    "CheckReport": {
+      "description": "What checking a document found.",
+      "properties": {
+        "diagnostics": {
+          "description": "Every diagnostic of the transform, the evaluation, the build and the layout, in the\norder they were found, then the review's, then the glossary's (`glossary-invalid`,\n`term-*`), then the plan file's (`plan-*`).",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          },
+          "type": "array"
+        },
+        "errors": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failure": {
+          "description": "Why the document could not be checked to the end, where what stopped it carries no\ncode: an engine failure, an exception the document threw, a layout that failed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "glossary_pending": {
+          "description": "Whether a term of the document glossary in Han or kana waits for the word dictionary\n(`typecore_text::terms::install_dictionary`): its findings are not in `diagnostics` yet, so\nevery build gives the same findings or says it has not given them.",
+          "type": "boolean"
+        },
+        "infos": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "measured": {
+          "$ref": "#/$defs/Measured",
+          "description": "What the text was measured with: `Estimate` where no app font set was given or\nnone of its faces could be used."
+        },
+        "warnings": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "diagnostics",
+        "errors",
+        "warnings",
+        "infos",
+        "measured"
+      ],
+      "type": "object"
+    },
+    "Code": {
+      "description": "What a diagnostic is about, as its kebab-case text.",
+      "enum": [
+        "syntax",
+        "module-unresolved",
+        "component-unknown",
+        "prop-unknown",
+        "prop-conflict",
+        "value-invalid",
+        "child-not-allowed",
+        "child-ambiguous",
+        "child-count",
+        "text-not-allowed",
+        "unit-missing",
+        "unit-invalid",
+        "value-range",
+        "enum-invalid",
+        "colour-invalid",
+        "required-missing",
+        "adjust-partial",
+        "adjust-unknown",
+        "layout-unknown",
+        "placeholder-unpaired",
+        "key-duplicate",
+        "reference-dangling",
+        "chart-range-outside",
+        "asset-missing",
+        "preserved-invalid",
+        "part-invalid",
+        "library-invalid",
+        "design-unknown",
+        "design-alias",
+        "design-content-hidden",
+        "design-needs-contract",
+        "frame-in-box",
+        "layout-estimated",
+        "layout-overflow",
+        "layout-off-slide",
+        "layout-overlap",
+        "font-substituted",
+        "density",
+        "style-divergent",
+        "override-redundant",
+        "hex-theme",
+        "contrast-low",
+        "contrast-theme-slot",
+        "letter-spacing-cjk",
+        "line-pitch-tight",
+        "alignment-drift",
+        "size-unanchored",
+        "repetition-run",
+        "rhythm-breathing-dense",
+        "plan-invalid",
+        "plan-slide-missing",
+        "plan-slide-unplanned",
+        "plan-title-mismatch",
+        "morph-unpaired",
+        "deck-types-stale",
+        "alt-text-missing",
+        "slide-title-missing",
+        "slide-title-duplicate",
+        "reading-order",
+        "table-header-missing",
+        "comparison-unequal",
+        "focus-competing",
+        "term-variant",
+        "term-translation",
+        "term-spelling-split",
+        "glossary-invalid",
+        "data-missing",
+        "data-format",
+        "data-encoding",
+        "data-ref-invalid",
+        "data-column-missing",
+        "data-value-missing",
+        "data-value-error",
+        "data-type",
+        "footnote-unplaced",
+        "agenda-highlight-unknown",
+        "translation-missing",
+        "translation-stale",
+        "override-unresolved",
+        "variant-invalid",
+        "library-update-available",
+        "library-version-unknown",
+        "library-text-missing",
+        "kit-invalid",
+        "batch-invalid",
+        "batch-value-type",
+        "batch-name-duplicate",
+        "batch-range-below",
+        "import-renamed",
+        "lint-import-scope",
+        "lint-statement-subset",
+        "lint-expression-subset",
+        "lint-convenience-first",
+        "lint-library-first",
+        "lint-map-key"
+      ],
+      "type": "string"
+    },
+    "Diagnostic": {
+      "description": "A diagnostic (`docs/design/agent-authoring.md`, the diagnostic record).",
+      "properties": {
+        "actual": {
+          "description": "The value written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "call_stack": {
+          "description": "The call positions of the function components the element was built in,\ninnermost first.",
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "code": {
+          "$ref": "#/$defs/Code"
+        },
+        "element": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ElementRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected": {
+          "description": "What would have been taken: allowed values, units, keys, children.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "expected_range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExpectedRange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "family": {
+          "$ref": "#/$defs/Family",
+          "description": "The code's family, which [`Diagnostic::new`] takes from the code."
+        },
+        "fixes": {
+          "items": {
+            "$ref": "#/$defs/Fix"
+          },
+          "type": "array"
+        },
+        "measured": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Measured"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "prop": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where it was written; `None` for what no source states (a file the deck lacks)."
+        }
+      },
+      "required": [
+        "code",
+        "family",
+        "severity",
+        "call_stack",
+        "message",
+        "expected",
+        "fixes"
+      ],
+      "type": "object"
+    },
+    "Difference": {
+      "description": "One place two builds differ.",
+      "properties": {
+        "left": {
+          "type": "string"
+        },
+        "path": {
+          "$ref": "#/$defs/FieldPath"
+        },
+        "right": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "left",
+        "right"
+      ],
+      "type": "object"
+    },
+    "ElementPath": {
+      "description": "Where an element stands in the evaluated tree, from the root: each step a component and its key in quotes or its index among its parent's element children, joined by `/` (`Presentation[0]/Section[1]/Slide[\"intro\"]`).",
+      "type": "string"
+    },
+    "ElementRef": {
+      "description": "The JSX element a diagnostic is about.",
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/ElementPath",
+          "description": "Where the element stands in the evaluated tree, or, for a component the JSX runtime\nrefused, where it would have stood; left out for an element no evaluation placed."
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "type": "object"
+    },
+    "ExpectedRange": {
+      "description": "A range a value has to be in, the input of `value-range` and `layout-overflow` fixes.",
+      "properties": {
+        "max": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Family": {
+      "description": "What kind of check a code belongs to (`docs/design/agent-authoring.md`, the diagnostic\nrecord): the family column of 「코드 목록」. A reader groups diagnostics by it.",
+      "enum": [
+        "layout",
+        "style",
+        "composition",
+        "accessibility",
+        "terms",
+        "plan",
+        "data",
+        "structure",
+        "variants",
+        "library",
+        "source"
+      ],
+      "type": "string"
+    },
+    "FieldPath": {
+      "description": "A key-based model path: a part and an element by their keys, then the XML names under them\n(`<part>:<key>/shape:<key>/spPr/prstGeom/avLst`), an attribute after `@` (`.../rPr@sz`),\nan element's text after `#text`. A sibling that repeats takes its index among the siblings\nof its name (`txBody/p[1]/r[0]`).\n\nAs a pattern ([`FieldPath::covers`]) a segment without an index stands for every index,\nand a `**` segment for any number of segments.",
+      "type": "string"
+    },
+    "Fix": {
+      "description": "A fix: the source edits that make it and whether it may be applied unasked.",
+      "properties": {
+        "applicability": {
+          "$ref": "#/$defs/Applicability"
+        },
+        "edits": {
+          "items": {
+            "$ref": "#/$defs/SourceEdit"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "What the fix does, in a few words.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "edits",
+        "applicability"
+      ],
+      "type": "object"
+    },
+    "FixResult": {
+      "description": "What became of one safe fix.",
+      "properties": {
+        "applied": {
+          "description": "Whether the fix was applied.",
+          "type": "boolean"
+        },
+        "brought_in": {
+          "description": "The diagnostics the fix brought in.",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          },
+          "type": "array"
+        },
+        "diagnostic": {
+          "$ref": "#/$defs/Diagnostic",
+          "description": "The diagnostic the fix is for."
+        },
+        "differences": {
+          "description": "Where the document with the fix differed outside the paths the code declares.",
+          "items": {
+            "$ref": "#/$defs/Difference"
+          },
+          "type": "array"
+        },
+        "fix": {
+          "$ref": "#/$defs/Fix",
+          "description": "The fix, with the applicability the judgement gave it: `MachineApplicable` when it\npassed, `MaybeIncorrect` when it did not."
+        },
+        "unjudged": {
+          "description": "Why the fix could not be judged, where it could not.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "diagnostic",
+        "fix",
+        "applied",
+        "differences",
+        "brought_in"
+      ],
+      "type": "object"
+    },
+    "Measured": {
+      "description": "What a `layout-` diagnostic measured with.",
+      "oneOf": [
+        {
+          "const": "Faces",
+          "description": "The deck's and the app's font files.",
+          "type": "string"
+        },
+        {
+          "const": "Estimate",
+          "description": "An estimate, with no font file.",
+          "type": "string"
+        }
+      ]
+    },
+    "Severity": {
+      "description": "How much a diagnostic stops: an `Error` keeps the deck from being built.",
+      "enum": [
+        "Error",
+        "Warning",
+        "Info"
+      ],
+      "type": "string"
+    },
+    "Source": {
+      "description": "Where a node was written: the source file and the range of its JSX element, lines and\ncolumns from 1, columns in UTF-16 code units, the end exclusive. A source that records\nno end has its end at its start.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column"
+      ],
+      "type": "object"
+    },
+    "SourceEdit": {
+      "description": "One edit of a source: the range from `line:column` to `end_line:end_column` (from 1,\ncolumns in UTF-16 code units, the end exclusive) becomes `text`.\n\nAn edit with `create` set makes the file `file`, which the deck must not have yet, hold\n`text`; its range is `1:1` to `1:1`. An edit without `create` of a file the deck does not\nhave is refused, so a mistyped path never makes a module. An edit with `delete` set takes\nthe file `file`, which the deck has, out of the deck; its range is `1:1` to `1:1`, its text\nempty, and no other edit of the request touches that file.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "create": {
+          "description": "Whether the edit creates `file`.",
+          "type": "boolean"
+        },
+        "delete": {
+          "description": "Whether the edit takes `file` out of the deck.",
+          "type": "boolean"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column",
+        "text"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What a product's fix command came to.",
+  "properties": {
+    "changed": {
+      "description": "The files the applied fixes change, by path in the document folder.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "check": {
+      "$ref": "#/$defs/CheckReport",
+      "description": "The check of the document with the applied fixes."
+    },
+    "fixes": {
+      "description": "Every safe fix of the document, applied or not.",
+      "items": {
+        "$ref": "#/$defs/FixResult"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "fixes",
+    "changed",
+    "check"
+  ],
+  "title": "FixOutcome",
+  "type": "object"
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../../../../packages/components/catalog/kit-design.schema.json",
+  "component": "KpiTile",
+  "id": "figure",
+  "version": 1,
+  "form": { "tree": "figure.tsx" },
+  "requiresContract": 1,
+  "replaces": ["headline"]
+}

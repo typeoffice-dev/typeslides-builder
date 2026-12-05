@@ -1,0 +1,26 @@
+{
+ "empty-no-action": {
+  "opened_as": "empty-no-action.pptx | slides 2",
+  "repaired": false,
+  "written_clicks": [
+   "<a:hlinkClick r:id=\"\" action=\"ppaction://noaction\"/>"
+  ],
+  "written_relationships": 1
+ },
+ "showjump": {
+  "opened_as": "showjump.pptx | slides 2",
+  "repaired": false,
+  "written_clicks": [
+   "<a:hlinkClick r:id=\"\" action=\"ppaction://hlinkshowjump?jump=nextslide\"/>"
+  ],
+  "written_relationships": 1
+ },
+ "showjump-no-id": {
+  "opened_as": "showjump-no-id.pptx | slides 2",
+  "repaired": false,
+  "written_clicks": [
+   "<a:hlinkClick r:id=\"\" action=\"ppaction://hlinkshowjump?jump=nextslide\"/>"
+  ],
+  "written_relationships": 1
+ }
+}

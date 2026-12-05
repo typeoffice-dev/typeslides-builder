@@ -1,0 +1,62 @@
+{
+  "commit": "b8bade40f20ac21a2490894c6ed4b99b73e0c8b4",
+  "counts": {
+    "ERROR": 0,
+    "ok": 5
+  },
+  "decks": [
+    {
+      "detail": "slides [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204]",
+      "path": "feature-deck/feature-deck.pptx",
+      "result": "ok",
+      "sha256": "18ee583d7dc17bc53697166bbc9fa8ff6311e736e2b22d6d15134ad3d9d72d80"
+    },
+    {
+      "detail": "slides [1]",
+      "path": "feature-deck/variants/kinsoku-standard/kinsoku-standard.pptx",
+      "result": "ok",
+      "sha256": "c48b88384e1c0bc03c5a81d0449d84e4a0ae7b13ea8542edd0ee014170e57915"
+    },
+    {
+      "detail": "slides [1]",
+      "path": "feature-deck/variants/no-default-text-style/no-default-text-style.pptx",
+      "result": "ok",
+      "sha256": "5bea075002cecb97c9babee0326006b0672b81a1cea9bca762a9364ec4b64669"
+    },
+    {
+      "detail": "slides [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]",
+      "path": "vrt/cases/chart-3d/deck.pptx",
+      "result": "ok",
+      "sha256": "03c1e8382ae3593b56b9069951f3e294369fbab7585c66f5b913c45dc1d50d60"
+    },
+    {
+      "detail": "slides [1, 2, 3, 4, 5, 6, 7, 8]",
+      "path": "vrt/cases/model3d/deck.pptx",
+      "result": "ok",
+      "sha256": "2cab5ce88fd24308682f01461fa41d464410a174857517f0d4a8d14984a5e924"
+    }
+  ],
+  "dirty": false,
+  "export": "PowerPoint save as PDF",
+  "generated_at": "2026-10-29T07:08:37Z",
+  "inputs": [
+    "crates",
+    "packages",
+    "testing/corpus/decks",
+    "testing/consistency/decks",
+    "testing/decks",
+    "testing/feature-deck",
+    "testing/roundtrip"
+  ],
+  "macos": {
+    "build": "25G83",
+    "version": "26.6.2"
+  },
+  "powerpoint": {
+    "build": "16.114.26101123",
+    "version": "16.114"
+  },
+  "rasterizer": "pdftocairo -r 96 -png",
+  "rasterizer_version": "pdftocairo version 26.08.0",
+  "tool": "powerpoint-render"
+}

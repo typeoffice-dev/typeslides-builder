@@ -1,0 +1,412 @@
+//! The restructurer (`docs/design/import-restructuring.md`, 「실행 위치」): the rewrites run
+//! in their order over every part of the deck tree, each candidate proved before it is kept.
+//!
+//! A part's own props are proved by the canonical form the deck builder reads them in; its
+//! shape-tree elements by the XML the whole shape tree writes with the candidates in place
+//! (P1), since a reference names a shape of the same part by its key. A rewrite's candidates
+//! for one part are tried together and, when the shape tree refuses them, split in halves
+//! until each refused candidate is found, so a part that takes every candidate costs one
+//! write per rewrite.
+
+use std::collections::BTreeMap;
+
+use typecore_registry::{Child, Node};
+use typeslides_registry::Registry;
+use typeslides_registry::restructure::{
+    Keeps, LIFTED_COMPONENTS, LiftedForms, PART_COMPONENTS, Rewrite, SHAPE_COMPONENTS,
+    ShapeTreeProof,
+};
+
+use super::report::ImportReport;
+use super::{ImportForm, ImportOptions};
+use crate::lint::within_residue;
+use crate::same::same_part_xml;
+use typecore_doc::Files;
+use typecore_doc::Tier;
+
+/// The library components each library rewrite writes.
+fn writes(rewrite: Rewrite, component: &str) -> bool {
+    match rewrite {
+        Rewrite::Placeholders => matches!(
+            component,
+            "Title"
+                | "CenteredTitle"
+                | "Subtitle"
+                | "Placeholder"
+                | "Footer"
+                | "SlideNumber"
+                | "DateTime"
+        ),
+        Rewrite::BulletList => component == "BulletList",
+        Rewrite::DataTable => component == "DataTable",
+        Rewrite::Charts => component.ends_with("Chart"),
+        _ => false,
+    }
+}
+
+/// The rewrites that run on a part's own props.
+const PART_REWRITES: &[Rewrite] = &[
+    Rewrite::Defaults,
+    Rewrite::Units,
+    Rewrite::Conveniences,
+    Rewrite::ThemeColors,
+];
+
+/// Where an element stands among a part's shape-tree entries: its index among them, then
+/// its index among each group's children.
+type Path = Vec<usize>;
+
+pub(super) struct Restructurer<'a> {
+    registry: &'a Registry,
+    tier: Tier,
+    /// The rewrites the form's tier allows, in their order.
+    rewrites: Vec<Rewrite>,
+    /// The deck's preserved files by deck path, which a `Preserved` entry writes from.
+    preserved: BTreeMap<String, String>,
+    ratio: f64,
+}
+
+impl<'a> Restructurer<'a> {
+    pub(super) fn new(
+        registry: &'a Registry,
+        files: &Files,
+        tier: &Tier,
+        options: &ImportOptions,
+    ) -> Self {
+        let most = match options.form {
+            ImportForm::Package => Keeps::Package,
+            // R10 runs on the restructured tree as a stage of its own (`inherited`).
+            _ => Keeps::Identity,
+        };
+        let preserved = files
+            .iter()
+            .filter(|(p, _)| p.starts_with("preserved/"))
+            .filter_map(|(p, b)| Some((p.clone(), String::from_utf8(b.clone()).ok()?)))
+            .collect();
+        Restructurer {
+            registry,
+            tier: tier.clone(),
+            rewrites: Rewrite::ORDER
+                .iter()
+                .copied()
+                .filter(|r| r.keeps() <= most)
+                .collect(),
+            preserved,
+            ratio: options.residue_ratio,
+        }
+    }
+
+    /// The deck tree `root` restructured.
+    pub(super) fn run(&self, root: &Node, report: &mut ImportReport) -> Node {
+        self.tree(root, report)
+    }
+
+    fn tree(&self, node: &Node, report: &mut ImportReport) -> Node {
+        if PART_COMPONENTS.contains(&node.component.as_str()) {
+            return self.part(node, report);
+        }
+        let mut out = node.clone();
+        for child in &mut out.children {
+            if let Child::Node(n) = child {
+                *n = self.tree(n, report).into();
+            }
+        }
+        out
+    }
+
+    fn part(&self, part: &Node, report: &mut ImportReport) -> Node {
+        let mut out = self.part_props(part, report);
+        let at = self.registry.shape_tree_entries(part);
+        let entries: Vec<Child> = at.iter().map(|&i| part.children[i].clone()).collect();
+        let entries = self.shape_tree(entries, report);
+        for (entry, &i) in entries.into_iter().zip(&at) {
+            out.children[i] = entry;
+        }
+        if part.component == "Slide" && self.rewrites.contains(&Rewrite::Animate) {
+            out = self.timing(out, &at, report);
+        }
+        // A master's slide layouts and a slide's notes page are parts of their own.
+        for (i, child) in out.children.iter_mut().enumerate() {
+            if let Child::Node(n) = child
+                && !at.contains(&i)
+            {
+                *n = self.tree(n, report).into();
+            }
+        }
+        out
+    }
+
+    /// R9: a slide's timing as an `Animate` call when the call writes the timing whole,
+    /// build list included; one effect `Animate` cannot write keeps the whole timing. `at`
+    /// holds the indexes of the slide's shape-tree entries, which the rewrites keep in place.
+    fn timing(&self, mut slide: Node, at: &[usize], report: &mut ImportReport) -> Node {
+        let Some(timing) = slide.props.get("timing").cloned() else {
+            return slide;
+        };
+        let Some(call) = self.registry.raise_timing(&timing) else {
+            report
+                .count(Rewrite::Animate)
+                .keep("effects Animate does not write");
+            return slide;
+        };
+        let entries: Vec<Child> = at.iter().map(|&i| slide.children[i].clone()).collect();
+        let r = self.registry;
+        let written = r.slide_timing_xml(&entries, &Child::from(call.clone()), &self.preserved);
+        let original = r
+            .timing_node(&timing)
+            .map(|t| r.slide_timing_xml(&entries, &t, &self.preserved));
+        if let (Ok(written), Some(Ok(original))) = (written, original)
+            && written == original
+        {
+            slide.props.remove("timing");
+            slide.children.push(Child::from(call));
+            report.count(Rewrite::Animate).applied += 1;
+        } else {
+            report.count(Rewrite::Animate).keep("P1");
+        }
+        slide
+    }
+
+    /// The part-level rewrites on a part's own props, each kept when the props it gives
+    /// read the same to the deck builder.
+    fn part_props(&self, part: &Node, report: &mut ImportReport) -> Node {
+        let original = self.registry.part_props_canonical(part);
+        let mut current = part.clone();
+        for &rewrite in PART_REWRITES {
+            if !self.rewrites.contains(&rewrite) {
+                continue;
+            }
+            let Some(candidate) = self.candidate(rewrite, &current, report) else {
+                continue;
+            };
+            // A part-level rewrite changes the part's own props; its children are proved as
+            // elements or parts of their own.
+            if self.registry.part_props_canonical(&candidate) == original {
+                current.props = candidate.props;
+                report.count(rewrite).applied += 1;
+            } else {
+                report.count(rewrite).keep("P1");
+            }
+        }
+        current
+    }
+
+    /// The rewrites on a part's shape-tree entries, element by element.
+    fn shape_tree(&self, entries: Vec<Child>, report: &mut ImportReport) -> Vec<Child> {
+        let paths = element_paths(&entries);
+        if paths.is_empty() {
+            return entries;
+        }
+        // The proofs of one part write its whole shape tree again and again; the canonical form
+        // of a lifted entry no candidate touched is taken once.
+        let mut forms = LiftedForms::default();
+        let Ok(original) = self
+            .registry
+            .shape_tree_xml_with(&entries, &self.preserved, &mut forms)
+        else {
+            // The literal shape tree does not write on its own, so nothing in it can be
+            // proved: every element stays as read.
+            for &rewrite in &self.rewrites {
+                report
+                    .count(rewrite)
+                    .reasons
+                    .entry("shape tree does not write alone".into())
+                    .and_modify(|n| *n += paths.len())
+                    .or_insert(paths.len());
+            }
+            return entries;
+        };
+        let keyed = paths
+            .iter()
+            .filter(|p| node_at(&entries, p).key.is_some())
+            .count();
+        report.count(Rewrite::Keys).applied += keyed;
+        let mut current = entries;
+        for &rewrite in &self.rewrites {
+            let candidates: Vec<(Path, Node)> = paths
+                .iter()
+                .filter_map(|p| {
+                    let c = self.candidate(rewrite, node_at(&current, p), report)?;
+                    Some((p.clone(), c))
+                })
+                .collect();
+            self.apply(
+                &mut current,
+                &original,
+                rewrite,
+                candidates,
+                &mut forms,
+                report,
+            );
+        }
+        current
+    }
+
+    /// Puts `set` in place when the shape tree still writes `original`; otherwise tries each
+    /// half of it, until a refused candidate stands alone and is counted kept.
+    fn apply(
+        &self,
+        current: &mut Vec<Child>,
+        original: &ShapeTreeProof,
+        rewrite: Rewrite,
+        set: Vec<(Path, Node)>,
+        forms: &mut LiftedForms,
+        report: &mut ImportReport,
+    ) {
+        if set.is_empty() {
+            return;
+        }
+        let mut trial = current.clone();
+        for (path, candidate) in &set {
+            put(&mut trial, path, candidate.clone());
+        }
+        if self.proves(&trial, original, forms) {
+            report.count(rewrite).applied += set.len();
+            *current = trial;
+            return;
+        }
+        if set.len() == 1 {
+            report.count(rewrite).keep("P1");
+            return;
+        }
+        let mut first = set;
+        let second = first.split_off(first.len() / 2);
+        self.apply(current, original, rewrite, first, forms, report);
+        self.apply(current, original, rewrite, second, forms, report);
+    }
+
+    /// P1: whether the shape tree `entries` writes what the literal one wrote, at the tier.
+    fn proves(
+        &self,
+        entries: &[Child],
+        original: &ShapeTreeProof,
+        forms: &mut LiftedForms,
+    ) -> bool {
+        match self
+            .registry
+            .shape_tree_xml_with(entries, &self.preserved, forms)
+        {
+            Ok(proof) => {
+                proof.lifted == original.lifted
+                    && same_part_xml(&original.xml, &proof.xml, &self.tier)
+            }
+            Err(_) => false,
+        }
+    }
+
+    /// The candidate `rewrite` gives for `node`, or `None` when it has none.
+    fn candidate(&self, rewrite: Rewrite, node: &Node, report: &mut ImportReport) -> Option<Node> {
+        let r = self.registry;
+        match rewrite {
+            Rewrite::Defaults => r.omit_defaults(node),
+            Rewrite::SpellCheck => r.drop_spell_check(node),
+            Rewrite::Units => r.print_units(node),
+            Rewrite::Conveniences => r.fold_element(node),
+            Rewrite::Ids => r.drop_shape_id(node),
+            Rewrite::ThemeColors => r.fold_theme_colors(node),
+            // A placeholder whose paragraphs state only their level takes them as `items`.
+            Rewrite::BulletList if node.component == "Placeholder" => r.placeholder_items(node),
+            Rewrite::Placeholders | Rewrite::BulletList | Rewrite::DataTable | Rewrite::Charts => {
+                if r.is_library(&node.component) {
+                    return None;
+                }
+                let Some(call) = r.raise(node) else {
+                    // A chart no library chart writes, data and residue together: one the
+                    // chart-residue measurement counts.
+                    if rewrite == Rewrite::Charts && node.component == "Chart" {
+                        report.count(rewrite).keep("no library form");
+                    }
+                    return None;
+                };
+                if !writes(rewrite, &call.component) {
+                    return None;
+                }
+                // What of the residue the call's own props write moves to them; P1 proves
+                // the call as a whole.
+                let scheme = self.rewrites.contains(&Rewrite::ThemeColors);
+                let call = r.fold_residue(&call, scheme).unwrap_or(call);
+                // `raise` resolves the conveniences it compares, so its residue holds the
+                // file's numbers; R3 writes them with their units again.
+                let call = r.print_units(&call).unwrap_or(call);
+                if !within_residue(r, node, &call, self.ratio) {
+                    report.over_threshold += 1;
+                    report.count(rewrite).keep("residue over the threshold");
+                    return None;
+                }
+                Some(call)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Every shape-tree element of `entries` in document order, a group before its children.
+fn element_paths(entries: &[Child]) -> Vec<Path> {
+    let mut out = Vec::new();
+    walk(entries, &mut Vec::new(), &mut out);
+    out
+}
+
+fn walk(children: &[Child], prefix: &mut Path, out: &mut Vec<Path>) {
+    for (i, child) in children.iter().enumerate() {
+        let Child::Node(n) = child else { continue };
+        let component = n.component.as_str();
+        // The elements of each branch of alternate content, which the shape tree writes in
+        // place as it writes any element.
+        if component == "AlternateContent" {
+            prefix.push(i);
+            for (b, branch) in n.children.iter().enumerate() {
+                if let Child::Node(branch) = branch {
+                    prefix.push(b);
+                    walk(&branch.children, prefix, out);
+                    prefix.pop();
+                }
+            }
+            prefix.pop();
+            continue;
+        }
+        if !SHAPE_COMPONENTS.contains(&component) && !LIFTED_COMPONENTS.contains(&component) {
+            continue;
+        }
+        prefix.push(i);
+        out.push(prefix.clone());
+        if n.component == "Group" {
+            walk(&n.children, prefix, out);
+        }
+        prefix.pop();
+    }
+}
+
+pub(super) fn node_at<'n>(entries: &'n [Child], path: &[usize]) -> &'n Node {
+    let (first, rest) = path.split_first().expect("a path names an element");
+    let Child::Node(n) = &entries[*first] else {
+        unreachable!("a path names a node")
+    };
+    if rest.is_empty() {
+        n
+    } else {
+        node_at(&n.children, rest)
+    }
+}
+
+fn node_at_mut<'n>(entries: &'n mut [Child], path: &[usize]) -> &'n mut Node {
+    let (first, rest) = path.split_first().expect("a path names an element");
+    let Child::Node(n) = &mut entries[*first] else {
+        unreachable!("a path names a node")
+    };
+    if rest.is_empty() {
+        n
+    } else {
+        node_at_mut(&mut n.children, rest)
+    }
+}
+
+/// Puts `candidate` at `path`. A group's rewrites change its own props only, so it keeps the
+/// children the entries hold now, which other candidates may have rewritten.
+fn put(entries: &mut [Child], path: &[usize], mut candidate: Node) {
+    let slot = node_at_mut(entries, path);
+    if candidate.component == "Group" && slot.component == "Group" {
+        candidate.children = std::mem::take(&mut slot.children);
+    }
+    *slot = candidate;
+}

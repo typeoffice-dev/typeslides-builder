@@ -1,0 +1,50 @@
+{
+ "layout": "list",
+ "slide": 13,
+ "key": "list-wide-1",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 10000000,
+  "cy": 2500000
+ },
+ "items": [
+  "Plan"
+ ],
+ "shapes": [
+  {
+   "modelId": "{A2FA8A1C-DB04-7A4A-A508-F68F5F46C198}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "rect",
+   "x": 2917480,
+   "y": 488,
+   "cx": 4165039,
+   "cy": 2499023,
+   "rot": 0,
+   "text": {
+    "x": 2917480,
+    "y": 488,
+    "cx": 4165039,
+    "cy": 2499023
+   },
+   "insets": [
+    247650,
+    247650,
+    247650,
+    247650
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 6500,
+     "text": "Plan"
+    }
+   ]
+  }
+ ]
+}

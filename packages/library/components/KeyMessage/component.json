@@ -1,0 +1,83 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "KeyMessage",
+  "version": 2,
+  "changes": {
+    "summary": "Adds a role mapping to Callout."
+  },
+  "level": "block",
+  "summary": "The slide's takeaway, set apart from the evidence.",
+  "gallery": "text",
+  "relations": [],
+  "keywords": [
+    "takeaway",
+    "message",
+    "claim",
+    "conclusion",
+    "band"
+  ],
+  "roles": [
+    {
+      "name": "body",
+      "kind": "text",
+      "required": true,
+      "children": true,
+      "description": "The text, as the children.",
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      }
+    }
+  ],
+  "settings": [
+    {
+      "default": {
+        "scheme": "accent1"
+      },
+      "description": "The band's fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "default": {
+        "scheme": "bg1"
+      },
+      "description": "The text color.",
+      "name": "color",
+      "type": "Color"
+    },
+    {
+      "default": "20pt",
+      "description": "The text size.",
+      "name": "size",
+      "type": "FontSize",
+      "unit": "fontSize"
+    },
+    {
+      "description": "Where the shape stands and its size; a placeholder takes its layout's when absent.",
+      "name": "frame",
+      "type": "Frame",
+      "unit": "length"
+    },
+    {
+      "description": "The shape's name.",
+      "name": "name",
+      "type": "string"
+    }
+  ],
+  "defaultDesign": "band",
+  "mappings": [
+    {
+      "target": "Callout",
+      "pairs": [
+        [
+          "body",
+          "body"
+        ]
+      ],
+      "warns": true
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "$defs": {
+    "ContentUnit": {
+      "description": "One content unit of a slide.",
+      "properties": {
+        "element": {
+          "description": "The element, by its element path, and the value in it (its text when empty), as a\n[`UnitChoice`] names it.",
+          "type": "string"
+        },
+        "key": {
+          "description": "The provenance key of the literal it was written as.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/UnitKind"
+        },
+        "path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "role": {
+          "description": "The standard role name it fills (`title`, `items`, `value`).",
+          "type": "string"
+        },
+        "role_kind": {
+          "$ref": "#/$defs/RoleKind",
+          "description": "The kind of role that takes it."
+        },
+        "text": {
+          "description": "Its text: the characters a role's capacity counts.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "role_kind",
+        "role",
+        "element",
+        "text"
+      ],
+      "type": "object"
+    },
+    "RoleKind": {
+      "description": "The kind of value a role takes (「역할 어휘」).",
+      "oneOf": [
+        {
+          "enum": [
+            "number",
+            "date"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "text",
+          "description": "Text: a string, or runs and paragraphs.",
+          "type": "string"
+        },
+        {
+          "const": "picture",
+          "description": "A picture file of the deck folder.",
+          "type": "string"
+        },
+        {
+          "const": "icon",
+          "description": "An icon the app ships, by name.",
+          "type": "string"
+        },
+        {
+          "const": "color",
+          "description": "A color as content (a swatch's color); a color of the look is a setting.",
+          "type": "string"
+        },
+        {
+          "const": "state",
+          "description": "One of a fixed set of values (a check state, a rating).",
+          "type": "string"
+        },
+        {
+          "const": "list",
+          "description": "Repeated items: their structure, their least and most count, their levels.",
+          "type": "string"
+        },
+        {
+          "const": "chart",
+          "description": "Chart data: series over categories.",
+          "type": "string"
+        },
+        {
+          "const": "table",
+          "description": "Table data: columns and rows.",
+          "type": "string"
+        },
+        {
+          "const": "component",
+          "description": "One call of a component named among the ones the role accepts.",
+          "type": "string"
+        }
+      ]
+    },
+    "UnitKind": {
+      "description": "What a content unit is (`docs/design/component-model.md`, 「역할 어휘」, 내용 단위).",
+      "oneOf": [
+        {
+          "enum": [
+            "title",
+            "subtitle",
+            "chart",
+            "table",
+            "picture"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "text-item",
+          "description": "A paragraph, or an item of a list.",
+          "type": "string"
+        },
+        {
+          "const": "figure",
+          "description": "A figure: its value or its label.",
+          "type": "string"
+        },
+        {
+          "const": "quote",
+          "description": "A quote or its source.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "items": {
+    "$ref": "#/$defs/ContentUnit"
+  },
+  "title": "Array_of_ContentUnit",
+  "type": "array"
+}

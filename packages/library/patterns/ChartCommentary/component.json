@@ -1,0 +1,80 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "ChartCommentary",
+  "version": 1,
+  "level": "slide",
+  "summary": "A wide chart and the points it supports.",
+  "gallery": "chart",
+  "relations": [],
+  "intents": [
+    "wide-visual",
+    "dominant-evidence"
+  ],
+  "keywords": [
+    "chart",
+    "commentary",
+    "points",
+    "explain"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "chart",
+      "kind": "component",
+      "required": true,
+      "children": true,
+      "accepts": [
+        "BarChart",
+        "LineChart",
+        "AreaChart",
+        "PieChart",
+        "ScatterChart",
+        "RadarChart"
+      ],
+      "description": "The chart, as the call's child."
+    },
+    {
+      "name": "points",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true,
+          "chars": 50
+        }
+      ],
+      "min": 1,
+      "max": 4,
+      "type": {
+        "array": "ListItem"
+      },
+      "description": "The points the chart supports."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "title"
+    ],
+    "area": [
+      "body",
+      1
+    ]
+  },
+  "defaultDesign": "wide",
+  "mappings": []
+}

@@ -1,0 +1,32 @@
+{
+  "code": "prop-conflict",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} shape={{ spPr: { xfrm: { off: { x: \"1cm\", y: \"1cm\" }, ext: { cx: \"1cm\", cy: \"1cm\" } } } }}>Note</TextBox>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }}>Note</TextBox>"
+      }
+    ]
+  }
+}

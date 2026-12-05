@@ -1,0 +1,73 @@
+{
+ "slides": [
+  {
+   "name": "start",
+   "background": "3080D0",
+   "steps": [],
+   "transition_ms": null
+  },
+  {
+   "name": "blinds-horizontal",
+   "background": "808030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "blinds-vertical",
+   "background": "D03080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "checker-horizontal",
+   "background": "303080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "checker-vertical",
+   "background": "30D0D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "zoom-in",
+   "background": "80D030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "zoom-out",
+   "background": "D08080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "cover-left",
+   "background": "308080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "cover-down-right",
+   "background": "8030D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "pull-right",
+   "background": "D03030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "pull-up",
+   "background": "D0D080",
+   "steps": [],
+   "transition_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "Callout",
+  "id": "basic",
+  "version": 1,
+  "form": {
+    "native": "callout"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [
+    {
+      "default": "bottom",
+      "description": "The side the tail comes out of.",
+      "name": "tailSide",
+      "type": "Side"
+    },
+    {
+      "default": 0.5,
+      "description": "Where along that side the tail stands, from its left or top end, 0 to 1.",
+      "name": "tailOffset",
+      "range": {
+        "max": 1.0,
+        "min": 0.0
+      },
+      "type": "number"
+    },
+    {
+      "default": false,
+      "description": "Round the bubble's corners.",
+      "name": "rounded",
+      "type": "boolean"
+    },
+    {
+      "description": "Schema props merged over what the expansion writes; null deletes.",
+      "name": "shape",
+      "type": {
+        "residue": "p:CT_Shape"
+      },
+      "group": "advanced"
+    }
+  ]
+}

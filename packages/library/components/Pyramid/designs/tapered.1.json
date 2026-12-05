@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "Pyramid",
+  "id": "tapered",
+  "version": 1,
+  "form": {
+    "native": "tapered_stack"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": []
+}

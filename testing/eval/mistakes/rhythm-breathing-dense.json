@@ -1,0 +1,36 @@
+{
+  "code": "rhythm-breathing-dense",
+  "deck": "new",
+  "files": {
+    ".typeslides/config.json": "{ \"policy\": { \"rhythm\": { \"breathing\": { \"maxLines\": 2 } } } }\n",
+    ".typeslides/plan.json": "{ \"audience\": \"Leadership\", \"purpose\": \"Report the quarter\", \"outcome\": \"Approve the plan\", \"coreMessage\": \"Growth held\", \"delivery\": \"presented\", \"readingMode\": \"balanced\", \"slides\": [ {\"key\": \"cover\", \"title\": \"Deck title\", \"coreMessage\": \"c\"}, {\"key\": \"rest\", \"title\": \"rest\", \"coreMessage\": \"c\", \"rhythm\": \"breathing\"} ] }\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { P, Placeholder, Presentation, Section, Slide, Title } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Slide layout=\"obj\" key=\"rest\">\n        <Title>rest</Title>\n        <Placeholder key=\"body\" type=\"body\" idx={1}><P>one</P><P>two</P><P>three</P></Placeholder>\n      </Slide>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { P, Placeholder, Presentation, Section, Slide, Title } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Slide layout=\"obj\" key=\"rest\">\n        <Title>rest</Title>\n        <Placeholder key=\"body\" type=\"body\" idx={1}><P>one</P></Placeholder>\n      </Slide>"
+      }
+    ]
+  }
+}

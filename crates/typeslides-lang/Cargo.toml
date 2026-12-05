@@ -1,0 +1,45 @@
+[package]
+name = "typeslides-lang"
+description = "The authoring queries the language server, the CLI and MCP answer alike"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# The catalog's files embedded for `catalog_file` and `new_deck`; the CLI turns it on.
+catalog-files = []
+# Dictionary segmentation of Han and kana text for the glossary checks; the CLI turns it on.
+cjk-dictionary = ["typeslides-doc/cjk-dictionary"]
+
+[dependencies]
+typeslides-doc.workspace = true
+typecore-doc.workspace = true
+typecore-lang.workspace = true
+typeslides-author.workspace = true
+typecore-author.workspace = true
+typecore-color.workspace = true
+typecore-data.workspace = true
+typeslides-registry.workspace = true
+typecore-registry.workspace = true
+typecore-model.workspace = true
+typeslides-model.workspace = true
+typecore-font.workspace = true
+typecore-layout.workspace = true
+typecore-ooxml.workspace = true
+typeslides-pptx.workspace = true
+typecore-units.workspace = true
+serde.workspace = true
+serde_json = "1"
+schemars.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+typecore-lang = { workspace = true, features = ["test-support"] }
+roxmltree.workspace = true
+zip.workspace = true
+typecore-alloc-count.workspace = true

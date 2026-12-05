@@ -1,0 +1,39 @@
+{
+  "completion": {
+    "isIncomplete": false,
+    "items": [
+      {
+        "detail": "제목 및 내용",
+        "kind": 12,
+        "label": "title-content",
+        "sortText": "0000",
+        "textEdit": {
+          "newText": "title-content",
+          "range": {
+            "end": {
+              "character": 32,
+              "line": 4
+            },
+            "start": {
+              "character": 19,
+              "line": 4
+            }
+          }
+        }
+      }
+    ]
+  },
+  "definition": {
+    "range": {
+      "end": {
+        "character": 13,
+        "line": 17
+      },
+      "start": {
+        "character": 7,
+        "line": 17
+      }
+    },
+    "uri": "deck:masters/corporate.tsx"
+  }
+}

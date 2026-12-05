@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "Cycle",
+  "id": "basic",
+  "version": 1,
+  "form": {
+    "native": "cycle"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": []
+}

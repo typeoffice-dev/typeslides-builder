@@ -1,0 +1,633 @@
+{
+ "alpha-outset": {
+  "row 345 x 52..230 step 8": [
+   "FE0000",
+   "FF0801",
+   "FE1800",
+   "FC2E00",
+   "F74301",
+   "F25701",
+   "EC6B00",
+   "E47D00",
+   "DB8D00",
+   "D19D00",
+   "C6AC01",
+   "B9B900",
+   "ACC500",
+   "9CD200",
+   "8EDB01",
+   "7CE401",
+   "6AEC00",
+   "57F200",
+   "43F700",
+   "2DFB00",
+   "16FD00",
+   "09FF00",
+   "01FF01"
+  ]
+ },
+ "bullet-font": {
+  "bullet-font-character": [
+   {
+    "font": "Calibri",
+    "text": "\u2022"
+   },
+   {
+    "font": "ArialMT",
+    "text": "nine"
+   },
+   {
+    "font": "CourierNewPSMT",
+    "text": "o"
+   },
+   {
+    "font": "ArialMT",
+    "text": "ten, whose"
+   },
+   {
+    "font": "ArialMT",
+    "text": "number is wider"
+   },
+   {
+    "font": "ArialMT",
+    "text": "still"
+   },
+   {
+    "font": "ArialMT",
+    "text": "9.a long item that"
+   },
+   {
+    "font": "ArialMT",
+    "text": "wraps onto a"
+   },
+   {
+    "font": "ArialMT",
+    "text": "second line under"
+   },
+   {
+    "font": "ArialMT",
+    "text": "the margin"
+   }
+  ],
+  "bullet-font-number": [
+   {
+    "font": "ArialMT",
+    "text": "9.nine"
+   },
+   {
+    "font": "ArialMT",
+    "text": "10.ten, whose"
+   },
+   {
+    "font": "ArialMT",
+    "text": "number is wider"
+   },
+   {
+    "font": "ArialMT",
+    "text": "still"
+   },
+   {
+    "font": "ArialMT",
+    "text": "11.a long item that"
+   },
+   {
+    "font": "ArialMT",
+    "text": "wraps onto a"
+   },
+   {
+    "font": "ArialMT",
+    "text": "second line under"
+   },
+   {
+    "font": "ArialMT",
+    "text": "the margin"
+   }
+  ]
+ },
+ "colour-transforms": {
+  "00FF80|<a:blue val=\"100000\"/><a:blueOff val=\"-30000\"/>": "00FFDA",
+  "00FF80|<a:blueMod val=\"70000\"/>": "00FF6C",
+  "00FF80|<a:comp/>": "FF007F",
+  "00FF80|<a:gamma/>": "00FFBC",
+  "00FF80|<a:gray/>": "C0C0C0",
+  "00FF80|<a:green val=\"0\"/>": "000080",
+  "00FF80|<a:greenMod val=\"150000\"/>": "00FF80",
+  "00FF80|<a:inv/>": "FF00E5",
+  "00FF80|<a:inv/><a:lumMod val=\"70000\"/>": "B300A0",
+  "00FF80|<a:invGamma/>": "00FF37",
+  "00FF80|<a:lumMod val=\"70000\"/><a:redMod val=\"150000\"/>": "00B35A",
+  "00FF80|<a:red val=\"50000\"/>": "BCFF80",
+  "00FF80|<a:redMod val=\"150000\"/><a:lumMod val=\"70000\"/>": "00B35A",
+  "00FF80|<a:redMod val=\"200000\"/>": "00FF80",
+  "00FF80|<a:redMod val=\"50000\"/>": "00FF80",
+  "00FF80|<a:redOff val=\"-20000\"/>": "00FF80",
+  "00FF80|<a:redOff val=\"20000\"/>": "7CFF80",
+  "1F1F1F|<a:blue val=\"100000\"/><a:blueOff val=\"-30000\"/>": "1F1FDA",
+  "1F1F1F|<a:blueMod val=\"70000\"/>": "1F1F19",
+  "1F1F1F|<a:comp/>": "1F1F1F",
+  "1F1F1F|<a:gamma/>": "626262",
+  "1F1F1F|<a:gray/>": "1F1F1F",
+  "1F1F1F|<a:green val=\"0\"/>": "1F001F",
+  "1F1F1F|<a:greenMod val=\"150000\"/>": "1F271F",
+  "1F1F1F|<a:inv/>": "FDFDFD",
+  "1F1F1F|<a:inv/><a:lumMod val=\"70000\"/>": "B1B1B1",
+  "1F1F1F|<a:invGamma/>": "030303",
+  "1F1F1F|<a:lumMod val=\"70000\"/><a:redMod val=\"150000\"/>": "1C1616",
+  "1F1F1F|<a:red val=\"50000\"/>": "BC1F1F",
+  "1F1F1F|<a:redMod val=\"150000\"/><a:lumMod val=\"70000\"/>": "1B1616",
+  "1F1F1F|<a:redMod val=\"200000\"/>": "2E1F1F",
+  "1F1F1F|<a:redMod val=\"50000\"/>": "141F1F",
+  "1F1F1F|<a:redOff val=\"-20000\"/>": "001F1F",
+  "1F1F1F|<a:redOff val=\"20000\"/>": "7F1F1F",
+  "336699|<a:blue val=\"100000\"/><a:blueOff val=\"-30000\"/>": "3366DA",
+  "336699|<a:blueMod val=\"70000\"/>": "336682",
+  "336699|<a:comp/>": "996633",
+  "336699|<a:gamma/>": "7CAACB",
+  "336699|<a:gray/>": "5F5F5F",
+  "336699|<a:green val=\"0\"/>": "330099",
+  "336699|<a:greenMod val=\"150000\"/>": "337B99",
+  "336699|<a:inv/>": "FBEFD7",
+  "336699|<a:inv/><a:lumMod val=\"70000\"/>": "EFBE57",
+  "336699|<a:invGamma/>": "082251",
+  "336699|<a:lumMod val=\"70000\"/><a:redMod val=\"150000\"/>": "2D476B",
+  "336699|<a:red val=\"50000\"/>": "BC6699",
+  "336699|<a:redMod val=\"150000\"/><a:lumMod val=\"70000\"/>": "2C476B",
+  "336699|<a:redMod val=\"200000\"/>": "496699",
+  "336699|<a:redMod val=\"50000\"/>": "236699",
+  "336699|<a:redOff val=\"-20000\"/>": "006699",
+  "336699|<a:redOff val=\"20000\"/>": "856699",
+  "4F81BD|<a:blue val=\"100000\"/><a:blueOff val=\"-30000\"/>": "4F81DA",
+  "4F81BD|<a:blueMod val=\"70000\"/>": "4F81A1",
+  "4F81BD|<a:comp/>": "BD8B4F",
+  "4F81BD|<a:gamma/>": "97BDDF",
+  "4F81BD|<a:gray/>": "7B7B7B",
+  "4F81BD|<a:green val=\"0\"/>": "4F00BD",
+  "4F81BD|<a:greenMod val=\"150000\"/>": "4F9BBD",
+  "4F81BD|<a:inv/>": "F6E5BA",
+  "4F81BD|<a:inv/><a:lumMod val=\"70000\"/>": "E7B947",
+  "4F81BD|<a:invGamma/>": "143882",
+  "4F81BD|<a:lumMod val=\"70000\"/><a:redMod val=\"150000\"/>": "3F5A88",
+  "4F81BD|<a:red val=\"50000\"/>": "BC81BD",
+  "4F81BD|<a:redMod val=\"150000\"/><a:lumMod val=\"70000\"/>": "3B588D",
+  "4F81BD|<a:redMod val=\"200000\"/>": "6E81BD",
+  "4F81BD|<a:redMod val=\"50000\"/>": "3881BD",
+  "4F81BD|<a:redOff val=\"-20000\"/>": "0081BD",
+  "4F81BD|<a:redOff val=\"20000\"/>": "9081BD",
+  "808080|<a:blue val=\"100000\"/><a:blueOff val=\"-30000\"/>": "8080DA",
+  "808080|<a:blueMod val=\"70000\"/>": "80806C",
+  "808080|<a:comp/>": "808080",
+  "808080|<a:gamma/>": "BCBCBC",
+  "808080|<a:gray/>": "808080",
+  "808080|<a:green val=\"0\"/>": "800080",
+  "808080|<a:greenMod val=\"150000\"/>": "809A80",
+  "808080|<a:inv/>": "E5E5E5",
+  "808080|<a:inv/><a:lumMod val=\"70000\"/>": "A0A0A0",
+  "808080|<a:invGamma/>": "373737",
+  "808080|<a:lumMod val=\"70000\"/><a:redMod val=\"150000\"/>": "6D5A5A",
+  "808080|<a:red val=\"50000\"/>": "BC8080",
+  "808080|<a:redMod val=\"150000\"/><a:lumMod val=\"70000\"/>": "6E5757",
+  "808080|<a:redMod val=\"200000\"/>": "B08080",
+  "808080|<a:redMod val=\"50000\"/>": "5C8080",
+  "808080|<a:redOff val=\"-20000\"/>": "228080",
+  "808080|<a:redOff val=\"20000\"/>": "AD8080",
+  "9BBB59|<a:blue val=\"100000\"/><a:blueOff val=\"-30000\"/>": "9BBBDA",
+  "9BBB59|<a:blueMod val=\"70000\"/>": "9BBB4B",
+  "9BBB59|<a:comp/>": "7959BB",
+  "9BBB59|<a:gamma/>": "CDDE9F",
+  "9BBB59|<a:gray/>": "ADADAD",
+  "9BBB59|<a:green val=\"0\"/>": "9B0059",
+  "9BBB59|<a:greenMod val=\"150000\"/>": "9BE059",
+  "9BBB59|<a:inv/>": "D6BCF3",
+  "9BBB59|<a:inv/><a:lumMod val=\"70000\"/>": "924EE0",
+  "9BBB59|<a:invGamma/>": "547F19",
+  "9BBB59|<a:lumMod val=\"70000\"/><a:redMod val=\"150000\"/>": "868938",
+  "9BBB59|<a:red val=\"50000\"/>": "BCBB59",
+  "9BBB59|<a:redMod val=\"150000\"/><a:lumMod val=\"70000\"/>": "888938",
+  "9BBB59|<a:redMod val=\"200000\"/>": "D4BB59",
+  "9BBB59|<a:redMod val=\"50000\"/>": "71BB59",
+  "9BBB59|<a:redOff val=\"-20000\"/>": "64BB59",
+  "9BBB59|<a:redOff val=\"20000\"/>": "C0BB59",
+  "C0504D|<a:blue val=\"100000\"/><a:blueOff val=\"-30000\"/>": "C050DA",
+  "C0504D|<a:blueMod val=\"70000\"/>": "C05040",
+  "C0504D|<a:comp/>": "4DBDC0",
+  "C0504D|<a:gamma/>": "E19895",
+  "C0504D|<a:gray/>": "686868",
+  "C0504D|<a:green val=\"0\"/>": "C0004D",
+  "C0504D|<a:greenMod val=\"150000\"/>": "C0614D",
+  "C0504D|<a:inv/>": "B7F6F6",
+  "C0504D|<a:inv/><a:lumMod val=\"70000\"/>": "44E7E9",
+  "C0504D|<a:invGamma/>": "861413",
+  "C0504D|<a:lumMod val=\"70000\"/><a:redMod val=\"150000\"/>": "A73431",
+  "C0504D|<a:red val=\"50000\"/>": "BC504D",
+  "C0504D|<a:redMod val=\"150000\"/><a:lumMod val=\"70000\"/>": "BC1E1B",
+  "C0504D|<a:redMod val=\"200000\"/>": "FF504D",
+  "C0504D|<a:redMod val=\"50000\"/>": "8C504D",
+  "C0504D|<a:redOff val=\"-20000\"/>": "9B504D",
+  "C0504D|<a:redOff val=\"20000\"/>": "DE504D",
+  "E6E6E6|<a:blue val=\"100000\"/><a:blueOff val=\"-30000\"/>": "E6E6DA",
+  "E6E6E6|<a:blueMod val=\"70000\"/>": "E6E6C4",
+  "E6E6E6|<a:comp/>": "E6E6E6",
+  "E6E6E6|<a:gamma/>": "F4F4F4",
+  "E6E6E6|<a:gray/>": "E6E6E6",
+  "E6E6E6|<a:green val=\"0\"/>": "E600E6",
+  "E6E6E6|<a:greenMod val=\"150000\"/>": "E6FFE6",
+  "E6E6E6|<a:inv/>": "7E7E7E",
+  "E6E6E6|<a:inv/><a:lumMod val=\"70000\"/>": "585858",
+  "E6E6E6|<a:invGamma/>": "CACACA",
+  "E6E6E6|<a:lumMod val=\"70000\"/><a:redMod val=\"150000\"/>": "C1A1A1",
+  "E6E6E6|<a:red val=\"50000\"/>": "BCE6E6",
+  "E6E6E6|<a:redMod val=\"150000\"/><a:lumMod val=\"70000\"/>": "FF5555",
+  "E6E6E6|<a:redMod val=\"200000\"/>": "FFE6E6",
+  "E6E6E6|<a:redMod val=\"50000\"/>": "A9E6E6",
+  "E6E6E6|<a:redOff val=\"-20000\"/>": "CAE6E6",
+  "E6E6E6|<a:redOff val=\"20000\"/>": "FEE6E6",
+  "F79646|<a:blue val=\"100000\"/><a:blueOff val=\"-30000\"/>": "F796DA",
+  "F79646|<a:blueMod val=\"70000\"/>": "F7963A",
+  "F79646|<a:comp/>": "46A7F7",
+  "F79646|<a:gamma/>": "FBCA8F",
+  "F79646|<a:gray/>": "A5A5A5",
+  "F79646|<a:green val=\"0\"/>": "F70046",
+  "F79646|<a:greenMod val=\"150000\"/>": "F7B446",
+  "F79646|<a:inv/>": "4BD9F8",
+  "F79646|<a:inv/><a:lumMod val=\"70000\"/>": "08B4D9",
+  "F79646|<a:invGamma/>": "ED4E10",
+  "F79646|<a:lumMod val=\"70000\"/><a:redMod val=\"150000\"/>": "FE6509",
+  "F79646|<a:red val=\"50000\"/>": "BC9646",
+  "F79646|<a:redMod val=\"150000\"/><a:lumMod val=\"70000\"/>": "E46200",
+  "F79646|<a:redMod val=\"200000\"/>": "FF9646",
+  "F79646|<a:redMod val=\"50000\"/>": "B69646",
+  "F79646|<a:redOff val=\"-20000\"/>": "DE9646",
+  "F79646|<a:redOff val=\"20000\"/>": "FF9646",
+  "FF0000|<a:blue val=\"100000\"/><a:blueOff val=\"-30000\"/>": "FF00DA",
+  "FF0000|<a:blueMod val=\"70000\"/>": "FF0000",
+  "FF0000|<a:comp/>": "00FFFF",
+  "FF0000|<a:gamma/>": "FF0000",
+  "FF0000|<a:gray/>": "363636",
+  "FF0000|<a:green val=\"0\"/>": "FF0000",
+  "FF0000|<a:greenMod val=\"150000\"/>": "FF0000",
+  "FF0000|<a:inv/>": "00FFFF",
+  "FF0000|<a:inv/><a:lumMod val=\"70000\"/>": "00B3B3",
+  "FF0000|<a:invGamma/>": "FF0000",
+  "FF0000|<a:lumMod val=\"70000\"/><a:redMod val=\"150000\"/>": "D60000",
+  "FF0000|<a:red val=\"50000\"/>": "BC0000",
+  "FF0000|<a:redMod val=\"150000\"/><a:lumMod val=\"70000\"/>": "B30000",
+  "FF0000|<a:redMod val=\"200000\"/>": "FF0000",
+  "FF0000|<a:redMod val=\"50000\"/>": "BC0000",
+  "FF0000|<a:redOff val=\"-20000\"/>": "E70000",
+  "FF0000|<a:redOff val=\"20000\"/>": "FF0000"
+ },
+ "label-parts": {
+  "label-parts-all-stated-val": [
+   "Column Chart",
+   "12",
+   "19",
+   "14",
+   "22",
+   "8",
+   "15",
+   "21",
+   "17",
+   "Quarterly Revenue"
+  ],
+  "label-parts-empty": [
+   "Column Chart",
+   "Product A, Q1, 12",
+   "Product A, Q2, 19",
+   "Product A, Q3, 14",
+   "Product A, Q4, 22",
+   "Product B, Q1, 8",
+   "Product B, Q2, 15",
+   "Product B, Q3, 21",
+   "Product B, Q4, 17",
+   "Quarterly Revenue"
+  ],
+  "label-parts-only-cat": [
+   "Column Chart",
+   "Product A, Q1, 12",
+   "Product A, Q2, 19",
+   "Product A, Q3, 14",
+   "Product A, Q4, 22",
+   "Product B, Q1, 8",
+   "Product B, Q2, 15",
+   "Product B, Q3, 21",
+   "Product B, Q4, 17",
+   "Quarterly Revenue"
+  ],
+  "label-parts-only-val": [
+   "Column Chart",
+   "Product A, Q1, 12",
+   "Product A, Q2, 19",
+   "Product A, Q3, 14",
+   "Product A, Q4, 22",
+   "Product B, Q1, 8",
+   "Product B, Q2, 15",
+   "Product B, Q3, 21",
+   "Product B, Q4, 17",
+   "Quarterly Revenue"
+  ],
+  "label-parts-pie-only-val": [
+   "Pie Chart",
+   "Market, US, 42, 42%",
+   "Market, EU, 28, 28%",
+   "Market, Asia, 22,",
+   "22%",
+   "Market, Other, 8, 8%",
+   "Market Share"
+  ],
+  "label-parts-series-only-val": [
+   "Column Chart",
+   "Product A, Q1, 12",
+   "Product A, Q2, 19",
+   "Product A, Q3, 14",
+   "Product A, Q4, 22",
+   "Quarterly Revenue"
+  ],
+  "label-parts-val-no-key": [
+   "Column Chart",
+   "Product A, Q1, 12",
+   "Product A, Q2, 19",
+   "Product A, Q3, 14",
+   "Product A, Q4, 22",
+   "Product B, Q1, 8",
+   "Product B, Q2, 15",
+   "Product B, Q3, 21",
+   "Product B, Q4, 17",
+   "Quarterly Revenue"
+  ]
+ },
+ "legend-order": {
+  "legend-bar-clustered-b": [
+   "B",
+   "A"
+  ],
+  "legend-bar-clustered-l": [
+   "B",
+   "A"
+  ],
+  "legend-bar-clustered-r": [
+   "B",
+   "A"
+  ],
+  "legend-bar-clustered-t": [
+   "B",
+   "A"
+  ],
+  "legend-bar-stacked-b": [
+   "A",
+   "B"
+  ],
+  "legend-bar-stacked-l": [
+   "A",
+   "B"
+  ],
+  "legend-bar-stacked-r": [
+   "A",
+   "B"
+  ],
+  "legend-bar-stacked-t": [
+   "A",
+   "B"
+  ],
+  "legend-col-clustered-b": [
+   "A",
+   "B"
+  ],
+  "legend-col-clustered-l": [
+   "A",
+   "B"
+  ],
+  "legend-col-clustered-r": [
+   "A",
+   "B"
+  ],
+  "legend-col-clustered-t": [
+   "A",
+   "B"
+  ],
+  "legend-col-stacked-b": [
+   "A",
+   "B"
+  ],
+  "legend-col-stacked-l": [
+   "B",
+   "A"
+  ],
+  "legend-col-stacked-r": [
+   "B",
+   "A"
+  ],
+  "legend-col-stacked-t": [
+   "A",
+   "B"
+  ]
+ },
+ "no-geometry": {
+  "picture drawn": false,
+  "shape fill drawn": false,
+  "shape text drawn": true
+ },
+ "scripts": [
+  {
+   "baseline": 10000,
+   "raised_pt": 2.16,
+   "size": 16.0
+  },
+  {
+   "baseline": 30000,
+   "raised_pt": 6.96,
+   "size": 16.0
+  },
+  {
+   "baseline": 50000,
+   "raised_pt": 12.0,
+   "size": 16.0
+  },
+  {
+   "baseline": -10000,
+   "raised_pt": -0.96,
+   "size": 16.0
+  },
+  {
+   "baseline": -25000,
+   "raised_pt": -5.04,
+   "size": 16.0
+  },
+  {
+   "baseline": -40000,
+   "raised_pt": -9.12,
+   "size": 16.0
+  },
+  {
+   "baseline": -50000,
+   "raised_pt": -11.04,
+   "size": 16.0
+  },
+  {
+   "baseline": 100000,
+   "raised_pt": 24.0,
+   "size": 16.0
+  }
+ ],
+ "three-d": {
+  "three-d-no-backdrop": 0,
+  "three-d-no-bevel": 0,
+  "three-d-no-rot": 0,
+  "three-d-ortho-rot": 0,
+  "three-d-rect": 3737
+ },
+ "three-d-presets": {
+  "bevel": 0,
+  "can": 0,
+  "cube": 0,
+  "donut": 1432,
+  "flowChartMagneticDisk": 757,
+  "foldedCorner": 0,
+  "frame": 1345,
+  "plaque": 784,
+  "rect": 744,
+  "roundRect": 789,
+  "smileyFace": 855,
+  "star5": 1260
+ },
+ "user-shapes": {
+  "user-shapes-named": true,
+  "user-shapes-unnamed": false
+ },
+ "wordart-vert-cells": [
+  {
+   "text": "v",
+   "x": 162.2,
+   "y": 31.68
+  },
+  {
+   "text": "e",
+   "x": 162.2,
+   "y": 48.48
+  },
+  {
+   "text": "r",
+   "x": 163.2,
+   "y": 65.76
+  },
+  {
+   "text": "t",
+   "x": 163.2,
+   "y": 82.8
+  },
+  {
+   "text": "o",
+   "x": 179.2,
+   "y": 31.68
+  },
+  {
+   "text": "v",
+   "x": 179.2,
+   "y": 48.72
+  },
+  {
+   "text": "e",
+   "x": 179.2,
+   "y": 65.52
+  },
+  {
+   "text": "r",
+   "x": 180.2,
+   "y": 82.8
+  },
+  {
+   "text": "t",
+   "x": 197.2,
+   "y": 31.68
+  },
+  {
+   "text": "h",
+   "x": 196.2,
+   "y": 48.72
+  },
+  {
+   "text": "r",
+   "x": 197.2,
+   "y": 65.76
+  },
+  {
+   "text": "e",
+   "x": 196.2,
+   "y": 82.8
+  },
+  {
+   "text": "e",
+   "x": 196.2,
+   "y": 99.84
+  },
+  {
+   "text": "r",
+   "x": 214.2,
+   "y": 31.68
+  },
+  {
+   "text": "o",
+   "x": 213.2,
+   "y": 48.48
+  },
+  {
+   "text": "w",
+   "x": 212.2,
+   "y": 65.52
+  },
+  {
+   "text": "s",
+   "x": 214.2,
+   "y": 82.56
+  },
+  {
+   "text": ",",
+   "x": 215.2,
+   "y": 99.6
+  },
+  {
+   "text": "t",
+   "x": 163.2,
+   "y": 166.56
+  },
+  {
+   "text": "u",
+   "x": 179.2,
+   "y": 166.56
+  },
+  {
+   "text": "r",
+   "x": 197.2,
+   "y": 166.56
+  },
+  {
+   "text": "n",
+   "x": 213.2,
+   "y": 166.56
+  },
+  {
+   "text": "t",
+   "x": 199.3,
+   "y": 188.16
+  },
+  {
+   "text": "u",
+   "x": 181.3,
+   "y": 188.16
+  },
+  {
+   "text": "r",
+   "x": 165.3,
+   "y": 188.16
+  },
+  {
+   "text": "no",
+   "x": 157.2,
+   "y": 207.84
+  },
+  {
+   "text": "rotation",
+   "x": 157.2,
+   "y": 222.72
+  }
+ ]
+}

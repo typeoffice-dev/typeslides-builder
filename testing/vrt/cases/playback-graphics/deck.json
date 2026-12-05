@@ -1,0 +1,208 @@
+{
+ "slides": [
+  {
+   "name": "bar-by-series",
+   "background": "3080D0",
+   "steps": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "bar-by-category",
+   "background": "808030",
+   "steps": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "bar-by-series-element",
+   "background": "D03080",
+   "steps": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "bar-by-category-element",
+   "background": "303080",
+   "steps": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "bar-series-by-index",
+   "background": "30D0D0",
+   "steps": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "pie-by-category",
+   "background": "80D030",
+   "steps": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "line-by-series",
+   "background": "D08080",
+   "steps": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "line-by-category",
+   "background": "308080",
+   "steps": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "scatter-by-series",
+   "background": "8030D0",
+   "steps": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "bubble-by-series-element",
+   "background": "D03030",
+   "steps": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "radar-by-series",
+   "background": "D0D080",
+   "steps": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "stock-by-series",
+   "background": "30D080",
+   "steps": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "stock-by-category",
+   "background": "8080D0",
+   "steps": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "doughnut-by-series",
+   "background": "D08030",
+   "steps": [
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "doughnut-by-category",
+   "background": "308030",
+   "steps": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "combo-by-series",
+   "background": "803080",
+   "steps": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "combo-by-category",
+   "background": "80D0D0",
+   "steps": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "end",
+   "background": "D0D030",
+   "steps": [],
+   "transition_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

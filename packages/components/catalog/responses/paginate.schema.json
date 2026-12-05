@@ -1,0 +1,159 @@
+{
+  "$defs": {
+    "FlowReport": {
+      "description": "What `typeslides paginate` did with one flow.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "description": "The cache key: SHA-256 of what the measurement read, in hex; empty for an unconverged\nflow.",
+          "type": "string"
+        },
+        "module": {
+          "type": "string"
+        },
+        "pages": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "paragraphs": {
+          "description": "The paragraphs of each page.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "rounds": {
+          "description": "The builds this run took for it; zero for a cached plan.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/$defs/FlowStatus"
+        },
+        "unsettled": {
+          "items": {
+            "$ref": "#/$defs/UnsettledPage"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "module",
+        "status",
+        "rounds",
+        "pages",
+        "paragraphs",
+        "key",
+        "unsettled"
+      ],
+      "type": "object"
+    },
+    "FlowStatus": {
+      "description": "How one flow ended.",
+      "oneOf": [
+        {
+          "const": "converged",
+          "description": "Paginated in this run until it converged; the module and the cache were written.",
+          "type": "string"
+        },
+        {
+          "const": "cached",
+          "description": "The cache held the plan for these inputs; the module was written from it.",
+          "type": "string"
+        },
+        {
+          "const": "unconverged",
+          "description": "Stopped before converging; nothing was written.",
+          "type": "string"
+        }
+      ]
+    },
+    "Unsettled": {
+      "description": "Why a page is not settled.",
+      "oneOf": [
+        {
+          "const": "overflow",
+          "description": "Its text runs past its box.",
+          "type": "string"
+        },
+        {
+          "const": "not-full",
+          "description": "The next page's first paragraph has not been found not to fit on it.",
+          "type": "string"
+        },
+        {
+          "const": "paragraph-too-long",
+          "description": "One paragraph alone runs past the box, so no break settles it.",
+          "type": "string"
+        },
+        {
+          "const": "unmeasured",
+          "description": "Its paragraphs have not been measured together yet.",
+          "type": "string"
+        }
+      ]
+    },
+    "UnsettledPage": {
+      "description": "A page of an unconverged flow.",
+      "properties": {
+        "excerpt": {
+          "type": "string"
+        },
+        "overflow_lines": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "page": {
+          "description": "Its place in the flow, from 1.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reason": {
+          "$ref": "#/$defs/Unsettled"
+        },
+        "slide": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "page",
+        "slide",
+        "reason",
+        "overflow_lines",
+        "excerpt"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The answer of `typeslides paginate`.",
+  "properties": {
+    "builds": {
+      "description": "The builds of the whole deck from nothing the run took (an engine evaluating every\nmodule), every thread's and the one reading the stored plans' keys together; the\nbuilds that follow one on the same thread are incremental and not counted. Zero where\nevery plan was taken under the same files.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "flows": {
+      "items": {
+        "$ref": "#/$defs/FlowReport"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "flows",
+    "builds"
+  ],
+  "title": "PaginateReport",
+  "type": "object"
+}

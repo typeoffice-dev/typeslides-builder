@@ -1,0 +1,69 @@
+//! Rendering: the model turned into a display list.
+//!
+//! [`render_slide`] draws one slide of a deck as a `typecore-draw`
+//! display list, which every backend (screen, PNG, SVG, PDF) reads. The
+//! drawing rules are SlideGlance 1's renderer, ported from SVG strings to
+//! display list items: what SVG left to the viewer (`objectBoundingBox`
+//! units, `<marker>`, `<use>`) is decided here before an item is made.
+//!
+//! [`render_notes_page`] draws a slide's notes page as PowerPoint prints it,
+//! [`render_notes_text`] its notes as pages of text alone, and
+//! [`render_notes_pane`] its notes as one column the width of a notes pane.
+//!
+//! [`draw_slide`] draws a slide as an app shows it: with what its text was
+//! drawn in, and in place of a slide whose text waits for a face that has not
+//! arrived, the groups it waits for.
+//!
+//! [`boxes`] answers where a drawn slide's elements and words are: each
+//! keyed group's box, the element at a point, and, when
+//! [`RenderOptions::text_geometry`] asked, every character, range and
+//! search hit of its shapes and table cells.
+//!
+//! A shape's text is drawn in the faces [`RenderOptions::text`] names, the
+//! glyphs `typeslides-text` placed; [`Rendered::faces`] holds those faces
+//! for a backend to outline. What the renderer does not draw yet (charts,
+//! diagrams) is left out and reported in [`Rendered::not_drawn`], or refused
+//! with `RenderError::NotImplemented` when the caller asks for every
+//! feature ([`Unported::Refuse`]). What it draws approximately is reported in
+//! [`Rendered::approximated`] and never refused.
+
+// Where the TypeCORE checkout the tests read stands, resolved through `cargo metadata`.
+pub mod boxes;
+mod canvas;
+mod chart_shapes;
+mod deck_resources;
+mod diagram_shapes;
+mod drawing;
+mod failure;
+mod frame_shapes;
+mod grayscale;
+mod hyperlink;
+pub mod inheritance;
+mod ink;
+mod notes;
+mod ole;
+mod slide;
+mod table;
+#[cfg(test)]
+#[path = "../../typeslides-model/tests/typecore/mod.rs"]
+mod typecore_dir;
+
+#[cfg(test)]
+mod test_support;
+
+pub use drawing::{SlideDrawing, draw_slide};
+pub use failure::resolve_failure;
+pub use grayscale::ColourMode;
+pub use hyperlink::{CUSTOM_SHOW, slide_fragment};
+pub use ink::{PlacedInk, slide_inks};
+pub use notes::{
+    NotesPaneOptions, NotesTextOptions, notes_text, render_notes_page, render_notes_pane,
+    render_notes_text,
+};
+pub use slide::{
+    Approximated, ChartPart, Composing, ElementStyle, FormatPart, GraphicPartBox, NotDrawn,
+    Recolour, RenderOptions, Rendered, TextAt, TextFormat, TextRangeBox, TextUnitPlace, Undrawn,
+    Unported, chart_point_key, letter_key, paragraph_key, render_composing, render_element,
+    render_layout, render_slide, slide_size, word_key,
+};
+pub use typecore_render::text::{Composed, Faces, TextFonts};

@@ -1,0 +1,423 @@
+{
+  "sources": {
+    "generated": {
+      "description": "Decks written by testing/corpus/make-decks.py for the script families the upstream corpora do not carry. Three decks per family carry the family's excerpt as running text, a bulleted list and a table, and name the Wikipedia article on their last slide; one inherit-<family> deck per family carries the same excerpt in runs that state their language and nothing else, so its sizes and faces come by inheritance, and has no attribution slide. One rtl-list-<family> deck per right-to-left family carries the family's lines in a body placeholder, so they take the master's bullet, and has no attribution slide either. One vertical-<vert> deck per `<a:bodyPr @vert>` value stands the four CJK families' text up in a box each, and has no attribution slide. One wrap-<family> deck per CJK family holds three paragraphs in a 300 px body placeholder so its lines wrap several times across the punctuation the kinsoku tables act on, and has no attribution slide. locale-formats.pptx puts two charts with number formats and two datetime1 fields, ko-KR and de-DE, on one slide, and has no attribution slide.",
+      "repository": "",
+      "commit": "",
+      "license": "CC-BY-SA-4.0",
+      "license_note": "The text is adapted from Wikipedia and is used under CC BY-SA 4.0; each family's three decks name the article and the licence on their own last slide, the inherit-<family> deck reuses that family's excerpt, and NOTICE lists every article.",
+      "decks": [
+        "arabic-bullets.pptx",
+        "arabic-paragraphs.pptx",
+        "arabic-table.pptx",
+        "cyrillic-bullets.pptx",
+        "cyrillic-paragraphs.pptx",
+        "cyrillic-table.pptx",
+        "devanagari-bullets.pptx",
+        "devanagari-paragraphs.pptx",
+        "devanagari-table.pptx",
+        "greek-bullets.pptx",
+        "greek-paragraphs.pptx",
+        "greek-table.pptx",
+        "hebrew-bullets.pptx",
+        "hebrew-paragraphs.pptx",
+        "hebrew-table.pptx",
+        "inherit-arabic.pptx",
+        "inherit-cyrillic.pptx",
+        "inherit-devanagari.pptx",
+        "inherit-greek.pptx",
+        "inherit-hebrew.pptx",
+        "inherit-japanese.pptx",
+        "inherit-korean.pptx",
+        "inherit-latin.pptx",
+        "inherit-simplified-chinese.pptx",
+        "inherit-thai.pptx",
+        "inherit-traditional-chinese.pptx",
+        "inherit-vietnamese.pptx",
+        "japanese-bullets.pptx",
+        "japanese-paragraphs.pptx",
+        "japanese-table.pptx",
+        "korean-bullets.pptx",
+        "korean-paragraphs.pptx",
+        "korean-table.pptx",
+        "latin-bullets.pptx",
+        "latin-paragraphs.pptx",
+        "latin-table.pptx",
+        "locale-formats.pptx",
+        "rtl-list-arabic.pptx",
+        "rtl-list-hebrew.pptx",
+        "simplified-chinese-bullets.pptx",
+        "simplified-chinese-paragraphs.pptx",
+        "simplified-chinese-table.pptx",
+        "thai-bullets.pptx",
+        "thai-paragraphs.pptx",
+        "thai-table.pptx",
+        "traditional-chinese-bullets.pptx",
+        "traditional-chinese-paragraphs.pptx",
+        "traditional-chinese-table.pptx",
+        "vertical-eaVert.pptx",
+        "vertical-mongolianVert.pptx",
+        "vertical-vert.pptx",
+        "vertical-vert270.pptx",
+        "vertical-wordArtVert.pptx",
+        "vietnamese-bullets.pptx",
+        "vietnamese-paragraphs.pptx",
+        "vietnamese-table.pptx",
+        "wrap-japanese.pptx",
+        "wrap-korean.pptx",
+        "wrap-simplified-chinese.pptx",
+        "wrap-traditional-chinese.pptx"
+      ]
+    },
+    "libreoffice": {
+      "description": "LibreOffice Impress's PPTX import and export regression decks.",
+      "repository": "https://github.com/LibreOffice/core",
+      "commit": "31e2c176d08559cb9a16c2d23055699e8eaf7a6f",
+      "license": "MPL-2.0",
+      "license_note": "LibreOffice core is licensed under the Mozilla Public License 2.0; these test documents are part of that repository.",
+      "decks": [
+        "sd/qa/unit/data/pptx/tdf136830.pptx",
+        "sd/qa/unit/data/pptx/tablescale.pptx",
+        "sd/qa/unit/data/pptx/tdf98603.pptx",
+        "sd/qa/unit/data/pptx/layout-clrmap-override.pptx",
+        "sd/qa/unit/data/pptx/bullet-indent.pptx",
+        "sd/qa/unit/data/pptx/tdf119015.pptx",
+        "sd/qa/unit/data/pptx/tdf160487.pptx",
+        "sd/qa/unit/data/pptx/tdf165261.pptx"
+      ]
+    },
+    "poi": {
+      "description": "Apache POI's slideshow test data: the .pptx files and the other package kinds (a show, a template, macro-enabled presentations and show). The .ppt binaries are read by the binary reader's own tests, not by the corpus checks.",
+      "repository": "https://github.com/apache/poi",
+      "commit": "062f4c8acbe1fc631efeff226eebe5eb5fed95de",
+      "license": "Apache-2.0",
+      "license_note": "Apache POI is licensed under the Apache License, Version 2.0.",
+      "decks": [
+        "test-data/slideshow/with_japanese.pptx",
+        "test-data/slideshow/bug60993.pptx",
+        "test-data/slideshow/prProps.pptx",
+        "test-data/slideshow/text-highlight.pptx",
+        "test-data/slideshow/table_test2.pptx",
+        "test-data/slideshow/present1.pptx",
+        "test-data/slideshow/bug63290.pptx",
+        "test-data/slideshow/copy-slide-demo.pptx",
+        "test-data/slideshow/testPPT.ppsx",
+        "test-data/slideshow/testPPT.pptm",
+        "test-data/slideshow/testPPT.ppsm",
+        "test-data/slideshow/bug59273.potx",
+        "test-data/slideshow/SimpleMacro.pptm"
+      ]
+    },
+    "open-xml-sdk": {
+      "description": "The Open XML SDK's presentation test assets, one feature per deck.",
+      "repository": "https://github.com/dotnet/Open-XML-SDK",
+      "commit": "431ab05cf160248cc3885a4a766026d4f8243792",
+      "license": "MIT",
+      "license_note": "The Open XML SDK is licensed under the MIT License.",
+      "decks": [
+        "test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/O14ISOStrict/PowerPoint/main_rpr_strike_dblstrike.pptx",
+        "test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/O14ISOStrict/PowerPoint/spc-400000_rPr_CharacterSpacingMinimum.pptx",
+        "test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/O14ISOStrict/PowerPoint/uDbl_rprU_UnderlineDouble.pptx",
+        "test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/O14ISOStrict/PowerPoint/uWavy_rprU_UnderlineWavy.pptx",
+        "test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/O14ISOStrict/PowerPoint/wrapEAvert_bodyPrVert_VerticalTextEAvert.pptx",
+        "test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/v2FxTestFiles/presentation/AllSlidesConverterSC.pptx",
+        "test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/v2FxTestFiles/presentation/AllSlidesConverterTC.pptx",
+        "test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/v2FxTestFiles/presentation/block_hyperlink_crash.pptx"
+      ]
+    },
+    "python-pptx": {
+      "description": "python-pptx's test documents.",
+      "repository": "https://github.com/scanny/python-pptx",
+      "commit": "278b47b1dedd5b46ee84c286e77cdfb0bf4594be",
+      "license": "MIT",
+      "license_note": "python-pptx is licensed under the MIT License.",
+      "decks": [
+        "tests/test_files/test.pptx",
+        "tests/test_files/test_slides.pptx",
+        "tests/test_files/no-core-props.pptx",
+        "tests/test_files/missing_rels_item.pptx"
+      ]
+    },
+    "first-product": {
+      "description": "Decks written by SlideGlance 1's testing/corpus/make-probes.py, one feature per slide: the Office 2016 charts (chartex-*: box and whisker, funnel, histogram, Pareto, sunburst, treemap, waterfall, and title and legend offsets) drawn from their cx: caches; ink content parts (ink*: brush colour, width, tips, transparency, highlighter, pressure, several brushes, a fallback picture, and the forms PowerPoint may refuse, one slide each); and Office Math (math.pptx one structure per slide in Cambria Math, math-settings.pptx an m:mathPr written into an equation, math-wrap.pptx a long equation broken to its box).",
+      "repository": "https://github.com/SlideGlance/slideglance",
+      "commit": "9acafe0eddbe0f685670cd6805883fc65807b45a",
+      "license": "MIT",
+      "license_note": "Written by SlideGlance 1's own generator and licensed with it under the MIT License; the decks name only faces PowerPoint ships and embed none.",
+      "decks": [
+        "chartex-box.pptx",
+        "chartex-funnel.pptx",
+        "chartex-histogram.pptx",
+        "chartex-offset.pptx",
+        "chartex-pareto.pptx",
+        "chartex-sunburst.pptx",
+        "chartex-treemap.pptx",
+        "chartex-waterfall.pptx",
+        "ink-bare.pptx",
+        "ink-inkxml-rel.pptx",
+        "ink-p14-element.pptx",
+        "ink-units-in.pptx",
+        "ink-units-mm.pptx",
+        "ink.pptx",
+        "math-settings.pptx",
+        "math-wrap.pptx",
+        "math.pptx"
+      ],
+      "powerpoint_repairs": {
+        "ink-units-mm.pptx": "PowerPoint 16.114 asks to repair the original deck as well as its written copy: ppt/ink/ink1.xml gives the InkML channels units=\"mm\". It reads channel lengths in cm and in only (m, mm, pt, pc and himetric each make it ask; dev is read), and its repair removes the ink part and its content part element. Reading the deck reports the ink and does not draw it. The round trip still tests it."
+      }
+    },
+    "shapecrawler": {
+      "description": "ShapeCrawler's test decks that carry elements, attributes, relationships or content types no other corpus deck carries. A space in an upstream file name is a hyphen in the file name here. The decks over 2 MB and the one encrypted deck are left out (the encrypted deck is in testing/corpus/refused).",
+      "repository": "https://github.com/ShapeCrawler/ShapeCrawler",
+      "commit": "caef321684f70a26a5282c674ceb7b61abe13325",
+      "license": "MIT",
+      "license_note": "ShapeCrawler is licensed under the MIT License (LICENSE beside the decks); these test documents are part of that repository.",
+      "decks": [
+        "ShapeCrawler.Tests/Assets/006_1 slides.pptx",
+        "ShapeCrawler.Tests/Assets/010.pptx",
+        "ShapeCrawler.Tests/Assets/014.pptx",
+        "ShapeCrawler.Tests/Assets/015.pptx",
+        "ShapeCrawler.Tests/Assets/018.pptx",
+        "ShapeCrawler.Tests/Assets/019.pptx",
+        "ShapeCrawler.Tests/Assets/020.pptx",
+        "ShapeCrawler.Tests/Assets/021.pptx",
+        "ShapeCrawler.Tests/Assets/025_chart.pptx",
+        "ShapeCrawler.Tests/Assets/032.pptx",
+        "ShapeCrawler.Tests/Assets/034.pptx",
+        "ShapeCrawler.Tests/Assets/040_video.pptx",
+        "ShapeCrawler.Tests/Assets/050_title-placeholder.pptx",
+        "ShapeCrawler.Tests/Assets/059_crop-images.pptx",
+        "ShapeCrawler.Tests/Assets/062_shape-adjustments.pptx",
+        "ShapeCrawler.Tests/Assets/074 google slides.pptx",
+        "ShapeCrawler.Tests/Assets/084 charts.pptx",
+        "ShapeCrawler.Tests/Assets/085 fill transparency when saving image.pptx",
+        "ShapeCrawler.Tests/Assets/autoshapes/autoshape-case001.pptx",
+        "ShapeCrawler.Tests/Assets/autoshapes/autoshape-case006_field.pptx",
+        "ShapeCrawler.Tests/Assets/autoshapes/autoshape-case008_text-frame.pptx",
+        "ShapeCrawler.Tests/Assets/autoshapes/autoshape-case009.pptx",
+        "ShapeCrawler.Tests/Assets/autoshapes/autoshape-case012.pptx",
+        "ShapeCrawler.Tests/Assets/autoshapes/autoshape-case013.pptx",
+        "ShapeCrawler.Tests/Assets/autoshapes/autoshape-case016.pptx",
+        "ShapeCrawler.Tests/Assets/autoshapes/autoshape-grouping.pptx",
+        "ShapeCrawler.Tests/Assets/charts/003 chart.pptx",
+        "ShapeCrawler.Tests/Assets/charts/004 chart.pptx",
+        "ShapeCrawler.Tests/Assets/charts/005 chart.pptx",
+        "ShapeCrawler.Tests/Assets/tables/009_table.pptx",
+        "ShapeCrawler.Tests/Assets/tables/table-case004.pptx"
+      ]
+    },
+    "tika": {
+      "description": "Apache Tika's PPTX parser test documents that carry elements, attributes, relationships or content types no other corpus deck carries.",
+      "repository": "https://github.com/apache/tika",
+      "commit": "fe5ba58bc1bee4f37217c32a05a9b74db7fa51ba",
+      "license": "Apache-2.0",
+      "license_note": "Apache Tika is licensed under the Apache License, Version 2.0 (LICENSE and NOTICE beside the decks); these test documents are part of that repository.",
+      "decks": [
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testMSChart-govdocs-428996.pptx",
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testPPT_autodate.pptx",
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testPPT_custom_props.pptx",
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testPPT_diagramData.pptx",
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testPPT_embeddedMP3.pptx",
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testPPT_embedded_two_slides.pptx",
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testPPT_groups.pptx",
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testPPT_signed.pptx",
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testPPT_various2.pptx",
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testWPSAttachment.pptx",
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testWordArt.pptx",
+        "tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/test_embedded_zip.pptx"
+      ]
+    },
+    "zenodo": {
+      "description": "Decks from Zenodo10K (PPTAgent, 10,448 Zenodo decks) under CC0 or a CC-BY licence that carry elements, attributes, relationships or content types no other corpus deck carries. Each was taken from the Hugging Face mirror, checked against the md5 the dataset records, and its licence confirmed on its Zenodo record. The file name here is the Zenodo record number and the upstream name; `attributions` names each deck's title, authors, licence and record.",
+      "repository": "https://huggingface.co/datasets/Forceless/Zenodo10K",
+      "commit": "e59bf3ec11f7518a6c84dc145d83c0675d412522",
+      "license": "CC0-1.0 or CC-BY (per deck)",
+      "license_note": "Each deck keeps the licence its Zenodo record states (CC0 1.0, CC BY 4.0, CC BY 3.0 AT); the attribution is in `attributions` and in NOTICE.",
+      "decks": [
+        "records/8181282/files/Copyright in the scientific publishing process.pptx",
+        "records/5535654/files/OEGlobal Public.pptx",
+        "records/4139321/files/OA_Monitoring_Thinkathon_Berlin_Brandenburg_2020_Kurznotizen_CCBY40.pptx",
+        "records/3942767/files/Interaksi Verbal.pptx",
+        "records/6505435/files/presentation ESA RN 01 VER2 Previtali.pptx",
+        "records/4933417/files/Figure 1.pptx",
+        "records/5855078/files/ppt kelompok 3.pptx",
+        "records/11083521/files/Progress report.pptx",
+        "records/13347639/files/Poster_Template-Open_Science_Event_TUe-2024.pptx",
+        "records/4443968/files/Figure e1-2.pptx",
+        "records/7937614/files/Licenses for Research Data.pptx",
+        "records/7056720/files/Schuldatenbank ERM Vorlage.pptx"
+      ],
+      "attributions": [
+        {
+          "deck": "8181282-Copyright-in-the-scientific-publishing-process.pptx",
+          "title": "Copyright in the scientific publishing process - module 1.2",
+          "authors": [
+            "Brizioli, Sabrina"
+          ],
+          "license": "cc-by-4.0",
+          "doi": "10.5281/zenodo.8181282",
+          "record": "https://zenodo.org/records/8181282",
+          "file": "Copyright in the scientific publishing process.pptx",
+          "md5": "b8b6bbf091ef2ff97fb00ef571291f54"
+        },
+        {
+          "deck": "5535654-OEGlobal-Public.pptx",
+          "title": "Designing Infrastructures Allowing Higher Education Teachers to Reuse, Adapt and Exchange Open Educational Resources",
+          "authors": [
+            "Schroeder",
+            "Krah",
+            "Wendt"
+          ],
+          "license": "cc-by-4.0",
+          "doi": "10.5281/zenodo.5535654",
+          "record": "https://zenodo.org/records/5535654",
+          "file": "OEGlobal Public.pptx",
+          "md5": "095d316c5e98f6e67f8be017875738e1"
+        },
+        {
+          "deck": "4139321-OA-Monitoring-Thinkathon-Berlin-Brandenburg-2020.pptx",
+          "title": "Verständigung zum Begriff \"Open Access Monitoring\"",
+          "authors": [
+            "Eppelin, Anita",
+            "Kaden, Ben",
+            "Kindling, Maxi",
+            "Neufend, Maike",
+            "Wenninger, Agnieszka"
+          ],
+          "license": "cc-by-4.0",
+          "doi": "10.5281/zenodo.4139321",
+          "record": "https://zenodo.org/records/4139321",
+          "file": "OA_Monitoring_Thinkathon_Berlin_Brandenburg_2020_Kurznotizen_CCBY40.pptx",
+          "md5": "ad9e099920a6aa07518af00fba52718a"
+        },
+        {
+          "deck": "3942767-Interaksi-Verbal.pptx",
+          "title": "Interaksi Verbal Siswa dalam Menyelesaikan Masalah Geometri melalui Aktivitas Kognitif",
+          "authors": [
+            "Syarifudin Abubakar"
+          ],
+          "license": "cc-by-4.0",
+          "doi": "10.5281/zenodo.3942767",
+          "record": "https://zenodo.org/records/3942767",
+          "file": "Interaksi Verbal.pptx",
+          "md5": "eb1253887aef9485782572cafba22756"
+        },
+        {
+          "deck": "6505435-presentation-ESA-RN-01-VER2-Previtali.pptx",
+          "title": "Doing age in organizational inter-actions: an interactional perspective on ageism",
+          "authors": [
+            "Previtali, Federica"
+          ],
+          "license": "cc-by-4.0",
+          "doi": "10.5281/zenodo.6505435",
+          "record": "https://zenodo.org/records/6505435",
+          "file": "presentation ESA RN 01 VER2 Previtali.pptx",
+          "md5": "6985c3ab4ede1e331014e430b11a3519"
+        },
+        {
+          "deck": "4933417-Figure-1.pptx",
+          "title": "Data from: Malat1 as an evolutionarily conserved lncRNA, plays a positive role in regulating proliferation and maintaining undifferentiated status of early-stage hematopoietic cells",
+          "authors": [
+            "Ma, Xian-Yong",
+            "Wang, Jian-Hui",
+            "Wang, Jing-Lan",
+            "Ma, Charles X.",
+            "Wang, Xiao-Chun",
+            "Liu, Feng-Song"
+          ],
+          "license": "cc-zero",
+          "doi": "10.5061/dryad.017t8",
+          "record": "https://zenodo.org/records/4933417",
+          "file": "Figure 1.pptx",
+          "md5": "157525dd1cdc0cbb3dfd8c806c13930f"
+        },
+        {
+          "deck": "5855078-ppt-kelompok-3.pptx",
+          "title": "kebijakan dan efek tarif",
+          "authors": [
+            "Adhelia Ariani"
+          ],
+          "license": "cc-by-4.0",
+          "doi": "10.5281/zenodo.5855078",
+          "record": "https://zenodo.org/records/5855078",
+          "file": "ppt kelompok 3.pptx",
+          "md5": "66328ca50425da0495be6641c3e25016"
+        },
+        {
+          "deck": "11083521-Progress-report.pptx",
+          "title": "Creating awareness of PIDs to ZULC",
+          "authors": [
+            "Chigwada, Josiline"
+          ],
+          "license": "cc-by-4.0",
+          "doi": "10.5281/zenodo.11083521",
+          "record": "https://zenodo.org/records/11083521",
+          "file": "Progress report.pptx",
+          "md5": "9442f2214d6c0575cd93130282fef825"
+        },
+        {
+          "deck": "13347639-Poster-Template-Open-Science-Event-TUe-2024.pptx",
+          "title": "Poster Template for TU/e Open Science Event 2024",
+          "authors": [
+            "Kassenaar, Nona",
+            "Swider-Cios, Edyta",
+            "Sunami, Naoyuki"
+          ],
+          "license": "cc-by-4.0",
+          "doi": "10.5281/zenodo.13347639",
+          "record": "https://zenodo.org/records/13347639",
+          "file": "Poster_Template-Open_Science_Event_TUe-2024.pptx",
+          "md5": "167b95e33ee32aad4cbb85dceb284e13"
+        },
+        {
+          "deck": "4443968-Figure-e1-2.pptx",
+          "title": "Data from: Lifetime cumulative incidence of dementia in a community-dwelling elderly population in Japan",
+          "authors": [
+            "Yoshida, Daigo",
+            "Ohara, Tomoyuki",
+            "Hata, Jun",
+            "Shibata, Mao",
+            "Hirakawa, Yoichiro",
+            "Honda, Takanori",
+            "Furuta, Yoshihiko",
+            "Oishi, Emi",
+            "Sakata, Satoko",
+            "Kanba, Shigenobu",
+            "Kitazono, Takanari",
+            "Ninomiya, Toshiharu"
+          ],
+          "license": "cc-zero",
+          "doi": "10.5061/dryad.d8v1b44",
+          "record": "https://zenodo.org/records/4443968",
+          "file": "Figure e1-2.pptx",
+          "md5": "b3fa20a7989046b84a7abab2436c100f"
+        },
+        {
+          "deck": "7937614-Licenses-for-Research-Data.pptx",
+          "title": "Licenses for Research Data: EUR Data Coffee Breaks",
+          "authors": [
+            "Niels"
+          ],
+          "license": "cc-by-4.0",
+          "doi": "10.5281/zenodo.7937614",
+          "record": "https://zenodo.org/records/7937614",
+          "file": "Licenses for Research Data.pptx",
+          "md5": "a74d2da9c0b0d08d53f815b851e5596f"
+        },
+        {
+          "deck": "7056720-Schuldatenbank-ERM-Vorlage.pptx",
+          "title": "Übungsbeispiel zu ERM",
+          "authors": [
+            "Luidold, David"
+          ],
+          "license": "cc-by-3.0-at",
+          "doi": "10.5281/zenodo.7056720",
+          "record": "https://zenodo.org/records/7056720",
+          "file": "Schuldatenbank ERM Vorlage.pptx",
+          "md5": "fa92786006700f06b7e0548e0da9a3ae"
+        }
+      ]
+    }
+  }
+}

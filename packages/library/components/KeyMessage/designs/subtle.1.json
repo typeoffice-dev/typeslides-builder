@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "KeyMessage",
+  "id": "subtle",
+  "version": 1,
+  "form": {
+    "values": {
+      "base": "band",
+      "values": {
+        "fill": {
+          "scheme": "bg2"
+        },
+        "color": {
+          "scheme": "tx1"
+        }
+      }
+    }
+  },
+  "requiresContract": 1
+}

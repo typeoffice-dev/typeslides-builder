@@ -1,0 +1,35 @@
+{
+  "code": "size-unanchored",
+  "deck": "new",
+  "files": {
+    ".typeslides/config.json": "{ \"policy\": { \"typography\": { \"roles\": { \"kpi\": { \"size\": \"40pt\", \"font\": \"major\" } }, \"sparseAllowance\": 1 } } }\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"one\" frame={{ x: \"2cm\", y: \"13cm\", width: \"10cm\", height: \"2cm\" }}><R size=\"33pt\">One</R></TextBox>\n      <TextBox key=\"two\" frame={{ x: \"14cm\", y: \"13cm\", width: \"10cm\", height: \"2cm\" }}><R size=\"33pt\">Two</R></TextBox>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"one\" frame={{ x: \"2cm\", y: \"13cm\", width: \"10cm\", height: \"2cm\" }}><R size=\"40pt\">One</R></TextBox>\n      <TextBox key=\"two\" frame={{ x: \"14cm\", y: \"13cm\", width: \"10cm\", height: \"2cm\" }}><R size=\"40pt\">Two</R></TextBox>"
+      }
+    ]
+  }
+}

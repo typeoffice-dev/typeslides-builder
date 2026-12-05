@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "AgendaSlide",
+  "id": "list",
+  "version": 1,
+  "form": {
+    "tree": "list.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [],
+  "layoutType": "obj"
+}

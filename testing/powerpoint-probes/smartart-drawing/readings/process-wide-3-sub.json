@@ -1,0 +1,254 @@
+{
+ "layout": "process",
+ "slide": 18,
+ "key": "process-wide-3-sub",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 10000000,
+  "cy": 2500000
+ },
+ "items": [
+  {
+   "text": "Plan",
+   "items": [
+    "Plan one",
+    "Plan two"
+   ]
+  },
+  {
+   "text": "Build",
+   "items": [
+    "Build one",
+    "Build two"
+   ]
+  },
+  {
+   "text": "Check",
+   "items": [
+    "Check one",
+    "Check two"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "modelId": "{1585607D-46C2-AE4F-8A18-ABC0778F28BB}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "roundRect",
+   "x": 1220,
+   "y": 0,
+   "cx": 2856445,
+   "cy": 2500000,
+   "rot": 0,
+   "text": {
+    "x": 123260,
+    "y": 122040,
+    "cx": 2612365,
+    "cy": 2255920
+   },
+   "insets": [
+    167640,
+    167640,
+    167640,
+    167640
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 4400,
+     "text": "Plan"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3400,
+     "text": "Plan one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3400,
+     "text": "Plan two"
+    }
+   ]
+  },
+  {
+   "modelId": "{B307323C-F9CF-0A44-A15E-B054ADE526F3}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 2857666,
+   "y": 821533,
+   "cx": 714111,
+   "cy": 856933,
+   "rot": 0,
+   "text": {
+    "x": 2857666,
+    "y": 1035766,
+    "cx": 535583,
+    "cy": 428467
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{2907622D-42DA-8F4C-9117-674E81CC458C}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "roundRect",
+   "x": 3571777,
+   "y": 0,
+   "cx": 2856445,
+   "cy": 2500000,
+   "rot": 0,
+   "text": {
+    "x": 3693817,
+    "y": 122040,
+    "cx": 2612365,
+    "cy": 2255920
+   },
+   "insets": [
+    167640,
+    167640,
+    167640,
+    167640
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 4400,
+     "text": "Build"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3400,
+     "text": "Build one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3400,
+     "text": "Build two"
+    }
+   ]
+  },
+  {
+   "modelId": "{4167DB7A-279A-DF44-B7E4-3071EA644D4C}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 6428222,
+   "y": 821533,
+   "cx": 714111,
+   "cy": 856933,
+   "rot": 0,
+   "text": {
+    "x": 6428222,
+    "y": 1035766,
+    "cx": 535583,
+    "cy": 428467
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{E5048483-0779-EF4C-8E14-990F85D130FB}",
+   "presName": "node",
+   "item": "Check",
+   "preset": "roundRect",
+   "x": 7142333,
+   "y": 0,
+   "cx": 2856445,
+   "cy": 2500000,
+   "rot": 0,
+   "text": {
+    "x": 7264373,
+    "y": 122040,
+    "cx": 2612365,
+    "cy": 2255920
+   },
+   "insets": [
+    167640,
+    167640,
+    167640,
+    167640
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 4400,
+     "text": "Check"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3400,
+     "text": "Check one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3400,
+     "text": "Check two"
+    }
+   ]
+  }
+ ]
+}

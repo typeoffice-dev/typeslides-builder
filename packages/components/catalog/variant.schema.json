@@ -1,0 +1,44 @@
+{
+  "$defs": {
+    "Translation": {
+      "additionalProperties": false,
+      "description": "One paragraph's translation.",
+      "properties": {
+        "source": {
+          "description": "The paragraph's text when it was translated.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The translation: runs as `<n>…</n>` and expressions as `{expression}`, as `source`\nwrites them.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "text"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A variant file, `variants/<axis>/<id>.json`: the literal values and the translations that\ndiffer in that option, by provenance key.",
+  "properties": {
+    "texts": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Translation"
+      },
+      "default": {},
+      "description": "Each paragraph's translation, by its `$text` key.",
+      "type": "object"
+    },
+    "values": {
+      "additionalProperties": true,
+      "default": {},
+      "description": "Each key's value: a JSON value of the kind of the literal it replaces.",
+      "type": "object"
+    }
+  },
+  "title": "VariantFile",
+  "type": "object"
+}

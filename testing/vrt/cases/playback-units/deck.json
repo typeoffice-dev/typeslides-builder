@@ -1,0 +1,70 @@
+{
+ "slides": [
+  {
+   "name": "word-fade",
+   "background": "3080D0",
+   "steps": [
+    2100
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "letter-fade",
+   "background": "808030",
+   "steps": [
+    2280
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "letter-appear",
+   "background": "D03080",
+   "steps": [
+    3501
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "word-fade-cjk",
+   "background": "303080",
+   "steps": [
+    5700
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "letter-fade-backwards",
+   "background": "30D0D0",
+   "steps": [
+    2280
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "word-fly",
+   "background": "80D030",
+   "steps": [
+    1800
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "word-colour",
+   "background": "D08080",
+   "steps": [
+    1800
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "end",
+   "background": "308080",
+   "steps": [],
+   "transition_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000,
+ "still": 3
+}

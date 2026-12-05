@@ -1,0 +1,761 @@
+{
+  "$defs": {
+    "ChangesFile": {
+      "additionalProperties": false,
+      "description": "What a version changed against the one before it (`docs/design/deck-inputs.md`, the\nversions of shared components): the English summary an agent reads and the props that\nchanged name, vanished or changed meaning.",
+      "properties": {
+        "removed": {
+          "description": "Props the version no longer has.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "renames": {
+          "description": "Props that changed name: a call written with `from` is written with `to`.",
+          "items": {
+            "$ref": "#/$defs/RenameFile"
+          },
+          "type": "array"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "values": {
+          "description": "Values of a prop that changed meaning: a call that wrote `from` writes `to`.",
+          "items": {
+            "$ref": "#/$defs/ValueMapFile"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "summary"
+      ],
+      "type": "object"
+    },
+    "DeckName": {
+      "enum": [
+        "layoutId",
+        "placeholderType",
+        "placeholderIdx",
+        "shapeKey",
+        "slideKey",
+        "themeColor",
+        "fontName"
+      ],
+      "type": "string"
+    },
+    "FieldFile": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "type": {
+          "$ref": "#/$defs/TypeFile"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "type": "object"
+    },
+    "Gallery": {
+      "description": "The first step of the gallery: components divided by shape (「분류와 찾기」).",
+      "enum": [
+        "text",
+        "shape",
+        "diagram",
+        "chart",
+        "table",
+        "picture"
+      ],
+      "type": "string"
+    },
+    "GroupName": {
+      "enum": [
+        "required",
+        "common",
+        "advanced"
+      ],
+      "type": "string"
+    },
+    "Level": {
+      "description": "The level a contract stands at.",
+      "oneOf": [
+        {
+          "const": "block",
+          "description": "A block inside a slide.",
+          "type": "string"
+        },
+        {
+          "const": "slide",
+          "description": "A slide pattern.",
+          "type": "string"
+        }
+      ]
+    },
+    "MappingFile": {
+      "additionalProperties": false,
+      "properties": {
+        "pairs": {
+          "description": "`[role path here, role path in the target]`.",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "settings": {
+          "description": "`[setting of the target, value written for it]`: the value a swap writes for a\nsetting the target requires and the call holds none to carry to, as a string.",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "target": {
+          "type": "string"
+        },
+        "warns": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "target",
+        "pairs"
+      ],
+      "type": "object"
+    },
+    "PatternIntent": {
+      "description": "The relation between a slide's contents that a slide pattern shows\n(`docs/design/agent-authoring.md`, slide patterns).",
+      "oneOf": [
+        {
+          "const": "focal-claim",
+          "description": "One claim fills the slide.",
+          "type": "string"
+        },
+        {
+          "const": "equal-comparison",
+          "description": "Subjects of equal weight side by side.",
+          "type": "string"
+        },
+        {
+          "const": "dominant-evidence",
+          "description": "One large piece of evidence and the summary drawn from it.",
+          "type": "string"
+        },
+        {
+          "const": "parallel-sequence",
+          "description": "Items of one form, one after another.",
+          "type": "string"
+        },
+        {
+          "const": "hub-spoke",
+          "description": "One centre and the factors around it.",
+          "type": "string"
+        },
+        {
+          "const": "wide-visual",
+          "description": "A wide picture or chart and its explanation.",
+          "type": "string"
+        },
+        {
+          "const": "page-field",
+          "description": "The whole slide one field, the content on it.",
+          "type": "string"
+        },
+        {
+          "const": "table-record",
+          "description": "A table whose rows each give one subject's attributes.",
+          "type": "string"
+        },
+        {
+          "const": "table-metric",
+          "description": "A table whose rows or columns each give one metric's values.",
+          "type": "string"
+        },
+        {
+          "const": "table-comparison",
+          "description": "A table with subjects as columns and criteria as rows.",
+          "type": "string"
+        },
+        {
+          "const": "table-feature",
+          "description": "A table of features marked supported or not.",
+          "type": "string"
+        },
+        {
+          "const": "table-rating",
+          "description": "A table of ratings by criterion.",
+          "type": "string"
+        },
+        {
+          "const": "table-hierarchy",
+          "description": "A table whose rows are indented by level.",
+          "type": "string"
+        }
+      ]
+    },
+    "PlaceholdersFile": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          ],
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "fills": {
+          "description": "The placeholder types its designs fill, each as often as they fill it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "fills"
+      ],
+      "type": "object"
+    },
+    "PropFile": {
+      "additionalProperties": false,
+      "description": "One setting or design setting.",
+      "properties": {
+        "deck": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeckName"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "default": true,
+        "description": {
+          "type": "string"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GroupName"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RangeFile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "$ref": "#/$defs/TypeFile"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnitName"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "description"
+      ],
+      "type": "object"
+    },
+    "RangeFile": {
+      "additionalProperties": false,
+      "properties": {
+        "max": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Relation": {
+      "description": "How content units relate.",
+      "enum": [
+        "order",
+        "link",
+        "parent",
+        "membership",
+        "contrast",
+        "overlap"
+      ],
+      "type": "string"
+    },
+    "RenameFile": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "RoleFile": {
+      "additionalProperties": false,
+      "description": "One role.",
+      "properties": {
+        "accepts": {
+          "description": "A component role's accepted components.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "chars": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "children": {
+          "description": "The role is written as the call's children.",
+          "type": "boolean"
+        },
+        "deck": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeckName"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "default": true,
+        "description": {
+          "type": "string"
+        },
+        "items": {
+          "description": "A list's item structure.",
+          "items": {
+            "$ref": "#/$defs/RoleFile"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/RoleKind"
+        },
+        "levels": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "max": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "min": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The prop the role is written in; empty for the item of a list of plain values.",
+          "type": "string"
+        },
+        "range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RangeFile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TypeFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The prop's TypeScript type; an item role of a list has none."
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnitName"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "RoleKind": {
+      "description": "The kind of value a role takes (「역할 어휘」).",
+      "oneOf": [
+        {
+          "enum": [
+            "number",
+            "date"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "text",
+          "description": "Text: a string, or runs and paragraphs.",
+          "type": "string"
+        },
+        {
+          "const": "picture",
+          "description": "A picture file of the deck folder.",
+          "type": "string"
+        },
+        {
+          "const": "icon",
+          "description": "An icon the app ships, by name.",
+          "type": "string"
+        },
+        {
+          "const": "color",
+          "description": "A color as content (a swatch's color); a color of the look is a setting.",
+          "type": "string"
+        },
+        {
+          "const": "state",
+          "description": "One of a fixed set of values (a check state, a rating).",
+          "type": "string"
+        },
+        {
+          "const": "list",
+          "description": "Repeated items: their structure, their least and most count, their levels.",
+          "type": "string"
+        },
+        {
+          "const": "chart",
+          "description": "Chart data: series over categories.",
+          "type": "string"
+        },
+        {
+          "const": "table",
+          "description": "Table data: columns and rows.",
+          "type": "string"
+        },
+        {
+          "const": "component",
+          "description": "One call of a component named among the ones the role accepts.",
+          "type": "string"
+        }
+      ]
+    },
+    "TypeFile": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "properties": {
+            "literals": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "literals"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "array": {
+              "$ref": "#/$defs/TypeFile"
+            }
+          },
+          "required": [
+            "array"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "union": {
+              "items": {
+                "$ref": "#/$defs/TypeFile"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "union"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "object": {
+              "items": {
+                "$ref": "#/$defs/FieldFile"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "object"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "residue": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "residue"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "A TypeScript type: a name (`string`, `Length`), string literals, an array, a union, an\nobject, or the residue of a complex type's props."
+    },
+    "UnitName": {
+      "enum": [
+        "length",
+        "fontSize",
+        "percent",
+        "angle",
+        "seconds",
+        "count"
+      ],
+      "type": "string"
+    },
+    "ValueMapFile": {
+      "additionalProperties": false,
+      "properties": {
+        "from": true,
+        "prop": {
+          "type": "string"
+        },
+        "to": true
+      },
+      "required": [
+        "prop",
+        "from",
+        "to"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A contract file, `components/<component>/component.json` and its published versions.",
+  "properties": {
+    "$schema": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "also": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Gallery"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "changes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ChangesFile"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What this version changed against the one before it; absent for version 1."
+    },
+    "defaultDesign": {
+      "type": "string"
+    },
+    "gallery": {
+      "$ref": "#/$defs/Gallery"
+    },
+    "id": {
+      "description": "The component tag.",
+      "type": "string"
+    },
+    "intents": {
+      "items": {
+        "$ref": "#/$defs/PatternIntent"
+      },
+      "type": "array"
+    },
+    "keywords": {
+      "description": "Search words, in English.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "label": {
+      "description": "A deck contract's label; the library's comes from its strings.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "level": {
+      "$ref": "#/$defs/Level"
+    },
+    "mappings": {
+      "items": {
+        "$ref": "#/$defs/MappingFile"
+      },
+      "type": "array"
+    },
+    "placeholders": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PlaceholdersFile"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "relations": {
+      "items": {
+        "$ref": "#/$defs/Relation"
+      },
+      "type": "array"
+    },
+    "roles": {
+      "items": {
+        "$ref": "#/$defs/RoleFile"
+      },
+      "type": "array"
+    },
+    "settings": {
+      "items": {
+        "$ref": "#/$defs/PropFile"
+      },
+      "type": "array"
+    },
+    "summary": {
+      "description": "One line, in English, for an agent.",
+      "type": "string"
+    },
+    "version": {
+      "description": "The contract's version, from 1.",
+      "format": "uint32",
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "level",
+    "summary",
+    "gallery",
+    "keywords",
+    "roles",
+    "defaultDesign"
+  ],
+  "title": "ContractFile",
+  "type": "object"
+}

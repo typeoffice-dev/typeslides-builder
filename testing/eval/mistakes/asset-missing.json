@@ -1,0 +1,32 @@
+{
+  "code": "asset-missing",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Picture, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Picture key=\"photo\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} src=\"media/photo.jpg\" />"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Picture, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Picture key=\"photo\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} src=\"media/photo.png\" />"
+      }
+    ]
+  }
+}

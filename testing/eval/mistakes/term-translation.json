@@ -1,0 +1,31 @@
+{
+  "code": "term-translation",
+  "deck": "new",
+  "files": {
+    ".typeslides/config.json": "{\n  \"variants\": {\n    \"language\": [\n      {\n        \"id\": \"en\",\n        \"label\": \"English\",\n        \"lang\": \"en-US\"\n      }\n    ]\n  }\n}\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": ".typeslides/glossary.json",
+        "to": "{ \"terms\": [ { \"use\": \"Subtitle\", \"translations\": { \"en\": \"Tagline\" } } ] }\n"
+      },
+      {
+        "file": "variants/language/en.json",
+        "to": "{ \"texts\": { \"slides/cover.tsx#default/Slide[\\\"cover\\\"]/Subtitle[1]@$text\": { \"source\": \"Subtitle\", \"text\": \"Caption\" } } }\n"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": ".typeslides/glossary.json",
+        "to": "{ \"terms\": [ { \"use\": \"Subtitle\", \"translations\": { \"en\": \"Tagline\" } } ] }\n"
+      },
+      {
+        "file": "variants/language/en.json",
+        "to": "{ \"texts\": { \"slides/cover.tsx#default/Slide[\\\"cover\\\"]/Subtitle[1]@$text\": { \"source\": \"Subtitle\", \"text\": \"Tagline\" } } }\n"
+      }
+    ]
+  }
+}

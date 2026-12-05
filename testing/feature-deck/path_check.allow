@@ -1,0 +1,4 @@
+# Made-up paths the tests feed the code they test; path_check.py skips a path matching one of these.
+# testing/powerpoint-open/test_report.py: corpus decks of a made-up sources.json
+testing/corpus/decks/one/*
+testing/corpus/decks/two/*

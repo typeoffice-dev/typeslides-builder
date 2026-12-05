@@ -1,0 +1,186 @@
+{
+  "vortex-l": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:vortex/></p:transition>"
+  },
+  "vortex-u": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:vortex dir=\"u\"/></p:transition>"
+  },
+  "switch-r": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:switch dir=\"r\"/></p:transition>"
+  },
+  "flip-l": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:flip dir=\"l\"/></p:transition>"
+  },
+  "ripple": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:ripple/></p:transition>"
+  },
+  "ripple-lu": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:ripple dir=\"lu\"/></p:transition>"
+  },
+  "honeycomb": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:honeycomb/></p:transition>"
+  },
+  "prism": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:prism/></p:transition>"
+  },
+  "prism-content": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:prism isContent=\"1\"/></p:transition>"
+  },
+  "prism-inverted": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:prism isInverted=\"1\"/></p:transition>"
+  },
+  "doors-vert": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:doors dir=\"vert\"/></p:transition>"
+  },
+  "doors-horz": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:doors/></p:transition>"
+  },
+  "window-vert": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:window dir=\"vert\"/></p:transition>"
+  },
+  "ferris-l": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:ferris dir=\"l\"/></p:transition>"
+  },
+  "gallery-l": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:gallery dir=\"l\"/></p:transition>"
+  },
+  "conveyor-l": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:conveyor dir=\"l\"/></p:transition>"
+  },
+  "pan-u": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:pan dir=\"u\"/></p:transition>"
+  },
+  "pan-l": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:pan/></p:transition>"
+  },
+  "glitter-diamond": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:glitter/></p:transition>"
+  },
+  "glitter-hexagon": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:glitter pattern=\"hexagon\"/></p:transition>"
+  },
+  "warp-in": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:warp dir=\"in\"/></p:transition>"
+  },
+  "flythrough-in": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:flythrough/></p:transition>"
+  },
+  "flythrough-bounce": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:flythrough hasBounce=\"1\"/></p:transition>"
+  },
+  "flash": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:flash/></p:transition>"
+  },
+  "shred-strip": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:shred/></p:transition>"
+  },
+  "shred-rectangle": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:shred pattern=\"rectangle\"/></p:transition>"
+  },
+  "reveal-l": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:reveal/></p:transition>"
+  },
+  "reveal-black": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:reveal thruBlk=\"1\"/></p:transition>"
+  },
+  "wheelReverse-1": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"1\"/></p:transition>"
+  },
+  "wheelReverse-4": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p14:wheelReverse/></p:transition>"
+  },
+  "prstTrans-curtains": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"curtains\"/></p:transition>"
+  },
+  "prstTrans-fallOver": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"fallOver\"/></p:transition>"
+  },
+  "prstTrans-drape": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"drape\"/></p:transition>"
+  },
+  "prstTrans-wind": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"wind\"/></p:transition>"
+  },
+  "prstTrans-prestige": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"prestige\"/></p:transition>"
+  },
+  "prstTrans-fracture": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"fracture\"/></p:transition>"
+  },
+  "prstTrans-crush": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"crush\"/></p:transition>"
+  },
+  "prstTrans-peelOff": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"peelOff\"/></p:transition>"
+  },
+  "prstTrans-pageCurlDouble": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"pageCurlDouble\"/></p:transition>"
+  },
+  "prstTrans-pageCurlSingle": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"pageCurlSingle\"/></p:transition>"
+  },
+  "prstTrans-airplane": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"airplane\"/></p:transition>"
+  },
+  "prstTrans-origami": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"origami\"/></p:transition>"
+  },
+  "prstTrans-inverted": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p15:prstTrans xmlns:p15=\"http://schemas.microsoft.com/office/powerpoint/2012/main\" prst=\"curtains\" invX=\"1\"/></p:transition>"
+  },
+  "morph": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p159:morph xmlns:p159=\"http://schemas.microsoft.com/office/powerpoint/2015/09/main\" option=\"byObject\"/></p:transition>"
+  },
+  "fade-dur": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p:fade/></p:transition>"
+  },
+  "push-dur": {
+    "application": "Microsoft Macintosh PowerPoint",
+    "bare": "<p:transition spd=\"slow\" xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" p14:dur=\"1250\"><p:push dir=\"u\"/></p:transition>"
+  }
+}

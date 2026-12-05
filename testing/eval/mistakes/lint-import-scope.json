@@ -1,0 +1,22 @@
+{
+  "code": "lint-import-scope",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";\nimport { Shape } from \"@typeslides/components/primitives/shape\";"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Shape, Slide, Subtitle } from \"@typeslides/components\";"
+      }
+    ]
+  }
+}

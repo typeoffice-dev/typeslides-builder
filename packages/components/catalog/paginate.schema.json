@@ -1,0 +1,57 @@
+{
+  "$defs": {
+    "Flow": {
+      "additionalProperties": false,
+      "description": "One manuscript flowed across the slides `<id>-1`, `<id>-2`, ...",
+      "properties": {
+        "element": {
+          "default": "flow",
+          "description": "The key of the text box each page slide sets its paragraphs in.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The prefix of the page slides' keys.",
+          "type": "string"
+        },
+        "manuscript": {
+          "description": "The deck path of the text: paragraphs set apart by blank lines.",
+          "type": "string"
+        },
+        "module": {
+          "description": "The deck path of the module written with the pages (`export const pages`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "manuscript",
+        "module"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`.typeslides/paginate.json`.",
+  "properties": {
+    "flows": {
+      "description": "The manuscripts to flow, in the order they are paginated.",
+      "items": {
+        "$ref": "#/$defs/Flow"
+      },
+      "type": "array"
+    },
+    "maxRounds": {
+      "default": 40,
+      "description": "The builds one flow may take before the run stops unconverged; at least 1.",
+      "format": "uint",
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "flows"
+  ],
+  "title": "PaginateFile",
+  "type": "object"
+}

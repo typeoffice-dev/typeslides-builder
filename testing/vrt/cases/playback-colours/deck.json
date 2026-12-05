@@ -1,0 +1,141 @@
+{
+ "slides": [
+  {
+   "name": "fill-rgb",
+   "background": "3080D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "fill-hsl-cw",
+   "background": "808030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "fill-hsl-ccw",
+   "background": "D03080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "fill-hsl-grey",
+   "background": "303080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "fill-unfilled",
+   "background": "30D0D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "font-colour",
+   "background": "80D030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "line-colour",
+   "background": "D08080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "complementary",
+   "background": "308080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "complementary-2",
+   "background": "8030D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "contrasting",
+   "background": "D03030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "darken",
+   "background": "D0D080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "lighten",
+   "background": "30D080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "desaturate",
+   "background": "8080D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "bold-flash",
+   "background": "D08030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "font-size",
+   "background": "308030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "style-emphasis",
+   "background": "803080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "end",
+   "background": "80D0D0",
+   "steps": [],
+   "transition_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

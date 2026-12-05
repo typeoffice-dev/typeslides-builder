@@ -1,0 +1,32 @@
+{
+  "code": "agenda-highlight-unknown",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { Agenda, Presentation, Section, Slide } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Slide layout=\"obj\" key=\"contents\">\n        <Agenda key=\"agenda\" highlight=\"Results\" frame={{ x: \"2cm\", y: \"5cm\", width: \"20cm\", height: \"6cm\" }} />\n      </Slide>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { Agenda, Presentation, Section, Slide } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Slide layout=\"obj\" key=\"contents\">\n        <Agenda key=\"agenda\" highlight=\"current\" frame={{ x: \"2cm\", y: \"5cm\", width: \"20cm\", height: \"6cm\" }} />\n      </Slide>"
+      }
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "$defs": {
+    "UnitChoice": {
+      "description": "One content unit: an element of the slide, the value at `path` in it (its text when\n`path` is empty), and what becomes of it.",
+      "oneOf": [
+        {
+          "description": "The value of the pattern's role `role`; the units a list role takes are its items in\nthe order the mapping names them.",
+          "properties": {
+            "role": {
+              "type": "string"
+            },
+            "to": {
+              "const": "role",
+              "type": "string"
+            }
+          },
+          "required": [
+            "to",
+            "role"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A paragraph at the end of the speaker notes.",
+          "properties": {
+            "to": {
+              "const": "notes",
+              "type": "string"
+            }
+          },
+          "required": [
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "It stays on the slide where it is, beside the pattern call.",
+          "properties": {
+            "to": {
+              "const": "free",
+              "type": "string"
+            }
+          },
+          "required": [
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "It is taken out.",
+          "properties": {
+            "to": {
+              "const": "drop",
+              "type": "string"
+            }
+          },
+          "required": [
+            "to"
+          ],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "element": {
+          "type": "string"
+        },
+        "path": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "element"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What `pattern_fill` takes: the `Slide` element, the slide pattern and its design (the\npattern's default when none), and what becomes of each content unit.",
+  "properties": {
+    "design": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pattern": {
+      "type": "string"
+    },
+    "slide": {
+      "type": "string"
+    },
+    "units": {
+      "items": {
+        "$ref": "#/$defs/UnitChoice"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "slide",
+    "pattern",
+    "units"
+  ],
+  "title": "FillRequest",
+  "type": "object"
+}

@@ -1,0 +1,37 @@
+{
+ "powerpoint": {
+  "version": "16.113.4",
+  "build": "16.113.26100421"
+ },
+ "macos": {
+  "version": "26.1",
+  "build": "25B78"
+ },
+ "cases": {
+  "bentArrow-adj1": "REPAIR",
+  "bentArrow-adj1-adj2-adj3": "REPAIR",
+  "bentArrow-all": "ok",
+  "blockArc-adj3": "REPAIR",
+  "borderCallout1-adj4": "REPAIR",
+  "callout3-adj1": "REPAIR",
+  "callout3-all": "ok",
+  "circularArrow-adj1": "REPAIR",
+  "curvedRightArrow-adj1-adj2": "REPAIR",
+  "leftRightArrow-adj1": "REPAIR",
+  "rightArrow-adj2": "REPAIR",
+  "rightArrow-all": "ok",
+  "rightArrow-extra": "REPAIR",
+  "rightArrow-reversed": "REPAIR",
+  "roundRect-adj": "ok",
+  "roundRect-foreign": "REPAIR",
+  "star5-adj": "REPAIR",
+  "star5-adj-hf": "REPAIR",
+  "star5-all": "ok",
+  "star5-empty": "ok",
+  "upArrow-adj1": "REPAIR",
+  "uturnArrow-adj5": "REPAIR",
+  "wedgeRectCallout-adj1": "REPAIR",
+  "wedgeRectCallout-adj2": "REPAIR",
+  "wedgeRoundRectCallout-adj3": "REPAIR"
+ }
+}

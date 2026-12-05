@@ -1,0 +1,35 @@
+{
+  "code": "line-pitch-tight",
+  "deck": "new",
+  "files": {
+    ".typeslides/config.json": "{ \"policy\": { \"linePitchMin\": 1 } }\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, P, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"12cm\", width: \"4cm\", height: \"6cm\" }}><P lineSpacing=\"60%\"><R size=\"20pt\">one two three four five six</R></P></TextBox>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, P, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"12cm\", width: \"4cm\", height: \"6cm\" }}><P><R size=\"20pt\">one two three four five six</R></P></TextBox>"
+      }
+    ]
+  }
+}

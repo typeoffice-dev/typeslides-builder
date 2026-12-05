@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Words someone said, and who said them.",
+  "properties": {
+    "design": {
+      "enum": [
+        "block"
+      ],
+      "type": "string"
+    },
+    "quote": {
+      "anyOf": [
+        {
+          "maxLength": 160,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The words said or written."
+    },
+    "source": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "Who said or wrote them."
+    }
+  },
+  "required": [
+    "quote",
+    "source"
+  ],
+  "title": "QuoteSlide",
+  "type": "object"
+}

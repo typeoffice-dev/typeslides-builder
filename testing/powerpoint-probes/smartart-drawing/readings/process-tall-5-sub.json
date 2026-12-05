@@ -1,0 +1,436 @@
+{
+ "layout": "process",
+ "slide": 34,
+ "key": "process-tall-5-sub",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 3500000,
+  "cy": 6000000
+ },
+ "items": [
+  {
+   "text": "Plan",
+   "items": [
+    "Plan one",
+    "Plan two"
+   ]
+  },
+  {
+   "text": "Build",
+   "items": [
+    "Build one",
+    "Build two"
+   ]
+  },
+  {
+   "text": "Check",
+   "items": [
+    "Check one",
+    "Check two"
+   ]
+  },
+  {
+   "text": "Ship",
+   "items": [
+    "Ship one",
+    "Ship two"
+   ]
+  },
+  {
+   "text": "Learn",
+   "items": [
+    "Learn one",
+    "Learn two"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "modelId": "{56B9FE05-E871-E24A-A4E7-6A1497A7CF3C}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "roundRect",
+   "x": 1708,
+   "y": 1949999,
+   "cx": 582763,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 30156,
+    "y": 1978447,
+    "cx": 525867,
+    "cy": 2043104
+   },
+   "insets": [
+    49530,
+    49530,
+    49530,
+    49530
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1300,
+     "text": "Plan"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 1000,
+     "text": "Plan one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 1000,
+     "text": "Plan two"
+    }
+   ]
+  },
+  {
+   "modelId": "{B5F6CEFB-2425-7242-B919-44F82BBDAA4B}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 584472,
+   "y": 2912585,
+   "cx": 145690,
+   "cy": 174829,
+   "rot": 0,
+   "text": {
+    "x": 584472,
+    "y": 2956292,
+    "cx": 109268,
+    "cy": 87415
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{E5AA3E81-31D3-1C4C-AC0E-CD8458CF334F}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "roundRect",
+   "x": 730163,
+   "y": 1949999,
+   "cx": 582763,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 758611,
+    "y": 1978447,
+    "cx": 525867,
+    "cy": 2043104
+   },
+   "insets": [
+    49530,
+    49530,
+    49530,
+    49530
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1300,
+     "text": "Build"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 1000,
+     "text": "Build one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 1000,
+     "text": "Build two"
+    }
+   ]
+  },
+  {
+   "modelId": "{B13FD7CE-36FC-DB43-B196-870B9F132E9C}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 1312927,
+   "y": 2912585,
+   "cx": 145690,
+   "cy": 174829,
+   "rot": 0,
+   "text": {
+    "x": 1312927,
+    "y": 2956292,
+    "cx": 109268,
+    "cy": 87415
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{620BC78D-D8E9-6A48-A8E0-BA5BF56C2324}",
+   "presName": "node",
+   "item": "Check",
+   "preset": "roundRect",
+   "x": 1458618,
+   "y": 1949999,
+   "cx": 582763,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 1487066,
+    "y": 1978447,
+    "cx": 525867,
+    "cy": 2043104
+   },
+   "insets": [
+    49530,
+    49530,
+    49530,
+    49530
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1300,
+     "text": "Check"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 1000,
+     "text": "Check one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 1000,
+     "text": "Check two"
+    }
+   ]
+  },
+  {
+   "modelId": "{BF0591CD-D6B5-F645-8C67-43F177EC9849}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 2041381,
+   "y": 2912585,
+   "cx": 145690,
+   "cy": 174829,
+   "rot": 0,
+   "text": {
+    "x": 2041381,
+    "y": 2956292,
+    "cx": 109268,
+    "cy": 87415
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{21787B43-72CB-3B40-8B48-1A62D8A622F1}",
+   "presName": "node",
+   "item": "Ship",
+   "preset": "roundRect",
+   "x": 2187072,
+   "y": 1949999,
+   "cx": 582763,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 2215520,
+    "y": 1978447,
+    "cx": 525867,
+    "cy": 2043104
+   },
+   "insets": [
+    49530,
+    49530,
+    49530,
+    49530
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1300,
+     "text": "Ship"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 1000,
+     "text": "Ship one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 1000,
+     "text": "Ship two"
+    }
+   ]
+  },
+  {
+   "modelId": "{3DFAE716-18E3-E345-9FCA-5A9A26E35B56}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 2769836,
+   "y": 2912585,
+   "cx": 145690,
+   "cy": 174829,
+   "rot": 0,
+   "text": {
+    "x": 2769836,
+    "y": 2956292,
+    "cx": 109268,
+    "cy": 87415
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{3E25EFE1-B333-C944-9E77-16DEBBA4E8AF}",
+   "presName": "node",
+   "item": "Learn",
+   "preset": "roundRect",
+   "x": 2915527,
+   "y": 1949999,
+   "cx": 582763,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 2943975,
+    "y": 1978447,
+    "cx": 525867,
+    "cy": 2043104
+   },
+   "insets": [
+    49530,
+    49530,
+    49530,
+    49530
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1300,
+     "text": "Learn"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 1000,
+     "text": "Learn one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 1000,
+     "text": "Learn two"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,156 @@
+{
+  "$defs": {
+    "MadeRole": {
+      "description": "One role of the made design.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/RoleKind"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "RoleKind": {
+      "description": "The kind of value a role takes (「역할 어휘」).",
+      "oneOf": [
+        {
+          "enum": [
+            "number",
+            "date"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "text",
+          "description": "Text: a string, or runs and paragraphs.",
+          "type": "string"
+        },
+        {
+          "const": "picture",
+          "description": "A picture file of the deck folder.",
+          "type": "string"
+        },
+        {
+          "const": "icon",
+          "description": "An icon the app ships, by name.",
+          "type": "string"
+        },
+        {
+          "const": "color",
+          "description": "A color as content (a swatch's color); a color of the look is a setting.",
+          "type": "string"
+        },
+        {
+          "const": "state",
+          "description": "One of a fixed set of values (a check state, a rating).",
+          "type": "string"
+        },
+        {
+          "const": "list",
+          "description": "Repeated items: their structure, their least and most count, their levels.",
+          "type": "string"
+        },
+        {
+          "const": "chart",
+          "description": "Chart data: series over categories.",
+          "type": "string"
+        },
+        {
+          "const": "table",
+          "description": "Table data: columns and rows.",
+          "type": "string"
+        },
+        {
+          "const": "component",
+          "description": "One call of a component named among the ones the role accepts.",
+          "type": "string"
+        }
+      ]
+    },
+    "SourceEdit": {
+      "description": "One edit of a source: the range from `line:column` to `end_line:end_column` (from 1,\ncolumns in UTF-16 code units, the end exclusive) becomes `text`.\n\nAn edit with `create` set makes the file `file`, which the deck must not have yet, hold\n`text`; its range is `1:1` to `1:1`. An edit without `create` of a file the deck does not\nhave is refused, so a mistyped path never makes a module. An edit with `delete` set takes\nthe file `file`, which the deck has, out of the deck; its range is `1:1` to `1:1`, its text\nempty, and no other edit of the request touches that file.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "create": {
+          "description": "Whether the edit creates `file`.",
+          "type": "boolean"
+        },
+        "delete": {
+          "description": "Whether the edit takes `file` out of the deck.",
+          "type": "boolean"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column",
+        "text"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What `make_component_edits` writes.",
+  "properties": {
+    "component": {
+      "type": "string"
+    },
+    "design": {
+      "type": "string"
+    },
+    "edits": {
+      "description": "The component's and design's files, the tag constant, and the call in the selection's\nplace with its import.",
+      "items": {
+        "$ref": "#/$defs/SourceEdit"
+      },
+      "type": "array"
+    },
+    "roles": {
+      "items": {
+        "$ref": "#/$defs/MadeRole"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "component",
+    "design",
+    "roles",
+    "edits"
+  ],
+  "title": "MadeComponent",
+  "type": "object"
+}

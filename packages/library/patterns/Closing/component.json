@@ -1,0 +1,85 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Closing",
+  "version": 1,
+  "level": "slide",
+  "summary": "The last word, and where to follow up.",
+  "gallery": "text",
+  "relations": [],
+  "intents": [
+    "focal-claim"
+  ],
+  "keywords": [
+    "closing",
+    "end",
+    "thanks",
+    "contact",
+    "last"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 40,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "subtitle",
+      "kind": "text",
+      "required": false,
+      "chars": 80,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "Where to follow up, under the title."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "ctrTitle",
+      "subTitle"
+    ]
+  },
+  "defaultDesign": "centered",
+  "mappings": [
+    {
+      "target": "Cover",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "subtitle",
+          "subtitle"
+        ]
+      ],
+      "warns": false
+    },
+    {
+      "target": "SectionBreak",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "subtitle",
+          "subtitle"
+        ]
+      ],
+      "warns": false
+    }
+  ]
+}

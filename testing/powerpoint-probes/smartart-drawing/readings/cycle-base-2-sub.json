@@ -1,0 +1,129 @@
+{
+ "layout": "cycle",
+ "slide": 4,
+ "key": "cycle-base-2-sub",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 8128000,
+  "cy": 5418667
+ },
+ "items": [
+  {
+   "text": "Plan",
+   "items": [
+    "Plan one",
+    "Plan two"
+   ]
+  },
+  {
+   "text": "Build",
+   "items": [
+    "Build one",
+    "Build two"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "modelId": "{5B8E7B1E-1721-844A-A023-F0969631F0B3}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "ellipse",
+   "x": 3047999,
+   "y": 0,
+   "cx": 2032000,
+   "cy": 2032000,
+   "rot": 0,
+   "text": {
+    "x": 3345579,
+    "y": 297580,
+    "cx": 1436840,
+    "cy": 1436840
+   },
+   "insets": [
+    99060,
+    99060,
+    99060,
+    99060
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 2600,
+     "text": "Plan"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 228600,
+     "indent": -228600,
+     "size": 2000,
+     "text": "Plan one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 228600,
+     "indent": -228600,
+     "size": 2000,
+     "text": "Plan two"
+    }
+   ]
+  },
+  {
+   "modelId": "{2A68A19E-3E38-904D-98A7-221B86788ED1}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "ellipse",
+   "x": 3048000,
+   "y": 3386666,
+   "cx": 2032000,
+   "cy": 2032000,
+   "rot": 0,
+   "text": {
+    "x": 3345580,
+    "y": 3684246,
+    "cx": 1436840,
+    "cy": 1436840
+   },
+   "insets": [
+    99060,
+    99060,
+    99060,
+    99060
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 2600,
+     "text": "Build"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 228600,
+     "indent": -228600,
+     "size": 2000,
+     "text": "Build one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 228600,
+     "indent": -228600,
+     "size": 2000,
+     "text": "Build two"
+    }
+   ]
+  }
+ ]
+}

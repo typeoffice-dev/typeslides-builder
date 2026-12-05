@@ -1,0 +1,73 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "TableHierarchy",
+  "version": 1,
+  "level": "slide",
+  "summary": "Rows indented by their level.",
+  "gallery": "table",
+  "relations": [],
+  "intents": [
+    "table-hierarchy"
+  ],
+  "keywords": [
+    "table",
+    "hierarchy",
+    "levels",
+    "indent"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "table",
+      "kind": "table",
+      "required": true,
+      "type": {
+        "array": {
+          "array": "TableCellSpec"
+        }
+      },
+      "description": "The table's rows, the first its header row."
+    }
+  ],
+  "settings": [
+    {
+      "name": "columns",
+      "type": {
+        "array": "Length"
+      },
+      "unit": "length",
+      "group": "required",
+      "description": "Each column's width."
+    },
+    {
+      "name": "levels",
+      "type": {
+        "array": "number"
+      },
+      "description": "Each row's indent level from 0, the header row's included; a row past the list is at level 0."
+    }
+  ],
+  "placeholders": {
+    "fills": [
+      "title"
+    ],
+    "area": [
+      "body",
+      1
+    ]
+  },
+  "defaultDesign": "grid",
+  "mappings": []
+}

@@ -1,0 +1,82 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Hierarchy",
+  "version": 1,
+  "level": "block",
+  "summary": "Above and below: a whole broken into parts by level.",
+  "gallery": "diagram",
+  "relations": [
+    "parent"
+  ],
+  "keywords": [
+    "hierarchy",
+    "organization",
+    "tree",
+    "breakdown",
+    "levels"
+  ],
+  "roles": [
+    {
+      "name": "items",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "min": 1,
+      "type": {
+        "array": "ListItem"
+      },
+      "description": "The tree: text, or `{ text, items }` with the children one level down."
+    }
+  ],
+  "settings": [
+    {
+      "default": "1.8in",
+      "description": "Each node's width.",
+      "name": "nodeWidth",
+      "type": "Length",
+      "unit": "length"
+    },
+    {
+      "default": "0.5in",
+      "description": "The space between levels.",
+      "name": "levelGap",
+      "type": "Length",
+      "unit": "length"
+    },
+    {
+      "default": "0.25in",
+      "description": "The space between nodes of one level.",
+      "name": "siblingGap",
+      "type": "Length",
+      "unit": "length"
+    },
+    {
+      "default": {
+        "scheme": "accent1"
+      },
+      "description": "The units' fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+      "name": "color",
+      "type": "Color"
+    },
+    {
+      "default": "14pt",
+      "description": "The units' text size.",
+      "name": "textSize",
+      "type": "FontSize",
+      "unit": "fontSize"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": []
+}

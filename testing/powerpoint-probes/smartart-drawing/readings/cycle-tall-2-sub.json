@@ -1,0 +1,129 @@
+{
+ "layout": "cycle",
+ "slide": 28,
+ "key": "cycle-tall-2-sub",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 3500000,
+  "cy": 6000000
+ },
+ "items": [
+  {
+   "text": "Plan",
+   "items": [
+    "Plan one",
+    "Plan two"
+   ]
+  },
+  {
+   "text": "Build",
+   "items": [
+    "Build one",
+    "Build two"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "modelId": "{2BCCF28C-0979-A84C-8827-5497508AF737}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "ellipse",
+   "x": 1312499,
+   "y": 1953,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 1440640,
+    "y": 130094,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    45720,
+    45720,
+    45720,
+    45720
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1200,
+     "text": "Plan"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 900,
+     "text": "Plan one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 900,
+     "text": "Plan two"
+    }
+   ]
+  },
+  {
+   "modelId": "{D22AB1E1-6FDF-E849-9DA4-491A92B942A0}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "ellipse",
+   "x": 1312500,
+   "y": 5123046,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 1440641,
+    "y": 5251187,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    45720,
+    45720,
+    45720,
+    45720
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1200,
+     "text": "Build"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 900,
+     "text": "Build one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 900,
+     "text": "Build two"
+    }
+   ]
+  }
+ ]
+}

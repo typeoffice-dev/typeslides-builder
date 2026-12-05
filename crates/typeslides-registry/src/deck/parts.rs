@@ -1,0 +1,280 @@
+//! Themes, masters, layouts and slides.
+
+use std::collections::BTreeSet;
+
+use typeslides_model::timing::repaired_by_powerpoint;
+
+use super::*;
+use crate::kinds::{MASTER, SLIDE, layout_id};
+
+impl Builder<'_> {
+    /// A theme part and what it refers to: pictures in its fill styles.
+    pub(super) fn theme(
+        &mut self,
+        node: &Node,
+        key: &str,
+    ) -> (a::OfficeStyleSheet, Vec<Relationship>) {
+        self.part("a:CT_OfficeStyleSheet", "a:theme", node, key)
+    }
+
+    pub(super) fn theme_override(&mut self, node: &Node) -> a::BaseStylesOverride {
+        self.settings(node, "a:CT_BaseStylesOverride", "a:themeOverride")
+    }
+
+    pub(super) fn master(&mut self, node: &Node, index: usize) -> Master {
+        let key = match node.props.get("id") {
+            Some(Prop::String(s)) => s.clone(),
+            _ => {
+                self.finding(Code::RequiredMissing, node, "a Master needs an id".into());
+                format!("master{index}")
+            }
+        };
+        let mut props = node.props.clone();
+        props.remove("id");
+        let root = take_root_props(&mut props);
+        props
+            .entry("clrMap".into())
+            .or_insert_with(default_color_map);
+        let mut theme = None;
+        let mut layouts = Vec::new();
+        let mut layout_keys = BTreeSet::new();
+        let mut shapes = Vec::new();
+        for (slot, child) in self.slotted("Master", node) {
+            match (slot, child) {
+                ("theme", Child::Node(n)) => {
+                    self.sites
+                        .themes
+                        .insert(PartId::new(MASTER, &key), Site::from(n));
+                    theme = Some(self.theme(n, &format!("theme:{key}")));
+                }
+                ("layouts", Child::Node(n)) => {
+                    self.check_layout_key(n, &mut layout_keys);
+                    let layout = self.layout(n, index, &key, layouts.len(), &root);
+                    layouts.push(layout)
+                }
+                (_, other) => shapes.push(other.clone()),
+            }
+        }
+        let (theme, theme_rels) = theme.unwrap_or_else(|| {
+            self.finding(
+                Code::RequiredMissing,
+                node,
+                format!("Master {key:?} has no Theme"),
+            );
+            Default::default()
+        });
+        let id = PartId::new(MASTER, &key);
+        let shapes = self.laid_out(PartRef::Master(index), &id, node, &root, shapes);
+        let tree = self.with_shape_tree("p:CT_SlideMaster", node, props, shapes);
+        let (master, rels) = self.part(
+            "p:CT_SlideMaster",
+            "p:sldMaster",
+            &tree,
+            &format!("master:{key}"),
+        );
+        Master {
+            key,
+            master,
+            rels,
+            theme,
+            theme_rels,
+            layouts,
+        }
+    }
+
+    /// `key-duplicate` for a layout whose JSX `key` an earlier layout of its master states:
+    /// the two stand at one element path, so an edit cannot tell them apart. Each layout is a
+    /// part of its own, which the writer's check of one part never sees together; a layout's
+    /// `id` is checked over the whole deck in [`layout`](Self::layout), a `key` only among
+    /// the layouts of one master, whose element paths it names.
+    fn check_layout_key(&mut self, node: &Node, seen: &mut BTreeSet<String>) {
+        self.check_sibling_key(node, seen, "layouts of one master");
+    }
+
+    /// `key-duplicate` for a master whose JSX `key` an earlier master of the deck states, for
+    /// the same reason as two layouts of one master: the two stand at one element path.
+    /// The masters of a deck are the Presentation's own children, so `seen` holds the keys of
+    /// every master built before this one. This runs before each master is built or taken
+    /// from the memo, never inside the master's build: a master taken from the memo replays
+    /// the findings recorded when it was built, and whether its key repeats an earlier
+    /// master's is not an input of that master.
+    pub(super) fn check_master_key(&mut self, node: &Node, seen: &mut BTreeSet<String>) {
+        self.check_sibling_key(node, seen, "masters");
+    }
+
+    /// `key-duplicate` at `node` when `seen`, the keys of the siblings before it in one
+    /// scope, already holds its JSX `key`. `siblings` names the scope in the message.
+    fn check_sibling_key(&mut self, node: &Node, seen: &mut BTreeSet<String>, siblings: &str) {
+        let Some(key) = &node.key else {
+            return;
+        };
+        if seen.insert(key.clone()) {
+            return;
+        }
+        self.writer.report(
+            Diagnostic::new(
+                Code::KeyDuplicate,
+                format!("two {siblings} have the key {key:?}"),
+            )
+            .actual(key.as_str())
+            .at(node),
+        );
+    }
+
+    fn layout(
+        &mut self,
+        node: &Node,
+        master: usize,
+        master_key: &str,
+        index: usize,
+        master_root: &BTreeMap<String, Prop>,
+    ) -> Layout {
+        let key = match node.props.get("id") {
+            Some(Prop::String(s)) => s.clone(),
+            _ => {
+                self.finding(Code::RequiredMissing, node, "a Layout needs an id".into());
+                format!("layout{index}")
+            }
+        };
+        let mut props = node.props.clone();
+        props.remove("id");
+        let mut root = master_root.clone();
+        root.extend(take_root_props(&mut props));
+        let part = PartRef::Layout {
+            master,
+            layout: index,
+        };
+        let mut theme_override = None;
+        let mut children = Vec::new();
+        for (slot, child) in self.slotted("Layout", node) {
+            match (slot, child) {
+                ("themeOverride", Child::Node(n)) => {
+                    theme_override = Some(self.theme_override(n));
+                }
+                (_, other) => children.push(other.clone()),
+            }
+        }
+        let id = layout_id(master_key, &key);
+        let shapes = self.laid_out(part, &id, node, &root, children);
+        if self.layout_roots.contains_key(&key) {
+            self.writer.report(
+                Diagnostic::new(
+                    Code::KeyDuplicate,
+                    format!("two layouts have the id {key:?}"),
+                )
+                .prop("id")
+                .actual(key.as_str())
+                .at(node),
+            );
+        }
+        self.layout_roots.insert(key.clone(), root);
+        let tree = self.with_shape_tree("p:CT_SlideLayout", node, props, shapes);
+        let (layout, rels) = self.part(
+            "p:CT_SlideLayout",
+            "p:sldLayout",
+            &tree,
+            &format!("layout:{key}"),
+        );
+        Layout {
+            key,
+            layout,
+            rels,
+            theme_override,
+        }
+    }
+
+    pub(super) fn slide(&mut self, node: &Node, index: usize) -> Slide {
+        let key = node
+            .key
+            .clone()
+            .unwrap_or_else(|| format!("slide{}", index + 1));
+        let mut props = node.props.clone();
+        let layout = match props.remove("layout") {
+            Some(Prop::String(s)) => s,
+            _ => {
+                self.finding(
+                    Code::RequiredMissing,
+                    node,
+                    format!("Slide {key:?} names no layout"),
+                );
+                String::new()
+            }
+        };
+        let mut notes = None;
+        let mut comments = Vec::new();
+        let mut legacy_comments = Vec::new();
+        let mut timing = None;
+        let mut theme_override = None;
+        let mut shapes = Vec::new();
+        let timing_component = self.registry.component_name("p:CT_SlideTiming");
+        for (slot, child) in self.slotted("Slide", node) {
+            match (slot, child) {
+                ("notes", Child::Node(n)) => notes = Some(self.notes(n, &key)),
+                ("themeOverride", Child::Node(n)) => {
+                    theme_override = Some(self.theme_override(n));
+                }
+                ("timing", Child::Node(n)) => timing = Some(Node::clone(n)),
+                ("comments", Child::Node(n)) => {
+                    let index = comments.len();
+                    comments.push(self.comment(n, &key, index));
+                }
+                ("legacyComments", Child::Node(n)) => {
+                    let at = legacy_comments.len();
+                    legacy_comments.push(self.legacy_comment(n, &key, at))
+                }
+                // Comments written as the comments part, as an imported deck writes them.
+                ("commentList", Child::Node(n)) => {
+                    let list: p188::CommentList =
+                        self.settings(n, "p188:CT_CommentList", "p188:cmLst");
+                    comments.extend(list.cm);
+                }
+                ("legacyCommentList", Child::Node(n)) => {
+                    let list: p::CommentList = self.settings(n, "p:CT_CommentList", "p:cmLst");
+                    legacy_comments.extend(list.cm);
+                }
+                (_, other) => shapes.push(other.clone()),
+            }
+        }
+        let mut root = self.layout_roots.get(&layout).cloned().unwrap_or_default();
+        root.extend(take_root_props(&mut props));
+        let id = PartId::new(SLIDE, &key);
+        let shapes = self.laid_out(PartRef::Slide(index), &id, node, &root, shapes);
+        let mut tree = self.with_shape_tree("p:CT_Slide", node, props, shapes.clone());
+        if let Some(t) = timing.as_mut() {
+            builds::add_build_list(self.registry, t, &shapes);
+        }
+        let (timing, errors) =
+            builds::add_media_timing(self.registry, timing, &shapes, &timing_component);
+        for mut e in errors {
+            e.message = format!("slide {key:?}: {}", e.message);
+            self.writer.report(e);
+        }
+        if let Some(timing) = timing {
+            tree.children.push(Child::from(timing));
+        }
+        let (slide, rels): (p::Slide, _) =
+            self.part("p:CT_Slide", "p:sld", &tree, &format!("slide:{key}"));
+        if let Some(why) = slide.timing.as_deref().and_then(repaired_by_powerpoint) {
+            self.writer.report(
+                Problem::new(
+                    Code::PartInvalid,
+                    format!(
+                        "slide {key:?}: its timing holds {why}, which PowerPoint repairs by \
+                         dropping the slide's timing"
+                    ),
+                )
+                .at(node),
+            );
+        }
+        Slide {
+            key,
+            layout,
+            slide,
+            rels,
+            theme_override,
+            notes,
+            comments,
+            legacy_comments,
+        }
+    }
+}

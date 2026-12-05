@@ -1,0 +1,164 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/*", "testing/eval"]
+
+[workspace.package]
+version = "0.1.0-preview.17"
+edition = "2024"
+rust-version = "1.97"
+license = "MIT"
+repository = "https://github.com/typeoffice-dev/typeslides-builder"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[workspace.dependencies]
+# The test tools TypeCORE holds, taken as dev-dependencies.
+typecore-alloc-count = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-ooxml-compare = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-cambria-trials = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-units = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-color = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-ooxml = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-ooxml-derive = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-model = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typeslides-model = { path = "crates/typeslides-model", version = "0.1.0-preview.17" }
+typecore-font = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-math = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-data = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-text = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typeslides-text = { path = "crates/typeslides-text", version = "0.1.0-preview.17" }
+typecore-registry = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typeslides-registry = { path = "crates/typeslides-registry", version = "0.1.0-preview.17" }
+typecore-layout = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-package = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typeslides-pptx = { path = "crates/typeslides-pptx", version = "0.1.0-preview.17" }
+typecore-author = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typeslides-author = { path = "crates/typeslides-author", version = "0.1.0-preview.17" }
+typecore-script = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typeslides-script = { path = "crates/typeslides-script", version = "0.1.0-preview.17" }
+typecore-doc = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-lang = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-lsp = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typeslides-doc = { path = "crates/typeslides-doc", version = "0.1.0-preview.17" }
+typeslides-lang = { path = "crates/typeslides-lang", version = "0.1.0-preview.17" }
+typeslides-lsp = { path = "crates/typeslides-lsp", version = "0.1.0-preview.17" }
+typecore-draw = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-image = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-render = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typeslides-render = { path = "crates/typeslides-render", version = "0.1.0-preview.17" }
+typecore-raster = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-svg = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typecore-pdf = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typeslides-playback = { path = "crates/typeslides-playback", version = "0.1.0-preview.17" }
+serde = { version = "1", features = ["derive"] }
+oxc = { version = "0.154", features = ["semantic", "transformer", "codegen", "ast_visit"] }
+schemars = { version = "1", default-features = false, features = ["derive", "std"] }
+ttf-parser = { version = "0.25", default-features = false, features = ["std", "opentype-layout", "apple-layout", "variable-fonts"] }
+# Dictionary word segmentation of Chinese and Japanese text, for the deck glossary's term matching;
+# the compiled dictionary is the `cjk-dictionary` feature of typeslides-text.
+icu_segmenter = { version = "2.3", default-features = false, features = ["serde"] }
+# The dictionary blob the web build installs at run time instead of compiling the data in.
+icu_provider_blob = { version = "2.3", default-features = false, features = ["alloc"] }
+unicode-normalization = "0.1"
+unicode-segmentation = "1"
+sha2 = "0.11"
+# A picture's key in the raster cache: BLAKE3, 1.8.7 (crates.io, 2026-11-03: the latest stable, released
+# 2026-08-20), several times SHA-256's speed on wasm32 with simd128. `no_std`, the SIMD paths of x86, arm
+# and wasm32 chosen at compile time.
+blake3 = { version = "1.8.7", default-features = false, features = ["wasm32_simd"] }
+# MS-OFFCRYPTO for `typeslides-pptx`: AES block decryption and encryption under the modes the
+# package code writes out itself, the hashes its key derivation names and the integrity HMAC.
+aes = "0.9.3"
+sha1 = "0.11.0"
+hmac = "0.13.0"
+# Compound files (MS-CFB) for `typeslides-pptx`: the streams of an encrypted package and of a
+# binary presentation, and the container an encrypted package is written into.
+cfb = "0.16.0"
+# The language server's message loop and the LSP types it answers in.
+lsp-server = "0.10"
+lsp-types = "0.97"
+libtest-mimic = "0.8"
+fluent-syntax = "0.12.0"
+# JSON reading for the tests that check the layout against a probe's recorded readings.
+serde_json = "1"
+# The slides package a browser's `ppt/slides` clipboard data carries in base64 (typeslides-doc's
+# clip import); the version usvg already pulls in.
+base64 = "0.23.1"
+roxmltree = "0.21"
+encoding_rs = "0.8.42"
+# XML reading for the codec, the model, the registry, the package and the MathML converter; one
+# version for all of them.
+quick-xml = "0.42"
+# Opening a linked picture without waiting, and reading the kind of file system holding it.
+nix = { version = "0.31.3", default-features = false, features = ["fs", "mount"] }
+# The package's ZIP container. Deflate goes through flate2 on its pure-Rust miniz_oxide
+# backend, not zip's default zlib-rs, so a written part is compressed to the same bytes as before
+# and on every target; zip's other codecs are left out.
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+# Arcs, flattening and stroke outlines for `typecore-draw`; the version `vello_cpu` 0.3 uses.
+kurbo = "0.13.1"
+# PNG encoding of decoded pixels for `typecore-svg`'s data URLs, and PNG decoding for
+# `typecore-image`; pure Rust, builds for wasm32.
+png = "0.18"
+gif = { version = "0.14", default-features = false, features = ["std"] }
+# BMP and WebP decoding for `typecore-image` (a metafile's lifted bitmap may be any DIB depth
+# and compression); only those codecs, though the crate always pulls `moxcms`. WebP is
+# `image-webp`, pure Rust.
+image = { version = "0.25", default-features = false, features = ["bmp", "webp"] }
+# TIFF decoding for `typecore-image`, taken directly rather than through `image`'s `tiff`
+# feature, which keeps the crate's default features: its `jpeg` feature turns on zune-jpeg's
+# `x86` and `neon` features for the whole graph and with them a SIMD path that may decode a JPEG
+# to other pixels on another machine. `typecore-image` decodes a JPEG-compressed TIFF's streams
+# itself on the scalar path.
+tiff = { version = "0.11", default-features = false, features = ["deflate", "lzw", "fax"] }
+# Transcendental functions computed the same on every target (a pure-Rust port of musl's libm),
+# for the raster backend's colour-space conversions and filter kernels.
+libm = "0.2"
+
+[profile.release]
+debug = "line-tables-only"
+
+# The engine's interpreter, optimized in test builds too: a deck's evaluation in a test runs
+# the same bytecode at release speed, and the interrupt budget's tests run in seconds.
+[profile.dev.package.rquickjs-sys]
+opt-level = 3
+
+# The hashes every binary part of an opened package is read through (SHA-256 for its identity,
+# CRC-32 for the archive check), optimized in test builds too: opening a package costs its
+# bytes once, which an unoptimized digest makes seconds for a deck of a few tens of MiB.
+# Picture decoding and corrections, optimized in test builds too: a test that corrects a picture
+# at the pixel budget (12.6 million pixels) runs in seconds rather than minutes.
+[profile.dev.package.typecore-image]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.crc32fast]
+opt-level = 3
+
+# emf-core and wmf-core compute coordinates and sizes with plain arithmetic, which a hostile
+# metafile's extreme values overflow. A release build wraps; a debug build would panic instead,
+# so it wraps too and plays a metafile the way the shipped build does
+# (crates/typecore-emf/tests/hostile.rs).
+[profile.dev.package.emf-core]
+overflow-checks = false
+
+[profile.dev.package.wmf-core]
+overflow-checks = false
+
+# ttf-parser with its cmap format 4 lookup fixed for glyph ids from 32768 (Batang, MS
+# Mincho and other large East Asian faces); see TypeCORE's vendor/ttf-parser/Cargo.toml. emf-core with
+# the pen widths PowerPoint draws; see TypeCORE's vendor/emf-core/Cargo.toml. kurbo with libm's
+# transcendental functions on every target, so curves, arcs and stroke outlines are the same
+# natively and in wasm32; see TypeCORE's vendor/kurbo/Cargo.toml. Every manifest that builds these crates
+# patches them the same way.
+[patch.crates-io]
+emf-core = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+kurbo = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+ttf-parser = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }

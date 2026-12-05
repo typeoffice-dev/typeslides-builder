@@ -1,0 +1,51 @@
+{
+ "undrawn": {
+  "shapes": 3,
+  "text": null,
+  "centre": null,
+  "edge": null,
+  "outside": null
+ },
+ "valid": {
+  "shapes": 3,
+  "text": "valid",
+  "centre": "valid",
+  "edge": "valid",
+  "outside": null
+ },
+ "undrawn-words": {
+  "shapes": 3,
+  "text": "undrawn-words",
+  "centre": null,
+  "edge": null,
+  "outside": null
+ },
+ "valid-words": {
+  "shapes": 3,
+  "text": "valid-words",
+  "centre": null,
+  "edge": "valid-words",
+  "outside": null
+ },
+ "undrawn-words-unpainted": {
+  "shapes": 3,
+  "text": "undrawn-words-unpainted",
+  "centre": null,
+  "edge": null,
+  "outside": null
+ },
+ "valid-unpainted": {
+  "shapes": 3,
+  "text": null,
+  "centre": null,
+  "edge": "valid-unpainted",
+  "outside": null
+ },
+ "undrawn-unpainted": {
+  "shapes": 3,
+  "text": null,
+  "centre": null,
+  "edge": null,
+  "outside": null
+ }
+}

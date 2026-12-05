@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The steps of a process, each set into the next.",
+  "properties": {
+    "design": {
+      "enum": [
+        "chevron"
+      ],
+      "type": "string"
+    },
+    "steps": {
+      "description": "The steps of the process, in order.",
+      "items": {
+        "anyOf": [
+          {
+            "maxLength": 16,
+            "type": "string"
+          },
+          {
+            "type": "number"
+          }
+        ]
+      },
+      "maxItems": 6,
+      "minItems": 2,
+      "type": "array"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title",
+    "steps"
+  ],
+  "title": "ProcessBand",
+  "type": "object"
+}

@@ -1,0 +1,61 @@
+{
+ "decks": 285,
+ "unreadable_decks": 0,
+ "parts_with_xml": 4219,
+ "c": {
+  "fragments": 17996,
+  "read_errors": {
+   "required @id missing in a:CT_TextField": 4
+  },
+  "differing": 9,
+  "difference_kinds": {
+   "ea[0]": 2,
+   "latin[0]": 5,
+   "solidFill[0]": 2
+  },
+  "examples": [
+   "pptx-glimpse/vrt/snapshot/fixtures/korean-text.pptx ppt/slides/slide3.xml :: /txBody/p[2]/r[1]/rPr[0]/latin[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}latin != {http://schemas.openxmlformats.org/drawingml/2006/main}highlight",
+   "pptx-glimpse/vrt/snapshot/fixtures/korean-text.pptx ppt/slides/slide3.xml :: /txBody/p[2]/r[2]/rPr[0]/latin[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}latin != {http://schemas.openxmlformats.org/drawingml/2006/main}highlight",
+   "pptx-glimpse/vrt/snapshot/fixtures/shape-hyperlink-text-outline.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/solidFill[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill != {http://schemas.openxmlformats.org/drawingml/2006/main}ln",
+   "pptx-glimpse/vrt/snapshot/fixtures/shape-hyperlink-text-outline.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/solidFill[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill != {http://schemas.openxmlformats.org/drawingml/2006/main}ln",
+   "pptx-glimpse/vrt/snapshot/fixtures/text-advanced.pptx ppt/slides/slide1.xml :: read error required @id missing in a:CT_TextField",
+   "pptx-glimpse/vrt/snapshot/fixtures/text-advanced.pptx ppt/slides/slide1.xml :: read error required @id missing in a:CT_TextField",
+   "pptx-glimpse/vrt/snapshot/fixtures/text-advanced.pptx ppt/slides/slide1.xml :: read error required @id missing in a:CT_TextField",
+   "pptx-glimpse/vrt/snapshot/fixtures/text-advanced.pptx ppt/slides/slide1.xml :: read error required @id missing in a:CT_TextField",
+   "pptx-glimpse/vrt/snapshot/fixtures/theme-fonts.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/latin[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}latin != {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill",
+   "pptx-glimpse/vrt/snapshot/fixtures/theme-fonts.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/latin[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}latin != {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill",
+   "pptx-glimpse/vrt/snapshot/fixtures/theme-fonts.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/ea[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}ea != {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill",
+   "pptx-glimpse/vrt/snapshot/fixtures/theme-fonts.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/ea[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}ea != {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill",
+   "pptx-glimpse/vrt/snapshot/fixtures/theme-fonts.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/latin[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}latin != {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill"
+  ],
+  "read_write_ms": 339
+ },
+ "b": {
+  "fragments": 17996,
+  "read_errors": {
+   "required @id missing in a:CT_TextField": 4
+  },
+  "differing": 9,
+  "difference_kinds": {
+   "ea[0]": 2,
+   "latin[0]": 5,
+   "solidFill[0]": 2
+  },
+  "examples": [
+   "pptx-glimpse/vrt/snapshot/fixtures/korean-text.pptx ppt/slides/slide3.xml :: /txBody/p[2]/r[1]/rPr[0]/latin[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}latin != {http://schemas.openxmlformats.org/drawingml/2006/main}highlight",
+   "pptx-glimpse/vrt/snapshot/fixtures/korean-text.pptx ppt/slides/slide3.xml :: /txBody/p[2]/r[2]/rPr[0]/latin[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}latin != {http://schemas.openxmlformats.org/drawingml/2006/main}highlight",
+   "pptx-glimpse/vrt/snapshot/fixtures/shape-hyperlink-text-outline.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/solidFill[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill != {http://schemas.openxmlformats.org/drawingml/2006/main}ln",
+   "pptx-glimpse/vrt/snapshot/fixtures/shape-hyperlink-text-outline.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/solidFill[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill != {http://schemas.openxmlformats.org/drawingml/2006/main}ln",
+   "pptx-glimpse/vrt/snapshot/fixtures/text-advanced.pptx ppt/slides/slide1.xml :: read error required @id missing in a:CT_TextField",
+   "pptx-glimpse/vrt/snapshot/fixtures/text-advanced.pptx ppt/slides/slide1.xml :: read error required @id missing in a:CT_TextField",
+   "pptx-glimpse/vrt/snapshot/fixtures/text-advanced.pptx ppt/slides/slide1.xml :: read error required @id missing in a:CT_TextField",
+   "pptx-glimpse/vrt/snapshot/fixtures/text-advanced.pptx ppt/slides/slide1.xml :: read error required @id missing in a:CT_TextField",
+   "pptx-glimpse/vrt/snapshot/fixtures/theme-fonts.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/latin[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}latin != {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill",
+   "pptx-glimpse/vrt/snapshot/fixtures/theme-fonts.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/latin[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}latin != {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill",
+   "pptx-glimpse/vrt/snapshot/fixtures/theme-fonts.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/ea[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}ea != {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill",
+   "pptx-glimpse/vrt/snapshot/fixtures/theme-fonts.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/ea[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}ea != {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill",
+   "pptx-glimpse/vrt/snapshot/fixtures/theme-fonts.pptx ppt/slides/slide1.xml :: /txBody/p[2]/r[1]/rPr[0]/latin[0]: element {http://schemas.openxmlformats.org/drawingml/2006/main}latin != {http://schemas.openxmlformats.org/drawingml/2006/main}solidFill"
+  ],
+  "read_write_ms": 406
+ }
+}

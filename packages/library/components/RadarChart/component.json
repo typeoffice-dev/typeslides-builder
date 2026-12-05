@@ -1,0 +1,197 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "RadarChart",
+  "version": 3,
+  "changes": { "summary": "Adds the graphicFrame setting, the schema props of the chart's graphic frame." },
+  "level": "block",
+  "summary": "A radar chart of series over categories, one spoke per category.",
+  "gallery": "chart",
+  "relations": [],
+  "keywords": [
+    "radar",
+    "spider",
+    "measures",
+    "profile"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": false,
+      "type": "string",
+      "description": "The chart title; none when absent."
+    },
+    {
+      "name": "categories",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "type": {
+        "array": {
+          "union": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "The category labels, in order."
+    },
+    {
+      "name": "series",
+      "kind": "chart",
+      "required": true,
+      "type": {
+        "array": "ChartSeries"
+      },
+      "description": "Each series: name, values, color."
+    }
+  ],
+  "settings": [
+    {
+      "description": "Where the chart stands; a layout places it when absent.",
+      "name": "frame",
+      "type": "Frame",
+      "unit": "length"
+    },
+    {
+      "description": "The graphic frame's name.",
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "description": "Alt text.",
+      "name": "descr",
+      "type": "string"
+    },
+    {
+      "description": "Frame schema props.",
+      "name": "graphicFrame",
+      "type": {
+        "residue": "p:CT_GraphicalObjectFrame"
+      },
+      "group": "advanced"
+    },
+    {
+      "default": "r",
+      "description": "The legend's place, or false for none.",
+      "name": "legend",
+      "type": "ChartLegend"
+    },
+    {
+      "description": "Show each value.",
+      "name": "dataLabels",
+      "type": "boolean"
+    },
+    {
+      "default": false,
+      "description": "Fill each series' area.",
+      "name": "filled",
+      "type": "boolean"
+    },
+    {
+      "default": true,
+      "description": "Mark each point.",
+      "name": "markers",
+      "type": "boolean"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": [
+    {
+      "target": "BarChart",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "categories",
+          "categories"
+        ],
+        [
+          "series",
+          "series"
+        ]
+      ],
+      "warns": false
+    },
+    {
+      "target": "LineChart",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "categories",
+          "categories"
+        ],
+        [
+          "series",
+          "series"
+        ]
+      ],
+      "warns": false
+    },
+    {
+      "target": "PieChart",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "categories",
+          "categories"
+        ],
+        [
+          "series",
+          "series"
+        ]
+      ],
+      "warns": true
+    },
+    {
+      "target": "AreaChart",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "categories",
+          "categories"
+        ],
+        [
+          "series",
+          "series"
+        ]
+      ],
+      "warns": false
+    },
+    {
+      "target": "ScatterChart",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "categories",
+          "categories"
+        ],
+        [
+          "series",
+          "series"
+        ]
+      ],
+      "warns": true
+    }
+  ]
+}

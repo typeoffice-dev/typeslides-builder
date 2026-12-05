@@ -1,0 +1,35 @@
+{
+  "code": "focus-competing",
+  "deck": "new",
+  "files": {
+    ".typeslides/plan.json": "{\"audience\": \"Leadership\", \"purpose\": \"Report the quarter\", \"outcome\": \"Approve the plan\", \"coreMessage\": \"Growth held\", \"delivery\": \"presented\", \"readingMode\": \"balanced\", \"slides\": [{\"key\": \"cover\", \"title\": \"Deck title\", \"coreMessage\": \"c\", \"intent\": \"focal-claim\"}]}\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, P, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"one\" frame={{ x: \"2cm\", y: \"12cm\", width: \"20cm\", height: \"2cm\" }}><P><R size=\"40pt\">claim</R></P></TextBox>\n      <TextBox key=\"two\" frame={{ x: \"2cm\", y: \"15cm\", width: \"20cm\", height: \"2cm\" }}><P><R size=\"40pt\">claim</R></P></TextBox>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, P, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"one\" frame={{ x: \"2cm\", y: \"12cm\", width: \"20cm\", height: \"2cm\" }}><P><R size=\"40pt\">claim</R></P></TextBox>\n      <TextBox key=\"two\" frame={{ x: \"2cm\", y: \"15cm\", width: \"20cm\", height: \"2cm\" }}><P><R size=\"18pt\">claim</R></P></TextBox>"
+      }
+    ]
+  }
+}

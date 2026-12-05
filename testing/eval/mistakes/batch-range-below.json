@@ -1,0 +1,23 @@
+{
+  "code": "batch-range-below",
+  "deck": "new",
+  "through": "batch",
+  "files": {
+    ".typeslides/config.json": "{ \"variables\": \"variables.ts\" }\n",
+    "variables.ts": "/** @variable {\"label\":\"Client\",\"kind\":\"text\"} */\nexport const client = \"Default Co\";\n/** @variable {\"label\":\"Amount\",\"kind\":\"number\"} */\nexport const amount = 1;\n",
+    "data/customers.csv": "company,amount\nAlpha,1200\nBeta,980\n",
+    ".typeslides/batch.json": "{\n  \"rows\": { \"file\": \"data/customers.csv\", \"key\": \"company\" },\n  \"variables\": { \"client\": \"company\", \"amount\": \"amount\" },\n  \"name\": \"{company} proposal\",\n  \"out\": \"../batch-out\"\n}\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": ".typeslides/batch.json",
+        "from": "\"key\": \"company\"",
+        "to": "\"range\": \"A1:B2\", \"key\": \"company\""
+      }
+    ]
+  },
+  "fixed": {
+    "edits": []
+  }
+}

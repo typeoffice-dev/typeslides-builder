@@ -1,0 +1,35 @@
+{
+  "code": "letter-spacing-cjk",
+  "deck": "new",
+  "files": {
+    ".typeslides/config.json": "{ \"policy\": { \"cjkLetterSpacing\": \"10%\" } }\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"14cm\", width: \"20cm\", height: \"3cm\" }}><R size=\"20pt\" rPr={{ spc: \"4pt\" }}>넓은 자간</R></TextBox>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"14cm\", width: \"20cm\", height: \"3cm\" }}><R size=\"20pt\">넓은 자간</R></TextBox>"
+      }
+    ]
+  }
+}

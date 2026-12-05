@@ -1,0 +1,60 @@
+# Where each TypeSlides crate this repository holds or names goes when TypeCORE is cut out
+# (TypeCORE's scripts/crate-boundaries.py checks it). A neutral crate depends on neutral crates
+# only; a pending crate is TypeCORE's once the product crates its row lists are cut from it.
+public = true
+git_owners = ["typeoffice-dev"]
+
+neutral = [
+    "typecore-cambria-trials",
+    "typecore-ooxml-compare",
+    "typecore-alloc-count",
+    "typecore-author",
+    "typecore-color",
+    "typecore-data",
+    "typecore-doc",
+    "typecore-draw",
+    "typecore-font",
+    "typecore-image",
+    "typecore-lang",
+    "typecore-layout",
+    "typecore-lsp",
+    "typecore-math",
+    "typecore-model",
+    "typecore-ooxml",
+    "typecore-ooxml-derive",
+    "typecore-package",
+    "typecore-pdf",
+    "typecore-raster",
+    "typecore-registry",
+    "typecore-render",
+    "typecore-script",
+    "typecore-svg",
+    "typecore-text",
+    "typecore-units",
+]
+
+product = [
+    "typeslides-author",
+    "typeslides-cli",
+    "typeslides-doc",
+    "typeslides-eval",
+    "typeslides-lang",
+    "typeslides-lsp",
+    "typeslides-model",
+    "typeslides-playback",
+    "typeslides-pptx",
+    "typeslides-registry",
+    "typeslides-render",
+    "typeslides-script",
+    "typeslides-text",
+]
+
+private = [
+    "typeslides-desktop",
+    "typeslides-edit",
+    "typeslides-mcp",
+    "typeslides-ui",
+    "typeslides-web",
+]
+
+[pending]

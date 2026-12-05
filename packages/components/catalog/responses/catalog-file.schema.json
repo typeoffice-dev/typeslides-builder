@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A text file of `@typeslides/components/catalog`, by its path there: what `typeslides catalog\nfile --json` prints.",
+  "properties": {
+    "path": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "path",
+    "text"
+  ],
+  "title": "CatalogFile",
+  "type": "object"
+}

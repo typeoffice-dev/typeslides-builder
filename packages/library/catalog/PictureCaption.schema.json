@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A picture the layout places, and what it shows.",
+  "properties": {
+    "alt": {
+      "anyOf": [
+        {
+          "maxLength": 120,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "What the picture shows, for a reader who cannot see it."
+    },
+    "design": {
+      "enum": [
+        "side"
+      ],
+      "type": "string"
+    },
+    "picture": {
+      "description": "The picture, a file of the deck folder.",
+      "type": "string"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title",
+    "picture",
+    "alt"
+  ],
+  "title": "PictureCaption",
+  "type": "object"
+}

@@ -1,0 +1,358 @@
+{
+"1": {
+"clr": {
+"fill": "ED7D30",
+"line": "4372C4",
+"text": "999999"
+},
+"auto": {
+"fill": "8F8F8F",
+"line": "000000",
+"text": null
+},
+"gray": {
+"fill": "8F8F8F",
+"line": "6E6E6E",
+"text": null
+},
+"ltGray": {
+"fill": "C7C7C7",
+"line": "B7B7B7",
+"text": "999999"
+},
+"invGray": {
+"fill": "717171",
+"line": "919191",
+"text": "999999"
+},
+"grayWhite": {
+"fill": "FFFFFF",
+"line": "A0A0A0",
+"text": "999999"
+},
+"blackGray": {
+"fill": "8F8F8F",
+"line": "000000",
+"text": null
+},
+"blackWhite": {
+"fill": "FFFFFF",
+"line": "000000",
+"text": "999999"
+},
+"black": {
+"fill": "000000",
+"line": "000000",
+"text": "999999"
+},
+"white": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": "999999"
+},
+"hidden": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": "999999"
+},
+"none": {
+"fill": "8F8F8F",
+"line": "000000",
+"text": null
+}
+},
+"2": {
+"clr": {
+"fill": "BE111B",
+"line": "C00000",
+"text": "C0C0C0",
+"fill_right": "1C70BE"
+},
+"auto": {
+"fill": "303030",
+"line": "FFFFFF",
+"text": "C0C0C0",
+"fill_right": "5D5D5D"
+},
+"gray": {
+"fill": "303030",
+"line": "FFFFFF",
+"text": "C0C0C0",
+"fill_right": "5D5D5D"
+},
+"ltGray": {
+"fill": "979797",
+"line": "FFFFFF",
+"text": "C0C0C0",
+"fill_right": "AFAFAF"
+},
+"invGray": {
+"fill": "D6D6D6",
+"line": "D6D6D6",
+"text": "C0C0C0",
+"fill_right": "A9A9A9"
+},
+"grayWhite": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": "C0C0C0",
+"fill_right": "FFFFFF"
+},
+"blackGray": {
+"fill": "303030",
+"line": "FFFFFF",
+"text": "C0C0C0",
+"fill_right": "5D5D5D"
+},
+"blackWhite": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": "C0C0C0",
+"fill_right": "FFFFFF"
+},
+"black": {
+"fill": "000000",
+"line": "000000",
+"text": "C0C0C0",
+"fill_right": "000000"
+},
+"white": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": "C0C0C0",
+"fill_right": "FFFFFF"
+},
+"hidden": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": "C0C0C0",
+"fill_right": "FFFFFF"
+},
+"none": {
+"fill": "2E3030",
+"line": "FFFFFF",
+"text": "C0C0C0",
+"fill_right": "5D5D5D"
+}
+},
+"3": {
+"clr": {
+"fill": "DC1E1F",
+"line": "DC1E1F",
+"text": "FFFFFF",
+"quads": [
+"DC1E1F",
+"1EB43C",
+"1E3CDC",
+"FFFFFF"
+]
+},
+"auto": {
+"fill": "464646",
+"line": "FFFFFF",
+"text": "FFFFFF",
+"quads": [
+"464646",
+"8B8B8B",
+"414141",
+"FFFFFF"
+]
+},
+"gray": {
+"fill": "464646",
+"line": "FFFFFF",
+"text": "FFFFFF",
+"quads": [
+"464646",
+"8B8B8B",
+"414141",
+"FFFFFF"
+]
+},
+"ltGray": {
+"fill": "A1A1A1",
+"line": "FFFFFF",
+"text": "FFFFFF",
+"quads": [
+"A1A1A1",
+"C5C5C5",
+"A0A0A0",
+"FFFFFF"
+]
+},
+"invGray": {
+"fill": "B9B9B9",
+"line": "B9B9B9",
+"text": "000000",
+"quads": [
+"B9B9B9",
+"747474",
+"BEBEBE",
+"000000"
+]
+},
+"grayWhite": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": null,
+"quads": [
+"FFFFFF",
+"FFFFFF",
+"FFFFFF",
+"FFFFFF"
+]
+},
+"blackGray": {
+"fill": "464646",
+"line": "FFFFFF",
+"text": "FFFFFF",
+"quads": [
+"464646",
+"8B8B8B",
+"414141",
+"FFFFFF"
+]
+},
+"blackWhite": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": null,
+"quads": [
+"FFFFFF",
+"FFFFFF",
+"FFFFFF",
+"FFFFFF"
+]
+},
+"black": {
+"fill": "000000",
+"line": "000000",
+"text": null,
+"quads": [
+"000000",
+"000000",
+"000000",
+"000000"
+]
+},
+"white": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": null,
+"quads": [
+"FFFFFF",
+"FFFFFF",
+"FFFFFF",
+"FFFFFF"
+]
+},
+"hidden": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": "1B1B1B",
+"quads": [
+"FFFFFF",
+"FFFFFF",
+"1A1A1A",
+"1A1A1A"
+]
+},
+"none": {
+"fill": "464646",
+"line": "FFFFFF",
+"text": "8B8B8B",
+"quads": [
+"464646",
+"8B8B8B",
+"414141",
+"FFFFFF"
+]
+}
+},
+"4": {
+"clr": {
+"fill": "ED7D30",
+"line": "4372C4",
+"text": "999999"
+},
+"auto": {
+"fill": "8F8F8F",
+"line": "000000",
+"text": null
+},
+"gray": {
+"fill": "8F8F8F",
+"line": "6E6E6E",
+"text": null
+},
+"ltGray": {
+"fill": "C7C7C7",
+"line": "B7B7B7",
+"text": "999999"
+},
+"invGray": {
+"fill": "717171",
+"line": "919191",
+"text": "999999"
+},
+"grayWhite": {
+"fill": "FFFFFF",
+"line": "A0A0A0",
+"text": "999999"
+},
+"blackGray": {
+"fill": "8F8F8F",
+"line": "000000",
+"text": null
+},
+"blackWhite": {
+"fill": "FFFFFF",
+"line": "000000",
+"text": "999999"
+},
+"black": {
+"fill": "000000",
+"line": "000000",
+"text": "999999"
+},
+"white": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": "999999"
+},
+"hidden": {
+"fill": "FFFFFF",
+"line": "FFFFFF",
+"text": "999999"
+},
+"none": {
+"fill": "8F8F8F",
+"line": "000000",
+"text": null
+}
+},
+"5": {
+"accent_gray": [
+"6E6E6E",
+"8F8F8F",
+"A4A4A4",
+"C0C0C0",
+"929292",
+"999999"
+],
+"steps_blackWhite": [
+"FFFFFF",
+"FFFFFF",
+"FFFFFF",
+"FFFFFF",
+"FFFFFF",
+"FFFFFF",
+"FFFFFF",
+"FFFFFF",
+"FFFFFF",
+"FFFFFF",
+"FFFFFF"
+]
+},
+"bg4": "FFFFFF"
+}

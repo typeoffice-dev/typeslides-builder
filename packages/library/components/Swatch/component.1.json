@@ -1,0 +1,56 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Swatch",
+  "version": 1,
+  "level": "block",
+  "summary": "A color shown with its name and value.",
+  "gallery": "shape",
+  "relations": [],
+  "keywords": [
+    "swatch",
+    "palette",
+    "color",
+    "chip",
+    "brand"
+  ],
+  "roles": [
+    {
+      "name": "color",
+      "kind": "color",
+      "required": true,
+      "type": "Color",
+      "deck": "themeColor",
+      "description": "The color shown."
+    },
+    {
+      "name": "label",
+      "kind": "text",
+      "required": true,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The color's name."
+    },
+    {
+      "name": "value",
+      "kind": "text",
+      "required": false,
+      "type": "string",
+      "description": "The value shown under the name; a hex color shows itself when absent."
+    }
+  ],
+  "settings": [
+    {
+      "default": "0.75in",
+      "description": "The chip's height.",
+      "name": "chipHeight",
+      "type": "Length",
+      "unit": "length"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": []
+}

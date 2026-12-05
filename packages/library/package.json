@@ -1,0 +1,29 @@
+{
+  "name": "@typeslides/library",
+  "version": "1.0.0-alpha.0",
+  "description": "The contracts and designs of TypeSlides' library components. The registry's tables and the declarations are generated from these files.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "typeslides": {
+    "sourceLocale": "en",
+    "locales": [
+      "en",
+      "ko"
+    ],
+    "aliases": {
+      "ChevronSteps": "ProcessSteps/chevron",
+      "NumberedBadge": "NumberBadge/circle",
+      "QuoteBlock": "Quote/block",
+      "TakeawayBand": "KeyMessage/band",
+      "TaperedStack": "Pyramid/tapered"
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./catalog/*": "./catalog/*"
+  }
+}

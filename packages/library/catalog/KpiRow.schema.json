@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A few headline figures of equal weight.",
+  "properties": {
+    "design": {
+      "enum": [
+        "tiles",
+        "column"
+      ],
+      "type": "string"
+    },
+    "metrics": {
+      "description": "The figures: what each measures, its value and its change.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "delta": {
+            "maxLength": 12,
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "type": "object"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "type": "array"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title",
+    "metrics"
+  ],
+  "title": "KpiRow",
+  "type": "object"
+}

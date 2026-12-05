@@ -1,0 +1,103 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Timeline",
+  "version": 1,
+  "level": "slide",
+  "summary": "Dated steps along one band, each with its title and note.",
+  "gallery": "text",
+  "relations": [],
+  "intents": [
+    "parallel-sequence"
+  ],
+  "keywords": [
+    "timeline",
+    "roadmap",
+    "milestones",
+    "dates",
+    "schedule"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "steps",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "date",
+          "kind": "date",
+          "required": true,
+          "chars": 12
+        },
+        {
+          "name": "title",
+          "kind": "text",
+          "required": true,
+          "chars": 30
+        },
+        {
+          "name": "description",
+          "kind": "text",
+          "required": false,
+          "chars": 60
+        }
+      ],
+      "min": 2,
+      "max": 5,
+      "type": {
+        "array": {
+          "object": [
+            {
+              "name": "date",
+              "type": "string"
+            },
+            {
+              "name": "title",
+              "type": {
+                "union": [
+                  "string",
+                  "number"
+                ]
+              }
+            },
+            {
+              "name": "description",
+              "optional": true,
+              "type": {
+                "union": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "description": "The steps in order: when, what, and a note."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "title"
+    ],
+    "area": [
+      "body",
+      1
+    ]
+  },
+  "defaultDesign": "band",
+  "mappings": []
+}

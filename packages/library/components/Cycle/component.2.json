@@ -1,0 +1,109 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Cycle",
+  "version": 2,
+  "changes": {
+    "summary": "Adds role mappings to ProcessSteps and BulletList."
+  },
+  "level": "block",
+  "summary": "A closed sequence: stages that repeat, the last joined to the first.",
+  "gallery": "diagram",
+  "relations": [
+    "order"
+  ],
+  "keywords": [
+    "cycle",
+    "loop",
+    "lifecycle",
+    "repeat",
+    "circular"
+  ],
+  "roles": [
+    {
+      "name": "items",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "min": 2,
+      "type": {
+        "array": {
+          "union": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "The stages, clockwise from the top."
+    }
+  ],
+  "settings": [
+    {
+      "description": "The circle the nodes' centres stand on.",
+      "name": "diameter",
+      "type": "Length",
+      "unit": "length",
+      "group": "required"
+    },
+    {
+      "description": "Each node's diameter; from the circle and the count when absent.",
+      "name": "nodeSize",
+      "type": "Length",
+      "unit": "length"
+    },
+    {
+      "default": {
+        "scheme": "accent1"
+      },
+      "description": "The units' fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+      "name": "color",
+      "type": "Color"
+    },
+    {
+      "default": "14pt",
+      "description": "The units' text size.",
+      "name": "textSize",
+      "type": "FontSize",
+      "unit": "fontSize"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": [
+    {
+      "target": "ProcessSteps",
+      "pairs": [
+        [
+          "items",
+          "items"
+        ]
+      ],
+      "warns": true,
+      "settings": [
+        [
+          "stepHeight",
+          "2cm"
+        ]
+      ]
+    },
+    {
+      "target": "BulletList",
+      "pairs": [
+        [
+          "items",
+          "items"
+        ]
+      ],
+      "warns": true
+    }
+  ]
+}

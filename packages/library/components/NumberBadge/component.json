@@ -1,0 +1,75 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "NumberBadge",
+  "version": 1,
+  "level": "block",
+  "summary": "A number marking a step or an item.",
+  "gallery": "shape",
+  "relations": [],
+  "keywords": [
+    "badge",
+    "number",
+    "marker",
+    "step",
+    "circle"
+  ],
+  "roles": [
+    {
+      "name": "number",
+      "kind": "text",
+      "required": true,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The number shown."
+    }
+  ],
+  "settings": [
+    {
+      "default": "0.5in",
+      "description": "The circle's diameter, when no frame is given.",
+      "name": "size",
+      "type": "Length",
+      "unit": "length"
+    },
+    {
+      "default": {
+        "scheme": "accent1"
+      },
+      "description": "The circle's fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "default": {
+        "scheme": "bg1"
+      },
+      "description": "The number's color.",
+      "name": "color",
+      "type": "Color"
+    },
+    {
+      "default": "16pt",
+      "description": "The number's text size.",
+      "name": "textSize",
+      "type": "FontSize",
+      "unit": "fontSize"
+    },
+    {
+      "description": "Where the shape stands and its size; a placeholder takes its layout's when absent.",
+      "name": "frame",
+      "type": "Frame",
+      "unit": "length"
+    },
+    {
+      "description": "The shape's name.",
+      "name": "name",
+      "type": "string"
+    }
+  ],
+  "defaultDesign": "circle",
+  "mappings": []
+}

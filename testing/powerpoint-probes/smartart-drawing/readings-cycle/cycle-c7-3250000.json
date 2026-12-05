@@ -1,0 +1,260 @@
+{
+ "layout": "cycle",
+ "slide": 218,
+ "key": "cycle-c7-3250000",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 10000000,
+  "cy": 3250000
+ },
+ "items": [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "G"
+ ],
+ "shapes": [
+  {
+   "modelId": "{9608D5C9-B582-ED46-AFC3-1EC66983AF28}",
+   "presName": "node",
+   "item": "A",
+   "preset": "ellipse",
+   "x": 4490966,
+   "y": 655,
+   "cx": 1018066,
+   "cy": 1018066,
+   "rot": 0,
+   "text": {
+    "x": 4640058,
+    "y": 149747,
+    "cx": 719882,
+    "cy": 719882
+   },
+   "insets": [
+    125730,
+    125730,
+    125730,
+    125730
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3300,
+     "text": "A"
+    }
+   ]
+  },
+  {
+   "modelId": "{1AB7C1AF-83B6-3B41-B5AC-A7184AE2C506}",
+   "presName": "node",
+   "item": "B",
+   "preset": "ellipse",
+   "x": 5408378,
+   "y": 442457,
+   "cx": 1018066,
+   "cy": 1018066,
+   "rot": 0,
+   "text": {
+    "x": 5557470,
+    "y": 591549,
+    "cx": 719882,
+    "cy": 719882
+   },
+   "insets": [
+    125730,
+    125730,
+    125730,
+    125730
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3300,
+     "text": "B"
+    }
+   ]
+  },
+  {
+   "modelId": "{203FDD53-F742-4A42-92CE-6462D2ECCE0B}",
+   "presName": "node",
+   "item": "C",
+   "preset": "ellipse",
+   "x": 5634960,
+   "y": 1435178,
+   "cx": 1018066,
+   "cy": 1018066,
+   "rot": 0,
+   "text": {
+    "x": 5784052,
+    "y": 1584270,
+    "cx": 719882,
+    "cy": 719882
+   },
+   "insets": [
+    125730,
+    125730,
+    125730,
+    125730
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3300,
+     "text": "C"
+    }
+   ]
+  },
+  {
+   "modelId": "{3A43F803-92E1-BD46-9667-EFD08C7E4C07}",
+   "presName": "node",
+   "item": "D",
+   "preset": "ellipse",
+   "x": 5000092,
+   "y": 2231278,
+   "cx": 1018066,
+   "cy": 1018066,
+   "rot": 0,
+   "text": {
+    "x": 5149184,
+    "y": 2380370,
+    "cx": 719882,
+    "cy": 719882
+   },
+   "insets": [
+    125730,
+    125730,
+    125730,
+    125730
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3300,
+     "text": "D"
+    }
+   ]
+  },
+  {
+   "modelId": "{45F69BC7-BA4F-4D43-A954-30EDA0731312}",
+   "presName": "node",
+   "item": "E",
+   "preset": "ellipse",
+   "x": 3981841,
+   "y": 2231278,
+   "cx": 1018066,
+   "cy": 1018066,
+   "rot": 0,
+   "text": {
+    "x": 4130933,
+    "y": 2380370,
+    "cx": 719882,
+    "cy": 719882
+   },
+   "insets": [
+    125730,
+    125730,
+    125730,
+    125730
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3300,
+     "text": "E"
+    }
+   ]
+  },
+  {
+   "modelId": "{5A0D5A9B-C8DC-ED41-80AD-4985B5E9E3C4}",
+   "presName": "node",
+   "item": "F",
+   "preset": "ellipse",
+   "x": 3346972,
+   "y": 1435178,
+   "cx": 1018066,
+   "cy": 1018066,
+   "rot": 0,
+   "text": {
+    "x": 3496064,
+    "y": 1584270,
+    "cx": 719882,
+    "cy": 719882
+   },
+   "insets": [
+    125730,
+    125730,
+    125730,
+    125730
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3300,
+     "text": "F"
+    }
+   ]
+  },
+  {
+   "modelId": "{55BE6AE8-7BEC-0240-9CFF-FDE013B96BF3}",
+   "presName": "node",
+   "item": "G",
+   "preset": "ellipse",
+   "x": 3573554,
+   "y": 442457,
+   "cx": 1018066,
+   "cy": 1018066,
+   "rot": 0,
+   "text": {
+    "x": 3722646,
+    "y": 591549,
+    "cx": 719882,
+    "cy": 719882
+   },
+   "insets": [
+    125730,
+    125730,
+    125730,
+    125730
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3300,
+     "text": "G"
+    }
+   ]
+  }
+ ]
+}

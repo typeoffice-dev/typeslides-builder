@@ -1,0 +1,32 @@
+{
+  "code": "contrast-theme-slot",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, P, R, Shape, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Shape key=\"one\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} geometry=\"rect\" fill={{ scheme: \"lt1\" }}><P><R size=\"14pt\" color={{ scheme: \"accent3\" }}>One</R></P></Shape>\n      <Shape key=\"two\" frame={{ x: \"12cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} geometry=\"rect\" fill={{ scheme: \"lt1\" }}><P><R size=\"14pt\" color={{ scheme: \"accent3\" }}>Two</R></P></Shape>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, P, R, Shape, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Shape key=\"one\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} geometry=\"rect\" fill={{ scheme: \"lt1\" }}><P><R size=\"14pt\" color={{ scheme: \"dk1\" }}>One</R></P></Shape>\n      <Shape key=\"two\" frame={{ x: \"12cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} geometry=\"rect\" fill={{ scheme: \"lt1\" }}><P><R size=\"14pt\" color={{ scheme: \"dk1\" }}>Two</R></P></Shape>"
+      }
+    ]
+  }
+}

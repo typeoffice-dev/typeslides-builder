@@ -1,0 +1,31 @@
+{
+  "code": "translation-stale",
+  "deck": "new",
+  "variant": "language=en",
+  "files": {
+    ".typeslides/config.json": "{\n  \"variants\": {\n    \"language\": [\n      {\n        \"id\": \"en\",\n        \"label\": \"English\",\n        \"lang\": \"en-US\"\n      }\n    ]\n  }\n}\n",
+    "variants/language/en.json": "{\n  \"texts\": {\n    \"slides/cover.tsx#default/Slide[\\\"cover\\\"]/CenteredTitle[0]@$text\": {\n      \"source\": \"Deck title\",\n      \"text\": \"Deck title in English\"\n    },\n    \"slides/cover.tsx#default/Slide[\\\"cover\\\"]/Subtitle[1]@$text\": {\n      \"source\": \"Subtitle\",\n      \"text\": \"Subtitle in English\"\n    }\n  }\n}\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "<CenteredTitle>Deck title</CenteredTitle>",
+        "to": "<CenteredTitle>Quarterly review</CenteredTitle>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "<CenteredTitle>Deck title</CenteredTitle>",
+        "to": "<CenteredTitle>Quarterly review</CenteredTitle>"
+      },
+      {
+        "file": "variants/language/en.json",
+        "to": "{\n  \"texts\": {\n    \"slides/cover.tsx#default/Slide[\\\"cover\\\"]/CenteredTitle[0]@$text\": {\n      \"source\": \"Quarterly review\",\n      \"text\": \"Quarterly review in English\"\n    },\n    \"slides/cover.tsx#default/Slide[\\\"cover\\\"]/Subtitle[1]@$text\": {\n      \"source\": \"Subtitle\",\n      \"text\": \"Subtitle in English\"\n    }\n  }\n}\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "code": "override-redundant",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <CenteredTitle>Deck title</CenteredTitle>",
+        "to": "      <CenteredTitle frame={{ x: \"4.23cm\", y: \"5.9cm\", width: \"25.4cm\", height: \"4.06cm\" }}>Deck title</CenteredTitle>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <CenteredTitle>Deck title</CenteredTitle>",
+        "to": "      <CenteredTitle>Quarterly review</CenteredTitle>"
+      }
+    ]
+  }
+}

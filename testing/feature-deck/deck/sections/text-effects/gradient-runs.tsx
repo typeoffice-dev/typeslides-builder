@@ -1,0 +1,16 @@
+// text-effects/gradient-runs: text-gradient slide 1, moved right by 8 px and down by 124 px
+import { Shape } from "@typeslides/components";
+import { CheckSlide, moved } from "../../check";
+
+export default (
+  <CheckSlide
+    id="text-effects/gradient-runs"
+    title="Gradient runs"
+    lookAt="gradients laid over the lines, a bullet and an underline following them"
+  >
+    <Shape name="Wrapped" frame={moved({ x: 381000, y: 285750, width: 3143250, height: 1238250 }, 76200, 1181100)} geometry="rect" fill="none" nvSpPr={{ cNvSpPr: { txBox: true } }} txBody={{ bodyPr: { bIns: 76200, lIns: 76200, noAutofit: true, rIns: 76200, tIns: 76200, wrap: "square" }, lstStyle: true, p: [{ r: [{ rPr: { b: true, gradFill: { gsLst: { gs: [{ pos: 0, srgbClr: { val: "C00000" } }, { pos: 50000, srgbClr: { val: "00A050" } }, { pos: 100000, srgbClr: { val: "1F3BC0" } }] }, lin: { ang: 0, scaled: false }, rotWithShape: true, tileRect: true }, lang: "en-US", latin: { typeface: "Arial" }, sz: 3200 }, t: "MMMMMMMM MMM" }] }] }} />
+    <Shape name="Halves" frame={moved({ x: 4000500, y: 285750, width: 4572000, height: 666750 }, 76200, 1181100)} geometry="rect" fill="none" nvSpPr={{ cNvSpPr: { txBox: true } }} txBody={{ bodyPr: { bIns: 76200, lIns: 76200, noAutofit: true, rIns: 76200, tIns: 76200, wrap: "square" }, lstStyle: true, p: [{ r: [{ rPr: { b: true, lang: "en-US", latin: { typeface: "Arial" }, solidFill: { srgbClr: { val: "000000" } }, sz: 3200 }, t: "MMMM" }, { rPr: { b: true, gradFill: { gsLst: { gs: [{ pos: 0, srgbClr: { val: "C00000" } }, { pos: 50000, srgbClr: { val: "00A050" } }, { pos: 100000, srgbClr: { val: "1F3BC0" } }] }, lin: { ang: 0, scaled: false }, rotWithShape: true, tileRect: true }, lang: "en-US", latin: { typeface: "Arial" }, sz: 3200 }, t: "MMMM" }] }] }} />
+    <Shape name="Vertical" frame={moved({ x: 381000, y: 1905000, width: 4572000, height: 857250 }, 76200, 1181100)} geometry="rect" fill="none" nvSpPr={{ cNvSpPr: { txBox: true } }} txBody={{ bodyPr: { bIns: 76200, lIns: 76200, noAutofit: true, rIns: 76200, tIns: 76200, wrap: "square" }, lstStyle: true, p: [{ r: [{ rPr: { b: true, gradFill: { gsLst: { gs: [{ pos: 0, srgbClr: { val: "C00000" } }, { pos: 50000, srgbClr: { val: "00A050" } }, { pos: 100000, srgbClr: { val: "1F3BC0" } }] }, lin: { ang: 5400000, scaled: false }, rotWithShape: true, tileRect: true }, lang: "en-US", latin: { typeface: "Arial" }, sz: 3200 }, t: "MMMMMMMM" }] }] }} />
+    <Shape name="Scaled" frame={moved({ x: 381000, y: 3143250, width: 5334000, height: 666750 }, 76200, 1181100)} geometry="rect" fill="none" nvSpPr={{ cNvSpPr: { txBox: true } }} txBody={{ bodyPr: { bIns: 76200, lIns: 76200, noAutofit: true, rIns: 76200, tIns: 76200, wrap: "square" }, lstStyle: true, p: [{ pPr: { buChar: { char: "•" }, buFont: { typeface: "Arial" }, indent: -342900, marL: 342900 }, r: [{ rPr: { b: true, gradFill: { gsLst: { gs: [{ pos: 0, srgbClr: { val: "C00000" } }, { pos: 50000, srgbClr: { val: "00A050" } }, { pos: 100000, srgbClr: { val: "1F3BC0" } }] }, lin: { ang: 2700000, scaled: true }, rotWithShape: true, tileRect: true }, lang: "en-US", latin: { typeface: "Arial" }, sz: 3200, u: "sng" }, t: "MMMMMMMM" }] }] }} />
+  </CheckSlide>
+);

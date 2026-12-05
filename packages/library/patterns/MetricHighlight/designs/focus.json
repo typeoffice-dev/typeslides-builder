@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "MetricHighlight",
+  "id": "focus",
+  "version": 1,
+  "form": {
+    "tree": "focus.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [],
+  "layoutType": "titleOnly"
+}

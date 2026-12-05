@@ -1,0 +1,23 @@
+[package]
+name = "typeslides-mtx-check"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Decodes the MicroType Express faces embedded in decks on disk and counts the failures"
+
+[workspace]
+
+[dependencies]
+typecore-font = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
+# Deflate through flate2 on miniz_oxide, as the builder workspace writes packages.
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+
+# The same patched ttf-parser the builder workspace builds.
+[patch.crates-io]
+ttf-parser = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+
+[lints.rust]
+unsafe_code = "forbid"

@@ -1,0 +1,7 @@
+key	old	pick	old_pick	moves	paired	dropped	added	compared_px	differing_px	above_1_px	max_delta	result
+pictures/stretch-fade	testing/fixtures/writer/06_images.pptx:1	-	-	(160,32)x4	4	sp	-	265344	3	0	1	pass: no pixel differs by more than 1; the fixture's own title box (Image Examples) is dropped
+pictures/geometry	testing/fixtures/picture-geometry.pptx:1	-	-	(160,114)x10	10	-	-	293656	202	0	1	pass: no pixel differs by more than 1; the 202 differing pixels are all one level off and lie on picture edges; the tenth picture states no geometry and is drawn by neither slide
+pictures/blip-transform	testing/fixtures/transform-effect.pptx:2	-	-	(160,14)x5	5	-	-	85800	0	0	0	pass: no pixel differs by more than 1; the four a:xfrm elements inside a:blip are Preserved XML (deck/preserved/pictures-blip-*.xml, listed by deck/preserved/manifest.json); the picture is a 2 by 2 swatch drawn as one colour, so the transforms leave no visible difference here and PowerPoint is the oracle in stage 3
+pictures/svg-viewbox	testing/fixtures/svg-picture-viewbox.pptx:1	-	-	(160,-6)x2	2	-	-	46640	0	0	0	pass: no pixel differs by more than 1
+pictures/metafile	testing/fixtures/vector-metafile.pptx:1	-	-	(160,34)x1	1	-	-	103000	4	0	1	pass: no pixel differs by more than 1; the 4 differing pixels are one level off and lie on the metafile's hairline edges
+pictures/alpha-effects	testing/fixtures/drawingml.pptx:2	-	-	(160,64)x6	6	-	-	102960	0	0	0	pass: no pixel differs by more than 1

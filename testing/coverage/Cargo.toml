@@ -1,0 +1,23 @@
+[package]
+name = "typeslides-coverage"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Dumps the model's schema binding tables for the coverage join"
+
+[workspace]
+
+[dependencies]
+typecore-model = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typeslides-model = { path = "../../crates/typeslides-model" }
+typecore-ooxml = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+typeslides-registry = { path = "../../crates/typeslides-registry" }
+
+# The same patched kurbo and ttf-parser the builder workspace builds.
+[patch.crates-io]
+kurbo = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+ttf-parser = { git = "https://github.com/typeoffice-dev/typecore", rev = "9f399adb5fecd71f5c04df500b48c4071261f115" }
+
+[lints.rust]
+unsafe_code = "forbid"

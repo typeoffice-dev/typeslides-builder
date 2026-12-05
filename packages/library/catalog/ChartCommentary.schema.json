@@ -1,0 +1,363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A wide chart and the points it supports.",
+  "properties": {
+    "children": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "BarChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "LineChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "AreaChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "PieChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "ScatterChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "RadarChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The chart, as the call's child."
+    },
+    "design": {
+      "enum": [
+        "wide"
+      ],
+      "type": "string"
+    },
+    "points": {
+      "description": "The points the chart supports.",
+      "items": {
+        "anyOf": [
+          {
+            "maxLength": 50,
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "type": "array"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "type": "array"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title",
+    "children",
+    "points"
+  ],
+  "title": "ChartCommentary",
+  "type": "object"
+}

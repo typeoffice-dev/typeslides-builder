@@ -1,0 +1,257 @@
+{
+ "layout": "process",
+ "slide": 19,
+ "key": "process-wide-4",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 10000000,
+  "cy": 2500000
+ },
+ "items": [
+  "Plan",
+  "Build",
+  "Check",
+  "Ship"
+ ],
+ "shapes": [
+  {
+   "modelId": "{B4F981BD-60B6-3C49-B0C5-7866708B8612}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "roundRect",
+   "x": 1831,
+   "y": 0,
+   "cx": 2104492,
+   "cy": 2500000,
+   "rot": 0,
+   "text": {
+    "x": 104564,
+    "y": 102733,
+    "cx": 1899026,
+    "cy": 2294534
+   },
+   "insets": [
+    186690,
+    186690,
+    186690,
+    186690
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 4900,
+     "text": "Plan"
+    }
+   ]
+  },
+  {
+   "modelId": "{9797E122-FCE1-BB4C-974C-9E2232F3E1B9}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 2106323,
+   "y": 934326,
+   "cx": 526123,
+   "cy": 631347,
+   "rot": 0,
+   "text": {
+    "x": 2106323,
+    "y": 1092163,
+    "cx": 394592,
+    "cy": 315673
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{565DF0E2-7B1B-E74C-9082-D5E7EEFACC51}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "roundRect",
+   "x": 2632446,
+   "y": 0,
+   "cx": 2104492,
+   "cy": 2500000,
+   "rot": 0,
+   "text": {
+    "x": 2735179,
+    "y": 102733,
+    "cx": 1899026,
+    "cy": 2294534
+   },
+   "insets": [
+    186690,
+    186690,
+    186690,
+    186690
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 4900,
+     "text": "Build"
+    }
+   ]
+  },
+  {
+   "modelId": "{479FF070-7E02-7F42-AAD6-42CE0044872B}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 4736938,
+   "y": 934326,
+   "cx": 526123,
+   "cy": 631347,
+   "rot": 0,
+   "text": {
+    "x": 4736938,
+    "y": 1092163,
+    "cx": 394592,
+    "cy": 315673
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{C9BF240F-9CD8-3A48-96D1-749E50C39E47}",
+   "presName": "node",
+   "item": "Check",
+   "preset": "roundRect",
+   "x": 5263061,
+   "y": 0,
+   "cx": 2104492,
+   "cy": 2500000,
+   "rot": 0,
+   "text": {
+    "x": 5365794,
+    "y": 102733,
+    "cx": 1899026,
+    "cy": 2294534
+   },
+   "insets": [
+    186690,
+    186690,
+    186690,
+    186690
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 4900,
+     "text": "Check"
+    }
+   ]
+  },
+  {
+   "modelId": "{19AC8746-D903-E944-95F9-7F3C5A14457D}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 7367553,
+   "y": 934326,
+   "cx": 526123,
+   "cy": 631347,
+   "rot": 0,
+   "text": {
+    "x": 7367553,
+    "y": 1092163,
+    "cx": 394592,
+    "cy": 315673
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{6A5F6167-35EE-6A42-AC99-5FA769657470}",
+   "presName": "node",
+   "item": "Ship",
+   "preset": "roundRect",
+   "x": 7893676,
+   "y": 0,
+   "cx": 2104492,
+   "cy": 2500000,
+   "rot": 0,
+   "text": {
+    "x": 7996409,
+    "y": 102733,
+    "cx": 1899026,
+    "cy": 2294534
+   },
+   "insets": [
+    186690,
+    186690,
+    186690,
+    186690
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 4900,
+     "text": "Ship"
+    }
+   ]
+  }
+ ]
+}

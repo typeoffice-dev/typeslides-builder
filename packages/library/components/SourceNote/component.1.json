@@ -1,0 +1,63 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "SourceNote",
+  "version": 1,
+  "level": "block",
+  "summary": "A source line under a chart, table or figure.",
+  "gallery": "text",
+  "relations": [],
+  "keywords": [
+    "source",
+    "citation",
+    "reference",
+    "credit",
+    "note"
+  ],
+  "roles": [
+    {
+      "name": "source",
+      "kind": "text",
+      "required": true,
+      "children": true,
+      "description": "The source line, as the children.",
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      }
+    }
+  ],
+  "settings": [
+    {
+      "default": "10pt",
+      "description": "The text size.",
+      "name": "size",
+      "type": "FontSize",
+      "unit": "fontSize"
+    },
+    {
+      "default": {
+        "lumMod": "65%",
+        "lumOff": "35%",
+        "scheme": "tx1"
+      },
+      "description": "The text color.",
+      "name": "color",
+      "type": "Color"
+    },
+    {
+      "description": "Where the shape stands and its size; a placeholder takes its layout's when absent.",
+      "name": "frame",
+      "type": "Frame",
+      "unit": "length"
+    },
+    {
+      "description": "The shape's name.",
+      "name": "name",
+      "type": "string"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": []
+}

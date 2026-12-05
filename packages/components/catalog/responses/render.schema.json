@@ -1,0 +1,29 @@
+{
+  "$defs": {
+    "RenderFormat": {
+      "description": "What the product's `render` request draws.",
+      "enum": [
+        "png",
+        "svg"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A drawn part.",
+  "properties": {
+    "data": {
+      "description": "The bytes, in base64.",
+      "type": "string"
+    },
+    "format": {
+      "$ref": "#/$defs/RenderFormat"
+    }
+  },
+  "required": [
+    "format",
+    "data"
+  ],
+  "title": "RenderResult",
+  "type": "object"
+}

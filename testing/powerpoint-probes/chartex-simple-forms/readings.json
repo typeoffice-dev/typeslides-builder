@@ -1,0 +1,112 @@
+{
+ "axisId-text": {
+  "dialog": "cleared",
+  "saved": "missing"
+ },
+ "binCount-text": {
+  "dialog": "cleared",
+  "saved": "missing"
+ },
+ "binSize-text": {
+  "dialog": "cleared",
+  "saved": "missing"
+ },
+ "histogram-val": {
+  "application": [
+   "Microsoft Macintosh PowerPoint",
+   "16.0000"
+  ],
+  "dialog": "none",
+  "parts": {
+   "ppt/charts/chartEx1.xml": {
+    "elements": [],
+    "v_attributed": 0,
+    "v_text": 1
+   },
+   "ppt/charts/chartEx2.xml": {
+    "elements": [
+     "<cx:binCount val=\"5\" />"
+    ],
+    "v_attributed": 0,
+    "v_text": 1
+   },
+   "ppt/charts/chartEx3.xml": {
+    "elements": [
+     "<cx:binSize val=\"10\" />"
+    ],
+    "v_attributed": 0,
+    "v_text": 1
+   },
+   "ppt/charts/chartEx4.xml": {
+    "elements": [],
+    "v_attributed": 0,
+    "v_text": 1
+   }
+  }
+ },
+ "pareto-val": {
+  "application": [
+   "Microsoft Macintosh PowerPoint",
+   "16.0000"
+  ],
+  "dialog": "none",
+  "parts": {
+   "ppt/charts/chartEx1.xml": {
+    "elements": [
+     "<cx:axisId val=\"0\" />",
+     "<cx:axisId val=\"1\" />",
+     "<cx:axisId val=\"2\" />"
+    ],
+    "v_attributed": 0,
+    "v_text": 1
+   },
+   "ppt/charts/chartEx2.xml": {
+    "elements": [
+     "<cx:axisId val=\"0\" />",
+     "<cx:axisId val=\"1\" />",
+     "<cx:axisId val=\"2\" />"
+    ],
+    "v_attributed": 0,
+    "v_text": 1
+   },
+   "ppt/charts/chartEx3.xml": {
+    "elements": [
+     "<cx:binCount val=\"4\" />",
+     "<cx:axisId val=\"0\" />",
+     "<cx:axisId val=\"1\" />",
+     "<cx:axisId val=\"2\" />"
+    ],
+    "v_attributed": 0,
+    "v_text": 1
+   }
+  }
+ },
+ "treemap-val": {
+  "application": [
+   "Microsoft Macintosh PowerPoint",
+   "16.0000"
+  ],
+  "dialog": "none",
+  "parts": {
+   "ppt/charts/chartEx1.xml": {
+    "elements": [
+     "<cx:separator>, </cx:separator>"
+    ],
+    "v_attributed": 0,
+    "v_text": 1
+   },
+   "ppt/charts/chartEx2.xml": {
+    "elements": [
+     "<cx:separator>, </cx:separator>"
+    ],
+    "v_attributed": 0,
+    "v_text": 1
+   },
+   "ppt/charts/chartEx3.xml": {
+    "elements": [],
+    "v_attributed": 0,
+    "v_text": 1
+   }
+  }
+ }
+}

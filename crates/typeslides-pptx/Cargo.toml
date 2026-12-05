@@ -1,0 +1,35 @@
+[package]
+name = "typeslides-pptx"
+description = "PPTX reading and writing against the presentation model"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+typecore-units.workspace = true
+typecore-color.workspace = true
+libm.workspace = true
+typecore-model.workspace = true
+typecore-package.workspace = true
+typeslides-model.workspace = true
+
+zip = { workspace = true, features = ["unreserved"] }
+flate2.workspace = true
+quick-xml.workspace = true
+sha2.workspace = true
+# The identity of a binary part ([`typecore_model::assets::AssetId`]).
+blake3 = { workspace = true, features = ["std"] }
+aes.workspace = true
+sha1.workspace = true
+hmac.workspace = true
+cfb.workspace = true
+base64.workspace = true
+typecore-ooxml.workspace = true
+
+[dev-dependencies]
+typecore-alloc-count.workspace = true

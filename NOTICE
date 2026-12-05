@@ -1,0 +1,106 @@
+TypeSlides Builder
+Copyright (c) 2026 SimpleCORE Inc.
+
+Licensed under the MIT License (see LICENSE-MIT).
+
+----------------------------------------------------------------------
+
+The deck corpus under testing/corpus/decks/ is the set of real
+presentations reading, writing and rendering are measured against.
+Every deck's origin and licence are recorded in testing/corpus/sources.json; a deck whose
+licence cannot be established is not committed. The corpora are:
+
+  LibreOffice core (https://github.com/LibreOffice/core),
+  sd/qa/unit/data/pptx, Copyright (c) The Document Foundation and
+  contributors, Mozilla Public License 2.0.
+
+  Apache POI (https://github.com/apache/poi), test-data/slideshow and
+  test-data/xmldsign, Copyright (c) The Apache Software Foundation,
+  Apache License 2.0: presentations of every package kind in
+  testing/corpus, binary presentations in testing/package-files/binary
+  and a signed presentation in testing/package-files/signed.
+
+  Open XML SDK (https://github.com/dotnet/Open-XML-SDK), the
+  presentation test assets, Copyright (c) .NET Foundation and
+  Contributors, MIT License.
+
+  python-pptx (https://github.com/scanny/python-pptx),
+  tests/test_files, Copyright (c) Steve Canny, MIT License.
+
+  ShapeCrawler (https://github.com/ShapeCrawler/ShapeCrawler),
+  ShapeCrawler.Tests/Assets, Copyright (c) 2019-2026 Adam Shakhabov,
+  MIT License (testing/corpus/decks/shapecrawler/LICENSE).
+
+  Apache Tika (https://github.com/apache/tika), the PPTX files under
+  tika-parsers/.../test-documents, Copyright 2007-2026 The Apache Software
+  Foundation, Apache License 2.0 (testing/corpus/decks/tika/LICENSE and NOTICE).
+  The two password-protected files in testing/corpus/refused come from
+  ShapeCrawler and Tika under the same terms.
+
+  Zenodo10K (https://huggingface.co/datasets/Forceless/Zenodo10K), decks
+  published on Zenodo (https://zenodo.org) under the licence each record
+  states. The decks under testing/corpus/decks/zenodo are used under
+  CC0 1.0 or CC BY (https://creativecommons.org/licenses/by/4.0/); the
+  deck, its title, its authors and its licence are:
+
+  8181282-Copyright-in-the-scientific-publishing-process.pptx
+    "Copyright in the scientific publishing process - module 1.2", Brizioli, Sabrina, CC BY 4.0, https://zenodo.org/records/8181282
+
+  5535654-OEGlobal-Public.pptx
+    "Designing Infrastructures Allowing Higher Education Teachers to Reuse, Adapt and Exchange Open Educational Resources", Schroeder, Krah, Wendt, CC BY 4.0, https://zenodo.org/records/5535654
+
+  4139321-OA-Monitoring-Thinkathon-Berlin-Brandenburg-2020.pptx
+    "Verständigung zum Begriff "Open Access Monitoring"", Eppelin, Anita, Kaden, Ben, Kindling, Maxi, Neufend, Maike, Wenninger, Agnieszka, CC BY 4.0, https://zenodo.org/records/4139321
+
+  3942767-Interaksi-Verbal.pptx
+    "Interaksi Verbal Siswa dalam Menyelesaikan Masalah Geometri melalui Aktivitas Kognitif", Syarifudin Abubakar, CC BY 4.0, https://zenodo.org/records/3942767
+
+  6505435-presentation-ESA-RN-01-VER2-Previtali.pptx
+    "Doing age in organizational inter-actions: an interactional perspective on ageism", Previtali, Federica, CC BY 4.0, https://zenodo.org/records/6505435
+
+  4933417-Figure-1.pptx
+    "Data from: Malat1 as an evolutionarily conserved lncRNA, plays a positive role in regulating proliferation and maintaining undifferentiated status of early-stage hematopoietic cells", Ma, Xian-Yong, Wang, Jian-Hui, Wang, Jing-Lan, Ma, Charles X., Wang, Xiao-Chun, Liu, Feng-Song, CC0 1.0, https://zenodo.org/records/4933417
+
+  5855078-ppt-kelompok-3.pptx
+    "kebijakan dan efek tarif", Adhelia Ariani, CC BY 4.0, https://zenodo.org/records/5855078
+
+  11083521-Progress-report.pptx
+    "Creating awareness of PIDs to ZULC", Chigwada, Josiline, CC BY 4.0, https://zenodo.org/records/11083521
+
+  13347639-Poster-Template-Open-Science-Event-TUe-2024.pptx
+    "Poster Template for TU/e Open Science Event 2024", Kassenaar, Nona, Swider-Cios, Edyta, Sunami, Naoyuki, CC BY 4.0, https://zenodo.org/records/13347639
+
+  4443968-Figure-e1-2.pptx
+    "Data from: Lifetime cumulative incidence of dementia in a community-dwelling elderly population in Japan", Yoshida, Daigo, Ohara, Tomoyuki, Hata, Jun, Shibata, Mao, Hirakawa, Yoichiro, Honda, Takanori, Furuta, Yoshihiko, Oishi, Emi, Sakata, Satoko, Kanba, Shigenobu, Kitazono, Takanari, Ninomiya, Toshiharu, CC0 1.0, https://zenodo.org/records/4443968
+
+  7937614-Licenses-for-Research-Data.pptx
+    "Licenses for Research Data: EUR Data Coffee Breaks", Niels, CC BY 4.0, https://zenodo.org/records/7937614
+
+  7056720-Schuldatenbank-ERM-Vorlage.pptx
+    "Übungsbeispiel zu ERM", Luidold, David, CC BY 3.0 AT, https://zenodo.org/records/7056720
+
+The decks under testing/corpus/decks/generated/ are written by
+testing/corpus/make-decks.py, because the corpora above carry almost no
+text outside the Latin script and a corpus that measures a viewer has to
+carry the scripts the viewer draws. Their text is adapted from
+Wikipedia and is used under the Creative Commons Attribution-ShareAlike
+4.0 International licence (https://creativecommons.org/licenses/by-sa/4.0/).
+Each deck names its article and the licence on its own last slide. The
+articles are:
+
+  https://ko.wikipedia.org/wiki/한글
+  https://ja.wikipedia.org/wiki/仮名_(文字)
+  https://zh.wikipedia.org/wiki/简化字
+  https://zh.wikipedia.org/wiki/正體字
+  https://ru.wikipedia.org/wiki/Кириллица
+  https://el.wikipedia.org/wiki/Ελληνικό_αλφάβητο
+  https://ar.wikipedia.org/wiki/أبجدية_عربية
+  https://he.wikipedia.org/wiki/האלפבית_העברי
+  https://hi.wikipedia.org/wiki/देवनागरी
+  https://th.wikipedia.org/wiki/อักษรไทย
+  https://vi.wikipedia.org/wiki/Chữ_Quốc_ngữ
+  https://en.wikipedia.org/wiki/Latin_script
+
+The decks under testing/corpus/decks/first-product/ are written by SlideGlance 1's
+testing/corpus/make-probes.py (https://github.com/SlideGlance/slideglance, commit
+9acafe0eddbe0f685670cd6805883fc65807b45a), Copyright (c) 2026 SimpleCORE Inc., MIT License.

@@ -1,0 +1,181 @@
+{
+  "capture": "grab.swift (ScreenCaptureKit) of the slide show, display profile to sRGB, cut to the slide",
+  "commit": "7c14a533296ee783d0088a25431b7da23ff9a3f7",
+  "deck": {
+    "path": "testing/vrt/cases/playback-show/deck.pptx",
+    "sha256": "b7b8f3b5ea0cd5970a48686537f72d151f4877278c9a032b566dc8fbd7ec7d65"
+  },
+  "dirty": true,
+  "export": "slide show (testing/powerpoint-probes/slideshow/run.sh)",
+  "frames": [
+    {
+      "captured_at": 11.831,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-1.png",
+      "slide": 1,
+      "window_ms": 585
+    },
+    {
+      "captured_at": 17.468,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-2.png",
+      "slide": 1,
+      "window_ms": 579
+    },
+    {
+      "captured_at": 24.55,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-3.png",
+      "slide": 1,
+      "window_ms": 544
+    },
+    {
+      "captured_at": 31.58,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-4.png",
+      "slide": 1,
+      "window_ms": 541
+    }
+  ],
+  "generated_at": "2026-10-22T16:19:44Z",
+  "inputs": [
+    "crates",
+    "packages",
+    "testing/corpus/decks",
+    "testing/consistency/decks",
+    "testing/decks",
+    "testing/feature-deck",
+    "testing/roundtrip"
+  ],
+  "macos": {
+    "build": "25G83",
+    "version": "26.6.2"
+  },
+  "plan": {
+    "gap_ms": 1000,
+    "slides": [
+      {
+        "background": "3080D0",
+        "name": "trigger",
+        "script": [
+          {
+            "do": "shot"
+          },
+          {
+            "do": "right"
+          },
+          {
+            "do": "wait",
+            "s": 2.5
+          },
+          {
+            "do": "shot"
+          },
+          {
+            "do": "click",
+            "shape": [
+              420,
+              400,
+              120,
+              80
+            ],
+            "spid": "3"
+          },
+          {
+            "do": "wait",
+            "s": 4.0
+          },
+          {
+            "do": "shot"
+          },
+          {
+            "do": "click",
+            "shape": [
+              420,
+              400,
+              120,
+              80
+            ],
+            "spid": "3"
+          },
+          {
+            "do": "wait",
+            "s": 4.0
+          },
+          {
+            "do": "shot"
+          }
+        ],
+        "steps": [
+          1000
+        ],
+        "transition_ms": null
+      },
+      {
+        "background": "808030",
+        "name": "after",
+        "steps": [],
+        "transition_ms": null
+      }
+    ],
+    "step_ms": 1000,
+    "transition_ms": 1000
+  },
+  "powerpoint": {
+    "build": "16.114.26101123",
+    "version": "16.114"
+  },
+  "shows": [
+    {
+      "inputs": [
+        {
+          "at": 0.0,
+          "do": "start"
+        },
+        {
+          "at": 14.458,
+          "do": "right"
+        },
+        {
+          "at": 20.0,
+          "do": "click",
+          "spid": "3"
+        },
+        {
+          "at": 27.026,
+          "do": "click",
+          "spid": "3"
+        }
+      ],
+      "slide": 1
+    }
+  ]
+}

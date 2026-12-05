@@ -1,0 +1,36 @@
+{
+  "hover": {
+    "contents": {
+      "kind": "markdown",
+      "value": "**TextBox** → Shape `Presentation[0]/Section[1]/Slide[\"cover\"]/TextBox[1]`\n\nat 2, 6 · 6 × 2 cm (placed by frame)\n\n5 lines, the box holds 2 (3 past it)\n\nsize 18 pt inherited from the default\n\nfits its box at 12 pt"
+    },
+    "range": {
+      "end": {
+        "character": 14,
+        "line": 6
+      },
+      "start": {
+        "character": 7,
+        "line": 6
+      }
+    }
+  },
+  "inlayHints": [
+    {
+      "label": "31.33 × 3.18 cm · 1 line",
+      "paddingLeft": true,
+      "position": {
+        "character": 13,
+        "line": 5
+      }
+    },
+    {
+      "label": "6 × 2 cm · 5 lines · 3 over",
+      "paddingLeft": true,
+      "position": {
+        "character": 75,
+        "line": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "file": "slides/cover.tsx",
+  "initialization": { "reportTypeExpressible": true },
+  "requests": ["diagnostics", "fixes"]
+}

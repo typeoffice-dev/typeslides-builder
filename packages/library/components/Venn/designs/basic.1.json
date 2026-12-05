@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "Venn",
+  "id": "basic",
+  "version": 1,
+  "form": {
+    "native": "venn"
+  },
+  "requiresContract": 1,
+  "renders": [
+    "shared"
+  ],
+  "limits": {},
+  "settings": []
+}

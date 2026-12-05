@@ -1,0 +1,8 @@
+# case	status	differing	strong	reason
+feature-deck	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key
+feature-deck-kinsoku-standard	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key
+feature-deck-no-default-text-style	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key
+chart-3d	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key
+model3d	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key
+sketched-outlines	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key
+picture-corrections	slides	-	-	tolerance per slide in powerpoint-slides.tsv, keyed by slide key

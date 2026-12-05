@@ -1,0 +1,2857 @@
+{
+  "aliases": [
+    {
+      "component": "ProcessSteps",
+      "design": "chevron",
+      "tag": "ChevronSteps"
+    },
+    {
+      "component": "NumberBadge",
+      "design": "circle",
+      "tag": "NumberedBadge"
+    },
+    {
+      "component": "Quote",
+      "design": "block",
+      "tag": "QuoteBlock"
+    },
+    {
+      "component": "KeyMessage",
+      "design": "band",
+      "tag": "TakeawayBand"
+    },
+    {
+      "component": "Pyramid",
+      "design": "tapered",
+      "tag": "TaperedStack"
+    }
+  ],
+  "components": [
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "title"
+            ]
+          },
+          "form": {
+            "native": "area_chart"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/AreaChart.tsx",
+      "gallery": "chart",
+      "id": "AreaChart",
+      "keywords": [
+        "area",
+        "volume",
+        "stacked",
+        "trend"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "BarChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "LineChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "PieChart",
+          "warns": true
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "ScatterChart",
+          "warns": true
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "RadarChart",
+          "warns": false
+        }
+      ],
+      "relations": [],
+      "roles": [
+        {
+          "description": "The chart title; none when absent.",
+          "kind": "text",
+          "name": "title",
+          "required": false
+        },
+        {
+          "description": "The category labels, in order.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "name": "categories",
+          "required": true
+        },
+        {
+          "description": "Each series: name, values, color.",
+          "kind": "chart",
+          "name": "series",
+          "required": true
+        }
+      ],
+      "schema": "catalog/AreaChart.schema.json",
+      "settings": [
+        {
+          "description": "Where the chart stands; a layout places it when absent.",
+          "name": "frame"
+        },
+        {
+          "description": "The graphic frame's name.",
+          "name": "name"
+        },
+        {
+          "description": "Alt text.",
+          "name": "descr"
+        },
+        {
+          "description": "Frame schema props.",
+          "name": "graphicFrame"
+        },
+        {
+          "default": "r",
+          "description": "The legend's place, or false for none.",
+          "name": "legend"
+        },
+        {
+          "description": "Show each value.",
+          "name": "dataLabels"
+        },
+        {
+          "default": "standard",
+          "description": "How the series of one category stand.",
+          "name": "grouping"
+        }
+      ],
+      "summary": "An area chart of series over categories, standard or stacked.",
+      "version": 3
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "title"
+            ]
+          },
+          "form": {
+            "native": "bar_chart"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/BarChart.tsx",
+      "gallery": "chart",
+      "id": "BarChart",
+      "keywords": [
+        "bar",
+        "column",
+        "compare",
+        "categories",
+        "stacked"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "LineChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "PieChart",
+          "warns": true
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "AreaChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "ScatterChart",
+          "warns": true
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "RadarChart",
+          "warns": false
+        }
+      ],
+      "relations": [],
+      "roles": [
+        {
+          "description": "The chart title; none when absent.",
+          "kind": "text",
+          "name": "title",
+          "required": false
+        },
+        {
+          "description": "The category labels, in order.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "name": "categories",
+          "required": true
+        },
+        {
+          "description": "Each series: name, values, color.",
+          "kind": "chart",
+          "name": "series",
+          "required": true
+        }
+      ],
+      "schema": "catalog/BarChart.schema.json",
+      "settings": [
+        {
+          "description": "Where the chart stands; a layout places it when absent.",
+          "name": "frame"
+        },
+        {
+          "description": "The graphic frame's name.",
+          "name": "name"
+        },
+        {
+          "description": "Alt text.",
+          "name": "descr"
+        },
+        {
+          "description": "Frame schema props.",
+          "name": "graphicFrame"
+        },
+        {
+          "default": "r",
+          "description": "The legend's place, or false for none.",
+          "name": "legend"
+        },
+        {
+          "description": "Show each value.",
+          "name": "dataLabels"
+        },
+        {
+          "default": "col",
+          "description": "Columns standing, or bars across.",
+          "name": "direction"
+        },
+        {
+          "default": "clustered",
+          "description": "How the series of one category stand.",
+          "name": "grouping"
+        },
+        {
+          "description": "Allows a value axis above 0.",
+          "name": "truncatedAxis"
+        }
+      ],
+      "summary": "A bar or column chart of series over categories.",
+      "version": 3
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "bullet_list"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "The preset geometry, by name or with its adjust values.",
+              "name": "geometry"
+            },
+            {
+              "description": "The shape's fill.",
+              "name": "fill"
+            },
+            {
+              "description": "The shape's outline.",
+              "name": "line"
+            },
+            {
+              "description": "Tags written to a tags part.",
+              "name": "tags"
+            },
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/BulletList.tsx",
+      "gallery": "text",
+      "id": "BulletList",
+      "keywords": [
+        "bullets",
+        "list",
+        "points",
+        "items",
+        "outline"
+      ],
+      "level": "block",
+      "mappings": [],
+      "relations": [],
+      "roles": [
+        {
+          "description": "The items: text, or `{ text, items }` with sub-items one level deeper.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "min": 1,
+          "name": "items",
+          "required": true
+        }
+      ],
+      "schema": "catalog/BulletList.schema.json",
+      "settings": [
+        {
+          "default": {
+            "char": "•",
+            "font": "Arial"
+          },
+          "description": "The bullet of every level.",
+          "name": "bullet"
+        },
+        {
+          "description": "The placeholder the list fills, in place of a text box at a frame.",
+          "name": "placeholder"
+        },
+        {
+          "description": "Where the shape stands and its size; a placeholder takes its layout's when absent.",
+          "name": "frame"
+        },
+        {
+          "description": "The shape's name.",
+          "name": "name"
+        }
+      ],
+      "summary": "A bulleted list of items, with sub-items one level deeper.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "callout"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "default": "bottom",
+              "description": "The side the tail comes out of.",
+              "name": "tailSide"
+            },
+            {
+              "default": 0.5,
+              "description": "Where along that side the tail stands, from its left or top end, 0 to 1.",
+              "name": "tailOffset"
+            },
+            {
+              "default": false,
+              "description": "Round the bubble's corners.",
+              "name": "rounded"
+            },
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Callout.tsx",
+      "gallery": "shape",
+      "id": "Callout",
+      "keywords": [
+        "callout",
+        "bubble",
+        "remark",
+        "annotation",
+        "pointer"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "body",
+              "body"
+            ]
+          ],
+          "target": "KeyMessage",
+          "warns": true
+        }
+      ],
+      "relations": [],
+      "roles": [
+        {
+          "children": true,
+          "description": "The text, as the children.",
+          "kind": "text",
+          "name": "body",
+          "required": true
+        }
+      ],
+      "schema": "catalog/Callout.schema.json",
+      "settings": [
+        {
+          "default": {
+            "scheme": "bg1"
+          },
+          "description": "The bubble's fill.",
+          "name": "fill"
+        },
+        {
+          "description": "The bubble's outline.",
+          "name": "line"
+        },
+        {
+          "description": "Where the shape stands and its size; a placeholder takes its layout's when absent.",
+          "name": "frame"
+        },
+        {
+          "description": "The shape's name.",
+          "name": "name"
+        }
+      ],
+      "summary": "A remark pointing at one part of a picture or chart.",
+      "version": 2
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "horizontal",
+            "max": {},
+            "ornaments": 4,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "cycle"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Cycle.tsx",
+      "gallery": "diagram",
+      "id": "Cycle",
+      "keywords": [
+        "cycle",
+        "loop",
+        "lifecycle",
+        "repeat",
+        "circular"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "items",
+              "items"
+            ]
+          ],
+          "settings": [
+            [
+              "stepHeight",
+              "2cm"
+            ]
+          ],
+          "target": "ProcessSteps",
+          "warns": true
+        },
+        {
+          "pairs": [
+            [
+              "items",
+              "items"
+            ]
+          ],
+          "target": "BulletList",
+          "warns": true
+        }
+      ],
+      "relations": [
+        "order"
+      ],
+      "roles": [
+        {
+          "description": "The stages, clockwise from the top.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "min": 2,
+          "name": "items",
+          "required": true
+        }
+      ],
+      "schema": "catalog/Cycle.schema.json",
+      "settings": [
+        {
+          "description": "The circle the nodes' centres stand on.",
+          "name": "diameter"
+        },
+        {
+          "description": "Each node's diameter; from the circle and the count when absent.",
+          "name": "nodeSize"
+        },
+        {
+          "default": {
+            "scheme": "accent1"
+          },
+          "description": "The units' fill.",
+          "name": "fill"
+        },
+        {
+          "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+          "name": "color"
+        },
+        {
+          "default": "14pt",
+          "description": "The units' text size.",
+          "name": "textSize"
+        }
+      ],
+      "summary": "A closed sequence: stages that repeat, the last joined to the first.",
+      "version": 2
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "data_table"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "Schema props over a row (`r2`) or cell (`r2c3`), from 1.",
+              "name": "cells"
+            },
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/DataTable.tsx",
+      "gallery": "table",
+      "id": "DataTable",
+      "keywords": [
+        "table",
+        "rows",
+        "columns",
+        "grid",
+        "values"
+      ],
+      "level": "block",
+      "mappings": [],
+      "relations": [],
+      "roles": [
+        {
+          "description": "The rows of cells: text, or `{ text, colSpan, rowSpan, fill, border, props }`.",
+          "kind": "table",
+          "name": "rows",
+          "required": true
+        }
+      ],
+      "schema": "catalog/DataTable.schema.json",
+      "settings": [
+        {
+          "description": "Each column's width.",
+          "name": "columns"
+        },
+        {
+          "description": "Where the table stands.",
+          "name": "frame"
+        },
+        {
+          "description": "The graphic frame's name.",
+          "name": "name"
+        },
+        {
+          "description": "Alt text.",
+          "name": "descr"
+        },
+        {
+          "default": "1cm",
+          "description": "Every row's height.",
+          "name": "rowHeight"
+        },
+        {
+          "description": "One height per row, in place of rowHeight.",
+          "name": "rowHeights"
+        },
+        {
+          "default": true,
+          "description": "Style the first row as a header.",
+          "name": "header"
+        },
+        {
+          "default": true,
+          "description": "Band the rows.",
+          "name": "banded"
+        },
+        {
+          "default": "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}",
+          "description": "The table style id.",
+          "name": "style"
+        }
+      ],
+      "summary": "A table of text cells by rows, with merged ranges.",
+      "version": 2
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "horizontal",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "hierarchy"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Hierarchy.tsx",
+      "gallery": "diagram",
+      "id": "Hierarchy",
+      "keywords": [
+        "hierarchy",
+        "organization",
+        "tree",
+        "breakdown",
+        "levels"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "items",
+              "items"
+            ]
+          ],
+          "target": "BulletList",
+          "warns": true
+        }
+      ],
+      "relations": [
+        "parent"
+      ],
+      "roles": [
+        {
+          "description": "The tree: text, or `{ text, items }` with the children one level down.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "min": 1,
+          "name": "items",
+          "required": true
+        }
+      ],
+      "schema": "catalog/Hierarchy.schema.json",
+      "settings": [
+        {
+          "default": "1.8in",
+          "description": "Each node's width.",
+          "name": "nodeWidth"
+        },
+        {
+          "default": "0.5in",
+          "description": "The space between levels.",
+          "name": "levelGap"
+        },
+        {
+          "default": "0.25in",
+          "description": "The space between nodes of one level.",
+          "name": "siblingGap"
+        },
+        {
+          "default": {
+            "scheme": "accent1"
+          },
+          "description": "The units' fill.",
+          "name": "fill"
+        },
+        {
+          "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+          "name": "color"
+        },
+        {
+          "default": "14pt",
+          "description": "The units' text size.",
+          "name": "textSize"
+        }
+      ],
+      "summary": "Above and below: a whole broken into parts by level.",
+      "version": 2
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "horizontal",
+            "max": {},
+            "ornaments": 4,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "hub_spoke"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/HubSpoke.tsx",
+      "gallery": "diagram",
+      "id": "HubSpoke",
+      "keywords": [
+        "hub",
+        "spoke",
+        "center",
+        "factors",
+        "radial"
+      ],
+      "level": "block",
+      "mappings": [],
+      "relations": [
+        "link"
+      ],
+      "roles": [
+        {
+          "description": "The centre's text.",
+          "kind": "text",
+          "name": "center",
+          "required": true
+        },
+        {
+          "description": "The items round it, clockwise from the top.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "min": 1,
+          "name": "items",
+          "required": true
+        }
+      ],
+      "schema": "catalog/HubSpoke.schema.json",
+      "settings": [
+        {
+          "description": "The circle the items' centres stand on.",
+          "name": "radius"
+        },
+        {
+          "description": "Each item's diameter; half the radius when absent.",
+          "name": "nodeSize"
+        },
+        {
+          "description": "The centre's diameter; a fifth larger than an item when absent.",
+          "name": "centerSize"
+        },
+        {
+          "default": {
+            "scheme": "accent1"
+          },
+          "description": "The units' fill.",
+          "name": "fill"
+        },
+        {
+          "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+          "name": "color"
+        },
+        {
+          "default": "14pt",
+          "description": "The units' text size.",
+          "name": "textSize"
+        }
+      ],
+      "summary": "A center and what it connects to.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "band",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "takeaway_band"
+          },
+          "id": "band",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        },
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "values": {
+              "base": "band",
+              "values": {
+                "color": {
+                  "scheme": "tx1"
+                },
+                "fill": {
+                  "scheme": "bg2"
+                }
+              }
+            }
+          },
+          "id": "subtle",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/KeyMessage.tsx",
+      "gallery": "text",
+      "id": "KeyMessage",
+      "keywords": [
+        "takeaway",
+        "message",
+        "claim",
+        "conclusion",
+        "band"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "body",
+              "body"
+            ]
+          ],
+          "target": "Callout",
+          "warns": true
+        }
+      ],
+      "relations": [],
+      "roles": [
+        {
+          "children": true,
+          "description": "The text, as the children.",
+          "kind": "text",
+          "name": "body",
+          "required": true
+        }
+      ],
+      "schema": "catalog/KeyMessage.schema.json",
+      "settings": [
+        {
+          "default": {
+            "scheme": "accent1"
+          },
+          "description": "The band's fill.",
+          "name": "fill"
+        },
+        {
+          "default": {
+            "scheme": "bg1"
+          },
+          "description": "The text color.",
+          "name": "color"
+        },
+        {
+          "default": "20pt",
+          "description": "The text size.",
+          "name": "size"
+        },
+        {
+          "description": "Where the shape stands and its size; a placeholder takes its layout's when absent.",
+          "name": "frame"
+        },
+        {
+          "description": "The shape's name.",
+          "name": "name"
+        }
+      ],
+      "summary": "The slide's takeaway, set apart from the evidence.",
+      "version": 2
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "vertical",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "delta",
+              "trend"
+            ]
+          },
+          "form": {
+            "native": "kpi_tile"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "default": "#2E7D32",
+              "description": "The color a rise is shown in.",
+              "name": "upColor"
+            },
+            {
+              "default": "#C62828",
+              "description": "The color a fall is shown in.",
+              "name": "downColor"
+            }
+          ],
+          "version": 1
+        },
+        {
+          "facets": {
+            "direction": "vertical",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "kpi_headline"
+          },
+          "id": "headline",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/KpiTile.tsx",
+      "gallery": "text",
+      "id": "KpiTile",
+      "keywords": [
+        "kpi",
+        "figure",
+        "metric",
+        "number",
+        "headline"
+      ],
+      "level": "block",
+      "mappings": [],
+      "relations": [],
+      "roles": [
+        {
+          "description": "What the figure measures.",
+          "kind": "text",
+          "name": "label",
+          "required": true
+        },
+        {
+          "description": "The figure, as shown.",
+          "kind": "text",
+          "name": "value",
+          "required": true
+        },
+        {
+          "description": "The change, as shown: `+12%` reads as up.",
+          "kind": "text",
+          "name": "delta",
+          "required": false
+        },
+        {
+          "description": "The direction the change is shown in; from the sign of delta when absent.",
+          "kind": "state",
+          "name": "trend",
+          "required": false
+        }
+      ],
+      "schema": "catalog/KpiTile.schema.json",
+      "settings": [
+        {
+          "default": "40pt",
+          "description": "The figure's text size.",
+          "name": "valueSize"
+        }
+      ],
+      "summary": "A figure tile: what it measures, the figure and its change.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "grid",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "lanes"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Lanes.tsx",
+      "gallery": "diagram",
+      "id": "Lanes",
+      "keywords": [
+        "lanes",
+        "swimlane",
+        "roadmap",
+        "teams",
+        "phases"
+      ],
+      "level": "block",
+      "mappings": [],
+      "relations": [
+        "membership",
+        "order"
+      ],
+      "roles": [
+        {
+          "description": "The lanes' names, top to bottom.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "min": 1,
+          "name": "lanes",
+          "required": true
+        },
+        {
+          "description": "How many steps, or their names, shown as a header row.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "name": "steps",
+          "required": true
+        },
+        {
+          "description": "The items: each its lane (name or index), its step (index from 0) and its text.",
+          "items": [
+            {
+              "kind": "number",
+              "name": "lane",
+              "required": true
+            },
+            {
+              "kind": "number",
+              "name": "step",
+              "required": true
+            },
+            {
+              "kind": "text",
+              "name": "text",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "name": "items",
+          "required": true
+        }
+      ],
+      "schema": "catalog/Lanes.schema.json",
+      "settings": [
+        {
+          "default": "1.5in",
+          "description": "The lane names' column width.",
+          "name": "laneLabelWidth"
+        },
+        {
+          "default": {
+            "scheme": "accent1"
+          },
+          "description": "The units' fill.",
+          "name": "fill"
+        },
+        {
+          "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+          "name": "color"
+        },
+        {
+          "default": "14pt",
+          "description": "The units' text size.",
+          "name": "textSize"
+        }
+      ],
+      "summary": "Membership and order: items by lane and step.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "title"
+            ]
+          },
+          "form": {
+            "native": "line_chart"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/LineChart.tsx",
+      "gallery": "chart",
+      "id": "LineChart",
+      "keywords": [
+        "line",
+        "trend",
+        "time",
+        "series"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "BarChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "PieChart",
+          "warns": true
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "AreaChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "ScatterChart",
+          "warns": true
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "RadarChart",
+          "warns": false
+        }
+      ],
+      "relations": [],
+      "roles": [
+        {
+          "description": "The chart title; none when absent.",
+          "kind": "text",
+          "name": "title",
+          "required": false
+        },
+        {
+          "description": "The category labels, in order.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "name": "categories",
+          "required": true
+        },
+        {
+          "description": "Each series: name, values, color.",
+          "kind": "chart",
+          "name": "series",
+          "required": true
+        }
+      ],
+      "schema": "catalog/LineChart.schema.json",
+      "settings": [
+        {
+          "description": "Where the chart stands; a layout places it when absent.",
+          "name": "frame"
+        },
+        {
+          "description": "The graphic frame's name.",
+          "name": "name"
+        },
+        {
+          "description": "Alt text.",
+          "name": "descr"
+        },
+        {
+          "description": "Frame schema props.",
+          "name": "graphicFrame"
+        },
+        {
+          "default": "r",
+          "description": "The legend's place, or false for none.",
+          "name": "legend"
+        },
+        {
+          "description": "Show each value.",
+          "name": "dataLabels"
+        },
+        {
+          "default": true,
+          "description": "Mark each point.",
+          "name": "markers"
+        },
+        {
+          "default": false,
+          "description": "Draw smoothed lines.",
+          "name": "smooth"
+        }
+      ],
+      "summary": "A line chart of series over categories.",
+      "version": 3
+    },
+    {
+      "also": null,
+      "defaultDesign": "circle",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "numbered_badge"
+          },
+          "id": "circle",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        },
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/components/NumberBadge/designs/ring.tsx"
+          },
+          "id": "ring",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/NumberBadge.tsx",
+      "gallery": "shape",
+      "id": "NumberBadge",
+      "keywords": [
+        "badge",
+        "number",
+        "marker",
+        "step",
+        "circle"
+      ],
+      "level": "block",
+      "mappings": [],
+      "relations": [],
+      "roles": [
+        {
+          "description": "The number shown.",
+          "kind": "text",
+          "name": "number",
+          "required": true
+        }
+      ],
+      "schema": "catalog/NumberBadge.schema.json",
+      "settings": [
+        {
+          "default": "0.5in",
+          "description": "The circle's diameter, when no frame is given.",
+          "name": "size"
+        },
+        {
+          "default": {
+            "scheme": "accent1"
+          },
+          "description": "The circle's fill.",
+          "name": "fill"
+        },
+        {
+          "default": {
+            "scheme": "bg1"
+          },
+          "description": "The number's color.",
+          "name": "color"
+        },
+        {
+          "default": "16pt",
+          "description": "The number's text size.",
+          "name": "textSize"
+        },
+        {
+          "description": "Where the shape stands and its size; a placeholder takes its layout's when absent.",
+          "name": "frame"
+        },
+        {
+          "description": "The shape's name.",
+          "name": "name"
+        }
+      ],
+      "summary": "A number marking a step or an item.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "title"
+            ]
+          },
+          "form": {
+            "native": "pie_chart"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 2
+        }
+      ],
+      "example": "catalog/examples/PieChart.tsx",
+      "gallery": "chart",
+      "id": "PieChart",
+      "keywords": [
+        "pie",
+        "doughnut",
+        "share",
+        "whole",
+        "part"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "BarChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "LineChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "AreaChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "ScatterChart",
+          "warns": true
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "RadarChart",
+          "warns": false
+        }
+      ],
+      "relations": [],
+      "roles": [
+        {
+          "description": "The chart title; none when absent.",
+          "kind": "text",
+          "name": "title",
+          "required": false
+        },
+        {
+          "description": "The category labels, in order.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "name": "categories",
+          "required": true
+        },
+        {
+          "description": "Each series: name, values, color.",
+          "kind": "chart",
+          "name": "series",
+          "required": true
+        }
+      ],
+      "schema": "catalog/PieChart.schema.json",
+      "settings": [
+        {
+          "description": "Where the chart stands; a layout places it when absent.",
+          "name": "frame"
+        },
+        {
+          "description": "The graphic frame's name.",
+          "name": "name"
+        },
+        {
+          "description": "Alt text.",
+          "name": "descr"
+        },
+        {
+          "description": "Frame schema props.",
+          "name": "graphicFrame"
+        },
+        {
+          "default": "r",
+          "description": "The legend's place, or false for none.",
+          "name": "legend"
+        },
+        {
+          "description": "Show each value.",
+          "name": "dataLabels"
+        },
+        {
+          "default": false,
+          "description": "Draw a doughnut instead of a pie.",
+          "name": "doughnut"
+        },
+        {
+          "default": 50,
+          "description": "The doughnut hole, as a percent of the chart's size.",
+          "name": "holeSize"
+        }
+      ],
+      "summary": "A pie or doughnut chart of one series.",
+      "version": 3
+    },
+    {
+      "also": null,
+      "defaultDesign": "chevron",
+      "designs": [
+        {
+          "facets": {
+            "direction": "horizontal",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "chevron_steps"
+          },
+          "id": "chevron",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/ProcessSteps.tsx",
+      "gallery": "diagram",
+      "id": "ProcessSteps",
+      "keywords": [
+        "process",
+        "steps",
+        "flow",
+        "sequence",
+        "stages"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "items",
+              "items"
+            ]
+          ],
+          "settings": [
+            [
+              "diameter",
+              "9cm"
+            ]
+          ],
+          "target": "Cycle",
+          "warns": true
+        },
+        {
+          "pairs": [
+            [
+              "items",
+              "items"
+            ]
+          ],
+          "target": "BulletList",
+          "warns": true
+        }
+      ],
+      "relations": [
+        "order"
+      ],
+      "roles": [
+        {
+          "description": "The steps, in order.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "min": 1,
+          "name": "items",
+          "required": true
+        }
+      ],
+      "schema": "catalog/ProcessSteps.schema.json",
+      "settings": [
+        {
+          "description": "Each step's height; no step is narrower, so the notch depth follows from it.",
+          "name": "stepHeight"
+        },
+        {
+          "default": {
+            "scheme": "accent1"
+          },
+          "description": "The units' fill.",
+          "name": "fill"
+        },
+        {
+          "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+          "name": "color"
+        },
+        {
+          "default": "14pt",
+          "description": "The units' text size.",
+          "name": "textSize"
+        }
+      ],
+      "summary": "Steps in order, read left to right.",
+      "version": 2
+    },
+    {
+      "also": null,
+      "defaultDesign": "tapered",
+      "designs": [
+        {
+          "facets": {
+            "direction": "vertical",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "tapered_stack"
+          },
+          "id": "tapered",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Pyramid.tsx",
+      "gallery": "diagram",
+      "id": "Pyramid",
+      "keywords": [
+        "pyramid",
+        "ranking",
+        "levels",
+        "funnel",
+        "layers"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "items",
+              "items"
+            ]
+          ],
+          "target": "BulletList",
+          "warns": true
+        }
+      ],
+      "relations": [
+        "contrast"
+      ],
+      "roles": [
+        {
+          "description": "The layers, top first.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "min": 1,
+          "name": "items",
+          "required": true
+        }
+      ],
+      "schema": "catalog/Pyramid.schema.json",
+      "settings": [
+        {
+          "description": "The base layer's width.",
+          "name": "width"
+        },
+        {
+          "description": "Each layer's height.",
+          "name": "layerHeight"
+        },
+        {
+          "description": "How far each side steps in a layer; when absent, the top edge is as wide as one step's narrowing.",
+          "name": "taper"
+        },
+        {
+          "default": {
+            "scheme": "accent1"
+          },
+          "description": "The units' fill.",
+          "name": "fill"
+        },
+        {
+          "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+          "name": "color"
+        },
+        {
+          "default": "14pt",
+          "description": "The units' text size.",
+          "name": "textSize"
+        }
+      ],
+      "summary": "A ranking: levels from few at the top to many at the base.",
+      "version": 2
+    },
+    {
+      "also": "table",
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "grid",
+            "max": {
+              "items": 4
+            },
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "xAxis",
+              "yAxis"
+            ]
+          },
+          "form": {
+            "native": "quadrant"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Quadrant.tsx",
+      "gallery": "diagram",
+      "id": "Quadrant",
+      "keywords": [
+        "quadrant",
+        "matrix",
+        "two by two",
+        "axes",
+        "prioritize"
+      ],
+      "level": "block",
+      "mappings": [],
+      "relations": [
+        "contrast"
+      ],
+      "roles": [
+        {
+          "description": "The four cells: top left, top right, bottom left, bottom right.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "max": 4,
+          "min": 4,
+          "name": "items",
+          "required": true
+        },
+        {
+          "description": "The label under the grid.",
+          "kind": "text",
+          "name": "xAxis",
+          "required": false
+        },
+        {
+          "description": "The label up the grid's side.",
+          "kind": "text",
+          "name": "yAxis",
+          "required": false
+        }
+      ],
+      "schema": "catalog/Quadrant.schema.json",
+      "settings": [
+        {
+          "default": {
+            "scheme": "accent1"
+          },
+          "description": "The units' fill.",
+          "name": "fill"
+        },
+        {
+          "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+          "name": "color"
+        },
+        {
+          "default": "14pt",
+          "description": "The units' text size.",
+          "name": "textSize"
+        }
+      ],
+      "summary": "Two axes in contrast: the four cells of a two-by-two grid.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "block",
+      "designs": [
+        {
+          "facets": {
+            "direction": "vertical",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "quote_block"
+          },
+          "id": "block",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Quote.tsx",
+      "gallery": "text",
+      "id": "Quote",
+      "keywords": [
+        "quote",
+        "citation",
+        "testimonial",
+        "words",
+        "credit"
+      ],
+      "level": "block",
+      "mappings": [],
+      "relations": [],
+      "roles": [
+        {
+          "children": true,
+          "description": "The quote, as the children.",
+          "kind": "text",
+          "name": "quote",
+          "required": true
+        },
+        {
+          "description": "Who said or wrote it.",
+          "kind": "text",
+          "name": "source",
+          "required": true
+        }
+      ],
+      "schema": "catalog/Quote.schema.json",
+      "settings": [
+        {
+          "default": "24pt",
+          "description": "The quote's text size.",
+          "name": "size"
+        }
+      ],
+      "summary": "A quote and who said or wrote it.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "title"
+            ]
+          },
+          "form": {
+            "native": "radar_chart"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/RadarChart.tsx",
+      "gallery": "chart",
+      "id": "RadarChart",
+      "keywords": [
+        "radar",
+        "spider",
+        "measures",
+        "profile"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "BarChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "LineChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "PieChart",
+          "warns": true
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "AreaChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "ScatterChart",
+          "warns": true
+        }
+      ],
+      "relations": [],
+      "roles": [
+        {
+          "description": "The chart title; none when absent.",
+          "kind": "text",
+          "name": "title",
+          "required": false
+        },
+        {
+          "description": "The category labels, in order.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "name": "categories",
+          "required": true
+        },
+        {
+          "description": "Each series: name, values, color.",
+          "kind": "chart",
+          "name": "series",
+          "required": true
+        }
+      ],
+      "schema": "catalog/RadarChart.schema.json",
+      "settings": [
+        {
+          "description": "Where the chart stands; a layout places it when absent.",
+          "name": "frame"
+        },
+        {
+          "description": "The graphic frame's name.",
+          "name": "name"
+        },
+        {
+          "description": "Alt text.",
+          "name": "descr"
+        },
+        {
+          "description": "Frame schema props.",
+          "name": "graphicFrame"
+        },
+        {
+          "default": "r",
+          "description": "The legend's place, or false for none.",
+          "name": "legend"
+        },
+        {
+          "description": "Show each value.",
+          "name": "dataLabels"
+        },
+        {
+          "default": false,
+          "description": "Fill each series' area.",
+          "name": "filled"
+        },
+        {
+          "default": true,
+          "description": "Mark each point.",
+          "name": "markers"
+        }
+      ],
+      "summary": "A radar chart of series over categories, one spoke per category.",
+      "version": 3
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "title"
+            ]
+          },
+          "form": {
+            "native": "scatter_chart"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/ScatterChart.tsx",
+      "gallery": "chart",
+      "id": "ScatterChart",
+      "keywords": [
+        "scatter",
+        "correlation",
+        "xy",
+        "points"
+      ],
+      "level": "block",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "BarChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "LineChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "PieChart",
+          "warns": true
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "AreaChart",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "categories",
+              "categories"
+            ],
+            [
+              "series",
+              "series"
+            ]
+          ],
+          "target": "RadarChart",
+          "warns": false
+        }
+      ],
+      "relations": [],
+      "roles": [
+        {
+          "description": "The chart title; none when absent.",
+          "kind": "text",
+          "name": "title",
+          "required": false
+        },
+        {
+          "description": "The category labels, in order.",
+          "items": [
+            {
+              "kind": "number",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "name": "categories",
+          "required": true
+        },
+        {
+          "description": "Each series: name, values, color.",
+          "kind": "chart",
+          "name": "series",
+          "required": true
+        }
+      ],
+      "schema": "catalog/ScatterChart.schema.json",
+      "settings": [
+        {
+          "description": "Where the chart stands; a layout places it when absent.",
+          "name": "frame"
+        },
+        {
+          "description": "The graphic frame's name.",
+          "name": "name"
+        },
+        {
+          "description": "Alt text.",
+          "name": "descr"
+        },
+        {
+          "description": "Frame schema props.",
+          "name": "graphicFrame"
+        },
+        {
+          "default": "r",
+          "description": "The legend's place, or false for none.",
+          "name": "legend"
+        },
+        {
+          "description": "Show each value.",
+          "name": "dataLabels"
+        },
+        {
+          "default": true,
+          "description": "Mark each point.",
+          "name": "markers"
+        },
+        {
+          "default": false,
+          "description": "Join each series' points with a line.",
+          "name": "lines"
+        },
+        {
+          "default": false,
+          "description": "Draw smoothed lines.",
+          "name": "smooth"
+        }
+      ],
+      "summary": "A scatter chart: each series' values plotted over the numeric categories as x.",
+      "version": 3
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "native": "source_note"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "description": "Schema props merged over what the expansion writes; null deletes.",
+              "name": "shape"
+            }
+          ],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/SourceNote.tsx",
+      "gallery": "text",
+      "id": "SourceNote",
+      "keywords": [
+        "source",
+        "citation",
+        "reference",
+        "credit",
+        "note"
+      ],
+      "level": "block",
+      "mappings": [],
+      "relations": [],
+      "roles": [
+        {
+          "children": true,
+          "description": "The source line, as the children.",
+          "kind": "text",
+          "name": "source",
+          "required": true
+        }
+      ],
+      "schema": "catalog/SourceNote.schema.json",
+      "settings": [
+        {
+          "default": "10pt",
+          "description": "The text size.",
+          "name": "size"
+        },
+        {
+          "default": {
+            "lumMod": "65%",
+            "lumOff": "35%",
+            "scheme": "tx1"
+          },
+          "description": "The text color.",
+          "name": "color"
+        },
+        {
+          "description": "Where the shape stands and its size; a placeholder takes its layout's when absent.",
+          "name": "frame"
+        },
+        {
+          "description": "The shape's name.",
+          "name": "name"
+        }
+      ],
+      "summary": "A source line under a chart, table or figure.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "vertical",
+            "max": {},
+            "ornaments": 1,
+            "pictures": [],
+            "renders": [
+              "value"
+            ]
+          },
+          "form": {
+            "native": "swatch"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Swatch.tsx",
+      "gallery": "shape",
+      "id": "Swatch",
+      "keywords": [
+        "swatch",
+        "palette",
+        "color",
+        "chip",
+        "brand"
+      ],
+      "level": "block",
+      "mappings": [],
+      "relations": [],
+      "roles": [
+        {
+          "description": "The color shown.",
+          "kind": "color",
+          "name": "color",
+          "required": true
+        },
+        {
+          "description": "The color's name.",
+          "kind": "text",
+          "name": "label",
+          "required": true
+        },
+        {
+          "description": "The value shown under the name; a hex color shows itself when absent.",
+          "kind": "text",
+          "name": "value",
+          "required": false
+        }
+      ],
+      "schema": "catalog/Swatch.schema.json",
+      "settings": [
+        {
+          "default": "0.75in",
+          "description": "The chip's height.",
+          "name": "chipHeight"
+        }
+      ],
+      "summary": "A color shown with its name and value.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "basic",
+      "designs": [
+        {
+          "facets": {
+            "direction": "horizontal",
+            "max": {
+              "items": 3
+            },
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "shared"
+            ]
+          },
+          "form": {
+            "native": "venn"
+          },
+          "id": "basic",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Venn.tsx",
+      "gallery": "diagram",
+      "id": "Venn",
+      "keywords": [
+        "venn",
+        "overlap",
+        "common",
+        "sets",
+        "intersection"
+      ],
+      "level": "block",
+      "mappings": [],
+      "relations": [
+        "overlap"
+      ],
+      "roles": [
+        {
+          "description": "The sets' names: two or three.",
+          "items": [
+            {
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "max": 3,
+          "min": 2,
+          "name": "items",
+          "required": true
+        },
+        {
+          "description": "The label of the region all the circles share.",
+          "kind": "text",
+          "name": "shared",
+          "required": false
+        }
+      ],
+      "schema": "catalog/Venn.schema.json",
+      "settings": [
+        {
+          "description": "Each circle's diameter.",
+          "name": "size"
+        },
+        {
+          "default": 0.3,
+          "description": "How far the circles overlap, as a ratio of the size.",
+          "name": "overlap"
+        },
+        {
+          "default": {
+            "scheme": "accent1"
+          },
+          "description": "The units' fill.",
+          "name": "fill"
+        },
+        {
+          "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+          "name": "color"
+        },
+        {
+          "default": "14pt",
+          "description": "The units' text size.",
+          "name": "textSize"
+        }
+      ],
+      "summary": "Overlap: two or three sets and what they share.",
+      "version": 1
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Venn",
+  "version": 1,
+  "level": "block",
+  "summary": "Overlap: two or three sets and what they share.",
+  "gallery": "diagram",
+  "relations": [
+    "overlap"
+  ],
+  "keywords": [
+    "venn",
+    "overlap",
+    "common",
+    "sets",
+    "intersection"
+  ],
+  "roles": [
+    {
+      "name": "items",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "min": 2,
+      "max": 3,
+      "type": {
+        "array": {
+          "union": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "The sets' names: two or three."
+    },
+    {
+      "name": "shared",
+      "kind": "text",
+      "required": false,
+      "type": "string",
+      "description": "The label of the region all the circles share."
+    }
+  ],
+  "settings": [
+    {
+      "description": "Each circle's diameter.",
+      "name": "size",
+      "type": "Length",
+      "unit": "length",
+      "group": "required"
+    },
+    {
+      "default": 0.3,
+      "description": "How far the circles overlap, as a ratio of the size.",
+      "name": "overlap",
+      "range": {
+        "max": 0.99,
+        "min": 0.0
+      },
+      "type": "number"
+    },
+    {
+      "default": {
+        "scheme": "accent1"
+      },
+      "description": "The units' fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+      "name": "color",
+      "type": "Color"
+    },
+    {
+      "default": "14pt",
+      "description": "The units' text size.",
+      "name": "textSize",
+      "type": "FontSize",
+      "unit": "fontSize"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": []
+}

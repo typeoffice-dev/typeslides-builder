@@ -1,0 +1,163 @@
+{
+ "layout": "process",
+ "slide": 28,
+ "key": "process-tall-2-sub",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 3500000,
+  "cy": 6000000
+ },
+ "items": [
+  {
+   "text": "Plan",
+   "items": [
+    "Plan one",
+    "Plan two"
+   ]
+  },
+  {
+   "text": "Build",
+   "items": [
+    "Build one",
+    "Build two"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "modelId": "{ADB07D53-C641-9D49-AE8A-8F95B0F5EF9B}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "roundRect",
+   "x": 427,
+   "y": 1949999,
+   "cx": 1555175,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 76344,
+    "y": 2025916,
+    "cx": 1403341,
+    "cy": 1948166
+   },
+   "insets": [
+    99060,
+    99060,
+    99060,
+    99060
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 2600,
+     "text": "Plan"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 228600,
+     "indent": -228600,
+     "size": 2000,
+     "text": "Plan one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 228600,
+     "indent": -228600,
+     "size": 2000,
+     "text": "Plan two"
+    }
+   ]
+  },
+  {
+   "modelId": "{AFE81909-2740-A34A-8EE8-8CB1308FF0BF}",
+   "presName": "arrow",
+   "item": "",
+   "preset": "rightArrow",
+   "x": 1555603,
+   "y": 2766723,
+   "cx": 388793,
+   "cy": 466552,
+   "rot": 0,
+   "text": {
+    "x": 1555603,
+    "y": 2883361,
+    "cx": 291595,
+    "cy": 233276
+   },
+   "insets": [
+    256032,
+    256032,
+    256032,
+    256032
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "modelId": "{CA31D051-BC52-884B-88FB-0F342A47BFAE}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "roundRect",
+   "x": 1944396,
+   "y": 1949999,
+   "cx": 1555175,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 2020313,
+    "y": 2025916,
+    "cx": 1403341,
+    "cy": 1948166
+   },
+   "insets": [
+    99060,
+    99060,
+    99060,
+    99060
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 2600,
+     "text": "Build"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 228600,
+     "indent": -228600,
+     "size": 2000,
+     "text": "Build one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 228600,
+     "indent": -228600,
+     "size": 2000,
+     "text": "Build two"
+    }
+   ]
+  }
+ ]
+}

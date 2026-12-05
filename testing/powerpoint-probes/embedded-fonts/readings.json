@@ -1,0 +1,1027 @@
+{
+ "sys-verdana-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "Verdana",
+     "panose": "020B0604030504040204",
+     "pitchFamily": "34",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x8",
+      "payload": "03013c60",
+      "size": 22590,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     },
+     "bold": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 700,
+      "fsType": "0x8",
+      "payload": "03010a28",
+      "size": 20359,
+      "sfnt": false,
+      "part": "ppt/fonts/font2.fntdata"
+     },
+     "italic": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 255,
+      "weight": 400,
+      "fsType": "0x8",
+      "payload": "03012b54",
+      "size": 21330,
+      "sfnt": false,
+      "part": "ppt/fonts/font3.fntdata"
+     },
+     "boldItalic": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 255,
+      "weight": 700,
+      "fsType": "0x8",
+      "payload": "03011800",
+      "size": 22244,
+      "sfnt": false,
+      "part": "ppt/fonts/font4.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "sys-verdana-all": {
+  "attrs": {
+   "embedTrueTypeFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "Verdana",
+     "panose": "020B0604030504040204",
+     "pitchFamily": "34",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x8",
+      "payload": "0302ff18",
+      "size": 79541,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     },
+     "bold": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 700,
+      "fsType": "0x8",
+      "payload": "03027ef4",
+      "size": 70416,
+      "sfnt": false,
+      "part": "ppt/fonts/font2.fntdata"
+     },
+     "italic": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 255,
+      "weight": 400,
+      "fsType": "0x8",
+      "payload": "0302d38c",
+      "size": 77379,
+      "sfnt": false,
+      "part": "ppt/fonts/font3.fntdata"
+     },
+     "boldItalic": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 255,
+      "weight": 700,
+      "fsType": "0x8",
+      "payload": "0302cdd0",
+      "size": 79132,
+      "sfnt": false,
+      "part": "ppt/fonts/font4.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "sys-chancery-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [],
+  "type": null
+ },
+ "sys-chancery-all": {
+  "attrs": {
+   "embedTrueTypeFonts": "1"
+  },
+  "faces": [],
+  "type": null
+ },
+ "sys-din-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [],
+  "type": null
+ },
+ "sys-din-all": {
+  "attrs": {
+   "embedTrueTypeFonts": "1"
+  },
+  "faces": [],
+  "type": null
+ },
+ "sys-futura-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [],
+  "type": null
+ },
+ "sys-ayuthaya-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [],
+  "type": null
+ },
+ "sys-songti-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [],
+  "type": null
+ },
+ "sys-signpainter-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "SignPainter",
+     "panose": "02000006070000020004",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x4",
+      "payload": "0302adb8",
+      "size": 96146,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     },
+     "bold": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x4",
+      "payload": "0303aa14",
+      "size": 125134,
+      "sfnt": false,
+      "part": "ppt/fonts/font2.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "sys-sdgothic-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "Apple SD Gothic Neo",
+     "panose": "02000300000000000000",
+     "pitchFamily": "2",
+     "charset": "-127"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x8",
+      "payload": "03002328",
+      "size": 1912760,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     },
+     "bold": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 700,
+      "fsType": "0x8",
+      "payload": "03002328",
+      "size": 1982322,
+      "sfnt": false,
+      "part": "ppt/fonts/font2.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "sys-sdgothic-all": {
+  "attrs": {
+   "embedTrueTypeFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "Apple SD Gothic Neo",
+     "panose": "02000300000000000000",
+     "pitchFamily": "2",
+     "charset": "-127"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x8",
+      "payload": "03002328",
+      "size": 1912760,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     },
+     "bold": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 700,
+      "fsType": "0x8",
+      "payload": "03002328",
+      "size": 1982322,
+      "sfnt": false,
+      "part": "ppt/fonts/font2.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "sys-notokr-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [],
+  "type": null
+ },
+ "sys-ptsans-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [],
+  "type": null
+ },
+ "sys-charter-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "Charter",
+     "panose": "02040503050506020203",
+     "pitchFamily": "18",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x4",
+      "payload": "03018940",
+      "size": 19020,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     },
+     "bold": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 700,
+      "fsType": "0x4",
+      "payload": "03019094",
+      "size": 20844,
+      "sfnt": false,
+      "part": "ppt/fonts/font2.fntdata"
+     },
+     "italic": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 255,
+      "weight": 400,
+      "fsType": "0x4",
+      "payload": "03016730",
+      "size": 19436,
+      "sfnt": false,
+      "part": "ppt/fonts/font3.fntdata"
+     },
+     "boldItalic": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 255,
+      "weight": 700,
+      "fsType": "0x4",
+      "payload": "03016be0",
+      "size": 19940,
+      "sfnt": false,
+      "part": "ppt/fonts/font4.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "sys-stix-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "STIX Two Text",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "03043bc8",
+      "size": 126841,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     },
+     "bold": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "03043bc8",
+      "size": 126841,
+      "sfnt": false,
+      "part": "ppt/fonts/font2.fntdata"
+     },
+     "italic": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 255,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "0304a700",
+      "size": 142657,
+      "sfnt": false,
+      "part": "ppt/fonts/font3.fntdata"
+     },
+     "boldItalic": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 255,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "0304a700",
+      "size": 142657,
+      "sfnt": false,
+      "part": "ppt/fonts/font4.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "crimson-regular-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "Crimson Text",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "0300f98c",
+      "size": 27100,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     },
+     "bold": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 700,
+      "fsType": "0x0",
+      "payload": "0301047c",
+      "size": 27384,
+      "sfnt": false,
+      "part": "ppt/fonts/font2.fntdata"
+     },
+     "italic": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 255,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "03010170",
+      "size": 28445,
+      "sfnt": false,
+      "part": "ppt/fonts/font3.fntdata"
+     },
+     "boldItalic": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 255,
+      "weight": 700,
+      "fsType": "0x0",
+      "payload": "03010fe4",
+      "size": 29242,
+      "sfnt": false,
+      "part": "ppt/fonts/font4.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "crimson-regular-all": {
+  "attrs": {
+   "embedTrueTypeFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "Crimson Text",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "0301bf00",
+      "size": 50249,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     },
+     "bold": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 700,
+      "fsType": "0x0",
+      "payload": "0301d4dc",
+      "size": 50640,
+      "sfnt": false,
+      "part": "ppt/fonts/font2.fntdata"
+     },
+     "italic": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 255,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "0301cac8",
+      "size": 52599,
+      "sfnt": false,
+      "part": "ppt/fonts/font3.fntdata"
+     },
+     "boldItalic": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 255,
+      "weight": 700,
+      "fsType": "0x0",
+      "payload": "0301dde8",
+      "size": 53515,
+      "sfnt": false,
+      "part": "ppt/fonts/font4.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "crimson-styles-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "Crimson Text",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "0300f98c",
+      "size": 27100,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     },
+     "bold": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 700,
+      "fsType": "0x0",
+      "payload": "0301047c",
+      "size": 27384,
+      "sfnt": false,
+      "part": "ppt/fonts/font2.fntdata"
+     },
+     "italic": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 255,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "03010170",
+      "size": 28445,
+      "sfnt": false,
+      "part": "ppt/fonts/font3.fntdata"
+     },
+     "boldItalic": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 255,
+      "weight": 700,
+      "fsType": "0x0",
+      "payload": "03010fe4",
+      "size": 29242,
+      "sfnt": false,
+      "part": "ppt/fonts/font4.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "gowun-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "Gowun Dodum",
+     "pitchFamily": "2",
+     "charset": "-127"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "03025a34",
+      "size": 25718,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "gowun-all": {
+  "attrs": {
+   "embedTrueTypeFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "Gowun Dodum",
+     "pitchFamily": "2",
+     "charset": "-127"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "03002328",
+      "size": 2078346,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "fstype-installable-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "SG Embed Installable",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "0300fa04",
+      "size": 27185,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "fstype-editable-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "SG Embed Editable",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x8",
+      "payload": "0300f9f4",
+      "size": 27171,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "fstype-preview-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "SG Embed Preview",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x4",
+      "payload": "0300f9ec",
+      "size": 27170,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "fstype-restricted-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [],
+  "type": null
+ },
+ "fstype-nosubset-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "SG Embed NoSubset",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x108",
+      "payload": "0301bf00",
+      "size": 50334,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "fstype-bitmap-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "SG Embed Bitmap",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x208",
+      "payload": "0300f9e8",
+      "size": 27166,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "fstype-nosubset-all": {
+  "attrs": {
+   "embedTrueTypeFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "SG Embed NoSubset",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x108",
+      "payload": "0301bf00",
+      "size": 50334,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "ttc-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "SG Embed TTC B",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x5",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "0300f9e0",
+      "size": 27169,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "ttc-all": {
+  "attrs": {
+   "embedTrueTypeFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "SG Embed TTC B",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "0301bee0",
+      "size": 50307,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "cff-used": {
+  "attrs": {
+   "embedTrueTypeFonts": "1",
+   "saveSubsetFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "SG Embed CFF",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "03039ad4",
+      "size": 43472,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ },
+ "cff-all": {
+  "attrs": {
+   "embedTrueTypeFonts": "1"
+  },
+  "faces": [
+   {
+    "font": {
+     "typeface": "SG Embed CFF",
+     "pitchFamily": "2",
+     "charset": "0"
+    },
+    "slots": {
+     "regular": {
+      "version": "0x20002",
+      "flags": "0x4",
+      "charset": 0,
+      "italic": 0,
+      "weight": 400,
+      "fsType": "0x0",
+      "payload": "03039ad4",
+      "size": 43472,
+      "sfnt": false,
+      "part": "ppt/fonts/font1.fntdata"
+     }
+    }
+   }
+  ],
+  "type": "<Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/>"
+ }
+}

@@ -1,0 +1,181 @@
+{
+ "slides": [
+  {
+   "name": "trigger-again-next",
+   "background": "3080D0",
+   "steps": [],
+   "transition_ms": null,
+   "script": [
+    {
+     "do": "click",
+     "shape": [
+      420,
+      400,
+      120,
+      80
+     ],
+     "spid": "3"
+    },
+    {
+     "do": "wait",
+     "s": 1.0
+    },
+    {
+     "do": "click",
+     "shape": [
+      420,
+      400,
+      120,
+      80
+     ],
+     "spid": "3"
+    },
+    {
+     "do": "wait",
+     "s": 1.0
+    },
+    {
+     "do": "shot"
+    },
+    {
+     "do": "wait",
+     "s": 6.0
+    },
+    {
+     "do": "shot"
+    }
+   ]
+  },
+  {
+   "name": "trigger-again-last",
+   "background": "808030",
+   "steps": [],
+   "transition_ms": null,
+   "script": [
+    {
+     "do": "click",
+     "shape": [
+      420,
+      400,
+      120,
+      80
+     ],
+     "spid": "3"
+    },
+    {
+     "do": "wait",
+     "s": 1.0
+    },
+    {
+     "do": "click",
+     "shape": [
+      420,
+      400,
+      120,
+      80
+     ],
+     "spid": "3"
+    },
+    {
+     "do": "wait",
+     "s": 1.0
+    },
+    {
+     "do": "shot"
+    },
+    {
+     "do": "wait",
+     "s": 6.0
+    },
+    {
+     "do": "shot"
+    }
+   ]
+  },
+  {
+   "name": "trigger-over-main",
+   "background": "D03080",
+   "steps": [
+    4000
+   ],
+   "transition_ms": null,
+   "script": [
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait",
+     "s": 1.0
+    },
+    {
+     "do": "click",
+     "shape": [
+      420,
+      400,
+      120,
+      80
+     ],
+     "spid": "3"
+    },
+    {
+     "do": "wait",
+     "s": 1.0
+    },
+    {
+     "do": "shot"
+    },
+    {
+     "do": "wait",
+     "s": 6.0
+    },
+    {
+     "do": "shot"
+    }
+   ]
+  },
+  {
+   "name": "main-over-trigger",
+   "background": "303080",
+   "steps": [
+    4000
+   ],
+   "transition_ms": null,
+   "script": [
+    {
+     "do": "click",
+     "shape": [
+      420,
+      400,
+      120,
+      80
+     ],
+     "spid": "3"
+    },
+    {
+     "do": "wait",
+     "s": 1.0
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait",
+     "s": 1.0
+    },
+    {
+     "do": "shot"
+    },
+    {
+     "do": "wait",
+     "s": 6.0
+    },
+    {
+     "do": "shot"
+    }
+   ]
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

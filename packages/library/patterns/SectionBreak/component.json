@@ -1,0 +1,84 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "SectionBreak",
+  "version": 1,
+  "level": "slide",
+  "summary": "The name of the part that starts here.",
+  "gallery": "text",
+  "relations": [],
+  "intents": [
+    "focal-claim"
+  ],
+  "keywords": [
+    "section",
+    "part",
+    "divider",
+    "chapter"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 50,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "subtitle",
+      "kind": "text",
+      "required": false,
+      "chars": 100,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "What the part covers, under its name."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "title",
+      "body"
+    ]
+  },
+  "defaultDesign": "heading",
+  "mappings": [
+    {
+      "target": "Cover",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "subtitle",
+          "subtitle"
+        ]
+      ],
+      "warns": false
+    },
+    {
+      "target": "Closing",
+      "pairs": [
+        [
+          "title",
+          "title"
+        ],
+        [
+          "subtitle",
+          "subtitle"
+        ]
+      ],
+      "warns": false
+    }
+  ]
+}

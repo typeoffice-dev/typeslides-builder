@@ -1,0 +1,1042 @@
+{
+  "$defs": {
+    "ArrayTarget": {
+      "anyOf": [
+        {
+          "description": "The array the `map` callback around the element ran over: at `site` (0 around the\nelement, `n` around the call `call_stack[n - 1]`), or the innermost when none.",
+          "properties": {
+            "element": {
+              "type": "string"
+            },
+            "site": {
+              "format": "uint",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "element"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The array literal written for a prop of an element: the prop's name, then keys and\nindexes; followed through bindings and props when the element is named by its path.",
+          "properties": {
+            "path": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            }
+          },
+          "required": [
+            "target",
+            "path"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The array literal starting at a source position.",
+          "properties": {
+            "column": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "file": {
+              "type": "string"
+            },
+            "line": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "file",
+            "line",
+            "column"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The array literal an array edit names."
+    },
+    "AstEdit": {
+      "description": "An edit stated by element and prop rather than by source range. Values are TSX\nexpressions as they are written in a prop (`\"2cm\"`, `{ scheme: \"accent1\" }`, `12`).",
+      "oneOf": [
+        {
+          "description": "Gives the element the prop with the value, replacing the value it has.",
+          "properties": {
+            "op": {
+              "const": "set-prop",
+              "type": "string"
+            },
+            "prop": {
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "prop",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Takes the prop off the element.",
+          "properties": {
+            "op": {
+              "const": "remove-prop",
+              "type": "string"
+            },
+            "prop": {
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "prop"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Writes the prop under another name, its value as it is.",
+          "properties": {
+            "from": {
+              "type": "string"
+            },
+            "op": {
+              "const": "rename-prop",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "to": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Replaces the value at `path` under a prop: the prop's name, then the keys of the\nobject literals and the indexes of the array literals inside its value.",
+          "properties": {
+            "op": {
+              "const": "set-value",
+              "type": "string"
+            },
+            "path": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "path",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Wraps the element in `<wrapper>`.",
+          "properties": {
+            "op": {
+              "const": "wrap",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "wrapper": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "wrapper"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Replaces the whole element with TSX, importing the components it names that the module\ndoes not bind.",
+          "properties": {
+            "op": {
+              "const": "replace",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "tsx": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "tsx"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Takes the element out.",
+          "properties": {
+            "op": {
+              "const": "remove",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            }
+          },
+          "required": [
+            "op",
+            "target"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Writes the element's tag as `to`, in its opening and closing tags, and imports `to`\nwhere the module does not yet, from the product's library package for a library\ncontract's tag and from its components package otherwise: an alias tag becomes its\ncomponent's tag, a call another component's (`docs/design/component-model.md`,\n「바꾸기」).",
+          "properties": {
+            "op": {
+              "const": "rename-tag",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "to": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Adds TSX as the element's last child, importing the components it names that the\nmodule does not bind.",
+          "properties": {
+            "op": {
+              "const": "append",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "tsx": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "tsx"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Puts TSX among the element's children at `index`, counting the children the JSX\nruntime receives (last when none), importing the components it names that the module\ndoes not bind.",
+          "properties": {
+            "index": {
+              "format": "uint",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "op": {
+              "const": "insert",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "tsx": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "tsx"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Moves the element to `index` of the children of `to`, counted once it is taken out;\nlast when none.",
+          "properties": {
+            "index": {
+              "format": "uint",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "op": {
+              "const": "move",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "to": {
+              "$ref": "#/$defs/Target"
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Puts `value` in the array at `index`, or with no value a copy of the element at\n`index` right after it.",
+          "properties": {
+            "array": {
+              "$ref": "#/$defs/ArrayTarget"
+            },
+            "index": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "op": {
+              "const": "array-add",
+              "type": "string"
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "array",
+            "index"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Takes the element at `index` out of the array.",
+          "properties": {
+            "array": {
+              "$ref": "#/$defs/ArrayTarget"
+            },
+            "index": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "op": {
+              "const": "array-remove",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "array",
+            "index"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Moves the array element at `from` to `to`, its index once moved.",
+          "properties": {
+            "array": {
+              "$ref": "#/$defs/ArrayTarget"
+            },
+            "from": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "op": {
+              "const": "array-move",
+              "type": "string"
+            },
+            "to": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "op",
+            "array",
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Makes the literal a value at `path` of the element was written as, inside a function\ncomponent it was built in, a new prop `name` of that component, defaulting to the\nliteral; the call gives `name` the `value` (the literal when none).",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "const": "extract-prop",
+              "type": "string"
+            },
+            "path": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "path",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Makes each of `props` a new prop as [`AstEdit::ExtractProp`] does, all in one change:\nthe props of one function component are added to its parameters in one place, and\nthose one call gives to that call in one place.",
+          "properties": {
+            "op": {
+              "const": "extract-props",
+              "type": "string"
+            },
+            "props": {
+              "items": {
+                "$ref": "#/$defs/PropExtraction"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "op",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Replaces the reference written at the element for the value at `path` with the\nliteral it reads, or with `value`.",
+          "properties": {
+            "op": {
+              "const": "inline-reference",
+              "type": "string"
+            },
+            "path": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "target",
+            "path"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Replaces a call of a function component with the JSX it evaluated to. A path names\nthe innermost call its element was built in.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/Target"
+            },
+            "op": {
+              "const": "expand",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "call"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Makes a function component named `name` of the sibling elements `targets`, in their\nmodule, with each of `params` a parameter, and puts a call of it in their place.",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "const": "make-component",
+              "type": "string"
+            },
+            "params": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/ParamValue"
+              },
+              "type": "array"
+            },
+            "targets": {
+              "items": {
+                "$ref": "#/$defs/Target"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "op",
+            "targets",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Renames the binding named at the position, with its uses across the document.",
+          "properties": {
+            "column": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "file": {
+              "type": "string"
+            },
+            "line": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "op": {
+              "const": "rename",
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "file",
+            "line",
+            "column",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Creates the document variable `name` in the document's variables module, with its\n`@variable` comment: `label`, `kind`, and for a date its `format` and `date`, from\nwhich its value is written. A text or number variable takes `value`, a string or\nnumber literal (the literal of the first use when none). A document whose config names no\nvariables module gets `module` (`variables.ts` when none) and the config key naming\nit. Each use's literal is pointed at the variable.",
+          "properties": {
+            "date": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "format": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "$ref": "#/$defs/VariableKind"
+            },
+            "label": {
+              "type": "string"
+            },
+            "module": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "const": "create-variable",
+              "type": "string"
+            },
+            "uses": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/ValueRef"
+              },
+              "type": "array"
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "name",
+            "label",
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Rewrites the document variable `name`: its display name, its value (text and number),\nor the date and format a date variable writes its value from.",
+          "properties": {
+            "date": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "format": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "const": "set-variable",
+              "type": "string"
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "const": "use-variable",
+              "type": "string"
+            },
+            "uses": {
+              "items": {
+                "$ref": "#/$defs/ValueRef"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "op",
+            "name",
+            "uses"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Replaces the literal written from `line:column` to `end_line:end_column` of `file`\nwith `value`, a TSX expression, written as the literal is: a JSX text takes a plain\nstring's text (an expression in braces otherwise) and keeps its whitespace, an\nattribute string takes a value that is no plain string in braces.",
+          "properties": {
+            "column": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "end_column": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "end_line": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "file": {
+              "type": "string"
+            },
+            "line": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "op": {
+              "const": "set-literal",
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "file",
+            "line",
+            "column",
+            "end_line",
+            "end_column",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Pins library contracts (key the component, `KpiTile`) and designs (key the component\nand design, `KpiTile/headline`) to versions in the configuration's `library`. The\nconfiguration is created when the document has none; a team component's pin keeps its team.",
+          "properties": {
+            "op": {
+              "const": "set-library-pins",
+              "type": "string"
+            },
+            "pins": {
+              "items": {
+                "$ref": "#/$defs/LibraryPin"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "op",
+            "pins"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LibraryPin": {
+      "description": "One pin of the configuration's `library`.",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "version": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "version"
+      ],
+      "type": "object"
+    },
+    "ParamValue": {
+      "description": "A value of the selected elements made a parameter of a new component.",
+      "properties": {
+        "label": {
+          "description": "The name a panel shows for it, written as its doc comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The parameter's name.",
+          "type": "string"
+        },
+        "path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "target": {
+          "$ref": "#/$defs/Target",
+          "description": "The element and the value, as written in it."
+        }
+      },
+      "required": [
+        "target",
+        "path",
+        "name"
+      ],
+      "type": "object"
+    },
+    "PropExtraction": {
+      "description": "A literal [`AstEdit::ExtractProps`] makes a new prop: the value at `path` of the element,\nthe prop's `name`, and what the call gives it (the literal when none).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "target": {
+          "$ref": "#/$defs/Target"
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "target",
+        "path",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Rekeyed": {
+      "description": "One provenance key written anew.",
+      "properties": {
+        "file": {
+          "description": "The variant file that holds the key.",
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "SourceEdit": {
+      "description": "One edit of a source: the range from `line:column` to `end_line:end_column` (from 1,\ncolumns in UTF-16 code units, the end exclusive) becomes `text`.\n\nAn edit with `create` set makes the file `file`, which the deck must not have yet, hold\n`text`; its range is `1:1` to `1:1`. An edit without `create` of a file the deck does not\nhave is refused, so a mistyped path never makes a module. An edit with `delete` set takes\nthe file `file`, which the deck has, out of the deck; its range is `1:1` to `1:1`, its text\nempty, and no other edit of the request touches that file.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "create": {
+          "description": "Whether the edit creates `file`.",
+          "type": "boolean"
+        },
+        "delete": {
+          "description": "Whether the edit takes `file` out of the deck.",
+          "type": "boolean"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column",
+        "text"
+      ],
+      "type": "object"
+    },
+    "Target": {
+      "anyOf": [
+        {
+          "properties": {
+            "element": {
+              "description": "The element path, as a diagnostic gives it.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "element"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "column": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "file": {
+              "type": "string"
+            },
+            "line": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "file",
+            "line",
+            "column"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The JSX element an edit names: by its element path in the evaluated tree (as a\ndiagnostic's `element.path` gives it), or by where its JSX element starts."
+    },
+    "ValueRef": {
+      "description": "A value of an element: the prop's name, then the keys of objects and indexes of lists\n(or `children` and the index of a text child), followed to the literal it was written\nas.",
+      "properties": {
+        "path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "target": {
+          "$ref": "#/$defs/Target"
+        }
+      },
+      "required": [
+        "target",
+        "path"
+      ],
+      "type": "object"
+    },
+    "VariableKind": {
+      "description": "What a variable holds, as the editor offers it.",
+      "enum": [
+        "text",
+        "date",
+        "number"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The edits of one design swap and what it leaves.",
+  "properties": {
+    "component": {
+      "description": "The component the call names.",
+      "type": "string"
+    },
+    "edits": {
+      "items": {
+        "$ref": "#/$defs/AstEdit"
+      },
+      "type": "array"
+    },
+    "from": {
+      "description": "The design the call draws through now, and the one it is swapped to.",
+      "type": "string"
+    },
+    "hidden": {
+      "description": "The roles and list items the new design does not draw, which stay in the source.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "rekeyed": {
+      "items": {
+        "$ref": "#/$defs/Rekeyed"
+      },
+      "type": "array"
+    },
+    "rekeys": {
+      "description": "For an alias tag, the variant-file edits that write the keys naming the call under its\ncomponent's tag, which go into the same patch as `edits`.",
+      "items": {
+        "$ref": "#/$defs/SourceEdit"
+      },
+      "type": "array"
+    },
+    "removed": {
+      "description": "The design settings the swap takes out, which the new design does not take.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "to": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "component",
+    "from",
+    "to",
+    "edits",
+    "rekeys",
+    "rekeyed",
+    "hidden",
+    "removed"
+  ],
+  "title": "DesignSwap",
+  "type": "object"
+}
