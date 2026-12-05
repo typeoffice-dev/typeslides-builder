@@ -1,0 +1,131 @@
+{
+  "deck": "new",
+  "note": "A seed session written by hand: a slide with a figure tile joins the section, its library versions are pinned in the deck config (made by the first pin, then changed), a pin the library lacks is refused, and the tile swaps to its other design.",
+  "steps": [
+    {
+      "creates": [
+        "slides/agenda.tsx"
+      ],
+      "request": {
+        "edits": [
+          {
+            "file": "slides/agenda.tsx",
+            "line": 1,
+            "column": 1,
+            "end_line": 1,
+            "end_column": 1,
+            "text": "import { Placeholder, Slide, Title } from \"@typeslides/components\";\nimport { KpiTile } from \"@typeslides/library\";\n\nexport default function Agenda() {\n  return (\n    <Slide layout=\"obj\" key=\"agenda\">\n      <Title>Agenda</Title>\n      <Placeholder key=\"items\" type=\"body\" idx={1} items={[\"Results\", \"Plan\"]} />\n      <KpiTile key=\"kpi\" design=\"basic\" position=\"absolute\" inset=\"13cm auto auto 2cm\" width=\"6cm\" label=\"Revenue\" value=\"$41M\" />\n    </Slide>\n  );\n}\n"
+          },
+          {
+            "file": "deck.tsx",
+            "line": 7,
+            "column": 1,
+            "end_line": 7,
+            "end_column": 1,
+            "text": "import AgendaSlide from \"./slides/agenda\";\n"
+          },
+          {
+            "file": "deck.tsx",
+            "line": 13,
+            "column": 5,
+            "end_line": 13,
+            "end_column": 5,
+            "text": "  <AgendaSlide />\n  "
+          }
+        ]
+      },
+      "accepted": true,
+      "note": "a second slide with a figure tile joins the section, as a run adds one"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "file": "slides/agenda.tsx",
+            "line": 9,
+            "column": 107,
+            "end_line": 9,
+            "end_column": 114,
+            "text": "Sales"
+          }
+        ]
+      },
+      "accepted": true,
+      "note": "the label of the tile changes in its slide alone"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "op": "set-library-pins",
+            "pins": [
+              {
+                "key": "KpiTile",
+                "version": 1
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "note": "the first pin makes the deck config"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "op": "set-library-pins",
+            "pins": [
+              {
+                "key": "KpiTile",
+                "version": 1
+              },
+              {
+                "key": "KpiTile/basic",
+                "version": 1
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "note": "a pin joins the library object and the one before it stays"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "op": "set-library-pins",
+            "pins": [
+              {
+                "key": "KpiTile",
+                "version": 9
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "refused_by": [
+        "library-version-unknown"
+      ],
+      "note": "a version the library does not hold"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "op": "set-prop",
+            "target": {
+              "element": "Presentation[0]/Section[1]/Slide[\"agenda\"]/KpiTile[\"kpi\"]"
+            },
+            "prop": "design",
+            "value": "\"headline\""
+          }
+        ]
+      },
+      "accepted": true,
+      "note": "the tile swaps to its other design, which the pins of version 1 take"
+    }
+  ]
+}

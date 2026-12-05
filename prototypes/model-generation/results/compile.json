@@ -1,0 +1,98 @@
+[
+ {
+  "profile": "dev",
+  "crate": "proto-c",
+  "run": 1,
+  "seconds": 1.52,
+  "load_5min": 3.76,
+  "compiled": 1
+ },
+ {
+  "profile": "dev",
+  "crate": "proto-b",
+  "run": 1,
+  "seconds": 1.57,
+  "load_5min": 3.76,
+  "compiled": 1
+ },
+ {
+  "profile": "dev",
+  "crate": "proto-c",
+  "run": 2,
+  "seconds": 1.53,
+  "load_5min": 3.7,
+  "compiled": 1
+ },
+ {
+  "profile": "dev",
+  "crate": "proto-b",
+  "run": 2,
+  "seconds": 1.58,
+  "load_5min": 3.7,
+  "compiled": 1
+ },
+ {
+  "profile": "dev",
+  "crate": "proto-c",
+  "run": 3,
+  "seconds": 1.53,
+  "load_5min": 3.7,
+  "compiled": 1
+ },
+ {
+  "profile": "dev",
+  "crate": "proto-b",
+  "run": 3,
+  "seconds": 1.57,
+  "load_5min": 4.05,
+  "compiled": 1
+ },
+ {
+  "profile": "release",
+  "crate": "proto-c",
+  "run": 1,
+  "seconds": 2.69,
+  "load_5min": 4.05,
+  "compiled": 1
+ },
+ {
+  "profile": "release",
+  "crate": "proto-b",
+  "run": 1,
+  "seconds": 2.88,
+  "load_5min": 3.8,
+  "compiled": 1
+ },
+ {
+  "profile": "release",
+  "crate": "proto-c",
+  "run": 2,
+  "seconds": 2.7,
+  "load_5min": 3.8,
+  "compiled": 1
+ },
+ {
+  "profile": "release",
+  "crate": "proto-b",
+  "run": 2,
+  "seconds": 2.88,
+  "load_5min": 3.74,
+  "compiled": 1
+ },
+ {
+  "profile": "release",
+  "crate": "proto-c",
+  "run": 3,
+  "seconds": 2.71,
+  "load_5min": 3.74,
+  "compiled": 1
+ },
+ {
+  "profile": "release",
+  "crate": "proto-b",
+  "run": 3,
+  "seconds": 2.91,
+  "load_5min": 3.76,
+  "compiled": 1
+ }
+]

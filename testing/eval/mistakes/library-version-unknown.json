@@ -1,0 +1,20 @@
+{
+  "code": "library-version-unknown",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": ".typeslides/config.json",
+        "to": "{ \"library\": { \"KpiTile\": 9 } }\n"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": ".typeslides/config.json",
+        "to": "{ \"library\": { \"KpiTile\": 1 } }\n"
+      }
+    ]
+  }
+}

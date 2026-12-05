@@ -1,0 +1,101 @@
+{
+ "slides": [
+  {
+   "name": "timed",
+   "background": "3080D0",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "recorded_ms": [
+    1500,
+    3500
+   ],
+   "length_ms": 6000
+  },
+  {
+   "name": "timed-after-fade",
+   "background": "808030",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": 1000,
+   "recorded_ms": [
+    1000,
+    2500
+   ],
+   "length_ms": 5000
+  },
+  {
+   "name": "fewer-records",
+   "background": "D03080",
+   "steps": [
+    1000,
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "recorded_ms": [
+    1000,
+    2500
+   ],
+   "length_ms": 6000
+  },
+  {
+   "name": "more-records",
+   "background": "303080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null,
+   "recorded_ms": [
+    1000,
+    2000,
+    3000
+   ],
+   "length_ms": 5000
+  },
+  {
+   "name": "one-record-of-four",
+   "background": "30D0D0",
+   "steps": [
+    1000,
+    1000,
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "recorded_ms": [
+    500
+   ],
+   "length_ms": 10000
+  },
+  {
+   "name": "one-record-of-three",
+   "background": "80D030",
+   "steps": [
+    1000,
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "recorded_ms": [
+    500
+   ],
+   "length_ms": 7000
+  },
+  {
+   "name": "still",
+   "background": "D08080",
+   "steps": [],
+   "transition_ms": null,
+   "recorded_ms": [],
+   "length_ms": 2000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

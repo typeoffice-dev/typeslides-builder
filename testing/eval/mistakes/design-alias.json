@@ -1,0 +1,32 @@
+{
+  "code": "design-alias",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, ChevronSteps, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <ChevronSteps key=\"steps\" position=\"absolute\" inset=\"13cm auto auto 2cm\" width=\"20cm\" stepHeight=\"2cm\" items={[\"Plan\", \"Build\", \"Ship\"]} />"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";\nimport { ProcessSteps } from \"@typeslides/library\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <ProcessSteps key=\"steps\" design=\"chevron\" position=\"absolute\" inset=\"13cm auto auto 2cm\" width=\"20cm\" stepHeight=\"2cm\" items={[\"Plan\", \"Build\", \"Ship\"]} />"
+      }
+    ]
+  }
+}

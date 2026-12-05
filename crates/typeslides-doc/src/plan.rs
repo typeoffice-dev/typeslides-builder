@@ -1,0 +1,406 @@
+//! The plan file, `<deck>/.typeslides/plan.json` (`docs/design/agent-authoring.md`, plan
+//! file), read from among the deck's files and held against the built deck: `plan-invalid`
+//! where it does not read under its schema, and `plan-slide-missing`,
+//! `plan-slide-unplanned` and `plan-title-mismatch` where the deck and the plan part.
+//!
+//! The file travels among the deck's files as the deck config does ([`crate::read_folder`]
+//! keeps it), so every query over the files sees the plan they were written against. It
+//! never reaches the model: the build reads modules and assets by extension only.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use typecore_model::schema::a;
+use typecore_ooxml::Value;
+use typeslides_model::deck::Deck;
+use typeslides_model::schema::p;
+
+use typecore_registry::{Code, Diagnostic, Site, Source};
+use typeslides_registry::plan::PlanFile;
+
+use typecore_doc::Built;
+use typecore_doc::Files;
+use typecore_registry::part::PartHash;
+
+use crate::DeckModel;
+
+/// Where the plan file is among a deck's files.
+pub const PLAN: &str = ".typeslides/plan.json";
+
+/// The plan file of a deck and what holding it against the built deck found.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PlanCheck {
+    /// The plan, when the deck has one that reads.
+    pub plan: Option<PlanFile>,
+    /// `plan-invalid` (an error) for a plan that does not read; the comparison's warnings
+    /// otherwise.
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+/// A position in the plan file.
+fn at(line: u32, column: u32) -> Source {
+    Source {
+        file: PLAN.to_string(),
+        line,
+        column,
+        end_line: line,
+        end_column: column,
+    }
+}
+
+/// The plan file among `files`: `None` when the deck has none, and a `plan-invalid`
+/// diagnostic at the place it stops reading when it does not read under
+/// `catalog/plan.schema.json`.
+pub fn read_plan(files: &Files) -> Result<Option<PlanFile>, Box<Diagnostic>> {
+    let Some(bytes) = files.get(PLAN) else {
+        return Ok(None);
+    };
+    serde_json::from_slice(bytes).map(Some).map_err(|e| {
+        let line = u32::try_from(e.line()).unwrap_or(1).max(1);
+        let column = u32::try_from(e.column()).unwrap_or(1).max(1);
+        Box::new(
+            Diagnostic::new(Code::PlanInvalid, format!("{PLAN}: {e}")).at(Some(at(line, column))),
+        )
+    })
+}
+
+/// A text body's text: its paragraphs' runs and fields, paragraphs joined by line feeds.
+pub fn body_text(body: &a::TextBody) -> String {
+    body.p
+        .iter()
+        .map(|para| {
+            para.choice
+                .iter()
+                .filter_map(|c| match c {
+                    a::TextParagraphChoiceChoice::R(r) => r.t.clone(),
+                    a::TextParagraphChoiceChoice::Fld(f) => f.t.clone(),
+                    a::TextParagraphChoiceChoice::Br(_) => Some("\n".to_string()),
+                    _ => None,
+                })
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The text of a slide's title placeholder (`title` or `ctrTitle`), the first one its
+/// shape tree holds at its top.
+pub fn slide_title(slide: &p::Slide) -> Option<String> {
+    let tree = slide.c_sld.as_deref()?.sp_tree.as_deref()?;
+    tree.choice.iter().find_map(|c| {
+        let p::GroupShapeChoiceChoice::Sp(shape) = c else {
+            return None;
+        };
+        let ph = shape.nv_sp_pr.as_deref()?.nv_pr.as_deref()?.ph.as_deref()?;
+        let is_title = ph
+            .type_
+            .as_ref()
+            .is_some_and(|t| matches!(t.format().as_str(), "title" | "ctrTitle"));
+        is_title.then(|| shape.tx_body.as_deref().map(body_text))
+    })?
+}
+
+/// A title as the comparison reads it: every run of white space, line breaks included, one
+/// space, none at either end.
+fn normalised(title: &str) -> String {
+    title.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Where the plan file states a slide's key: the line and column of the key's value.
+fn key_position(text: &str, key: &str) -> Option<(u32, u32)> {
+    let quoted = serde_json::to_string(key).ok()?;
+    let mut from = 0;
+    while let Some(found) = text[from..].find("\"key\"") {
+        let after = from + found + "\"key\"".len();
+        let rest = text[after..].trim_start();
+        if let Some(value) = rest.strip_prefix(':') {
+            let value = value.trim_start();
+            if value.starts_with(&quoted) {
+                let offset = text.len() - value.len();
+                let before = &text[..offset];
+                let line = before.matches('\n').count() + 1;
+                let line_start = before.rfind('\n').map_or(0, |i| i + 1);
+                let column = before[line_start..].chars().count() + 1;
+                return Some((u32::try_from(line).ok()?, u32::try_from(column).ok()?));
+            }
+        }
+        from = after;
+    }
+    None
+}
+
+/// Holds `plan` against `deck`: a planned key no slide has (`plan-slide-missing`, at the
+/// plan's entry), a slide the plan does not list (`plan-slide-unplanned`, at the slide),
+/// and a slide whose title text differs from the planned title once white space is
+/// normalised (`plan-title-mismatch`, at the slide). Warnings: a deck written slide by slide
+/// lacks the slides not yet written.
+pub fn compare_plan(
+    plan: &PlanFile,
+    text: &str,
+    deck: &Deck,
+    slide_sites: &[Arc<Site>],
+) -> Vec<Diagnostic> {
+    let mut out = missing(plan, text, deck);
+    let first = first_planned(plan);
+    by_slide(
+        plan,
+        &first,
+        deck,
+        slide_sites,
+        &mut |i| slide_title(&deck.slides[i].slide).unwrap_or_default(),
+        &mut out,
+    );
+    out
+}
+
+/// The index of the first planned slide of each key, which a slide of that key is held to.
+fn first_planned(plan: &PlanFile) -> BTreeMap<String, usize> {
+    let mut first = BTreeMap::new();
+    for (i, planned) in plan.slides.iter().enumerate() {
+        first.entry(planned.key.clone()).or_insert(i);
+    }
+    first
+}
+
+/// `plan-slide-missing` for each planned key no slide of `deck` has, in the plan's order.
+fn missing(plan: &PlanFile, text: &str, deck: &Deck) -> Vec<Diagnostic> {
+    let keys: BTreeSet<&str> = deck.slides.iter().map(|s| s.key.as_str()).collect();
+    let mut out = Vec::new();
+    for planned in &plan.slides {
+        if keys.contains(planned.key.as_str()) {
+            continue;
+        }
+        let (line, column) = key_position(text, &planned.key).unwrap_or((1, 1));
+        out.push(
+            Diagnostic::new(
+                Code::PlanSlideMissing,
+                format!(
+                    "the plan lists slide {:?} ({:?}), which the deck does not have",
+                    planned.key, planned.title
+                ),
+            )
+            .actual(planned.key.as_str())
+            .expected(deck.slides.iter().map(|s| s.key.clone()))
+            .at(Some(at(line, column))),
+        );
+    }
+    out
+}
+
+/// `plan-slide-unplanned` and `plan-title-mismatch` of each slide of `deck` in slide order,
+/// added to `out`; `title` gives the title of the slide at an index.
+fn by_slide(
+    plan: &PlanFile,
+    first: &BTreeMap<String, usize>,
+    deck: &Deck,
+    slide_sites: &[Arc<Site>],
+    title: &mut dyn FnMut(usize) -> String,
+    out: &mut Vec<Diagnostic>,
+) {
+    for (index, slide) in deck.slides.iter().enumerate() {
+        let site = slide_sites
+            .get(index)
+            .map(|s| Site::clone(s))
+            .unwrap_or_default();
+        let Some(planned) = first.get(&slide.key).map(|&i| &plan.slides[i]) else {
+            out.push(
+                Diagnostic::new(
+                    Code::PlanSlideUnplanned,
+                    format!("slide {:?} is not in the plan", slide.key),
+                )
+                .actual(slide.key.as_str())
+                .at(site),
+            );
+            continue;
+        };
+        let title = title(index);
+        if normalised(&title) != normalised(&planned.title) {
+            out.push(
+                Diagnostic::new(
+                    Code::PlanTitleMismatch,
+                    format!(
+                        "slide {:?} is titled {:?} where the plan titles it {:?}",
+                        slide.key, title, planned.title
+                    ),
+                )
+                .actual(title)
+                .expected([planned.title.clone()])
+                .at(site),
+            );
+        }
+    }
+}
+
+/// The plan file among `files` held against `built`.
+pub fn check_plan(files: &Files, built: &Built) -> PlanCheck {
+    let deck_model = DeckModel::of(built);
+    match read_plan(files) {
+        Ok(None) => PlanCheck::default(),
+        Ok(Some(plan)) => {
+            let text = files
+                .get(PLAN)
+                .map(|b| String::from_utf8_lossy(b).into_owned())
+                .unwrap_or_default();
+            let diagnostics = compare_plan(&plan, &text, &deck_model.deck, &built.sites.units);
+            PlanCheck {
+                plan: Some(plan),
+                diagnostics,
+            }
+        }
+        Err(d) => PlanCheck {
+            plan: None,
+            diagnostics: vec![*d],
+        },
+    }
+}
+
+/// The plan file as one reading of its bytes gave it.
+struct KeptPlan {
+    bytes: Vec<u8>,
+    text: String,
+    read: Result<PlanFile, Box<Diagnostic>>,
+    first: BTreeMap<String, usize>,
+}
+
+/// The plan check kept between checks of one deck ([`check_plan`]'s diagnostics): the plan
+/// file read once for its bytes, the `plan-slide-missing` findings kept for the deck's keys,
+/// and each slide's title kept by its key and hash ([`Built::parts`]), so a check after
+/// an edit reads the title of the slides the edit wrote again only.
+///
+/// Bound: one copy of the plan file and its reading, the missing findings, one title per slide
+/// of the last build; a slide the build no longer holds is forgotten.
+#[derive(Default)]
+pub struct PlanMemo {
+    plan: Option<KeptPlan>,
+    /// The deck's slide keys in order and the missing findings found for them.
+    missing: Option<(Vec<String>, Vec<Diagnostic>)>,
+    titles: BTreeMap<String, (PartHash, String)>,
+    titled: u64,
+}
+
+impl PlanMemo {
+    /// [`check_plan`]'s diagnostics of `built`, the deck built from `files`.
+    pub fn check(&mut self, files: &Files, built: &Built) -> Vec<Diagnostic> {
+        let Some(bytes) = files.get(PLAN) else {
+            self.clear();
+            return Vec::new();
+        };
+        if self.plan.as_ref().is_none_or(|kept| kept.bytes != *bytes) {
+            let read = match read_plan(files) {
+                Ok(Some(plan)) => Ok(plan),
+                Err(d) => Err(d),
+                Ok(None) => {
+                    self.clear();
+                    return Vec::new();
+                }
+            };
+            let first = read.as_ref().map(first_planned).unwrap_or_default();
+            self.plan = Some(KeptPlan {
+                bytes: bytes.clone(),
+                text: String::from_utf8_lossy(bytes).into_owned(),
+                read,
+                first,
+            });
+            self.missing = None;
+        }
+        let Some(kept) = &self.plan else {
+            return Vec::new();
+        };
+        let plan = match &kept.read {
+            Ok(plan) => plan,
+            Err(d) => return vec![Diagnostic::clone(d)],
+        };
+        let deck_model = DeckModel::of(built);
+        let deck = &deck_model.deck;
+        let same_keys = self.missing.as_ref().is_some_and(|(keys, _)| {
+            keys.len() == deck.slides.len()
+                && keys.iter().zip(&deck.slides).all(|(k, s)| *k == s.key)
+        });
+        if !same_keys {
+            let keys = deck.slides.iter().map(|s| s.key.clone()).collect();
+            self.missing = Some((keys, missing(plan, &kept.text, deck)));
+        }
+        let mut out = self
+            .missing
+            .as_ref()
+            .map(|(_, found)| found.clone())
+            .unwrap_or_default();
+        let present: BTreeSet<&str> = deck.slides.iter().map(|s| s.key.as_str()).collect();
+        self.titles.retain(|key, _| present.contains(key.as_str()));
+        let (titles, titled) = (&mut self.titles, &mut self.titled);
+        by_slide(
+            plan,
+            &kept.first,
+            deck,
+            &built.sites.units,
+            &mut |i| {
+                let slide = &deck.slides[i];
+                let hash = built.parts.hash_at(i);
+                if let (Some((kept_hash, title)), Some(hash)) = (titles.get(&slide.key), hash)
+                    && *kept_hash == hash
+                {
+                    return title.clone();
+                }
+                *titled += 1;
+                let title = slide_title(&slide.slide).unwrap_or_default();
+                if let Some(hash) = hash {
+                    titles.insert(slide.key.clone(), (hash, title.clone()));
+                }
+                title
+            },
+            &mut out,
+        );
+        out
+    }
+
+    /// How many slides' titles were read rather than taken from the last check.
+    pub fn titled(&self) -> u64 {
+        self.titled
+    }
+
+    /// The slides whose title is kept.
+    pub fn held(&self) -> usize {
+        self.titles.len()
+    }
+
+    /// Forgets what was read: the next check reads the plan and every title.
+    pub fn clear(&mut self) {
+        let titled = self.titled;
+        *self = PlanMemo::default();
+        self.titled = titled;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_plan_that_does_not_read_is_an_error_at_where_it_stops() {
+        let files = Files::from([(
+            PLAN.to_string(),
+            b"{\n  \"audience\": \"board\",\n  \"tone\": 1\n}".to_vec(),
+        )]);
+        let d = read_plan(&files).expect_err("an unknown field does not read");
+        assert_eq!(d.code, Code::PlanInvalid);
+        assert!(d.is_error());
+        assert_eq!(
+            d.source.as_ref().map(|s| (s.file.as_str(), s.line)),
+            Some((PLAN, 3))
+        );
+        assert_eq!(read_plan(&Files::new()), Ok(None));
+    }
+
+    #[test]
+    fn a_key_is_found_at_its_value() {
+        let text = "{\n  \"slides\": [\n    { \"key\": \"cover\" },\n    {\"key\":\"end\"}\n  ]\n}";
+        assert_eq!(key_position(text, "cover"), Some((3, 14)));
+        assert_eq!(key_position(text, "end"), Some((4, 12)));
+        assert_eq!(key_position(text, "none"), None);
+    }
+
+    #[test]
+    fn titles_compare_with_white_space_normalised() {
+        assert_eq!(normalised("  Next\nquarter  plan "), "Next quarter plan");
+    }
+}

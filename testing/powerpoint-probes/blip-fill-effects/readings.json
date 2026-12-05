@@ -1,0 +1,361 @@
+{
+ "powerpoint": {
+  "build": "16.113.26100421",
+  "version": "16.113.4"
+ },
+ "macos": {
+  "build": "25B78",
+  "version": "26.1"
+ },
+ "rasterizer": "pdftocairo version 25.12.0",
+ "cases": [
+  {
+   "case": "pic-stretch-grayscl",
+   "site": "pic",
+   "mode": "stretch",
+   "effect": "grayscl",
+   "drawn": {
+    "red": [
+     54,
+     54,
+     54
+    ],
+    "green": [
+     132,
+     132,
+     132
+    ],
+    "blue": [
+     18,
+     18,
+     18
+    ],
+    "yellow": [
+     237,
+     237,
+     237
+    ]
+   },
+   "grey": true
+  },
+  {
+   "case": "sp-stretch-grayscl",
+   "site": "sp",
+   "mode": "stretch",
+   "effect": "grayscl",
+   "drawn": {
+    "red": [
+     54,
+     54,
+     54
+    ],
+    "green": [
+     132,
+     132,
+     132
+    ],
+    "blue": [
+     18,
+     18,
+     18
+    ],
+    "yellow": [
+     237,
+     237,
+     237
+    ]
+   },
+   "grey": true
+  },
+  {
+   "case": "sp-tile-grayscl",
+   "site": "sp",
+   "mode": "tile",
+   "effect": "grayscl",
+   "drawn": {
+    "red": [
+     54,
+     54,
+     54
+    ],
+    "green": [
+     132,
+     132,
+     132
+    ],
+    "blue": [
+     18,
+     18,
+     18
+    ],
+    "yellow": [
+     237,
+     237,
+     237
+    ]
+   },
+   "grey": true
+  },
+  {
+   "case": "bg-stretch-grayscl",
+   "site": "bg",
+   "mode": "stretch",
+   "effect": "grayscl",
+   "drawn": {
+    "red": [
+     54,
+     54,
+     54
+    ],
+    "green": [
+     132,
+     132,
+     132
+    ],
+    "blue": [
+     18,
+     18,
+     18
+    ],
+    "yellow": [
+     237,
+     237,
+     237
+    ]
+   },
+   "grey": true
+  },
+  {
+   "case": "bg-tile-grayscl",
+   "site": "bg",
+   "mode": "tile",
+   "effect": "grayscl",
+   "drawn": {
+    "red": [
+     54,
+     54,
+     54
+    ],
+    "green": [
+     132,
+     132,
+     132
+    ],
+    "blue": [
+     18,
+     18,
+     18
+    ],
+    "yellow": [
+     237,
+     237,
+     237
+    ]
+   },
+   "grey": true
+  },
+  {
+   "case": "pic-stretch-lum",
+   "site": "pic",
+   "mode": "stretch",
+   "effect": "lum",
+   "drawn": {
+    "red": [
+     255,
+     128,
+     129
+    ],
+    "green": [
+     128,
+     255,
+     207
+    ],
+    "blue": [
+     128,
+     127,
+     255
+    ],
+    "yellow": [
+     255,
+     255,
+     129
+    ]
+   },
+   "grey": false
+  },
+  {
+   "case": "sp-stretch-lum",
+   "site": "sp",
+   "mode": "stretch",
+   "effect": "lum",
+   "drawn": {
+    "red": [
+     255,
+     128,
+     129
+    ],
+    "green": [
+     128,
+     255,
+     207
+    ],
+    "blue": [
+     128,
+     127,
+     255
+    ],
+    "yellow": [
+     255,
+     255,
+     129
+    ]
+   },
+   "grey": false
+  },
+  {
+   "case": "sp-tile-lum",
+   "site": "sp",
+   "mode": "tile",
+   "effect": "lum",
+   "drawn": {
+    "red": [
+     255,
+     128,
+     128
+    ],
+    "green": [
+     128,
+     255,
+     207
+    ],
+    "blue": [
+     128,
+     128,
+     255
+    ],
+    "yellow": [
+     255,
+     255,
+     128
+    ]
+   },
+   "grey": false
+  },
+  {
+   "case": "bg-tile-lum",
+   "site": "bg",
+   "mode": "tile",
+   "effect": "lum",
+   "drawn": {
+    "red": [
+     255,
+     128,
+     128
+    ],
+    "green": [
+     128,
+     255,
+     207
+    ],
+    "blue": [
+     128,
+     128,
+     255
+    ],
+    "yellow": [
+     255,
+     255,
+     128
+    ]
+   },
+   "grey": false
+  },
+  {
+   "case": "pic-stretch-alpha50",
+   "site": "pic",
+   "mode": "stretch",
+   "effect": "alpha50",
+   "drawn": {
+    "red": [
+     254,
+     127,
+     127
+    ],
+    "green": [
+     127,
+     215,
+     167
+    ],
+    "blue": [
+     127,
+     127,
+     254
+    ],
+    "yellow": [
+     255,
+     255,
+     128
+    ]
+   },
+   "grey": false
+  },
+  {
+   "case": "sp-tile-alpha50",
+   "site": "sp",
+   "mode": "tile",
+   "effect": "alpha50",
+   "drawn": {
+    "red": [
+     255,
+     127,
+     127
+    ],
+    "green": [
+     127,
+     215,
+     167
+    ],
+    "blue": [
+     127,
+     127,
+     255
+    ],
+    "yellow": [
+     255,
+     255,
+     127
+    ]
+   },
+   "grey": false
+  },
+  {
+   "case": "bg-tile-alpha50",
+   "site": "bg",
+   "mode": "tile",
+   "effect": "alpha50",
+   "drawn": {
+    "red": [
+     255,
+     127,
+     127
+    ],
+    "green": [
+     127,
+     215,
+     167
+    ],
+    "blue": [
+     127,
+     127,
+     255
+    ],
+    "yellow": [
+     255,
+     255,
+     127
+    ]
+   },
+   "grey": false
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+  "code": "adjust-partial",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Shape, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Shape key=\"callout\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} spPr={{ prstGeom: { prst: \"wedgeRectCallout\", avLst: { gd: [{ name: \"adj1\", fmla: \"val -20833\" }] } } }} />"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Shape, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Shape key=\"callout\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} geometry=\"wedgeRectCallout\" />"
+      }
+    ]
+  }
+}

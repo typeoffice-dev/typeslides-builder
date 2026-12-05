@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One subject and what drives it.",
+  "properties": {
+    "center": {
+      "anyOf": [
+        {
+          "maxLength": 16,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The subject at the centre."
+    },
+    "design": {
+      "enum": [
+        "hub"
+      ],
+      "type": "string"
+    },
+    "factors": {
+      "description": "What drives the subject, around it.",
+      "items": {
+        "anyOf": [
+          {
+            "maxLength": 16,
+            "type": "string"
+          },
+          {
+            "type": "number"
+          }
+        ]
+      },
+      "maxItems": 8,
+      "minItems": 2,
+      "type": "array"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title",
+    "center",
+    "factors"
+  ],
+  "title": "HubFactors",
+  "type": "object"
+}

@@ -1,0 +1,41 @@
+{
+  "code": "design-needs-contract",
+  "deck": "new",
+  "through": "library",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";\nimport { KpiTile } from \"@typeslides/library\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <KpiTile key=\"kpi\" design=\"headline\" position=\"absolute\" inset=\"13cm auto auto 2cm\" width=\"6cm\" label=\"Revenue\" value=\"$41M\" />"
+      },
+      {
+        "file": ".typeslides/config.json",
+        "to": "{ \"library\": { \"KpiTile/headline\": 2 } }\n"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";\nimport { KpiTile } from \"@typeslides/library\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <KpiTile key=\"kpi\" design=\"headline\" position=\"absolute\" inset=\"13cm auto auto 2cm\" width=\"6cm\" label=\"Revenue\" value=\"$41M\" />"
+      },
+      {
+        "file": ".typeslides/config.json",
+        "to": "{ \"library\": { \"KpiTile\": 2, \"KpiTile/headline\": 2 } }\n"
+      }
+    ]
+  }
+}

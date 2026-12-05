@@ -1,0 +1,32 @@
+{
+  "code": "font-substituted",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"12cm\", width: \"6cm\", height: \"6cm\" }}><R font={{ latin: \"Century Gothic\" }} size=\"18pt\">The quick brown fox jumps over the lazy dog</R></TextBox>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, R, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"12cm\", width: \"6cm\", height: \"6cm\" }}><R font={{ latin: \"Carlito\" }} size=\"18pt\">The quick brown fox jumps over the lazy dog</R></TextBox>"
+      }
+    ]
+  }
+}

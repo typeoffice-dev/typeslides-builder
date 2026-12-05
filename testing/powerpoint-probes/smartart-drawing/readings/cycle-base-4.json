@@ -1,0 +1,155 @@
+{
+ "layout": "cycle",
+ "slide": 7,
+ "key": "cycle-base-4",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 8128000,
+  "cy": 5418667
+ },
+ "items": [
+  "Plan",
+  "Build",
+  "Check",
+  "Ship"
+ ],
+ "shapes": [
+  {
+   "modelId": "{0306093A-89AA-5645-B5A1-67FAFFBA04E8}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "ellipse",
+   "x": 3047999,
+   "y": 0,
+   "cx": 2032000,
+   "cy": 2032000,
+   "rot": 0,
+   "text": {
+    "x": 3345579,
+    "y": 297580,
+    "cx": 1436840,
+    "cy": 1436840
+   },
+   "insets": [
+    140970,
+    140970,
+    140970,
+    140970
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3700,
+     "text": "Plan"
+    }
+   ]
+  },
+  {
+   "modelId": "{AC00FD31-0ABA-154C-A9AF-2048DC5BAA25}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "ellipse",
+   "x": 4741333,
+   "y": 1693333,
+   "cx": 2032000,
+   "cy": 2032000,
+   "rot": 0,
+   "text": {
+    "x": 5038913,
+    "y": 1990913,
+    "cx": 1436840,
+    "cy": 1436840
+   },
+   "insets": [
+    140970,
+    140970,
+    140970,
+    140970
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3700,
+     "text": "Build"
+    }
+   ]
+  },
+  {
+   "modelId": "{4D94EBB0-76B3-9242-B159-5722706901DC}",
+   "presName": "node",
+   "item": "Check",
+   "preset": "ellipse",
+   "x": 3048000,
+   "y": 3386666,
+   "cx": 2032000,
+   "cy": 2032000,
+   "rot": 0,
+   "text": {
+    "x": 3345580,
+    "y": 3684246,
+    "cx": 1436840,
+    "cy": 1436840
+   },
+   "insets": [
+    140970,
+    140970,
+    140970,
+    140970
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3700,
+     "text": "Check"
+    }
+   ]
+  },
+  {
+   "modelId": "{953FFEE6-EE3D-424B-9809-E2C06C930BBB}",
+   "presName": "node",
+   "item": "Ship",
+   "preset": "ellipse",
+   "x": 1354666,
+   "y": 1693333,
+   "cx": 2032000,
+   "cy": 2032000,
+   "rot": 0,
+   "text": {
+    "x": 1652246,
+    "y": 1990913,
+    "cx": 1436840,
+    "cy": 1436840
+   },
+   "insets": [
+    140970,
+    140970,
+    140970,
+    140970
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3700,
+     "text": "Ship"
+    }
+   ]
+  }
+ ]
+}

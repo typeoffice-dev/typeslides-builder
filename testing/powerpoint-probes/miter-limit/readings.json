@@ -1,0 +1,341 @@
+{
+ "powerpoint": {
+  "build": "16.113.26100421",
+  "version": "16.113.4"
+ },
+ "macos": {
+  "build": "25B78",
+  "version": "26.1"
+ },
+ "rasterizer": "pdftocairo version 25.12.0",
+ "cases": [
+  {
+   "case": "unstated",
+   "lim": null,
+   "pdf_miter_limit": [
+    8.0
+   ],
+   "shapes": [
+    {
+     "angle": 90,
+     "miter_ratio": 1.414,
+     "reach_px": 11,
+     "miter_reach_px": 11.31,
+     "bevel_reach_px": 5.66,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 60,
+     "miter_ratio": 2.0,
+     "reach_px": 16,
+     "miter_reach_px": 16.0,
+     "bevel_reach_px": 4.0,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 36,
+     "miter_ratio": 3.236,
+     "reach_px": 24,
+     "miter_reach_px": 25.89,
+     "bevel_reach_px": 2.47,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 20,
+     "miter_ratio": 5.759,
+     "reach_px": 43,
+     "miter_reach_px": 46.07,
+     "bevel_reach_px": 1.39,
+     "join_drawn": "miter"
+    }
+   ]
+  },
+  {
+   "case": "lim-0",
+   "lim": 0,
+   "pdf_miter_limit": [
+    1.0
+   ],
+   "shapes": [
+    {
+     "angle": 90,
+     "miter_ratio": 1.414,
+     "reach_px": 6,
+     "miter_reach_px": 11.31,
+     "bevel_reach_px": 5.66,
+     "join_drawn": "bevel"
+    },
+    {
+     "angle": 60,
+     "miter_ratio": 2.0,
+     "reach_px": 4,
+     "miter_reach_px": 16.0,
+     "bevel_reach_px": 4.0,
+     "join_drawn": "bevel"
+    },
+    {
+     "angle": 36,
+     "miter_ratio": 3.236,
+     "reach_px": 3,
+     "miter_reach_px": 25.89,
+     "bevel_reach_px": 2.47,
+     "join_drawn": "bevel"
+    },
+    {
+     "angle": 20,
+     "miter_ratio": 5.759,
+     "reach_px": 2,
+     "miter_reach_px": 46.07,
+     "bevel_reach_px": 1.39,
+     "join_drawn": "bevel"
+    }
+   ]
+  },
+  {
+   "case": "lim-100000",
+   "lim": 100000,
+   "pdf_miter_limit": [
+    1.0
+   ],
+   "shapes": [
+    {
+     "angle": 90,
+     "miter_ratio": 1.414,
+     "reach_px": 6,
+     "miter_reach_px": 11.31,
+     "bevel_reach_px": 5.66,
+     "join_drawn": "bevel"
+    },
+    {
+     "angle": 60,
+     "miter_ratio": 2.0,
+     "reach_px": 4,
+     "miter_reach_px": 16.0,
+     "bevel_reach_px": 4.0,
+     "join_drawn": "bevel"
+    },
+    {
+     "angle": 36,
+     "miter_ratio": 3.236,
+     "reach_px": 3,
+     "miter_reach_px": 25.89,
+     "bevel_reach_px": 2.47,
+     "join_drawn": "bevel"
+    },
+    {
+     "angle": 20,
+     "miter_ratio": 5.759,
+     "reach_px": 2,
+     "miter_reach_px": 46.07,
+     "bevel_reach_px": 1.39,
+     "join_drawn": "bevel"
+    }
+   ]
+  },
+  {
+   "case": "lim-150000",
+   "lim": 150000,
+   "pdf_miter_limit": [
+    1.5
+   ],
+   "shapes": [
+    {
+     "angle": 90,
+     "miter_ratio": 1.414,
+     "reach_px": 11,
+     "miter_reach_px": 11.31,
+     "bevel_reach_px": 5.66,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 60,
+     "miter_ratio": 2.0,
+     "reach_px": 4,
+     "miter_reach_px": 16.0,
+     "bevel_reach_px": 4.0,
+     "join_drawn": "bevel"
+    },
+    {
+     "angle": 36,
+     "miter_ratio": 3.236,
+     "reach_px": 3,
+     "miter_reach_px": 25.89,
+     "bevel_reach_px": 2.47,
+     "join_drawn": "bevel"
+    },
+    {
+     "angle": 20,
+     "miter_ratio": 5.759,
+     "reach_px": 2,
+     "miter_reach_px": 46.07,
+     "bevel_reach_px": 1.39,
+     "join_drawn": "bevel"
+    }
+   ]
+  },
+  {
+   "case": "lim-200000",
+   "lim": 200000,
+   "pdf_miter_limit": [
+    2.0
+   ],
+   "shapes": [
+    {
+     "angle": 90,
+     "miter_ratio": 1.414,
+     "reach_px": 11,
+     "miter_reach_px": 11.31,
+     "bevel_reach_px": 5.66,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 60,
+     "miter_ratio": 2.0,
+     "reach_px": 16,
+     "miter_reach_px": 16.0,
+     "bevel_reach_px": 4.0,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 36,
+     "miter_ratio": 3.236,
+     "reach_px": 3,
+     "miter_reach_px": 25.89,
+     "bevel_reach_px": 2.47,
+     "join_drawn": "bevel"
+    },
+    {
+     "angle": 20,
+     "miter_ratio": 5.759,
+     "reach_px": 2,
+     "miter_reach_px": 46.07,
+     "bevel_reach_px": 1.39,
+     "join_drawn": "bevel"
+    }
+   ]
+  },
+  {
+   "case": "lim-300000",
+   "lim": 300000,
+   "pdf_miter_limit": [
+    3.0
+   ],
+   "shapes": [
+    {
+     "angle": 90,
+     "miter_ratio": 1.414,
+     "reach_px": 11,
+     "miter_reach_px": 11.31,
+     "bevel_reach_px": 5.66,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 60,
+     "miter_ratio": 2.0,
+     "reach_px": 16,
+     "miter_reach_px": 16.0,
+     "bevel_reach_px": 4.0,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 36,
+     "miter_ratio": 3.236,
+     "reach_px": 3,
+     "miter_reach_px": 25.89,
+     "bevel_reach_px": 2.47,
+     "join_drawn": "bevel"
+    },
+    {
+     "angle": 20,
+     "miter_ratio": 5.759,
+     "reach_px": 2,
+     "miter_reach_px": 46.07,
+     "bevel_reach_px": 1.39,
+     "join_drawn": "bevel"
+    }
+   ]
+  },
+  {
+   "case": "lim-400000",
+   "lim": 400000,
+   "pdf_miter_limit": [
+    4.0
+   ],
+   "shapes": [
+    {
+     "angle": 90,
+     "miter_ratio": 1.414,
+     "reach_px": 11,
+     "miter_reach_px": 11.31,
+     "bevel_reach_px": 5.66,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 60,
+     "miter_ratio": 2.0,
+     "reach_px": 16,
+     "miter_reach_px": 16.0,
+     "bevel_reach_px": 4.0,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 36,
+     "miter_ratio": 3.236,
+     "reach_px": 24,
+     "miter_reach_px": 25.89,
+     "bevel_reach_px": 2.47,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 20,
+     "miter_ratio": 5.759,
+     "reach_px": 2,
+     "miter_reach_px": 46.07,
+     "bevel_reach_px": 1.39,
+     "join_drawn": "bevel"
+    }
+   ]
+  },
+  {
+   "case": "lim-800000",
+   "lim": 800000,
+   "pdf_miter_limit": [
+    8.0
+   ],
+   "shapes": [
+    {
+     "angle": 90,
+     "miter_ratio": 1.414,
+     "reach_px": 11,
+     "miter_reach_px": 11.31,
+     "bevel_reach_px": 5.66,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 60,
+     "miter_ratio": 2.0,
+     "reach_px": 16,
+     "miter_reach_px": 16.0,
+     "bevel_reach_px": 4.0,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 36,
+     "miter_ratio": 3.236,
+     "reach_px": 24,
+     "miter_reach_px": 25.89,
+     "bevel_reach_px": 2.47,
+     "join_drawn": "miter"
+    },
+    {
+     "angle": 20,
+     "miter_ratio": 5.759,
+     "reach_px": 43,
+     "miter_reach_px": 46.07,
+     "bevel_reach_px": 1.39,
+     "join_drawn": "miter"
+    }
+   ]
+  }
+ ]
+}

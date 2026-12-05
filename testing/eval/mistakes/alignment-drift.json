@@ -1,0 +1,35 @@
+{
+  "code": "alignment-drift",
+  "deck": "new",
+  "files": {
+    ".typeslides/config.json": "{ \"policy\": { \"alignmentTolerance\": \"0.2cm\" } }\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Shape, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Shape key=\"one\" geometry=\"rect\" frame={{ x: \"2cm\", y: \"13cm\", width: \"4cm\", height: \"1cm\" }} />\n      <Shape key=\"two\" geometry=\"rect\" frame={{ x: \"2cm\", y: \"15cm\", width: \"4cm\", height: \"1cm\" }} />\n      <Shape key=\"three\" geometry=\"rect\" frame={{ x: \"2.1cm\", y: \"17cm\", width: \"4cm\", height: \"1cm\" }} />"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Shape, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Shape key=\"one\" geometry=\"rect\" frame={{ x: \"2cm\", y: \"13cm\", width: \"4cm\", height: \"1cm\" }} />\n      <Shape key=\"two\" geometry=\"rect\" frame={{ x: \"2cm\", y: \"15cm\", width: \"4cm\", height: \"1cm\" }} />\n      <Shape key=\"three\" geometry=\"rect\" frame={{ x: \"2cm\", y: \"17cm\", width: \"4cm\", height: \"1cm\" }} />"
+      }
+    ]
+  }
+}

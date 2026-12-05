@@ -1,0 +1,56 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "QuoteSlide",
+  "version": 1,
+  "level": "slide",
+  "summary": "Words someone said, and who said them.",
+  "gallery": "text",
+  "relations": [],
+  "intents": [
+    "focal-claim"
+  ],
+  "keywords": [
+    "quote",
+    "testimonial",
+    "citation",
+    "voice"
+  ],
+  "roles": [
+    {
+      "name": "quote",
+      "kind": "text",
+      "required": true,
+      "chars": 160,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The words said or written."
+    },
+    {
+      "name": "source",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "Who said or wrote them."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [],
+    "area": [
+      "body",
+      1
+    ]
+  },
+  "defaultDesign": "block",
+  "mappings": []
+}

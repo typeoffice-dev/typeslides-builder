@@ -1,0 +1,24 @@
+{
+  "packages": ["typeslides-render", "typeslides-doc", "typeslides-playback"],
+  "drawn_roots": [
+    "typecore/crates/typecore-render/src",
+    "crates/typeslides-render/src",
+    "crates/typeslides-playback/src",
+    "typecore/crates/typecore-text/src",
+    "crates/typeslides-text/src",
+    "crates/typeslides-doc/src/layout/deck_faces.rs"
+  ],
+  "reader_roots": [
+    "typecore/crates/typecore-model/src/resolve",
+    "crates/typeslides-model/src/resolve",
+    "typecore/crates/typecore-model/src/geometry",
+    "typecore/crates/typecore-model/src/chart",
+    "typecore/crates/typecore-model/src/chartex",
+    "crates/typeslides-model/src/canvas.rs",
+    "typecore/crates/typecore-model/src/ink",
+    "typecore/crates/typecore-model/src/element",
+    "crates/typeslides-model/src/element"
+  ],
+  "schema_dirs": ["typecore/crates/typecore-model/src/schema", "crates/typeslides-model/src/schema"],
+  "token_macro_file": "typecore/crates/typecore-ooxml/src/lib.rs"
+}

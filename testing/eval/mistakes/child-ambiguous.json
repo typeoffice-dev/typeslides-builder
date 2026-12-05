@@ -1,0 +1,32 @@
+{
+  "code": "child-ambiguous",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "// slideglance: imported\nimport { CenteredTitle, P, Slide, Subtitle, TextBox } from \"@typeslides/components\";\nimport { F, MText, M_R, OMath, OMathArg } from \"@typeslides/components/primitives/math\";\nimport { TextMath } from \"@typeslides/components/primitives/text\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"formula\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }}><P><TextMath><OMath><F><OMathArg><M_R><MText>{\"a + b\"}</MText></M_R></OMathArg></F></OMath></TextMath></P></TextBox>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "// slideglance: imported\nimport { CenteredTitle, P, Slide, Subtitle, TextBox } from \"@typeslides/components\";\nimport { F, MText, M_R, OMath, OMathArg } from \"@typeslides/components/primitives/math\";\nimport { TextMath } from \"@typeslides/components/primitives/text\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"formula\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }}><P><TextMath><OMath><F><OMathArg><M_R><MText>{\"a + b\"}</MText></M_R></OMathArg><OMathArg><M_R><MText>{\"2\"}</MText></M_R></OMathArg></F></OMath></TextMath></P></TextBox>"
+      }
+    ]
+  }
+}

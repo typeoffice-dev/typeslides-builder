@@ -1,0 +1,1802 @@
+{
+ "alike": {
+  "bubble-3d": [
+   [
+    1
+   ],
+   [
+    2,
+    4
+   ],
+   [
+    3
+   ],
+   [
+    5
+   ],
+   [
+    6
+   ],
+   [
+    7
+   ],
+   [
+    8
+   ]
+  ],
+  "bubble-match": [
+   [
+    1
+   ],
+   [
+    2
+   ],
+   [
+    3
+   ],
+   [
+    4
+   ],
+   [
+    5
+   ],
+   [
+    6
+   ],
+   [
+    7
+   ],
+   [
+    8
+   ],
+   [
+    9
+   ],
+   [
+    10
+   ],
+   [
+    11
+   ],
+   [
+    12
+   ]
+  ],
+  "chartex": [
+   [
+    1,
+    2
+   ],
+   [
+    3,
+    4
+   ],
+   [
+    5
+   ],
+   [
+    6
+   ],
+   [
+    7
+   ],
+   [
+    8
+   ],
+   [
+    9
+   ]
+  ],
+  "charts": [
+   [
+    1,
+    4
+   ],
+   [
+    2,
+    5
+   ],
+   [
+    3
+   ],
+   [
+    6,
+    7,
+    8
+   ],
+   [
+    9,
+    11
+   ],
+   [
+    10
+   ]
+  ],
+  "controls": [],
+  "controls-nospid": [
+   [
+    1,
+    2,
+    3,
+    4
+   ]
+  ],
+  "controls-only": [],
+  "controls-picture": [
+   [
+    1
+   ]
+  ],
+  "effects": [
+   [
+    1
+   ],
+   [
+    2
+   ],
+   [
+    3
+   ],
+   [
+    4,
+    10,
+    12
+   ],
+   [
+    5
+   ],
+   [
+    6
+   ],
+   [
+    7,
+    8
+   ],
+   [
+    9
+   ],
+   [
+    11
+   ],
+   [
+    13
+   ],
+   [
+    14
+   ],
+   [
+    15
+   ],
+   [
+    16
+   ]
+  ],
+  "ole": [],
+  "ole-embedded": [],
+  "ole-link": [
+   [
+    1,
+    2
+   ]
+  ],
+  "ole-no-rid": [],
+  "ole-package": [
+   [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  ],
+  "ole-package-one": [
+   [
+    1
+   ]
+  ],
+  "ole-package-spid": [],
+  "pair-tracking-a": [
+   [
+    1
+   ]
+  ],
+  "pair-tracking-b": [
+   [
+    1
+   ]
+  ],
+  "same-bgpr-background": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-bgpr-picture": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-bgpr-shape": [],
+  "same-chart-ext": [],
+  "same-chart-literal": [],
+  "same-chart-literal-u0": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-literal-u1": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-literal-u2": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-literal-u3": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-literal-u4": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-literal-u5": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-literal-u6": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-literal-u7": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-literal-u8": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-pivot": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-pivot16": [],
+  "same-chart-pivot16-u0": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-pivot16-u1": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-pivot16-u2": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-pivot16-u3": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-pivot16-u4": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-pivot16-u5": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-pivot16-u6": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-pivot16-u7": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-pivot16-u8": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-chart-sketch": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-ext-background": [],
+  "same-ext-cameo": [
+   [
+    1,
+    2,
+    3
+   ]
+  ],
+  "same-ext-formulas": [
+   [
+    1,
+    2,
+    3
+   ]
+  ],
+  "same-ext-legacy-group": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-ext-live-feed": [
+   [
+    1,
+    2,
+    3
+   ]
+  ],
+  "same-ext-object": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-ext-pictures": [],
+  "same-ext-signature": [
+   [
+    1,
+    2
+   ]
+  ],
+  "same-extensions": [],
+  "sketch": [
+   [
+    1,
+    7
+   ],
+   [
+    2,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   [
+    3
+   ],
+   [
+    4
+   ]
+  ],
+  "sketch2": [
+   [
+    1
+   ],
+   [
+    2
+   ],
+   [
+    3
+   ],
+   [
+    4
+   ],
+   [
+    5
+   ],
+   [
+    6
+   ]
+  ]
+ },
+ "bubble-match": [
+  [
+   0.96,
+   "threePt warmMatte"
+  ],
+  [
+   5.27,
+   "threePt plastic"
+  ],
+  [
+   10.93,
+   "threePt legacyMatte"
+  ],
+  [
+   10.93,
+   "threePt matte"
+  ],
+  [
+   13.75,
+   "threePt softmetal"
+  ]
+ ],
+ "cases": {
+  "bubble-3d": [
+   "blue bubbles, no c:bubble3D",
+   "blue bubbles, series c:bubble3D 1",
+   "red bubbles, series c:bubble3D 1",
+   "automatic colour, series c:bubble3D 1",
+   "blue bubbles in a 2 pt black line, series c:bubble3D 1",
+   "blue bubbles, point 1 alone c:bubble3D 1",
+   "blue bubbles at 50% alpha, series c:bubble3D 1",
+   "green bubbles, series c:bubble3D 1"
+  ],
+  "bubble-match": [
+   [
+    "threePt warmMatte",
+    "threePt matte",
+    "threePt plastic",
+    "threePt metal",
+    "threePt dkEdge",
+    "threePt softEdge",
+    "threePt flat",
+    "threePt softmetal",
+    "threePt powder",
+    "threePt translucentPowder",
+    "threePt clear",
+    "threePt legacyMatte",
+    "threePt legacyPlastic",
+    "threePt legacyMetal",
+    "balanced warmMatte",
+    "balanced matte",
+    "balanced plastic",
+    "balanced metal",
+    "balanced dkEdge",
+    "balanced softEdge",
+    "balanced flat",
+    "balanced softmetal",
+    "balanced powder",
+    "balanced translucentPowder",
+    "balanced clear",
+    "balanced legacyMatte",
+    "balanced legacyPlastic",
+    "balanced legacyMetal",
+    "soft warmMatte",
+    "soft matte",
+    "soft plastic",
+    "soft metal"
+   ],
+   [
+    "soft dkEdge",
+    "soft softEdge",
+    "soft flat",
+    "soft softmetal",
+    "soft powder",
+    "soft translucentPowder",
+    "soft clear",
+    "soft legacyMatte",
+    "soft legacyPlastic",
+    "soft legacyMetal",
+    "harsh warmMatte",
+    "harsh matte",
+    "harsh plastic",
+    "harsh metal",
+    "harsh dkEdge",
+    "harsh softEdge",
+    "harsh flat",
+    "harsh softmetal",
+    "harsh powder",
+    "harsh translucentPowder",
+    "harsh clear",
+    "harsh legacyMatte",
+    "harsh legacyPlastic",
+    "harsh legacyMetal",
+    "flood warmMatte",
+    "flood matte",
+    "flood plastic",
+    "flood metal",
+    "flood dkEdge",
+    "flood softEdge",
+    "flood flat",
+    "flood softmetal"
+   ],
+   [
+    "flood powder",
+    "flood translucentPowder",
+    "flood clear",
+    "flood legacyMatte",
+    "flood legacyPlastic",
+    "flood legacyMetal",
+    "contrasting warmMatte",
+    "contrasting matte",
+    "contrasting plastic",
+    "contrasting metal",
+    "contrasting dkEdge",
+    "contrasting softEdge",
+    "contrasting flat",
+    "contrasting softmetal",
+    "contrasting powder",
+    "contrasting translucentPowder",
+    "contrasting clear",
+    "contrasting legacyMatte",
+    "contrasting legacyPlastic",
+    "contrasting legacyMetal",
+    "morning warmMatte",
+    "morning matte",
+    "morning plastic",
+    "morning metal",
+    "morning dkEdge",
+    "morning softEdge",
+    "morning flat",
+    "morning softmetal",
+    "morning powder",
+    "morning translucentPowder",
+    "morning clear",
+    "morning legacyMatte"
+   ],
+   [
+    "morning legacyPlastic",
+    "morning legacyMetal",
+    "sunrise warmMatte",
+    "sunrise matte",
+    "sunrise plastic",
+    "sunrise metal",
+    "sunrise dkEdge",
+    "sunrise softEdge",
+    "sunrise flat",
+    "sunrise softmetal",
+    "sunrise powder",
+    "sunrise translucentPowder",
+    "sunrise clear",
+    "sunrise legacyMatte",
+    "sunrise legacyPlastic",
+    "sunrise legacyMetal",
+    "sunset warmMatte",
+    "sunset matte",
+    "sunset plastic",
+    "sunset metal",
+    "sunset dkEdge",
+    "sunset softEdge",
+    "sunset flat",
+    "sunset softmetal",
+    "sunset powder",
+    "sunset translucentPowder",
+    "sunset clear",
+    "sunset legacyMatte",
+    "sunset legacyPlastic",
+    "sunset legacyMetal",
+    "chilly warmMatte",
+    "chilly matte"
+   ],
+   [
+    "chilly plastic",
+    "chilly metal",
+    "chilly dkEdge",
+    "chilly softEdge",
+    "chilly flat",
+    "chilly softmetal",
+    "chilly powder",
+    "chilly translucentPowder",
+    "chilly clear",
+    "chilly legacyMatte",
+    "chilly legacyPlastic",
+    "chilly legacyMetal",
+    "freezing warmMatte",
+    "freezing matte",
+    "freezing plastic",
+    "freezing metal",
+    "freezing dkEdge",
+    "freezing softEdge",
+    "freezing flat",
+    "freezing softmetal",
+    "freezing powder",
+    "freezing translucentPowder",
+    "freezing clear",
+    "freezing legacyMatte",
+    "freezing legacyPlastic",
+    "freezing legacyMetal",
+    "flat warmMatte",
+    "flat matte",
+    "flat plastic",
+    "flat metal",
+    "flat dkEdge",
+    "flat softEdge"
+   ],
+   [
+    "flat flat",
+    "flat softmetal",
+    "flat powder",
+    "flat translucentPowder",
+    "flat clear",
+    "flat legacyMatte",
+    "flat legacyPlastic",
+    "flat legacyMetal",
+    "twoPt warmMatte",
+    "twoPt matte",
+    "twoPt plastic",
+    "twoPt metal",
+    "twoPt dkEdge",
+    "twoPt softEdge",
+    "twoPt flat",
+    "twoPt softmetal",
+    "twoPt powder",
+    "twoPt translucentPowder",
+    "twoPt clear",
+    "twoPt legacyMatte",
+    "twoPt legacyPlastic",
+    "twoPt legacyMetal",
+    "glow warmMatte",
+    "glow matte",
+    "glow plastic",
+    "glow metal",
+    "glow dkEdge",
+    "glow softEdge",
+    "glow flat",
+    "glow softmetal",
+    "glow powder",
+    "glow translucentPowder"
+   ],
+   [
+    "glow clear",
+    "glow legacyMatte",
+    "glow legacyPlastic",
+    "glow legacyMetal",
+    "brightRoom warmMatte",
+    "brightRoom matte",
+    "brightRoom plastic",
+    "brightRoom metal",
+    "brightRoom dkEdge",
+    "brightRoom softEdge",
+    "brightRoom flat",
+    "brightRoom softmetal",
+    "brightRoom powder",
+    "brightRoom translucentPowder",
+    "brightRoom clear",
+    "brightRoom legacyMatte",
+    "brightRoom legacyPlastic",
+    "brightRoom legacyMetal",
+    "legacyFlat1 warmMatte",
+    "legacyFlat1 matte",
+    "legacyFlat1 plastic",
+    "legacyFlat1 metal",
+    "legacyFlat1 dkEdge",
+    "legacyFlat1 softEdge",
+    "legacyFlat1 flat",
+    "legacyFlat1 softmetal",
+    "legacyFlat1 powder",
+    "legacyFlat1 translucentPowder",
+    "legacyFlat1 clear",
+    "legacyFlat1 legacyMatte",
+    "legacyFlat1 legacyPlastic",
+    "legacyFlat1 legacyMetal"
+   ],
+   [
+    "legacyFlat2 warmMatte",
+    "legacyFlat2 matte",
+    "legacyFlat2 plastic",
+    "legacyFlat2 metal",
+    "legacyFlat2 dkEdge",
+    "legacyFlat2 softEdge",
+    "legacyFlat2 flat",
+    "legacyFlat2 softmetal",
+    "legacyFlat2 powder",
+    "legacyFlat2 translucentPowder",
+    "legacyFlat2 clear",
+    "legacyFlat2 legacyMatte",
+    "legacyFlat2 legacyPlastic",
+    "legacyFlat2 legacyMetal",
+    "legacyFlat3 warmMatte",
+    "legacyFlat3 matte",
+    "legacyFlat3 plastic",
+    "legacyFlat3 metal",
+    "legacyFlat3 dkEdge",
+    "legacyFlat3 softEdge",
+    "legacyFlat3 flat",
+    "legacyFlat3 softmetal",
+    "legacyFlat3 powder",
+    "legacyFlat3 translucentPowder",
+    "legacyFlat3 clear",
+    "legacyFlat3 legacyMatte",
+    "legacyFlat3 legacyPlastic",
+    "legacyFlat3 legacyMetal",
+    "legacyFlat4 warmMatte",
+    "legacyFlat4 matte",
+    "legacyFlat4 plastic",
+    "legacyFlat4 metal"
+   ],
+   [
+    "legacyFlat4 dkEdge",
+    "legacyFlat4 softEdge",
+    "legacyFlat4 flat",
+    "legacyFlat4 softmetal",
+    "legacyFlat4 powder",
+    "legacyFlat4 translucentPowder",
+    "legacyFlat4 clear",
+    "legacyFlat4 legacyMatte",
+    "legacyFlat4 legacyPlastic",
+    "legacyFlat4 legacyMetal",
+    "legacyNormal1 warmMatte",
+    "legacyNormal1 matte",
+    "legacyNormal1 plastic",
+    "legacyNormal1 metal",
+    "legacyNormal1 dkEdge",
+    "legacyNormal1 softEdge",
+    "legacyNormal1 flat",
+    "legacyNormal1 softmetal",
+    "legacyNormal1 powder",
+    "legacyNormal1 translucentPowder",
+    "legacyNormal1 clear",
+    "legacyNormal1 legacyMatte",
+    "legacyNormal1 legacyPlastic",
+    "legacyNormal1 legacyMetal",
+    "legacyNormal2 warmMatte",
+    "legacyNormal2 matte",
+    "legacyNormal2 plastic",
+    "legacyNormal2 metal",
+    "legacyNormal2 dkEdge",
+    "legacyNormal2 softEdge",
+    "legacyNormal2 flat",
+    "legacyNormal2 softmetal"
+   ],
+   [
+    "legacyNormal2 powder",
+    "legacyNormal2 translucentPowder",
+    "legacyNormal2 clear",
+    "legacyNormal2 legacyMatte",
+    "legacyNormal2 legacyPlastic",
+    "legacyNormal2 legacyMetal",
+    "legacyNormal3 warmMatte",
+    "legacyNormal3 matte",
+    "legacyNormal3 plastic",
+    "legacyNormal3 metal",
+    "legacyNormal3 dkEdge",
+    "legacyNormal3 softEdge",
+    "legacyNormal3 flat",
+    "legacyNormal3 softmetal",
+    "legacyNormal3 powder",
+    "legacyNormal3 translucentPowder",
+    "legacyNormal3 clear",
+    "legacyNormal3 legacyMatte",
+    "legacyNormal3 legacyPlastic",
+    "legacyNormal3 legacyMetal",
+    "legacyNormal4 warmMatte",
+    "legacyNormal4 matte",
+    "legacyNormal4 plastic",
+    "legacyNormal4 metal",
+    "legacyNormal4 dkEdge",
+    "legacyNormal4 softEdge",
+    "legacyNormal4 flat",
+    "legacyNormal4 softmetal",
+    "legacyNormal4 powder",
+    "legacyNormal4 translucentPowder",
+    "legacyNormal4 clear",
+    "legacyNormal4 legacyMatte"
+   ],
+   [
+    "legacyNormal4 legacyPlastic",
+    "legacyNormal4 legacyMetal",
+    "legacyHarsh1 warmMatte",
+    "legacyHarsh1 matte",
+    "legacyHarsh1 plastic",
+    "legacyHarsh1 metal",
+    "legacyHarsh1 dkEdge",
+    "legacyHarsh1 softEdge",
+    "legacyHarsh1 flat",
+    "legacyHarsh1 softmetal",
+    "legacyHarsh1 powder",
+    "legacyHarsh1 translucentPowder",
+    "legacyHarsh1 clear",
+    "legacyHarsh1 legacyMatte",
+    "legacyHarsh1 legacyPlastic",
+    "legacyHarsh1 legacyMetal",
+    "legacyHarsh2 warmMatte",
+    "legacyHarsh2 matte",
+    "legacyHarsh2 plastic",
+    "legacyHarsh2 metal",
+    "legacyHarsh2 dkEdge",
+    "legacyHarsh2 softEdge",
+    "legacyHarsh2 flat",
+    "legacyHarsh2 softmetal",
+    "legacyHarsh2 powder",
+    "legacyHarsh2 translucentPowder",
+    "legacyHarsh2 clear",
+    "legacyHarsh2 legacyMatte",
+    "legacyHarsh2 legacyPlastic",
+    "legacyHarsh2 legacyMetal",
+    "legacyHarsh3 warmMatte",
+    "legacyHarsh3 matte"
+   ],
+   [
+    "legacyHarsh3 plastic",
+    "legacyHarsh3 metal",
+    "legacyHarsh3 dkEdge",
+    "legacyHarsh3 softEdge",
+    "legacyHarsh3 flat",
+    "legacyHarsh3 softmetal",
+    "legacyHarsh3 powder",
+    "legacyHarsh3 translucentPowder",
+    "legacyHarsh3 clear",
+    "legacyHarsh3 legacyMatte",
+    "legacyHarsh3 legacyPlastic",
+    "legacyHarsh3 legacyMetal",
+    "legacyHarsh4 warmMatte",
+    "legacyHarsh4 matte",
+    "legacyHarsh4 plastic",
+    "legacyHarsh4 metal",
+    "legacyHarsh4 dkEdge",
+    "legacyHarsh4 softEdge",
+    "legacyHarsh4 flat",
+    "legacyHarsh4 softmetal",
+    "legacyHarsh4 powder",
+    "legacyHarsh4 translucentPowder",
+    "legacyHarsh4 clear",
+    "legacyHarsh4 legacyMatte",
+    "legacyHarsh4 legacyPlastic",
+    "legacyHarsh4 legacyMetal"
+   ]
+  ],
+  "chartex": [
+   "column, own red fill, blue fmtOvr idx 0, formatIdx 0",
+   "column, own red fill, blue fmtOvr idx 0, no formatIdx",
+   "box and whisker, inner points shown, labels r",
+   "box and whisker, inner points shown, labels with no pos",
+   "box and whisker, labels r with their own numFmt 0.00",
+   "column, labels outEnd with their own numFmt 0.00",
+   "box and whisker, no labels",
+   "box and whisker, no labels, half the frame",
+   "box and whisker, no labels, series line 3 pt"
+  ],
+  "charts": [
+   "combo: axis 1 crosses axis 2 at 10, axis 4 crosses axis 3 (max to min) at max",
+   "combo: axis 1 names axis 4 as the one it crosses",
+   "combo: axis 4 names axis 1 as the one it crosses",
+   "combo with a date axis 1 crossing axis 2",
+   "combo with a date axis 1 naming axis 4",
+   "columns, string cache ptCount 5 of 5 points",
+   "columns, string cache ptCount 7 of 5 points",
+   "columns, string cache ptCount 3 of 5 points",
+   "columns, two-level categories ptCount 5",
+   "columns, two-level categories ptCount 7",
+   "columns, two-level categories, formula pointing elsewhere"
+  ],
+  "controls": [
+   "the preview picture alone in the shape tree",
+   "control with its preview",
+   "control, showAsIcon 1 and imgW, imgH halved",
+   "control, another name and spid"
+  ],
+  "controls-nospid": [
+   "the preview picture alone in the shape tree",
+   "control with its preview, no spid",
+   "control, showAsIcon 1 and imgW, imgH halved",
+   "control, another name"
+  ],
+  "controls-only": [
+   "control with its preview",
+   "control, showAsIcon 1 and imgW, imgH halved",
+   "control, another name and spid"
+  ],
+  "controls-picture": [
+   "the preview picture alone in the shape tree"
+  ],
+  "effects": [
+   "table style tblBg yellow fill",
+   "table style tblBg fill and an effectLst outer shadow",
+   "table style tblBg fill and effectRef 3 in red",
+   "table style tblBg fill and an effectDag outer shadow",
+   "table style tblBg yellow fill, table's own green fill",
+   "table style tblBg shadow, table's own red effectLst shadow at 135 degrees",
+   "blue shape, effectDag fill red",
+   "blue shape, effectDag tree: outer shadow then fill red",
+   "blue shape, effectDag fill gradient",
+   "blue shape, effectDag fill noFill",
+   "blue shape, effectDag fill pattern",
+   "blue shape in a yellow-filled group, effectDag fill grpFill",
+   "blue shape, effectDag fill picture",
+   "group with a red outer shadow at 0 degrees over a shape with its own blue one at 90 degrees and one without",
+   "patterned outline and pattern fill at x 36 and x 400.75",
+   "Hebrew numbers in a left-to-right and a right-to-left paragraph"
+  ],
+  "ole": [
+   "embedded object with its preview",
+   "showAsIcon 1",
+   "imgW and imgH doubled",
+   "another name, spid and progId",
+   "embed followColorScheme full",
+   "embed followColorScheme textAndBackground",
+   "embed followColorScheme none",
+   "no r:id, no progId, no imgW"
+  ],
+  "ole-embedded": [
+   "embedded object with its preview",
+   "showAsIcon 1",
+   "imgW and imgH doubled",
+   "another name, spid and progId",
+   "embed followColorScheme full",
+   "embed followColorScheme textAndBackground",
+   "embed followColorScheme none"
+  ],
+  "ole-link": [
+   "linked object to a missing file, updateAutomatic 1",
+   "the same, updateAutomatic 0"
+  ],
+  "ole-no-rid": [
+   "embedded object with its preview",
+   "no r:id, no progId, no imgW"
+  ],
+  "ole-package": [
+   "embedded workbook with its preview",
+   "showAsIcon 1",
+   "imgW and imgH doubled",
+   "another name",
+   "embed followColorScheme full",
+   "embed followColorScheme textAndBackground",
+   "embed followColorScheme none",
+   "progId Word.Document.12",
+   "no progId, no name, no imgW and imgH"
+  ],
+  "ole-package-one": [
+   "embedded workbook with its preview"
+  ],
+  "ole-package-spid": [
+   "embedded workbook with its preview",
+   "spid naming no legacy drawing shape"
+  ],
+  "pair-tracking-a": [
+   "columns, presentation without p15:chartTrackingRefBased"
+  ],
+  "pair-tracking-b": [
+   "columns, presentation with p15:chartTrackingRefBased 1"
+  ],
+  "same-bgpr-background": [
+   "blue background",
+   "blue background, p:bgPr a15:backgroundPr"
+  ],
+  "same-bgpr-picture": [
+   "base",
+   "picture cNvPicPr a15:backgroundPr"
+  ],
+  "same-bgpr-shape": [
+   "base",
+   "shape cNvPr a15:backgroundPr"
+  ],
+  "same-chart-ext": [
+   "base",
+   "c14:sketchOptions in sketch mode, no sketch button",
+   "c16:literalDataChart 1",
+   "c16:pivotOptions16 with expand and collapse buttons",
+   "c14:pivotOptions with every drop zone shown"
+  ],
+  "same-chart-literal": [
+   "base",
+   "c16:literalDataChart 1"
+  ],
+  "same-chart-literal-u0": [
+   "base",
+   "c16:literalDataChart 1 under {3C2C80D9-4B49-44C2-8194-55CA8864AB3D}"
+  ],
+  "same-chart-literal-u1": [
+   "base",
+   "c16:literalDataChart 1 under {6EF5072C-3828-435D-A28F-83A8DC053EBC}"
+  ],
+  "same-chart-literal-u2": [
+   "base",
+   "c16:literalDataChart 1 under {F5D05F6E-A05E-4728-AFD3-386EB277150F}"
+  ],
+  "same-chart-literal-u3": [
+   "base",
+   "c16:literalDataChart 1 under {80E8E020-46F3-4229-B494-540C0E91B70C}"
+  ],
+  "same-chart-literal-u4": [
+   "base",
+   "c16:literalDataChart 1 under {02939B4E-F6B6-470C-819A-426941589420}"
+  ],
+  "same-chart-literal-u5": [
+   "base",
+   "c16:literalDataChart 1 under {C5897E43-82E2-4C41-B96C-FBF1F857EA46}"
+  ],
+  "same-chart-literal-u6": [
+   "base",
+   "c16:literalDataChart 1 under {56B9EC1D-385E-4148-901F-78D8002777C0}"
+  ],
+  "same-chart-literal-u7": [
+   "base",
+   "c16:literalDataChart 1 under {12BF07B7-CECC-457D-90D0-4EC4A377A18A}"
+  ],
+  "same-chart-literal-u8": [
+   "base",
+   "c16:literalDataChart 1 under {E28EC0CA-F0BB-4C9C-879D-F8772B89E7AC}"
+  ],
+  "same-chart-pivot": [
+   "base",
+   "c14:pivotOptions with every drop zone shown"
+  ],
+  "same-chart-pivot16": [
+   "base",
+   "c16:pivotOptions16 with expand and collapse buttons"
+  ],
+  "same-chart-pivot16-u0": [
+   "base",
+   "c16:pivotOptions16 with expand and collapse buttons under {3C2C80D9-4B49-44C2-8194-55CA8864AB3D}"
+  ],
+  "same-chart-pivot16-u1": [
+   "base",
+   "c16:pivotOptions16 with expand and collapse buttons under {6EF5072C-3828-435D-A28F-83A8DC053EBC}"
+  ],
+  "same-chart-pivot16-u2": [
+   "base",
+   "c16:pivotOptions16 with expand and collapse buttons under {F5D05F6E-A05E-4728-AFD3-386EB277150F}"
+  ],
+  "same-chart-pivot16-u3": [
+   "base",
+   "c16:pivotOptions16 with expand and collapse buttons under {80E8E020-46F3-4229-B494-540C0E91B70C}"
+  ],
+  "same-chart-pivot16-u4": [
+   "base",
+   "c16:pivotOptions16 with expand and collapse buttons under {02939B4E-F6B6-470C-819A-426941589420}"
+  ],
+  "same-chart-pivot16-u5": [
+   "base",
+   "c16:pivotOptions16 with expand and collapse buttons under {C5897E43-82E2-4C41-B96C-FBF1F857EA46}"
+  ],
+  "same-chart-pivot16-u6": [
+   "base",
+   "c16:pivotOptions16 with expand and collapse buttons under {56B9EC1D-385E-4148-901F-78D8002777C0}"
+  ],
+  "same-chart-pivot16-u7": [
+   "base",
+   "c16:pivotOptions16 with expand and collapse buttons under {12BF07B7-CECC-457D-90D0-4EC4A377A18A}"
+  ],
+  "same-chart-pivot16-u8": [
+   "base",
+   "c16:pivotOptions16 with expand and collapse buttons under {E28EC0CA-F0BB-4C9C-879D-F8772B89E7AC}"
+  ],
+  "same-chart-sketch": [
+   "base",
+   "c14:sketchOptions in sketch mode, no sketch button"
+  ],
+  "same-ext-background": [
+   "base",
+   "picture cNvPr a15:backgroundPr targetScreenSize 1024x768",
+   "picture cNvPr a15:backgroundPr targetScreenSize 544x376"
+  ],
+  "same-ext-cameo": [
+   "base",
+   "placeholder p232:phTypeExt cameo",
+   "placeholder p232:phTypeExt unknown"
+  ],
+  "same-ext-formulas": [
+   "base",
+   "picture cNvPicPr aif:imageFormula",
+   "picture cNvPr aif:imageFormula"
+  ],
+  "same-ext-legacy-group": [
+   "base",
+   "group a15:nonVisualGroupProps isLegacyGroup 1"
+  ],
+  "same-ext-live-feed": [
+   "base",
+   "shape cNvPr alf:liveFeedProps with a blurred background",
+   "shape cNvPr alf:liveFeedProps with a removed background"
+  ],
+  "same-ext-object": [
+   "base",
+   "picture a15:objectPr"
+  ],
+  "same-ext-signature": [
+   "base",
+   "picture a15:signatureLine, every attribute"
+  ],
+  "same-extensions": [
+   "base",
+   "picture a15:signatureLine, every attribute",
+   "picture a15:objectPr",
+   "picture cNvPr a15:backgroundPr targetScreenSize 1024x768",
+   "picture cNvPr a15:backgroundPr targetScreenSize 544x376",
+   "group a15:nonVisualGroupProps isLegacyGroup 1",
+   "picture cNvPicPr aif:imageFormula",
+   "picture cNvPr aif:imageFormula",
+   "shape cNvPr alf:liveFeedProps with a blurred background",
+   "shape cNvPr alf:liveFeedProps with a removed background",
+   "placeholder p232:phTypeExt cameo",
+   "placeholder p232:phTypeExt unknown"
+  ],
+  "sketch": [
+   "plain outline",
+   "freehand, seed",
+   "freehand, seed, a triangle stored inside",
+   "freehand, seed, an ellipse preset stored inside",
+   "curved, seed",
+   "scribble, seed",
+   "none, seed",
+   "freehand, another seed",
+   "freehand, no seed",
+   "freehand, seed, the shape moved 120 pt left and 40 pt up"
+  ],
+  "sketch2": [
+   "filled, plain outline",
+   "filled, freehand, a triangle stored inside",
+   "filled, freehand, nothing stored inside",
+   "unfilled, none, a triangle stored inside",
+   "unfilled, curved, an ellipse preset stored inside",
+   "unfilled, freehand, a triangle stored inside, dashed"
+  ]
+ },
+ "chartex": {
+  "1": {
+   "dots": [],
+   "labels": []
+  },
+  "2": {
+   "dots": [],
+   "labels": []
+  },
+  "3": {
+   "dots": [
+    [
+     3.12,
+     2.88
+    ],
+    [
+     3.12,
+     3.12
+    ]
+   ],
+   "labels": [
+    "11",
+    "11.5",
+    "12",
+    "12",
+    "13",
+    "14",
+    "14",
+    "15",
+    "15",
+    "16",
+    "17",
+    "17.88888889",
+    "18",
+    "18",
+    "19",
+    "19",
+    "19.11111111",
+    "21.5",
+    "22",
+    "24",
+    "24.5",
+    "27",
+    "35",
+    "41",
+    "8",
+    "9"
+   ]
+  },
+  "4": {
+   "dots": [
+    [
+     3.12,
+     2.88
+    ],
+    [
+     3.12,
+     3.12
+    ]
+   ],
+   "labels": [
+    "11",
+    "11.5",
+    "12",
+    "12",
+    "13",
+    "14",
+    "14",
+    "15",
+    "15",
+    "16",
+    "17",
+    "17.88888889",
+    "18",
+    "18",
+    "19",
+    "19",
+    "19.11111111",
+    "21.5",
+    "22",
+    "24",
+    "24.5",
+    "27",
+    "35",
+    "41",
+    "8",
+    "9"
+   ]
+  },
+  "5": {
+   "dots": [
+    [
+     3.12,
+     3.12
+    ]
+   ],
+   "labels": [
+    "11.50",
+    "13.00",
+    "15.00",
+    "17.89",
+    "18.00",
+    "19.11",
+    "21.50",
+    "24.00",
+    "24.50",
+    "35.00",
+    "41.00",
+    "8.00",
+    "9.00"
+   ]
+  },
+  "6": {
+   "dots": [],
+   "labels": [
+    "10.00",
+    "15.00",
+    "25.00",
+    "30.00",
+    "40.00"
+   ]
+  },
+  "7": {
+   "dots": [
+    [
+     3.12,
+     3.12
+    ]
+   ],
+   "labels": []
+  },
+  "8": {
+   "dots": [
+    [
+     2.88,
+     2.88
+    ]
+   ],
+   "labels": [
+    "Q1",
+    "Q2"
+   ]
+  },
+  "9": {
+   "dots": [
+    [
+     2.88,
+     3.12
+    ]
+   ],
+   "labels": []
+  }
+ },
+ "charts": {
+  "axes": {
+   "1": {
+    "category axis": [
+     [
+      280.2,
+      82.83,
+      673.0
+     ]
+    ],
+    "secondary value axis": [
+     [
+      61.92,
+      47.1,
+      357.9
+     ]
+    ]
+   },
+   "2": {
+    "category axis": [
+     [
+      319.05,
+      82.83,
+      673.0
+     ]
+    ],
+    "secondary value axis": [
+     [
+      61.92,
+      47.1,
+      357.9
+     ]
+    ]
+   },
+   "3": {
+    "category axis": [
+     [
+      280.2,
+      61.92,
+      658.08
+     ]
+    ],
+    "secondary value axis": [
+     [
+      658.08,
+      47.1,
+      357.9
+     ]
+    ]
+   },
+   "4": {
+    "category axis": [
+     [
+      280.2,
+      82.83,
+      673.0
+     ]
+    ],
+    "secondary value axis": [
+     [
+      61.92,
+      47.1,
+      357.9
+     ]
+    ]
+   },
+   "5": {
+    "category axis": [
+     [
+      319.05,
+      82.83,
+      673.0
+     ]
+    ],
+    "secondary value axis": [
+     [
+      61.92,
+      47.1,
+      357.9
+     ]
+    ]
+   }
+  },
+  "levels": {
+   "9": {
+    "dividers": [
+     61.92,
+     428.64,
+     673.0
+    ],
+    "labels": [
+     [
+      "H1",
+      245.13
+     ],
+     [
+      "H2",
+      550.67
+     ]
+    ]
+   },
+   "10": {
+    "dividers": [
+     61.92,
+     428.57
+    ],
+    "labels": [
+     [
+      "H1",
+      245.13
+     ],
+     [
+      "H2",
+      672.88
+     ]
+    ]
+   }
+  }
+ },
+ "effects": {
+  "hebrew": [
+   [
+    58.1,
+    "ArialMT",
+    [
+     [
+      "\u05d0",
+      36.0
+     ]
+    ]
+   ],
+   [
+    58.1,
+    "Gulim",
+    [
+     [
+      "-",
+      49.5
+     ]
+    ]
+   ],
+   [
+    58.1,
+    "Calibri",
+    [
+     [
+      "n",
+      90.0
+     ],
+     [
+      "1",
+      102.6
+     ]
+    ]
+   ],
+   [
+    86.9,
+    "ArialMT",
+    [
+     [
+      "\u05d0",
+      51.4
+     ],
+     [
+      "\u05ea",
+      36.0
+     ]
+    ]
+   ],
+   [
+    86.9,
+    "Gulim",
+    [
+     [
+      "-",
+      64.9
+     ]
+    ]
+   ],
+   [
+    86.9,
+    "Calibri",
+    [
+     [
+      " ",
+      79.9
+     ],
+     [
+      "n",
+      90.0
+     ],
+     [
+      "2",
+      102.6
+     ],
+     [
+      "3",
+      114.7
+     ]
+    ]
+   ],
+   [
+    115.9,
+    "ArialMT",
+    [
+     [
+      "\u05d0",
+      66.7
+     ],
+     [
+      "\u05ea",
+      51.4
+     ],
+     [
+      "\u05ea",
+      36.0
+     ]
+    ]
+   ],
+   [
+    115.9,
+    "Gulim",
+    [
+     [
+      "-",
+      80.2
+     ]
+    ]
+   ],
+   [
+    115.9,
+    "Calibri",
+    [
+     [
+      "n",
+      95.2
+     ],
+     [
+      "4",
+      107.9
+     ],
+     [
+      "5",
+      120.0
+     ]
+    ]
+   ],
+   [
+    145.0,
+    "ArialMT",
+    [
+     [
+      "\u05d7",
+      36.0
+     ]
+    ]
+   ],
+   [
+    145.0,
+    "Gulim",
+    [
+     [
+      "-",
+      50.4
+     ]
+    ]
+   ],
+   [
+    145.0,
+    "Calibri",
+    [
+     [
+      "n",
+      90.0
+     ],
+     [
+      "4",
+      102.6
+     ],
+     [
+      "0",
+      114.7
+     ],
+     [
+      "0",
+      126.9
+     ]
+    ]
+   ],
+   [
+    58.1,
+    "ArialMT",
+    [
+     [
+      "\u05d0",
+      670.5
+     ]
+    ]
+   ],
+   [
+    58.1,
+    "Gulim",
+    [
+     [
+      "-",
+      655.5
+     ]
+    ]
+   ],
+   [
+    58.1,
+    "Calibri",
+    [
+     [
+      "n",
+      605.3
+     ],
+     [
+      "1",
+      617.9
+     ]
+    ]
+   ],
+   [
+    86.9,
+    "ArialMT",
+    [
+     [
+      "\u05d0",
+      670.5
+     ],
+     [
+      "\u05ea",
+      655.1
+     ]
+    ]
+   ],
+   [
+    86.9,
+    "Gulim",
+    [
+     [
+      "-",
+      640.1
+     ]
+    ]
+   ],
+   [
+    86.9,
+    "Calibri",
+    [
+     [
+      "n",
+      593.1
+     ],
+     [
+      "2",
+      605.8
+     ],
+     [
+      "3",
+      617.9
+     ]
+    ]
+   ],
+   [
+    115.9,
+    "ArialMT",
+    [
+     [
+      "\u05d0",
+      670.5
+     ],
+     [
+      "\u05ea",
+      655.1
+     ],
+     [
+      "\u05ea",
+      639.8
+     ]
+    ]
+   ],
+   [
+    115.9,
+    "Gulim",
+    [
+     [
+      "-",
+      624.8
+     ]
+    ]
+   ],
+   [
+    115.9,
+    "Calibri",
+    [
+     [
+      "n",
+      587.9
+     ],
+     [
+      "4",
+      600.5
+     ],
+     [
+      "5",
+      612.6
+     ]
+    ]
+   ],
+   [
+    145.0,
+    "ArialMT",
+    [
+     [
+      "\u05d7",
+      669.6
+     ]
+    ]
+   ],
+   [
+    145.0,
+    "Gulim",
+    [
+     [
+      "-",
+      654.6
+     ]
+    ]
+   ],
+   [
+    145.0,
+    "Calibri",
+    [
+     [
+      "n",
+      581.0
+     ],
+     [
+      "4",
+      593.6
+     ],
+     [
+      "0",
+      605.7
+     ],
+     [
+      "0",
+      617.9
+     ]
+    ]
+   ]
+  ],
+  "pattern transitions px": {
+   "fill at 440.75 pt": [
+    608,
+    614,
+    618,
+    624,
+    629,
+    635
+   ],
+   "fill at 76 pt": [
+    123,
+    128,
+    134,
+    138,
+    144,
+    149
+   ],
+   "outline at 36 pt": [
+    69,
+    75,
+    80,
+    85,
+    91,
+    96
+   ],
+   "outline at 400.75 pt": [
+    555,
+    560,
+    565,
+    571,
+    576,
+    581
+   ]
+  }
+ },
+ "pairs": {
+  "pair-tracking": [
+   true
+  ]
+ }
+}

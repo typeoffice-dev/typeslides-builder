@@ -1,0 +1,66 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "TableFeature",
+  "version": 1,
+  "level": "slide",
+  "summary": "Which plan has which feature, marked.",
+  "gallery": "table",
+  "relations": [],
+  "intents": [
+    "table-feature"
+  ],
+  "keywords": [
+    "table",
+    "features",
+    "plans",
+    "matrix"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "table",
+      "kind": "table",
+      "required": true,
+      "type": {
+        "array": {
+          "array": "TableCellSpec"
+        }
+      },
+      "description": "The table's rows, the first its header row."
+    }
+  ],
+  "settings": [
+    {
+      "name": "columns",
+      "type": {
+        "array": "Length"
+      },
+      "unit": "length",
+      "group": "required",
+      "description": "Each column's width."
+    }
+  ],
+  "placeholders": {
+    "fills": [
+      "title"
+    ],
+    "area": [
+      "body",
+      1
+    ]
+  },
+  "defaultDesign": "grid",
+  "mappings": []
+}

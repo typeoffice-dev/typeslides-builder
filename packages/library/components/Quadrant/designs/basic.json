@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "Quadrant",
+  "id": "basic",
+  "version": 1,
+  "form": {
+    "native": "quadrant"
+  },
+  "requiresContract": 1,
+  "renders": [
+    "xAxis",
+    "yAxis"
+  ],
+  "limits": {},
+  "settings": []
+}

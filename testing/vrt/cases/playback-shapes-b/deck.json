@@ -1,0 +1,135 @@
+{
+ "slides": [
+  {
+   "name": "strips-upRight",
+   "background": "3080D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "strips-downRight",
+   "background": "808030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "strips-upLeft",
+   "background": "D03080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "blinds-horizontal",
+   "background": "303080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "blinds-vertical",
+   "background": "30D0D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "checkerboard-across",
+   "background": "80D030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "checkerboard-down",
+   "background": "D08080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "slide-fromTop",
+   "background": "308080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "slide-fromLeft",
+   "background": "8030D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "slide-fromBottom",
+   "background": "D03030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "slide-fromRight",
+   "background": "D0D080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "wipe-right",
+   "background": "30D080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "wipe-up",
+   "background": "8080D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "box-in-out",
+   "background": "D08030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "wheel-4-out",
+   "background": "308030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "image-opacity",
+   "background": "803080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

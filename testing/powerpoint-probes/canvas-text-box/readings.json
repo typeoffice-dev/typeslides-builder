@@ -1,0 +1,453 @@
+{
+ "first": [
+  {
+   "case": "origin, no text shape",
+   "px": [
+    604,
+    304
+   ]
+  },
+  {
+   "case": "origin, 24 pt Ag, default insets",
+   "px": [
+    637,
+    320
+   ]
+  },
+  {
+   "case": "offset 72/36, no text shape",
+   "px": [
+    604,
+    304
+   ]
+  },
+  {
+   "case": "offset 72/36, 24 pt Ag, default insets",
+   "px": [
+    637,
+    320
+   ]
+  },
+  {
+   "case": "offset 72/36, all insets 0",
+   "px": [
+    666,
+    337
+   ]
+  },
+  {
+   "case": "offset 72/36, lIns 14.4",
+   "px": [
+    608,
+    320
+   ]
+  },
+  {
+   "case": "offset 72/36, lIns 28.8",
+   "px": [
+    604,
+    320
+   ]
+  },
+  {
+   "case": "offset 72/36, tIns 14.4",
+   "px": [
+    637,
+    304
+   ]
+  },
+  {
+   "case": "offset 72/36, tIns 28.8",
+   "px": [
+    637,
+    304
+   ]
+  },
+  {
+   "case": "offset 72/36, rIns 14.4",
+   "px": [
+    637,
+    320
+   ]
+  },
+  {
+   "case": "offset 72/36, bIns 14.4",
+   "px": [
+    637,
+    320
+   ]
+  },
+  {
+   "case": "offset 72/36, 12 pt",
+   "px": [
+    604,
+    304
+   ]
+  },
+  {
+   "case": "offset 72/36, 48 pt",
+   "px": [
+    695,
+    424
+   ]
+  },
+  {
+   "case": "offset 72/36, anchor b",
+   "px": [
+    637,
+    345
+   ]
+  },
+  {
+   "case": "offset 72/36, no wrap, long text",
+   "px": [
+    1600,
+    320
+   ]
+  },
+  {
+   "case": "offset 72/36, empty paragraph",
+   "px": [
+    604,
+    304
+   ]
+  }
+ ],
+ "size": [
+  {
+   "case": "8 pt Ag, insets 0",
+   "px": [
+    629,
+    316
+   ]
+  },
+  {
+   "case": "12 pt Ag, insets 0",
+   "px": [
+    637,
+    320
+   ]
+  },
+  {
+   "case": "18 pt Ag, insets 0",
+   "px": [
+    654,
+    329
+   ]
+  },
+  {
+   "case": "24 pt Ag, insets 0",
+   "px": [
+    666,
+    337
+   ]
+  },
+  {
+   "case": "32 pt Ag, insets 0",
+   "px": [
+    687,
+    345
+   ]
+  },
+  {
+   "case": "40 pt Ag, insets 0",
+   "px": [
+    708,
+    358
+   ]
+  },
+  {
+   "case": "48 pt Ag, insets 0",
+   "px": [
+    729,
+    429
+   ]
+  },
+  {
+   "case": "72 pt Ag, insets 0",
+   "px": [
+    787,
+    633
+   ]
+  },
+  {
+   "case": "24 pt W, insets 0",
+   "px": [
+    666,
+    337
+   ]
+  },
+  {
+   "case": "24 pt i, insets 0",
+   "px": [
+    666,
+    337
+   ]
+  },
+  {
+   "case": "24 pt AgAgAg, insets 0",
+   "px": [
+    666,
+    337
+   ]
+  },
+  {
+   "case": "24 pt Ag, anchor ctr, insets 0",
+   "px": [
+    666,
+    304
+   ]
+  },
+  {
+   "case": "24 pt Ag, anchor b, insets 0",
+   "px": [
+    666,
+    358
+   ]
+  },
+  {
+   "case": "48 pt Ag, anchor ctr, insets 0",
+   "px": [
+    729,
+    429
+   ]
+  },
+  {
+   "case": "48 pt Ag, anchor b, insets 0",
+   "px": [
+    729,
+    429
+   ]
+  },
+  {
+   "case": "24 pt Ag, algn r, insets 0",
+   "px": [
+    662,
+    337
+   ]
+  },
+  {
+   "case": "24 pt Ag, algn ctr, insets 0",
+   "px": [
+    604,
+    337
+   ]
+  },
+  {
+   "case": "24 pt Ag, shape 72x36, insets 0",
+   "px": [
+    366,
+    212
+   ]
+  },
+  {
+   "case": "24 pt Ag, shape 144x144, insets 0",
+   "px": [
+    666,
+    637
+   ]
+  }
+ ],
+ "corner": [
+  {
+   "case": "72x36 shape at top left, l aligned, anchor t",
+   "px": [
+    1266,
+    637
+   ]
+  },
+  {
+   "case": "72x36 shape at top right, l aligned, anchor t",
+   "px": [
+    1204,
+    637
+   ]
+  },
+  {
+   "case": "72x36 shape at bottom left, l aligned, anchor t",
+   "px": [
+    1266,
+    629
+   ]
+  },
+  {
+   "case": "72x36 shape at bottom right, l aligned, anchor t",
+   "px": [
+    1204,
+    629
+   ]
+  },
+  {
+   "case": "72x36 shape at top left, r aligned, anchor t",
+   "px": [
+    1204,
+    637
+   ]
+  },
+  {
+   "case": "72x36 shape at top right, r aligned, anchor t",
+   "px": [
+    1262,
+    637
+   ]
+  },
+  {
+   "case": "72x36 shape at top left, l aligned, anchor b",
+   "px": [
+    1266,
+    608
+   ]
+  },
+  {
+   "case": "72x36 shape at bottom left, l aligned, anchor b",
+   "px": [
+    1266,
+    658
+   ]
+  },
+  {
+   "case": "72x36 shape at bottom right, r aligned, anchor b",
+   "px": [
+    1262,
+    658
+   ]
+  },
+  {
+   "case": "72x36 shape at top left, ctr aligned, anchor ctr",
+   "px": [
+    1204,
+    620
+   ]
+  }
+ ],
+ "fonts": [
+  {
+   "case": "24 pt Ag Calibri, top left",
+   "px": [
+    1266,
+    637
+   ]
+  },
+  {
+   "case": "24 pt Ag Calibri, bottom right",
+   "px": [
+    1262,
+    658
+   ]
+  },
+  {
+   "case": "24 pt Ag Arial, top left",
+   "px": [
+    1266,
+    637
+   ]
+  },
+  {
+   "case": "24 pt Ag Arial, bottom right",
+   "px": [
+    1262,
+    658
+   ]
+  },
+  {
+   "case": "24 pt Ag Times New Roman, top left",
+   "px": [
+    1266,
+    637
+   ]
+  },
+  {
+   "case": "24 pt Ag Times New Roman, bottom right",
+   "px": [
+    1262,
+    662
+   ]
+  },
+  {
+   "case": "24 pt Ag Courier New, top left",
+   "px": [
+    1266,
+    637
+   ]
+  },
+  {
+   "case": "24 pt Ag Courier New, bottom right",
+   "px": [
+    1262,
+    662
+   ]
+  },
+  {
+   "case": "24 pt Ag Aptos, top left",
+   "px": [
+    1266,
+    637
+   ]
+  },
+  {
+   "case": "24 pt Ag Aptos, bottom right",
+   "px": [
+    1262,
+    662
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "case": "two paragraphs 24 pt, top left",
+   "px": [
+    1266,
+    637
+   ]
+  },
+  {
+   "case": "two paragraphs 24 pt, bottom right",
+   "px": [
+    1262,
+    658
+   ]
+  },
+  {
+   "case": "24 and 48 pt in one line, top left",
+   "px": [
+    1329,
+    666
+   ]
+  },
+  {
+   "case": "24 and 48 pt in one line, bottom right",
+   "px": [
+    1325,
+    720
+   ]
+  },
+  {
+   "case": "24 pt line spacing 150%, top left",
+   "px": [
+    1266,
+    604
+   ]
+  },
+  {
+   "case": "24 pt line spacing 150%, bottom right",
+   "px": [
+    1262,
+    658
+   ]
+  },
+  {
+   "case": "24 pt line spacing 80%, top left",
+   "px": [
+    1266,
+    658
+   ]
+  },
+  {
+   "case": "24 pt line spacing 80%, bottom right",
+   "px": [
+    1262,
+    662
+   ]
+  }
+ ]
+}

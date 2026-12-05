@@ -1,0 +1,660 @@
+{
+  "$defs": {
+    "AudienceOption": {
+      "additionalProperties": false,
+      "description": "One option of the `audience` axis.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "type": "object"
+    },
+    "Breathing": {
+      "additionalProperties": false,
+      "properties": {
+        "maxGroups": {
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "maxLines": {
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Code": {
+      "description": "What a diagnostic is about, as its kebab-case text.",
+      "enum": [
+        "syntax",
+        "module-unresolved",
+        "component-unknown",
+        "prop-unknown",
+        "prop-conflict",
+        "value-invalid",
+        "child-not-allowed",
+        "child-ambiguous",
+        "child-count",
+        "text-not-allowed",
+        "unit-missing",
+        "unit-invalid",
+        "value-range",
+        "enum-invalid",
+        "colour-invalid",
+        "required-missing",
+        "adjust-partial",
+        "adjust-unknown",
+        "layout-unknown",
+        "placeholder-unpaired",
+        "key-duplicate",
+        "reference-dangling",
+        "chart-range-outside",
+        "asset-missing",
+        "preserved-invalid",
+        "part-invalid",
+        "library-invalid",
+        "design-unknown",
+        "design-alias",
+        "design-content-hidden",
+        "design-needs-contract",
+        "frame-in-box",
+        "layout-estimated",
+        "layout-overflow",
+        "layout-off-slide",
+        "layout-overlap",
+        "font-substituted",
+        "density",
+        "style-divergent",
+        "override-redundant",
+        "hex-theme",
+        "contrast-low",
+        "contrast-theme-slot",
+        "letter-spacing-cjk",
+        "line-pitch-tight",
+        "alignment-drift",
+        "size-unanchored",
+        "repetition-run",
+        "rhythm-breathing-dense",
+        "plan-invalid",
+        "plan-slide-missing",
+        "plan-slide-unplanned",
+        "plan-title-mismatch",
+        "morph-unpaired",
+        "deck-types-stale",
+        "alt-text-missing",
+        "slide-title-missing",
+        "slide-title-duplicate",
+        "reading-order",
+        "table-header-missing",
+        "comparison-unequal",
+        "focus-competing",
+        "term-variant",
+        "term-translation",
+        "term-spelling-split",
+        "glossary-invalid",
+        "data-missing",
+        "data-format",
+        "data-encoding",
+        "data-ref-invalid",
+        "data-column-missing",
+        "data-value-missing",
+        "data-value-error",
+        "data-type",
+        "footnote-unplaced",
+        "agenda-highlight-unknown",
+        "translation-missing",
+        "translation-stale",
+        "override-unresolved",
+        "variant-invalid",
+        "library-update-available",
+        "library-version-unknown",
+        "library-text-missing",
+        "kit-invalid",
+        "batch-invalid",
+        "batch-value-type",
+        "batch-name-duplicate",
+        "batch-range-below",
+        "import-renamed",
+        "lint-import-scope",
+        "lint-statement-subset",
+        "lint-expression-subset",
+        "lint-convenience-first",
+        "lint-library-first",
+        "lint-map-key"
+      ],
+      "type": "string"
+    },
+    "Contrast": {
+      "additionalProperties": false,
+      "description": "Contrast thresholds, WCAG 2's by default.",
+      "properties": {
+        "large": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "largeBoldSize": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "largeSize": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "normal": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "DeckPolicy": {
+      "additionalProperties": false,
+      "description": "The deck policy (`docs/design/agent-authoring.md`, deck policy): a missing key turns\noff the check that reads it. The contrast thresholds alone have defaults.",
+      "properties": {
+        "alignmentTolerance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The largest distance two edges may differ by and still be read as one alignment\n(`alignment-drift`)."
+        },
+        "cjkLetterSpacing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ratio"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The largest letter spacing of a Hangul, Han or Japanese run, as a share of its\napplied size (`letter-spacing-cjk`)."
+        },
+        "contrast": {
+          "$ref": "#/$defs/Contrast"
+        },
+        "linePitchMin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ratio"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The smallest measured line pitch, as a share of the applied size\n(`line-pitch-tight`)."
+        },
+        "maxLines": {
+          "description": "The most lines a placeholder's text takes (`density`).",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "minFontSize": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The smallest applied text size (`density`)."
+        },
+        "overlap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The overlap allowed between two elements (`layout-overlap`): two frames that share\nno more than this across either side are not reported."
+        },
+        "repetition": {
+          "$ref": "#/$defs/Repetition"
+        },
+        "rhythm": {
+          "$ref": "#/$defs/Rhythm"
+        },
+        "spacing": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Length"
+          },
+          "description": "Spacing tokens by name: lengths PPTX has no slot for, read by no check.",
+          "type": "object"
+        },
+        "typography": {
+          "$ref": "#/$defs/Typography"
+        }
+      },
+      "type": "object"
+    },
+    "EmbedFonts": {
+      "description": "Which characters of each face an export embeds.",
+      "oneOf": [
+        {
+          "const": "used",
+          "description": "Only the characters the deck's text uses (PowerPoint's 「사용된 문자만 포함」).",
+          "type": "string"
+        },
+        {
+          "const": "all",
+          "description": "Every character of each face (PowerPoint's 「모든 문자 포함」).",
+          "type": "string"
+        }
+      ]
+    },
+    "Fit": {
+      "description": "How a size option fits the pages into its size.",
+      "oneOf": [
+        {
+          "const": "contain",
+          "description": "The whole page fits, scaled by the smaller ratio.",
+          "type": "string"
+        },
+        {
+          "const": "cover",
+          "description": "The page fills the size, scaled by the larger ratio.",
+          "type": "string"
+        }
+      ]
+    },
+    "FontSlot": {
+      "oneOf": [
+        {
+          "const": "major",
+          "description": "The theme's heading font.",
+          "type": "string"
+        },
+        {
+          "const": "minor",
+          "description": "The theme's body font.",
+          "type": "string"
+        }
+      ]
+    },
+    "Kept": {
+      "additionalProperties": false,
+      "description": "A review finding the author keeps: every diagnostic of `code` written in the module\n`file`, or built inside a call written there, is reported as information with `reason`\nbeside its message. An entry names one module, never a pattern: a finding kept in bulk\nis a finding silenced.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/Code"
+        },
+        "file": {
+          "description": "One module's path in the document folder, with no wildcard.",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "file",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "KitPins": {
+      "additionalProperties": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "description": "The versions of the kits a deck applies, by kit name: the `kits` object of its config.",
+      "type": "object"
+    },
+    "LanguageOption": {
+      "additionalProperties": false,
+      "description": "One option of the `language` axis.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "lang": {
+          "description": "The language tag a translated run that states none takes (`en-US`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "type": "object"
+    },
+    "Length": {
+      "description": "An authored length: a number and its unit (`0.2cm`, `12pt`).",
+      "pattern": "^\\s*-?[0-9.]+(e-?[0-9]+)?\\s*(in|cm|mm|pt|pc|pi|px|emu)\\s*$",
+      "type": "string"
+    },
+    "LintSettings": {
+      "additionalProperties": false,
+      "description": "Settings of the lint rules.",
+      "properties": {
+        "libraryFirstResidue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ratio"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`library-first` offers its fix only when the library call's residue prints shorter\nthan this share of the basic form; 0.5 when absent."
+        }
+      },
+      "type": "object"
+    },
+    "Pin": {
+      "anyOf": [
+        {
+          "description": "A library component's version.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "description": "A team component's version, with the team library it came from.",
+          "properties": {
+            "team": {
+              "type": "string"
+            },
+            "version": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "team",
+            "version"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "One pin."
+    },
+    "Pins": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Pin"
+      },
+      "description": "The pins of a deck, by key, in key order.",
+      "type": "object"
+    },
+    "ProfilePaths": {
+      "additionalProperties": false,
+      "description": "The path rules of the lint profiles: globs in the document folder (`*` within a segment,\n`**` any segments). A rule outranks a module's import marker.",
+      "properties": {
+        "authored": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "imported": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Ratio": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^\\s*-?[0-9.]+\\s*%\\s*$",
+          "type": "string"
+        }
+      ],
+      "description": "A ratio: a decimal (`0.1`) or a percent (`\"10%\"`)."
+    },
+    "Repetition": {
+      "additionalProperties": false,
+      "properties": {
+        "runLength": {
+          "description": "How many consecutive slides of one structure fingerprint make a `repetition-run`.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ReviewSettings": {
+      "additionalProperties": false,
+      "description": "Settings of the review diagnostics.",
+      "properties": {
+        "kept": {
+          "description": "The findings the author keeps, each with the reason it stays.",
+          "items": {
+            "$ref": "#/$defs/Kept"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Rhythm": {
+      "additionalProperties": false,
+      "properties": {
+        "breathing": {
+          "$ref": "#/$defs/Breathing"
+        }
+      },
+      "type": "object"
+    },
+    "SizeOption": {
+      "additionalProperties": false,
+      "description": "One option of the `size` axis.",
+      "properties": {
+        "fit": {
+          "$ref": "#/$defs/Fit",
+          "default": "contain"
+        },
+        "height": {
+          "description": "The page height, a length with its unit.",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "description": "The option's name, as an exported file and a picker show it.",
+          "type": "string"
+        },
+        "width": {
+          "description": "The page width, a length with its unit.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "TextRole": {
+      "additionalProperties": false,
+      "description": "A named text size outside the placeholder styles, with the theme font slot it is set in.",
+      "properties": {
+        "font": {
+          "$ref": "#/$defs/FontSlot"
+        },
+        "size": {
+          "$ref": "#/$defs/Length"
+        }
+      },
+      "required": [
+        "size",
+        "font"
+      ],
+      "type": "object"
+    },
+    "Typography": {
+      "additionalProperties": false,
+      "description": "The deck's text roles.",
+      "properties": {
+        "roles": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TextRole"
+          },
+          "type": "object"
+        },
+        "sparseAllowance": {
+          "description": "How many times the deck may use one size that fits no role (`size-unanchored`).",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "VariantSettings": {
+      "additionalProperties": false,
+      "description": "The configuration's `variants`: each axis's options. An axis with none is only its default.",
+      "properties": {
+        "audience": {
+          "items": {
+            "$ref": "#/$defs/AudienceOption"
+          },
+          "type": "array"
+        },
+        "language": {
+          "items": {
+            "$ref": "#/$defs/LanguageOption"
+          },
+          "type": "array"
+        },
+        "size": {
+          "items": {
+            "$ref": "#/$defs/SizeOption"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A deck's config.",
+  "properties": {
+    "embedFonts": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EmbedFonts"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Whether an export embeds the faces the deck's text uses, and which of their\ncharacters (`docs/design/architecture.md`, 「글꼴」): `used` or `all`. None embeds\nnothing but the faces the deck lists itself."
+    },
+    "kits": {
+      "$ref": "#/$defs/KitPins",
+      "default": {},
+      "description": "The version of each kit the deck applies, by kit name, whose copy is `kits/<kit>/`\n(`docs/design/component-model.md`, 「키트」)."
+    },
+    "library": {
+      "$ref": "#/$defs/Pins",
+      "default": {},
+      "description": "The versions of the library's contracts and designs the deck pins, by component or\nby component and design (`docs/design/deck-inputs.md`, the versions of library\ncomponents); what is not pinned builds at version 1."
+    },
+    "lint": {
+      "$ref": "#/$defs/LintSettings"
+    },
+    "policy": {
+      "$ref": "#/$defs/DeckPolicy"
+    },
+    "profiles": {
+      "$ref": "#/$defs/ProfilePaths"
+    },
+    "review": {
+      "$ref": "#/$defs/ReviewSettings"
+    },
+    "variables": {
+      "default": null,
+      "description": "The module of the deck's document variables, a deck-relative path; none for a deck\nwithout document variables.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "variants": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VariantSettings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The document variants' axes and options, as written: their own schema reads them\n(`crate::variant_settings`), so a mistake in them is `variant-invalid` and leaves the rest\nof the config in force."
+    }
+  },
+  "title": "DeckConfig",
+  "type": "object"
+}

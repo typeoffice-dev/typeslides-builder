@@ -1,0 +1,366 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One large chart and the conclusion drawn from it.",
+  "properties": {
+    "children": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "BarChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "LineChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "AreaChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "PieChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "ScatterChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "RadarChart"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "categories": {
+                  "description": "The category labels, in order.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "series": {
+                  "description": "Each series: name, values, color."
+                },
+                "title": {
+                  "description": "The chart title; none when absent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categories",
+                "series"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "DataTable"
+            },
+            "props": {
+              "additionalProperties": false,
+              "properties": {
+                "descr": {
+                  "description": "Alt text.",
+                  "type": "string"
+                },
+                "rows": {
+                  "description": "The rows of cells: text, or `{ text, colSpan, rowSpan, fill, border, props }`."
+                }
+              },
+              "required": [
+                "rows"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component",
+            "props"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The evidence: a chart or a table, as the call's child."
+    },
+    "design": {
+      "enum": [
+        "split"
+      ],
+      "type": "string"
+    },
+    "summary": {
+      "anyOf": [
+        {
+          "maxLength": 90,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The conclusion drawn from the evidence."
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title",
+    "children",
+    "summary"
+  ],
+  "title": "EvidenceSummary",
+  "type": "object"
+}

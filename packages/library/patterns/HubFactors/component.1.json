@@ -1,0 +1,83 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "HubFactors",
+  "version": 1,
+  "level": "slide",
+  "summary": "One subject and what drives it.",
+  "gallery": "diagram",
+  "relations": [],
+  "intents": [
+    "hub-spoke"
+  ],
+  "keywords": [
+    "hub",
+    "factors",
+    "drivers",
+    "center",
+    "spoke"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "center",
+      "kind": "text",
+      "required": true,
+      "chars": 16,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The subject at the centre."
+    },
+    {
+      "name": "factors",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true,
+          "chars": 16
+        }
+      ],
+      "min": 2,
+      "max": 8,
+      "type": {
+        "array": {
+          "union": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "What drives the subject, around it."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "title"
+    ],
+    "area": [
+      "body",
+      1
+    ]
+  },
+  "defaultDesign": "hub",
+  "mappings": []
+}

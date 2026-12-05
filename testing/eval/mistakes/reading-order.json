@@ -1,0 +1,32 @@
+{
+  "code": "reading-order",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, P, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"one\" frame={{ x: \"18cm\", y: \"14cm\", width: \"6cm\", height: \"2cm\" }}><P>one</P></TextBox>\n      <TextBox key=\"two\" frame={{ x: \"2cm\", y: \"14cm\", width: \"6cm\", height: \"2cm\" }}><P>two</P></TextBox>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, P, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"one\" frame={{ x: \"2cm\", y: \"14cm\", width: \"6cm\", height: \"2cm\" }}><P>one</P></TextBox>\n      <TextBox key=\"two\" frame={{ x: \"18cm\", y: \"14cm\", width: \"6cm\", height: \"2cm\" }}><P>two</P></TextBox>"
+      }
+    ]
+  }
+}

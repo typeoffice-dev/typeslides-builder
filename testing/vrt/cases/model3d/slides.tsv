@@ -1,0 +1,9 @@
+section	key	slide
+model3d	model3d/default-lights	1
+model3d	model3d/turns	2
+model3d	model3d/point-light	3
+model3d	model3d/spot-light	4
+model3d	model3d/metal	5
+model3d	model3d/texture	6
+model3d	model3d/environment	7
+model3d	model3d/window-viewport	8

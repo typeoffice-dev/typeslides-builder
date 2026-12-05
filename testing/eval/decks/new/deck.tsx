@@ -1,0 +1,15 @@
+// A new deck on the default master: the cover slide a task starts from, in the one section
+// every slide of the deck belongs to (a slide in a section is one unit the registry keeps
+// between edits).
+import { Presentation, Section } from "@typeslides/components";
+import { DefaultMaster } from "./master";
+import Cover from "./slides/cover";
+
+export default (
+  <Presentation slideSize={{ width: "33.867cm", height: "19.05cm" }}>
+    <DefaultMaster />
+    <Section name="Default Section">
+      <Cover />
+    </Section>
+  </Presentation>
+);

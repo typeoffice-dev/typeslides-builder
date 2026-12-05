@@ -1,0 +1,129 @@
+{
+ "layout": "list",
+ "slide": 28,
+ "key": "list-tall-2-sub",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 3500000,
+  "cy": 6000000
+ },
+ "items": [
+  {
+   "text": "Plan",
+   "items": [
+    "Plan one",
+    "Plan two"
+   ]
+  },
+  {
+   "text": "Build",
+   "items": [
+    "Build one",
+    "Build two"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "modelId": "{B40D629E-3B49-EC45-B8D5-400AE72181B1}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "rect",
+   "x": 0,
+   "y": 724999,
+   "cx": 3500000,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 0,
+    "y": 724999,
+    "cx": 3500000,
+    "cy": 2100000
+   },
+   "insets": [
+    156210,
+    156210,
+    156210,
+    156210
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 4100,
+     "text": "Plan"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3200,
+     "text": "Plan one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3200,
+     "text": "Plan two"
+    }
+   ]
+  },
+  {
+   "modelId": "{8337D62A-E3E3-934B-A21E-4856907441ED}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "rect",
+   "x": 0,
+   "y": 3175000,
+   "cx": 3500000,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 0,
+    "y": 3175000,
+    "cx": 3500000,
+    "cy": 2100000
+   },
+   "insets": [
+    156210,
+    156210,
+    156210,
+    156210
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 4100,
+     "text": "Build"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3200,
+     "text": "Build one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 3200,
+     "text": "Build two"
+    }
+   ]
+  }
+ ]
+}

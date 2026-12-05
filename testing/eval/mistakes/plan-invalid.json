@@ -1,0 +1,20 @@
+{
+  "code": "plan-invalid",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": ".typeslides/plan.json",
+        "to": "{ \"audience\": \"Leadership\", \"purpose\": \"Report the quarter\", \"outcome\": \"Approve the plan\", \"coreMessage\": \"Growth held\", \"delivery\": \"presented\", \"readingMode\": \"balanced\", \"slides\": [ { \"key\": \"cover\", \"title\": \"Deck title\", \"coreMessage\": \"c\", \"rhythm\": \"slow\" } ] }\n"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": ".typeslides/plan.json",
+        "to": "{ \"audience\": \"Leadership\", \"purpose\": \"Report the quarter\", \"outcome\": \"Approve the plan\", \"coreMessage\": \"Growth held\", \"delivery\": \"presented\", \"readingMode\": \"balanced\", \"slides\": [ {\"key\": \"cover\", \"title\": \"Deck title\", \"coreMessage\": \"c\"} ] }\n"
+      }
+    ]
+  }
+}

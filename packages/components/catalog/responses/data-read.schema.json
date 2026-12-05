@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A sheet's cells, as a tool that picks the cells to read shows them.",
+  "properties": {
+    "file": {
+      "type": "string"
+    },
+    "range": {
+      "description": "The cells read (`A1:D5`); absent for a sheet with none.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rows": {
+      "description": "Row by row, each cell's value: a number, text (a date as `YYYY-MM-DD`, an error value\nas its text), a truth value, or null for an empty cell.",
+      "items": {
+        "items": true,
+        "type": "array"
+      },
+      "type": "array"
+    },
+    "sheet": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "file",
+    "sheet",
+    "rows"
+  ],
+  "title": "DataGrid",
+  "type": "object"
+}

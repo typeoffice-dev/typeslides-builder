@@ -1,0 +1,38 @@
+{
+ "slides": [
+  {
+   "name": "until-next",
+   "background": "3080D0",
+   "steps": [
+    1,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "end-first",
+   "background": "808030",
+   "steps": [
+    500
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "image-filter",
+   "background": "D03080",
+   "steps": [
+    1
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "end",
+   "background": "303080",
+   "steps": [],
+   "transition_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

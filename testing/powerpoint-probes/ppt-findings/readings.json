@@ -1,0 +1,5737 @@
+{
+ "lm-noto": [
+  {
+   "box": "12",
+   "baselines": [
+    11.92,
+    26.08
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "18",
+   "baselines": [
+    16.96,
+    39.04
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "24",
+   "baselines": [
+    22.96,
+    52.0
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "36",
+   "baselines": [
+    34.88,
+    78.08
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "48",
+   "baselines": [
+    45.92,
+    104.0
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "60",
+   "baselines": [
+    57.92,
+    129.92
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  }
+ ],
+ "lm-noto-arial": [
+  {
+   "box": "12",
+   "baselines": [
+    11.92,
+    26.08
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "18",
+   "baselines": [
+    16.96,
+    39.04
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "24",
+   "baselines": [
+    22.96,
+    52.0
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "36",
+   "baselines": [
+    34.88,
+    78.08
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "48",
+   "baselines": [
+    45.92,
+    104.0
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "60",
+   "baselines": [
+    57.92,
+    129.92
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  }
+ ],
+ "lm-noto-ja": [
+  {
+   "box": "12",
+   "baselines": [
+    11.92,
+    26.08
+   ],
+   "texts": [
+    "かなカ",
+    "かなカ"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "18",
+   "baselines": [
+    16.96,
+    39.04
+   ],
+   "texts": [
+    "かなカ",
+    "かなカ"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "24",
+   "baselines": [
+    22.96,
+    52.0
+   ],
+   "texts": [
+    "かなカ",
+    "かなカ"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "36",
+   "baselines": [
+    34.88,
+    78.08
+   ],
+   "texts": [
+    "かなカ",
+    "かなカ"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "48",
+   "baselines": [
+    45.92,
+    104.0
+   ],
+   "texts": [
+    "かなカ",
+    "かなカ"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "60",
+   "baselines": [
+    57.92,
+    129.92
+   ],
+   "texts": [
+    "かなカ",
+    "かなカ"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  }
+ ],
+ "lm-noto-underline": [
+  {
+   "box": "12",
+   "baselines": [
+    11.92,
+    26.08
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "18",
+   "baselines": [
+    16.96,
+    39.04
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "24",
+   "baselines": [
+    22.96,
+    52.0
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "36",
+   "baselines": [
+    34.88,
+    78.08
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "48",
+   "baselines": [
+    45.92,
+    104.0
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "60",
+   "baselines": [
+    57.92,
+    129.92
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  }
+ ],
+ "lm-noto-latin": [
+  {
+   "box": "12",
+   "baselines": [
+    11.92,
+    26.08
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "18",
+   "baselines": [
+    16.96,
+    39.04
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "24",
+   "baselines": [
+    22.96,
+    52.0
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "36",
+   "baselines": [
+    34.88,
+    78.08
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "48",
+   "baselines": [
+    45.92,
+    104.0
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "60",
+   "baselines": [
+    57.92,
+    129.92
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  }
+ ],
+ "lm-malgun": [
+  {
+   "box": "12",
+   "baselines": [
+    11.92,
+    26.08
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "MalgunGothic"
+    ],
+    [
+     "MalgunGothic"
+    ]
+   ]
+  },
+  {
+   "box": "18",
+   "baselines": [
+    17.92,
+    39.04
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "MalgunGothic"
+    ],
+    [
+     "MalgunGothic"
+    ]
+   ]
+  },
+  {
+   "box": "24",
+   "baselines": [
+    23.92,
+    52.0
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "MalgunGothic"
+    ],
+    [
+     "MalgunGothic"
+    ]
+   ]
+  },
+  {
+   "box": "36",
+   "baselines": [
+    34.88,
+    79.04
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "MalgunGothic"
+    ],
+    [
+     "MalgunGothic"
+    ]
+   ]
+  },
+  {
+   "box": "48",
+   "baselines": [
+    46.88,
+    104.96
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "MalgunGothic"
+    ],
+    [
+     "MalgunGothic"
+    ]
+   ]
+  },
+  {
+   "box": "60",
+   "baselines": [
+    58.88,
+    130.88
+   ],
+   "texts": [
+    "한글가",
+    "한글가"
+   ],
+   "fonts": [
+    [
+     "MalgunGothic"
+    ],
+    [
+     "MalgunGothic"
+    ]
+   ]
+  }
+ ],
+ "lm-calibri": [
+  {
+   "box": "12",
+   "baselines": [
+    10.96,
+    26.08
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "18",
+   "baselines": [
+    16.96,
+    38.08
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "24",
+   "baselines": [
+    22.0,
+    51.04
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "36",
+   "baselines": [
+    33.92,
+    76.88
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "48",
+   "baselines": [
+    44.96,
+    103.04
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "60",
+   "baselines": [
+    56.0,
+    128.0
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  }
+ ],
+ "lm-arial": [
+  {
+   "box": "12",
+   "baselines": [
+    11.92,
+    26.08
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "ArialMT"
+    ],
+    [
+     "ArialMT"
+    ]
+   ]
+  },
+  {
+   "box": "18",
+   "baselines": [
+    17.92,
+    39.04
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "ArialMT"
+    ],
+    [
+     "ArialMT"
+    ]
+   ]
+  },
+  {
+   "box": "24",
+   "baselines": [
+    22.96,
+    52.0
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "ArialMT"
+    ],
+    [
+     "ArialMT"
+    ]
+   ]
+  },
+  {
+   "box": "36",
+   "baselines": [
+    34.88,
+    78.08
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "ArialMT"
+    ],
+    [
+     "ArialMT"
+    ]
+   ]
+  },
+  {
+   "box": "48",
+   "baselines": [
+    46.88,
+    104.0
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "ArialMT"
+    ],
+    [
+     "ArialMT"
+    ]
+   ]
+  },
+  {
+   "box": "60",
+   "baselines": [
+    57.92,
+    129.92
+   ],
+   "texts": [
+    "Hxg",
+    "Hxg"
+   ],
+   "fonts": [
+    [
+     "ArialMT"
+    ],
+    [
+     "ArialMT"
+    ]
+   ]
+  }
+ ],
+ "mixed-sizes": [
+  {
+   "box": "20+24",
+   "baselines": [
+    22.0,
+    47.92
+   ],
+   "texts": [
+    "Ab Cd",
+    "Ab"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "24+20",
+   "baselines": [
+    22.0,
+    47.92
+   ],
+   "texts": [
+    "Ab Cd",
+    "Ab"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "12+36",
+   "baselines": [
+    34.0,
+    53.92
+   ],
+   "texts": [
+    "Ab Cd",
+    "Ab"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "36+12",
+   "baselines": [
+    33.92,
+    54.08
+   ],
+   "texts": [
+    "Ab Cd",
+    "Ab"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "20/20+24",
+   "baselines": [
+    19.04,
+    45.92
+   ],
+   "texts": [
+    "Ab",
+    "Ab Cd"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "noto20+24",
+   "baselines": [
+    22.88,
+    48.08
+   ],
+   "texts": [
+    "가나 다라",
+    "가나"
+   ],
+   "fonts": [
+    [
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "NotoSansCJKkr-Regular"
+    ]
+   ]
+  },
+  {
+   "box": "cal12+noto36",
+   "baselines": [
+    35.04,
+    54.0
+   ],
+   "texts": [
+    "Ab 가",
+    "Ab"
+   ],
+   "fonts": [
+    [
+     "Calibri",
+     "NotoSansCJKkr-Regular"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "24 alone",
+   "baselines": [
+    22.08,
+    48.0
+   ],
+   "texts": [
+    "Cd",
+    "Ab"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  },
+  {
+   "box": "36 alone",
+   "baselines": [
+    34.08,
+    54.0
+   ],
+   "texts": [
+    "Cd",
+    "Ab"
+   ],
+   "fonts": [
+    [
+     "Calibri"
+    ],
+    [
+     "Calibri"
+    ]
+   ]
+  }
+ ],
+ "scripts-12": [
+  {
+   "base_y": 30.96,
+   "size": 8.0,
+   "base_size": 12.0,
+   "raised": 0.96
+  },
+  {
+   "base_y": 46.08,
+   "size": 8.0,
+   "base_size": 12.0,
+   "raised": 4.08
+  },
+  {
+   "base_y": 60.0,
+   "size": 8.0,
+   "base_size": 12.0,
+   "raised": 6.0
+  },
+  {
+   "base_y": 73.92,
+   "size": 8.0,
+   "base_size": 12.0,
+   "raised": 12.0
+  },
+  {
+   "base_y": 89.04,
+   "size": 8.0,
+   "base_size": 12.0,
+   "raised": 0.0
+  },
+  {
+   "base_y": 102.96,
+   "size": 8.0,
+   "base_size": 12.0,
+   "raised": -1.92
+  },
+  {
+   "base_y": 118.08,
+   "size": 8.0,
+   "base_size": 12.0,
+   "raised": -3.84
+  },
+  {
+   "base_y": 132.0,
+   "size": 8.0,
+   "base_size": 12.0,
+   "raised": -5.04
+  }
+ ],
+ "scripts-24": [
+  {
+   "base_y": 42.0,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": 1.92
+  },
+  {
+   "base_y": 71.04,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": 6.96
+  },
+  {
+   "base_y": 100.08,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": 12.0
+  },
+  {
+   "base_y": 128.88,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": 23.76
+  },
+  {
+   "base_y": 157.92,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": -0.96
+  },
+  {
+   "base_y": 186.0,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": -5.04
+  },
+  {
+   "base_y": 215.04,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": -8.88
+  },
+  {
+   "base_y": 244.08,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": -10.8
+  }
+ ],
+ "scripts-48": [
+  {
+   "base_y": 65.04,
+   "size": 32.0,
+   "base_size": 48.0,
+   "raised": 5.04
+  },
+  {
+   "base_y": 122.88,
+   "size": 32.0,
+   "base_size": 48.0,
+   "raised": 13.92
+  },
+  {
+   "base_y": 180.0,
+   "size": 32.0,
+   "base_size": 48.0,
+   "raised": 24.0
+  },
+  {
+   "base_y": 238.08,
+   "size": 32.0,
+   "base_size": 48.0,
+   "raised": 48.0
+  },
+  {
+   "base_y": 294.96,
+   "size": 32.0,
+   "base_size": 48.0,
+   "raised": -4.08
+  },
+  {
+   "base_y": 353.04,
+   "size": 32.0,
+   "base_size": 48.0,
+   "raised": -11.04
+  },
+  {
+   "base_y": 410.88,
+   "size": 32.0,
+   "base_size": 48.0,
+   "raised": -18.0
+  },
+  {
+   "base_y": 468.0,
+   "size": 32.0,
+   "base_size": 48.0,
+   "raised": -23.04
+  }
+ ],
+ "scripts-noto-24": [
+  {
+   "base_y": 42.96,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": 1.92
+  },
+  {
+   "base_y": 72.0,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": 6.96
+  },
+  {
+   "base_y": 101.04,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": 12.0
+  },
+  {
+   "base_y": 128.88,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": 23.76
+  },
+  {
+   "base_y": 157.92,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": -0.96
+  },
+  {
+   "base_y": 186.96,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": -5.04
+  },
+  {
+   "base_y": 216.0,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": -8.88
+  },
+  {
+   "base_y": 245.04,
+   "size": 16.0,
+   "base_size": 24.0,
+   "raised": -11.04
+  }
+ ],
+ "scripts-lines": [
+  {
+   "box": "plain",
+   "lines": [
+    [
+     {
+      "text": "Hx",
+      "y": 22.0,
+      "size": 24.0
+     }
+    ],
+    [
+     {
+      "text": "Hx",
+      "y": 51.04,
+      "size": 24.0
+     }
+    ]
+   ]
+  },
+  {
+   "box": "sup30",
+   "lines": [
+    [
+     {
+      "text": "2",
+      "y": 15.04,
+      "size": 16.0
+     }
+    ],
+    [
+     {
+      "text": "Hx",
+      "y": 22.0,
+      "size": 24.0
+     }
+    ],
+    [
+     {
+      "text": "Hx",
+      "y": 51.04,
+      "size": 24.0
+     }
+    ]
+   ]
+  },
+  {
+   "box": "sup100",
+   "lines": [
+    [
+     {
+      "text": "Hx",
+      "y": 22.0,
+      "size": 24.0
+     }
+    ],
+    [
+     {
+      "text": "Hx",
+      "y": 51.04,
+      "size": 24.0
+     }
+    ]
+   ]
+  },
+  {
+   "box": "sub25",
+   "lines": [
+    [
+     {
+      "text": "Hx",
+      "y": 22.0,
+      "size": 24.0
+     }
+    ],
+    [
+     {
+      "text": "2",
+      "y": 27.04,
+      "size": 16.0
+     }
+    ],
+    [
+     {
+      "text": "Hx",
+      "y": 51.04,
+      "size": 24.0
+     }
+    ]
+   ]
+  },
+  {
+   "box": "sub50",
+   "lines": [
+    [
+     {
+      "text": "Hx",
+      "y": 22.0,
+      "size": 24.0
+     }
+    ],
+    [
+     {
+      "text": "2",
+      "y": 33.04,
+      "size": 16.0
+     }
+    ],
+    [
+     {
+      "text": "Hx",
+      "y": 51.04,
+      "size": 24.0
+     }
+    ]
+   ]
+  },
+  {
+   "box": "only sup30",
+   "lines": [
+    [
+     {
+      "text": "2",
+      "y": 8.08,
+      "size": 16.0
+     }
+    ],
+    [
+     {
+      "text": "Hx",
+      "y": 41.92,
+      "size": 24.0
+     }
+    ]
+   ]
+  }
+ ],
+ "glyph-en-arial": [
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 32.88
+  },
+  {
+   "text": "①",
+   "font": "CambriaMath",
+   "x": 27.0,
+   "y": 32.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 49.92
+  },
+  {
+   "text": "⑳",
+   "font": "CambriaMath",
+   "x": 27.0,
+   "y": 49.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 66.96
+  },
+  {
+   "text": "⑴",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 66.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 84.0
+  },
+  {
+   "text": "⒈",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 27.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 101.04
+  },
+  {
+   "text": "⒜",
+   "font": "MS-Gothic",
+   "x": 27.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 118.08
+  },
+  {
+   "text": "Ⓐ",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 118.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 134.88
+  },
+  {
+   "text": "ⓐ",
+   "font": "MS-Gothic",
+   "x": 27.0,
+   "y": 134.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 150.96
+  },
+  {
+   "text": "㉑",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 27.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 168.0
+  },
+  {
+   "text": "★",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 185.04
+  },
+  {
+   "text": "☆",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 185.04
+  },
+  {
+   "text": "x●",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 202.08
+  },
+  {
+   "text": "x■",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 217.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 234.96
+  },
+  {
+   "text": "◆",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 234.96
+  },
+  {
+   "text": "x▲",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 252.0
+  },
+  {
+   "text": "x←",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 34.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 49.92
+  },
+  {
+   "text": "∀",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 49.92
+  },
+  {
+   "text": "x√",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 66.96
+  },
+  {
+   "text": "x≠",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 101.04
+  },
+  {
+   "text": "✓",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 116.88
+  },
+  {
+   "text": "✔",
+   "font": "AppleColorEmoji",
+   "x": 327.0,
+   "y": 116.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 133.92
+  },
+  {
+   "text": "☐",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 133.92
+  },
+  {
+   "text": "x♠",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 168.0
+  },
+  {
+   "text": "※",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 185.04
+  },
+  {
+   "text": "㈜",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 200.88
+  },
+  {
+   "text": "〒",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 327.0,
+   "y": 200.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 217.92
+  },
+  {
+   "text": "℃",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 217.92
+  },
+  {
+   "text": "x№",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 234.96
+  },
+  {
+   "text": "x™",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 252.0
+  },
+  {
+   "text": "x€",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 269.04
+  }
+ ],
+ "glyph-en-calibri": [
+  {
+   "text": "x①",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 32.88
+  },
+  {
+   "text": "x⑳",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 49.92
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 66.96
+  },
+  {
+   "text": "⑴",
+   "font": "MalgunGothic",
+   "x": 26.12,
+   "y": 66.96
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 84.0
+  },
+  {
+   "text": "⒈",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 26.12,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 101.04
+  },
+  {
+   "text": "⒜",
+   "font": "MS-Gothic",
+   "x": 26.12,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 116.88
+  },
+  {
+   "text": "Ⓐ",
+   "font": "SegoeUISymbol",
+   "x": 26.12,
+   "y": 116.88
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 133.92
+  },
+  {
+   "text": "ⓐ",
+   "font": "MS-Gothic",
+   "x": 26.12,
+   "y": 133.92
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 150.96
+  },
+  {
+   "text": "㉑",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 26.12,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 168.0
+  },
+  {
+   "text": "★",
+   "font": "SegoeUISymbol",
+   "x": 26.12,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 184.08
+  },
+  {
+   "text": "☆",
+   "font": "SegoeUISymbol",
+   "x": 26.12,
+   "y": 184.08
+  },
+  {
+   "text": "x●",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 200.88
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 217.92
+  },
+  {
+   "text": "■",
+   "font": "ArialMT",
+   "x": 26.12,
+   "y": 217.92
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 234.96
+  },
+  {
+   "text": "◆",
+   "font": "SegoeUISymbol",
+   "x": 26.12,
+   "y": 234.96
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 20.0,
+   "y": 252.0
+  },
+  {
+   "text": "▲",
+   "font": "ArialMT",
+   "x": 26.12,
+   "y": 252.0
+  },
+  {
+   "text": "x←",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 32.88
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 49.92
+  },
+  {
+   "text": "∀",
+   "font": "CambriaMath",
+   "x": 326.12,
+   "y": 49.92
+  },
+  {
+   "text": "x√",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 66.96
+  },
+  {
+   "text": "x≠",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 100.08
+  },
+  {
+   "text": "✓",
+   "font": "SegoeUISymbol",
+   "x": 326.12,
+   "y": 100.08
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 116.88
+  },
+  {
+   "text": "✔",
+   "font": "AppleColorEmoji",
+   "x": 326.12,
+   "y": 116.88
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 133.92
+  },
+  {
+   "text": "☐",
+   "font": "SegoeUISymbol",
+   "x": 326.12,
+   "y": 133.92
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 150.0
+  },
+  {
+   "text": "♠",
+   "font": "AppleColorEmoji",
+   "x": 326.12,
+   "y": 150.0
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 168.0
+  },
+  {
+   "text": "※",
+   "font": "MalgunGothic",
+   "x": 326.12,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 184.08
+  },
+  {
+   "text": "㈜",
+   "font": "MalgunGothic",
+   "x": 326.12,
+   "y": 184.08
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 200.88
+  },
+  {
+   "text": "〒",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 326.12,
+   "y": 200.88
+  },
+  {
+   "text": "x",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 217.92
+  },
+  {
+   "text": "℃",
+   "font": "CambriaMath",
+   "x": 326.12,
+   "y": 217.92
+  },
+  {
+   "text": "x№",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 234.96
+  },
+  {
+   "text": "x™",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 252.0
+  },
+  {
+   "text": "x€",
+   "font": "Calibri",
+   "x": 320.0,
+   "y": 268.08
+  }
+ ],
+ "glyph-en-times": [
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 32.88
+  },
+  {
+   "text": "①",
+   "font": "CambriaMath",
+   "x": 27.0,
+   "y": 32.88
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 49.92
+  },
+  {
+   "text": "⑳",
+   "font": "CambriaMath",
+   "x": 27.0,
+   "y": 49.92
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 66.96
+  },
+  {
+   "text": "⑴",
+   "font": "Batang",
+   "x": 27.0,
+   "y": 66.96
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 84.0
+  },
+  {
+   "text": "⒈",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 27.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 101.04
+  },
+  {
+   "text": "⒜",
+   "font": "MS-Mincho",
+   "x": 27.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 118.08
+  },
+  {
+   "text": "Ⓐ",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 118.08
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 133.92
+  },
+  {
+   "text": "ⓐ",
+   "font": "MS-Mincho",
+   "x": 27.0,
+   "y": 133.92
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 150.96
+  },
+  {
+   "text": "㉑",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 27.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 168.0
+  },
+  {
+   "text": "★",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 185.04
+  },
+  {
+   "text": "☆",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 185.04
+  },
+  {
+   "text": "x●",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 202.08
+  },
+  {
+   "text": "x■",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 217.92
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 234.96
+  },
+  {
+   "text": "◆",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 234.96
+  },
+  {
+   "text": "x▲",
+   "font": "TimesNewRomanPSMT",
+   "x": 20.0,
+   "y": 252.0
+  },
+  {
+   "text": "x←",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 34.08
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 49.92
+  },
+  {
+   "text": "∀",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 49.92
+  },
+  {
+   "text": "x√",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 66.96
+  },
+  {
+   "text": "x≠",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 101.04
+  },
+  {
+   "text": "✓",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 116.88
+  },
+  {
+   "text": "✔",
+   "font": "AppleColorEmoji",
+   "x": 327.0,
+   "y": 116.88
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 133.92
+  },
+  {
+   "text": "☐",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 133.92
+  },
+  {
+   "text": "x♠",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 150.96
+  },
+  {
+   "text": "x※",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 185.04
+  },
+  {
+   "text": "㈜",
+   "font": "Batang",
+   "x": 327.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 200.88
+  },
+  {
+   "text": "〒",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 327.0,
+   "y": 200.88
+  },
+  {
+   "text": "x℃",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 217.92
+  },
+  {
+   "text": "x№",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 234.96
+  },
+  {
+   "text": "x™",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 252.0
+  },
+  {
+   "text": "x€",
+   "font": "TimesNewRomanPSMT",
+   "x": 320.0,
+   "y": 269.04
+  }
+ ],
+ "glyph-ko-arial": [
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 34.08
+  },
+  {
+   "text": "①",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 34.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 49.92
+  },
+  {
+   "text": "⑳",
+   "font": "CambriaMath",
+   "x": 27.0,
+   "y": 49.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 66.96
+  },
+  {
+   "text": "⑴",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 66.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 84.0
+  },
+  {
+   "text": "⒈",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 27.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 101.04
+  },
+  {
+   "text": "⒜",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 118.08
+  },
+  {
+   "text": "Ⓐ",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 118.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 133.92
+  },
+  {
+   "text": "ⓐ",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 133.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 150.96
+  },
+  {
+   "text": "㉑",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 27.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 168.0
+  },
+  {
+   "text": "★",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 185.04
+  },
+  {
+   "text": "☆",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 202.08
+  },
+  {
+   "text": "●",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 202.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 217.92
+  },
+  {
+   "text": "■",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 217.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 234.96
+  },
+  {
+   "text": "◆",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 234.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 252.0
+  },
+  {
+   "text": "▲",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 252.0
+  },
+  {
+   "text": "x←",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 34.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 49.92
+  },
+  {
+   "text": "∀",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 49.92
+  },
+  {
+   "text": "x√",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 66.96
+  },
+  {
+   "text": "x≠",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 101.04
+  },
+  {
+   "text": "✓",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 116.88
+  },
+  {
+   "text": "✔",
+   "font": "AppleColorEmoji",
+   "x": 327.0,
+   "y": 116.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 133.92
+  },
+  {
+   "text": "☐",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 133.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 150.96
+  },
+  {
+   "text": "♠",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 168.0
+  },
+  {
+   "text": "※",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 185.04
+  },
+  {
+   "text": "㈜",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 200.88
+  },
+  {
+   "text": "〒",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 327.0,
+   "y": 200.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 217.92
+  },
+  {
+   "text": "℃",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 217.92
+  },
+  {
+   "text": "x№",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 234.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 252.0
+  },
+  {
+   "text": "™",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 252.0
+  },
+  {
+   "text": "x€",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 269.04
+  }
+ ],
+ "glyph-ja-arial": [
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 34.08
+  },
+  {
+   "text": "①",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 34.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 50.88
+  },
+  {
+   "text": "⑳",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 50.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 66.96
+  },
+  {
+   "text": "⑴",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 66.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 84.0
+  },
+  {
+   "text": "⒈",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 101.04
+  },
+  {
+   "text": "⒜",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 118.08
+  },
+  {
+   "text": "Ⓐ",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 118.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 134.88
+  },
+  {
+   "text": "ⓐ",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 134.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 150.96
+  },
+  {
+   "text": "㉑",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 168.0
+  },
+  {
+   "text": "★",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 185.04
+  },
+  {
+   "text": "☆",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 202.08
+  },
+  {
+   "text": "●",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 202.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 218.88
+  },
+  {
+   "text": "■",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 218.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 234.96
+  },
+  {
+   "text": "◆",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 234.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 252.0
+  },
+  {
+   "text": "▲",
+   "font": "MS-PGothic",
+   "x": 27.0,
+   "y": 252.0
+  },
+  {
+   "text": "x←",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 34.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 49.92
+  },
+  {
+   "text": "∀",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 49.92
+  },
+  {
+   "text": "x√",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 66.96
+  },
+  {
+   "text": "x≠",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 101.04
+  },
+  {
+   "text": "✓",
+   "font": "MS-PGothic",
+   "x": 327.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 118.08
+  },
+  {
+   "text": "✔",
+   "font": "MS-PGothic",
+   "x": 327.0,
+   "y": 118.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 134.88
+  },
+  {
+   "text": "☐",
+   "font": "MS-PGothic",
+   "x": 327.0,
+   "y": 134.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 150.96
+  },
+  {
+   "text": "♠",
+   "font": "MS-PGothic",
+   "x": 327.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 168.0
+  },
+  {
+   "text": "※",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 185.04
+  },
+  {
+   "text": "㈜",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 202.08
+  },
+  {
+   "text": "〒",
+   "font": "MS-PGothic",
+   "x": 327.0,
+   "y": 202.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 217.92
+  },
+  {
+   "text": "℃",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 217.92
+  },
+  {
+   "text": "x№",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 234.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 252.0
+  },
+  {
+   "text": "™",
+   "font": "MS-PGothic",
+   "x": 327.0,
+   "y": 252.0
+  },
+  {
+   "text": "x€",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 269.04
+  }
+ ],
+ "glyph-zh-cn-arial": [
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 34.08
+  },
+  {
+   "text": "①",
+   "font": "SimSun",
+   "x": 27.0,
+   "y": 34.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 49.92
+  },
+  {
+   "text": "⑳",
+   "font": "CambriaMath",
+   "x": 27.0,
+   "y": 49.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 66.96
+  },
+  {
+   "text": "⑴",
+   "font": "SimSun",
+   "x": 27.0,
+   "y": 66.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 84.0
+  },
+  {
+   "text": "⒈",
+   "font": "SimSun",
+   "x": 27.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 101.04
+  },
+  {
+   "text": "⒜",
+   "font": "MS-Mincho",
+   "x": 27.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 118.08
+  },
+  {
+   "text": "Ⓐ",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 118.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 134.88
+  },
+  {
+   "text": "ⓐ",
+   "font": "MS-Mincho",
+   "x": 27.0,
+   "y": 134.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 150.96
+  },
+  {
+   "text": "㉑",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 27.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 168.0
+  },
+  {
+   "text": "★",
+   "font": "SimSun",
+   "x": 27.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 185.04
+  },
+  {
+   "text": "☆",
+   "font": "SimSun",
+   "x": 27.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 202.08
+  },
+  {
+   "text": "●",
+   "font": "SimSun",
+   "x": 27.0,
+   "y": 202.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 218.88
+  },
+  {
+   "text": "■",
+   "font": "SimSun",
+   "x": 27.0,
+   "y": 218.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 234.96
+  },
+  {
+   "text": "◆",
+   "font": "SimSun",
+   "x": 27.0,
+   "y": 234.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 252.0
+  },
+  {
+   "text": "▲",
+   "font": "SimSun",
+   "x": 27.0,
+   "y": 252.0
+  },
+  {
+   "text": "x←",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 34.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 49.92
+  },
+  {
+   "text": "∀",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 49.92
+  },
+  {
+   "text": "x√",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 66.96
+  },
+  {
+   "text": "x≠",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 101.04
+  },
+  {
+   "text": "✓",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 116.88
+  },
+  {
+   "text": "✔",
+   "font": "AppleColorEmoji",
+   "x": 327.0,
+   "y": 116.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 133.92
+  },
+  {
+   "text": "☐",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 133.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 150.96
+  },
+  {
+   "text": "♠",
+   "font": "AppleColorEmoji",
+   "x": 327.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 168.0
+  },
+  {
+   "text": "※",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 185.04
+  },
+  {
+   "text": "㈜",
+   "font": "Batang",
+   "x": 327.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 202.08
+  },
+  {
+   "text": "〒",
+   "font": "SimSun",
+   "x": 327.0,
+   "y": 202.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 217.92
+  },
+  {
+   "text": "℃",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 217.92
+  },
+  {
+   "text": "x№",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 234.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 252.0
+  },
+  {
+   "text": "™",
+   "font": "SimSun",
+   "x": 327.0,
+   "y": 252.0
+  },
+  {
+   "text": "x€",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 269.04
+  }
+ ],
+ "glyph-zh-tw-arial": [
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 32.88
+  },
+  {
+   "text": "①",
+   "font": "PMingLiU",
+   "x": 27.0,
+   "y": 32.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 49.92
+  },
+  {
+   "text": "⑳",
+   "font": "CambriaMath",
+   "x": 27.0,
+   "y": 49.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 66.96
+  },
+  {
+   "text": "⑴",
+   "font": "PMingLiU",
+   "x": 27.0,
+   "y": 66.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 84.0
+  },
+  {
+   "text": "⒈",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 27.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 101.04
+  },
+  {
+   "text": "⒜",
+   "font": "MS-Mincho",
+   "x": 27.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 118.08
+  },
+  {
+   "text": "Ⓐ",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 118.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 134.88
+  },
+  {
+   "text": "ⓐ",
+   "font": "MS-Mincho",
+   "x": 27.0,
+   "y": 134.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 150.96
+  },
+  {
+   "text": "㉑",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 27.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 168.0
+  },
+  {
+   "text": "★",
+   "font": "PMingLiU",
+   "x": 27.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 185.04
+  },
+  {
+   "text": "☆",
+   "font": "PMingLiU",
+   "x": 27.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 200.88
+  },
+  {
+   "text": "●",
+   "font": "PMingLiU",
+   "x": 27.0,
+   "y": 200.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 217.92
+  },
+  {
+   "text": "■",
+   "font": "PMingLiU",
+   "x": 27.0,
+   "y": 217.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 234.96
+  },
+  {
+   "text": "◆",
+   "font": "PMingLiU",
+   "x": 27.0,
+   "y": 234.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 252.0
+  },
+  {
+   "text": "▲",
+   "font": "PMingLiU",
+   "x": 27.0,
+   "y": 252.0
+  },
+  {
+   "text": "x←",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 34.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 49.92
+  },
+  {
+   "text": "∀",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 49.92
+  },
+  {
+   "text": "x√",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 66.96
+  },
+  {
+   "text": "x≠",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 101.04
+  },
+  {
+   "text": "✓",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 116.88
+  },
+  {
+   "text": "✔",
+   "font": "AppleColorEmoji",
+   "x": 327.0,
+   "y": 116.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 133.92
+  },
+  {
+   "text": "☐",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 133.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 150.96
+  },
+  {
+   "text": "♠",
+   "font": "AppleColorEmoji",
+   "x": 327.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 168.0
+  },
+  {
+   "text": "※",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 185.04
+  },
+  {
+   "text": "㈜",
+   "font": "Batang",
+   "x": 327.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 200.88
+  },
+  {
+   "text": "〒",
+   "font": "PMingLiU",
+   "x": 327.0,
+   "y": 200.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 217.92
+  },
+  {
+   "text": "℃",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 217.92
+  },
+  {
+   "text": "x№",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 234.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 252.0
+  },
+  {
+   "text": "*",
+   "font": "PMingLiU",
+   "x": 327.0,
+   "y": 252.0
+  },
+  {
+   "text": "x€",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 269.04
+  }
+ ],
+ "glyph-ko-malgun": [
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 34.08
+  },
+  {
+   "text": "①",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 34.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 49.92
+  },
+  {
+   "text": "⑳",
+   "font": "CambriaMath",
+   "x": 27.0,
+   "y": 49.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 66.96
+  },
+  {
+   "text": "⑴",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 66.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 84.0
+  },
+  {
+   "text": "⒈",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 27.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 101.04
+  },
+  {
+   "text": "⒜",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 118.08
+  },
+  {
+   "text": "Ⓐ",
+   "font": "SegoeUISymbol",
+   "x": 27.0,
+   "y": 118.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 133.92
+  },
+  {
+   "text": "ⓐ",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 133.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 150.96
+  },
+  {
+   "text": "㉑",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 27.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 168.0
+  },
+  {
+   "text": "★",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 185.04
+  },
+  {
+   "text": "☆",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 202.08
+  },
+  {
+   "text": "●",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 202.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 217.92
+  },
+  {
+   "text": "■",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 217.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 234.96
+  },
+  {
+   "text": "◆",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 234.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 20.0,
+   "y": 252.0
+  },
+  {
+   "text": "▲",
+   "font": "MalgunGothic",
+   "x": 27.0,
+   "y": 252.0
+  },
+  {
+   "text": "x←",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 34.08
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 49.92
+  },
+  {
+   "text": "∀",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 49.92
+  },
+  {
+   "text": "x√",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 66.96
+  },
+  {
+   "text": "x≠",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 84.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 101.04
+  },
+  {
+   "text": "✓",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 101.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 116.88
+  },
+  {
+   "text": "✔",
+   "font": "AppleColorEmoji",
+   "x": 327.0,
+   "y": 116.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 133.92
+  },
+  {
+   "text": "☐",
+   "font": "SegoeUISymbol",
+   "x": 327.0,
+   "y": 133.92
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 150.96
+  },
+  {
+   "text": "♠",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 150.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 168.0
+  },
+  {
+   "text": "※",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 168.0
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 185.04
+  },
+  {
+   "text": "㈜",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 185.04
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 200.88
+  },
+  {
+   "text": "〒",
+   "font": "NotoSansKR-Thin_Regular",
+   "x": 327.0,
+   "y": 200.88
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 217.92
+  },
+  {
+   "text": "℃",
+   "font": "CambriaMath",
+   "x": 327.0,
+   "y": 217.92
+  },
+  {
+   "text": "x№",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 234.96
+  },
+  {
+   "text": "x",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 252.0
+  },
+  {
+   "text": "™",
+   "font": "MalgunGothic",
+   "x": 327.0,
+   "y": 252.0
+  },
+  {
+   "text": "x€",
+   "font": "ArialMT",
+   "x": 320.0,
+   "y": 269.04
+  }
+ ],
+ "glyph-autonumber": [
+  {
+   "text": "①",
+   "font": "CambriaMath",
+   "x": 20.0,
+   "y": 37.92
+  },
+  {
+   "text": "Arial en-US",
+   "font": "ArialMT",
+   "x": 47.0,
+   "y": 37.92
+  },
+  {
+   "text": "②",
+   "font": "CambriaMath",
+   "x": 20.0,
+   "y": 59.04
+  },
+  {
+   "text": "Arial en-US",
+   "font": "ArialMT",
+   "x": 47.0,
+   "y": 59.04
+  },
+  {
+   "text": "①",
+   "font": "CambriaMath",
+   "x": 20.0,
+   "y": 176.88
+  },
+  {
+   "text": "Times New Roman en-US",
+   "font": "TimesNewRomanPSMT",
+   "x": 47.0,
+   "y": 176.88
+  },
+  {
+   "text": "②",
+   "font": "CambriaMath",
+   "x": 20.0,
+   "y": 198.96
+  },
+  {
+   "text": "Times New Roman en-US",
+   "font": "TimesNewRomanPSMT",
+   "x": 47.0,
+   "y": 198.96
+  },
+  {
+   "text": "①Calibri en-US",
+   "font": "Calibri",
+   "x": 370.0,
+   "y": 36.96
+  },
+  {
+   "text": "②Calibri en-US",
+   "font": "Calibri",
+   "x": 370.0,
+   "y": 58.08
+  },
+  {
+   "text": "①",
+   "font": "MalgunGothic",
+   "x": 370.0,
+   "y": 178.08
+  },
+  {
+   "text": "Arial ko-KR",
+   "font": "ArialMT",
+   "x": 397.0,
+   "y": 178.08
+  },
+  {
+   "text": "②",
+   "font": "MalgunGothic",
+   "x": 370.0,
+   "y": 198.96
+  },
+  {
+   "text": "Arial ko-KR",
+   "font": "ArialMT",
+   "x": 397.0,
+   "y": 198.96
+  }
+ ],
+ "label-key-14": {
+  "spans": [
+   {
+    "text": "Column Chart",
+    "x": 43.2,
+    "y": 51.12,
+    "size": 28.0,
+    "font": "Calibri-Bold"
+   },
+   {
+    "text": "12",
+    "x": 104.99,
+    "y": 238.32,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "19",
+    "x": 261.49,
+    "y": 166.08,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "14",
+    "x": 417.99,
+    "y": 217.68,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "22",
+    "x": 574.49,
+    "y": 135.12,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "8",
+    "x": 153.25,
+    "y": 279.6,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "15",
+    "x": 306.2,
+    "y": 207.36,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "21",
+    "x": 462.7,
+    "y": 145.44,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "17",
+    "x": 619.2,
+    "y": 186.72,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Quarterly Revenue",
+    "x": 284.46,
+    "y": 96.48,
+    "size": 18.0,
+    "font": "ArialMT"
+   }
+  ],
+  "squares": [
+   {
+    "x": 91.2,
+    "y": 229.84,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "4472C4"
+   },
+   {
+    "x": 247.7,
+    "y": 157.62,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "4472C4"
+   },
+   {
+    "x": 404.2,
+    "y": 209.2,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "4472C4"
+   },
+   {
+    "x": 560.7,
+    "y": 126.68,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "4472C4"
+   },
+   {
+    "x": 139.47,
+    "y": 271.1,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 292.42,
+    "y": 198.89,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 448.92,
+    "y": 136.99,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 605.42,
+    "y": 178.26,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "ED7D31"
+   }
+  ]
+ },
+ "label-key-20": {
+  "spans": [
+   {
+    "text": "Column Chart",
+    "x": 43.2,
+    "y": 51.12,
+    "size": 28.0,
+    "font": "Calibri-Bold"
+   },
+   {
+    "text": "12",
+    "x": 105.24,
+    "y": 236.88,
+    "size": 20.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "19",
+    "x": 261.74,
+    "y": 164.64,
+    "size": 20.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "14",
+    "x": 418.24,
+    "y": 216.24,
+    "size": 20.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "22",
+    "x": 574.74,
+    "y": 133.68,
+    "size": 20.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "8",
+    "x": 155.02,
+    "y": 278.16,
+    "size": 20.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "15",
+    "x": 306.46,
+    "y": 205.92,
+    "size": 20.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "21",
+    "x": 462.96,
+    "y": 144.0,
+    "size": 20.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "17",
+    "x": 619.46,
+    "y": 185.28,
+    "size": 20.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Quarterly Revenue",
+    "x": 284.46,
+    "y": 96.48,
+    "size": 18.0,
+    "font": "ArialMT"
+   }
+  ],
+  "squares": [
+   {
+    "x": 86.52,
+    "y": 224.49,
+    "w": 10.98,
+    "h": 10.98,
+    "fill": "4472C4"
+   },
+   {
+    "x": 243.02,
+    "y": 152.28,
+    "w": 10.98,
+    "h": 10.98,
+    "fill": "4472C4"
+   },
+   {
+    "x": 399.52,
+    "y": 203.86,
+    "w": 10.98,
+    "h": 10.98,
+    "fill": "4472C4"
+   },
+   {
+    "x": 556.02,
+    "y": 121.33,
+    "w": 10.98,
+    "h": 10.98,
+    "fill": "4472C4"
+   },
+   {
+    "x": 136.3,
+    "y": 265.75,
+    "w": 10.98,
+    "h": 10.98,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 287.73,
+    "y": 193.54,
+    "w": 10.98,
+    "h": 10.98,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 444.23,
+    "y": 131.64,
+    "w": 10.98,
+    "h": 10.98,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 600.73,
+    "y": 172.91,
+    "w": 10.98,
+    "h": 10.98,
+    "fill": "ED7D31"
+   }
+  ]
+ },
+ "label-key-9": {
+  "spans": [
+   {
+    "text": "Column Chart",
+    "x": 43.2,
+    "y": 51.12,
+    "size": 28.0,
+    "font": "Calibri-Bold"
+   },
+   {
+    "text": "12",
+    "x": 104.77,
+    "y": 240.24,
+    "size": 9.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "19",
+    "x": 261.27,
+    "y": 168.0,
+    "size": 9.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "14",
+    "x": 417.77,
+    "y": 219.6,
+    "size": 9.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "22",
+    "x": 574.27,
+    "y": 137.28,
+    "size": 9.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "8",
+    "x": 151.77,
+    "y": 281.52,
+    "size": 9.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "15",
+    "x": 305.99,
+    "y": 209.28,
+    "size": 9.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "21",
+    "x": 462.49,
+    "y": 147.6,
+    "size": 9.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "17",
+    "x": 618.99,
+    "y": 188.64,
+    "size": 9.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Quarterly Revenue",
+    "x": 284.46,
+    "y": 96.48,
+    "size": 18.0,
+    "font": "ArialMT"
+   }
+  ],
+  "squares": [
+   {
+    "x": 95.11,
+    "y": 234.29,
+    "w": 4.94,
+    "h": 4.94,
+    "fill": "4472C4"
+   },
+   {
+    "x": 251.61,
+    "y": 162.08,
+    "w": 4.94,
+    "h": 4.94,
+    "fill": "4472C4"
+   },
+   {
+    "x": 408.11,
+    "y": 213.66,
+    "w": 4.94,
+    "h": 4.94,
+    "fill": "4472C4"
+   },
+   {
+    "x": 564.61,
+    "y": 131.13,
+    "w": 4.94,
+    "h": 4.94,
+    "fill": "4472C4"
+   },
+   {
+    "x": 142.11,
+    "y": 275.56,
+    "w": 4.94,
+    "h": 4.94,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 296.33,
+    "y": 203.34,
+    "w": 4.94,
+    "h": 4.94,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 452.83,
+    "y": 141.45,
+    "w": 4.94,
+    "h": 4.94,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 609.33,
+    "y": 182.71,
+    "w": 4.94,
+    "h": 4.94,
+    "fill": "ED7D31"
+   }
+  ]
+ },
+ "label-key-cat-14": {
+  "spans": [
+   {
+    "text": "Column Chart",
+    "x": 43.2,
+    "y": 51.12,
+    "size": 28.0,
+    "font": "Calibri-Bold"
+   },
+   {
+    "text": "Q1, 12",
+    "x": 93.4,
+    "y": 238.32,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q2, 19",
+    "x": 249.9,
+    "y": 166.08,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q3, 14",
+    "x": 406.4,
+    "y": 217.68,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q4, 22",
+    "x": 562.9,
+    "y": 135.12,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q1, 8",
+    "x": 141.66,
+    "y": 279.6,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q2, 15",
+    "x": 294.61,
+    "y": 207.36,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q3, 21",
+    "x": 451.11,
+    "y": 145.44,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q4, 17",
+    "x": 607.61,
+    "y": 186.72,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Quarterly Revenue",
+    "x": 284.46,
+    "y": 96.48,
+    "size": 18.0,
+    "font": "ArialMT"
+   }
+  ],
+  "squares": [
+   {
+    "x": 79.62,
+    "y": 229.84,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "4472C4"
+   },
+   {
+    "x": 236.12,
+    "y": 157.62,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "4472C4"
+   },
+   {
+    "x": 392.62,
+    "y": 209.2,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "4472C4"
+   },
+   {
+    "x": 549.12,
+    "y": 126.68,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "4472C4"
+   },
+   {
+    "x": 127.88,
+    "y": 271.1,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 280.83,
+    "y": 198.89,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 437.33,
+    "y": 136.99,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 593.83,
+    "y": 178.26,
+    "w": 7.69,
+    "h": 7.69,
+    "fill": "ED7D31"
+   }
+  ]
+ },
+ "label-nokey-14": {
+  "spans": [
+   {
+    "text": "Column Chart",
+    "x": 43.2,
+    "y": 51.12,
+    "size": 28.0,
+    "font": "Calibri-Bold"
+   },
+   {
+    "text": "12",
+    "x": 95.8,
+    "y": 238.32,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "19",
+    "x": 252.3,
+    "y": 166.08,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "14",
+    "x": 408.8,
+    "y": 217.68,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "22",
+    "x": 565.3,
+    "y": 135.12,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "8",
+    "x": 144.06,
+    "y": 279.6,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "15",
+    "x": 297.01,
+    "y": 207.36,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "21",
+    "x": 453.51,
+    "y": 145.44,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "17",
+    "x": 610.01,
+    "y": 186.72,
+    "size": 14.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Quarterly Revenue",
+    "x": 284.46,
+    "y": 96.48,
+    "size": 18.0,
+    "font": "ArialMT"
+   }
+  ],
+  "squares": []
+ },
+ "numfmt-linked": {
+  "spans": [
+   {
+    "text": "Number formats",
+    "x": 43.2,
+    "y": 51.12,
+    "size": 28.0,
+    "font": "Calibri-Bold"
+   },
+   {
+    "text": "18",
+    "x": 107.46,
+    "y": 209.52,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "24",
+    "x": 258.03,
+    "y": 173.28,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "21",
+    "x": 408.61,
+    "y": 191.28,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "30",
+    "x": 559.18,
+    "y": 136.8,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "12",
+    "x": 140.92,
+    "y": 246.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "9",
+    "x": 294.03,
+    "y": 264.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "15",
+    "x": 442.07,
+    "y": 227.76,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "11",
+    "x": 592.64,
+    "y": 252.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "6",
+    "x": 176.91,
+    "y": 282.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "8",
+    "x": 327.49,
+    "y": 270.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "5",
+    "x": 478.06,
+    "y": 288.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "9",
+    "x": 628.64,
+    "y": 264.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Sales",
+    "x": 65.5,
+    "y": 226.56,
+    "size": 18.0,
+    "font": "ArialMT"
+   },
+   {
+    "text": "Quarter",
+    "x": 341.34,
+    "y": 343.68,
+    "size": 18.0,
+    "font": "ArialMT"
+   },
+   {
+    "text": "North",
+    "x": 317.77,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "South",
+    "x": 357.44,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "East",
+    "x": 397.03,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   }
+  ],
+  "squares": [
+   {
+    "x": 309.9,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "4472C4"
+   },
+   {
+    "x": 349.58,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 389.17,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "70AD47"
+   }
+  ]
+ },
+ "numfmt-original": {
+  "spans": [
+   {
+    "text": "Number formats",
+    "x": 43.2,
+    "y": 51.12,
+    "size": 28.0,
+    "font": "Calibri-Bold"
+   },
+   {
+    "text": "North, Q1, 18",
+    "x": 91.88,
+    "y": 209.52,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "North, Q2, 24",
+    "x": 242.46,
+    "y": 173.28,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "North, Q3, 21",
+    "x": 393.03,
+    "y": 191.28,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "North, Q4, 30",
+    "x": 543.61,
+    "y": 136.8,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "South, Q1, 12",
+    "x": 125.39,
+    "y": 246.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "South, Q2, 9",
+    "x": 278.5,
+    "y": 264.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "South, Q3, 15",
+    "x": 426.54,
+    "y": 227.76,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "South, Q4, 11",
+    "x": 577.11,
+    "y": 252.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "East, Q1, 6",
+    "x": 164.78,
+    "y": 282.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "East, Q2, 8",
+    "x": 315.36,
+    "y": 270.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "East, Q3, 5",
+    "x": 465.93,
+    "y": 288.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "East, Q4, 9",
+    "x": 616.51,
+    "y": 264.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Sales",
+    "x": 65.5,
+    "y": 226.56,
+    "size": 18.0,
+    "font": "ArialMT"
+   },
+   {
+    "text": "Quarter",
+    "x": 341.34,
+    "y": 343.68,
+    "size": 18.0,
+    "font": "ArialMT"
+   },
+   {
+    "text": "North",
+    "x": 317.77,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "South",
+    "x": 357.44,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "East",
+    "x": 397.03,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   }
+  ],
+  "squares": [
+   {
+    "x": 81.4,
+    "y": 202.86,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "4472C4"
+   },
+   {
+    "x": 231.97,
+    "y": 166.51,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "4472C4"
+   },
+   {
+    "x": 382.55,
+    "y": 184.68,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "4472C4"
+   },
+   {
+    "x": 533.12,
+    "y": 130.17,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "4472C4"
+   },
+   {
+    "x": 114.9,
+    "y": 239.2,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 268.01,
+    "y": 257.37,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 416.05,
+    "y": 221.03,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 566.63,
+    "y": 245.26,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 154.29,
+    "y": 275.55,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "70AD47"
+   },
+   {
+    "x": 304.87,
+    "y": 263.43,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "70AD47"
+   },
+   {
+    "x": 455.44,
+    "y": 281.6,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "70AD47"
+   },
+   {
+    "x": 606.02,
+    "y": 257.37,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "70AD47"
+   },
+   {
+    "x": 309.9,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "4472C4"
+   },
+   {
+    "x": 349.58,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 389.17,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "70AD47"
+   }
+  ]
+ },
+ "numfmt-series": {
+  "spans": [
+   {
+    "text": "Number formats",
+    "x": 43.2,
+    "y": 51.12,
+    "size": 28.0,
+    "font": "Calibri-Bold"
+   },
+   {
+    "text": "18.0",
+    "x": 103.66,
+    "y": 209.52,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "24.0",
+    "x": 254.23,
+    "y": 173.28,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "21.0",
+    "x": 404.81,
+    "y": 191.28,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "30.0",
+    "x": 555.38,
+    "y": 136.8,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Sales",
+    "x": 65.5,
+    "y": 226.56,
+    "size": 18.0,
+    "font": "ArialMT"
+   },
+   {
+    "text": "Quarter",
+    "x": 341.34,
+    "y": 343.68,
+    "size": 18.0,
+    "font": "ArialMT"
+   },
+   {
+    "text": "North",
+    "x": 317.77,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "South",
+    "x": 357.44,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "East",
+    "x": 397.03,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   }
+  ],
+  "squares": [
+   {
+    "x": 309.9,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "4472C4"
+   },
+   {
+    "x": 349.58,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 389.17,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "70AD47"
+   }
+  ]
+ },
+ "numfmt-stated": {
+  "spans": [
+   {
+    "text": "Number formats",
+    "x": 43.2,
+    "y": 51.12,
+    "size": 28.0,
+    "font": "Calibri-Bold"
+   },
+   {
+    "text": "18.0",
+    "x": 103.66,
+    "y": 209.52,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "24.0",
+    "x": 254.23,
+    "y": 173.28,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "21.0",
+    "x": 404.81,
+    "y": 191.28,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "30.0",
+    "x": 555.38,
+    "y": 136.8,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "12.0",
+    "x": 137.12,
+    "y": 246.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "9.0",
+    "x": 290.23,
+    "y": 264.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "15.0",
+    "x": 438.27,
+    "y": 227.76,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "11.0",
+    "x": 588.84,
+    "y": 252.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "6.0",
+    "x": 173.12,
+    "y": 282.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "8.0",
+    "x": 323.69,
+    "y": 270.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "5.0",
+    "x": 474.27,
+    "y": 288.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "9.0",
+    "x": 624.84,
+    "y": 264.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Sales",
+    "x": 65.5,
+    "y": 226.56,
+    "size": 18.0,
+    "font": "ArialMT"
+   },
+   {
+    "text": "Quarter",
+    "x": 341.34,
+    "y": 343.68,
+    "size": 18.0,
+    "font": "ArialMT"
+   },
+   {
+    "text": "North",
+    "x": 317.77,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "South",
+    "x": 357.44,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "East",
+    "x": 397.03,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   }
+  ],
+  "squares": [
+   {
+    "x": 309.9,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "4472C4"
+   },
+   {
+    "x": 349.58,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 389.17,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "70AD47"
+   }
+  ]
+ },
+ "numfmt-stated-cat": {
+  "spans": [
+   {
+    "text": "Number formats",
+    "x": 43.2,
+    "y": 51.12,
+    "size": 28.0,
+    "font": "Calibri-Bold"
+   },
+   {
+    "text": "Q1, 18.0",
+    "x": 95.38,
+    "y": 209.52,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q2, 24.0",
+    "x": 245.96,
+    "y": 173.28,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q3, 21.0",
+    "x": 396.53,
+    "y": 191.28,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q4, 30.0",
+    "x": 547.11,
+    "y": 136.8,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q1, 12.0",
+    "x": 128.84,
+    "y": 246.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q2, 9.0",
+    "x": 281.95,
+    "y": 264.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q3, 15.0",
+    "x": 429.99,
+    "y": 227.76,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q4, 11.0",
+    "x": 580.57,
+    "y": 252.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q1, 6.0",
+    "x": 164.84,
+    "y": 282.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q2, 8.0",
+    "x": 315.41,
+    "y": 270.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q3, 5.0",
+    "x": 465.99,
+    "y": 288.24,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Q4, 9.0",
+    "x": 616.56,
+    "y": 264.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "Sales",
+    "x": 65.5,
+    "y": 226.56,
+    "size": 18.0,
+    "font": "ArialMT"
+   },
+   {
+    "text": "Quarter",
+    "x": 341.34,
+    "y": 343.68,
+    "size": 18.0,
+    "font": "ArialMT"
+   },
+   {
+    "text": "North",
+    "x": 317.77,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "South",
+    "x": 357.44,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   },
+   {
+    "text": "East",
+    "x": 397.03,
+    "y": 348.0,
+    "size": 10.0,
+    "font": "Calibri"
+   }
+  ],
+  "squares": [
+   {
+    "x": 309.9,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "4472C4"
+   },
+   {
+    "x": 349.58,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "ED7D31"
+   },
+   {
+    "x": 389.17,
+    "y": 342.21,
+    "w": 5.49,
+    "h": 5.49,
+    "fill": "70AD47"
+   }
+  ]
+ },
+ "placeholder-no-geometry": {
+  "title_FFC000": 0,
+  "title_black": 1454,
+  "title_corner_FFC000": 0,
+  "body_9DC3E6": 0,
+  "body_corner_9DC3E6": 0,
+  "size": [
+   1280,
+   720
+  ]
+ },
+ "placeholder-master-ellipse": {
+  "title_FFC000": 0,
+  "title_black": 1454,
+  "title_corner_FFC000": 0,
+  "body_9DC3E6": 0,
+  "body_corner_9DC3E6": 0,
+  "size": [
+   1280,
+   720
+  ]
+ },
+ "vertical-forms": {
+  "MalgunGothic": [
+   "U+65E5",
+   "U+FE41",
+   "U+65E5",
+   "U+FE42",
+   "U+65E5",
+   "U+FE11",
+   "U+65E5",
+   "U+FE12",
+   "U+65E5",
+   "U+FE10",
+   "U+65E5",
+   "U+65E5",
+   "U+FE35",
+   "U+65E5",
+   "U+FE36",
+   "U+65E5"
+  ],
+  "NotoSansKR-Thin_Regular": [
+   "U+30FC",
+   "U+30FC"
+  ],
+  "YuGothic-Regular": [
+   "U+2F47",
+   "U+300C",
+   "U+2F47",
+   "U+300D",
+   "U+2F47",
+   "U+3001",
+   "U+2F47",
+   "U+3002",
+   "U+2F47",
+   "U+FF0C",
+   "U+2F47",
+   "U+30FC",
+   "U+2F47",
+   "U+FF08",
+   "U+2F47",
+   "U+FF09",
+   "U+2F47"
+  ],
+  "NotoSansCJKkr-Regular": [
+   "U+2F47",
+   "U+300C",
+   "U+2F47",
+   "U+300D",
+   "U+2F47",
+   "U+3001",
+   "U+2F47",
+   "U+FE11",
+   "U+2F47",
+   "U+FE10",
+   "U+2F47",
+   "U+30FC",
+   "U+2F47",
+   "U+FF08",
+   "U+2F47",
+   "U+FE35",
+   "U+2F47"
+  ],
+  "NotoSansCJKjp-Regular": [
+   "U+2F47",
+   "U+300C",
+   "U+2F47",
+   "U+300D",
+   "U+2F47",
+   "U+3001",
+   "U+2F47",
+   "U+FE11",
+   "U+2F47",
+   "U+FE10",
+   "U+2F47",
+   "U+30FC",
+   "U+2F47",
+   "U+FF08",
+   "U+2F47",
+   "U+FE35",
+   "U+2F47"
+  ],
+  "Batang": [
+   "U+65E5",
+   "U+0022",
+   "U+65E5",
+   "U+0023",
+   "U+65E5",
+   "U+0024",
+   "U+65E5",
+   "U+0025",
+   "U+65E5",
+   "U+0026",
+   "U+65E5",
+   "U+65E5",
+   "U+0027",
+   "U+65E5",
+   "U+0028",
+   "U+65E5"
+  ],
+  "MicrosoftYaHei": [
+   "U+65E5",
+   "U+FE41",
+   "U+65E5",
+   "U+FE42",
+   "U+65E5",
+   "U+FE11",
+   "U+65E5",
+   "U+FE12",
+   "U+65E5",
+   "U+FE10",
+   "U+65E5",
+   "U+0027",
+   "U+65E5",
+   "U+FE35",
+   "U+65E5",
+   "U+FE36",
+   "U+65E5"
+  ]
+ },
+ "latin-breaks": {
+  "none": [
+   "The extraordinarily ",
+   "comprehensive doc",
+   "umentation explains ",
+   "well-known everythi",
+   "ng"
+  ],
+  "own 1": [
+   "The extraordinarily ",
+   "comprehensive doc",
+   "umentation explains ",
+   "well-known everythi",
+   "ng"
+  ],
+  "own 0": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "list 0": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "mixed none": [
+   "한국어문장과",
+   "English vocabulary ",
+   "extraordinarily 섞인",
+   "문단입니다"
+  ],
+  "mixed 1": [
+   "한국어문장과",
+   "English vocabulary ",
+   "extraordinarily 섞인",
+   "문단입니다"
+  ]
+ },
+ "latin-breaks-default-0": {
+  "none": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "own 1": [
+   "The extraordinarily ",
+   "comprehensive doc",
+   "umentation explains ",
+   "well-known everythi",
+   "ng"
+  ],
+  "own 0": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "list 0": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "mixed none": [
+   "한국어문장과",
+   "English vocabulary ",
+   "extraordinarily 섞인",
+   "문단입니다"
+  ],
+  "mixed 1": [
+   "한국어문장과",
+   "English vocabulary ",
+   "extraordinarily 섞인",
+   "문단입니다"
+  ]
+ },
+ "latin-breaks-default-1": {
+  "none": [
+   "The extraordinarily ",
+   "comprehensive doc",
+   "umentation explains ",
+   "well-known everythi",
+   "ng"
+  ],
+  "own 1": [
+   "The extraordinarily ",
+   "comprehensive doc",
+   "umentation explains ",
+   "well-known everythi",
+   "ng"
+  ],
+  "own 0": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "list 0": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "mixed none": [
+   "한국어문장과",
+   "English vocabulary ",
+   "extraordinarily 섞인",
+   "문단입니다"
+  ],
+  "mixed 1": [
+   "한국어문장과",
+   "English vocabulary ",
+   "extraordinarily 섞인",
+   "문단입니다"
+  ]
+ },
+ "latin-breaks-default-unstated": {
+  "none": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "own 1": [
+   "The extraordinarily ",
+   "comprehensive doc",
+   "umentation explains ",
+   "well-known everythi",
+   "ng"
+  ],
+  "own 0": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "list 0": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "mixed none": [
+   "한국어문장과",
+   "English vocabulary ",
+   "extraordinarily 섞인",
+   "문단입니다"
+  ],
+  "mixed 1": [
+   "한국어문장과",
+   "English vocabulary ",
+   "extraordinarily 섞인",
+   "문단입니다"
+  ]
+ },
+ "latin-breaks-master-1": {
+  "none": [
+   "The extraordinarily ",
+   "comprehensive doc",
+   "umentation explains ",
+   "well-known everythi",
+   "ng"
+  ],
+  "own 1": [
+   "The extraordinarily ",
+   "comprehensive doc",
+   "umentation explains ",
+   "well-known everythi",
+   "ng"
+  ],
+  "own 0": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "list 0": [
+   "The extraordinarily ",
+   "comprehensive ",
+   "documentation ",
+   "explains well-known ",
+   "everything"
+  ],
+  "mixed none": [
+   "한국어문장과",
+   "English vocabulary ",
+   "extraordinarily 섞인",
+   "문단입니다"
+  ],
+  "mixed 1": [
+   "한국어문장과",
+   "English vocabulary ",
+   "extraordinarily 섞인",
+   "문단입니다"
+  ]
+ }
+}

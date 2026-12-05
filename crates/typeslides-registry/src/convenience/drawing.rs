@@ -1,0 +1,272 @@
+//! The effects, picture fill mode, connection, custom geometry and header/footer
+//! conveniences.
+
+use super::*;
+
+/// `effects`: `"none"`, an empty effect list that stops the style's effects, or the
+/// effect list's own props.
+pub(super) fn effects(value: &Prop) -> Result<Prop, Problem> {
+    match value {
+        Prop::String(v) if v == "none" => Ok(Prop::Bool(true)),
+        Prop::Object(_) => Ok(value.clone()),
+        _ => Err(bad(
+            "effects is \"none\" or an effect list { outerShdw, glow, … }",
+        )),
+    }
+}
+
+/// An element's own props given as a convenience: an object, or `true` for the element
+/// with nothing in it.
+pub(super) fn element_props(value: &Prop, what: &str) -> Result<Prop, Problem> {
+    match value {
+        Prop::Object(_) | Prop::Bool(true) => Ok(value.clone()),
+        _ => Err(bad(format!("{what} is an object of its element's props"))),
+    }
+}
+
+/// `fillMode`: how a picture fills its frame, as the element of `a:blipFill` that says so:
+/// `"stretch"` (the frame, `a:stretch/a:fillRect`), `"tile"`, or `{ tile: { offsetX,
+/// offsetY, scaleX, scaleY, flip, align } }`.
+pub(super) fn fill_mode(value: &Prop) -> Result<(&'static str, Prop), Problem> {
+    match value {
+        Prop::String(v) if v == "stretch" => {
+            Ok(("stretch", obj(vec![("fillRect", Prop::Bool(true))])))
+        }
+        Prop::String(v) if v == "tile" => Ok(("tile", Prop::Bool(true))),
+        Prop::Object(o) if o.len() == 1 && o.contains_key("tile") => {
+            let Some(Prop::Object(tile)) = o.get("tile") else {
+                return Err(bad(
+                    "fillMode.tile is { offsetX, offsetY, scaleX, scaleY, flip, align }",
+                ));
+            };
+            let mut out = Props::new();
+            for (k, v) in tile {
+                let to = match k.as_str() {
+                    "offsetX" => "tx",
+                    "offsetY" => "ty",
+                    "scaleX" => "sx",
+                    "scaleY" => "sy",
+                    "flip" => "flip",
+                    "align" => "algn",
+                    other => return Err(bad(format!("fillMode.tile has no {other}"))),
+                };
+                out.insert(to.into(), v.clone());
+            }
+            Ok(("tile", Prop::Object(out)))
+        }
+        Prop::String(other) => Err(Problem::new(
+            Code::EnumInvalid,
+            format!("fillMode {other:?} is neither \"stretch\" nor \"tile\""),
+        )
+        .actual(other.as_str())
+        .expected(["stretch", "tile"])),
+        _ => Err(bad("fillMode is \"stretch\", \"tile\" or { tile: { … } }")),
+    }
+}
+
+/// `from` and `to` of a connector: `{ shape, site }`, the key of a shape of the same part
+/// and the index of its connection site, as `a:stCxn` or `a:endCxn`. The key resolves to
+/// the shape's id when the part is written.
+pub(super) fn connection(value: &Prop) -> Result<Prop, Problem> {
+    let Prop::Object(o) = value else {
+        return Err(bad("a connection is { shape, site }"));
+    };
+    if let Some(other) = o.keys().find(|k| *k != "shape" && *k != "site") {
+        return Err(bad(format!("a connection has no {other}")));
+    }
+    let shape = match o.get("shape") {
+        Some(v @ (Prop::String(_) | Prop::Number(_))) => v.clone(),
+        _ => return Err(bad("a connection names its shape by key")),
+    };
+    let site = match o.get("site") {
+        Some(Prop::Number(n)) if *n >= 0.0 && n.fract() == 0.0 => Prop::Number(*n),
+        _ => return Err(bad("a connection's site is the index of a connection site")),
+    };
+    Ok(obj(vec![("id", shape), ("idx", site)]))
+}
+
+/// Whether a `geometry` value is a custom geometry rather than a preset.
+pub(super) fn is_custom_geometry(value: &Prop) -> bool {
+    matches!(value, Prop::Object(o) if o.contains_key("custom") || o.contains_key("paths"))
+}
+
+/// A custom `geometry`: `{ custom }`, the custom geometry's own props, or `{ paths }`,
+/// each path `{ width, height, d, fill?, stroke? }` with its commands written as
+/// `M x y`, `L x y`, `Q x1 y1 x y`, `C x1 y1 x2 y2 x y` and `Z` in the path's own
+/// coordinates. A path geometry is written as PowerPoint writes a drawn freeform: empty
+/// guide, handle and connection lists and the text rectangle the whole shape.
+pub(super) fn custom_geometry(value: &Prop) -> Result<Prop, Problem> {
+    let Prop::Object(g) = value else {
+        return Err(bad("a custom geometry is { custom } or { paths }"));
+    };
+    if g.len() != 1 {
+        return Err(bad(
+            "a custom geometry is { custom } or { paths }, not both",
+        ));
+    }
+    if let Some(custom) = g.get("custom") {
+        return element_props(custom, "geometry.custom");
+    }
+    let Some(Prop::List(paths)) = g.get("paths") else {
+        return Err(bad("geometry.paths is a list of { width, height, d }"));
+    };
+    if paths.is_empty() {
+        return Err(bad("geometry.paths holds at least one path"));
+    }
+    let paths = paths.iter().map(path).collect::<Result<Vec<_>, _>>()?;
+    Ok(obj(vec![
+        ("avLst", Prop::Bool(true)),
+        ("gdLst", Prop::Bool(true)),
+        ("ahLst", Prop::Bool(true)),
+        ("cxnLst", Prop::Bool(true)),
+        (
+            "rect",
+            obj(vec![
+                ("l", s("l")),
+                ("t", s("t")),
+                ("r", s("r")),
+                ("b", s("b")),
+            ]),
+        ),
+        ("pathLst", obj(vec![("path", Prop::List(paths))])),
+    ]))
+}
+
+/// One path of a `{ paths }` geometry.
+fn path(value: &Prop) -> Result<Prop, Problem> {
+    let Prop::Object(p) = value else {
+        return Err(bad("a path is { width, height, d }"));
+    };
+    let mut out = Props::new();
+    for (k, v) in p {
+        match k.as_str() {
+            "width" | "height" => {
+                let Prop::Number(n) = v else {
+                    return Err(bad(format!("a path's {k} is a number of path units")));
+                };
+                if *n <= 0.0 || n.fract() != 0.0 {
+                    return Err(bad(format!("a path's {k} is a whole number above 0")));
+                }
+                out.insert(if k == "width" { "w" } else { "h" }.into(), v.clone());
+            }
+            "fill" | "stroke" => {
+                out.insert(k.clone(), v.clone());
+            }
+            "d" => {
+                let Prop::String(d) = v else {
+                    return Err(bad("a path's d is its commands"));
+                };
+                out.insert("choice".into(), Prop::List(commands(d)?));
+            }
+            other => return Err(bad(format!("a path has no {other}"))),
+        }
+    }
+    for k in ["w", "h", "choice"] {
+        if !out.contains_key(k) {
+            let name = match k {
+                "w" => "width",
+                "h" => "height",
+                _ => "d",
+            };
+            return Err(bad(format!("a path has a {name}")));
+        }
+    }
+    Ok(Prop::Object(out))
+}
+
+/// The commands a path's `d` takes.
+const PATH_COMMANDS: [&str; 5] = ["M", "L", "Q", "C", "Z"];
+
+/// The path commands of `d`, as the mixed list of a path's command elements.
+fn commands(d: &str) -> Result<Vec<Prop>, Problem> {
+    let tokens: Vec<&str> = d
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|t| !t.is_empty())
+        .collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    let point = |i: &mut usize| -> Result<Prop, Problem> {
+        let mut xy = [0.0; 2];
+        for v in &mut xy {
+            let t = tokens
+                .get(*i)
+                .ok_or_else(|| bad("a path command lacks a coordinate"))?;
+            let n: f64 = t
+                .parse()
+                .map_err(|_| bad(format!("{t:?} is not a path coordinate")))?;
+            if n.fract() != 0.0 {
+                return Err(bad(format!("{t} is not a whole path coordinate")));
+            }
+            *v = n;
+            *i += 1;
+        }
+        Ok(obj(vec![
+            ("x", Prop::Number(xy[0])),
+            ("y", Prop::Number(xy[1])),
+        ]))
+    };
+    while i < tokens.len() {
+        let command = tokens[i];
+        i += 1;
+        let (variant, points) = match command {
+            "M" => ("moveTo", 1),
+            "L" => ("lnTo", 1),
+            "Q" => ("quadBezTo", 2),
+            "C" => ("cubicBezTo", 3),
+            "Z" | "z" => {
+                out.push(obj(vec![("close", Prop::Bool(true))]));
+                continue;
+            }
+            other => {
+                return Err(Problem::new(
+                    Code::EnumInvalid,
+                    format!("{other:?} is no path command; a path takes M, L, Q, C and Z"),
+                )
+                .actual(other)
+                .expected(PATH_COMMANDS));
+            }
+        };
+        let pts = (0..points)
+            .map(|_| point(&mut i))
+            .collect::<Result<Vec<_>, _>>()?;
+        let pt = if pts.len() == 1 {
+            pts.into_iter().next().unwrap_or(Prop::Null)
+        } else {
+            Prop::List(pts)
+        };
+        out.push(obj(vec![(variant, obj(vec![("pt", pt)]))]));
+    }
+    match out.first() {
+        Some(Prop::Object(o)) if o.contains_key("moveTo") => Ok(out),
+        _ => Err(bad("a path starts with M")),
+    }
+}
+
+/// `headerFooter`: which of the slide number, header, footer and date placeholders the
+/// master's slides show, as `p:hf`. A flag left out keeps the schema's default, shown.
+pub(super) fn header_footer(value: &Prop) -> Result<Prop, Problem> {
+    let Prop::Object(o) = value else {
+        return Err(bad(
+            "headerFooter is { slideNumber, header, footer, dateTime }",
+        ));
+    };
+    let mut out = Props::new();
+    for (k, v) in o {
+        let to = match k.as_str() {
+            "slideNumber" => "sldNum",
+            "header" => "hdr",
+            "footer" => "ftr",
+            "dateTime" => "dt",
+            other => return Err(bad(format!("headerFooter has no {other}"))),
+        };
+        if !matches!(v, Prop::Bool(_)) {
+            return Err(bad(format!("headerFooter.{k} is true or false")));
+        }
+        out.insert(to.into(), v.clone());
+    }
+    Ok(if out.is_empty() {
+        Prop::Bool(true)
+    } else {
+        Prop::Object(out)
+    })
+}

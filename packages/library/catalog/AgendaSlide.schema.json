@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The parts of the talk, in order.",
+  "properties": {
+    "design": {
+      "enum": [
+        "list"
+      ],
+      "type": "string"
+    },
+    "items": {
+      "description": "The parts of the talk, in order.",
+      "items": {
+        "anyOf": [
+          {
+            "maxLength": 50,
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "type": "array"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "type": "array"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title",
+    "items"
+  ],
+  "title": "AgendaSlide",
+  "type": "object"
+}

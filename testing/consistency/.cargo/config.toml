@@ -1,0 +1,4 @@
+# The wasm build runs the raster engine at simd128, as the web viewer does (the workspace
+# Cargo.toml's `vello_cpu` note).
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

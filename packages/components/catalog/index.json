@@ -1,0 +1,507 @@
+[
+  {
+    "category": "structure",
+    "name": "Box",
+    "summary": "A layout container: its children are placed by flex or grid, and it is written as a group when `group` is set, else not at all."
+  },
+  {
+    "category": "structure",
+    "name": "CustomShow",
+    "summary": "A custom show: a named list of slides, by key."
+  },
+  {
+    "category": "structure",
+    "name": "HandoutMaster",
+    "summary": "The handout master: its theme and its shapes."
+  },
+  {
+    "category": "structure",
+    "name": "Layout",
+    "summary": "A slide layout: its placeholders and shapes, which the slides that name it follow."
+  },
+  {
+    "category": "structure",
+    "name": "Master",
+    "summary": "A slide master: its theme, its layouts and its shapes."
+  },
+  {
+    "category": "structure",
+    "name": "Notes",
+    "summary": "A slide's notes page: its paragraphs go into the body placeholder."
+  },
+  {
+    "category": "structure",
+    "name": "NotesMaster",
+    "summary": "The notes master: its theme and its shapes."
+  },
+  {
+    "category": "structure",
+    "name": "Presentation",
+    "summary": "The deck: masters, slides, sections, settings."
+  },
+  {
+    "category": "structure",
+    "name": "Section",
+    "summary": "A named run of slides."
+  },
+  {
+    "category": "structure",
+    "name": "Slide",
+    "summary": "A slide: the layout it follows, its shapes, its effects, its notes and its comments."
+  },
+  {
+    "category": "structure",
+    "name": "Theme",
+    "summary": "A theme: the color scheme, font scheme and format scheme of a master."
+  },
+  {
+    "category": "structure",
+    "name": "ThemeOverride",
+    "summary": "A layout's, a slide's or a chart's theme override: the colors, fonts and formats it takes in place of its master's theme."
+  },
+  {
+    "category": "structure",
+    "name": "Variant",
+    "summary": "Children kept only in some document variants."
+  },
+  {
+    "category": "structure",
+    "name": "ViewProperties",
+    "summary": "A presentation's views and its snap grid."
+  },
+  {
+    "category": "text",
+    "name": "Agenda",
+    "summary": "The deck's sections, the current one in bold."
+  },
+  {
+    "category": "text",
+    "name": "Br",
+    "summary": "A line break inside a paragraph."
+  },
+  {
+    "category": "text",
+    "name": "CenteredTitle",
+    "summary": "The centred title of a title slide."
+  },
+  {
+    "category": "text",
+    "name": "DateTime",
+    "summary": "The date, in the date placeholder: a date field of `format`, or the children given."
+  },
+  {
+    "category": "text",
+    "name": "Field",
+    "summary": "A field PowerPoint fills in: a slide number or a date."
+  },
+  {
+    "category": "text",
+    "name": "Footer",
+    "summary": "The footer text, in the footer placeholder."
+  },
+  {
+    "category": "text",
+    "name": "Footnote",
+    "summary": "A footnote's raised number; Footnotes and SourceList show its text."
+  },
+  {
+    "category": "text",
+    "name": "Footnotes",
+    "summary": "The footnotes of its slide."
+  },
+  {
+    "category": "text",
+    "name": "KeyMessage",
+    "summary": "The slide's takeaway, set apart from the evidence."
+  },
+  {
+    "category": "text",
+    "name": "KpiTile",
+    "summary": "A figure tile: what it measures, the figure and its change."
+  },
+  {
+    "category": "text",
+    "name": "P",
+    "summary": "A paragraph of text: its runs, line breaks and fields, and its paragraph props."
+  },
+  {
+    "category": "text",
+    "name": "Placeholder",
+    "summary": "A shape that fills the placeholder `type` (and `idx`) of its slide's layout."
+  },
+  {
+    "category": "text",
+    "name": "Quote",
+    "summary": "A quote and who said or wrote it."
+  },
+  {
+    "category": "text",
+    "name": "QuoteBlock",
+    "summary": "A quote and who said or wrote it."
+  },
+  {
+    "category": "text",
+    "name": "R",
+    "summary": "A run of text with one set of character props."
+  },
+  {
+    "category": "text",
+    "name": "SlideNumber",
+    "summary": "The slide number, in the slide number placeholder: a slide number field, or the children given."
+  },
+  {
+    "category": "text",
+    "name": "SlideRef",
+    "summary": "Another slide's number and title, linked to it."
+  },
+  {
+    "category": "text",
+    "name": "SourceList",
+    "summary": "Every footnote of the deck."
+  },
+  {
+    "category": "text",
+    "name": "SourceNote",
+    "summary": "A source line under a chart, table or figure."
+  },
+  {
+    "category": "text",
+    "name": "Subtitle",
+    "summary": "The subtitle of a title slide."
+  },
+  {
+    "category": "text",
+    "name": "TakeawayBand",
+    "summary": "The slide's takeaway, set apart from the evidence."
+  },
+  {
+    "category": "text",
+    "name": "TextBox",
+    "summary": "A text box: a rectangle that holds text, at a frame."
+  },
+  {
+    "category": "text",
+    "name": "Title",
+    "summary": "The slide's title, in its layout's title placeholder."
+  },
+  {
+    "category": "list",
+    "name": "BulletList",
+    "summary": "A bulleted list of items, with sub-items one level deeper."
+  },
+  {
+    "category": "table",
+    "name": "DataTable",
+    "summary": "A table of text cells by rows, with merged ranges."
+  },
+  {
+    "category": "table",
+    "name": "Table",
+    "summary": "A table: its grid of column widths and its rows, in a graphic frame."
+  },
+  {
+    "category": "table",
+    "name": "TableCell",
+    "summary": "One cell of a table row: its paragraphs, its props and the cells it spans."
+  },
+  {
+    "category": "table",
+    "name": "TableColumn",
+    "summary": "One column of a table grid: its width."
+  },
+  {
+    "category": "table",
+    "name": "TableRow",
+    "summary": "One row of a table: its height and its cells."
+  },
+  {
+    "category": "chart",
+    "name": "AreaChart",
+    "summary": "An area chart of series over categories, standard or stacked."
+  },
+  {
+    "category": "chart",
+    "name": "BarChart",
+    "summary": "A bar or column chart of series over categories."
+  },
+  {
+    "category": "chart",
+    "name": "LineChart",
+    "summary": "A line chart of series over categories."
+  },
+  {
+    "category": "chart",
+    "name": "PieChart",
+    "summary": "A pie or doughnut chart of one series."
+  },
+  {
+    "category": "chart",
+    "name": "RadarChart",
+    "summary": "A radar chart of series over categories, one spoke per category."
+  },
+  {
+    "category": "chart",
+    "name": "ScatterChart",
+    "summary": "A scatter chart: each series' values plotted over the numeric categories as x."
+  },
+  {
+    "category": "media",
+    "name": "OleObject",
+    "summary": "An embedded file another application opens (a workbook, a document), shown in a graphic frame as its preview picture."
+  },
+  {
+    "category": "shape",
+    "name": "Callout",
+    "summary": "A remark pointing at one part of a picture or chart."
+  },
+  {
+    "category": "shape",
+    "name": "Connector",
+    "summary": "A line or connector, which can join two shapes by key."
+  },
+  {
+    "category": "shape",
+    "name": "GraphicFrame",
+    "summary": "A graphic frame: a table, a chart, a diagram or an OLE object at a frame."
+  },
+  {
+    "category": "shape",
+    "name": "Group",
+    "summary": "A group of shapes that move and scale together."
+  },
+  {
+    "category": "shape",
+    "name": "NumberBadge",
+    "summary": "A number marking a step or an item."
+  },
+  {
+    "category": "shape",
+    "name": "NumberedBadge",
+    "summary": "A number marking a step or an item."
+  },
+  {
+    "category": "shape",
+    "name": "Picture",
+    "summary": "A picture, a video or an audio clip from a file in the deck folder."
+  },
+  {
+    "category": "shape",
+    "name": "Shape",
+    "summary": "A shape: a preset or custom geometry with its fill, line and text."
+  },
+  {
+    "category": "shape",
+    "name": "Swatch",
+    "summary": "A color shown with its name and value."
+  },
+  {
+    "category": "animation",
+    "name": "Animate",
+    "summary": "A slide's effects, played in the order written."
+  },
+  {
+    "category": "animation",
+    "name": "Appear",
+    "summary": "The target appears at once."
+  },
+  {
+    "category": "animation",
+    "name": "Fade",
+    "summary": "The target fades in."
+  },
+  {
+    "category": "animation",
+    "name": "FadeOut",
+    "summary": "The target fades out."
+  },
+  {
+    "category": "animation",
+    "name": "FloatIn",
+    "summary": "The target fades in while rising a little."
+  },
+  {
+    "category": "animation",
+    "name": "FlyIn",
+    "summary": "The target flies in from an edge of the slide."
+  },
+  {
+    "category": "animation",
+    "name": "Split",
+    "summary": "The target opens from its vertical centre line."
+  },
+  {
+    "category": "animation",
+    "name": "Wipe",
+    "summary": "The target is wiped in from a side."
+  },
+  {
+    "category": "animation",
+    "name": "Zoom",
+    "summary": "The target grows from its centre."
+  },
+  {
+    "category": "comment",
+    "name": "Comment",
+    "summary": "A comment on a slide: its author, when it was made, where it sits, its text and its replies."
+  },
+  {
+    "category": "diagram",
+    "name": "ChevronSteps",
+    "summary": "Steps in order, read left to right."
+  },
+  {
+    "category": "diagram",
+    "name": "Cycle",
+    "summary": "A closed sequence: stages that repeat, the last joined to the first."
+  },
+  {
+    "category": "diagram",
+    "name": "Hierarchy",
+    "summary": "Above and below: a whole broken into parts by level."
+  },
+  {
+    "category": "diagram",
+    "name": "HubSpoke",
+    "summary": "A center and what it connects to."
+  },
+  {
+    "category": "diagram",
+    "name": "Lanes",
+    "summary": "Membership and order: items by lane and step."
+  },
+  {
+    "category": "diagram",
+    "name": "ProcessSteps",
+    "summary": "Steps in order, read left to right."
+  },
+  {
+    "category": "diagram",
+    "name": "Pyramid",
+    "summary": "A ranking: levels from few at the top to many at the base."
+  },
+  {
+    "category": "diagram",
+    "name": "Quadrant",
+    "summary": "Two axes in contrast: the four cells of a two-by-two grid."
+  },
+  {
+    "category": "diagram",
+    "name": "SmartArt",
+    "summary": "A SmartArt diagram of items, which PowerPoint lays out by its layout and fills with its colors."
+  },
+  {
+    "category": "diagram",
+    "name": "TaperedStack",
+    "summary": "A ranking: levels from few at the top to many at the base."
+  },
+  {
+    "category": "diagram",
+    "name": "Venn",
+    "summary": "Overlap: two or three sets and what they share."
+  },
+  {
+    "category": "pattern",
+    "name": "AgendaSlide",
+    "summary": "The parts of the talk, in order."
+  },
+  {
+    "category": "pattern",
+    "name": "ChartCommentary",
+    "summary": "A wide chart and the points it supports."
+  },
+  {
+    "category": "pattern",
+    "name": "Closing",
+    "summary": "The last word, and where to follow up."
+  },
+  {
+    "category": "pattern",
+    "name": "Cover",
+    "summary": "The deck's title and what it is about."
+  },
+  {
+    "category": "pattern",
+    "name": "EvidenceSummary",
+    "summary": "One large chart and the conclusion drawn from it."
+  },
+  {
+    "category": "pattern",
+    "name": "HubFactors",
+    "summary": "One subject and what drives it."
+  },
+  {
+    "category": "pattern",
+    "name": "KpiRow",
+    "summary": "A few headline figures of equal weight."
+  },
+  {
+    "category": "pattern",
+    "name": "MetricHighlight",
+    "summary": "One figure that carries the slide, and what it means."
+  },
+  {
+    "category": "pattern",
+    "name": "PageField",
+    "summary": "The whole slide one colored field, the message on it."
+  },
+  {
+    "category": "pattern",
+    "name": "PictureCaption",
+    "summary": "A picture the layout places, and what it shows."
+  },
+  {
+    "category": "pattern",
+    "name": "ProcessBand",
+    "summary": "The steps of a process, each set into the next."
+  },
+  {
+    "category": "pattern",
+    "name": "QuoteSlide",
+    "summary": "Words someone said, and who said them."
+  },
+  {
+    "category": "pattern",
+    "name": "SectionBreak",
+    "summary": "The name of the part that starts here."
+  },
+  {
+    "category": "pattern",
+    "name": "TableComparison",
+    "summary": "The subjects as columns, the criteria as rows."
+  },
+  {
+    "category": "pattern",
+    "name": "TableFeature",
+    "summary": "Which plan has which feature, marked."
+  },
+  {
+    "category": "pattern",
+    "name": "TableHierarchy",
+    "summary": "Rows indented by their level."
+  },
+  {
+    "category": "pattern",
+    "name": "TableMetric",
+    "summary": "Each row one metric, its values by period."
+  },
+  {
+    "category": "pattern",
+    "name": "TableRating",
+    "summary": "Each criterion rated for each option."
+  },
+  {
+    "category": "pattern",
+    "name": "TableRecord",
+    "summary": "Each row one subject and its attributes."
+  },
+  {
+    "category": "pattern",
+    "name": "Timeline",
+    "summary": "Dated steps along one band, each with its title and note."
+  },
+  {
+    "category": "pattern",
+    "name": "TwoOptions",
+    "summary": "Two choices of equal weight side by side."
+  }
+]

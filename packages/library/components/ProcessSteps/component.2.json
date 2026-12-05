@@ -1,0 +1,103 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "ProcessSteps",
+  "version": 2,
+  "changes": {
+    "summary": "Adds role mappings to Cycle and BulletList."
+  },
+  "level": "block",
+  "summary": "Steps in order, read left to right.",
+  "gallery": "diagram",
+  "relations": [
+    "order"
+  ],
+  "keywords": [
+    "process",
+    "steps",
+    "flow",
+    "sequence",
+    "stages"
+  ],
+  "roles": [
+    {
+      "name": "items",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "min": 1,
+      "type": {
+        "array": {
+          "union": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "The steps, in order."
+    }
+  ],
+  "settings": [
+    {
+      "description": "Each step's height; no step is narrower, so the notch depth follows from it.",
+      "name": "stepHeight",
+      "type": "Length",
+      "unit": "length",
+      "group": "required"
+    },
+    {
+      "default": {
+        "scheme": "accent1"
+      },
+      "description": "The units' fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+      "name": "color",
+      "type": "Color"
+    },
+    {
+      "default": "14pt",
+      "description": "The units' text size.",
+      "name": "textSize",
+      "type": "FontSize",
+      "unit": "fontSize"
+    }
+  ],
+  "defaultDesign": "chevron",
+  "mappings": [
+    {
+      "target": "Cycle",
+      "pairs": [
+        [
+          "items",
+          "items"
+        ]
+      ],
+      "warns": true,
+      "settings": [
+        [
+          "diameter",
+          "9cm"
+        ]
+      ]
+    },
+    {
+      "target": "BulletList",
+      "pairs": [
+        [
+          "items",
+          "items"
+        ]
+      ],
+      "warns": true
+    }
+  ]
+}

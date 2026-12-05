@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "QuoteSlide",
+  "id": "block",
+  "version": 1,
+  "form": {
+    "tree": "block.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [],
+  "layoutType": "blank"
+}

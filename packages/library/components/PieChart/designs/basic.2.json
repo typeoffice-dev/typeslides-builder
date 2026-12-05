@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "PieChart",
+  "id": "basic",
+  "version": 2,
+  "changes": { "summary": "Draws the first series only; the other series stay in the source as hidden content." },
+  "form": {
+    "native": "pie_chart"
+  },
+  "requiresContract": 1,
+  "renders": [
+    "title"
+  ],
+  "limits": {
+    "series": 1
+  },
+  "settings": [
+    {
+      "description": "Schema props merged over what the expansion writes; null deletes.",
+      "name": "shape",
+      "type": {
+        "residue": "c:CT_ChartSpace"
+      },
+      "group": "advanced"
+    }
+  ]
+}

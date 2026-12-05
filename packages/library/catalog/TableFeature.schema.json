@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Which plan has which feature, marked.",
+  "properties": {
+    "columns": {
+      "description": "Each column's width.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "unit": {
+            "enum": [
+              "in",
+              "cm",
+              "mm",
+              "pt",
+              "pc",
+              "pi",
+              "px",
+              "emu"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "design": {
+      "enum": [
+        "grid"
+      ],
+      "type": "string"
+    },
+    "table": {
+      "description": "The table's rows, the first its header row."
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title",
+    "table",
+    "columns"
+  ],
+  "title": "TableFeature",
+  "type": "object"
+}

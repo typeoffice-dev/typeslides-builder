@@ -1,0 +1,32 @@
+[package]
+name = "typeslides-playback"
+description = "Slide show playback: a slide's timing tree read into click steps, the state drawn at each step and time, and the transition between two slides composed as one display list"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+libm.workspace = true
+typecore-color.workspace = true
+typecore-draw.workspace = true
+typecore-font.workspace = true
+typecore-image.workspace = true
+typecore-model.workspace = true
+typecore-text.workspace = true
+typeslides-model.workspace = true
+typecore-ooxml.workspace = true
+typeslides-render.workspace = true
+typecore-render.workspace = true
+typeslides-text.workspace = true
+
+[dev-dependencies]
+gif.workspace = true
+typeslides-pptx.workspace = true
+typecore-raster.workspace = true
+typecore-svg.workspace = true
+typecore-pdf.workspace = true

@@ -1,0 +1,88 @@
+{
+  "$defs": {
+    "MatchMode": {
+      "description": "How a term's spelling is found in a text.",
+      "oneOf": [
+        {
+          "const": "word",
+          "description": "Whole words; a Korean or Japanese word may carry a particle after the term.",
+          "type": "string"
+        },
+        {
+          "const": "prefix",
+          "description": "A word that starts with the spelling.",
+          "type": "string"
+        },
+        {
+          "const": "substring",
+          "description": "The spelling anywhere in the text.",
+          "type": "string"
+        }
+      ]
+    },
+    "Term": {
+      "additionalProperties": false,
+      "description": "One term: the spelling to use and the spellings that mean the same and are not used.",
+      "properties": {
+        "avoid": {
+          "description": "Spellings with the same meaning that the document does not use.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "caseSensitive": {
+          "description": "Whether the case of Latin letters tells spellings apart.",
+          "type": "boolean"
+        },
+        "keep": {
+          "description": "Whether the spelling stays as it is in every language variant.",
+          "type": "boolean"
+        },
+        "match": {
+          "$ref": "#/$defs/MatchMode",
+          "description": "How the spellings are found in a text."
+        },
+        "note": {
+          "description": "What the term means in the document.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "translations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The spelling in other languages, by language tag (`en`, `ja`).",
+          "type": "object"
+        },
+        "use": {
+          "description": "The spelling to use.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "use"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The glossary: its terms, in the order the file lists them.",
+  "properties": {
+    "terms": {
+      "description": "The terms.",
+      "items": {
+        "$ref": "#/$defs/Term"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "terms"
+  ],
+  "title": "GlossaryFile",
+  "type": "object"
+}

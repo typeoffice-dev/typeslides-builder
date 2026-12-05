@@ -1,0 +1,36 @@
+{
+  "code": "comparison-unequal",
+  "deck": "new",
+  "files": {
+    ".typeslides/config.json": "{ \"policy\": { \"alignmentTolerance\": \"0.2cm\" } }\n",
+    ".typeslides/plan.json": "{\"audience\": \"Leadership\", \"purpose\": \"Report the quarter\", \"outcome\": \"Approve the plan\", \"coreMessage\": \"Growth held\", \"delivery\": \"presented\", \"readingMode\": \"balanced\", \"slides\": [{\"key\": \"cover\", \"title\": \"Deck title\", \"coreMessage\": \"c\", \"intent\": \"equal-comparison\"}]}\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { Box, CenteredTitle, P, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Box key=\"row\" position=\"absolute\" inset=\"14cm auto auto 2cm\" width=\"30cm\" flexDirection=\"row\" gap=\"1cm\">\n        <TextBox key=\"left\" width=\"10cm\" height=\"2cm\"><P>left</P></TextBox>\n        <TextBox key=\"right\" width=\"14cm\" height=\"2cm\"><P>right</P></TextBox>\n      </Box>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { Box, CenteredTitle, P, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Box key=\"row\" position=\"absolute\" inset=\"14cm auto auto 2cm\" width=\"30cm\" flexDirection=\"row\" gap=\"1cm\">\n        <TextBox key=\"left\" flexGrow={1} flexBasis={0} height=\"2cm\"><P>left</P></TextBox>\n        <TextBox key=\"right\" flexGrow={1} flexBasis={0} height=\"2cm\"><P>right</P></TextBox>\n      </Box>"
+      }
+    ]
+  }
+}

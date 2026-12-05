@@ -1,0 +1,21 @@
+{
+ "slides": [
+  {
+   "name": "opening-fade",
+   "background": "3080D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "after",
+   "background": "808030",
+   "steps": [],
+   "transition_ms": null
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 400,
+ "transition_ms": 1000
+}

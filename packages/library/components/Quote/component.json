@@ -1,0 +1,54 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Quote",
+  "version": 1,
+  "level": "block",
+  "summary": "A quote and who said or wrote it.",
+  "gallery": "text",
+  "relations": [],
+  "keywords": [
+    "quote",
+    "citation",
+    "testimonial",
+    "words",
+    "credit"
+  ],
+  "roles": [
+    {
+      "name": "quote",
+      "kind": "text",
+      "required": true,
+      "children": true,
+      "description": "The quote, as the children.",
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      }
+    },
+    {
+      "name": "source",
+      "kind": "text",
+      "required": true,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "Who said or wrote it."
+    }
+  ],
+  "settings": [
+    {
+      "default": "24pt",
+      "description": "The quote's text size.",
+      "name": "size",
+      "type": "FontSize",
+      "unit": "fontSize"
+    }
+  ],
+  "defaultDesign": "block",
+  "mappings": []
+}

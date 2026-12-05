@@ -1,0 +1,755 @@
+//! The reader over a package: relationships, parts and their roots.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use typecore_package::DrawingRoot;
+
+use typecore_model::assets::AssetSource;
+use typecore_model::relationship::ProductTarget;
+use typeslides_model::deck::{SLIDE_RELATIONSHIP, SMART_TAGS_RELATIONSHIP, TAGS_RELATIONSHIP};
+
+use super::*;
+
+impl<'p> Reading<'p> {
+    /// The relationships of `part` in the order its XML names them, those it does not name
+    /// after them in the relationships part's order. The deck numbers the charts, tags and
+    /// diagrams it reads in that order, as the deck builder does from the component tree,
+    /// so the order of the relationships part, which the package writer does not keep,
+    /// numbers nothing.
+    pub(super) fn rels(&self, part: &str) -> Result<Vec<RawRel>, DisassembleError> {
+        let name = rels_name(part);
+        let Some(Content::Xml(bytes)) = self.parts.get(name.as_str()) else {
+            return Ok(Vec::new());
+        };
+        let mut rels = parse_rels(part, bytes)?;
+        let xml = match self.parts.get(part) {
+            Some(Content::Xml(b)) => String::from_utf8_lossy(b).into_owned(),
+            Some(Content::Typed { root, .. }) => root.write(),
+            _ => String::new(),
+        };
+        in_reference_order(&xml, &mut rels);
+        Ok(rels)
+    }
+
+    pub(super) fn root(&self, name: &str) -> Option<&'p Root> {
+        match self.parts.get(name) {
+            Some(Content::Typed { root, .. }) => Some(root),
+            _ => None,
+        }
+    }
+
+    /// The bytes of the part `name`: as held, written from its root, or inflated from where
+    /// the package lives for a binary part left there.
+    pub(super) fn bytes(&self, name: &str) -> Option<Vec<u8>> {
+        match self.parts.get(name) {
+            Some(Content::Binary(b) | Content::Xml(b)) => Some(b.clone()),
+            Some(Content::Typed { root, .. }) => Some(root.write().into_bytes()),
+            None => self.deferred?.inflate(name).ok(),
+        }
+    }
+
+    /// Whether the package holds the part `name`, held or left where the package lives.
+    pub(super) fn holds(&self, name: &str) -> bool {
+        self.parts.contains_key(name) || self.deferred.is_some_and(|d| d.get(name).is_some())
+    }
+
+    /// Puts the part `name` into the deck's files at `path`: a binary part left where the
+    /// package lives unread, to be inflated when it is first loaded, any other part as its
+    /// bytes. False when the package lacks the part.
+    pub(super) fn put_file(&mut self, path: String, name: &str) -> bool {
+        if let Some(deferred) = self.deferred
+            && let Some(part) = deferred.get(name)
+        {
+            let source: Arc<dyn AssetSource> = deferred.clone();
+            let len = usize::try_from(part.len).unwrap_or(usize::MAX);
+            self.deck
+                .assets
+                .insert_released(path, part.id, len, source, name.to_owned());
+            return true;
+        }
+        match self.bytes(name) {
+            Some(bytes) => {
+                self.deck.assets.insert(path, bytes);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// A file part as a deck path, its bytes taken into the deck.
+    fn asset(&mut self, from: &str, name: &str) -> Option<RelTarget> {
+        let path = deck_path(name);
+        match self.put_file(path.clone(), name) {
+            true => {
+                for r in self.rels(name).unwrap_or_default() {
+                    self.dropped.push(format!(
+                        "{name}: a relationship of type {} to {}",
+                        r.kind, r.target
+                    ));
+                }
+                Some(RelTarget::Asset(path))
+            }
+            false => {
+                self.dropped.push(format!(
+                    "{from}: a relationship to {name}, which the package lacks"
+                ));
+                None
+            }
+        }
+    }
+
+    /// The deck's own relationship for `r` of part `from`, or `None` when the deck does not
+    /// carry it (and it is listed as dropped).
+    pub(super) fn own(&mut self, from: &str, r: &RawRel) -> Option<Relationship> {
+        let relationship = |kind: RelKind, target: RelTarget| Relationship {
+            id: r.id.clone(),
+            kind,
+            target,
+        };
+        let file_kind = match r.kind.as_str() {
+            _ if self.is_ink(r) => Some(RelKind::Ink),
+            _ if self.is_theme_variant(r) => Some(RelKind::ThemeVariant),
+            k if k == rel::INK_XML => Some(RelKind::InkXml),
+            k if k == rel::IMAGE => Some(RelKind::Image),
+            k if k == rel::HD_PHOTO => Some(RelKind::HdPhoto),
+            k if k == rel::VIDEO => Some(RelKind::Video),
+            k if k == rel::AUDIO => Some(RelKind::Audio),
+            k if k == rel::MEDIA => Some(RelKind::Media),
+            k if k == rel::OLE_OBJECT => Some(RelKind::OleObject),
+            k if k == rel::PACKAGE => Some(RelKind::Package),
+            k if k == rel::FONT => Some(RelKind::Font),
+            k if k == rel::MODEL_3D => Some(RelKind::Model3D),
+            k if k == rel::CUSTOM_XML => Some(RelKind::CustomXml),
+            k if k == rel::CONTROL => Some(RelKind::Control),
+            k if k == rel::PRINTER_SETTINGS => Some(RelKind::PrinterSettings),
+            k if k == rel::TRACK => Some(RelKind::Track),
+            k if k == rel::SMART_TAGS => Some(SMART_TAGS_RELATIONSHIP),
+            _ => None,
+        };
+        if r.kind == rel::HYPERLINK {
+            if r.external {
+                return Some(relationship(
+                    RelKind::Hyperlink,
+                    RelTarget::External(r.target.clone()),
+                ));
+            }
+            // A link to a place in the part itself.
+            if r.raw.starts_with('#') {
+                return Some(relationship(
+                    RelKind::Hyperlink,
+                    RelTarget::Internal(r.raw.clone()),
+                ));
+            }
+            return match self.slides.get(&r.target) {
+                Some(key) => Some(relationship(
+                    SLIDE_RELATIONSHIP,
+                    RelTarget::Product(ProductTarget::Unit(key.clone())),
+                )),
+                None => {
+                    let target = self.asset(from, &r.target)?;
+                    Some(relationship(RelKind::Hyperlink, target))
+                }
+            };
+        }
+        if let Some(kind) = file_kind {
+            if r.external {
+                return Some(relationship(kind, RelTarget::External(r.target.clone())));
+            }
+            let target = self.asset(from, &r.target)?;
+            return Some(relationship(kind, target));
+        }
+        match r.kind.as_str() {
+            k if k == rel::SLIDE => match self.slides.get(&r.target) {
+                Some(key) => Some(relationship(
+                    SLIDE_RELATIONSHIP,
+                    RelTarget::Product(ProductTarget::Unit(key.clone())),
+                )),
+                None => {
+                    self.dropped
+                        .push(format!("{from}: a link to {}, which is no slide", r.target));
+                    None
+                }
+            },
+            k if k == rel::CHART => {
+                let index = self.chart(&r.target)?;
+                Some(relationship(RelKind::Chart, RelTarget::Chart(index)))
+            }
+            k if k == rel::CHART_EX => {
+                let index = self.extended_chart(&r.target)?;
+                Some(relationship(
+                    RelKind::ExtendedChart,
+                    RelTarget::ExtendedChart(index),
+                ))
+            }
+            k if k == rel::TAGS => {
+                let index = self.tag_list(&r.target)?;
+                Some(relationship(
+                    TAGS_RELATIONSHIP,
+                    RelTarget::Product(ProductTarget::Part(index)),
+                ))
+            }
+            k if [
+                rel::DIAGRAM_DATA,
+                rel::DIAGRAM_LAYOUT,
+                rel::DIAGRAM_STYLE,
+                rel::DIAGRAM_COLORS,
+            ]
+            .contains(&k) =>
+            {
+                // Diagrams are read from the frames that show them, by their data part.
+                None
+            }
+            DIAGRAM_DRAWING => None,
+            other => {
+                if !r.external && self.preserve(from, r) {
+                    return None;
+                }
+                self.dropped.push(format!(
+                    "{from}: a relationship of type {other} to {}",
+                    r.target
+                ));
+                None
+            }
+        }
+    }
+
+    /// Reads the theme variant manager part `name` into the deck: its list, and each
+    /// variant's theme manager file. `false` when the part holds more than its list, which
+    /// is then kept as read.
+    pub(super) fn theme_variants(&mut self, name: &str) -> Result<bool, DisassembleError> {
+        let Some(bytes) = self.bytes(name) else {
+            return Ok(false);
+        };
+        let Ok(manager) = typeslides_model::read_part::<ThemeVariantManager>(&bytes) else {
+            return Ok(false);
+        };
+        let Some(list) = manager.theme_variant_lst else {
+            return Ok(false);
+        };
+        if manager.ext_lst.is_some() || manager.unknown != Unknown::default() {
+            return Ok(false);
+        }
+        let rels = self.rels(name)?;
+        let own = rels.iter().filter_map(|r| self.own(name, r)).collect();
+        self.deck.theme_variants = Some(*list);
+        self.deck.theme_variant_rels = own;
+        Ok(true)
+    }
+
+    /// Whether `r` relates a theme variant's theme manager: an office document
+    /// relationship to a part of the theme manager content type. The package's own office
+    /// document relationship names the presentation and is not read here.
+    pub(super) fn is_theme_variant(&self, r: &RawRel) -> bool {
+        !r.external
+            && r.kind == rel::OFFICE_DOCUMENT
+            && self.content_type(&r.target).as_deref() == Some(content_type::THEME_MANAGER)
+    }
+
+    /// The content type the package gives part `name`.
+    pub(super) fn content_type(&self, name: &str) -> Option<String> {
+        let Some(Content::Xml(types)) = self.parts.get("[Content_Types].xml") else {
+            return None;
+        };
+        let text = String::from_utf8_lossy(types);
+        let attr = |entry: &str, key: &str| {
+            entry
+                .split(&format!("{key}=\""))
+                .nth(1)
+                .and_then(|r| r.split('"').next())
+                .map(str::to_string)
+        };
+        let entries: Vec<&str> = text.split('<').collect();
+        let wanted = format!("/{name}");
+        entries
+            .iter()
+            .filter(|e| e.starts_with("Override "))
+            .find(|e| attr(e, "PartName").is_some_and(|p| p.eq_ignore_ascii_case(&wanted)))
+            .and_then(|e| attr(e, "ContentType"))
+            .or_else(|| {
+                let ext = name.rsplit_once('.')?.1.to_ascii_lowercase();
+                entries
+                    .iter()
+                    .filter(|e| e.starts_with("Default "))
+                    .find(|e| attr(e, "Extension").is_some_and(|x| x.eq_ignore_ascii_case(&ext)))
+                    .and_then(|e| attr(e, "ContentType"))
+            })
+    }
+
+    /// Keeps a part the model does not know as a preserved part related from `from`, with
+    /// its own relationships. False when the part, or the part relating it, cannot be.
+    pub(super) fn preserve(&mut self, from: &str, r: &RawRel) -> bool {
+        let Some(key) = self.keys.get(from).cloned() else {
+            return false;
+        };
+        let Some(content_type) = self.content_type(&r.target) else {
+            return false;
+        };
+        if !self.holds(&r.target) {
+            return false;
+        }
+        self.put_file(r.target.clone(), &r.target);
+        let mut rels = Vec::new();
+        for inner in self.rels(&r.target).unwrap_or_default() {
+            let target = if inner.external {
+                Some(RelTarget::External(inner.target.clone()))
+            } else if inner.raw.starts_with('#') {
+                Some(RelTarget::Internal(inner.raw.clone()))
+            } else {
+                // A file the preserved part refers to; one the package lacks is listed.
+                self.asset(&r.target, &inner.target)
+            };
+            if let Some(target) = target {
+                rels.push(PreservedRel {
+                    id: inner.id.clone(),
+                    rel_type: inner.kind.clone(),
+                    target,
+                });
+            }
+        }
+        let count = self
+            .deck
+            .preserved_parts
+            .iter()
+            .filter(|p| p.from == key)
+            .count();
+        self.deck.preserved_parts.push(PreservedPart {
+            from: key,
+            id: format!("rIdX{}", count + 1),
+            rel_type: r.kind.clone(),
+            name: r.target.clone(),
+            content_type,
+            rels,
+        });
+        true
+    }
+
+    fn tag_list(&mut self, name: &str) -> Option<usize> {
+        if let Some(i) = self.tags.get(name) {
+            return Some(*i);
+        }
+        let Some(Root::UserDefinedTags(tags)) = self.root(name) else {
+            self.dropped
+                .push(format!("{name}: a tags part the model does not type"));
+            return None;
+        };
+        let index = self.deck.tags.len();
+        self.deck.tags.push((**tags).clone());
+        self.tags.insert(name.to_string(), index);
+        Some(index)
+    }
+
+    /// The diagrams a part shows, each from the four parts its frame names, as the
+    /// relationships the part keeps to them.
+    fn diagrams(&mut self, from: &str, xml: &str, rels: &[RawRel]) -> Vec<Relationship> {
+        let by_id: BTreeMap<&str, &RawRel> = rels.iter().map(|r| (r.id.as_str(), r)).collect();
+        let mut out = Vec::new();
+        for frame in xml.split("<dgm:relIds ").skip(1) {
+            let tag = frame.split('>').next().unwrap_or_default();
+            let attr = |name: &str| {
+                tag.split(&format!("{name}=\""))
+                    .nth(1)?
+                    .split('"')
+                    .next()
+                    .map(str::to_string)
+            };
+            let ids = ["r:dm", "r:lo", "r:qs", "r:cs"].map(attr);
+            let [Some(dm), Some(lo), Some(qs), Some(cs)] = ids else {
+                self.dropped.push(format!(
+                    "{from}: a diagram frame that names fewer than four parts"
+                ));
+                continue;
+            };
+            let targets =
+                [&dm, &lo, &qs, &cs].map(|id| by_id.get(id.as_str()).map(|r| r.target.clone()));
+            let [Some(data), Some(layout), Some(style), Some(colors)] = targets else {
+                self.dropped.push(format!(
+                    "{from}: a diagram frame whose parts have no relationship"
+                ));
+                continue;
+            };
+            let index = match self.diagrams.get(&data) {
+                Some(i) => *i,
+                None => {
+                    let roots = (
+                        self.root(&data),
+                        self.root(&layout),
+                        self.root(&style),
+                        self.root(&colors),
+                    );
+                    let (
+                        Some(Root::Drawing(DrawingRoot::DiagramData(d))),
+                        Some(Root::Drawing(DrawingRoot::DiagramLayoutDefinition(l))),
+                        Some(Root::Drawing(DrawingRoot::DiagramStyle(s))),
+                        Some(Root::Drawing(DrawingRoot::DiagramColors(c))),
+                    ) = roots
+                    else {
+                        self.dropped.push(format!(
+                            "{from}: a diagram whose parts the model does not type"
+                        ));
+                        continue;
+                    };
+                    // The drawing the data model names through the slide's
+                    // relationship, kept as the diagram's cache.
+                    let mut data_model = (**d).clone();
+                    let drawing = diagram_drawing::take_reference(&mut data_model)
+                        .and_then(|id| by_id.get(id.as_str()).copied())
+                        .filter(|r| r.kind == DIAGRAM_DRAWING)
+                        .and_then(|r| match self.root(&r.target) {
+                            Some(Root::Drawing(DrawingRoot::DiagramPersistLayout(drawing))) => {
+                                Some((r.target.clone(), (**drawing).clone()))
+                            }
+                            _ => None,
+                        });
+                    let (layout, style, colors) = ((**l).clone(), (**s).clone(), (**c).clone());
+                    let data_rels = self.part_rels(&data, &[DIAGRAM_DRAWING]);
+                    let (drawing, drawing_rels) = match drawing {
+                        Some((name, drawing)) => (Some(drawing), self.part_rels(&name, &[])),
+                        None => (None, Vec::new()),
+                    };
+                    let diagram = Diagram {
+                        data: data_model,
+                        layout,
+                        style,
+                        colors,
+                        data_rels,
+                        drawing,
+                        drawing_rels,
+                    };
+                    let index = self.deck.diagrams.len();
+                    self.deck.diagrams.push(diagram.into());
+                    self.diagrams.insert(data.clone(), index);
+                    index
+                }
+            };
+            for (id, kind) in [
+                (dm, RelKind::DiagramData),
+                (lo, RelKind::DiagramLayout),
+                (qs, RelKind::DiagramStyle),
+                (cs, RelKind::DiagramColors),
+            ] {
+                out.push(Relationship {
+                    id,
+                    kind,
+                    target: RelTarget::Diagram(index),
+                });
+            }
+        }
+        out
+    }
+
+    /// A part's own relationships: every one but those of `structural` types.
+    pub(super) fn own_rels(
+        &mut self,
+        part: &str,
+        rels: &[RawRel],
+        structural: &[&str],
+    ) -> Vec<Relationship> {
+        let xml = self.root(part).map(Root::write).unwrap_or_default();
+        let mut out: Vec<Relationship> = rels
+            .iter()
+            .filter(|r| !structural.contains(&r.kind.as_str()))
+            .filter_map(|r| self.own(part, r))
+            .collect();
+        out.extend(self.diagrams(part, &xml, rels));
+        out.sort_by(|a, b| a.id.cmp(&b.id));
+        out
+    }
+
+    /// The theme override a layout or a slide relates, if it relates one.
+    pub(super) fn theme_override(&mut self, rels: &[RawRel]) -> Option<a::BaseStylesOverride> {
+        let target = rels
+            .iter()
+            .find(|r| r.kind == rel::THEME_OVERRIDE)?
+            .target
+            .clone();
+        match self.root(&target) {
+            Some(Root::Drawing(DrawingRoot::ThemeOverride(o))) => Some((**o).clone()),
+            _ => {
+                self.dropped
+                    .push(format!("{target}: no typed theme override"));
+                None
+            }
+        }
+    }
+
+    /// The relationships of part `name` the deck carries, but those of `structural` types,
+    /// in ID order. A part with no relationships part has none; one whose relationships
+    /// part does not read is listed as dropped.
+    fn part_rels(&mut self, name: &str, structural: &[&str]) -> Vec<Relationship> {
+        let rels = match self.rels(name) {
+            Ok(rels) => rels,
+            Err(e) => {
+                self.dropped.push(format!("{name}: its relationships: {e}"));
+                Vec::new()
+            }
+        };
+        let mut own: Vec<Relationship> = rels
+            .iter()
+            .filter(|r| !structural.contains(&r.kind.as_str()))
+            .filter_map(|r| self.own(name, r))
+            .collect();
+        own.sort_by(|a, b| a.id.cmp(&b.id));
+        own
+    }
+
+    /// The theme `part` relates, with the theme part's own relationships.
+    pub(super) fn theme(
+        &mut self,
+        part: &str,
+        rels: &[RawRel],
+    ) -> (a::OfficeStyleSheet, Vec<Relationship>) {
+        let name = rels
+            .iter()
+            .find(|r| r.kind == rel::THEME)
+            .map(|r| r.target.clone());
+        let Some((name, theme)) = name.and_then(|n| match self.root(&n) {
+            Some(Root::Drawing(DrawingRoot::Theme(t))) => Some((n, (**t).clone())),
+            _ => None,
+        }) else {
+            self.dropped.push(format!("{part}: no typed theme"));
+            return (a::OfficeStyleSheet::default(), Vec::new());
+        };
+        let rels = self.part_rels(&name, &[]);
+        (theme, rels)
+    }
+}
+
+/// The relationships of `part`, read from its relationships part's bytes, with each internal
+/// target resolved to a part name.
+pub(crate) fn parse_rels(part: &str, bytes: &[u8]) -> Result<Vec<RawRel>, DisassembleError> {
+    let error = |message: String| DisassembleError::Relationships {
+        part: part.to_string(),
+        message,
+    };
+    let mut reader = Reader::from_reader(bytes);
+    let mut buf = Vec::new();
+    let mut out = Vec::new();
+    loop {
+        match reader
+            .read_event_into(&mut buf)
+            .map_err(|e| error(e.to_string()))?
+        {
+            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == "Relationship" => {
+                let mut get = BTreeMap::new();
+                for a in e.attributes() {
+                    let a = a.map_err(|e| error(e.to_string()))?;
+                    let value = attribute_value(&a).map_err(|e| error(e.to_string()))?;
+                    get.insert(a.key.local_name().as_ref().to_owned(), value.into_owned());
+                }
+                let field = |k: &str| get.get(k).cloned().unwrap_or_default();
+                let external = field("TargetMode") == "External";
+                let target = field("Target");
+                out.push(RawRel {
+                    id: field("Id"),
+                    kind: field("Type"),
+                    target: if external {
+                        target.clone()
+                    } else {
+                        resolve(part, &target)
+                    },
+                    raw: target,
+                    external,
+                });
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+        buf.clear();
+    }
+    Ok(out)
+}
+
+/// The typed parts of `package` whose XML names a relationship to a part the package lacks,
+/// each with the attributes naming it left out. The deck drops such a relationship (and
+/// lists it), so a reference to it would name no relationship of the written part; the
+/// component tree leaves it out the same way.
+pub(super) fn without_missing_targets(
+    package: &Package,
+    deferred: &dyn Fn(&str) -> bool,
+) -> BTreeMap<String, Content> {
+    let parts: BTreeMap<&str, &Content> = package
+        .parts
+        .iter()
+        .map(|p| (p.name.as_str(), &p.content))
+        .collect();
+    let mut out = BTreeMap::new();
+    for (name, content) in &parts {
+        let Content::Typed { prolog, root } = content else {
+            continue;
+        };
+        let Some(Content::Xml(bytes)) = parts.get(rels_name(name).as_str()) else {
+            continue;
+        };
+        let Ok(rels) = parse_rels(name, bytes) else {
+            continue;
+        };
+        let missing: Vec<&str> = rels
+            .iter()
+            // A target that starts with `#` is a place in the part itself.
+            .filter(|r| {
+                !r.external
+                    && !r.raw.starts_with('#')
+                    && !parts.contains_key(r.target.as_str())
+                    && !deferred(&r.target)
+            })
+            .map(|r| r.id.as_str())
+            .collect();
+        if missing.is_empty() {
+            continue;
+        }
+        let xml = root.write();
+        let kept = without_references(&xml, &missing);
+        if kept == xml {
+            continue;
+        }
+        if let Some(Ok(root)) = Root::read(root.qname(), kept.as_bytes()) {
+            out.insert(
+                name.to_string(),
+                Content::Typed {
+                    prolog: prolog.clone(),
+                    root,
+                },
+            );
+        }
+    }
+    out
+}
+
+/// Puts `rels` in the order `xml` first names them, those it does not name after them in
+/// their own order.
+fn in_reference_order(xml: &str, rels: &mut [RawRel]) {
+    // Where the XML first names each relationship, in one pass over it.
+    let mut first: HashMap<&str, usize> = HashMap::new();
+    for a in references(xml) {
+        first.entry(a.value).or_insert(a.start);
+    }
+    // A stable sort: the relationships the XML does not name keep the part's order.
+    rels.sort_by_key(|r| first.get(r.id.as_str()).copied().unwrap_or(usize::MAX));
+}
+
+/// An `r:` attribute of a start tag: where it starts (the white space before its name) and
+/// ends (after its closing quote), and its value.
+struct Reference<'x> {
+    start: usize,
+    end: usize,
+    value: &'x str,
+}
+
+/// The `r:` attributes of the start tags of `xml`, in document order, found in one pass: text
+/// between tags and the values of other attributes are skipped, never searched again.
+fn references(xml: &str) -> Vec<Reference<'_>> {
+    let bytes = xml.as_bytes();
+    let mut out = Vec::new();
+    let mut in_tag = false;
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'<' => in_tag = true,
+            b'>' if in_tag => in_tag = false,
+            quote @ (b'"' | b'\'') if in_tag => {
+                // An attribute value: its name stands before the `=`.
+                let Some(len) = bytes[i + 1..].iter().position(|b| *b == quote) else {
+                    break;
+                };
+                let end = i + 1 + len;
+                let eq = i.checked_sub(1).filter(|e| bytes[*e] == b'=');
+                if let Some(eq) = eq {
+                    // The name runs back to the white space before it; the scan stops at a
+                    // quote or `<` too, so it never walks into an earlier value.
+                    let before = bytes[..eq]
+                        .iter()
+                        .rposition(|b| b.is_ascii_whitespace() || matches!(b, b'"' | b'\'' | b'<'));
+                    if let Some(w) = before
+                        && bytes[w].is_ascii_whitespace()
+                        && bytes[w + 1..eq].starts_with(b"r:")
+                    {
+                        let name_start = w + 1;
+                        out.push(Reference {
+                            start: name_start - 1,
+                            end: end + 1,
+                            value: &xml[i + 1..end],
+                        });
+                    }
+                }
+                i = end;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    out
+}
+
+/// `xml` without its `r:` attributes whose value is one of `ids`.
+fn without_references(xml: &str, ids: &[&str]) -> String {
+    let ids: HashSet<&str> = ids.iter().copied().collect();
+    let mut out = String::with_capacity(xml.len());
+    let mut at = 0;
+    for r in references(xml)
+        .into_iter()
+        .filter(|r| ids.contains(r.value))
+    {
+        out.push_str(&xml[at..r.start]);
+        at = r.end;
+    }
+    out.push_str(&xml[at..]);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use super::*;
+
+    fn rel(id: &str) -> RawRel {
+        RawRel {
+            id: id.to_string(),
+            kind: String::new(),
+            target: String::new(),
+            raw: String::new(),
+            external: false,
+        }
+    }
+
+    /// A part naming `n` relationships, last first, each in an element of its own.
+    fn many(n: usize) -> String {
+        let mut xml = String::from(r#"<p:sld xmlns:p="urn:p" xmlns:r="urn:r">"#);
+        for i in (0..n).rev() {
+            xml.push_str(&format!(r#"<p:x name="rId{i}" r:id="rId{i}"/>"#));
+        }
+        xml.push_str("</p:sld>");
+        xml
+    }
+
+    #[test]
+    fn relationships_take_the_order_the_xml_names_them() {
+        let xml = r#"<p:sld x="rId1"><a:t> r:id="rId1" </a:t><p:t r:id='rId2'/><p:t r:embed="rId1"/></p:sld>"#;
+        let mut rels = vec![rel("rId1"), rel("rId3"), rel("rId2")];
+        in_reference_order(xml, &mut rels);
+        let ids: Vec<&str> = rels.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(ids, ["rId2", "rId1", "rId3"]);
+        assert_eq!(
+            without_references(xml, &["rId1"]),
+            r#"<p:sld x="rId1"><a:t> r:id="rId1" </a:t><p:t r:id='rId2'/><p:t/></p:sld>"#
+        );
+    }
+
+    /// Ordering and leaving out references read each part once: a part naming many
+    /// relationships takes time in proportion to its size.
+    #[test]
+    fn a_part_naming_many_relationships_is_read_in_one_pass() {
+        let n = 40_000;
+        let xml = many(n);
+        let ids: Vec<String> = (0..n).map(|i| format!("rId{i}")).collect();
+        let mut rels: Vec<RawRel> = ids.iter().map(|id| rel(id)).collect();
+        let started = Instant::now();
+        in_reference_order(&xml, &mut rels);
+        let names: Vec<&str> = ids.iter().map(String::as_str).collect();
+        let kept = without_references(&xml, &names);
+        let took = started.elapsed();
+        assert_eq!(rels[0].id, format!("rId{}", n - 1));
+        assert!(!kept.contains(" r:id="));
+        assert!(took < Duration::from_secs(2), "{took:?}");
+    }
+}

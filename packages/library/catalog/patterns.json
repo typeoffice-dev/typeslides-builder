@@ -1,0 +1,1730 @@
+{
+  "patterns": [
+    {
+      "also": null,
+      "defaultDesign": "list",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {
+              "items": 6
+            },
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/AgendaSlide/designs/list.tsx"
+          },
+          "id": "list",
+          "layoutType": "obj",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/AgendaSlide.tsx",
+      "gallery": "text",
+      "id": "AgendaSlide",
+      "intents": [
+        "parallel-sequence"
+      ],
+      "keywords": [
+        "agenda",
+        "contents",
+        "outline",
+        "parts"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "fills": [
+          "title",
+          "body"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The parts of the talk, in order.",
+          "items": [
+            {
+              "chars": 50,
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "max": 6,
+          "min": 1,
+          "name": "items",
+          "required": true
+        }
+      ],
+      "schema": "catalog/AgendaSlide.schema.json",
+      "settings": [],
+      "summary": "The parts of the talk, in order.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "wide",
+      "designs": [
+        {
+          "facets": {
+            "direction": "grid",
+            "max": {
+              "points": 4
+            },
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/ChartCommentary/designs/wide.tsx"
+          },
+          "id": "wide",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/ChartCommentary.tsx",
+      "gallery": "chart",
+      "id": "ChartCommentary",
+      "intents": [
+        "wide-visual",
+        "dominant-evidence"
+      ],
+      "keywords": [
+        "chart",
+        "commentary",
+        "points",
+        "explain"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "accepts": [
+            "BarChart",
+            "LineChart",
+            "AreaChart",
+            "PieChart",
+            "ScatterChart",
+            "RadarChart"
+          ],
+          "children": true,
+          "description": "The chart, as the call's child.",
+          "kind": "component",
+          "name": "chart",
+          "required": true
+        },
+        {
+          "description": "The points the chart supports.",
+          "items": [
+            {
+              "chars": 50,
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "max": 4,
+          "min": 1,
+          "name": "points",
+          "required": true
+        }
+      ],
+      "schema": "catalog/ChartCommentary.schema.json",
+      "settings": [],
+      "summary": "A wide chart and the points it supports.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "centered",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "subtitle"
+            ]
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/Closing/designs/centered.tsx"
+          },
+          "id": "centered",
+          "layoutType": "title",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Closing.tsx",
+      "gallery": "text",
+      "id": "Closing",
+      "intents": [
+        "focal-claim"
+      ],
+      "keywords": [
+        "closing",
+        "end",
+        "thanks",
+        "contact",
+        "last"
+      ],
+      "level": "slide",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "subtitle",
+              "subtitle"
+            ]
+          ],
+          "target": "Cover",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "subtitle",
+              "subtitle"
+            ]
+          ],
+          "target": "SectionBreak",
+          "warns": false
+        }
+      ],
+      "placeholders": {
+        "fills": [
+          "ctrTitle",
+          "subTitle"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 40,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "chars": 80,
+          "description": "Where to follow up, under the title.",
+          "kind": "text",
+          "name": "subtitle",
+          "required": false
+        }
+      ],
+      "schema": "catalog/Closing.schema.json",
+      "settings": [],
+      "summary": "The last word, and where to follow up.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "centered",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "subtitle"
+            ]
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/Cover/designs/centered.tsx"
+          },
+          "id": "centered",
+          "layoutType": "title",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Cover.tsx",
+      "gallery": "text",
+      "id": "Cover",
+      "intents": [
+        "focal-claim"
+      ],
+      "keywords": [
+        "cover",
+        "title",
+        "opening",
+        "first"
+      ],
+      "level": "slide",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "subtitle",
+              "subtitle"
+            ]
+          ],
+          "target": "SectionBreak",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "subtitle",
+              "subtitle"
+            ]
+          ],
+          "target": "Closing",
+          "warns": false
+        }
+      ],
+      "placeholders": {
+        "fills": [
+          "ctrTitle",
+          "subTitle"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "chars": 80,
+          "description": "What the deck is about, under the title.",
+          "kind": "text",
+          "name": "subtitle",
+          "required": false
+        }
+      ],
+      "schema": "catalog/Cover.schema.json",
+      "settings": [],
+      "summary": "The deck's title and what it is about.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "split",
+      "designs": [
+        {
+          "facets": {
+            "direction": "grid",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/EvidenceSummary/designs/split.tsx"
+          },
+          "id": "split",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/EvidenceSummary.tsx",
+      "gallery": "chart",
+      "id": "EvidenceSummary",
+      "intents": [
+        "dominant-evidence"
+      ],
+      "keywords": [
+        "evidence",
+        "chart",
+        "summary",
+        "conclusion",
+        "proof"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "accepts": [
+            "BarChart",
+            "LineChart",
+            "AreaChart",
+            "PieChart",
+            "ScatterChart",
+            "RadarChart",
+            "DataTable"
+          ],
+          "children": true,
+          "description": "The evidence: a chart or a table, as the call's child.",
+          "kind": "component",
+          "name": "evidence",
+          "required": true
+        },
+        {
+          "chars": 90,
+          "description": "The conclusion drawn from the evidence.",
+          "kind": "text",
+          "name": "summary",
+          "required": true
+        }
+      ],
+      "schema": "catalog/EvidenceSummary.schema.json",
+      "settings": [],
+      "summary": "One large chart and the conclusion drawn from it.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "hub",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {
+              "factors": 8
+            },
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/HubFactors/designs/hub.tsx"
+          },
+          "id": "hub",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/HubFactors.tsx",
+      "gallery": "diagram",
+      "id": "HubFactors",
+      "intents": [
+        "hub-spoke"
+      ],
+      "keywords": [
+        "hub",
+        "factors",
+        "drivers",
+        "center",
+        "spoke"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "chars": 16,
+          "description": "The subject at the centre.",
+          "kind": "text",
+          "name": "center",
+          "required": true
+        },
+        {
+          "description": "What drives the subject, around it.",
+          "items": [
+            {
+              "chars": 16,
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "max": 8,
+          "min": 2,
+          "name": "factors",
+          "required": true
+        }
+      ],
+      "schema": "catalog/HubFactors.schema.json",
+      "settings": [],
+      "summary": "One subject and what drives it.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "tiles",
+      "designs": [
+        {
+          "facets": {
+            "direction": "horizontal",
+            "max": {
+              "metrics": 4
+            },
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/KpiRow/designs/tiles.tsx"
+          },
+          "id": "tiles",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        },
+        {
+          "facets": {
+            "direction": "vertical",
+            "max": {
+              "metrics": 4
+            },
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/KpiRow/designs/column.tsx"
+          },
+          "id": "column",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [
+            {
+              "default": "0.5cm",
+              "description": "The space between the tiles.",
+              "name": "spacing"
+            }
+          ],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/KpiRow.tsx",
+      "gallery": "text",
+      "id": "KpiRow",
+      "intents": [
+        "parallel-sequence"
+      ],
+      "keywords": [
+        "kpi",
+        "figures",
+        "metrics",
+        "row",
+        "dashboard"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The figures: what each measures, its value and its change.",
+          "items": [
+            {
+              "chars": 30,
+              "kind": "text",
+              "name": "label",
+              "required": true
+            },
+            {
+              "chars": 12,
+              "kind": "text",
+              "name": "value",
+              "required": true
+            },
+            {
+              "chars": 12,
+              "kind": "text",
+              "name": "delta",
+              "required": false
+            }
+          ],
+          "kind": "list",
+          "max": 4,
+          "min": 1,
+          "name": "metrics",
+          "required": true
+        }
+      ],
+      "schema": "catalog/KpiRow.schema.json",
+      "settings": [],
+      "summary": "A few headline figures of equal weight.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "focus",
+      "designs": [
+        {
+          "facets": {
+            "direction": "vertical",
+            "max": {
+              "metric": 1
+            },
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/MetricHighlight/designs/focus.tsx"
+          },
+          "id": "focus",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/MetricHighlight.tsx",
+      "gallery": "text",
+      "id": "MetricHighlight",
+      "intents": [
+        "focal-claim"
+      ],
+      "keywords": [
+        "metric",
+        "figure",
+        "highlight",
+        "number",
+        "kpi"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The figure: what it measures, its value and its change.",
+          "items": [
+            {
+              "chars": 30,
+              "kind": "text",
+              "name": "label",
+              "required": true
+            },
+            {
+              "chars": 12,
+              "kind": "text",
+              "name": "value",
+              "required": true
+            },
+            {
+              "chars": 12,
+              "kind": "text",
+              "name": "delta",
+              "required": false
+            }
+          ],
+          "kind": "list",
+          "max": 1,
+          "min": 1,
+          "name": "metric",
+          "required": true
+        },
+        {
+          "chars": 90,
+          "description": "What the figure means, in one sentence.",
+          "kind": "text",
+          "name": "meaning",
+          "required": true
+        }
+      ],
+      "schema": "catalog/MetricHighlight.schema.json",
+      "settings": [],
+      "summary": "One figure that carries the slide, and what it means.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "field",
+      "designs": [
+        {
+          "facets": {
+            "direction": "grid",
+            "max": {},
+            "ornaments": 1,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/PageField/designs/field.tsx"
+          },
+          "id": "field",
+          "layoutType": "blank",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/PageField.tsx",
+      "gallery": "text",
+      "id": "PageField",
+      "intents": [
+        "page-field",
+        "focal-claim"
+      ],
+      "keywords": [
+        "field",
+        "statement",
+        "full",
+        "color",
+        "message"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "fills": []
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The message the field carries.",
+          "kind": "text",
+          "name": "message",
+          "required": true
+        }
+      ],
+      "schema": "catalog/PageField.schema.json",
+      "settings": [],
+      "summary": "The whole slide one colored field, the message on it.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "side",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [
+              "picture"
+            ],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/PictureCaption/designs/side.tsx"
+          },
+          "id": "side",
+          "layoutType": "picTx",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/PictureCaption.tsx",
+      "gallery": "picture",
+      "id": "PictureCaption",
+      "intents": [
+        "wide-visual"
+      ],
+      "keywords": [
+        "picture",
+        "photo",
+        "image",
+        "caption"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "fills": [
+          "title",
+          "pic"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 40,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The picture, a file of the deck folder.",
+          "kind": "picture",
+          "name": "picture",
+          "required": true
+        },
+        {
+          "chars": 120,
+          "description": "What the picture shows, for a reader who cannot see it.",
+          "kind": "text",
+          "name": "alt",
+          "required": true
+        }
+      ],
+      "schema": "catalog/PictureCaption.schema.json",
+      "settings": [],
+      "summary": "A picture the layout places, and what it shows.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "chevron",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {
+              "steps": 6
+            },
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/ProcessBand/designs/chevron.tsx"
+          },
+          "id": "chevron",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/ProcessBand.tsx",
+      "gallery": "diagram",
+      "id": "ProcessBand",
+      "intents": [
+        "parallel-sequence"
+      ],
+      "keywords": [
+        "process",
+        "steps",
+        "flow",
+        "procedure"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The steps of the process, in order.",
+          "items": [
+            {
+              "chars": 16,
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "max": 6,
+          "min": 2,
+          "name": "steps",
+          "required": true
+        }
+      ],
+      "schema": "catalog/ProcessBand.schema.json",
+      "settings": [],
+      "summary": "The steps of a process, each set into the next.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "block",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/QuoteSlide/designs/block.tsx"
+          },
+          "id": "block",
+          "layoutType": "blank",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/QuoteSlide.tsx",
+      "gallery": "text",
+      "id": "QuoteSlide",
+      "intents": [
+        "focal-claim"
+      ],
+      "keywords": [
+        "quote",
+        "testimonial",
+        "citation",
+        "voice"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": []
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 160,
+          "description": "The words said or written.",
+          "kind": "text",
+          "name": "quote",
+          "required": true
+        },
+        {
+          "chars": 60,
+          "description": "Who said or wrote them.",
+          "kind": "text",
+          "name": "source",
+          "required": true
+        }
+      ],
+      "schema": "catalog/QuoteSlide.schema.json",
+      "settings": [],
+      "summary": "Words someone said, and who said them.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "heading",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": [
+              "subtitle"
+            ]
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/SectionBreak/designs/heading.tsx"
+          },
+          "id": "heading",
+          "layoutType": "secHead",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/SectionBreak.tsx",
+      "gallery": "text",
+      "id": "SectionBreak",
+      "intents": [
+        "focal-claim"
+      ],
+      "keywords": [
+        "section",
+        "part",
+        "divider",
+        "chapter"
+      ],
+      "level": "slide",
+      "mappings": [
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "subtitle",
+              "subtitle"
+            ]
+          ],
+          "target": "Cover",
+          "warns": false
+        },
+        {
+          "pairs": [
+            [
+              "title",
+              "title"
+            ],
+            [
+              "subtitle",
+              "subtitle"
+            ]
+          ],
+          "target": "Closing",
+          "warns": false
+        }
+      ],
+      "placeholders": {
+        "fills": [
+          "title",
+          "body"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 50,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "chars": 100,
+          "description": "What the part covers, under its name.",
+          "kind": "text",
+          "name": "subtitle",
+          "required": false
+        }
+      ],
+      "schema": "catalog/SectionBreak.schema.json",
+      "settings": [],
+      "summary": "The name of the part that starts here.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "grid",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/TableComparison/designs/grid.tsx"
+          },
+          "id": "grid",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/TableComparison.tsx",
+      "gallery": "table",
+      "id": "TableComparison",
+      "intents": [
+        "table-comparison"
+      ],
+      "keywords": [
+        "table",
+        "compare",
+        "criteria",
+        "vendors"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The table's rows, the first its header row.",
+          "kind": "table",
+          "name": "table",
+          "required": true
+        }
+      ],
+      "schema": "catalog/TableComparison.schema.json",
+      "settings": [
+        {
+          "description": "Each column's width.",
+          "name": "columns"
+        }
+      ],
+      "summary": "The subjects as columns, the criteria as rows.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "grid",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/TableFeature/designs/grid.tsx"
+          },
+          "id": "grid",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/TableFeature.tsx",
+      "gallery": "table",
+      "id": "TableFeature",
+      "intents": [
+        "table-feature"
+      ],
+      "keywords": [
+        "table",
+        "features",
+        "plans",
+        "matrix"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The table's rows, the first its header row.",
+          "kind": "table",
+          "name": "table",
+          "required": true
+        }
+      ],
+      "schema": "catalog/TableFeature.schema.json",
+      "settings": [
+        {
+          "description": "Each column's width.",
+          "name": "columns"
+        }
+      ],
+      "summary": "Which plan has which feature, marked.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "grid",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/TableHierarchy/designs/grid.tsx"
+          },
+          "id": "grid",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/TableHierarchy.tsx",
+      "gallery": "table",
+      "id": "TableHierarchy",
+      "intents": [
+        "table-hierarchy"
+      ],
+      "keywords": [
+        "table",
+        "hierarchy",
+        "levels",
+        "indent"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The table's rows, the first its header row.",
+          "kind": "table",
+          "name": "table",
+          "required": true
+        }
+      ],
+      "schema": "catalog/TableHierarchy.schema.json",
+      "settings": [
+        {
+          "description": "Each column's width.",
+          "name": "columns"
+        },
+        {
+          "description": "Each row's indent level from 0, the header row's included; a row past the list is at level 0.",
+          "name": "levels"
+        }
+      ],
+      "summary": "Rows indented by their level.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "grid",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/TableMetric/designs/grid.tsx"
+          },
+          "id": "grid",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/TableMetric.tsx",
+      "gallery": "table",
+      "id": "TableMetric",
+      "intents": [
+        "table-metric"
+      ],
+      "keywords": [
+        "table",
+        "metrics",
+        "periods",
+        "values"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The table's rows, the first its header row.",
+          "kind": "table",
+          "name": "table",
+          "required": true
+        }
+      ],
+      "schema": "catalog/TableMetric.schema.json",
+      "settings": [
+        {
+          "description": "Each column's width.",
+          "name": "columns"
+        }
+      ],
+      "summary": "Each row one metric, its values by period.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "grid",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/TableRating/designs/grid.tsx"
+          },
+          "id": "grid",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/TableRating.tsx",
+      "gallery": "table",
+      "id": "TableRating",
+      "intents": [
+        "table-rating"
+      ],
+      "keywords": [
+        "table",
+        "rating",
+        "score",
+        "criteria"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The table's rows, the first its header row.",
+          "kind": "table",
+          "name": "table",
+          "required": true
+        }
+      ],
+      "schema": "catalog/TableRating.schema.json",
+      "settings": [
+        {
+          "description": "Each column's width.",
+          "name": "columns"
+        }
+      ],
+      "summary": "Each criterion rated for each option.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "grid",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {},
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/TableRecord/designs/grid.tsx"
+          },
+          "id": "grid",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/TableRecord.tsx",
+      "gallery": "table",
+      "id": "TableRecord",
+      "intents": [
+        "table-record"
+      ],
+      "keywords": [
+        "table",
+        "records",
+        "rows",
+        "list"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The table's rows, the first its header row.",
+          "kind": "table",
+          "name": "table",
+          "required": true
+        }
+      ],
+      "schema": "catalog/TableRecord.schema.json",
+      "settings": [
+        {
+          "description": "Each column's width.",
+          "name": "columns"
+        }
+      ],
+      "summary": "Each row one subject and its attributes.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "band",
+      "designs": [
+        {
+          "facets": {
+            "direction": "horizontal",
+            "max": {
+              "steps": 5
+            },
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/Timeline/designs/band.tsx"
+          },
+          "id": "band",
+          "layoutType": "titleOnly",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/Timeline.tsx",
+      "gallery": "text",
+      "id": "Timeline",
+      "intents": [
+        "parallel-sequence"
+      ],
+      "keywords": [
+        "timeline",
+        "roadmap",
+        "milestones",
+        "dates",
+        "schedule"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "area": {
+          "idx": 1,
+          "type": "body"
+        },
+        "fills": [
+          "title"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The steps in order: when, what, and a note.",
+          "items": [
+            {
+              "chars": 12,
+              "kind": "date",
+              "name": "date",
+              "required": true
+            },
+            {
+              "chars": 30,
+              "kind": "text",
+              "name": "title",
+              "required": true
+            },
+            {
+              "chars": 60,
+              "kind": "text",
+              "name": "description",
+              "required": false
+            }
+          ],
+          "kind": "list",
+          "max": 5,
+          "min": 2,
+          "name": "steps",
+          "required": true
+        }
+      ],
+      "schema": "catalog/Timeline.schema.json",
+      "settings": [],
+      "summary": "Dated steps along one band, each with its title and note.",
+      "version": 1
+    },
+    {
+      "also": null,
+      "defaultDesign": "columns",
+      "designs": [
+        {
+          "facets": {
+            "direction": "free",
+            "max": {
+              "left": 5,
+              "right": 5
+            },
+            "ornaments": 0,
+            "pictures": [],
+            "renders": []
+          },
+          "form": {
+            "tree": "@typeslides/library/patterns/TwoOptions/designs/columns.tsx"
+          },
+          "id": "columns",
+          "layoutType": "twoObj",
+          "requiresContract": 1,
+          "settings": [],
+          "version": 1
+        }
+      ],
+      "example": "catalog/examples/TwoOptions.tsx",
+      "gallery": "text",
+      "id": "TwoOptions",
+      "intents": [
+        "equal-comparison"
+      ],
+      "keywords": [
+        "compare",
+        "options",
+        "choice",
+        "versus"
+      ],
+      "level": "slide",
+      "mappings": [],
+      "placeholders": {
+        "fills": [
+          "title",
+          "body",
+          "body"
+        ]
+      },
+      "relations": [],
+      "roles": [
+        {
+          "chars": 60,
+          "description": "The slide's title.",
+          "kind": "text",
+          "name": "title",
+          "required": true
+        },
+        {
+          "description": "The first choice: its name, then its points.",
+          "items": [
+            {
+              "chars": 60,
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "levels": 2,
+          "max": 5,
+          "min": 1,
+          "name": "left",
+          "required": true
+        },
+        {
+          "description": "The second choice: its name, then its points.",
+          "items": [
+            {
+              "chars": 60,
+              "kind": "text",
+              "name": "",
+              "required": true
+            }
+          ],
+          "kind": "list",
+          "levels": 2,
+          "max": 5,
+          "min": 1,
+          "name": "right",
+          "required": true
+        }
+      ],
+      "schema": "catalog/TwoOptions.schema.json",
+      "settings": [],
+      "summary": "Two choices of equal weight side by side.",
+      "version": 1
+    }
+  ]
+}

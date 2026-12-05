@@ -1,0 +1,260 @@
+{
+ "layout": "list",
+ "slide": 23,
+ "key": "list-wide-7",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 10000000,
+  "cy": 2500000
+ },
+ "items": [
+  "Plan",
+  "Build",
+  "Check",
+  "Ship",
+  "Learn",
+  "Measure",
+  "Adjust"
+ ],
+ "shapes": [
+  {
+   "modelId": "{48D27C25-3D79-A949-967D-5E4691671D38}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "rect",
+   "x": 869018,
+   "y": 1098,
+   "cx": 1921386,
+   "cy": 1152832,
+   "rot": 0,
+   "text": {
+    "x": 869018,
+    "y": 1098,
+    "cx": 1921386,
+    "cy": 1152832
+   },
+   "insets": [
+    137160,
+    137160,
+    137160,
+    137160
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": "Plan"
+    }
+   ]
+  },
+  {
+   "modelId": "{A87F889D-7E9A-D240-97B2-A43D9B0BE95E}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "rect",
+   "x": 2982543,
+   "y": 1098,
+   "cx": 1921386,
+   "cy": 1152832,
+   "rot": 0,
+   "text": {
+    "x": 2982543,
+    "y": 1098,
+    "cx": 1921386,
+    "cy": 1152832
+   },
+   "insets": [
+    137160,
+    137160,
+    137160,
+    137160
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": "Build"
+    }
+   ]
+  },
+  {
+   "modelId": "{87868F74-B4B4-EB40-8E78-434AF441ADA9}",
+   "presName": "node",
+   "item": "Check",
+   "preset": "rect",
+   "x": 5096069,
+   "y": 1098,
+   "cx": 1921386,
+   "cy": 1152832,
+   "rot": 0,
+   "text": {
+    "x": 5096069,
+    "y": 1098,
+    "cx": 1921386,
+    "cy": 1152832
+   },
+   "insets": [
+    137160,
+    137160,
+    137160,
+    137160
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": "Check"
+    }
+   ]
+  },
+  {
+   "modelId": "{B0508BC0-DA98-1F4D-8D0B-0650B23401D9}",
+   "presName": "node",
+   "item": "Ship",
+   "preset": "rect",
+   "x": 7209594,
+   "y": 1098,
+   "cx": 1921386,
+   "cy": 1152832,
+   "rot": 0,
+   "text": {
+    "x": 7209594,
+    "y": 1098,
+    "cx": 1921386,
+    "cy": 1152832
+   },
+   "insets": [
+    137160,
+    137160,
+    137160,
+    137160
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": "Ship"
+    }
+   ]
+  },
+  {
+   "modelId": "{CC237C68-F9ED-EE44-B685-448110F4CB30}",
+   "presName": "node",
+   "item": "Learn",
+   "preset": "rect",
+   "x": 1925781,
+   "y": 1346069,
+   "cx": 1921386,
+   "cy": 1152832,
+   "rot": 0,
+   "text": {
+    "x": 1925781,
+    "y": 1346069,
+    "cx": 1921386,
+    "cy": 1152832
+   },
+   "insets": [
+    137160,
+    137160,
+    137160,
+    137160
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": "Learn"
+    }
+   ]
+  },
+  {
+   "modelId": "{C9BD38E1-1761-C647-9F52-B26B5FCC0526}",
+   "presName": "node",
+   "item": "Measure",
+   "preset": "rect",
+   "x": 4039306,
+   "y": 1346069,
+   "cx": 1921386,
+   "cy": 1152832,
+   "rot": 0,
+   "text": {
+    "x": 4039306,
+    "y": 1346069,
+    "cx": 1921386,
+    "cy": 1152832
+   },
+   "insets": [
+    137160,
+    137160,
+    137160,
+    137160
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": "Measure"
+    }
+   ]
+  },
+  {
+   "modelId": "{3CD8B2B5-B603-B14B-AC9F-746D89015C4B}",
+   "presName": "node",
+   "item": "Adjust",
+   "preset": "rect",
+   "x": 6152832,
+   "y": 1346069,
+   "cx": 1921386,
+   "cy": 1152832,
+   "rot": 0,
+   "text": {
+    "x": 6152832,
+    "y": 1346069,
+    "cx": 1921386,
+    "cy": 1152832
+   },
+   "insets": [
+    137160,
+    137160,
+    137160,
+    137160
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3600,
+     "text": "Adjust"
+    }
+   ]
+  }
+ ]
+}

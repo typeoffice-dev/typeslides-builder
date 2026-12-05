@@ -1,0 +1,15 @@
+{
+  "layouts": [
+    { "layout": "urn:microsoft.com/office/officeart/2005/8/layout/default", "component": "BulletList", "design": "basic", "items": "list" },
+    { "layout": "urn:microsoft.com/office/officeart/2005/8/layout/vList2", "component": "BulletList", "design": "basic", "items": "list" },
+    { "layout": "urn:microsoft.com/office/officeart/2005/8/layout/process", "component": "ProcessSteps", "design": "chevron", "items": "list" },
+    { "layout": "urn:microsoft.com/office/officeart/2005/8/layout/chevron1", "component": "ProcessSteps", "design": "chevron", "items": "list" },
+    { "layout": "urn:microsoft.com/office/officeart/2005/8/layout/cycle2", "component": "Cycle", "design": "basic", "items": "list" },
+    { "layout": "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy1", "component": "Hierarchy", "design": "basic", "items": "tree" },
+    { "layout": "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1", "component": "Hierarchy", "design": "basic", "items": "tree" },
+    { "layout": "urn:microsoft.com/office/officeart/2005/8/layout/venn1", "component": "Venn", "design": "basic", "items": "list" },
+    { "layout": "urn:microsoft.com/office/officeart/2005/8/layout/matrix3", "component": "Quadrant", "design": "basic", "items": "list" },
+    { "layout": "urn:microsoft.com/office/officeart/2005/8/layout/radial1", "component": "HubSpoke", "design": "basic", "items": "hub" },
+    { "layout": "urn:microsoft.com/office/officeart/2005/8/layout/pyramid1", "component": "Pyramid", "design": "tapered", "items": "list" }
+  ]
+}

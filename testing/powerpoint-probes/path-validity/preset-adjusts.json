@@ -1,0 +1,599 @@
+{
+"adjs": {
+"accentBorderCallout1": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"accentBorderCallout2": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5",
+"adj6"
+],
+"accentBorderCallout3": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5",
+"adj6",
+"adj7",
+"adj8"
+],
+"accentCallout1": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"accentCallout2": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5",
+"adj6"
+],
+"accentCallout3": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5",
+"adj6",
+"adj7",
+"adj8"
+],
+"actionButtonBackPrevious": [],
+"actionButtonBeginning": [],
+"actionButtonBlank": [],
+"actionButtonDocument": [],
+"actionButtonEnd": [],
+"actionButtonForwardNext": [],
+"actionButtonHelp": [],
+"actionButtonHome": [],
+"actionButtonInformation": [],
+"actionButtonMovie": [],
+"actionButtonReturn": [],
+"actionButtonSound": [],
+"arc": [
+"adj1",
+"adj2"
+],
+"bentArrow": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"bentConnector2": [],
+"bentConnector3": [
+"adj1"
+],
+"bentConnector4": [
+"adj1",
+"adj2"
+],
+"bentConnector5": [
+"adj1",
+"adj2",
+"adj3"
+],
+"bentUpArrow": [
+"adj1",
+"adj2",
+"adj3"
+],
+"bevel": [
+"adj"
+],
+"blockArc": [
+"adj1",
+"adj2",
+"adj3"
+],
+"borderCallout1": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"borderCallout2": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5",
+"adj6"
+],
+"borderCallout3": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5",
+"adj6",
+"adj7",
+"adj8"
+],
+"bracePair": [
+"adj"
+],
+"bracketPair": [
+"adj"
+],
+"callout1": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"callout2": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5",
+"adj6"
+],
+"callout3": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5",
+"adj6",
+"adj7",
+"adj8"
+],
+"can": [
+"adj"
+],
+"chartPlus": [],
+"chartStar": [],
+"chartX": [],
+"chevron": [
+"adj"
+],
+"chord": [
+"adj1",
+"adj2"
+],
+"circularArrow": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5"
+],
+"cloud": [],
+"cloudCallout": [
+"adj1",
+"adj2"
+],
+"corner": [
+"adj1",
+"adj2"
+],
+"cornerTabs": [],
+"cube": [
+"adj"
+],
+"curvedConnector2": [],
+"curvedConnector3": [
+"adj1"
+],
+"curvedConnector4": [
+"adj1",
+"adj2"
+],
+"curvedConnector5": [
+"adj1",
+"adj2",
+"adj3"
+],
+"curvedDownArrow": [
+"adj1",
+"adj2",
+"adj3"
+],
+"curvedLeftArrow": [
+"adj1",
+"adj2",
+"adj3"
+],
+"curvedRightArrow": [
+"adj1",
+"adj2",
+"adj3"
+],
+"curvedUpArrow": [
+"adj1",
+"adj2",
+"adj3"
+],
+"decagon": [],
+"diagStripe": [
+"adj"
+],
+"diamond": [],
+"dodecagon": [],
+"donut": [
+"adj"
+],
+"doubleWave": [
+"adj1",
+"adj2"
+],
+"downArrow": [
+"adj1",
+"adj2"
+],
+"downArrowCallout": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"ellipse": [],
+"ellipseRibbon": [
+"adj1",
+"adj2",
+"adj3"
+],
+"ellipseRibbon2": [
+"adj1",
+"adj2",
+"adj3"
+],
+"flowChartAlternateProcess": [],
+"flowChartCollate": [],
+"flowChartConnector": [],
+"flowChartDecision": [],
+"flowChartDelay": [],
+"flowChartDisplay": [],
+"flowChartDocument": [],
+"flowChartExtract": [],
+"flowChartInputOutput": [],
+"flowChartInternalStorage": [],
+"flowChartMagneticDisk": [],
+"flowChartMagneticDrum": [],
+"flowChartMagneticTape": [],
+"flowChartManualInput": [],
+"flowChartManualOperation": [],
+"flowChartMerge": [],
+"flowChartMultidocument": [],
+"flowChartOfflineStorage": [],
+"flowChartOffpageConnector": [],
+"flowChartOnlineStorage": [],
+"flowChartOr": [],
+"flowChartPredefinedProcess": [],
+"flowChartPreparation": [],
+"flowChartProcess": [],
+"flowChartPunchedCard": [],
+"flowChartPunchedTape": [],
+"flowChartSort": [],
+"flowChartSummingJunction": [],
+"flowChartTerminator": [],
+"foldedCorner": [
+"adj"
+],
+"frame": [
+"adj1"
+],
+"funnel": [],
+"gear6": [
+"adj1",
+"adj2"
+],
+"gear9": [
+"adj1",
+"adj2"
+],
+"halfFrame": [
+"adj1",
+"adj2"
+],
+"heart": [],
+"heptagon": [],
+"hexagon": [
+"adj"
+],
+"homePlate": [
+"adj"
+],
+"horizontalScroll": [
+"adj"
+],
+"irregularSeal1": [],
+"irregularSeal2": [],
+"leftArrow": [
+"adj1",
+"adj2"
+],
+"leftArrowCallout": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"leftBrace": [
+"adj1",
+"adj2"
+],
+"leftBracket": [
+"adj"
+],
+"leftCircularArrow": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5"
+],
+"leftRightArrow": [
+"adj1",
+"adj2"
+],
+"leftRightArrowCallout": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"leftRightCircularArrow": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5"
+],
+"leftRightRibbon": [
+"adj1",
+"adj2",
+"adj3"
+],
+"leftRightUpArrow": [
+"adj1",
+"adj2",
+"adj3"
+],
+"leftUpArrow": [
+"adj1",
+"adj2",
+"adj3"
+],
+"lightningBolt": [],
+"line": [],
+"lineInv": [],
+"mathDivide": [
+"adj1",
+"adj2",
+"adj3"
+],
+"mathEqual": [
+"adj1",
+"adj2"
+],
+"mathMinus": [
+"adj1"
+],
+"mathMultiply": [
+"adj1"
+],
+"mathNotEqual": [
+"adj1",
+"adj2",
+"adj3"
+],
+"mathPlus": [
+"adj1"
+],
+"moon": [
+"adj"
+],
+"noSmoking": [
+"adj"
+],
+"nonIsoscelesTrapezoid": [
+"adj1",
+"adj2"
+],
+"notchedRightArrow": [
+"adj1",
+"adj2"
+],
+"octagon": [
+"adj"
+],
+"parallelogram": [
+"adj"
+],
+"pentagon": [],
+"pie": [
+"adj1",
+"adj2"
+],
+"pieWedge": [],
+"plaque": [
+"adj"
+],
+"plaqueTabs": [],
+"plus": [
+"adj"
+],
+"quadArrow": [
+"adj1",
+"adj2",
+"adj3"
+],
+"quadArrowCallout": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"rect": [],
+"ribbon": [
+"adj1",
+"adj2"
+],
+"ribbon2": [
+"adj1",
+"adj2"
+],
+"rightArrow": [
+"adj1",
+"adj2"
+],
+"rightArrowCallout": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"rightBrace": [
+"adj1",
+"adj2"
+],
+"rightBracket": [
+"adj"
+],
+"round1Rect": [
+"adj"
+],
+"round2DiagRect": [
+"adj1",
+"adj2"
+],
+"round2SameRect": [
+"adj1",
+"adj2"
+],
+"roundRect": [
+"adj"
+],
+"rtTriangle": [],
+"smileyFace": [
+"adj"
+],
+"snip1Rect": [
+"adj"
+],
+"snip2DiagRect": [
+"adj1",
+"adj2"
+],
+"snip2SameRect": [
+"adj1",
+"adj2"
+],
+"snipRoundRect": [
+"adj1",
+"adj2"
+],
+"squareTabs": [],
+"star10": [
+"adj"
+],
+"star12": [
+"adj"
+],
+"star16": [
+"adj"
+],
+"star24": [
+"adj"
+],
+"star32": [
+"adj"
+],
+"star4": [
+"adj"
+],
+"star5": [
+"adj"
+],
+"star6": [
+"adj"
+],
+"star7": [
+"adj"
+],
+"star8": [
+"adj"
+],
+"straightConnector1": [],
+"stripedRightArrow": [
+"adj1",
+"adj2"
+],
+"sun": [
+"adj"
+],
+"swooshArrow": [
+"adj1",
+"adj2"
+],
+"teardrop": [
+"adj"
+],
+"trapezoid": [
+"adj"
+],
+"triangle": [
+"adj"
+],
+"upArrow": [
+"adj1",
+"adj2"
+],
+"upArrowCallout": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"upDownArrow": [
+"adj1",
+"adj2"
+],
+"upDownArrowCallout": [
+"adj1",
+"adj2",
+"adj3",
+"adj4"
+],
+"uturnArrow": [
+"adj1",
+"adj2",
+"adj3",
+"adj4",
+"adj5"
+],
+"verticalScroll": [
+"adj"
+],
+"wave": [
+"adj1",
+"adj2"
+],
+"wedgeEllipseCallout": [
+"adj1",
+"adj2"
+],
+"wedgeRectCallout": [
+"adj1",
+"adj2"
+],
+"wedgeRoundRectCallout": [
+"adj1",
+"adj2",
+"adj3"
+]
+}
+}

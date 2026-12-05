@@ -1,0 +1,175 @@
+{
+  "deck": "new",
+  "note": "A seed session written by hand in the format the runner records: a second slide joins the section, then three known mistakes on the cover, each refused and then fixed.",
+  "steps": [
+    {
+      "creates": [
+        "slides/agenda.tsx"
+      ],
+      "request": {
+        "edits": [
+          {
+            "file": "slides/agenda.tsx",
+            "line": 1,
+            "column": 1,
+            "end_line": 1,
+            "end_column": 1,
+            "text": "import { Placeholder, Slide, Title } from \"@typeslides/components\";\n\nexport default function Agenda() {\n  return (\n    <Slide layout=\"obj\" key=\"agenda\">\n      <Title>Agenda</Title>\n      <Placeholder key=\"items\" type=\"body\" idx={1} items={[\"Results\", \"Plan\"]} />\n    </Slide>\n  );\n}\n"
+          },
+          {
+            "file": "deck.tsx",
+            "line": 7,
+            "column": 1,
+            "end_line": 7,
+            "end_column": 1,
+            "text": "import AgendaSlide from \"./slides/agenda\";\n"
+          },
+          {
+            "file": "deck.tsx",
+            "line": 13,
+            "column": 5,
+            "end_line": 13,
+            "end_column": 5,
+            "text": "  <AgendaSlide />\n  "
+          }
+        ]
+      },
+      "accepted": true,
+      "note": "a second slide joins the section, as a run adds one"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "file": "slides/cover.tsx",
+            "line": 1,
+            "column": 1,
+            "end_line": 1,
+            "end_column": 74,
+            "text": "import { CenteredTitle, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+          },
+          {
+            "file": "slides/cover.tsx",
+            "line": 7,
+            "column": 1,
+            "end_line": 7,
+            "end_column": 36,
+            "text": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: 2, y: \"14cm\", width: \"8cm\", height: \"2cm\" }}>Quarter results</TextBox>"
+          }
+        ]
+      },
+      "accepted": false,
+      "refused_by": [
+        "unit-missing"
+      ],
+      "note": "a length without its unit"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "file": "slides/cover.tsx",
+            "line": 1,
+            "column": 1,
+            "end_line": 1,
+            "end_column": 74,
+            "text": "import { CenteredTitle, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+          },
+          {
+            "file": "slides/cover.tsx",
+            "line": 7,
+            "column": 1,
+            "end_line": 7,
+            "end_column": 36,
+            "text": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"note\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }}>Quarter results</TextBox>"
+          }
+        ]
+      },
+      "accepted": true
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "file": "slides/cover.tsx",
+            "line": 8,
+            "column": 87,
+            "end_line": 8,
+            "end_column": 113,
+            "text": ">Quarter results</TextBox>\n      <TextBox key=\"note\" frame={{ x: \"12cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }}>Next quarter</TextBox>"
+          }
+        ]
+      },
+      "accepted": false,
+      "refused_by": [
+        "key-duplicate"
+      ],
+      "note": "a second element with the same key"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "file": "slides/cover.tsx",
+            "line": 8,
+            "column": 87,
+            "end_line": 8,
+            "end_column": 113,
+            "text": ">Quarter results</TextBox>\n      <TextBox key=\"next\" frame={{ x: \"12cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }}>Next quarter</TextBox>"
+          }
+        ]
+      },
+      "accepted": true
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "file": "slides/cover.tsx",
+            "line": 1,
+            "column": 25,
+            "end_line": 1,
+            "end_column": 51,
+            "text": "Shape, Slide, Subtitle, TextBox }"
+          },
+          {
+            "file": "slides/cover.tsx",
+            "line": 9,
+            "column": 88,
+            "end_line": 9,
+            "end_column": 111,
+            "text": ">Next quarter</TextBox>\n      <Shape key=\"badge\" frame={{ x: \"22cm\", y: \"14cm\", width: \"4cm\", height: \"2cm\" }} geometry=\"roundedRect\" descr=\"A badge\" />"
+          }
+        ]
+      },
+      "accepted": false,
+      "refused_by": [
+        "enum-invalid"
+      ],
+      "note": "a preset geometry name that is no preset"
+    },
+    {
+      "request": {
+        "edits": [
+          {
+            "file": "slides/cover.tsx",
+            "line": 1,
+            "column": 25,
+            "end_line": 1,
+            "end_column": 51,
+            "text": "Shape, Slide, Subtitle, TextBox }"
+          },
+          {
+            "file": "slides/cover.tsx",
+            "line": 9,
+            "column": 88,
+            "end_line": 9,
+            "end_column": 111,
+            "text": ">Next quarter</TextBox>\n      <Shape key=\"badge\" frame={{ x: \"22cm\", y: \"14cm\", width: \"4cm\", height: \"2cm\" }} geometry=\"roundRect\" descr=\"A badge\" />"
+          }
+        ]
+      },
+      "accepted": true
+    }
+  ]
+}

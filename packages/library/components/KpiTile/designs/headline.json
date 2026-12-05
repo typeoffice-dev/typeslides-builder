@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "KpiTile",
+  "id": "headline",
+  "version": 1,
+  "form": {
+    "native": "kpi_headline"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": []
+}

@@ -1,0 +1,8 @@
+section	key	slide
+picture-corrections	picture-corrections/brightness-contrast	1
+picture-corrections	picture-corrections/contrast-brightness	2
+picture-corrections	picture-corrections/saturation-brightness	3
+picture-corrections	picture-corrections/brightness-saturation	4
+picture-corrections	picture-corrections/sharpen-brightness	5
+picture-corrections	picture-corrections/temperature-saturation	6
+picture-corrections	picture-corrections/four-rows	7

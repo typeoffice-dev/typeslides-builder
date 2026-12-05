@@ -1,0 +1,24 @@
+{
+  "code": "override-unresolved",
+  "deck": "new",
+  "variant": "audience=exec",
+  "files": {
+    ".typeslides/config.json": "{\n  \"variants\": {\n    \"audience\": [\n      {\n        \"id\": \"exec\",\n        \"label\": \"Executives\"\n      }\n    ]\n  }\n}\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "variants/audience/exec.json",
+        "to": "{\n  \"values\": {\n    \"slides/cover.tsx#default/Slide[\\\"title\\\"]@layout\": \"title\"\n  }\n}\n"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "variants/audience/exec.json",
+        "to": "{\n  \"values\": {\n    \"slides/cover.tsx#default/Slide[\\\"cover\\\"]@layout\": \"title\"\n  }\n}\n"
+      }
+    ]
+  }
+}

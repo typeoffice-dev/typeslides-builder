@@ -1,0 +1,817 @@
+//! The structure components to the parts of a [`Deck`].
+//!
+//! `Presentation` holds the masters, the notes master and the slides, directly or in
+//! `Section`s. A `Master` holds one `Theme`, its `Layout`s and its shapes; a `Layout` and a
+//! `Slide` hold shapes, and a slide may hold `Notes`. Shapes go into the part's shape
+//! tree; `cSld` props (`name`, `bg`) go on the common slide data around it.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
+use std::sync::Arc;
+
+use typecore_layout::taffy::Style;
+use typecore_layout::{LayoutNode, NodeKind};
+use typecore_model::assets::{AssetError, DocumentFiles, FileBytes};
+use typecore_model::held::Held;
+use typecore_model::ids::guid;
+use typecore_model::parts::{Chart, ChartDrawing, Diagram, ExtendedChart, Workbook};
+use typecore_model::relationship::{RelKind, RelTarget, Relationship};
+use typecore_model::schema::{a, c, cdr, cs, dgm, dsp, thm15};
+use typecore_ooxml::value::Emu;
+use typecore_ooxml::{Bound, Element};
+use typeslides_model::deck::{
+    CustomXmlItem, Deck, DocumentFile, HandoutMaster, Layout, Master, Notes, NotesMaster,
+    PackageKind, PreservedPart, PreservedRel, Section, Slide,
+};
+use typeslides_model::schema::{p, p188};
+
+use crate::Registry;
+use crate::boxes;
+use crate::builds;
+use crate::convenience;
+use crate::layout::PartRef;
+use crate::meta::{Accept, ChildRule, Slot};
+use crate::print::{MANIFEST, hex_sha256};
+// The presentation's boxes module (the rules of its parts) and the core's (the walk) share a
+// name.
+use typecore_registry::boxes::{self as box_walk, BoxRules};
+use typecore_registry::diagnostic::{Code, Diagnostic, Problem, Site, nearest};
+use typecore_registry::layout::{
+    Element as PlanElement, LayoutPlan, PartPlan, PlanArea, PlanKey, apply, is_container_prop,
+};
+use typecore_registry::node::{Child, Node, Prop, Source, object};
+use typecore_registry::part::PartId;
+use typecore_registry::profile::{Profile, ProfileRules, Profiles};
+use typecore_registry::rels;
+use typecore_registry::sites::{ShapeSite, Sites};
+use typecore_registry::smartart;
+use typecore_registry::units;
+use typecore_registry::workbook;
+use typecore_registry::write::{
+    ALTERNATE_CONTENT, CHOICE, FALLBACK, Writer, prop_names, variant_prop,
+};
+
+mod auxiliary;
+mod build;
+mod chart_parts;
+mod checks;
+mod comments;
+mod corrected;
+mod graphics;
+mod index;
+mod memo;
+mod ole;
+mod parts;
+pub(crate) mod resite;
+mod shapes;
+
+pub use build::*;
+pub use index::{part_at, part_id, part_sites, shape_at, sited_parts, written_at, written_through};
+pub use memo::SlideMemo;
+use memo::Slides;
+pub(crate) use shapes::default_shape_tree;
+
+mod extended_chart;
+
+/// The color map a master takes when its source gives none: the one PowerPoint writes
+/// for a new presentation.
+fn default_color_map() -> Prop {
+    object([
+        ("bg1", "lt1".into()),
+        ("tx1", "dk1".into()),
+        ("bg2", "lt2".into()),
+        ("tx2", "dk2".into()),
+        ("accent1", "accent1".into()),
+        ("accent2", "accent2".into()),
+        ("accent3", "accent3".into()),
+        ("accent4", "accent4".into()),
+        ("accent5", "accent5".into()),
+        ("accent6", "accent6".into()),
+        ("hlink", "hlink".into()),
+        ("folHlink", "folHlink".into()),
+    ])
+}
+
+/// The props a part takes when its source states none, by component, each at its path: an
+/// import that finds the same value leaves it out (R1). A part's shape tree is
+/// [`default_shape_tree`].
+pub(crate) fn part_defaults(component: &str) -> Vec<(&'static [&'static str], Prop)> {
+    match component {
+        "Master" | "NotesMaster" | "HandoutMaster" => vec![(&["clrMap"], default_color_map())],
+        "Presentation" => vec![(&["notesSz"], default_notes_size())],
+        _ => Vec::new(),
+    }
+}
+
+/// `p:notesSz` when the source gives none: the portrait page PowerPoint uses.
+fn default_notes_size() -> Prop {
+    object([
+        ("cx", Prop::Number(6_858_000.0)),
+        ("cy", Prop::Number(9_144_000.0)),
+    ])
+}
+
+/// A deck built from its sources, and the layout it still needs: the frames of every
+/// element a `Box` or item props place are computed from this plan, with the deck's fonts,
+/// before the deck is complete.
+#[derive(Debug, Clone)]
+pub struct Built {
+    pub deck: Deck,
+    pub layout: LayoutPlan,
+    /// The part each plan of `layout` lays out, as its position in the deck, one each in the
+    /// same order.
+    pub plan_parts: Vec<PartRef>,
+    /// What the build found that does not keep the deck from being built: warnings and
+    /// information.
+    pub diagnostics: Vec<Diagnostic>,
+    /// Where the deck's elements were written.
+    pub sites: Sites,
+}
+
+/// The props of a lifted component that go to the graphic frame showing it.
+const FRAME_PROPS: &[&str] = &[
+    "frame",
+    "name",
+    "placeholder",
+    "graphicFrame",
+    "morph",
+    "descr",
+    "decorative",
+];
+
+/// The URI of the graphic data that shows a chart.
+const CHART_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+/// The URI of the graphic data that shows a diagram.
+const DIAGRAM_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+
+struct Builder<'r> {
+    /// The presentation's registry the deck is built with; the writer holds its shared core.
+    registry: &'r Registry,
+    writer: Writer<'r>,
+    /// The chart parts lifted out of the shape trees so far.
+    charts: Vec<Held<Chart>>,
+    /// The extended chart parts lifted out of the shape trees so far.
+    extended_charts: Vec<Held<ExtendedChart>>,
+    /// The diagrams lifted out of the shape trees so far.
+    diagrams: Vec<Held<Diagram>>,
+    /// The comment authors met so far, in the order they first comment.
+    authors: Vec<p188::Author>,
+    /// The legacy comment authors met so far, and the index each one's next comment takes.
+    legacy_authors: Vec<(p::CommentAuthor, i64)>,
+    /// Every part's layout tree so far.
+    plan: LayoutPlan,
+    /// The part each plan of `plan` lays out, by its position in the deck, one each.
+    plan_parts: Vec<PartRef>,
+    /// Each layout's slide-root container props, its master's merged under its own.
+    layout_roots: BTreeMap<String, BTreeMap<String, Prop>>,
+    /// Where the elements written so far were written.
+    sites: Sites,
+    /// The comment authors asked for so far, by name and initials, in order: what a slide
+    /// taken from the build before asks for again.
+    author_calls: Vec<(String, Option<String>)>,
+    /// The legacy comments built so far: the position of each among its slide's legacy
+    /// comments, its author and the author's initials.
+    legacy_calls: Vec<(usize, String, String)>,
+    /// Whether a build read a position into what it wrote since this was last cleared.
+    positions_read: bool,
+    /// Whether the written-tree memo found the lint profiles and the numbers index as the
+    /// build before left them, so a kept part's profiles and numbers answer as they did.
+    settled: bool,
+}
+
+/// The slide-root container props a part's own props state, taken out of them.
+fn take_root_props(props: &mut BTreeMap<String, Prop>) -> BTreeMap<String, Prop> {
+    let names: Vec<String> = props
+        .keys()
+        .filter(|k| is_container_prop(k))
+        .cloned()
+        .collect();
+    names
+        .into_iter()
+        .filter_map(|k| props.remove(&k).map(|v| (k, v)))
+        .collect()
+}
+
+/// The structure components whose children the builder sorts into slots ([`Builder::slotted`]),
+/// reporting a child no slot takes with the wrappers that would take it.
+pub(crate) const SLOTTED: &[&str] = &[
+    "Presentation",
+    "Section",
+    "Master",
+    "Layout",
+    "Slide",
+    "Notes",
+    "NotesMaster",
+    "HandoutMaster",
+];
+
+/// What a slot takes, by the components it names: `Master`, or the slot's name.
+fn slot_label(slot: &Slot) -> String {
+    let names: Vec<&str> = slot
+        .accept
+        .iter()
+        .filter_map(|a| match a {
+            Accept::Component(c) => Some(*c),
+            _ => None,
+        })
+        .collect();
+    if names.is_empty() {
+        slot.name.to_string()
+    } else {
+        names.join(" or ")
+    }
+}
+
+impl Builder<'_> {
+    fn finding(&mut self, code: Code, site: impl Into<Site>, message: String) {
+        self.writer.finding(code, site, message);
+    }
+
+    /// `prop-unknown` for the prop `prop` of `node`, which the component `component` does
+    /// not take; `key` names the node in the message.
+    fn unknown_prop(&mut self, node: &Node, key: &str, component: &str, prop: &str) {
+        self.writer.report(
+            Diagnostic::new(
+                Code::PropUnknown,
+                format!("{key}: a {component} has no prop {prop}"),
+            )
+            .at(node)
+            .prop(prop),
+        );
+    }
+
+    /// The children of a structure component, each with the name of the slot it goes to
+    /// (`docs/design/agent-authoring.md`, component metadata). A child no slot of
+    /// `parent` takes, and one past its slot's limit, is reported and left out; space
+    /// between elements is no child.
+    fn slotted<'n>(&mut self, parent: &str, node: &'n Node) -> Vec<(&'static str, &'n Child)> {
+        debug_assert!(SLOTTED.contains(&parent), "{parent} is not among SLOTTED");
+        let registry = self.registry;
+        let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
+        let mut out = Vec::new();
+        // A slot follows from the child's component alone: each is looked up once.
+        let mut slots: Vec<(&str, Option<&'static Slot>)> = Vec::new();
+        for child in &node.children {
+            let source = match child {
+                Child::Node(n) => n.source.as_ref().or(node.source.as_ref()),
+                Child::Text(_) => node.source.as_ref(),
+            };
+            let slot = match child {
+                Child::Node(n) => match slots.iter().find(|(c, _)| *c == n.component) {
+                    Some((_, slot)) => *slot,
+                    None => {
+                        let slot = registry.slot_for(parent, child);
+                        slots.push((&n.component, slot));
+                        slot
+                    }
+                },
+                Child::Text(_) => registry.slot_for(parent, child),
+            };
+            match (slot, child) {
+                (Some(slot), _) => {
+                    let count = counts.entry(slot.name).or_default();
+                    *count += 1;
+                    match slot.max {
+                        Some(max) if *count > max => {
+                            let what = match child {
+                                Child::Node(n) => n.component.clone(),
+                                Child::Text(_) => "text".into(),
+                            };
+                            let limit = if max == 1 {
+                                "one".to_string()
+                            } else {
+                                format!("at most {max}")
+                            };
+                            let site = match child {
+                                Child::Node(n) => Site::from(n),
+                                Child::Text(_) => Site::from(source),
+                            };
+                            self.writer.report(
+                                Diagnostic::new(
+                                    Code::ChildCount,
+                                    format!("a {parent} takes {limit} {what}"),
+                                )
+                                .at(site)
+                                .at(source),
+                            );
+                        }
+                        _ => out.push((slot.name, child)),
+                    }
+                }
+                (None, Child::Text(t)) if t.trim().is_empty() => {}
+                (None, Child::Text(t)) => self.writer.report(
+                    Diagnostic::new(
+                        Code::TextNotAllowed,
+                        format!("a {parent} holds no text: {t:?}"),
+                    )
+                    .actual(t.as_str())
+                    .at(source),
+                ),
+                (None, Child::Node(n)) => self.writer.child_not_allowed(
+                    parent,
+                    n,
+                    node.source.as_ref(),
+                    format!("a {parent} does not take {}", n.component),
+                ),
+            }
+        }
+        // A slot short of its least count: the writer cannot write the part without it.
+        if let Some(ChildRule::Slots(slots)) = registry.children_of(parent) {
+            for slot in slots.iter().filter(|s| s.min > 0) {
+                let count = counts.get(slot.name).copied().unwrap_or(0);
+                if count < slot.min {
+                    let what = slot_label(slot);
+                    self.writer.report(
+                        Diagnostic::new(
+                            Code::ChildCount,
+                            format!(
+                                "a {parent} takes at least {} {what}, given {count}",
+                                slot.min
+                            ),
+                        )
+                        .at(node.source.as_ref()),
+                    );
+                }
+            }
+        }
+        out
+    }
+
+    /// Takes the `Box`es out of a part's shapes, recording the part's layout tree under
+    /// the slide-root container props it inherits.
+    fn laid_out(
+        &mut self,
+        part: PartRef,
+        id: &PartId,
+        node: &Node,
+        root_props: &BTreeMap<String, Prop>,
+        shapes: Vec<Child>,
+    ) -> Vec<Child> {
+        let mut root_style = Style::default();
+        for (name, value) in root_props {
+            if let Err(e) = apply(&mut root_style, name, value) {
+                self.writer.report(
+                    Diagnostic::new(Code::ValueInvalid, e)
+                        .prop(name.as_str())
+                        .at(node),
+                );
+            }
+        }
+        let ct = match part {
+            PartRef::Master(_) => "p:CT_SlideMaster",
+            PartRef::Layout { .. } => "p:CT_SlideLayout",
+            PartRef::Slide(_) => "p:CT_Slide",
+        };
+        let own = |n: &Node| self.part_own(ct, n);
+        let root_source = node.source.clone();
+        let fallback_style = root_style.clone();
+        let element_kind = |component: &str| boxes::element_kind(self.registry, component);
+        let group = self.registry.component_name("p:CT_GroupShape");
+        let rules = BoxRules {
+            element_kind: &element_kind,
+            group: &group,
+            take_area: &boxes::take_area,
+            own: &own,
+        };
+        let expansion = box_walk::expand(
+            &rules,
+            self.writer.profiles.as_ref(),
+            &self.writer.authored_numbers,
+            node.source.as_ref(),
+            root_style,
+            shapes,
+        );
+        for d in expansion.findings {
+            self.writer.report(d.at(node));
+        }
+        let shapes: Vec<Child> = expansion
+            .shapes
+            .iter()
+            .filter(|c| !matches!(c, Child::Node(n) if self.part_own(ct, n)))
+            .cloned()
+            .collect();
+        let fits = fit_requests(&shapes);
+        let group = self.registry.component_name("p:CT_GroupShape");
+        let sketches = sketch_requests(&group, &shapes, expansion.root.as_ref(), &fits);
+        // A sketched shape the layout fits to its text takes its path from the layout, after
+        // the fit, and from nothing before it. A shape no evaluation placed has no element path
+        // to be told apart by, and takes the registry's path as well.
+        let entries: Vec<&Node> = shapes
+            .iter()
+            .filter_map(|c| match c {
+                Child::Node(n) if n.component != "Preserved" => Some(&**n),
+                _ => None,
+            })
+            .collect();
+        for location in fits.intersection(&sketches) {
+            if let [i] = location.as_slice()
+                && let Some(n) = entries.get(*i)
+                && !n.path.is_empty()
+            {
+                self.writer.sketched_after_fit.insert(n.path.clone());
+            }
+        }
+        let root = expansion.root.or_else(|| {
+            (!fits.is_empty() || !sketches.is_empty()).then(|| {
+                LayoutNode::container(
+                    PlanKey {
+                        source: root_source,
+                        key: None,
+                        path: Vec::new(),
+                    },
+                    fallback_style,
+                    Vec::new(),
+                )
+            })
+        });
+        if let Some(root) = root {
+            let plan = Rc::new(PartPlan {
+                part: id.clone(),
+                root,
+                groups: expansion.groups,
+                areas: expansion
+                    .areas
+                    .into_iter()
+                    .map(|(key, area)| (key, PlanArea::new(area)))
+                    .collect(),
+                fits,
+                sketches,
+            });
+            self.plan.parts.push(plan);
+            self.plan_parts.push(part);
+        }
+        self.record_sites(id, &[], &shapes);
+        expansion.shapes
+    }
+
+    /// Records where each element among `shapes`, the children of the shape tree or group at
+    /// `location`, was written: preserved XML is no entry of its own, alternate content is
+    /// one, and a group's members are counted inside it.
+    fn record_sites(&mut self, part: &PartId, location: &[usize], shapes: &[Child]) {
+        let group = self.registry.component_name("p:CT_GroupShape");
+        let mut next = 0;
+        for child in shapes {
+            let Child::Node(n) = child else { continue };
+            if n.component == "Preserved" {
+                continue;
+            }
+            let mut here = location.to_vec();
+            here.push(next);
+            next += 1;
+            if n.component == group {
+                self.record_sites(part, &here, &n.children);
+            }
+            self.sites.shapes.push(ShapeSite {
+                part: part.clone(),
+                location: here,
+                site: Site::from(n),
+                component: n.component.clone(),
+            });
+        }
+    }
+
+    /// Reports what a part read back is missing and what the model could not take.
+    fn check<T: Element>(&mut self, node: &Node, key: &str, value: &T, xml: &str) {
+        let mut missing = Vec::new();
+        value.missing_required(&mut missing);
+        for waived in formula_refs(xml) {
+            if let Some(i) = missing.iter().position(|m| m == waived) {
+                missing.remove(i);
+            }
+        }
+        for m in missing {
+            self.finding(
+                Code::RequiredMissing,
+                node,
+                format!("{key}: required {m} is missing"),
+            );
+        }
+        let mut problems = Vec::new();
+        let wrote_preserved = self.writer.wrote_preserved.clone();
+        // Alternate content the part wrote and the model keeps whole, because it chooses
+        // none of its branches, is taken as written.
+        let wrote_alternates = self.writer.wrote_alternates.clone();
+        value.walk(&mut |owner, unknown| {
+            problems.extend(unknown.rejected.iter().map(|r| rejected(owner, r)));
+            // The markup compatibility attributes and the declarations they need are
+            // written from the `markupCompatibility` prop; the model keeps them unread.
+            let compatibility = |a: &&typecore_ooxml::Attr| {
+                (a.uri == typecore_ooxml::MC
+                    && typecore_ooxml::MC_PREFIX_LISTS.contains(&a.local.as_str()))
+                    || a.uri == typecore_ooxml::XMLNS
+            };
+            problems.extend(unknown.attrs.iter().filter(|a| !compatibility(a)).map(|a| {
+                Problem::new(
+                    Code::PropUnknown,
+                    format!("{owner} has no attribute {}", a.qname),
+                )
+                .prop(a.qname.as_str())
+            }));
+            for (_, fragment) in &unknown.children {
+                let (uri, local) = fragment.root_name().unwrap_or_default();
+                if uri == typecore_ooxml::MC
+                    && local == "AlternateContent"
+                    && wrote_alternates.contains(owner)
+                {
+                    continue;
+                }
+                if !wrote_preserved.contains(&(uri.to_string(), local.to_string())) {
+                    problems.push(Problem::new(
+                        Code::ChildNotAllowed,
+                        format!("{owner} has no child {local}"),
+                    ));
+                }
+            }
+        });
+        for p in problems {
+            self.writer.report(p.context(key).at(node));
+        }
+    }
+
+    /// Writes a part from a node and reads it back into its model type, reporting what
+    /// the model could not take.
+    fn part<T: Element + Default>(
+        &mut self,
+        ct: &str,
+        qname: &str,
+        node: &Node,
+        key: &str,
+    ) -> (T, Vec<Relationship>) {
+        let Some(xml) = self.writer.part(ct, qname, node, key) else {
+            self.finding(
+                Code::PartInvalid,
+                node,
+                format!("the model has no type {ct}"),
+            );
+            return (T::default(), Vec::new());
+        };
+        let rels = std::mem::take(&mut self.writer.rels);
+        let value: T = match typeslides_model::read_part(xml.as_bytes()) {
+            Ok(v) => v,
+            Err(e) => {
+                self.finding(Code::PartInvalid, node, format!("{key}: {}", e.0));
+                return (T::default(), rels);
+            }
+        };
+        self.check(node, key, &value, &xml);
+        (value, rels)
+    }
+
+    /// Lifts every chart among `children`, and among the children of their groups and of
+    /// the branches of their alternate content, into a part of its own, and puts in its
+    /// place the graphic frame that shows it.
+    fn lift(&mut self, children: &[Child]) -> Vec<Child> {
+        let group = self.registry.component_name("p:CT_GroupShape");
+        let ole_object = self.registry.component_name("p:CT_OleObject");
+        children
+            .iter()
+            .map(|c| match c {
+                Child::Node(n) if n.component == "Chart" => Child::from(self.chart(n)),
+                Child::Node(n) if n.component == "ExtendedChart" => {
+                    Child::from(self.extended_chart(n))
+                }
+                Child::Node(n) if n.component == "SmartArt" => Child::from(self.smartart(n)),
+                Child::Node(n) if n.component == "Diagram" => Child::from(self.diagram(n)),
+                Child::Node(n) if n.component == ole_object => Child::from(self.ole_object(n)),
+                // A group's members, and the branches of alternate content, hold shapes.
+                Child::Node(n)
+                    if n.component == group
+                        || [ALTERNATE_CONTENT, CHOICE, FALLBACK]
+                            .contains(&n.component.as_str()) =>
+                {
+                    let mut g = n.clone();
+                    g.children = self.lift(&n.children).into();
+                    Child::Node(g)
+                }
+                other => other.clone(),
+            })
+            .collect()
+    }
+}
+
+/// The required `c:f` children `xml` leaves out where it may: a series reference of a
+/// filtered series (`c15:filteredBarSeries` and the like) that names its data in
+/// `c15:formulaRef` instead, as PowerPoint writes it (MS-ODRAWXML 2.6.1.15), one entry
+/// (`c:CT_StrRef/f` or `c:CT_NumRef/f`) for each.
+fn formula_refs(xml: &str) -> Vec<&'static str> {
+    use quick_xml::events::Event;
+    // Each open `c:strRef` or `c:numRef`: its entry, whether it holds `c:f`, and whether
+    // it holds `c15:formulaRef`.
+    let mut open: Vec<(&'static str, bool, bool)> = Vec::new();
+    let mut depth_of: Vec<usize> = Vec::new();
+    let mut depth = 0usize;
+    let mut out = Vec::new();
+    let mut reader = quick_xml::Reader::from_str(xml);
+    loop {
+        let (name, empty) = match reader.read_event() {
+            Ok(Event::Start(e)) => (e.name().into_inner().as_bytes().to_vec(), false),
+            Ok(Event::Empty(e)) => (e.name().into_inner().as_bytes().to_vec(), true),
+            Ok(Event::End(_)) => {
+                if depth_of.last() == Some(&depth) {
+                    depth_of.pop();
+                    if let Some((entry, f, formula_ref)) = open.pop()
+                        && !f
+                        && formula_ref
+                    {
+                        out.push(entry);
+                    }
+                }
+                depth = depth.saturating_sub(1);
+                continue;
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            Ok(_) => continue,
+        };
+        let child_of_ref = depth_of.last() == Some(&depth);
+        match name.as_slice() {
+            b"c:strRef" | b"c:numRef" if !empty => {
+                let entry = if name == b"c:strRef" {
+                    "c:CT_StrRef/f"
+                } else {
+                    "c:CT_NumRef/f"
+                };
+                open.push((entry, false, false));
+                depth_of.push(depth + 1);
+            }
+            b"c:f" if child_of_ref => {
+                if let Some(o) = open.last_mut() {
+                    o.1 = true;
+                }
+            }
+            b"c15:formulaRef" => {
+                if let Some(o) = open.last_mut() {
+                    o.2 = true;
+                }
+            }
+            _ => {}
+        }
+        if !empty {
+            depth += 1;
+        }
+    }
+    out
+}
+
+/// What the model's reader said of an attribute value it did not read
+/// (`@kern="12pt": …`): a number with a unit the field does not take is `unit-invalid`,
+/// any other value `enum-invalid`.
+fn rejected(owner: &str, rejected: &str) -> Problem {
+    let message = format!("{owner} rejected {rejected}");
+    let attribute = rejected
+        .strip_prefix('@')
+        .and_then(|r| r.split_once('='))
+        .map(|(name, _)| name.to_string());
+    let value = rejected
+        .split_once("=\"")
+        .and_then(|(_, rest)| rest.split_once("\":"))
+        .map(|(value, _)| value.to_string());
+    let has_unit = value.as_deref().is_some_and(|v| {
+        let digits = v.trim_end_matches(|c: char| c.is_ascii_alphabetic() || c == '%');
+        digits.len() < v.len() && !digits.is_empty() && digits.parse::<f64>().is_ok()
+    });
+    let code = if has_unit {
+        Code::UnitInvalid
+    } else {
+        Code::EnumInvalid
+    };
+    let mut p = Problem::new(code, message);
+    if let Some(a) = attribute {
+        p = p.prop(a);
+    }
+    if let Some(v) = value {
+        p = p.actual(v);
+    }
+    p
+}
+
+/// The locations, at the top of a shape tree whose children are `shapes`, of the shapes that
+/// ask the build to fit their text (the `autofit` prop), counted as the tree is written:
+/// preserved XML is no entry of its own.
+fn fit_requests(shapes: &[Child]) -> BTreeSet<Vec<usize>> {
+    shapes
+        .iter()
+        .filter_map(|c| match c {
+            Child::Node(n) if n.component != "Preserved" => Some(n),
+            _ => None,
+        })
+        .enumerate()
+        .filter(|(_, n)| n.props.contains_key("autofit"))
+        .map(|(i, _)| vec![i])
+        .collect()
+}
+
+/// Whether `node` asks for a sketch whose path only a layout can write: its line asks for a
+/// sketch and it states no frame (it takes its frame from its slide layout or a `Box`), it
+/// states no height and the build sets its height from its text (`autofit="shape"`), or it
+/// states no geometry and takes one from its slide layout: a placeholder, or a library call,
+/// which may write one.
+fn sketch_awaits_layout(node: &Node) -> bool {
+    if !convenience::sketch_requested(&node.props) {
+        return false;
+    }
+    let sp_pr = match node.props.get("spPr") {
+        Some(Prop::Object(sp)) => Some(sp),
+        _ => None,
+    };
+    let states_geometry = node.props.contains_key("geometry")
+        || sp_pr.is_some_and(|sp| sp.contains_key("prstGeom") || sp.contains_key("custGeom"));
+    let placeholder = node.props.contains_key("placeholder")
+        || ["nvSpPr", "nvPicPr"].iter().any(|nv| {
+            matches!(
+                node.props.get(*nv),
+                Some(Prop::Object(o))
+                    if matches!(o.get("nvPr"), Some(Prop::Object(pr)) if pr.contains_key("ph"))
+            )
+        });
+    let library_call = !matches!(node.component.as_str(), "Shape" | "Picture");
+    if !states_geometry && (placeholder || library_call) {
+        return true;
+    }
+    let frame = node.props.get("frame");
+    let framed = frame.is_some()
+        || sp_pr.is_some_and(
+            |sp| matches!(sp.get("xfrm"), Some(Prop::Object(x)) if x.contains_key("ext")),
+        );
+    let fits_text = matches!(node.props.get("autofit"), Some(Prop::String(a)) if a == "shape")
+        && !matches!(frame, Some(Prop::Object(f)) if f.contains_key("height"));
+    !framed || fits_text
+}
+
+/// The shapes among `shapes` (a part's shape-tree entries, `group` naming the group
+/// component) whose line asks for a sketch and whose size the build sets or that state none:
+/// the leaves of `root`, the shapes of `fits`, and those whose path only a layout can write
+/// ([`sketch_awaits_layout`]). Locations are counted as [`Builder::record_sites`] counts them.
+fn sketch_requests(
+    group: &str,
+    shapes: &[Child],
+    root: Option<&LayoutNode<PlanKey, PlanElement>>,
+    fits: &BTreeSet<Vec<usize>>,
+) -> BTreeSet<Vec<usize>> {
+    fn leaves(node: &LayoutNode<PlanKey, PlanElement>, out: &mut BTreeSet<Vec<usize>>) {
+        match &node.kind {
+            NodeKind::Leaf(el) => {
+                out.insert(el.location.clone());
+            }
+            NodeKind::Container(children) => children.iter().for_each(|c| leaves(c, out)),
+        }
+    }
+    fn walk(
+        group: &str,
+        shapes: &[Child],
+        location: &mut Vec<usize>,
+        out: &mut Vec<(Vec<usize>, bool)>,
+    ) {
+        let mut next = 0;
+        for child in shapes {
+            let Child::Node(n) = child else { continue };
+            if n.component == "Preserved" {
+                continue;
+            }
+            location.push(next);
+            next += 1;
+            if n.component == group {
+                walk(group, &n.children, location, out);
+            } else if convenience::sketch_requested(&n.props) {
+                out.push((location.clone(), sketch_awaits_layout(n)));
+            }
+            location.pop();
+        }
+    }
+    let mut laid = BTreeSet::new();
+    if let Some(root) = root {
+        leaves(root, &mut laid);
+    }
+    let mut sketched = Vec::new();
+    walk(group, shapes, &mut Vec::new(), &mut sketched);
+    sketched
+        .into_iter()
+        .filter(|(location, awaits)| *awaits || laid.contains(location) || fits.contains(location))
+        .map(|(location, _)| location)
+        .collect()
+}
+
+#[cfg(test)]
+mod formula_ref_tests {
+    use super::formula_refs;
+
+    #[test]
+    fn a_reference_naming_its_data_in_formula_ref_may_leave_out_its_formula() {
+        let filtered = concat!(
+            r#"<c:ser><c:tx><c:strRef><c:extLst><c:ext uri="{02D57815-91ED-43cb-92C2-25804820EDAC}">"#,
+            r#"<c15:formulaRef><c15:sqref>'S'!$B$1</c15:sqref></c15:formulaRef></c:ext></c:extLst>"#,
+            r#"</c:strRef></c:tx><c:val><c:numRef><c:extLst><c:ext uri="x"><c15:formulaRef>"#,
+            r#"<c15:sqref>'S'!$B$2</c15:sqref></c15:formulaRef></c:ext></c:extLst></c:numRef>"#,
+            r#"</c:val></c:ser>"#,
+        );
+        assert_eq!(formula_refs(filtered), ["c:CT_StrRef/f", "c:CT_NumRef/f"]);
+        // A reference with neither, or with its formula, waives nothing.
+        assert!(formula_refs("<c:strRef><c:strCache/></c:strRef>").is_empty());
+        assert!(
+            formula_refs(concat!(
+                "<c:numRef><c:f>'S'!$A$1</c:f><c:extLst><c:ext uri=\"x\"><c15:formulaRef/>",
+                "</c:ext></c:extLst></c:numRef>"
+            ))
+            .is_empty()
+        );
+    }
+}

@@ -1,0 +1,97 @@
+{
+ "slides": [
+  {
+   "name": "morph-frame-from",
+   "background": "3080D0",
+   "steps": [],
+   "transition_ms": null
+  },
+  {
+   "name": "morph-frame",
+   "background": "808030",
+   "steps": [],
+   "transition_ms": 2000
+  },
+  {
+   "name": "morph-geometry-from",
+   "background": "D03080",
+   "steps": [],
+   "transition_ms": 0
+  },
+  {
+   "name": "morph-geometry",
+   "background": "303080",
+   "steps": [],
+   "transition_ms": 2000
+  },
+  {
+   "name": "morph-content-from",
+   "background": "30D0D0",
+   "steps": [],
+   "transition_ms": 0
+  },
+  {
+   "name": "morph-content",
+   "background": "80D030",
+   "steps": [],
+   "transition_ms": 2000
+  },
+  {
+   "name": "morph-order-from",
+   "background": "D08080",
+   "steps": [],
+   "transition_ms": 0
+  },
+  {
+   "name": "morph-order",
+   "background": "308080",
+   "steps": [],
+   "transition_ms": 2000
+  },
+  {
+   "name": "morph-words-from",
+   "background": "8030D0",
+   "steps": [],
+   "transition_ms": 0
+  },
+  {
+   "name": "morph-words",
+   "background": "D03030",
+   "steps": [],
+   "transition_ms": 2000
+  },
+  {
+   "name": "morph-letters-from",
+   "background": "D0D080",
+   "steps": [],
+   "transition_ms": 0
+  },
+  {
+   "name": "morph-letters",
+   "background": "30D080",
+   "steps": [],
+   "transition_ms": 2000
+  },
+  {
+   "name": "morph-object-text-from",
+   "background": "8080D0",
+   "steps": [],
+   "transition_ms": 0
+  },
+  {
+   "name": "morph-object-text",
+   "background": "D08030",
+   "steps": [],
+   "transition_ms": 2000
+  },
+  {
+   "name": "end",
+   "background": "308030",
+   "steps": [],
+   "transition_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

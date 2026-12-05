@@ -1,0 +1,50 @@
+{
+ "layout": "cycle",
+ "slide": 13,
+ "key": "cycle-wide-1",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 10000000,
+  "cy": 2500000
+ },
+ "items": [
+  "Plan"
+ ],
+ "shapes": [
+  {
+   "modelId": "{26251652-D5F2-224F-9F9A-07705BC69733}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "ellipse",
+   "x": 3750000,
+   "y": 0,
+   "cx": 2500000,
+   "cy": 2500000,
+   "rot": 0,
+   "text": {
+    "x": 4116117,
+    "y": 366117,
+    "cx": 1767766,
+    "cy": 1767766
+   },
+   "insets": [
+    224790,
+    224790,
+    224790,
+    224790
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 5900,
+     "text": "Plan"
+    }
+   ]
+  }
+ ]
+}

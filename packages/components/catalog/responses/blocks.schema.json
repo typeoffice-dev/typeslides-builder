@@ -1,0 +1,238 @@
+{
+  "$defs": {
+    "AuthoringUnit": {
+      "description": "The unit a document's lengths are written in.",
+      "enum": [
+        "cm",
+        "in"
+      ],
+      "type": "string"
+    },
+    "Block": {
+      "description": "One block of a slide.",
+      "properties": {
+        "blocks": {
+          "description": "The blocks inside it.",
+          "items": {
+            "$ref": "#/$defs/Block"
+          },
+          "type": "array"
+        },
+        "component": {
+          "description": "The component the call or the node names.",
+          "type": "string"
+        },
+        "design": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlockDesign"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A library contract's call, or a call of a deck component or a deck design: the\ncomponent and the design it draws through (`docs/design/component-model.md`,\nexpansion and evaluation)."
+        },
+        "frame": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The box its laid-out elements cover, when the slide's layout report was given and\nany of them has a frame."
+        },
+        "items": {
+          "description": "The item indexes of the `map` callbacks around the call, innermost first.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/BlockKind"
+        },
+        "nodes": {
+          "description": "The element paths of the nodes the block holds that no block inside it holds.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "source": {
+          "$ref": "#/$defs/Source",
+          "description": "Where the call's element, or the library node's element, is written."
+        }
+      },
+      "required": [
+        "kind",
+        "component",
+        "source",
+        "nodes"
+      ],
+      "type": "object"
+    },
+    "BlockDesign": {
+      "description": "The contract and design of a library block.",
+      "properties": {
+        "contract": {
+          "type": "string"
+        },
+        "design": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract",
+        "design"
+      ],
+      "type": "object"
+    },
+    "BlockKind": {
+      "description": "What a block is.",
+      "oneOf": [
+        {
+          "const": "call",
+          "description": "One run of a call of a function component of the deck.",
+          "type": "string"
+        },
+        {
+          "const": "library",
+          "description": "A library component's node, whose expansion is not selected apart.",
+          "type": "string"
+        }
+      ]
+    },
+    "EmuRect": {
+      "description": "A box in EMU.",
+      "properties": {
+        "cx": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "cy": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "x": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "cx",
+        "cy"
+      ],
+      "type": "object"
+    },
+    "Rect": {
+      "description": "A box in the authoring unit, from the part's top left corner, with its EMU.",
+      "properties": {
+        "emu": {
+          "$ref": "#/$defs/EmuRect"
+        },
+        "height": {
+          "format": "double",
+          "type": "number"
+        },
+        "unit": {
+          "$ref": "#/$defs/AuthoringUnit"
+        },
+        "width": {
+          "format": "double",
+          "type": "number"
+        },
+        "x": {
+          "format": "double",
+          "type": "number"
+        },
+        "y": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "unit",
+        "x",
+        "y",
+        "width",
+        "height",
+        "emu"
+      ],
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a node was written: the source file and the range of its JSX element, lines and\ncolumns from 1, columns in UTF-16 code units, the end exclusive. A source that records\nno end has its end at its start.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A slide's blocks and the nodes written on it outside every block.",
+  "properties": {
+    "blocks": {
+      "items": {
+        "$ref": "#/$defs/Block"
+      },
+      "type": "array"
+    },
+    "nodes": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "slide": {
+      "description": "The slide's element path.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "slide",
+    "nodes",
+    "blocks"
+  ],
+  "title": "SlideBlocks",
+  "type": "object"
+}

@@ -1,0 +1,53 @@
+[package]
+name = "typeslides-cli"
+description = "The TypeSlides command-line tool"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "typeslides"
+path = "src/main.rs"
+
+# The earlier name of the command, answered for one release: it names `typeslides` and runs it.
+[[bin]]
+name = "sg"
+path = "src/bin/sg.rs"
+
+[dependencies]
+typeslides-doc = { workspace = true }
+typecore-doc = { workspace = true }
+typeslides-author.workspace = true
+typecore-draw = { workspace = true }
+typeslides-lang = { workspace = true, features = ["catalog-files", "cjk-dictionary"] }
+typecore-lang.workspace = true
+typeslides-lsp.workspace = true
+typecore-lsp.workspace = true
+typeslides-registry = { workspace = true, features = ["package"] }
+typecore-registry.workspace = true
+serde = { workspace = true }
+serde_json = "1"
+sha2 = { workspace = true }
+typecore-font = { workspace = true }
+typecore-model = { workspace = true }
+typeslides-model = { workspace = true }
+typeslides-playback = { workspace = true }
+typeslides-pptx = { workspace = true }
+typeslides-render = { workspace = true }
+typecore-render = { workspace = true }
+typecore-raster = { workspace = true }
+typecore-svg = { workspace = true }
+typecore-pdf = { workspace = true }
+typecore-units = { workspace = true }
+lsp-server = { workspace = true }
+
+[dev-dependencies]
+typecore-ooxml = { workspace = true }
+zip.workspace = true
+flate2.workspace = true

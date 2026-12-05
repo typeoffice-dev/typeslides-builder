@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "DataTable",
+  "id": "basic",
+  "version": 1,
+  "form": {
+    "native": "data_table"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [
+    {
+      "description": "Schema props over a row (`r2`) or cell (`r2c3`), from 1.",
+      "name": "cells",
+      "type": "DataTableCells",
+      "group": "advanced"
+    },
+    {
+      "description": "Schema props merged over what the expansion writes; null deletes.",
+      "name": "shape",
+      "type": {
+        "residue": "p:CT_GraphicalObjectFrame"
+      },
+      "group": "advanced"
+    }
+  ]
+}

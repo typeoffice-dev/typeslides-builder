@@ -1,0 +1,86 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Pyramid",
+  "version": 1,
+  "level": "block",
+  "summary": "A ranking: levels from few at the top to many at the base.",
+  "gallery": "diagram",
+  "relations": [
+    "contrast"
+  ],
+  "keywords": [
+    "pyramid",
+    "ranking",
+    "levels",
+    "funnel",
+    "layers"
+  ],
+  "roles": [
+    {
+      "name": "items",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "min": 1,
+      "type": {
+        "array": {
+          "union": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "The layers, top first."
+    }
+  ],
+  "settings": [
+    {
+      "description": "The base layer's width.",
+      "name": "width",
+      "type": "Length",
+      "unit": "length",
+      "group": "required"
+    },
+    {
+      "description": "Each layer's height.",
+      "name": "layerHeight",
+      "type": "Length",
+      "unit": "length",
+      "group": "required"
+    },
+    {
+      "description": "How far each side steps in a layer; when absent, the top edge is as wide as one step's narrowing.",
+      "name": "taper",
+      "type": "Length",
+      "unit": "length"
+    },
+    {
+      "default": {
+        "scheme": "accent1"
+      },
+      "description": "The units' fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+      "name": "color",
+      "type": "Color"
+    },
+    {
+      "default": "14pt",
+      "description": "The units' text size.",
+      "name": "textSize",
+      "type": "FontSize",
+      "unit": "fontSize"
+    }
+  ],
+  "defaultDesign": "tapered",
+  "mappings": []
+}

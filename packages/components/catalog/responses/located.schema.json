@@ -1,0 +1,517 @@
+{
+  "$defs": {
+    "AuthoringUnit": {
+      "description": "The unit a document's lengths are written in.",
+      "enum": [
+        "cm",
+        "in"
+      ],
+      "type": "string"
+    },
+    "ElementReport": {
+      "description": "One element of a slide's shape tree.",
+      "properties": {
+        "component": {
+          "description": "The component it was written as.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "frame": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "`shape`, `picture`, `frame`, `connector`, `group` or `other`.",
+          "type": "string"
+        },
+        "location": {
+          "description": "Its place in the shape tree: indices into the slide's tree, then a group's.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "off_slide": {
+          "items": {
+            "$ref": "#/$defs/OffSlide"
+          },
+          "type": "array"
+        },
+        "path": {
+          "description": "The JSX element path of where it was written (`Deck[0]/Slide[\"intro\"]/Box[1]`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "placed_by": {
+          "description": "What placed it: `layout` (a `Box` or item props), `frame` (its own frame) or\n`placeholder` (the frame its placeholder inherits).",
+          "type": "string"
+        },
+        "placeholder": {
+          "description": "`type` and `idx` of a placeholder.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          ],
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "render_reasons": {
+          "description": "`chart`, `smartart`, `picture-effect`, `transform`, `kept-warning`,\n`background-not-solid`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "location",
+        "kind",
+        "placed_by",
+        "off_slide",
+        "render_reasons"
+      ],
+      "type": "object"
+    },
+    "EmuRect": {
+      "description": "A box in EMU.",
+      "properties": {
+        "cx": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "cy": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "x": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "cx",
+        "cy"
+      ],
+      "type": "object"
+    },
+    "FilledPlaceholder": {
+      "description": "A placeholder a slide fills.",
+      "properties": {
+        "idx": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "FontUse": {
+      "description": "A face an element's text names, and the face it was measured in where another answered.",
+      "properties": {
+        "requested": {
+          "type": "string"
+        },
+        "substitute": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "requested"
+      ],
+      "type": "object"
+    },
+    "Length": {
+      "description": "A distance in the authoring unit, with its EMU.",
+      "properties": {
+        "emu": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "unit": {
+          "$ref": "#/$defs/AuthoringUnit"
+        },
+        "value": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "emu"
+      ],
+      "type": "object"
+    },
+    "OffSlide": {
+      "description": "A slide edge an element reaches past, and how far.",
+      "properties": {
+        "distance": {
+          "$ref": "#/$defs/Length"
+        },
+        "edge": {
+          "description": "`left`, `top`, `right` or `bottom`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "edge",
+        "distance"
+      ],
+      "type": "object"
+    },
+    "Rect": {
+      "description": "A box in the authoring unit, from the part's top left corner, with its EMU.",
+      "properties": {
+        "emu": {
+          "$ref": "#/$defs/EmuRect"
+        },
+        "height": {
+          "format": "double",
+          "type": "number"
+        },
+        "unit": {
+          "$ref": "#/$defs/AuthoringUnit"
+        },
+        "width": {
+          "format": "double",
+          "type": "number"
+        },
+        "x": {
+          "format": "double",
+          "type": "number"
+        },
+        "y": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "unit",
+        "x",
+        "y",
+        "width",
+        "height",
+        "emu"
+      ],
+      "type": "object"
+    },
+    "SlideInfo": {
+      "description": "A slide.",
+      "properties": {
+        "diagnostics": {
+          "description": "How many diagnostics of the build are about an element of the slide.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "key": {
+          "type": "string"
+        },
+        "layout": {
+          "description": "The id of its slide layout.",
+          "type": "string"
+        },
+        "placeholders": {
+          "items": {
+            "$ref": "#/$defs/FilledPlaceholder"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "The text of its title placeholder.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "layout",
+        "placeholders",
+        "diagnostics"
+      ],
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a node was written: the source file and the range of its JSX element, lines and\ncolumns from 1, columns in UTF-16 code units, the end exclusive. A source that records\nno end has its end at its start.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column"
+      ],
+      "type": "object"
+    },
+    "TextReport": {
+      "description": "An element's text, measured at its final box.",
+      "properties": {
+        "applied_size": {
+          "description": "The largest applied size, in points.",
+          "format": "double",
+          "type": "number"
+        },
+        "authored_size": {
+          "description": "The largest size a run states itself, in points; `None` where every size is\ninherited.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "autofit": {
+          "description": "How the text fits its box: `none` (`a:noAutofit` or none stated), `shrink`\n(`a:normAutofit`) or `resize` (`a:spAutoFit`, the box grows to its text).",
+          "type": "string"
+        },
+        "autofit_size": {
+          "description": "The largest size drawn, in points: the applied size at the deck's autofit scale.",
+          "format": "double",
+          "type": "number"
+        },
+        "capacity": {
+          "description": "The lines the box holds: those that end within the text rectangle's height,\ncounted from the first line's top to a pixel.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "excerpt": {
+          "description": "The text's first 40 characters, paragraphs set apart by ` ¶ `, white space collapsed. A `…` follows a text cut short.",
+          "type": "string"
+        },
+        "fitting_size": {
+          "description": "The largest size at which the text fits its box, in points, found by halving with\nthe measurer; `None` where the text fits.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "fonts": {
+          "items": {
+            "$ref": "#/$defs/FontUse"
+          },
+          "type": "array"
+        },
+        "lines": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "overflow": {
+          "$ref": "#/$defs/Length",
+          "description": "How far the text runs past the bottom of the box."
+        },
+        "overflow_lines": {
+          "description": "The lines past the capacity.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rect": {
+          "$ref": "#/$defs/Rect",
+          "description": "The text rectangle: the box less its insets and its geometry's text rectangle."
+        },
+        "size_from": {
+          "description": "Where the largest applied size was stated, where no run states its size: the part\nof the inheritance chain, as \"slide layout `title-content`'s placeholder\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "rect",
+        "excerpt",
+        "lines",
+        "capacity",
+        "overflow_lines",
+        "overflow",
+        "applied_size",
+        "autofit_size",
+        "autofit",
+        "fonts"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What a locator found.",
+  "properties": {
+    "context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SlideInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The slide's context (`typeslides describe --at`)."
+    },
+    "element_by": {
+      "description": "What found the element: `key`, `path`, `source`, `shape`, `name` or `location`; `None`\nfor a locator that names a slide alone.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "found": {
+      "description": "The locator of what was found, as the deck is now: the one to use from here on.",
+      "type": "string"
+    },
+    "given": {
+      "description": "The locator as it was given, read back to its text form.",
+      "type": "string"
+    },
+    "key": {
+      "type": "string"
+    },
+    "layout": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ElementReport"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The element's layout (`typeslides layout --at`)."
+    },
+    "location": {
+      "description": "The element's place in the slide's shape tree.",
+      "items": {
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "type": "array"
+    },
+    "same_content": {
+      "description": "Whether the slide's content is what it was when the locator was made; `None` for a\nlocator stating no hash. False means the element may have changed since.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "slide": {
+      "description": "The slide's number, from 1, and its key.",
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "slide_by": {
+      "description": "What found the slide: `key-and-hash`, `hash` (the slide moved or its key changed),\n`key` or `number`.",
+      "type": "string"
+    },
+    "text": {
+      "description": "The element's text, paragraphs one a line and a table's cells separated by tabs.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "given",
+    "found",
+    "slide",
+    "key",
+    "slide_by",
+    "location"
+  ],
+  "title": "Located",
+  "type": "object"
+}

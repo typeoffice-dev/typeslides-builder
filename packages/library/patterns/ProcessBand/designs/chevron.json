@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "ProcessBand",
+  "id": "chevron",
+  "version": 1,
+  "form": {
+    "tree": "chevron.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [],
+  "layoutType": "titleOnly"
+}

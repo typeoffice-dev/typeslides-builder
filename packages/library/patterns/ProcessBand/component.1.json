@@ -1,0 +1,69 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "ProcessBand",
+  "version": 1,
+  "level": "slide",
+  "summary": "The steps of a process, each set into the next.",
+  "gallery": "diagram",
+  "relations": [],
+  "intents": [
+    "parallel-sequence"
+  ],
+  "keywords": [
+    "process",
+    "steps",
+    "flow",
+    "procedure"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "steps",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true,
+          "chars": 16
+        }
+      ],
+      "min": 2,
+      "max": 6,
+      "type": {
+        "array": {
+          "union": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "The steps of the process, in order."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "title"
+    ],
+    "area": [
+      "body",
+      1
+    ]
+  },
+  "defaultDesign": "chevron",
+  "mappings": []
+}

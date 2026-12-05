@@ -1,0 +1,4 @@
+{
+  "file": "slides/cover.tsx",
+  "requests": ["completion", "definition"]
+}

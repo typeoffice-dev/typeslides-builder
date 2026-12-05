@@ -1,0 +1,32 @@
+{
+  "code": "reference-dangling",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { CustomShow, Presentation, Section } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "    </Section>",
+        "to": "    </Section>\n    <CustomShow name=\"Short\" slides={[\"covr\"]} />"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { CustomShow, Presentation, Section } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "    </Section>",
+        "to": "    </Section>\n    <CustomShow name=\"Short\" slides={[\"cover\"]} />"
+      }
+    ]
+  }
+}

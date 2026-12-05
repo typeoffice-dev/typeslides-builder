@@ -1,0 +1,467 @@
+{
+  "$defs": {
+    "AuthoringUnit": {
+      "description": "The unit a document's lengths are written in.",
+      "enum": [
+        "cm",
+        "in"
+      ],
+      "type": "string"
+    },
+    "EmuRect": {
+      "description": "A box in EMU.",
+      "properties": {
+        "cx": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "cy": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "x": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "cx",
+        "cy"
+      ],
+      "type": "object"
+    },
+    "KitCall": {
+      "description": "One call of a library component and the design a plan gives it.",
+      "oneOf": [
+        {
+          "description": "It takes the design `to`.",
+          "properties": {
+            "change": {
+              "const": "swap",
+              "type": "string"
+            }
+          },
+          "required": [
+            "change"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The kit has no design of its component (or none that passed its checks): it keeps its\ndesign, drawn in the new theme's colors.",
+          "properties": {
+            "change": {
+              "const": "no-kit-design",
+              "type": "string"
+            }
+          },
+          "required": [
+            "change"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The kit's design needs a contract version above the one the deck pins: the component\nis updated first.",
+          "properties": {
+            "change": {
+              "const": "needs-contract",
+              "type": "string"
+            },
+            "version": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "change",
+            "version"
+          ],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "element": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "hidden": {
+          "description": "The roles and items the new design does not draw that the current one draws: they\nstay in the source.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "removed": {
+          "description": "The design settings the swap takes out.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "to": {
+          "description": "The design it takes; none when it keeps its own.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "element",
+        "component",
+        "from",
+        "hidden",
+        "removed"
+      ],
+      "type": "object"
+    },
+    "KitScope": {
+      "description": "The slides a plan moves: every slide of the deck, or those on one master.",
+      "oneOf": [
+        {
+          "properties": {
+            "scope": {
+              "const": "deck",
+              "type": "string"
+            }
+          },
+          "required": [
+            "scope"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The slides on the master of this key, and the calls on them.",
+          "properties": {
+            "master": {
+              "type": "string"
+            },
+            "scope": {
+              "const": "master",
+              "type": "string"
+            }
+          },
+          "required": [
+            "scope",
+            "master"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "KitSlide": {
+      "description": "One slide a plan moves to another master's slide layout.",
+      "properties": {
+        "exact": {
+          "description": "Whether the new slide layout has the slide's placeholder set; otherwise it is the one\nthat pairs the most placeholders.",
+          "type": "boolean"
+        },
+        "from": {
+          "type": "string"
+        },
+        "placeholders": {
+          "description": "The slide's placeholders and their pairs ([`layout_change_plan`]).",
+          "items": {
+            "$ref": "#/$defs/PlaceholderChange"
+          },
+          "type": "array"
+        },
+        "slide": {
+          "description": "The `Slide` element.",
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slide",
+        "from",
+        "to",
+        "exact",
+        "placeholders"
+      ],
+      "type": "object"
+    },
+    "LiteralColor": {
+      "description": "A color a slide in scope writes as a value, which a theme change does not carry.",
+      "properties": {
+        "color": {
+          "description": "`#RRGGBB`.",
+          "type": "string"
+        },
+        "element": {
+          "type": "string"
+        },
+        "prop": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "element",
+        "prop",
+        "color"
+      ],
+      "type": "object"
+    },
+    "PlaceholderChange": {
+      "description": "One placeholder of the slide and its pair in the new layout.",
+      "properties": {
+        "element": {
+          "description": "The element that writes the placeholder.",
+          "type": "string"
+        },
+        "holds": {
+          "$ref": "#/$defs/PlaceholderContent"
+        },
+        "paired": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlaceholderRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The new layout's placeholder it pairs with, where that one takes its content."
+        },
+        "placeholder": {
+          "$ref": "#/$defs/PlaceholderRef"
+        },
+        "treatments": {
+          "description": "What can become of it when it is not paired, the default first; none when paired.",
+          "items": {
+            "$ref": "#/$defs/Treatment"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "element",
+        "placeholder",
+        "holds",
+        "treatments"
+      ],
+      "type": "object"
+    },
+    "PlaceholderContent": {
+      "description": "What a placeholder holds, or what a layout placeholder takes.",
+      "oneOf": [
+        {
+          "enum": [
+            "picture",
+            "chart",
+            "table",
+            "diagram",
+            "date",
+            "footer",
+            "slide-number",
+            "header"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "title",
+          "description": "A slide's title, centred or not.",
+          "type": "string"
+        },
+        {
+          "const": "text",
+          "description": "Body text and a subtitle.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Media, an embedded object, or another graphic frame.",
+          "type": "string"
+        }
+      ]
+    },
+    "PlaceholderRef": {
+      "description": "A placeholder by its `type` (`obj` when absent) and `idx`.",
+      "properties": {
+        "idx": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "Rect": {
+      "description": "A box in the authoring unit, from the part's top left corner, with its EMU.",
+      "properties": {
+        "emu": {
+          "$ref": "#/$defs/EmuRect"
+        },
+        "height": {
+          "format": "double",
+          "type": "number"
+        },
+        "unit": {
+          "$ref": "#/$defs/AuthoringUnit"
+        },
+        "width": {
+          "format": "double",
+          "type": "number"
+        },
+        "x": {
+          "format": "double",
+          "type": "number"
+        },
+        "y": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "unit",
+        "x",
+        "y",
+        "width",
+        "height",
+        "emu"
+      ],
+      "type": "object"
+    },
+    "Treatment": {
+      "description": "What becomes of a placeholder the new layout does not pair with one that takes its\ncontent.",
+      "oneOf": [
+        {
+          "description": "It stays where it stands now: its applied position is written as its `frame`, so it\ndraws as it did with nothing to inherit (`placeholder-unpaired` names it).",
+          "properties": {
+            "frame": {
+              "$ref": "#/$defs/Rect"
+            },
+            "treatment": {
+              "const": "keep",
+              "type": "string"
+            }
+          },
+          "required": [
+            "treatment",
+            "frame"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "It becomes the new layout's placeholder `to`, a free one that takes its content.",
+          "properties": {
+            "to": {
+              "$ref": "#/$defs/PlaceholderRef"
+            },
+            "treatment": {
+              "const": "move",
+              "type": "string"
+            }
+          },
+          "required": [
+            "treatment",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Its text goes to the end of the slide's speaker notes, one paragraph per paragraph,\nand the placeholder is taken out.",
+          "properties": {
+            "paragraphs": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "treatment": {
+              "const": "notes",
+              "type": "string"
+            }
+          },
+          "required": [
+            "treatment",
+            "paragraphs"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What applying a kit, or no kit, does to a deck.",
+  "properties": {
+    "calls": {
+      "items": {
+        "$ref": "#/$defs/KitCall"
+      },
+      "type": "array"
+    },
+    "colors": {
+      "items": {
+        "$ref": "#/$defs/LiteralColor"
+      },
+      "type": "array"
+    },
+    "kit": {
+      "description": "The kit applied and its version; none for no kit.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "master": {
+      "description": "The key of the master the slides move to: the kit's, or for no kit the deck's own.",
+      "type": "string"
+    },
+    "removes": {
+      "description": "The kit copies no slide and no call uses once the plan is applied, which the patch\ntakes out.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "scope": {
+      "$ref": "#/$defs/KitScope"
+    },
+    "slides": {
+      "items": {
+        "$ref": "#/$defs/KitSlide"
+      },
+      "type": "array"
+    },
+    "version": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "scope",
+    "master",
+    "slides",
+    "calls",
+    "colors",
+    "removes"
+  ],
+  "title": "KitApplyPlan",
+  "type": "object"
+}

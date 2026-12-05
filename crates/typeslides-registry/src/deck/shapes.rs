@@ -1,0 +1,403 @@
+//! Shape trees, placeholder bodies, target resolution and custom shows.
+
+use typecore_model::relationship::ProductTarget;
+use typecore_registry::Bakes;
+
+use super::*;
+use crate::transition;
+
+impl Builder<'_> {
+    /// Gives every placeholder shape without text an empty text body. PowerPoint applies a
+    /// master's text styles to a slide's placeholder only when the master's and the
+    /// layout's placeholders both have a body (testing/powerpoint-probes/placeholders).
+    fn with_placeholder_bodies(&self, shapes: Vec<Child>) -> Vec<Child> {
+        let registry = self.registry;
+        let shape = registry.component_name("p:CT_Shape");
+        let group = registry.component_name("p:CT_GroupShape");
+        shapes
+            .into_iter()
+            .map(|child| match child {
+                Child::Node(mut n) if n.component == group => {
+                    n.children = self
+                        .with_placeholder_bodies(std::mem::take(&mut n.children))
+                        .into();
+                    Child::Node(n)
+                }
+                Child::Node(mut n) if n.component == shape => {
+                    let placeholder = n.props.contains_key("placeholder")
+                        || matches!(
+                            n.props.get("nvSpPr"),
+                            Some(Prop::Object(nv)) if matches!(
+                                nv.get("nvPr"),
+                                Some(Prop::Object(pr)) if pr.contains_key("ph")
+                            )
+                        );
+                    let has_body = ["txBody", "body", "listStyle"]
+                        .iter()
+                        .any(|k| n.props.contains_key(*k))
+                        || n.children.iter().any(|c| match c {
+                            Child::Node(_) => true,
+                            Child::Text(t) => !t.trim().is_empty(),
+                        });
+                    if placeholder && !has_body {
+                        let mut body = Node::new(registry.component_name("a:CT_TextBody"))
+                            .prop("bodyPr", Prop::Bool(true))
+                            .prop("lstStyle", Prop::Bool(true));
+                        body.children.push(Child::from(Node::new("P")));
+                        n.children.push(Child::from(body));
+                    }
+                    Child::Node(n)
+                }
+                other => other,
+            })
+            .collect()
+    }
+
+    /// A slide-like part's node: its own props, and `cSld` around a shape tree holding
+    /// `shapes`.
+    /// Whether a child of a part of type `ct` fills a field of the part itself (its timing,
+    /// its transition, alternate content whose branches fill the part's fields) rather than
+    /// standing in its shape tree.
+    pub(super) fn part_own(&self, ct: &str, n: &Node) -> bool {
+        self.registry.part_own(ct, n)
+    }
+
+    pub(super) fn with_shape_tree(
+        &mut self,
+        ct: &str,
+        node: &Node,
+        props: BTreeMap<String, Prop>,
+        shapes: Vec<Child>,
+    ) -> Node {
+        // A child that fills a field of the part itself (its timing, its transition) goes
+        // to the part; every other child is a shape.
+        let part_type = self.registry.type_of(ct);
+        let (mut own, shapes): (Vec<Child>, Vec<Child>) =
+            shapes.into_iter().partition(|c| match c {
+                Child::Node(n) => self.part_own(ct, n),
+                Child::Text(_) => false,
+            });
+        let shapes = self.lift(&shapes);
+        self.report_unsized_sketches(ct, &shapes);
+        // Measured on masters and layouts only (testing/powerpoint-probes/placeholders).
+        let shapes = if ["p:CT_SlideMaster", "p:CT_SlideLayout"].contains(&ct) {
+            self.with_placeholder_bodies(shapes)
+        } else {
+            shapes
+        };
+        // Convenience props resolve first, so a `name` or `background` joins `cSld`.
+        let mut props = match convenience::expand(ct, &props) {
+            Ok(p) => p,
+            Err(errors) => {
+                for e in errors {
+                    self.writer.report(e.at(node));
+                }
+                convenience::without_conveniences(ct, &props)
+            }
+        };
+        // The transition goes in the form PowerPoint saves it in.
+        if let Some(name) = part_type.as_ref().and_then(transition::field)
+            && let Some(value) = props.remove(&name)
+        {
+            if let Some(why) = transition::refused(&value) {
+                self.finding(Code::ValueInvalid, node, format!("{name}: {why}"));
+            }
+            match transition::written(&name, &value) {
+                transition::Written::Prop(value) => {
+                    props.insert(name, value);
+                }
+                transition::Written::Alternate(alternate) => own.push(Child::from(alternate)),
+            }
+        }
+        let mut csld_props = match props.remove("cSld") {
+            Some(Prop::Object(o)) => o,
+            _ => BTreeMap::new(),
+        };
+        // The shape tree takes the default props unless the source writes its own
+        // (`cSld.spTree`, as an imported deck does).
+        let mut tree = Node::new(self.registry.component_name("p:CT_GroupShape"));
+        tree.props = match csld_props.remove("spTree") {
+            Some(Prop::Object(o)) => o,
+            _ => default_shape_tree(),
+        };
+        tree.children = shapes.into();
+        let mut csld = Node::new(self.registry.component_name("p:CT_CommonSlideData"));
+        csld.props = csld_props;
+        csld.children.push(Child::from(tree));
+        let mut out = Node::new(self.registry.component_name(ct));
+        out.props = props;
+        out.children.push(Child::from(csld));
+        out.children.extend(own);
+        out.source = node.source.clone();
+        // The part stands where its node does: the elements of a slide take their creation
+        // ids from their paths below it.
+        out.path = node.path.clone();
+        out
+    }
+
+    /// Takes the bytes of every file a part refers to into the deck, and checks that every
+    /// slide a part refers to exists.
+    /// A corrected picture the build computes is taken from `bakes` or computed into it.
+    pub(super) fn resolve_targets(
+        &mut self,
+        deck: &mut Deck,
+        files: &dyn DocumentFiles,
+        bakes: &Bakes,
+    ) {
+        deck.assets = files.assets();
+        let mut targets: Vec<(String, RelTarget)> = Vec::new();
+        let mut add = |part: &str, rels: &[Relationship]| {
+            targets.extend(rels.iter().map(|r| (part.to_string(), r.target.clone())));
+        };
+        add("presentation", &deck.presentation_rels);
+        for m in &deck.masters {
+            add(&format!("master:{}", m.key), &m.rels);
+            add(&format!("theme:{}", m.key), &m.theme_rels);
+            for l in &m.layouts {
+                add(&format!("layout:{}", l.key), &l.rels);
+            }
+        }
+        if let Some(nm) = &deck.notes_master {
+            add("notesMaster", &nm.rels);
+            add("theme:notesMaster", &nm.theme_rels);
+        }
+        for s in &deck.slides {
+            add(&format!("slide:{}", s.key), &s.rels);
+            if let Some(n) = &s.notes {
+                add(&format!("notes:{}", s.key), &n.rels);
+            }
+        }
+        for (i, d) in deck.diagrams.iter().enumerate() {
+            add(&format!("diagram {i}"), &d.data_rels);
+            add(&format!("diagram {i}"), &d.drawing_rels);
+        }
+        for c in &deck.charts {
+            add("chart", &c.rels);
+            if let Some(drawing) = &c.user_shapes {
+                add("a chart's user shapes", &drawing.rels);
+            }
+        }
+        for c in &deck.extended_charts {
+            add("extended chart", &c.rels);
+        }
+        add("themeVariants", &deck.theme_variant_rels);
+        targets.extend(
+            deck.document_files
+                .values()
+                .map(|path| ("the package".to_string(), RelTarget::Asset(path.clone()))),
+        );
+        for kept in &deck.preserved_parts {
+            targets.push((
+                "a preserved part".to_string(),
+                RelTarget::Asset(kept.name.clone()),
+            ));
+            targets.extend(
+                kept.rels
+                    .iter()
+                    .map(|r| (kept.name.clone(), r.target.clone())),
+            );
+        }
+        for item in &deck.custom_xml {
+            targets.extend(
+                std::iter::once(&item.item)
+                    .chain(item.properties.iter())
+                    .map(|path| {
+                        (
+                            "the presentation".to_string(),
+                            RelTarget::Asset(path.clone()),
+                        )
+                    }),
+            );
+        }
+        if let Some(hm) = &deck.handout_master {
+            for (part, rels) in [
+                ("handoutMaster", &hm.rels),
+                ("theme:handoutMaster", &hm.theme_rels),
+            ] {
+                targets.extend(rels.iter().map(|r| (part.to_string(), r.target.clone())));
+            }
+        }
+        for (part, target) in targets {
+            match target {
+                RelTarget::Asset(path) if rels::corrected_from(&path).is_some() => {
+                    if let Some((original, corrections)) = rels::corrected_from(&path) {
+                        let original = original.to_string();
+                        self.put_corrected(deck, files, bakes, &path, &original, &corrections);
+                    }
+                }
+                RelTarget::Asset(path) => match files.put(&path, &mut deck.assets) {
+                    Ok(_) => {}
+                    Err(AssetError::Unknown(_)) => {
+                        let expected = nearest(&path, files.paths(), 5);
+                        self.writer.report(
+                            Diagnostic::new(
+                                Code::AssetMissing,
+                                format!("{part}: {path} is not in the deck folder"),
+                            )
+                            .actual(path.as_str())
+                            .expected(expected),
+                        );
+                    }
+                    Err(e) => self.writer.report(
+                        Diagnostic::new(Code::AssetMissing, format!("{part}: {e}"))
+                            .actual(path.as_str()),
+                    ),
+                },
+                RelTarget::Product(ProductTarget::Unit(key))
+                    if !deck.slides.iter().any(|s| s.key == key) =>
+                {
+                    let keys: Vec<String> = deck.slides.iter().map(|s| s.key.clone()).collect();
+                    self.writer.report(
+                        Diagnostic::new(
+                            Code::ReferenceDangling,
+                            format!("{part}: no slide has the key {key:?}"),
+                        )
+                        .actual(key.as_str())
+                        .expected(nearest(
+                            &key,
+                            keys.iter().map(String::as_str),
+                            5,
+                        )),
+                    );
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// A custom show: its name and its slides, as the `p:custShow` props.
+    pub(super) fn custom_show(&mut self, node: &Node, index: usize, deck: &Deck) -> Prop {
+        let key = format!("customShow:{index}");
+        for prop in node.props.keys() {
+            if !["name", "slides"].contains(&prop.as_str()) {
+                self.unknown_prop(node, &key, "CustomShow", prop);
+            }
+        }
+        let name = self.required_text(node, &key, "name", "CustomShow");
+        let mut slides = Vec::new();
+        match node.props.get("slides") {
+            Some(Prop::List(list)) => {
+                for s in list {
+                    match s {
+                        Prop::String(k) if deck.slides.iter().any(|d| &d.key == k) => {
+                            slides.push(object([("rId", Prop::String(format!("slide:{k}")))]));
+                        }
+                        other => self.finding(
+                            Code::ReferenceDangling,
+                            node,
+                            format!("{key}: no slide has the key {other:?}"),
+                        ),
+                    }
+                }
+            }
+            _ => self.finding(
+                Code::RequiredMissing,
+                node,
+                format!("{key}: a CustomShow needs slides, a list of slide keys"),
+            ),
+        }
+        object([
+            ("name", Prop::String(name)),
+            ("id", Prop::Number(index as f64)),
+            ("sldLst", object([("sld", Prop::List(slides))])),
+        ])
+    }
+}
+
+/// The props of the shape tree a part writes when its source states none: ID 1 and an empty
+/// frame, as PowerPoint writes it. An import that finds these leaves them out (R1).
+pub(crate) fn default_shape_tree() -> BTreeMap<String, Prop> {
+    let zero = || object([("x", Prop::Number(0.0)), ("y", Prop::Number(0.0))]);
+    let empty = || object([("cx", Prop::Number(0.0)), ("cy", Prop::Number(0.0))]);
+    BTreeMap::from([
+        (
+            "nvGrpSpPr".to_string(),
+            object([(
+                "cNvPr",
+                object([("id", Prop::Number(1.0)), ("name", "".into())]),
+            )]),
+        ),
+        (
+            "grpSpPr".to_string(),
+            object([(
+                "xfrm",
+                object([
+                    ("off", zero()),
+                    ("ext", empty()),
+                    ("chOff", zero()),
+                    ("chExt", empty()),
+                ]),
+            )]),
+        ),
+    ])
+}
+
+impl Registry {
+    /// Whether `n`, a child of a part of type `ct`, fills a field of the part itself rather
+    /// than standing in its shape tree: a child the part's type takes (its transition), or
+    /// alternate content whose branches fill the part's own fields.
+    pub(crate) fn part_own(&self, ct: &str, n: &Node) -> bool {
+        let Some(ty) = self.type_of(ct) else {
+            return false;
+        };
+        let takes = |component: &str| {
+            !typecore_registry::write::targets_for(self, &ty, component).is_empty()
+        };
+        if n.component == "AlternateContent" {
+            let names = prop_names(&ty);
+            return n.children.iter().any(|b| match b {
+                Child::Node(branch) => {
+                    branch
+                        .props
+                        .keys()
+                        .any(|k| k != "requires" && names.iter().any(|(p, _)| p == k))
+                        || branch
+                            .children
+                            .iter()
+                            .any(|c| matches!(c, Child::Node(cn) if takes(&cn.component)))
+                }
+                Child::Text(_) => false,
+            });
+        }
+        takes(&n.component)
+    }
+}
+
+impl Builder<'_> {
+    /// Reports each shape among `shapes` (the shape-tree entries of a part of type `ct`) whose
+    /// sketched path only a layout can write ([`sketch_awaits_layout`]) where no layout writes
+    /// it: on a notes page, a notes master or a handout master, which no layout visits, and
+    /// inside alternate content, whose branches no layout addresses. Such a shape would be
+    /// written with a custom geometry holding no path.
+    fn report_unsized_sketches(&mut self, ct: &str, shapes: &[Child]) {
+        fn walk(group: &str, laid: bool, shapes: &[Child], out: &mut Vec<Node>) {
+            for child in shapes {
+                let Child::Node(n) = child else { continue };
+                if n.component == group {
+                    walk(group, laid, &n.children, out);
+                } else if [ALTERNATE_CONTENT, CHOICE, FALLBACK].contains(&n.component.as_str()) {
+                    walk(group, false, &n.children, out);
+                } else if !laid && sketch_awaits_layout(n) {
+                    out.push(Node::clone(n));
+                }
+            }
+        }
+        let laid = !matches!(
+            ct,
+            "p:CT_NotesSlide" | "p:CT_NotesMaster" | "p:CT_HandoutMaster"
+        );
+        let group = self.registry.component_name("p:CT_GroupShape");
+        let mut found = Vec::new();
+        walk(&group, laid, shapes, &mut found);
+        for node in found {
+            self.finding(
+                Code::RequiredMissing,
+                &node,
+                "a sketched shape here states its frame, with its height: its sketched path is \
+                 written at that size, since no layout sizes a shape on a notes page, a notes or \
+                 handout master, or in alternate content"
+                    .to_owned(),
+            );
+        }
+    }
+}

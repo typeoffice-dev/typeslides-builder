@@ -1,0 +1,35 @@
+{
+  "code": "data-value-missing",
+  "deck": "new",
+  "files": {
+    "data/figures.csv": "구분,값\n매출,\n고객,40\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, data } from \"@typeslides/components\";\n\nconst figures = data(\"data/figures.csv\");"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>{figures.cell(\"figures!B2\")}</Subtitle>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, data } from \"@typeslides/components\";\n\nconst figures = data(\"data/figures.csv\");"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>{figures.cell(\"figures!B3\")}</Subtitle>"
+      }
+    ]
+  }
+}

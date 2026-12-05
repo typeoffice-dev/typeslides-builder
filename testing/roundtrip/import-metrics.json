@@ -1,0 +1,66 @@
+{
+  "applied": {
+    "subset": {
+      "bareNumbers": 10,
+      "boxTargets": 1360,
+      "boxed": 227,
+      "frameElements": 2164,
+      "identifierNoise": 174,
+      "libraryElements": 442,
+      "moduleBytes": 10244155,
+      "objects": 3145,
+      "props": 12261,
+      "repeated": 224,
+      "schemaProps": 176,
+      "slideBytes": 2493056
+    },
+    "whole": {
+      "bareNumbers": 10,
+      "boxTargets": 1503,
+      "boxed": 370,
+      "frameElements": 2335,
+      "identifierNoise": 174,
+      "libraryElements": 442,
+      "moduleBytes": 10889860,
+      "objects": 3317,
+      "props": 12891,
+      "repeated": 224,
+      "schemaProps": 176,
+      "slideBytes": 3017306
+    }
+  },
+  "excluded": [
+    "*/math*.pptx",
+    "*/chartex*.pptx"
+  ],
+  "identity": {
+    "subset": {
+      "bareNumbers": 10,
+      "boxTargets": 1360,
+      "boxed": 227,
+      "frameElements": 2164,
+      "identifierNoise": 174,
+      "libraryElements": 442,
+      "moduleBytes": 10251991,
+      "objects": 3144,
+      "props": 12702,
+      "repeated": 224,
+      "schemaProps": 177,
+      "slideBytes": 2499747
+    },
+    "whole": {
+      "bareNumbers": 10,
+      "boxTargets": 1503,
+      "boxed": 370,
+      "frameElements": 2335,
+      "identifierNoise": 174,
+      "libraryElements": 442,
+      "moduleBytes": 10897696,
+      "objects": 3316,
+      "props": 13332,
+      "repeated": 224,
+      "schemaProps": 177,
+      "slideBytes": 3023997
+    }
+  }
+}

@@ -1,0 +1,10 @@
+[
+  {"namespace": "aink", "reason": "its enumerations type InkML brush properties; InkML is the content of an ink part, which is not presentation markup, and no selected description uses them"},
+  {"namespace": "oac", "reason": "drawing revision commands, written in PowerPoint's change tracking parts, which are not presentation parts"},
+  {"namespace": "pc2", "reason": "presentation revision commands, written in PowerPoint's change tracking parts, which are not presentation parts"},
+  {"namespace": "pRoam", "reason": "the roaming settings part, which is not a presentation part"},
+  {"owner": "a:CT_NonVisualContentPartProperties", "reason": "no element of any selected schema has this type; a content part's properties are a14:cNvContentPartPr, p14:cNvContentPartPr and cdr14:cNvContentPartPr"},
+  {"owner": "a:CT_ContentPartLocking", "reason": "only a:CT_NonVisualContentPartProperties uses it, and no element has that type"},
+  {"owner": "a:CT_ClipboardStyleSheet", "reason": "no element of the selected schemas has this type; the clipboard's root element is not declared in them"},
+  {"owner": "cx:ST_ExtensionDropMode", "reason": "no attribute or element of the Open XML SDK descriptions has this type"}
+]

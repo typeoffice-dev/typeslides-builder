@@ -1,0 +1,418 @@
+{
+ "nodes": [
+  {
+   "variant": "base",
+   "texts": [
+    "Plan"
+   ],
+   "sizes": [
+    "4900"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    113.06
+   ],
+   "box": [
+    112.73
+   ],
+   "delta": [
+    0.33
+   ]
+  },
+  {
+   "variant": "base",
+   "texts": [
+    "Build",
+    "Draft",
+    "Review"
+   ],
+   "sizes": [
+    "4900",
+    "3800",
+    "3800"
+   ],
+   "anchor": "t",
+   "smartart": [
+    55.7,
+    120.74,
+    169.7
+   ],
+   "box": [
+    54.65,
+    119.69,
+    166.73
+   ],
+   "delta": [
+    1.05,
+    1.05,
+    2.97
+   ]
+  },
+  {
+   "variant": "base",
+   "texts": [
+    "Ship"
+   ],
+   "sizes": [
+    "4900"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    113.06
+   ],
+   "box": [
+    112.73
+   ],
+   "delta": [
+    0.33
+   ]
+  },
+  {
+   "variant": "short",
+   "texts": [
+    "Plan"
+   ],
+   "sizes": [
+    "3200"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    73.3
+   ],
+   "box": [
+    72.73
+   ],
+   "delta": [
+    0.57
+   ]
+  },
+  {
+   "variant": "short",
+   "texts": [
+    "Build",
+    "Draft",
+    "Review"
+   ],
+   "sizes": [
+    "3200",
+    "2500",
+    "2500"
+   ],
+   "anchor": "t",
+   "smartart": [
+    36.58,
+    79.54,
+    111.7
+   ],
+   "box": [
+    35.53,
+    77.53,
+    109.69
+   ],
+   "delta": [
+    1.05,
+    2.01,
+    2.01
+   ]
+  },
+  {
+   "variant": "short",
+   "texts": [
+    "Ship"
+   ],
+   "sizes": [
+    "3200"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    73.3
+   ],
+   "box": [
+    72.73
+   ],
+   "delta": [
+    0.57
+   ]
+  },
+  {
+   "variant": "tall",
+   "texts": [
+    "Plan"
+   ],
+   "sizes": [
+    "4900"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    162.74
+   ],
+   "box": [
+    162.17
+   ],
+   "delta": [
+    0.57
+   ]
+  },
+  {
+   "variant": "tall",
+   "texts": [
+    "Build",
+    "Draft",
+    "Review"
+   ],
+   "sizes": [
+    "4900",
+    "3800",
+    "3800"
+   ],
+   "anchor": "t",
+   "smartart": [
+    55.7,
+    120.74,
+    169.7
+   ],
+   "box": [
+    54.65,
+    119.69,
+    166.73
+   ],
+   "delta": [
+    1.05,
+    1.05,
+    2.97
+   ]
+  },
+  {
+   "variant": "tall",
+   "texts": [
+    "Ship"
+   ],
+   "sizes": [
+    "4900"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    162.74
+   ],
+   "box": [
+    162.17
+   ],
+   "delta": [
+    0.57
+   ]
+  },
+  {
+   "variant": "full",
+   "texts": [
+    "Plan"
+   ],
+   "sizes": [
+    "4900"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    197.08
+   ],
+   "box": [
+    196.51
+   ],
+   "delta": [
+    0.57
+   ]
+  },
+  {
+   "variant": "full",
+   "texts": [
+    "Build",
+    "Draft",
+    "Review"
+   ],
+   "sizes": [
+    "4900",
+    "3800",
+    "3800"
+   ],
+   "anchor": "t",
+   "smartart": [
+    55.72,
+    120.76,
+    169.72
+   ],
+   "box": [
+    54.67,
+    119.71,
+    166.75
+   ],
+   "delta": [
+    1.05,
+    1.05,
+    2.97
+   ]
+  },
+  {
+   "variant": "full",
+   "texts": [
+    "Ship"
+   ],
+   "sizes": [
+    "4900"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    197.08
+   ],
+   "box": [
+    196.51
+   ],
+   "delta": [
+    0.57
+   ]
+  },
+  {
+   "variant": "wrap",
+   "texts": [
+    "Plan"
+   ],
+   "sizes": [
+    "3500"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    108.74
+   ],
+   "box": [
+    109.13
+   ],
+   "delta": [
+    -0.39
+   ]
+  },
+  {
+   "variant": "wrap",
+   "texts": [
+    "Build",
+    "Draft",
+    "Review and approve"
+   ],
+   "sizes": [
+    "3500",
+    "2700",
+    "2700"
+   ],
+   "anchor": "t",
+   "smartart": [
+    39.62,
+    86.42,
+    120.5,
+    150.5
+   ],
+   "box": [
+    39.53,
+    85.61,
+    119.45,
+    148.49
+   ],
+   "delta": [
+    0.09,
+    0.81,
+    1.05,
+    2.01
+   ]
+  },
+  {
+   "variant": "wrap",
+   "texts": [
+    "Ship"
+   ],
+   "sizes": [
+    "3500"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    108.74
+   ],
+   "box": [
+    109.13
+   ],
+   "delta": [
+    -0.39
+   ]
+  },
+  {
+   "variant": "long",
+   "texts": [
+    "Plan"
+   ],
+   "sizes": [
+    "4400"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    161.3
+   ],
+   "box": [
+    160.73
+   ],
+   "delta": [
+    0.57
+   ]
+  },
+  {
+   "variant": "long",
+   "texts": [
+    "Build",
+    "Draft it",
+    "Review and approve it"
+   ],
+   "sizes": [
+    "4400",
+    "3400",
+    "3400"
+   ],
+   "anchor": "t",
+   "smartart": [
+    50.18,
+    108.26,
+    152.18,
+    189.14,
+    227.3,
+    264.26
+   ],
+   "box": [
+    49.13,
+    107.21,
+    150.17,
+    186.17,
+    223.13,
+    260.09
+   ],
+   "delta": [
+    1.05,
+    1.05,
+    2.01,
+    2.97,
+    4.17,
+    4.17
+   ]
+  },
+  {
+   "variant": "long",
+   "texts": [
+    "Ship"
+   ],
+   "sizes": [
+    "4400"
+   ],
+   "anchor": "ctr",
+   "smartart": [
+    161.3
+   ],
+   "box": [
+    160.73
+   ],
+   "delta": [
+    0.57
+   ]
+  }
+ ]
+}

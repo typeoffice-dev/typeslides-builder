@@ -1,0 +1,92 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "DataTable",
+  "version": 2,
+  "changes": { "summary": "Adds the descr setting, the alt text of the figure." },
+  "level": "block",
+  "summary": "A table of text cells by rows, with merged ranges.",
+  "gallery": "table",
+  "relations": [],
+  "keywords": [
+    "table",
+    "rows",
+    "columns",
+    "grid",
+    "values"
+  ],
+  "roles": [
+    {
+      "name": "rows",
+      "kind": "table",
+      "required": true,
+      "type": {
+        "array": {
+          "array": "TableCellSpec"
+        }
+      },
+      "description": "The rows of cells: text, or `{ text, colSpan, rowSpan, fill, border, props }`."
+    }
+  ],
+  "settings": [
+    {
+      "description": "Each column's width.",
+      "name": "columns",
+      "type": {
+        "array": "Length"
+      },
+      "unit": "length",
+      "group": "required"
+    },
+    {
+      "description": "Where the table stands.",
+      "name": "frame",
+      "type": "Frame",
+      "unit": "length"
+    },
+    {
+      "description": "The graphic frame's name.",
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "description": "Alt text.",
+      "name": "descr",
+      "type": "string"
+    },
+    {
+      "default": "1cm",
+      "description": "Every row's height.",
+      "name": "rowHeight",
+      "type": "Length",
+      "unit": "length"
+    },
+    {
+      "description": "One height per row, in place of rowHeight.",
+      "name": "rowHeights",
+      "type": {
+        "array": "Length"
+      },
+      "unit": "length"
+    },
+    {
+      "default": true,
+      "description": "Style the first row as a header.",
+      "name": "header",
+      "type": "boolean"
+    },
+    {
+      "default": true,
+      "description": "Band the rows.",
+      "name": "banded",
+      "type": "boolean"
+    },
+    {
+      "default": "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}",
+      "description": "The table style id.",
+      "name": "style",
+      "type": "string"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": []
+}

@@ -1,0 +1,43 @@
+{
+  "code": "chart-range-outside",
+  "deck": "new",
+  "through": "package",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { BarChart, CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <BarChart key=\"chart\" frame={{ x: \"2cm\", y: \"11cm\", width: \"12cm\", height: \"7cm\" }} categories={[\"Q1\", \"Q2\", \"Q3\"]} series={[{ name: \"A\", values: [12, 15, 18] }]} />"
+      },
+      {
+        "part": "ppt/charts/chart1.xml",
+        "from": "<c:f>Sheet1!$B$2:$B$4</c:f>",
+        "to": "<c:f>Sheet1!$B$2:$B$40</c:f>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { BarChart, CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <BarChart key=\"chart\" frame={{ x: \"2cm\", y: \"11cm\", width: \"12cm\", height: \"7cm\" }} categories={[\"Q1\", \"Q2\", \"Q3\"]} series={[{ name: \"A\", values: [12, 15, 18] }]} />"
+      },
+      {
+        "part": "ppt/charts/chart1.xml",
+        "from": "<c:f>Sheet1!$B$2:$B$4</c:f>",
+        "to": "<c:f>Sheet1!$B$2:$B$4</c:f>"
+      }
+    ]
+  }
+}

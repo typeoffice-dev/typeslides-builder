@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "Timeline",
+  "id": "band",
+  "version": 1,
+  "form": {
+    "tree": "band.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [],
+  "layoutType": "titleOnly"
+}

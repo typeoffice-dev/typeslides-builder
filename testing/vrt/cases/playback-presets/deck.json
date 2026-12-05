@@ -1,0 +1,85 @@
+{
+ "slides": [
+  {
+   "name": "start",
+   "background": "3080D0",
+   "steps": [],
+   "transition_ms": null
+  },
+  {
+   "name": "fallOver",
+   "background": "808030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "drape",
+   "background": "D03080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "curtains",
+   "background": "303080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "wind",
+   "background": "30D0D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "prestige",
+   "background": "80D030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "fracture",
+   "background": "D08080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "crush",
+   "background": "308080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "peelOff",
+   "background": "8030D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "pageCurlDouble",
+   "background": "D03030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "pageCurlSingle",
+   "background": "D0D080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "airplane",
+   "background": "30D080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "origami",
+   "background": "8080D0",
+   "steps": [],
+   "transition_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

@@ -1,0 +1,75 @@
+name: consistency
+
+# The same decks through every platform's build; every stage's hash must match.
+on:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  # Every run draws text in the same pinned app font set (scripts/fetch-fonts.py checks each
+  # file's SHA-256), so the render stages compare across platforms.
+  TYPECORE_FONTS: ${{ github.workspace }}/target/fonts
+
+jobs:
+  native:
+    strategy:
+      matrix:
+        os: [macos-14, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: testing/consistency
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: testing/consistency
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/fetch-fonts.py
+        working-directory: .
+      - run: cargo run --release --bin consistency -- decks.txt hashes-${{ matrix.os }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hashes-${{ matrix.os }}
+          path: testing/consistency/hashes-${{ matrix.os }}.json
+
+  wasm:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: testing/consistency
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: testing/consistency
+      - uses: taiki-e/install-action@wasm-pack
+      # rquickjs builds QuickJS from C for wasm32.
+      - run: sudo apt-get update && sudo apt-get install -y clang llvm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/fetch-fonts.py
+        working-directory: .
+      - run: wasm-pack build wasm --release --target nodejs --out-dir ../target/wasm-pkg
+      - run: TYPESLIDES_WASM_PKG=target/wasm-pkg node --test tests/wasm-fonts.mjs
+      - run: node run-wasm.mjs target/wasm-pkg decks.txt hashes-wasm.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hashes-wasm
+          path: testing/consistency/hashes-wasm.json
+
+  compare:
+    needs: [native, wasm]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: hashes
+          merge-multiple: true
+      # The recorded hashes are a run on another machine; every platform must give them.
+      - run: python3 testing/consistency/compare.py testing/consistency/recorded/*.json hashes/*.json

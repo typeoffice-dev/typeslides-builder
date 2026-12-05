@@ -1,0 +1,48 @@
+[package]
+name = "typeslides-eval"
+description = "The authoring evaluation: tasks, conditions, runner, scorer, the mistake corpus and recorded sessions replayed through apply_edit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "typeslides-eval"
+path = "src/main.rs"
+
+[dependencies]
+typeslides-doc = { workspace = true }
+typecore-doc = { workspace = true }
+typeslides-lang = { workspace = true }
+typecore-lang = { workspace = true }
+typecore-author = { workspace = true }
+typeslides-registry = { workspace = true }
+typecore-registry.workspace = true
+typecore-font = { workspace = true }
+typeslides-pptx = { workspace = true }
+typecore-units = { workspace = true }
+roxmltree = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+zip.workspace = true
+flate2.workspace = true
+base64.workspace = true
+
+[dev-dependencies]
+typeslides-registry = { workspace = true, features = ["package"] }
+typecore-registry.workspace = true
+typeslides-lsp = { workspace = true }
+typecore-lsp.workspace = true
+lsp-server = { workspace = true }
+lsp-types = { workspace = true }
+libtest-mimic = { workspace = true }
+
+# One trial per corpus entry, so the runner schedules them side by side.
+[[test]]
+name = "mistakes"
+harness = false

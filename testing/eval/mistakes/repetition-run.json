@@ -1,0 +1,35 @@
+{
+  "code": "repetition-run",
+  "deck": "new",
+  "files": {
+    ".typeslides/config.json": "{ \"policy\": { \"repetition\": { \"runLength\": 3 } } }\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { P, Placeholder, Presentation, Section, Slide, Title } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Slide layout=\"obj\" key=\"a\">\n        <Title>A</Title>\n      </Slide>\n      <Slide layout=\"obj\" key=\"b\">\n        <Title>B</Title>\n      </Slide>\n      <Slide layout=\"obj\" key=\"c\">\n        <Title>C</Title>\n      </Slide>\n      <Slide layout=\"obj\" key=\"d\">\n        <Title>d</Title>\n        <Placeholder key=\"body\" type=\"body\" idx={1}><P>Body</P></Placeholder>\n      </Slide>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { P, Placeholder, Presentation, Section, Slide, Title } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Slide layout=\"obj\" key=\"a\">\n        <Title>A</Title>\n      </Slide>\n      <Slide layout=\"obj\" key=\"b\">\n        <Title>B</Title>\n      </Slide>\n      <Slide layout=\"obj\" key=\"c\">\n        <Title>c</Title>\n        <Placeholder key=\"body\" type=\"body\" idx={1}><P>Body</P></Placeholder>\n      </Slide>\n      <Slide layout=\"obj\" key=\"d\">\n        <Title>D</Title>\n      </Slide>"
+      }
+    ]
+  }
+}

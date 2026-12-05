@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "KpiRow",
+  "id": "column",
+  "version": 1,
+  "form": {
+    "tree": "column.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [
+    {
+      "default": "0.5cm",
+      "description": "The space between the tiles.",
+      "name": "spacing",
+      "type": "Length",
+      "unit": "length"
+    }
+  ],
+  "layoutType": "titleOnly"
+}

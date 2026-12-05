@@ -1,0 +1,418 @@
+{
+  "$defs": {
+    "ChangesFile": {
+      "additionalProperties": false,
+      "description": "What a version changed against the one before it (`docs/design/deck-inputs.md`, the\nversions of shared components): the English summary an agent reads and the props that\nchanged name, vanished or changed meaning.",
+      "properties": {
+        "removed": {
+          "description": "Props the version no longer has.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "renames": {
+          "description": "Props that changed name: a call written with `from` is written with `to`.",
+          "items": {
+            "$ref": "#/$defs/RenameFile"
+          },
+          "type": "array"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "values": {
+          "description": "Values of a prop that changed meaning: a call that wrote `from` writes `to`.",
+          "items": {
+            "$ref": "#/$defs/ValueMapFile"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "summary"
+      ],
+      "type": "object"
+    },
+    "DeckName": {
+      "enum": [
+        "layoutId",
+        "placeholderType",
+        "placeholderIdx",
+        "shapeKey",
+        "slideKey",
+        "themeColor",
+        "fontName"
+      ],
+      "type": "string"
+    },
+    "FieldFile": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "type": {
+          "$ref": "#/$defs/TypeFile"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "type": "object"
+    },
+    "FormFile": {
+      "description": "What a design is: a TSX module beside its record (`ring.tsx`), a registry expansion, or\nvalues over a design of the same component.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "tree": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tree"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "native": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "native"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "values": {
+              "additionalProperties": false,
+              "properties": {
+                "base": {
+                  "type": "string"
+                },
+                "values": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              },
+              "required": [
+                "base",
+                "values"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "values"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "GroupName": {
+      "enum": [
+        "required",
+        "common",
+        "advanced"
+      ],
+      "type": "string"
+    },
+    "PropFile": {
+      "additionalProperties": false,
+      "description": "One setting or design setting.",
+      "properties": {
+        "deck": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeckName"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "default": true,
+        "description": {
+          "type": "string"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GroupName"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RangeFile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "$ref": "#/$defs/TypeFile"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnitName"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "description"
+      ],
+      "type": "object"
+    },
+    "RangeFile": {
+      "additionalProperties": false,
+      "properties": {
+        "max": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "RenameFile": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "TypeFile": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "properties": {
+            "literals": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "literals"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "array": {
+              "$ref": "#/$defs/TypeFile"
+            }
+          },
+          "required": [
+            "array"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "union": {
+              "items": {
+                "$ref": "#/$defs/TypeFile"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "union"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "object": {
+              "items": {
+                "$ref": "#/$defs/FieldFile"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "object"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "residue": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "residue"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "A TypeScript type: a name (`string`, `Length`), string literals, an array, a union, an\nobject, or the residue of a complex type's props."
+    },
+    "UnitName": {
+      "enum": [
+        "length",
+        "fontSize",
+        "percent",
+        "angle",
+        "seconds",
+        "count"
+      ],
+      "type": "string"
+    },
+    "ValueMapFile": {
+      "additionalProperties": false,
+      "properties": {
+        "from": true,
+        "prop": {
+          "type": "string"
+        },
+        "to": true
+      },
+      "required": [
+        "prop",
+        "from",
+        "to"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A design file, `components/<component>/designs/<design>.json` and its published versions.",
+  "properties": {
+    "$schema": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "changes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ChangesFile"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What this version changed against the one before it; absent for version 1."
+    },
+    "component": {
+      "type": "string"
+    },
+    "form": {
+      "$ref": "#/$defs/FormFile"
+    },
+    "id": {
+      "type": "string"
+    },
+    "label": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "layoutType": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "limits": {
+      "additionalProperties": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "type": "object"
+    },
+    "renders": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "replaces": {
+      "description": "A kit design's: the library designs of its component it stands for, which a call of\none of them is swapped from when the kit is applied, the first the one a call returns\nto when no kit is.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "requiresContract": {
+      "format": "uint32",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "settings": {
+      "items": {
+        "$ref": "#/$defs/PropFile"
+      },
+      "type": "array"
+    },
+    "version": {
+      "format": "uint32",
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "component",
+    "id",
+    "version",
+    "form",
+    "requiresContract"
+  ],
+  "title": "DesignFile",
+  "type": "object"
+}

@@ -1,0 +1,1595 @@
+{
+  "$defs": {
+    "Applicability": {
+      "description": "Whether a fix may be applied without asking (`docs/design/agent-authoring.md`, fix\ngrades).",
+      "enum": [
+        "MachineApplicable",
+        "MaybeIncorrect"
+      ],
+      "type": "string"
+    },
+    "AudienceMove": {
+      "additionalProperties": false,
+      "description": "Where the audience stands before and after a slide.",
+      "properties": {
+        "after": {
+          "type": "string"
+        },
+        "before": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "before",
+        "after"
+      ],
+      "type": "object"
+    },
+    "AuthoringUnit": {
+      "description": "The unit a document's lengths are written in.",
+      "enum": [
+        "cm",
+        "in"
+      ],
+      "type": "string"
+    },
+    "Axis": {
+      "description": "A variant axis, in the order values that two axes give one key are applied: the later\naxis's value is the one used.",
+      "enum": [
+        "size",
+        "language",
+        "audience"
+      ],
+      "type": "string"
+    },
+    "CapacityInfo": {
+      "description": "What one script's reference text takes in a placeholder at its default size.",
+      "properties": {
+        "chars_per_line": {
+          "description": "The characters of a full line, spaces included.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "lines": {
+          "description": "The lines that end within the box.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "script": {
+          "description": "`latin` or `hangul`: the pangram measured (`The quick brown fox jumps over the lazy\ndog.`, `다람쥐 헌 쳇바퀴에 타고파.`), repeated.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "script",
+        "lines",
+        "chars_per_line"
+      ],
+      "type": "object"
+    },
+    "Code": {
+      "description": "What a diagnostic is about, as its kebab-case text.",
+      "enum": [
+        "syntax",
+        "module-unresolved",
+        "component-unknown",
+        "prop-unknown",
+        "prop-conflict",
+        "value-invalid",
+        "child-not-allowed",
+        "child-ambiguous",
+        "child-count",
+        "text-not-allowed",
+        "unit-missing",
+        "unit-invalid",
+        "value-range",
+        "enum-invalid",
+        "colour-invalid",
+        "required-missing",
+        "adjust-partial",
+        "adjust-unknown",
+        "layout-unknown",
+        "placeholder-unpaired",
+        "key-duplicate",
+        "reference-dangling",
+        "chart-range-outside",
+        "asset-missing",
+        "preserved-invalid",
+        "part-invalid",
+        "library-invalid",
+        "design-unknown",
+        "design-alias",
+        "design-content-hidden",
+        "design-needs-contract",
+        "frame-in-box",
+        "layout-estimated",
+        "layout-overflow",
+        "layout-off-slide",
+        "layout-overlap",
+        "font-substituted",
+        "density",
+        "style-divergent",
+        "override-redundant",
+        "hex-theme",
+        "contrast-low",
+        "contrast-theme-slot",
+        "letter-spacing-cjk",
+        "line-pitch-tight",
+        "alignment-drift",
+        "size-unanchored",
+        "repetition-run",
+        "rhythm-breathing-dense",
+        "plan-invalid",
+        "plan-slide-missing",
+        "plan-slide-unplanned",
+        "plan-title-mismatch",
+        "morph-unpaired",
+        "deck-types-stale",
+        "alt-text-missing",
+        "slide-title-missing",
+        "slide-title-duplicate",
+        "reading-order",
+        "table-header-missing",
+        "comparison-unequal",
+        "focus-competing",
+        "term-variant",
+        "term-translation",
+        "term-spelling-split",
+        "glossary-invalid",
+        "data-missing",
+        "data-format",
+        "data-encoding",
+        "data-ref-invalid",
+        "data-column-missing",
+        "data-value-missing",
+        "data-value-error",
+        "data-type",
+        "footnote-unplaced",
+        "agenda-highlight-unknown",
+        "translation-missing",
+        "translation-stale",
+        "override-unresolved",
+        "variant-invalid",
+        "library-update-available",
+        "library-version-unknown",
+        "library-text-missing",
+        "kit-invalid",
+        "batch-invalid",
+        "batch-value-type",
+        "batch-name-duplicate",
+        "batch-range-below",
+        "import-renamed",
+        "lint-import-scope",
+        "lint-statement-subset",
+        "lint-expression-subset",
+        "lint-convenience-first",
+        "lint-library-first",
+        "lint-map-key"
+      ],
+      "type": "string"
+    },
+    "ConventionInfo": {
+      "description": "The value most slides holding one placeholder of one layout give one of its properties:\nthe deck's style to follow (`style-divergent` reports the other slides against it).",
+      "properties": {
+        "background": {
+          "description": "For `color`, the text color the backgrounds of the slides it was counted among read\nwith: `dark`, `light` or `other`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "count": {
+          "description": "How many of the slides give it the value, and how many hold the placeholder.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "frame": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The frame, for the property `frame`."
+        },
+        "idx": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "layout": {
+          "description": "The slide layout's id.",
+          "type": "string"
+        },
+        "of": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "property": {
+          "description": "`frame`, `size` (the first visible run's drawn size) or `color` (its glyph color).",
+          "type": "string"
+        },
+        "type": {
+          "description": "The placeholder's `type` and `idx`.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The size (`24pt`) or the color (`1F2937`); `None` for a frame.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "layout",
+        "type",
+        "property",
+        "count",
+        "of"
+      ],
+      "type": "object"
+    },
+    "DataFile": {
+      "description": "One data file a document reads.",
+      "oneOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "read",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "status": {
+              "const": "missing",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "status": {
+              "const": "unreadable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "message"
+          ],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "encoding": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "`csv`, `tsv`, `xlsx` or `json`; absent for an extension a document does not read.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "names": {
+          "description": "The names the workbook defines.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sheets": {
+          "description": "The sheets, in order (a CSV's one sheet is named after its file).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "sheets"
+      ],
+      "type": "object"
+    },
+    "Delivery": {
+      "description": "How a deck reaches its audience.",
+      "oneOf": [
+        {
+          "const": "presented",
+          "description": "Presented by a speaker.",
+          "type": "string"
+        },
+        {
+          "const": "read",
+          "description": "Read without a speaker.",
+          "type": "string"
+        },
+        {
+          "const": "video",
+          "description": "Recorded as a video.",
+          "type": "string"
+        }
+      ]
+    },
+    "Diagnostic": {
+      "description": "A diagnostic (`docs/design/agent-authoring.md`, the diagnostic record).",
+      "properties": {
+        "actual": {
+          "description": "The value written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "call_stack": {
+          "description": "The call positions of the function components the element was built in,\ninnermost first.",
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "code": {
+          "$ref": "#/$defs/Code"
+        },
+        "element": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ElementRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected": {
+          "description": "What would have been taken: allowed values, units, keys, children.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "expected_range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExpectedRange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "family": {
+          "$ref": "#/$defs/Family",
+          "description": "The code's family, which [`Diagnostic::new`] takes from the code."
+        },
+        "fixes": {
+          "items": {
+            "$ref": "#/$defs/Fix"
+          },
+          "type": "array"
+        },
+        "measured": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Measured"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "prop": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where it was written; `None` for what no source states (a file the deck lacks)."
+        }
+      },
+      "required": [
+        "code",
+        "family",
+        "severity",
+        "call_stack",
+        "message",
+        "expected",
+        "fixes"
+      ],
+      "type": "object"
+    },
+    "ElementPath": {
+      "description": "Where an element stands in the evaluated tree, from the root: each step a component and its key in quotes or its index among its parent's element children, joined by `/` (`Presentation[0]/Section[1]/Slide[\"intro\"]`).",
+      "type": "string"
+    },
+    "ElementRef": {
+      "description": "The JSX element a diagnostic is about.",
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/ElementPath",
+          "description": "Where the element stands in the evaluated tree, or, for a component the JSX runtime\nrefused, where it would have stood; left out for an element no evaluation placed."
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "type": "object"
+    },
+    "EmuRect": {
+      "description": "A box in EMU.",
+      "properties": {
+        "cx": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "cy": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "x": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "cx",
+        "cy"
+      ],
+      "type": "object"
+    },
+    "ExpectedRange": {
+      "description": "A range a value has to be in, the input of `value-range` and `layout-overflow` fixes.",
+      "properties": {
+        "max": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Family": {
+      "description": "What kind of check a code belongs to (`docs/design/agent-authoring.md`, the diagnostic\nrecord): the family column of 「코드 목록」. A reader groups diagnostics by it.",
+      "enum": [
+        "layout",
+        "style",
+        "composition",
+        "accessibility",
+        "terms",
+        "plan",
+        "data",
+        "structure",
+        "variants",
+        "library",
+        "source"
+      ],
+      "type": "string"
+    },
+    "FilledPlaceholder": {
+      "description": "A placeholder a slide fills.",
+      "properties": {
+        "idx": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "Fix": {
+      "description": "A fix: the source edits that make it and whether it may be applied unasked.",
+      "properties": {
+        "applicability": {
+          "$ref": "#/$defs/Applicability"
+        },
+        "edits": {
+          "items": {
+            "$ref": "#/$defs/SourceEdit"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "What the fix does, in a few words.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "edits",
+        "applicability"
+      ],
+      "type": "object"
+    },
+    "GlossaryFile": {
+      "additionalProperties": false,
+      "description": "The glossary: its terms, in the order the file lists them.",
+      "properties": {
+        "terms": {
+          "description": "The terms.",
+          "items": {
+            "$ref": "#/$defs/Term"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "terms"
+      ],
+      "type": "object"
+    },
+    "LayoutInfo": {
+      "description": "A slide layout.",
+      "properties": {
+        "id": {
+          "description": "The id a slide names it by.",
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "placeholders": {
+          "items": {
+            "$ref": "#/$defs/PlaceholderInfo"
+          },
+          "type": "array"
+        },
+        "type": {
+          "description": "Its `type` (`title`, `obj`, `twoObj`, ...).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "placeholders"
+      ],
+      "type": "object"
+    },
+    "MasterInfo": {
+      "description": "A master, its theme and its slide layouts.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "layouts": {
+          "items": {
+            "$ref": "#/$defs/LayoutInfo"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "placeholders": {
+          "items": {
+            "$ref": "#/$defs/PlaceholderInfo"
+          },
+          "type": "array"
+        },
+        "theme": {
+          "$ref": "#/$defs/Theme"
+        }
+      },
+      "required": [
+        "id",
+        "theme",
+        "placeholders",
+        "layouts"
+      ],
+      "type": "object"
+    },
+    "MatchMode": {
+      "description": "How a term's spelling is found in a text.",
+      "oneOf": [
+        {
+          "const": "word",
+          "description": "Whole words; a Korean or Japanese word may carry a particle after the term.",
+          "type": "string"
+        },
+        {
+          "const": "prefix",
+          "description": "A word that starts with the spelling.",
+          "type": "string"
+        },
+        {
+          "const": "substring",
+          "description": "The spelling anywhere in the text.",
+          "type": "string"
+        }
+      ]
+    },
+    "Measured": {
+      "description": "What a `layout-` diagnostic measured with.",
+      "oneOf": [
+        {
+          "const": "Faces",
+          "description": "The deck's and the app's font files.",
+          "type": "string"
+        },
+        {
+          "const": "Estimate",
+          "description": "An estimate, with no font file.",
+          "type": "string"
+        }
+      ]
+    },
+    "NoRelationship": {
+      "description": "`\"none\"`: the slide's content holds no relation a shape should show.",
+      "enum": [
+        "none"
+      ],
+      "type": "string"
+    },
+    "PatternIntent": {
+      "description": "The relation between a slide's contents that a slide pattern shows\n(`docs/design/agent-authoring.md`, slide patterns).",
+      "oneOf": [
+        {
+          "const": "focal-claim",
+          "description": "One claim fills the slide.",
+          "type": "string"
+        },
+        {
+          "const": "equal-comparison",
+          "description": "Subjects of equal weight side by side.",
+          "type": "string"
+        },
+        {
+          "const": "dominant-evidence",
+          "description": "One large piece of evidence and the summary drawn from it.",
+          "type": "string"
+        },
+        {
+          "const": "parallel-sequence",
+          "description": "Items of one form, one after another.",
+          "type": "string"
+        },
+        {
+          "const": "hub-spoke",
+          "description": "One centre and the factors around it.",
+          "type": "string"
+        },
+        {
+          "const": "wide-visual",
+          "description": "A wide picture or chart and its explanation.",
+          "type": "string"
+        },
+        {
+          "const": "page-field",
+          "description": "The whole slide one field, the content on it.",
+          "type": "string"
+        },
+        {
+          "const": "table-record",
+          "description": "A table whose rows each give one subject's attributes.",
+          "type": "string"
+        },
+        {
+          "const": "table-metric",
+          "description": "A table whose rows or columns each give one metric's values.",
+          "type": "string"
+        },
+        {
+          "const": "table-comparison",
+          "description": "A table with subjects as columns and criteria as rows.",
+          "type": "string"
+        },
+        {
+          "const": "table-feature",
+          "description": "A table of features marked supported or not.",
+          "type": "string"
+        },
+        {
+          "const": "table-rating",
+          "description": "A table of ratings by criterion.",
+          "type": "string"
+        },
+        {
+          "const": "table-hierarchy",
+          "description": "A table whose rows are indented by level.",
+          "type": "string"
+        }
+      ]
+    },
+    "PlaceholderInfo": {
+      "description": "A placeholder of a master or a slide layout.",
+      "properties": {
+        "autofit": {
+          "description": "`none`, `shrink` (`normAutofit`) or `resize` (`spAutoFit`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "capacity": {
+          "description": "One per script of the deck: Latin always, Hangul where a slide holds Hangul.",
+          "items": {
+            "$ref": "#/$defs/CapacityInfo"
+          },
+          "type": "array"
+        },
+        "default_size": {
+          "description": "The size its first-level text takes, in points; `None` for a placeholder that is\nnot a shape.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "frame": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its box: its own, else the one it inherits from its master."
+        },
+        "idx": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "description": "Its `type` (`title`, `body`, ...); `obj` where it states none.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "capacity"
+      ],
+      "type": "object"
+    },
+    "PlanContext": {
+      "description": "The plan file and what holding it against the deck found.",
+      "properties": {
+        "diagnostics": {
+          "description": "`plan-invalid`, or the comparison's `plan-slide-missing`, `plan-slide-unplanned` and\n`plan-title-mismatch`.",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          },
+          "type": "array"
+        },
+        "plan": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlanFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The plan, when it reads under `catalog/plan.schema.json`."
+        }
+      },
+      "required": [
+        "diagnostics"
+      ],
+      "type": "object"
+    },
+    "PlanFile": {
+      "additionalProperties": false,
+      "description": "The deck outline and the slide outlines, in planned order.",
+      "properties": {
+        "audience": {
+          "description": "Who the deck is for.",
+          "type": "string"
+        },
+        "coreMessage": {
+          "description": "The deck's core message in one sentence.",
+          "type": "string"
+        },
+        "delivery": {
+          "$ref": "#/$defs/Delivery",
+          "description": "How the deck reaches its audience."
+        },
+        "outcome": {
+          "description": "What the audience can do or decides after the deck.",
+          "type": "string"
+        },
+        "purpose": {
+          "description": "What the deck wants from its audience: a decision, a report, an explanation, a case.",
+          "type": "string"
+        },
+        "readingMode": {
+          "$ref": "#/$defs/ReadingMode",
+          "description": "How much a slide holds, and how much goes to the speaker notes."
+        },
+        "slides": {
+          "default": [],
+          "description": "The slides, in planned order.",
+          "items": {
+            "$ref": "#/$defs/SlidePlan"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "audience",
+        "purpose",
+        "outcome",
+        "coreMessage",
+        "delivery",
+        "readingMode"
+      ],
+      "type": "object"
+    },
+    "ReadingMode": {
+      "description": "How much a slide holds against the speaker notes.",
+      "enum": [
+        "text",
+        "balanced",
+        "presentation"
+      ],
+      "type": "string"
+    },
+    "Rect": {
+      "description": "A box in the authoring unit, from the part's top left corner, with its EMU.",
+      "properties": {
+        "emu": {
+          "$ref": "#/$defs/EmuRect"
+        },
+        "height": {
+          "format": "double",
+          "type": "number"
+        },
+        "unit": {
+          "$ref": "#/$defs/AuthoringUnit"
+        },
+        "width": {
+          "format": "double",
+          "type": "number"
+        },
+        "x": {
+          "format": "double",
+          "type": "number"
+        },
+        "y": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "unit",
+        "x",
+        "y",
+        "width",
+        "height",
+        "emu"
+      ],
+      "type": "object"
+    },
+    "Relation": {
+      "description": "How content units relate.",
+      "enum": [
+        "order",
+        "link",
+        "parent",
+        "membership",
+        "contrast",
+        "overlap"
+      ],
+      "type": "string"
+    },
+    "Relationship": {
+      "additionalProperties": false,
+      "description": "One relation between content units.",
+      "properties": {
+        "relation": {
+          "$ref": "#/$defs/Relation"
+        },
+        "units": {
+          "description": "The content units the relation joins.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "relation",
+        "units"
+      ],
+      "type": "object"
+    },
+    "Relationships": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NoRelationship"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/Relationship"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "A slide's content relations: `\"none\"`, or the relations between its units."
+    },
+    "Rhythm": {
+      "description": "A slide's place in the deck's rhythm.",
+      "oneOf": [
+        {
+          "const": "anchor",
+          "description": "A cover, a section divider, a table of contents or a closing.",
+          "type": "string"
+        },
+        {
+          "const": "dense",
+          "description": "The default.",
+          "type": "string"
+        },
+        {
+          "const": "breathing",
+          "description": "A rest of lower density.",
+          "type": "string"
+        }
+      ]
+    },
+    "Severity": {
+      "description": "How much a diagnostic stops: an `Error` keeps the deck from being built.",
+      "enum": [
+        "Error",
+        "Warning",
+        "Info"
+      ],
+      "type": "string"
+    },
+    "Size": {
+      "description": "A size in the authoring unit, with its EMU.",
+      "properties": {
+        "cx": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "cy": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "height": {
+          "format": "double",
+          "type": "number"
+        },
+        "unit": {
+          "$ref": "#/$defs/AuthoringUnit"
+        },
+        "width": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "unit",
+        "width",
+        "height",
+        "cx",
+        "cy"
+      ],
+      "type": "object"
+    },
+    "SlideInfo": {
+      "description": "A slide.",
+      "properties": {
+        "diagnostics": {
+          "description": "How many diagnostics of the build are about an element of the slide.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "key": {
+          "type": "string"
+        },
+        "layout": {
+          "description": "The id of its slide layout.",
+          "type": "string"
+        },
+        "placeholders": {
+          "items": {
+            "$ref": "#/$defs/FilledPlaceholder"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "The text of its title placeholder.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "layout",
+        "placeholders",
+        "diagnostics"
+      ],
+      "type": "object"
+    },
+    "SlidePlan": {
+      "additionalProperties": false,
+      "description": "One planned slide.",
+      "properties": {
+        "audienceMove": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AudienceMove"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the audience stands before and after the slide."
+        },
+        "coreMessage": {
+          "description": "The slide's claim in one sentence.",
+          "type": "string"
+        },
+        "intent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PatternIntent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The chosen pattern intent."
+        },
+        "key": {
+          "description": "The slide's key.",
+          "type": "string"
+        },
+        "pattern": {
+          "description": "The chosen pattern's id, which the builder returns and does not check.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relationships": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Relationships"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The content units and how they relate, named by relation and never by shape."
+        },
+        "rhythm": {
+          "$ref": "#/$defs/Rhythm",
+          "default": "dense",
+          "description": "The slide's place in the deck's rhythm."
+        },
+        "title": {
+          "description": "The planned title.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "coreMessage"
+      ],
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a node was written: the source file and the range of its JSX element, lines and\ncolumns from 1, columns in UTF-16 code units, the end exclusive. A source that records\nno end has its end at its start.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column"
+      ],
+      "type": "object"
+    },
+    "SourceEdit": {
+      "description": "One edit of a source: the range from `line:column` to `end_line:end_column` (from 1,\ncolumns in UTF-16 code units, the end exclusive) becomes `text`.\n\nAn edit with `create` set makes the file `file`, which the deck must not have yet, hold\n`text`; its range is `1:1` to `1:1`. An edit without `create` of a file the deck does not\nhave is refused, so a mistyped path never makes a module. An edit with `delete` set takes\nthe file `file`, which the deck has, out of the deck; its range is `1:1` to `1:1`, its text\nempty, and no other edit of the request touches that file.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "create": {
+          "description": "Whether the edit creates `file`.",
+          "type": "boolean"
+        },
+        "delete": {
+          "description": "Whether the edit takes `file` out of the deck.",
+          "type": "boolean"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column",
+        "text"
+      ],
+      "type": "object"
+    },
+    "Term": {
+      "additionalProperties": false,
+      "description": "One term: the spelling to use and the spellings that mean the same and are not used.",
+      "properties": {
+        "avoid": {
+          "description": "Spellings with the same meaning that the document does not use.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "caseSensitive": {
+          "description": "Whether the case of Latin letters tells spellings apart.",
+          "type": "boolean"
+        },
+        "keep": {
+          "description": "Whether the spelling stays as it is in every language variant.",
+          "type": "boolean"
+        },
+        "match": {
+          "$ref": "#/$defs/MatchMode",
+          "description": "How the spellings are found in a text."
+        },
+        "note": {
+          "description": "What the term means in the document.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "translations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The spelling in other languages, by language tag (`en`, `ja`).",
+          "type": "object"
+        },
+        "use": {
+          "description": "The spelling to use.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "use"
+      ],
+      "type": "object"
+    },
+    "Theme": {
+      "description": "One master's theme: its colours and its heading and body fonts.",
+      "properties": {
+        "body_fonts": {
+          "items": {
+            "$ref": "#/$defs/ThemeFont"
+          },
+          "type": "array"
+        },
+        "colors": {
+          "items": {
+            "$ref": "#/$defs/ThemeColor"
+          },
+          "type": "array"
+        },
+        "heading_fonts": {
+          "items": {
+            "$ref": "#/$defs/ThemeFont"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "colors",
+        "heading_fonts",
+        "body_fonts"
+      ],
+      "type": "object"
+    },
+    "ThemeColor": {
+      "description": "A theme colour slot, its colour and how often the deck's slides name it.",
+      "properties": {
+        "hex": {
+          "description": "`RRGGBB`; `None` where the theme's colour scheme could not be resolved.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "slot": {
+          "type": "string"
+        },
+        "uses": {
+          "description": "How many times the deck's slides name the slot as a scheme colour.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "slot",
+        "uses"
+      ],
+      "type": "object"
+    },
+    "ThemeFont": {
+      "description": "A theme font of one script.",
+      "properties": {
+        "measured_in": {
+          "description": "The face text in the typeface was measured in, where the layout measured it in\nanother; `None` where it was measured in its own face, or by estimate.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "script": {
+          "description": "`latin`, `eastAsian` or `complex`.",
+          "type": "string"
+        },
+        "typeface": {
+          "description": "The typeface the theme names.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "script",
+        "typeface"
+      ],
+      "type": "object"
+    },
+    "VariableInfo": {
+      "description": "One document variable (`docs/design/agent-authoring.md`, 「문서 변수」).",
+      "properties": {
+        "meta": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VariableMeta"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What its `@variable` comment states: the display name, the kind, and a date's format\nand date; none where the comment is missing or does not read."
+        },
+        "name": {
+          "description": "Its code name, the `const` the variables module exports.",
+          "type": "string"
+        },
+        "uses": {
+          "description": "How many places of the deck read it.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "value": {
+          "description": "Its value as written: a string or a number."
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "uses"
+      ],
+      "type": "object"
+    },
+    "VariableKind": {
+      "description": "What a variable holds, as the editor offers it.",
+      "enum": [
+        "text",
+        "date",
+        "number"
+      ],
+      "type": "string"
+    },
+    "VariableMeta": {
+      "description": "What a variable's `@variable` comment states: its display name, its kind, and for a date\nits display format and the date it writes in that format (`yyyy-mm-dd`).",
+      "properties": {
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/VariableKind"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "VariantAxis": {
+      "description": "One document variant axis and its options (`docs/design/deck-inputs.md`, 「문서 변형」).",
+      "properties": {
+        "axis": {
+          "$ref": "#/$defs/Axis"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/VariantOption"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "axis",
+        "options"
+      ],
+      "type": "object"
+    },
+    "VariantOption": {
+      "description": "One option of a variant axis.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A deck's context.",
+  "properties": {
+    "conventions": {
+      "items": {
+        "$ref": "#/$defs/ConventionInfo"
+      },
+      "type": "array"
+    },
+    "data": {
+      "description": "The data files the deck reads, each with its format, status and sheets\n(`docs/design/deck-inputs.md`, 「데이터 원본」).",
+      "items": {
+        "$ref": "#/$defs/DataFile"
+      },
+      "type": "array"
+    },
+    "glossary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GlossaryFile"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The deck glossary, whole, so an author knows the terms before writing; `None` for a\ndeck without one or a glossary that does not read (`glossary-invalid`)."
+    },
+    "glossary_pending": {
+      "description": "Whether a glossary term in Han or kana waits for the word dictionary, so the glossary's\nfindings are not complete yet.",
+      "type": "boolean"
+    },
+    "masters": {
+      "items": {
+        "$ref": "#/$defs/MasterInfo"
+      },
+      "type": "array"
+    },
+    "plan": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PlanContext"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`None` for a deck without a plan file."
+    },
+    "policy": {
+      "description": "The deck policy as the deck config states it (`policy` of\n`.typeslides/config.json`); `None` for a deck without one or a config that does not\nread."
+    },
+    "slide_size": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Size"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "slides": {
+      "items": {
+        "$ref": "#/$defs/SlideInfo"
+      },
+      "type": "array"
+    },
+    "unit": {
+      "$ref": "#/$defs/AuthoringUnit",
+      "description": "The unit the deck's lengths are written in, and every length here is given in."
+    },
+    "variables": {
+      "description": "The document variables of the module the deck config's `variables` names, in the\norder it declares them; empty for a deck without one.",
+      "items": {
+        "$ref": "#/$defs/VariableInfo"
+      },
+      "type": "array"
+    },
+    "variants": {
+      "description": "The document variants' axes that have options, with them; empty for a deck without\nany or whose settings do not read (`typeslides variants` says why).",
+      "items": {
+        "$ref": "#/$defs/VariantAxis"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "unit",
+    "masters",
+    "slides",
+    "conventions",
+    "glossary_pending",
+    "variables",
+    "variants",
+    "data"
+  ],
+  "title": "DeckContext",
+  "type": "object"
+}

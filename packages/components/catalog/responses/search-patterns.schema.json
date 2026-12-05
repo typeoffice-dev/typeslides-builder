@@ -1,0 +1,324 @@
+{
+  "$defs": {
+    "DeckFit": {
+      "description": "A pattern as it stands on a deck.",
+      "properties": {
+        "layout": {
+          "description": "The id of the slide layout; the closest one where none holds all.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "missing": {
+          "description": "The placeholder types the pattern fills that `layout` lacks.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "placement": {
+          "$ref": "#/$defs/Placement"
+        },
+        "slots": {
+          "items": {
+            "$ref": "#/$defs/DeckSlot"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "pattern",
+        "placement",
+        "missing",
+        "slots"
+      ],
+      "type": "object"
+    },
+    "DeckSlot": {
+      "description": "One role of a pattern on the deck's slide layout.",
+      "properties": {
+        "chars": {
+          "description": "The most characters an item takes there.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "holds": {
+          "type": "string"
+        },
+        "items": {
+          "description": "The most items the role takes there.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "placeholder": {
+          "description": "The placeholder the role fills (`title`, `body`, `body#2`); `None` for a role drawn\nin the body area, whose capacity is the contract's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "holds",
+        "items"
+      ],
+      "type": "object"
+    },
+    "PatternHit": {
+      "description": "A slide pattern a search found: a contract of the slide level, the library's or the deck's\nown (`docs/design/component-model.md`, 「슬라이드 패턴」).",
+      "properties": {
+        "deck": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeckFit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The slide layout of the deck it is placed on and what its slots take there; present\nwhen the search was made against a deck ([`search_patterns_in`])."
+        },
+        "designs": {
+          "description": "Its designs, the default first.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "example": {
+          "description": "Its example slide module in `@typeslides/components`; a deck pattern has none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fills": {
+          "description": "The placeholder types its designs fill.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "The pattern's tag, called once in a `Slide`.",
+          "type": "string"
+        },
+        "intents": {
+          "items": {
+            "$ref": "#/$defs/PatternIntent"
+          },
+          "type": "array"
+        },
+        "layout": {
+          "description": "The `ST_SlideLayoutType` token of the default design's slide layout.",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/PatternOrigin",
+          "description": "Whether the library or the deck declares it."
+        },
+        "roles": {
+          "items": {
+            "$ref": "#/$defs/PatternRole"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "description": "Its structured-output schema in `@typeslides/library`; a deck pattern has none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "score": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "origin",
+        "summary",
+        "intents",
+        "layout",
+        "fills",
+        "roles",
+        "designs",
+        "score"
+      ],
+      "type": "object"
+    },
+    "PatternIntent": {
+      "description": "The relation between a slide's contents that a slide pattern shows\n(`docs/design/agent-authoring.md`, slide patterns).",
+      "oneOf": [
+        {
+          "const": "focal-claim",
+          "description": "One claim fills the slide.",
+          "type": "string"
+        },
+        {
+          "const": "equal-comparison",
+          "description": "Subjects of equal weight side by side.",
+          "type": "string"
+        },
+        {
+          "const": "dominant-evidence",
+          "description": "One large piece of evidence and the summary drawn from it.",
+          "type": "string"
+        },
+        {
+          "const": "parallel-sequence",
+          "description": "Items of one form, one after another.",
+          "type": "string"
+        },
+        {
+          "const": "hub-spoke",
+          "description": "One centre and the factors around it.",
+          "type": "string"
+        },
+        {
+          "const": "wide-visual",
+          "description": "A wide picture or chart and its explanation.",
+          "type": "string"
+        },
+        {
+          "const": "page-field",
+          "description": "The whole slide one field, the content on it.",
+          "type": "string"
+        },
+        {
+          "const": "table-record",
+          "description": "A table whose rows each give one subject's attributes.",
+          "type": "string"
+        },
+        {
+          "const": "table-metric",
+          "description": "A table whose rows or columns each give one metric's values.",
+          "type": "string"
+        },
+        {
+          "const": "table-comparison",
+          "description": "A table with subjects as columns and criteria as rows.",
+          "type": "string"
+        },
+        {
+          "const": "table-feature",
+          "description": "A table of features marked supported or not.",
+          "type": "string"
+        },
+        {
+          "const": "table-rating",
+          "description": "A table of ratings by criterion.",
+          "type": "string"
+        },
+        {
+          "const": "table-hierarchy",
+          "description": "A table whose rows are indented by level.",
+          "type": "string"
+        }
+      ]
+    },
+    "PatternOrigin": {
+      "description": "Where a slide pattern comes from.",
+      "oneOf": [
+        {
+          "const": "library",
+          "description": "`@typeslides/library`.",
+          "type": "string"
+        },
+        {
+          "const": "deck",
+          "description": "The deck's own `components/` folder.",
+          "type": "string"
+        }
+      ]
+    },
+    "PatternRole": {
+      "description": "One role of a slide pattern and how much of it fits: the most items of a list, the most\ncharacters of a text, and a list item's roles.",
+      "properties": {
+        "accepts": {
+          "description": "A component role: the components it takes as the call's child.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "chars": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/PatternRole"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "max": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "required"
+      ],
+      "type": "object"
+    },
+    "Placement": {
+      "description": "Whether the pattern is placed on a layout that holds what it fills.",
+      "oneOf": [
+        {
+          "const": "placed",
+          "description": "A layout holds every placeholder the pattern fills.",
+          "type": "string"
+        },
+        {
+          "const": "pattern-layout-missing",
+          "description": "No layout does: `layout` is the closest and `missing` names what it lacks.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "items": {
+    "$ref": "#/$defs/PatternHit"
+  },
+  "title": "Array_of_PatternHit",
+  "type": "array"
+}

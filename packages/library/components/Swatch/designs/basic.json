@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "Swatch",
+  "id": "basic",
+  "version": 1,
+  "form": {
+    "native": "swatch"
+  },
+  "requiresContract": 1,
+  "renders": [
+    "value"
+  ],
+  "limits": {},
+  "settings": []
+}

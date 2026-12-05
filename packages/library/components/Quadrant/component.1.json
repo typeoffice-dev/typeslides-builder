@@ -1,0 +1,82 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Quadrant",
+  "version": 1,
+  "level": "block",
+  "summary": "Two axes in contrast: the four cells of a two-by-two grid.",
+  "gallery": "diagram",
+  "also": "table",
+  "relations": [
+    "contrast"
+  ],
+  "keywords": [
+    "quadrant",
+    "matrix",
+    "two by two",
+    "axes",
+    "prioritize"
+  ],
+  "roles": [
+    {
+      "name": "items",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "min": 4,
+      "max": 4,
+      "type": {
+        "array": {
+          "union": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "The four cells: top left, top right, bottom left, bottom right."
+    },
+    {
+      "name": "xAxis",
+      "kind": "text",
+      "required": false,
+      "type": "string",
+      "description": "The label under the grid."
+    },
+    {
+      "name": "yAxis",
+      "kind": "text",
+      "required": false,
+      "type": "string",
+      "description": "The label up the grid's side."
+    }
+  ],
+  "settings": [
+    {
+      "default": {
+        "scheme": "accent1"
+      },
+      "description": "The units' fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+      "name": "color",
+      "type": "Color"
+    },
+    {
+      "default": "14pt",
+      "description": "The units' text size.",
+      "name": "textSize",
+      "type": "FontSize",
+      "unit": "fontSize"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": []
+}

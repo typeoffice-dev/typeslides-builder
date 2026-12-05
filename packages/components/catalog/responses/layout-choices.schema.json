@@ -1,0 +1,169 @@
+{
+  "$defs": {
+    "AuthoringUnit": {
+      "description": "The unit a document's lengths are written in.",
+      "enum": [
+        "cm",
+        "in"
+      ],
+      "type": "string"
+    },
+    "EmuRect": {
+      "description": "A box in EMU.",
+      "properties": {
+        "cx": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "cy": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "x": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "cx",
+        "cy"
+      ],
+      "type": "object"
+    },
+    "LayoutChoice": {
+      "description": "The treatment chosen for one placeholder of a plan.",
+      "oneOf": [
+        {
+          "description": "It stays where it stands now: its applied position is written as its `frame`, so it\ndraws as it did with nothing to inherit (`placeholder-unpaired` names it).",
+          "properties": {
+            "frame": {
+              "$ref": "#/$defs/Rect"
+            },
+            "treatment": {
+              "const": "keep",
+              "type": "string"
+            }
+          },
+          "required": [
+            "treatment",
+            "frame"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "It becomes the new layout's placeholder `to`, a free one that takes its content.",
+          "properties": {
+            "to": {
+              "$ref": "#/$defs/PlaceholderRef"
+            },
+            "treatment": {
+              "const": "move",
+              "type": "string"
+            }
+          },
+          "required": [
+            "treatment",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Its text goes to the end of the slide's speaker notes, one paragraph per paragraph,\nand the placeholder is taken out.",
+          "properties": {
+            "paragraphs": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "treatment": {
+              "const": "notes",
+              "type": "string"
+            }
+          },
+          "required": [
+            "treatment",
+            "paragraphs"
+          ],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "element": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "element"
+      ],
+      "type": "object"
+    },
+    "PlaceholderRef": {
+      "description": "A placeholder by its `type` (`obj` when absent) and `idx`.",
+      "properties": {
+        "idx": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "Rect": {
+      "description": "A box in the authoring unit, from the part's top left corner, with its EMU.",
+      "properties": {
+        "emu": {
+          "$ref": "#/$defs/EmuRect"
+        },
+        "height": {
+          "format": "double",
+          "type": "number"
+        },
+        "unit": {
+          "$ref": "#/$defs/AuthoringUnit"
+        },
+        "width": {
+          "format": "double",
+          "type": "number"
+        },
+        "x": {
+          "format": "double",
+          "type": "number"
+        },
+        "y": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "unit",
+        "x",
+        "y",
+        "width",
+        "height",
+        "emu"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "items": {
+    "$ref": "#/$defs/LayoutChoice"
+  },
+  "title": "Array_of_LayoutChoice",
+  "type": "array"
+}

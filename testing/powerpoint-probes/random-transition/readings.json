@@ -1,0 +1,2570 @@
+{
+ "choice_frames": {
+  "0-0": 0,
+  "0-1": 15,
+  "2-0": 15,
+  "2-1": 14,
+  "3-0": 18,
+  "3-1": 16,
+  "4-0": 21,
+  "4-1": 21,
+  "4-2": 21,
+  "4-3": 21,
+  "4-4": 22,
+  "4-5": 22,
+  "4-6": 22,
+  "4-7": 22,
+  "5-0": 25,
+  "6-0": 27,
+  "7-0": 23,
+  "7-1": 20,
+  "7-2": 23,
+  "7-3": 20,
+  "7-4": 9,
+  "7-5": 9,
+  "7-6": 9,
+  "7-7": 9,
+  "8-0": 20,
+  "8-1": 19,
+  "9-0": 17,
+  "9-1": 17,
+  "9-2": 17,
+  "9-3": 17,
+  "10-0": 21,
+  "10-1": 21,
+  "10-2": 21,
+  "10-3": 21,
+  "11-0": 12,
+  "11-1": 12,
+  "13-0": 21,
+  "13-1": 21,
+  "13-2": 21,
+  "13-3": 21,
+  "26-0": 25,
+  "26-1": 25,
+  "26-2": 26,
+  "26-3": 25
+ },
+ "picks": [
+  {
+   "frames": 25,
+   "nearest": "26-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0797
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0122,
+   "second": "2-1",
+   "second_distance": 0.0591
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0,
+   "second": "8-0",
+   "second_distance": 0.0799
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0136,
+   "second": "10-0",
+   "second_distance": 0.097
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0121,
+   "second": "2-1",
+   "second_distance": 0.059
+  },
+  {
+   "frames": 21,
+   "nearest": "10-0",
+   "distance": 0.0,
+   "second": "9-2",
+   "second_distance": 0.0546
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "13-2",
+   "distance": 0.0,
+   "second": "2-0",
+   "second_distance": 0.0541
+  },
+  {
+   "frames": 20,
+   "nearest": "8-0",
+   "distance": 0.0141,
+   "second": "8-1",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 9,
+   "nearest": "7-4",
+   "distance": 0.0,
+   "second": "7-0",
+   "second_distance": 0.1051
+  },
+  {
+   "frames": 16,
+   "nearest": "3-1",
+   "distance": 0.0,
+   "second": "10-2",
+   "second_distance": 0.1012
+  },
+  {
+   "frames": 19,
+   "nearest": "8-1",
+   "distance": 0.0121,
+   "second": "8-0",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0199,
+   "second": "8-0",
+   "second_distance": 0.0821
+  },
+  {
+   "frames": 21,
+   "nearest": "7-3",
+   "distance": 0.0306,
+   "second": "10-3",
+   "second_distance": 0.0946
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 22,
+   "nearest": "4-4",
+   "distance": 0.0,
+   "second": "4-0",
+   "second_distance": 0.1137
+  },
+  {
+   "frames": 21,
+   "nearest": "4-1",
+   "distance": 0.0,
+   "second": "10-1",
+   "second_distance": 0.0902
+  },
+  {
+   "frames": 15,
+   "nearest": "2-0",
+   "distance": 0.0,
+   "second": "13-2",
+   "second_distance": 0.0541
+  },
+  {
+   "frames": 14,
+   "nearest": "2-1",
+   "distance": 0.0,
+   "second": "13-0",
+   "second_distance": 0.0618
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0123,
+   "second": "9-0",
+   "second_distance": 0.0561
+  },
+  {
+   "frames": 12,
+   "nearest": "11-0",
+   "distance": 0.0135,
+   "second": "13-2",
+   "second_distance": 0.1011
+  },
+  {
+   "frames": 21,
+   "nearest": "4-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0931
+  },
+  {
+   "frames": 20,
+   "nearest": "7-1",
+   "distance": 0.0,
+   "second": "10-1",
+   "second_distance": 0.0912
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0199,
+   "second": "8-0",
+   "second_distance": 0.0821
+  },
+  {
+   "frames": 21,
+   "nearest": "4-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0931
+  },
+  {
+   "frames": 25,
+   "nearest": "26-0",
+   "distance": 0.013,
+   "second": "10-0",
+   "second_distance": 0.0851
+  },
+  {
+   "frames": 21,
+   "nearest": "7-3",
+   "distance": 0.0306,
+   "second": "10-3",
+   "second_distance": 0.0946
+  },
+  {
+   "frames": 21,
+   "nearest": "13-1",
+   "distance": 0.0001,
+   "second": "8-1",
+   "second_distance": 0.087
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0121,
+   "second": "2-1",
+   "second_distance": 0.059
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1129
+  },
+  {
+   "frames": 15,
+   "nearest": "0-1",
+   "distance": 0.0,
+   "second": "6-0",
+   "second_distance": 0.1197
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0136,
+   "second": "10-0",
+   "second_distance": 0.097
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0123,
+   "second": "9-0",
+   "second_distance": 0.0561
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0121,
+   "second": "2-1",
+   "second_distance": 0.059
+  },
+  {
+   "frames": 22,
+   "nearest": "4-6",
+   "distance": 0.0,
+   "second": "4-0",
+   "second_distance": 0.1117
+  },
+  {
+   "frames": 21,
+   "nearest": "13-1",
+   "distance": 0.0001,
+   "second": "8-1",
+   "second_distance": 0.087
+  },
+  {
+   "frames": 9,
+   "nearest": "7-5",
+   "distance": 0.0135,
+   "second": "7-2",
+   "second_distance": 0.1061
+  },
+  {
+   "frames": 15,
+   "nearest": "2-0",
+   "distance": 0.0159,
+   "second": "13-2",
+   "second_distance": 0.0585
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0122,
+   "second": "9-0",
+   "second_distance": 0.0562
+  },
+  {
+   "frames": 20,
+   "nearest": "7-3",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0908
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0928
+  },
+  {
+   "frames": 20,
+   "nearest": "7-3",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0908
+  },
+  {
+   "frames": 22,
+   "nearest": "4-4",
+   "distance": 0.0,
+   "second": "4-0",
+   "second_distance": 0.1137
+  },
+  {
+   "frames": 20,
+   "nearest": "7-3",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0908
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 14,
+   "nearest": "2-1",
+   "distance": 0.0,
+   "second": "13-0",
+   "second_distance": 0.0618
+  },
+  {
+   "frames": 21,
+   "nearest": "10-0",
+   "distance": 0.0,
+   "second": "9-2",
+   "second_distance": 0.0546
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 23,
+   "nearest": "7-2",
+   "distance": 0.0,
+   "second": "10-2",
+   "second_distance": 0.0929
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0136,
+   "second": "10-0",
+   "second_distance": 0.097
+  },
+  {
+   "frames": 16,
+   "nearest": "3-1",
+   "distance": 0.0114,
+   "second": "10-2",
+   "second_distance": 0.0968
+  },
+  {
+   "frames": 21,
+   "nearest": "13-2",
+   "distance": 0.0123,
+   "second": "2-0",
+   "second_distance": 0.0595
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0,
+   "second": "8-0",
+   "second_distance": 0.0799
+  },
+  {
+   "frames": 9,
+   "nearest": "7-7",
+   "distance": 0.0,
+   "second": "7-3",
+   "second_distance": 0.1099
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1129
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0122,
+   "second": "2-1",
+   "second_distance": 0.0591
+  },
+  {
+   "frames": 21,
+   "nearest": "7-1",
+   "distance": 0.0308,
+   "second": "10-1",
+   "second_distance": 0.0951
+  },
+  {
+   "frames": 21,
+   "nearest": "4-2",
+   "distance": 0.0137,
+   "second": "10-2",
+   "second_distance": 0.0965
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0122,
+   "second": "9-0",
+   "second_distance": 0.0562
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0,
+   "second": "9-3",
+   "second_distance": 0.056
+  },
+  {
+   "frames": 26,
+   "nearest": "26-2",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.1202
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0,
+   "second": "13-3",
+   "second_distance": 0.0926
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1129
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0199,
+   "second": "8-0",
+   "second_distance": 0.0821
+  },
+  {
+   "frames": 23,
+   "nearest": "7-2",
+   "distance": 0.0,
+   "second": "10-2",
+   "second_distance": 0.0929
+  },
+  {
+   "frames": 20,
+   "nearest": "8-0",
+   "distance": 0.0141,
+   "second": "8-1",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 15,
+   "nearest": "2-0",
+   "distance": 0.0,
+   "second": "13-2",
+   "second_distance": 0.0541
+  },
+  {
+   "frames": 21,
+   "nearest": "10-0",
+   "distance": 0.0123,
+   "second": "9-2",
+   "second_distance": 0.0584
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0,
+   "second": "2-1",
+   "second_distance": 0.0618
+  },
+  {
+   "frames": 23,
+   "nearest": "4-6",
+   "distance": 0.0318,
+   "second": "4-3",
+   "second_distance": 0.1152
+  },
+  {
+   "frames": 27,
+   "nearest": "6-0",
+   "distance": 0.0061,
+   "second": "3-1",
+   "second_distance": 0.1179
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1137
+  },
+  {
+   "frames": 21,
+   "nearest": "13-3",
+   "distance": 0.0001,
+   "second": "8-0",
+   "second_distance": 0.0873
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1137
+  },
+  {
+   "frames": 21,
+   "nearest": "10-2",
+   "distance": 0.0122,
+   "second": "9-1",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 20,
+   "nearest": "4-1",
+   "distance": 0.0295,
+   "second": "10-1",
+   "second_distance": 0.0949
+  },
+  {
+   "frames": 27,
+   "nearest": "6-0",
+   "distance": 0.0,
+   "second": "3-1",
+   "second_distance": 0.1174
+  },
+  {
+   "frames": 21,
+   "nearest": "4-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0931
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0,
+   "second": "13-3",
+   "second_distance": 0.0926
+  },
+  {
+   "frames": 21,
+   "nearest": "4-2",
+   "distance": 0.0,
+   "second": "10-2",
+   "second_distance": 0.0923
+  },
+  {
+   "frames": 9,
+   "nearest": "7-7",
+   "distance": 0.0,
+   "second": "7-3",
+   "second_distance": 0.1099
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 27,
+   "nearest": "6-0",
+   "distance": 0.0,
+   "second": "3-1",
+   "second_distance": 0.1174
+  },
+  {
+   "frames": 21,
+   "nearest": "7-1",
+   "distance": 0.0308,
+   "second": "10-1",
+   "second_distance": 0.0951
+  },
+  {
+   "frames": 21,
+   "nearest": "10-2",
+   "distance": 0.0122,
+   "second": "9-1",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 20,
+   "nearest": "4-1",
+   "distance": 0.0295,
+   "second": "10-1",
+   "second_distance": 0.0949
+  },
+  {
+   "frames": 20,
+   "nearest": "7-3",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0908
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0123,
+   "second": "9-0",
+   "second_distance": 0.0561
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0121,
+   "second": "2-1",
+   "second_distance": 0.059
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0,
+   "second": "8-0",
+   "second_distance": 0.0799
+  },
+  {
+   "frames": 25,
+   "nearest": "26-0",
+   "distance": 0.013,
+   "second": "10-0",
+   "second_distance": 0.0851
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1137
+  },
+  {
+   "frames": 9,
+   "nearest": "7-5",
+   "distance": 0.0,
+   "second": "7-1",
+   "second_distance": 0.1072
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0123,
+   "second": "9-0",
+   "second_distance": 0.0561
+  },
+  {
+   "frames": 9,
+   "nearest": "7-7",
+   "distance": 0.0,
+   "second": "7-3",
+   "second_distance": 0.1099
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0,
+   "second": "13-3",
+   "second_distance": 0.0926
+  },
+  {
+   "frames": 19,
+   "nearest": "8-1",
+   "distance": 0.0121,
+   "second": "8-0",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 23,
+   "nearest": "4-6",
+   "distance": 0.0318,
+   "second": "4-3",
+   "second_distance": 0.1152
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0136,
+   "second": "13-3",
+   "second_distance": 0.1002
+  },
+  {
+   "frames": 20,
+   "nearest": "7-3",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0908
+  },
+  {
+   "frames": 21,
+   "nearest": "10-2",
+   "distance": 0.0,
+   "second": "9-1",
+   "second_distance": 0.0584
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0,
+   "second": "4-3",
+   "second_distance": 0.1091
+  },
+  {
+   "frames": 15,
+   "nearest": "0-1",
+   "distance": 0.0,
+   "second": "6-0",
+   "second_distance": 0.1197
+  },
+  {
+   "frames": 20,
+   "nearest": "7-1",
+   "distance": 0.0,
+   "second": "10-1",
+   "second_distance": 0.0912
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0122,
+   "second": "9-0",
+   "second_distance": 0.0562
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0,
+   "second": "9-3",
+   "second_distance": 0.056
+  },
+  {
+   "frames": 18,
+   "nearest": "3-0",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0982
+  },
+  {
+   "frames": 21,
+   "nearest": "4-3",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0916
+  },
+  {
+   "frames": 12,
+   "nearest": "11-0",
+   "distance": 0.0,
+   "second": "13-2",
+   "second_distance": 0.0936
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 9,
+   "nearest": "7-7",
+   "distance": 0.0135,
+   "second": "7-2",
+   "second_distance": 0.1048
+  },
+  {
+   "frames": 9,
+   "nearest": "7-4",
+   "distance": 0.0133,
+   "second": "7-1",
+   "second_distance": 0.1074
+  },
+  {
+   "frames": 15,
+   "nearest": "2-0",
+   "distance": 0.0,
+   "second": "13-2",
+   "second_distance": 0.0541
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0,
+   "second": "13-3",
+   "second_distance": 0.0926
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1137
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0,
+   "second": "4-3",
+   "second_distance": 0.1091
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 9,
+   "nearest": "7-6",
+   "distance": 0.0133,
+   "second": "7-3",
+   "second_distance": 0.1114
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1137
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0,
+   "second": "13-3",
+   "second_distance": 0.0926
+  },
+  {
+   "frames": 9,
+   "nearest": "7-6",
+   "distance": 0.0,
+   "second": "7-0",
+   "second_distance": 0.1103
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0,
+   "second": "13-3",
+   "second_distance": 0.0926
+  },
+  {
+   "frames": 25,
+   "nearest": "26-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0797
+  },
+  {
+   "frames": 21,
+   "nearest": "10-2",
+   "distance": 0.0122,
+   "second": "9-1",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 15,
+   "nearest": "0-1",
+   "distance": 0.0,
+   "second": "6-0",
+   "second_distance": 0.1197
+  },
+  {
+   "frames": 25,
+   "nearest": "26-0",
+   "distance": 0.013,
+   "second": "10-0",
+   "second_distance": 0.0851
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0,
+   "second": "2-1",
+   "second_distance": 0.0618
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0199,
+   "second": "8-0",
+   "second_distance": 0.0821
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0928
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0,
+   "second": "9-3",
+   "second_distance": 0.056
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0,
+   "second": "2-1",
+   "second_distance": 0.0618
+  },
+  {
+   "frames": 21,
+   "nearest": "10-0",
+   "distance": 0.0123,
+   "second": "9-2",
+   "second_distance": 0.0584
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0123,
+   "second": "9-0",
+   "second_distance": 0.0561
+  },
+  {
+   "frames": 21,
+   "nearest": "13-2",
+   "distance": 0.0123,
+   "second": "2-0",
+   "second_distance": 0.0595
+  },
+  {
+   "frames": 20,
+   "nearest": "8-0",
+   "distance": 0.0,
+   "second": "8-1",
+   "second_distance": 0.0558
+  },
+  {
+   "frames": 9,
+   "nearest": "7-4",
+   "distance": 0.0133,
+   "second": "7-1",
+   "second_distance": 0.1074
+  },
+  {
+   "frames": 16,
+   "nearest": "3-1",
+   "distance": 0.0114,
+   "second": "10-2",
+   "second_distance": 0.0968
+  },
+  {
+   "frames": 19,
+   "nearest": "8-1",
+   "distance": 0.0001,
+   "second": "8-0",
+   "second_distance": 0.0558
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0,
+   "second": "8-0",
+   "second_distance": 0.0799
+  },
+  {
+   "frames": 20,
+   "nearest": "7-3",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0908
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 23,
+   "nearest": "4-4",
+   "distance": 0.0353,
+   "second": "4-1",
+   "second_distance": 0.1161
+  },
+  {
+   "frames": 20,
+   "nearest": "4-1",
+   "distance": 0.0295,
+   "second": "10-1",
+   "second_distance": 0.0949
+  },
+  {
+   "frames": 15,
+   "nearest": "2-0",
+   "distance": 0.0159,
+   "second": "13-2",
+   "second_distance": 0.0585
+  },
+  {
+   "frames": 14,
+   "nearest": "2-1",
+   "distance": 0.0118,
+   "second": "13-0",
+   "second_distance": 0.0587
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 12,
+   "nearest": "11-0",
+   "distance": 0.0,
+   "second": "13-2",
+   "second_distance": 0.0936
+  },
+  {
+   "frames": 21,
+   "nearest": "4-0",
+   "distance": 0.0137,
+   "second": "10-0",
+   "second_distance": 0.0973
+  },
+  {
+   "frames": 21,
+   "nearest": "7-1",
+   "distance": 0.0308,
+   "second": "10-1",
+   "second_distance": 0.0951
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0,
+   "second": "8-0",
+   "second_distance": 0.0799
+  },
+  {
+   "frames": 21,
+   "nearest": "4-0",
+   "distance": 0.0137,
+   "second": "10-0",
+   "second_distance": 0.0973
+  },
+  {
+   "frames": 25,
+   "nearest": "26-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0797
+  },
+  {
+   "frames": 20,
+   "nearest": "7-3",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0908
+  },
+  {
+   "frames": 21,
+   "nearest": "13-1",
+   "distance": 0.0122,
+   "second": "8-1",
+   "second_distance": 0.0876
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0,
+   "second": "9-3",
+   "second_distance": 0.056
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0001,
+   "second": "2-1",
+   "second_distance": 0.0618
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0,
+   "second": "4-3",
+   "second_distance": 0.1091
+  },
+  {
+   "frames": 15,
+   "nearest": "0-1",
+   "distance": 0.0,
+   "second": "6-0",
+   "second_distance": 0.1197
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0928
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0001,
+   "second": "2-1",
+   "second_distance": 0.0617
+  },
+  {
+   "frames": 23,
+   "nearest": "4-6",
+   "distance": 0.0318,
+   "second": "4-3",
+   "second_distance": 0.1152
+  },
+  {
+   "frames": 21,
+   "nearest": "13-1",
+   "distance": 0.0122,
+   "second": "8-1",
+   "second_distance": 0.0876
+  },
+  {
+   "frames": 9,
+   "nearest": "7-5",
+   "distance": 0.0,
+   "second": "7-1",
+   "second_distance": 0.1072
+  },
+  {
+   "frames": 15,
+   "nearest": "2-0",
+   "distance": 0.0,
+   "second": "13-2",
+   "second_distance": 0.0541
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "7-3",
+   "distance": 0.0306,
+   "second": "10-3",
+   "second_distance": 0.0946
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0136,
+   "second": "10-0",
+   "second_distance": 0.097
+  },
+  {
+   "frames": 21,
+   "nearest": "7-3",
+   "distance": 0.0306,
+   "second": "10-3",
+   "second_distance": 0.0946
+  },
+  {
+   "frames": 23,
+   "nearest": "4-4",
+   "distance": 0.0353,
+   "second": "4-1",
+   "second_distance": 0.1161
+  },
+  {
+   "frames": 21,
+   "nearest": "7-3",
+   "distance": 0.0306,
+   "second": "10-3",
+   "second_distance": 0.0946
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0,
+   "second": "9-3",
+   "second_distance": 0.056
+  },
+  {
+   "frames": 14,
+   "nearest": "2-1",
+   "distance": 0.0118,
+   "second": "13-0",
+   "second_distance": 0.0587
+  },
+  {
+   "frames": 21,
+   "nearest": "10-0",
+   "distance": 0.0123,
+   "second": "9-2",
+   "second_distance": 0.0584
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0123,
+   "second": "9-0",
+   "second_distance": 0.0561
+  },
+  {
+   "frames": 23,
+   "nearest": "7-2",
+   "distance": 0.0137,
+   "second": "10-2",
+   "second_distance": 0.0972
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0928
+  },
+  {
+   "frames": 16,
+   "nearest": "3-1",
+   "distance": 0.0,
+   "second": "10-2",
+   "second_distance": 0.1012
+  },
+  {
+   "frames": 21,
+   "nearest": "13-2",
+   "distance": 0.0001,
+   "second": "2-0",
+   "second_distance": 0.0542
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0199,
+   "second": "8-0",
+   "second_distance": 0.0821
+  },
+  {
+   "frames": 9,
+   "nearest": "7-7",
+   "distance": 0.0135,
+   "second": "7-2",
+   "second_distance": 0.1048
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0,
+   "second": "4-3",
+   "second_distance": 0.1091
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0,
+   "second": "2-1",
+   "second_distance": 0.0618
+  },
+  {
+   "frames": 20,
+   "nearest": "7-1",
+   "distance": 0.0,
+   "second": "10-1",
+   "second_distance": 0.0912
+  },
+  {
+   "frames": 21,
+   "nearest": "4-2",
+   "distance": 0.0,
+   "second": "10-2",
+   "second_distance": 0.0923
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 26,
+   "nearest": "26-2",
+   "distance": 0.0134,
+   "second": "10-0",
+   "second_distance": 0.1244
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0123,
+   "second": "9-0",
+   "second_distance": 0.0561
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0,
+   "second": "9-3",
+   "second_distance": 0.056
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0136,
+   "second": "13-3",
+   "second_distance": 0.1002
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0,
+   "second": "4-3",
+   "second_distance": 0.1091
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0001,
+   "second": "8-0",
+   "second_distance": 0.0799
+  },
+  {
+   "frames": 23,
+   "nearest": "7-2",
+   "distance": 0.0137,
+   "second": "10-2",
+   "second_distance": 0.0972
+  },
+  {
+   "frames": 20,
+   "nearest": "8-0",
+   "distance": 0.0002,
+   "second": "8-1",
+   "second_distance": 0.0558
+  },
+  {
+   "frames": 15,
+   "nearest": "2-0",
+   "distance": 0.0159,
+   "second": "13-2",
+   "second_distance": 0.0585
+  },
+  {
+   "frames": 21,
+   "nearest": "10-0",
+   "distance": 0.0,
+   "second": "9-2",
+   "second_distance": 0.0546
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0122,
+   "second": "2-1",
+   "second_distance": 0.0591
+  },
+  {
+   "frames": 22,
+   "nearest": "4-6",
+   "distance": 0.0,
+   "second": "4-0",
+   "second_distance": 0.1117
+  },
+  {
+   "frames": 27,
+   "nearest": "6-0",
+   "distance": 0.0,
+   "second": "3-1",
+   "second_distance": 0.1174
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0122,
+   "second": "9-0",
+   "second_distance": 0.0562
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0,
+   "second": "4-1",
+   "second_distance": 0.1123
+  },
+  {
+   "frames": 21,
+   "nearest": "13-3",
+   "distance": 0.0123,
+   "second": "8-0",
+   "second_distance": 0.0859
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0,
+   "second": "4-1",
+   "second_distance": 0.1123
+  },
+  {
+   "frames": 21,
+   "nearest": "10-2",
+   "distance": 0.0,
+   "second": "9-1",
+   "second_distance": 0.0584
+  },
+  {
+   "frames": 21,
+   "nearest": "4-1",
+   "distance": 0.0,
+   "second": "10-1",
+   "second_distance": 0.0902
+  },
+  {
+   "frames": 27,
+   "nearest": "6-0",
+   "distance": 0.0061,
+   "second": "3-1",
+   "second_distance": 0.1179
+  },
+  {
+   "frames": 21,
+   "nearest": "4-0",
+   "distance": 0.0137,
+   "second": "10-0",
+   "second_distance": 0.0973
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0136,
+   "second": "13-3",
+   "second_distance": 0.1002
+  },
+  {
+   "frames": 21,
+   "nearest": "4-2",
+   "distance": 0.0137,
+   "second": "10-2",
+   "second_distance": 0.0965
+  },
+  {
+   "frames": 9,
+   "nearest": "7-7",
+   "distance": 0.0135,
+   "second": "7-2",
+   "second_distance": 0.1048
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0,
+   "second": "9-3",
+   "second_distance": 0.056
+  },
+  {
+   "frames": 27,
+   "nearest": "6-0",
+   "distance": 0.0061,
+   "second": "3-1",
+   "second_distance": 0.1179
+  },
+  {
+   "frames": 20,
+   "nearest": "7-1",
+   "distance": 0.0,
+   "second": "10-1",
+   "second_distance": 0.0912
+  },
+  {
+   "frames": 21,
+   "nearest": "10-2",
+   "distance": 0.0,
+   "second": "9-1",
+   "second_distance": 0.0584
+  },
+  {
+   "frames": 21,
+   "nearest": "4-1",
+   "distance": 0.0,
+   "second": "10-1",
+   "second_distance": 0.0902
+  },
+  {
+   "frames": 21,
+   "nearest": "7-3",
+   "distance": 0.0306,
+   "second": "10-3",
+   "second_distance": 0.0946
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0,
+   "second": "2-1",
+   "second_distance": 0.0618
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0199,
+   "second": "8-0",
+   "second_distance": 0.0821
+  },
+  {
+   "frames": 25,
+   "nearest": "26-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0797
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0,
+   "second": "4-1",
+   "second_distance": 0.1123
+  },
+  {
+   "frames": 9,
+   "nearest": "7-5",
+   "distance": 0.0135,
+   "second": "7-2",
+   "second_distance": 0.1061
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 9,
+   "nearest": "7-7",
+   "distance": 0.0135,
+   "second": "7-2",
+   "second_distance": 0.1048
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0,
+   "second": "9-3",
+   "second_distance": 0.056
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0136,
+   "second": "13-3",
+   "second_distance": 0.1002
+  },
+  {
+   "frames": 19,
+   "nearest": "8-1",
+   "distance": 0.0002,
+   "second": "8-0",
+   "second_distance": 0.0558
+  },
+  {
+   "frames": 22,
+   "nearest": "4-6",
+   "distance": 0.0,
+   "second": "4-0",
+   "second_distance": 0.1117
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0,
+   "second": "13-3",
+   "second_distance": 0.0926
+  },
+  {
+   "frames": 21,
+   "nearest": "7-3",
+   "distance": 0.0306,
+   "second": "10-3",
+   "second_distance": 0.0946
+  },
+  {
+   "frames": 21,
+   "nearest": "10-2",
+   "distance": 0.0122,
+   "second": "9-1",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1129
+  },
+  {
+   "frames": 15,
+   "nearest": "0-1",
+   "distance": 0.0,
+   "second": "6-0",
+   "second_distance": 0.1197
+  },
+  {
+   "frames": 21,
+   "nearest": "7-1",
+   "distance": 0.0308,
+   "second": "10-1",
+   "second_distance": 0.0951
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 18,
+   "nearest": "3-0",
+   "distance": 0.0105,
+   "second": "10-3",
+   "second_distance": 0.0946
+  },
+  {
+   "frames": 20,
+   "nearest": "4-3",
+   "distance": 0.0299,
+   "second": "10-3",
+   "second_distance": 0.0958
+  },
+  {
+   "frames": 12,
+   "nearest": "11-0",
+   "distance": 0.0135,
+   "second": "13-2",
+   "second_distance": 0.1011
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 9,
+   "nearest": "7-7",
+   "distance": 0.0,
+   "second": "7-3",
+   "second_distance": 0.1099
+  },
+  {
+   "frames": 9,
+   "nearest": "7-4",
+   "distance": 0.0,
+   "second": "7-0",
+   "second_distance": 0.1051
+  },
+  {
+   "frames": 15,
+   "nearest": "2-0",
+   "distance": 0.0159,
+   "second": "13-2",
+   "second_distance": 0.0585
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0136,
+   "second": "13-3",
+   "second_distance": 0.1002
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0,
+   "second": "4-1",
+   "second_distance": 0.1123
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1129
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0001,
+   "second": "9-3",
+   "second_distance": 0.056
+  },
+  {
+   "frames": 9,
+   "nearest": "7-6",
+   "distance": 0.0,
+   "second": "7-0",
+   "second_distance": 0.1103
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0,
+   "second": "4-1",
+   "second_distance": 0.1123
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0136,
+   "second": "13-3",
+   "second_distance": 0.1002
+  },
+  {
+   "frames": 9,
+   "nearest": "7-6",
+   "distance": 0.0133,
+   "second": "7-3",
+   "second_distance": 0.1114
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0136,
+   "second": "13-3",
+   "second_distance": 0.1002
+  },
+  {
+   "frames": 25,
+   "nearest": "26-0",
+   "distance": 0.013,
+   "second": "10-0",
+   "second_distance": 0.0851
+  },
+  {
+   "frames": 21,
+   "nearest": "10-2",
+   "distance": 0.0,
+   "second": "9-1",
+   "second_distance": 0.0584
+  },
+  {
+   "frames": 15,
+   "nearest": "0-1",
+   "distance": 0.0,
+   "second": "6-0",
+   "second_distance": 0.1197
+  },
+  {
+   "frames": 25,
+   "nearest": "26-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0797
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0122,
+   "second": "2-1",
+   "second_distance": 0.0591
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0,
+   "second": "8-0",
+   "second_distance": 0.0799
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0136,
+   "second": "10-0",
+   "second_distance": 0.097
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0121,
+   "second": "2-1",
+   "second_distance": 0.059
+  },
+  {
+   "frames": 21,
+   "nearest": "10-0",
+   "distance": 0.0,
+   "second": "9-2",
+   "second_distance": 0.0546
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "13-2",
+   "distance": 0.0,
+   "second": "2-0",
+   "second_distance": 0.0541
+  },
+  {
+   "frames": 20,
+   "nearest": "8-0",
+   "distance": 0.0141,
+   "second": "8-1",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 9,
+   "nearest": "7-4",
+   "distance": 0.0,
+   "second": "7-0",
+   "second_distance": 0.1051
+  },
+  {
+   "frames": 16,
+   "nearest": "3-1",
+   "distance": 0.0,
+   "second": "10-2",
+   "second_distance": 0.1012
+  },
+  {
+   "frames": 19,
+   "nearest": "8-1",
+   "distance": 0.0121,
+   "second": "8-0",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0199,
+   "second": "8-0",
+   "second_distance": 0.0821
+  },
+  {
+   "frames": 21,
+   "nearest": "7-3",
+   "distance": 0.0306,
+   "second": "10-3",
+   "second_distance": 0.0946
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 22,
+   "nearest": "4-4",
+   "distance": 0.0,
+   "second": "4-0",
+   "second_distance": 0.1137
+  },
+  {
+   "frames": 21,
+   "nearest": "4-1",
+   "distance": 0.0,
+   "second": "10-1",
+   "second_distance": 0.0902
+  },
+  {
+   "frames": 15,
+   "nearest": "2-0",
+   "distance": 0.0,
+   "second": "13-2",
+   "second_distance": 0.0541
+  },
+  {
+   "frames": 14,
+   "nearest": "2-1",
+   "distance": 0.0,
+   "second": "13-0",
+   "second_distance": 0.0618
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0123,
+   "second": "9-0",
+   "second_distance": 0.0561
+  },
+  {
+   "frames": 12,
+   "nearest": "11-0",
+   "distance": 0.0135,
+   "second": "13-2",
+   "second_distance": 0.1011
+  },
+  {
+   "frames": 21,
+   "nearest": "4-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0931
+  },
+  {
+   "frames": 20,
+   "nearest": "7-1",
+   "distance": 0.0,
+   "second": "10-1",
+   "second_distance": 0.0912
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0199,
+   "second": "8-0",
+   "second_distance": 0.0821
+  },
+  {
+   "frames": 21,
+   "nearest": "4-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0931
+  },
+  {
+   "frames": 25,
+   "nearest": "26-0",
+   "distance": 0.013,
+   "second": "10-0",
+   "second_distance": 0.0851
+  },
+  {
+   "frames": 21,
+   "nearest": "7-3",
+   "distance": 0.0306,
+   "second": "10-3",
+   "second_distance": 0.0946
+  },
+  {
+   "frames": 21,
+   "nearest": "13-1",
+   "distance": 0.0001,
+   "second": "8-1",
+   "second_distance": 0.087
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0121,
+   "second": "2-1",
+   "second_distance": 0.059
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1129
+  },
+  {
+   "frames": 15,
+   "nearest": "0-1",
+   "distance": 0.0,
+   "second": "6-0",
+   "second_distance": 0.1197
+  },
+  {
+   "frames": 0,
+   "nearest": "0-0",
+   "distance": 0.0,
+   "second": "0-1",
+   "second_distance": 1.0
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0136,
+   "second": "10-0",
+   "second_distance": 0.097
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0123,
+   "second": "9-0",
+   "second_distance": 0.0561
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0121,
+   "second": "2-1",
+   "second_distance": 0.059
+  },
+  {
+   "frames": 22,
+   "nearest": "4-6",
+   "distance": 0.0,
+   "second": "4-0",
+   "second_distance": 0.1117
+  },
+  {
+   "frames": 21,
+   "nearest": "13-1",
+   "distance": 0.0001,
+   "second": "8-1",
+   "second_distance": 0.087
+  },
+  {
+   "frames": 9,
+   "nearest": "7-5",
+   "distance": 0.0135,
+   "second": "7-2",
+   "second_distance": 0.1061
+  },
+  {
+   "frames": 15,
+   "nearest": "2-0",
+   "distance": 0.0159,
+   "second": "13-2",
+   "second_distance": 0.0585
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0122,
+   "second": "9-0",
+   "second_distance": 0.0562
+  },
+  {
+   "frames": 20,
+   "nearest": "7-3",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0908
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0928
+  },
+  {
+   "frames": 20,
+   "nearest": "7-3",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0908
+  },
+  {
+   "frames": 22,
+   "nearest": "4-4",
+   "distance": 0.0,
+   "second": "4-0",
+   "second_distance": 0.1137
+  },
+  {
+   "frames": 20,
+   "nearest": "7-3",
+   "distance": 0.0,
+   "second": "10-3",
+   "second_distance": 0.0908
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 14,
+   "nearest": "2-1",
+   "distance": 0.0,
+   "second": "13-0",
+   "second_distance": 0.0618
+  },
+  {
+   "frames": 21,
+   "nearest": "10-0",
+   "distance": 0.0,
+   "second": "9-2",
+   "second_distance": 0.0546
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 23,
+   "nearest": "7-2",
+   "distance": 0.0,
+   "second": "10-2",
+   "second_distance": 0.0929
+  },
+  {
+   "frames": 23,
+   "nearest": "7-0",
+   "distance": 0.0136,
+   "second": "10-0",
+   "second_distance": 0.097
+  },
+  {
+   "frames": 16,
+   "nearest": "3-1",
+   "distance": 0.0114,
+   "second": "10-2",
+   "second_distance": 0.0968
+  },
+  {
+   "frames": 21,
+   "nearest": "13-2",
+   "distance": 0.0123,
+   "second": "2-0",
+   "second_distance": 0.0595
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0,
+   "second": "8-0",
+   "second_distance": 0.0799
+  },
+  {
+   "frames": 9,
+   "nearest": "7-7",
+   "distance": 0.0,
+   "second": "7-3",
+   "second_distance": 0.1099
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1129
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0122,
+   "second": "2-1",
+   "second_distance": 0.0591
+  },
+  {
+   "frames": 21,
+   "nearest": "7-1",
+   "distance": 0.0308,
+   "second": "10-1",
+   "second_distance": 0.0951
+  },
+  {
+   "frames": 21,
+   "nearest": "4-2",
+   "distance": 0.0137,
+   "second": "10-2",
+   "second_distance": 0.0965
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0122,
+   "second": "9-0",
+   "second_distance": 0.0562
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0,
+   "second": "9-3",
+   "second_distance": 0.056
+  },
+  {
+   "frames": 26,
+   "nearest": "26-2",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.1202
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 21,
+   "nearest": "10-3",
+   "distance": 0.0122,
+   "second": "9-2",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0,
+   "second": "13-3",
+   "second_distance": 0.0926
+  },
+  {
+   "frames": 22,
+   "nearest": "4-7",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1129
+  },
+  {
+   "frames": 25,
+   "nearest": "5-0",
+   "distance": 0.0199,
+   "second": "8-0",
+   "second_distance": 0.0821
+  },
+  {
+   "frames": 23,
+   "nearest": "7-2",
+   "distance": 0.0,
+   "second": "10-2",
+   "second_distance": 0.0929
+  },
+  {
+   "frames": 20,
+   "nearest": "8-0",
+   "distance": 0.0141,
+   "second": "8-1",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 15,
+   "nearest": "2-0",
+   "distance": 0.0,
+   "second": "13-2",
+   "second_distance": 0.0541
+  },
+  {
+   "frames": 21,
+   "nearest": "10-0",
+   "distance": 0.0123,
+   "second": "9-2",
+   "second_distance": 0.0584
+  },
+  {
+   "frames": 21,
+   "nearest": "13-0",
+   "distance": 0.0,
+   "second": "2-1",
+   "second_distance": 0.0618
+  },
+  {
+   "frames": 23,
+   "nearest": "4-6",
+   "distance": 0.0318,
+   "second": "4-3",
+   "second_distance": 0.1152
+  },
+  {
+   "frames": 27,
+   "nearest": "6-0",
+   "distance": 0.0061,
+   "second": "3-1",
+   "second_distance": 0.1179
+  },
+  {
+   "frames": 21,
+   "nearest": "10-1",
+   "distance": 0.0001,
+   "second": "9-1",
+   "second_distance": 0.0551
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1137
+  },
+  {
+   "frames": 21,
+   "nearest": "13-3",
+   "distance": 0.0001,
+   "second": "8-0",
+   "second_distance": 0.0873
+  },
+  {
+   "frames": 22,
+   "nearest": "4-5",
+   "distance": 0.0135,
+   "second": "4-2",
+   "second_distance": 0.1137
+  },
+  {
+   "frames": 21,
+   "nearest": "10-2",
+   "distance": 0.0122,
+   "second": "9-1",
+   "second_distance": 0.0547
+  },
+  {
+   "frames": 20,
+   "nearest": "4-1",
+   "distance": 0.0295,
+   "second": "10-1",
+   "second_distance": 0.0949
+  },
+  {
+   "frames": 27,
+   "nearest": "6-0",
+   "distance": 0.0,
+   "second": "3-1",
+   "second_distance": 0.1174
+  },
+  {
+   "frames": 21,
+   "nearest": "4-0",
+   "distance": 0.0,
+   "second": "10-0",
+   "second_distance": 0.0931
+  },
+  {
+   "frames": 12,
+   "nearest": "11-1",
+   "distance": 0.0,
+   "second": "13-3",
+   "second_distance": 0.0926
+  },
+  {
+   "frames": 21,
+   "nearest": "4-2",
+   "distance": 0.0,
+   "second": "10-2",
+   "second_distance": 0.0923
+  },
+  {
+   "frames": 9,
+   "nearest": "7-7",
+   "distance": 0.0,
+   "second": "7-3",
+   "second_distance": 0.1099
+  }
+ ]
+}

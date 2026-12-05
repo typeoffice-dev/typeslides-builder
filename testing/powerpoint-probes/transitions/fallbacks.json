@@ -1,0 +1,2171 @@
+{
+  "flash": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flash/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flash/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "honeycomb": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:honeycomb/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:honeycomb/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "vortex-dirl": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:vortex dir=\"l\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:vortex/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "vortex-diru": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "vortex-dirr": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:vortex dir=\"r\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:vortex dir=\"r\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "vortex-dird": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:vortex dir=\"d\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:vortex dir=\"d\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "switch-dirl": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:switch dir=\"l\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:switch dir=\"l\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "switch-dirr": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:switch dir=\"r\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:switch dir=\"r\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "flip-dirl": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flip dir=\"l\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flip dir=\"l\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "flip-dirr": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flip dir=\"r\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flip dir=\"r\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "ferris-dirl": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ferris dir=\"l\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ferris dir=\"l\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "ferris-dirr": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ferris dir=\"r\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ferris dir=\"r\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "gallery-dirl": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:gallery dir=\"l\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:gallery dir=\"l\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "gallery-dirr": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:gallery dir=\"r\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:gallery dir=\"r\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "conveyor-dirl": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:conveyor dir=\"l\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:conveyor dir=\"l\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "conveyor-dirr": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:conveyor dir=\"r\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:conveyor dir=\"r\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "ripple-dircenter": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ripple dir=\"center\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ripple/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "ripple-dirlu": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ripple dir=\"lu\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ripple dir=\"lu\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "ripple-dirru": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ripple dir=\"ru\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ripple dir=\"ru\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "ripple-dirld": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ripple dir=\"ld\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ripple dir=\"ld\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "ripple-dirrd": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ripple dir=\"rd\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:ripple dir=\"rd\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "glitter-dirl-patterndiamond": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"l\" pattern=\"diamond\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "glitter-dirl-patternhexagon": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"l\" pattern=\"hexagon\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter pattern=\"hexagon\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "glitter-diru-patterndiamond": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"u\" pattern=\"diamond\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "glitter-diru-patternhexagon": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"u\" pattern=\"hexagon\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"u\" pattern=\"hexagon\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "glitter-dirr-patterndiamond": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"r\" pattern=\"diamond\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"r\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "glitter-dirr-patternhexagon": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"r\" pattern=\"hexagon\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"r\" pattern=\"hexagon\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "glitter-dird-patterndiamond": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"d\" pattern=\"diamond\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"d\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "glitter-dird-patternhexagon": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"d\" pattern=\"hexagon\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:glitter dir=\"d\" pattern=\"hexagon\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dirl": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"l\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dirl-isInverted1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"l\" isInverted=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism isInverted=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dirl-isContent1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"l\" isContent=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism isContent=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dirl-isContent1-isInverted1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"l\" isContent=\"1\" isInverted=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism isContent=\"1\" isInverted=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-diru": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-diru-isInverted1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"u\" isInverted=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"u\" isInverted=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-diru-isContent1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"u\" isContent=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"u\" isContent=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-diru-isContent1-isInverted1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"u\" isContent=\"1\" isInverted=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"u\" isContent=\"1\" isInverted=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dirr": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"r\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"r\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dirr-isInverted1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"r\" isInverted=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"r\" isInverted=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dirr-isContent1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"r\" isContent=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"r\" isContent=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dirr-isContent1-isInverted1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"r\" isContent=\"1\" isInverted=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"r\" isContent=\"1\" isInverted=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dird": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"d\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"d\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dird-isInverted1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"d\" isInverted=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"d\" isInverted=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dird-isContent1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"d\" isContent=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"d\" isContent=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prism-dird-isContent1-isInverted1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"d\" isContent=\"1\" isInverted=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:prism dir=\"d\" isContent=\"1\" isInverted=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "doors-dirhorz": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:doors dir=\"horz\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:doors/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "doors-dirvert": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:doors dir=\"vert\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:doors dir=\"vert\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "window-dirhorz": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:window dir=\"horz\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:window/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "window-dirvert": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:window dir=\"vert\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:window dir=\"vert\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "shred-patternstrip-dirin": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:shred pattern=\"strip\" dir=\"in\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:shred/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "shred-patternstrip-dirout": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:shred pattern=\"strip\" dir=\"out\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:shred dir=\"out\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "shred-patternrectangle-dirin": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:shred pattern=\"rectangle\" dir=\"in\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:shred pattern=\"rectangle\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "shred-patternrectangle-dirout": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:shred pattern=\"rectangle\" dir=\"out\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:shred pattern=\"rectangle\" dir=\"out\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "flythrough-dirin": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flythrough dir=\"in\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flythrough/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "flythrough-dirin-hasBounce1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flythrough dir=\"in\" hasBounce=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flythrough hasBounce=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "flythrough-dirout": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flythrough dir=\"out\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flythrough dir=\"out\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "flythrough-dirout-hasBounce1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flythrough dir=\"out\" hasBounce=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:flythrough dir=\"out\" hasBounce=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "warp-dirin": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:warp dir=\"in\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:warp dir=\"in\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "warp-dirout": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:warp dir=\"out\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:warp/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "pan-dirl": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:pan dir=\"l\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:pan/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "pan-diru": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:pan dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:pan dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "pan-dirr": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:pan dir=\"r\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:pan dir=\"r\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "pan-dird": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:pan dir=\"d\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:pan dir=\"d\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "reveal-dirl": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:reveal dir=\"l\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:reveal/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "reveal-dirr": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:reveal dir=\"r\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:reveal dir=\"r\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "reveal-thruBlk1-dirl": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:reveal thruBlk=\"1\" dir=\"l\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:reveal thruBlk=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "reveal-thruBlk1-dirr": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:reveal thruBlk=\"1\" dir=\"r\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:reveal thruBlk=\"1\" dir=\"r\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "wheelReverse-spokes1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "wheelReverse-spokes2": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"2\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"2\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "wheelReverse-spokes3": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"3\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"3\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "wheelReverse-spokes4": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"4\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "wheelReverse-spokes5": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"5\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"5\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "wheelReverse-spokes8": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"8\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"8\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "wheelReverse-spokes12": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"12\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:wheelReverse spokes=\"12\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstfallOver": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fallOver\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fallOver\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstfallOver-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fallOver\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fallOver\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstfallOver-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fallOver\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fallOver\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstfallOver-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fallOver\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fallOver\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstdrape": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"drape\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"drape\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstdrape-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"drape\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"drape\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstdrape-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"drape\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"drape\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstdrape-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"drape\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"drape\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstcurtains": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstcurtains-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"curtains\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"curtains\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstcurtains-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"curtains\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"curtains\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstcurtains-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"curtains\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"curtains\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstwind": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"wind\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"wind\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstwind-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"wind\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"wind\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstwind-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"wind\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"wind\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstwind-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"wind\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"wind\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstprestige": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"prestige\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"prestige\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstprestige-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"prestige\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"prestige\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstprestige-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"prestige\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"prestige\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstprestige-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"prestige\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"prestige\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstfracture": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fracture\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fracture\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstfracture-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fracture\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fracture\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstfracture-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fracture\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fracture\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstfracture-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fracture\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"fracture\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstcrush": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"crush\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"crush\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstcrush-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"crush\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"crush\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstcrush-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"crush\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"crush\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstcrush-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"crush\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"crush\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpeelOff": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"peelOff\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"peelOff\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpeelOff-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"peelOff\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"peelOff\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpeelOff-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"peelOff\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"peelOff\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpeelOff-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"peelOff\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"peelOff\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpageCurlDouble": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlDouble\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlDouble\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpageCurlDouble-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlDouble\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlDouble\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpageCurlDouble-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlDouble\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlDouble\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpageCurlDouble-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlDouble\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlDouble\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpageCurlSingle": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlSingle\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlSingle\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpageCurlSingle-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlSingle\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlSingle\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpageCurlSingle-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlSingle\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlSingle\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstpageCurlSingle-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlSingle\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"pageCurlSingle\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstairplane": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"airplane\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"airplane\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstairplane-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"airplane\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"airplane\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstairplane-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"airplane\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"airplane\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstairplane-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"airplane\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"airplane\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstorigami": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"origami\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"origami\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstorigami-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"origami\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"origami\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstorigami-invX1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"origami\" invX=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"origami\" invX=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-prstorigami-invX1-invY1": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"origami\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"origami\" invX=\"1\" invY=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "morph-optionbyObject": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p159:morph option=\"byObject\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p159:morph option=\"byObject\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "morph-optionbyWord": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "morph-optionbyChar": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p159:morph option=\"byChar\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p159:morph option=\"byChar\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p14-none": {
+    "given": "<p:transition><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "p14-spd-fast": {
+    "given": "<p:transition spd=\"fast\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "p14-spd-med": {
+    "given": "<p:transition spd=\"med\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "p14-spd-slow": {
+    "given": "<p:transition spd=\"slow\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p14-dur-500": {
+    "given": "<p:transition p14:dur=\"500\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "p14-dur-1000": {
+    "given": "<p:transition p14:dur=\"1000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p14-dur-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p14-dur-5000": {
+    "given": "<p:transition p14:dur=\"5000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"5000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p14-fast-dur-3000": {
+    "given": "<p:transition spd=\"fast\" p14:dur=\"3000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"3000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p14-advClick-0": {
+    "given": "<p:transition advClick=\"0\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition advClick=\"0\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition advClick=\"0\"><p:fade/></p:transition>"
+  },
+  "p14-advTm-3000": {
+    "given": "<p:transition advTm=\"3000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition advTm=\"3000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition advTm=\"3000\"><p:fade/></p:transition>"
+  },
+  "p14-all": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"800\" advClick=\"0\" advTm=\"2500\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"800\" advClick=\"0\" advTm=\"2500\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\" advClick=\"0\" advTm=\"2500\"><p:fade/></p:transition>"
+  },
+  "p14-sound": {
+    "given": "<p:transition spd=\"slow\"><p14:vortex dir=\"u\"/><p:sndAc><p:endSnd/></p:sndAc></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\"><p14:vortex dir=\"u\"/><p:sndAc><p:endSnd/></p:sndAc></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/><p:sndAc><p:endSnd/></p:sndAc></p:transition>"
+  },
+  "p15-none": {
+    "given": "<p:transition><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "p15-spd-fast": {
+    "given": "<p:transition spd=\"fast\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "p15-spd-med": {
+    "given": "<p:transition spd=\"med\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"med\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "p15-spd-slow": {
+    "given": "<p:transition spd=\"slow\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p15-dur-500": {
+    "given": "<p:transition p14:dur=\"500\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "p15-dur-1000": {
+    "given": "<p:transition p14:dur=\"1000\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p15-dur-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p15-dur-5000": {
+    "given": "<p:transition p14:dur=\"5000\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"5000\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p15-fast-dur-3000": {
+    "given": "<p:transition spd=\"fast\" p14:dur=\"3000\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"3000\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p15-advClick-0": {
+    "given": "<p:transition advClick=\"0\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition advClick=\"0\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition advClick=\"0\"><p:fade/></p:transition>"
+  },
+  "p15-advTm-3000": {
+    "given": "<p:transition advTm=\"3000\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition advTm=\"3000\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition advTm=\"3000\"><p:fade/></p:transition>"
+  },
+  "p15-all": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"800\" advClick=\"0\" advTm=\"2500\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"800\" advClick=\"0\" advTm=\"2500\"><p15:prstTrans prst=\"curtains\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\" advClick=\"0\" advTm=\"2500\"><p:fade/></p:transition>"
+  },
+  "p15-sound": {
+    "given": "<p:transition spd=\"slow\"><p15:prstTrans prst=\"curtains\"/><p:sndAc><p:endSnd/></p:sndAc></p:transition>",
+    "requires": "p15",
+    "choice": "<p:transition spd=\"slow\"><p15:prstTrans prst=\"curtains\"/><p:sndAc><p:endSnd/></p:sndAc></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/><p:sndAc><p:endSnd/></p:sndAc></p:transition>"
+  },
+  "p159-none": {
+    "given": "<p:transition><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "p159-spd-fast": {
+    "given": "<p:transition spd=\"fast\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "p159-spd-med": {
+    "given": "<p:transition spd=\"med\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition spd=\"med\"><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "p159-spd-slow": {
+    "given": "<p:transition spd=\"slow\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition spd=\"slow\"><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p159-dur-500": {
+    "given": "<p:transition p14:dur=\"500\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "p159-dur-1000": {
+    "given": "<p:transition p14:dur=\"1000\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition spd=\"slow\"><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p159-dur-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p159-dur-5000": {
+    "given": "<p:transition p14:dur=\"5000\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"5000\"><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p159-fast-dur-3000": {
+    "given": "<p:transition spd=\"fast\" p14:dur=\"3000\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"3000\"><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "p159-advClick-0": {
+    "given": "<p:transition advClick=\"0\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition advClick=\"0\"><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition advClick=\"0\"><p:fade/></p:transition>"
+  },
+  "p159-advTm-3000": {
+    "given": "<p:transition advTm=\"3000\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition advTm=\"3000\"><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition advTm=\"3000\"><p:fade/></p:transition>"
+  },
+  "p159-all": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"800\" advClick=\"0\" advTm=\"2500\"><p159:morph option=\"byWord\"/></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"800\" advClick=\"0\" advTm=\"2500\"><p159:morph option=\"byWord\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\" advClick=\"0\" advTm=\"2500\"><p:fade/></p:transition>"
+  },
+  "p159-sound": {
+    "given": "<p:transition spd=\"slow\"><p159:morph option=\"byWord\"/><p:sndAc><p:endSnd/></p:sndAc></p:transition>",
+    "requires": "p159",
+    "choice": "<p:transition spd=\"slow\"><p159:morph option=\"byWord\"/><p:sndAc><p:endSnd/></p:sndAc></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/><p:sndAc><p:endSnd/></p:sndAc></p:transition>"
+  },
+  "standard-none": {
+    "given": "<p:transition></p:transition>",
+    "bare": "<p:transition/>"
+  },
+  "standard-none-med": {
+    "given": "<p:transition spd=\"med\"></p:transition>",
+    "bare": "<p:transition spd=\"med\"/>"
+  },
+  "standard-none-med-700": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"700\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"/>",
+    "fallback": "<p:transition spd=\"med\"/>"
+  },
+  "standard-none-2000": {
+    "given": "<p:transition p14:dur=\"2000\"></p:transition>",
+    "bare": null
+  },
+  "standard-none-fast-1500-300": {
+    "given": "<p:transition spd=\"fast\" advTm=\"1500\" p14:dur=\"300\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\" advTm=\"1500\"/>",
+    "fallback": "<p:transition advTm=\"1500\"/>"
+  },
+  "standard-fade": {
+    "given": "<p:transition><p:fade/></p:transition>",
+    "bare": "<p:transition><p:fade/></p:transition>"
+  },
+  "standard-fade-med": {
+    "given": "<p:transition spd=\"med\"><p:fade/></p:transition>",
+    "bare": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "standard-fade-med-700": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"700\"><p:fade/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"><p:fade/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "standard-fade-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p:fade/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p:fade/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "standard-fade-fast-1500-300": {
+    "given": "<p:transition spd=\"fast\" advTm=\"1500\" p14:dur=\"300\"><p:fade/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\" advTm=\"1500\"><p:fade/></p:transition>",
+    "fallback": "<p:transition advTm=\"1500\"><p:fade/></p:transition>"
+  },
+  "standard-fade-thruBlk": {
+    "given": "<p:transition><p:fade thruBlk=\"1\"/></p:transition>",
+    "bare": "<p:transition><p:fade thruBlk=\"1\"/></p:transition>"
+  },
+  "standard-fade-thruBlk-med": {
+    "given": "<p:transition spd=\"med\"><p:fade thruBlk=\"1\"/></p:transition>",
+    "bare": "<p:transition spd=\"med\"><p:fade thruBlk=\"1\"/></p:transition>"
+  },
+  "standard-fade-thruBlk-med-700": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"700\"><p:fade thruBlk=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"><p:fade thruBlk=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade thruBlk=\"1\"/></p:transition>"
+  },
+  "standard-fade-thruBlk-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p:fade thruBlk=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p:fade thruBlk=\"1\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade thruBlk=\"1\"/></p:transition>"
+  },
+  "standard-fade-thruBlk-fast-1500-300": {
+    "given": "<p:transition spd=\"fast\" advTm=\"1500\" p14:dur=\"300\"><p:fade thruBlk=\"1\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\" advTm=\"1500\"><p:fade thruBlk=\"1\"/></p:transition>",
+    "fallback": "<p:transition advTm=\"1500\"><p:fade thruBlk=\"1\"/></p:transition>"
+  },
+  "standard-push-u": {
+    "given": "<p:transition><p:push dir=\"u\"/></p:transition>",
+    "bare": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "standard-push-u-med": {
+    "given": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>",
+    "bare": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "standard-push-u-med-700": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"700\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "standard-push-u-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "standard-push-u-fast-1500-300": {
+    "given": "<p:transition spd=\"fast\" advTm=\"1500\" p14:dur=\"300\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\" advTm=\"1500\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition advTm=\"1500\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "standard-wipe": {
+    "given": "<p:transition><p:wipe/></p:transition>",
+    "bare": "<p:transition><p:wipe/></p:transition>"
+  },
+  "standard-wipe-med": {
+    "given": "<p:transition spd=\"med\"><p:wipe/></p:transition>",
+    "bare": "<p:transition spd=\"med\"><p:wipe/></p:transition>"
+  },
+  "standard-wipe-med-700": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"700\"><p:wipe/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"><p:wipe/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:wipe/></p:transition>"
+  },
+  "standard-wipe-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p:wipe/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p:wipe/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:wipe/></p:transition>"
+  },
+  "standard-wipe-fast-1500-300": {
+    "given": "<p:transition spd=\"fast\" advTm=\"1500\" p14:dur=\"300\"><p:wipe/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\" advTm=\"1500\"><p:wipe/></p:transition>",
+    "fallback": "<p:transition advTm=\"1500\"><p:wipe/></p:transition>"
+  },
+  "standard-cut": {
+    "given": "<p:transition><p:cut/></p:transition>",
+    "bare": "<p:transition><p:cut/></p:transition>"
+  },
+  "standard-cut-med": {
+    "given": "<p:transition spd=\"med\"><p:cut/></p:transition>",
+    "bare": "<p:transition spd=\"med\"><p:cut/></p:transition>"
+  },
+  "standard-cut-med-700": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"700\"><p:cut/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"><p:cut/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:cut/></p:transition>"
+  },
+  "standard-cut-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p:cut/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p:cut/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:cut/></p:transition>"
+  },
+  "standard-cut-fast-1500-300": {
+    "given": "<p:transition spd=\"fast\" advTm=\"1500\" p14:dur=\"300\"><p:cut/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\" advTm=\"1500\"><p:cut/></p:transition>",
+    "fallback": "<p:transition advTm=\"1500\"><p:cut/></p:transition>"
+  },
+  "standard-wheel-8": {
+    "given": "<p:transition><p:wheel spokes=\"8\"/></p:transition>",
+    "bare": "<p:transition><p:wheel spokes=\"8\"/></p:transition>"
+  },
+  "standard-wheel-8-med": {
+    "given": "<p:transition spd=\"med\"><p:wheel spokes=\"8\"/></p:transition>",
+    "bare": "<p:transition spd=\"med\"><p:wheel spokes=\"8\"/></p:transition>"
+  },
+  "standard-wheel-8-med-700": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"700\"><p:wheel spokes=\"8\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"><p:wheel spokes=\"8\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:wheel spokes=\"8\"/></p:transition>"
+  },
+  "standard-wheel-8-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p:wheel spokes=\"8\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p:wheel spokes=\"8\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:wheel spokes=\"8\"/></p:transition>"
+  },
+  "standard-wheel-8-fast-1500-300": {
+    "given": "<p:transition spd=\"fast\" advTm=\"1500\" p14:dur=\"300\"><p:wheel spokes=\"8\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\" advTm=\"1500\"><p:wheel spokes=\"8\"/></p:transition>",
+    "fallback": "<p:transition advTm=\"1500\"><p:wheel spokes=\"8\"/></p:transition>"
+  },
+  "standard-split": {
+    "given": "<p:transition><p:split orient=\"vert\" dir=\"in\"/></p:transition>",
+    "bare": "<p:transition><p:split orient=\"vert\" dir=\"in\"/></p:transition>"
+  },
+  "standard-split-med": {
+    "given": "<p:transition spd=\"med\"><p:split orient=\"vert\" dir=\"in\"/></p:transition>",
+    "bare": "<p:transition spd=\"med\"><p:split orient=\"vert\" dir=\"in\"/></p:transition>"
+  },
+  "standard-split-med-700": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"700\"><p:split orient=\"vert\" dir=\"in\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"><p:split orient=\"vert\" dir=\"in\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:split orient=\"vert\" dir=\"in\"/></p:transition>"
+  },
+  "standard-split-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p:split orient=\"vert\" dir=\"in\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p:split orient=\"vert\" dir=\"in\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:split orient=\"vert\" dir=\"in\"/></p:transition>"
+  },
+  "standard-split-fast-1500-300": {
+    "given": "<p:transition spd=\"fast\" advTm=\"1500\" p14:dur=\"300\"><p:split orient=\"vert\" dir=\"in\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\" advTm=\"1500\"><p:split orient=\"vert\" dir=\"in\"/></p:transition>",
+    "fallback": "<p:transition advTm=\"1500\"><p:split orient=\"vert\" dir=\"in\"/></p:transition>"
+  },
+  "prstTrans-unknown": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p15:prstTrans prst=\"unknownPreset\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p:fade/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "prstTrans-bare": {
+    "saved": false
+  },
+  "dur-vortex-0": {
+    "given": "<p:transition p14:dur=\"0\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"0\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-0": {
+    "given": "<p:transition p14:dur=\"0\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"0\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-25": {
+    "given": "<p:transition p14:dur=\"25\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"25\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-25": {
+    "given": "<p:transition p14:dur=\"25\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"25\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-50": {
+    "given": "<p:transition p14:dur=\"50\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"50\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-50": {
+    "given": "<p:transition p14:dur=\"50\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"50\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-75": {
+    "given": "<p:transition p14:dur=\"75\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"75\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-75": {
+    "given": "<p:transition p14:dur=\"75\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"75\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-100": {
+    "given": "<p:transition p14:dur=\"100\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"100\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-100": {
+    "given": "<p:transition p14:dur=\"100\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"100\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-125": {
+    "given": "<p:transition p14:dur=\"125\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"125\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-125": {
+    "given": "<p:transition p14:dur=\"125\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"125\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-150": {
+    "given": "<p:transition p14:dur=\"150\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"150\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-150": {
+    "given": "<p:transition p14:dur=\"150\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"150\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-175": {
+    "given": "<p:transition p14:dur=\"175\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"175\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-175": {
+    "given": "<p:transition p14:dur=\"175\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"175\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-200": {
+    "given": "<p:transition p14:dur=\"200\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"200\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-200": {
+    "given": "<p:transition p14:dur=\"200\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"200\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-225": {
+    "given": "<p:transition p14:dur=\"225\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"225\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-225": {
+    "given": "<p:transition p14:dur=\"225\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"225\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-250": {
+    "given": "<p:transition p14:dur=\"250\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"250\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-250": {
+    "given": "<p:transition p14:dur=\"250\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"250\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-275": {
+    "given": "<p:transition p14:dur=\"275\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"275\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-275": {
+    "given": "<p:transition p14:dur=\"275\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"275\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-300": {
+    "given": "<p:transition p14:dur=\"300\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-300": {
+    "given": "<p:transition p14:dur=\"300\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-325": {
+    "given": "<p:transition p14:dur=\"325\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"325\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-325": {
+    "given": "<p:transition p14:dur=\"325\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"325\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-350": {
+    "given": "<p:transition p14:dur=\"350\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"350\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-350": {
+    "given": "<p:transition p14:dur=\"350\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"350\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-375": {
+    "given": "<p:transition p14:dur=\"375\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"375\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-375": {
+    "given": "<p:transition p14:dur=\"375\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"375\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-400": {
+    "given": "<p:transition p14:dur=\"400\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"400\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-400": {
+    "given": "<p:transition p14:dur=\"400\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"400\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-425": {
+    "given": "<p:transition p14:dur=\"425\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"425\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-425": {
+    "given": "<p:transition p14:dur=\"425\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"425\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-450": {
+    "given": "<p:transition p14:dur=\"450\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"450\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-450": {
+    "given": "<p:transition p14:dur=\"450\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"450\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-475": {
+    "given": "<p:transition p14:dur=\"475\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"475\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-475": {
+    "given": "<p:transition p14:dur=\"475\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"475\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-500": {
+    "given": "<p:transition p14:dur=\"500\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "dur-push-500": {
+    "given": "<p:transition p14:dur=\"500\"><p:push dir=\"u\"/></p:transition>",
+    "bare": "<p:transition><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-525": {
+    "given": "<p:transition p14:dur=\"525\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"525\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "dur-push-525": {
+    "given": "<p:transition p14:dur=\"525\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"525\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-550": {
+    "given": "<p:transition p14:dur=\"550\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"550\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "dur-push-550": {
+    "given": "<p:transition p14:dur=\"550\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"550\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-575": {
+    "given": "<p:transition p14:dur=\"575\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"575\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "dur-push-575": {
+    "given": "<p:transition p14:dur=\"575\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"575\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-600": {
+    "given": "<p:transition p14:dur=\"600\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"600\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "dur-push-600": {
+    "given": "<p:transition p14:dur=\"600\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"600\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-625": {
+    "given": "<p:transition p14:dur=\"625\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"625\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "dur-push-625": {
+    "given": "<p:transition p14:dur=\"625\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"625\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-650": {
+    "given": "<p:transition p14:dur=\"650\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"650\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "dur-push-650": {
+    "given": "<p:transition p14:dur=\"650\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"650\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-675": {
+    "given": "<p:transition p14:dur=\"675\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"675\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "dur-push-675": {
+    "given": "<p:transition p14:dur=\"675\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"675\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-700": {
+    "given": "<p:transition p14:dur=\"700\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "dur-push-700": {
+    "given": "<p:transition p14:dur=\"700\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-725": {
+    "given": "<p:transition p14:dur=\"725\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"725\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "dur-push-725": {
+    "given": "<p:transition p14:dur=\"725\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"725\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-750": {
+    "given": "<p:transition p14:dur=\"750\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "dur-push-750": {
+    "given": "<p:transition p14:dur=\"750\"><p:push dir=\"u\"/></p:transition>",
+    "bare": "<p:transition spd=\"med\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-775": {
+    "given": "<p:transition p14:dur=\"775\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"775\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-775": {
+    "given": "<p:transition p14:dur=\"775\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"775\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-800": {
+    "given": "<p:transition p14:dur=\"800\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"800\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-800": {
+    "given": "<p:transition p14:dur=\"800\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"800\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-825": {
+    "given": "<p:transition p14:dur=\"825\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"825\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-825": {
+    "given": "<p:transition p14:dur=\"825\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"825\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-850": {
+    "given": "<p:transition p14:dur=\"850\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"850\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-850": {
+    "given": "<p:transition p14:dur=\"850\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"850\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-875": {
+    "given": "<p:transition p14:dur=\"875\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"875\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-875": {
+    "given": "<p:transition p14:dur=\"875\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"875\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-900": {
+    "given": "<p:transition p14:dur=\"900\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"900\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-900": {
+    "given": "<p:transition p14:dur=\"900\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"900\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-925": {
+    "given": "<p:transition p14:dur=\"925\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"925\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-925": {
+    "given": "<p:transition p14:dur=\"925\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"925\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-950": {
+    "given": "<p:transition p14:dur=\"950\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"950\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-950": {
+    "given": "<p:transition p14:dur=\"950\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"950\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-975": {
+    "given": "<p:transition p14:dur=\"975\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"975\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-975": {
+    "given": "<p:transition p14:dur=\"975\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"975\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1000": {
+    "given": "<p:transition p14:dur=\"1000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1000": {
+    "given": "<p:transition p14:dur=\"1000\"><p:push dir=\"u\"/></p:transition>",
+    "bare": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1025": {
+    "given": "<p:transition p14:dur=\"1025\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1025\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1025": {
+    "given": "<p:transition p14:dur=\"1025\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1025\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1050": {
+    "given": "<p:transition p14:dur=\"1050\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1050\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1050": {
+    "given": "<p:transition p14:dur=\"1050\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1050\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1075": {
+    "given": "<p:transition p14:dur=\"1075\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1075\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1075": {
+    "given": "<p:transition p14:dur=\"1075\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1075\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1100": {
+    "given": "<p:transition p14:dur=\"1100\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1100\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1100": {
+    "given": "<p:transition p14:dur=\"1100\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1100\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1125": {
+    "given": "<p:transition p14:dur=\"1125\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1125\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1125": {
+    "given": "<p:transition p14:dur=\"1125\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1125\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1150": {
+    "given": "<p:transition p14:dur=\"1150\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1150\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1150": {
+    "given": "<p:transition p14:dur=\"1150\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1150\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1175": {
+    "given": "<p:transition p14:dur=\"1175\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1175\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1175": {
+    "given": "<p:transition p14:dur=\"1175\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1175\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1200": {
+    "given": "<p:transition p14:dur=\"1200\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1200\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1200": {
+    "given": "<p:transition p14:dur=\"1200\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1200\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1225": {
+    "given": "<p:transition p14:dur=\"1225\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1225\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1225": {
+    "given": "<p:transition p14:dur=\"1225\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1225\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1250": {
+    "given": "<p:transition p14:dur=\"1250\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1250": {
+    "given": "<p:transition p14:dur=\"1250\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1275": {
+    "given": "<p:transition p14:dur=\"1275\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1275\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1275": {
+    "given": "<p:transition p14:dur=\"1275\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1275\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1300": {
+    "given": "<p:transition p14:dur=\"1300\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1300\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1300": {
+    "given": "<p:transition p14:dur=\"1300\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1300\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1325": {
+    "given": "<p:transition p14:dur=\"1325\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1325\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1325": {
+    "given": "<p:transition p14:dur=\"1325\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1325\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1350": {
+    "given": "<p:transition p14:dur=\"1350\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1350\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1350": {
+    "given": "<p:transition p14:dur=\"1350\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1350\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1375": {
+    "given": "<p:transition p14:dur=\"1375\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1375\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1375": {
+    "given": "<p:transition p14:dur=\"1375\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1375\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1400": {
+    "given": "<p:transition p14:dur=\"1400\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1400\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1400": {
+    "given": "<p:transition p14:dur=\"1400\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1400\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1425": {
+    "given": "<p:transition p14:dur=\"1425\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1425\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1425": {
+    "given": "<p:transition p14:dur=\"1425\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1425\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1450": {
+    "given": "<p:transition p14:dur=\"1450\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1450\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1450": {
+    "given": "<p:transition p14:dur=\"1450\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1450\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1475": {
+    "given": "<p:transition p14:dur=\"1475\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1475\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1475": {
+    "given": "<p:transition p14:dur=\"1475\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1475\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1500": {
+    "given": "<p:transition p14:dur=\"1500\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1500\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1500": {
+    "given": "<p:transition p14:dur=\"1500\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1500\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-1750": {
+    "given": "<p:transition p14:dur=\"1750\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1750\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-1750": {
+    "given": "<p:transition p14:dur=\"1750\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1750\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-2000": {
+    "given": "<p:transition p14:dur=\"2000\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "dur-vortex-3000": {
+    "given": "<p:transition p14:dur=\"3000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"3000\"><p14:vortex dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "dur-push-3000": {
+    "given": "<p:transition p14:dur=\"3000\"><p:push dir=\"u\"/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"3000\"><p:push dir=\"u\"/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:push dir=\"u\"/></p:transition>"
+  },
+  "nochild-dur300": {
+    "given": "<p:transition p14:dur=\"300\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\"/>",
+    "fallback": "<p:transition/>"
+  },
+  "nochild-dur500": {
+    "given": "<p:transition p14:dur=\"500\"></p:transition>",
+    "bare": "<p:transition/>"
+  },
+  "nochild-dur700": {
+    "given": "<p:transition p14:dur=\"700\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"/>",
+    "fallback": "<p:transition spd=\"med\"/>"
+  },
+  "nochild-dur750": {
+    "given": "<p:transition p14:dur=\"750\"></p:transition>",
+    "bare": "<p:transition spd=\"med\"/>"
+  },
+  "nochild-dur1000": {
+    "given": "<p:transition p14:dur=\"1000\"></p:transition>",
+    "bare": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur2000": {
+    "given": "<p:transition p14:dur=\"2000\"></p:transition>",
+    "bare": null
+  },
+  "nochild-dur300-fast": {
+    "given": "<p:transition spd=\"fast\" p14:dur=\"300\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\"/>",
+    "fallback": "<p:transition/>"
+  },
+  "nochild-dur700-med": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"700\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"/>",
+    "fallback": "<p:transition spd=\"med\"/>"
+  },
+  "nochild-dur2000-slow": {
+    "given": "<p:transition spd=\"slow\" p14:dur=\"2000\"></p:transition>",
+    "bare": null
+  },
+  "nochild-dur2000-med": {
+    "given": "<p:transition spd=\"med\" p14:dur=\"2000\"></p:transition>",
+    "bare": null
+  },
+  "nochild-dur2000-advClick0": {
+    "given": "<p:transition p14:dur=\"2000\" advClick=\"0\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\" advClick=\"0\"/>",
+    "fallback": "<p:transition spd=\"slow\" advClick=\"0\"/>"
+  },
+  "nochild-dur2000-advTm3000": {
+    "given": "<p:transition p14:dur=\"2000\" advTm=\"3000\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\" advTm=\"3000\"/>",
+    "fallback": "<p:transition spd=\"slow\" advTm=\"3000\"/>"
+  },
+  "nochild-dur2000-sound": {
+    "given": "<p:transition p14:dur=\"2000\"><p:sndAc><p:endSnd/></p:sndAc></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p:sndAc><p:endSnd/></p:sndAc></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:sndAc><p:endSnd/></p:sndAc></p:transition>"
+  },
+  "nochild-dur300-fade": {
+    "given": "<p:transition p14:dur=\"300\"><p:fade/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition p14:dur=\"300\"><p:fade/></p:transition>",
+    "fallback": "<p:transition><p:fade/></p:transition>"
+  },
+  "nochild-dur500-fade": {
+    "given": "<p:transition p14:dur=\"500\"><p:fade/></p:transition>",
+    "bare": "<p:transition><p:fade/></p:transition>"
+  },
+  "nochild-dur700-fade": {
+    "given": "<p:transition p14:dur=\"700\"><p:fade/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"700\"><p:fade/></p:transition>",
+    "fallback": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "nochild-dur750-fade": {
+    "given": "<p:transition p14:dur=\"750\"><p:fade/></p:transition>",
+    "bare": "<p:transition spd=\"med\"><p:fade/></p:transition>"
+  },
+  "nochild-dur1000-fade": {
+    "given": "<p:transition p14:dur=\"1000\"><p:fade/></p:transition>",
+    "bare": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "nochild-dur2000-fade": {
+    "given": "<p:transition p14:dur=\"2000\"><p:fade/></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2000\"><p:fade/></p:transition>",
+    "fallback": "<p:transition spd=\"slow\"><p:fade/></p:transition>"
+  },
+  "nochild-empty": {
+    "given": "<p:transition></p:transition>",
+    "bare": "<p:transition/>"
+  },
+  "nochild-slow": {
+    "given": "<p:transition spd=\"slow\"></p:transition>",
+    "bare": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-advClick0": {
+    "given": "<p:transition advClick=\"0\"></p:transition>",
+    "bare": "<p:transition advClick=\"0\"/>"
+  },
+  "nochild-advTm3000": {
+    "given": "<p:transition advTm=\"3000\"></p:transition>",
+    "bare": "<p:transition advTm=\"3000\"/>"
+  },
+  "nochild-dur525": {
+    "given": "<p:transition p14:dur=\"525\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"525\"/>",
+    "fallback": "<p:transition spd=\"med\"/>"
+  },
+  "nochild-dur725": {
+    "given": "<p:transition p14:dur=\"725\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"med\" p14:dur=\"725\"/>",
+    "fallback": "<p:transition spd=\"med\"/>"
+  },
+  "nochild-dur775": {
+    "given": "<p:transition p14:dur=\"775\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"775\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur900": {
+    "given": "<p:transition p14:dur=\"900\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"900\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur975": {
+    "given": "<p:transition p14:dur=\"975\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"975\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur1001": {
+    "given": "<p:transition p14:dur=\"1001\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1001\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur1025": {
+    "given": "<p:transition p14:dur=\"1025\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1025\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur1100": {
+    "given": "<p:transition p14:dur=\"1100\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1100\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur1250": {
+    "given": "<p:transition p14:dur=\"1250\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1250\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur1500": {
+    "given": "<p:transition p14:dur=\"1500\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1500\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur1975": {
+    "given": "<p:transition p14:dur=\"1975\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1975\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur1999": {
+    "given": "<p:transition p14:dur=\"1999\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"1999\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur2001": {
+    "given": "<p:transition p14:dur=\"2001\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2001\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur2025": {
+    "given": "<p:transition p14:dur=\"2025\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"2025\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur3000": {
+    "given": "<p:transition p14:dur=\"3000\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"3000\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  },
+  "nochild-dur10000": {
+    "given": "<p:transition p14:dur=\"10000\"></p:transition>",
+    "requires": "p14",
+    "choice": "<p:transition spd=\"slow\" p14:dur=\"10000\"/>",
+    "fallback": "<p:transition spd=\"slow\"/>"
+  }
+}

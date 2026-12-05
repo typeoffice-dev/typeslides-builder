@@ -1,0 +1,1089 @@
+{
+ "key": "pyra-acct-stack-5",
+ "layout": "<dgm:layoutNode name=\"diagram\"><dgm:varLst><dgm:dir/><dgm:resizeHandles val=\"exact\"/></dgm:varLst><dgm:alg type=\"pyra\"><dgm:param type=\"linDir\" val=\"fromB\"/><dgm:param type=\"txDir\" val=\"fromT\"/><dgm:param type=\"pyraAcctPos\" val=\"aft\"/><dgm:param type=\"pyraAcctTxMar\" val=\"stack\"/><dgm:param type=\"pyraAcctBkgdNode\" val=\"acctBkgd\"/><dgm:param type=\"pyraAcctTxNode\" val=\"acctTx\"/><dgm:param type=\"pyraLvlNode\" val=\"level\"/></dgm:alg><dgm:shape r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:constrLst><dgm:constr type=\"primFontSz\" for=\"des\" forName=\"levelTx\" op=\"equ\"/><dgm:constr type=\"secFontSz\" for=\"des\" forName=\"acctTx\" op=\"equ\"/><dgm:constr type=\"pyraAcctRatio\" val=\"0.33\"/></dgm:constrLst><dgm:ruleLst/><dgm:forEach name=\"levels\" axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"item\"><dgm:alg type=\"composite\"><dgm:param type=\"horzAlign\" val=\"none\"/></dgm:alg><dgm:shape r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:constrLst><dgm:constr type=\"ctrX\" for=\"ch\" forName=\"acctBkgd\" val=\"1\"/><dgm:constr type=\"ctrY\" for=\"ch\" forName=\"acctBkgd\" val=\"1\"/><dgm:constr type=\"w\" for=\"ch\" forName=\"acctBkgd\" val=\"1\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"acctBkgd\" val=\"1\"/><dgm:constr type=\"ctrX\" for=\"ch\" forName=\"acctTx\" val=\"1\"/><dgm:constr type=\"ctrY\" for=\"ch\" forName=\"acctTx\" val=\"1\"/><dgm:constr type=\"w\" for=\"ch\" forName=\"acctTx\" val=\"1\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"acctTx\" val=\"1\"/><dgm:constr type=\"ctrX\" for=\"ch\" forName=\"level\" val=\"1\"/><dgm:constr type=\"ctrY\" for=\"ch\" forName=\"level\" val=\"1\"/><dgm:constr type=\"w\" for=\"ch\" forName=\"level\" val=\"1\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"level\" val=\"1\"/><dgm:constr type=\"ctrX\" for=\"ch\" forName=\"levelTx\" refType=\"ctrX\" refFor=\"ch\" refForName=\"level\" fact=\"1\"/><dgm:constr type=\"ctrY\" for=\"ch\" forName=\"levelTx\" refType=\"ctrY\" refFor=\"ch\" refForName=\"level\" fact=\"1\"/><dgm:constr type=\"w\" for=\"ch\" forName=\"levelTx\" refType=\"w\" refFor=\"ch\" refForName=\"level\" fact=\"0.7\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"levelTx\" refType=\"h\" refFor=\"ch\" refForName=\"level\" fact=\"1\"/></dgm:constrLst><dgm:ruleLst/><dgm:choose name=\"hasKids\"><dgm:if name=\"kids\" axis=\"ch\" ptType=\"node\" func=\"cnt\" op=\"gte\" val=\"1\"><dgm:layoutNode name=\"acctBkgd\" styleLbl=\"alignAcc1\"><dgm:alg type=\"sp\"/><dgm:shape type=\"nonIsoscelesTrapezoid\" r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf axis=\"des\" ptType=\"node\"/><dgm:constrLst/><dgm:ruleLst/></dgm:layoutNode><dgm:layoutNode name=\"acctTx\" styleLbl=\"alignAcc1\"><dgm:varLst><dgm:bulletEnabled val=\"1\"/></dgm:varLst><dgm:alg type=\"tx\"><dgm:param type=\"stBulletLvl\" val=\"1\"/></dgm:alg><dgm:shape type=\"nonIsoscelesTrapezoid\" hideGeom=\"1\" r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf axis=\"des\" ptType=\"node\"/><dgm:constrLst><dgm:constr type=\"secFontSz\" val=\"65\"/><dgm:constr type=\"primFontSz\" refType=\"secFontSz\"/><dgm:constr type=\"tMarg\" refType=\"secFontSz\" fact=\"0.3\"/><dgm:constr type=\"bMarg\" refType=\"secFontSz\" fact=\"0.3\"/><dgm:constr type=\"lMarg\" refType=\"secFontSz\" fact=\"0.3\"/><dgm:constr type=\"rMarg\" refType=\"secFontSz\" fact=\"0.3\"/></dgm:constrLst><dgm:ruleLst><dgm:rule type=\"secFontSz\" val=\"5\" fact=\"NaN\" max=\"NaN\"/></dgm:ruleLst></dgm:layoutNode></dgm:if><dgm:else name=\"noKids\"/></dgm:choose><dgm:layoutNode name=\"level\"><dgm:alg type=\"sp\"/><dgm:shape type=\"trapezoid\" r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf axis=\"self\"/><dgm:constrLst><dgm:constr type=\"h\" val=\"500\"/><dgm:constr type=\"w\" val=\"1\"/></dgm:constrLst><dgm:ruleLst/></dgm:layoutNode><dgm:layoutNode name=\"levelTx\" styleLbl=\"revTx\"><dgm:alg type=\"tx\"/><dgm:shape type=\"rect\" hideGeom=\"1\" r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf axis=\"self\"/><dgm:constrLst><dgm:constr type=\"primFontSz\" val=\"65\"/><dgm:constr type=\"tMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"bMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"lMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"rMarg\" refType=\"primFontSz\" fact=\"0.3\"/></dgm:constrLst><dgm:ruleLst><dgm:rule type=\"primFontSz\" val=\"5\" fact=\"NaN\" max=\"NaN\"/></dgm:ruleLst></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode>",
+ "data": [
+  {
+   "text": "Plan",
+   "items": [
+    {
+     "text": "Plan 1",
+     "items": []
+    }
+   ]
+  },
+  {
+   "text": "Build",
+   "items": [
+    {
+     "text": "Build 1",
+     "items": []
+    }
+   ]
+  },
+  {
+   "text": "Check",
+   "items": [
+    {
+     "text": "Check 1",
+     "items": []
+    }
+   ]
+  },
+  {
+   "text": "Ship",
+   "items": [
+    {
+     "text": "Ship 1",
+     "items": []
+    }
+   ]
+  },
+  {
+   "text": "Learn",
+   "items": [
+    {
+     "text": "Learn 1",
+     "items": []
+    }
+   ]
+  }
+ ],
+ "frame": [
+  8128000,
+  5418667
+ ],
+ "colors": null,
+ "slide": 74,
+ "shapes": [
+  {
+   "modelId": "{0EF14F64-7177-8F49-83D2-0C72F70C7C9C}",
+   "presName": "acctBkgd",
+   "item": "Plan",
+   "preset": "nonIsoscelesTrapezoid",
+   "x": 2722879,
+   "y": 0,
+   "cx": 5405120,
+   "cy": 1083733,
+   "rot": 10800000,
+   "text": {
+    "x": 5445760,
+    "y": 0,
+    "cx": 2682240,
+    "cy": 1083733
+   },
+   "insets": [
+    186690,
+    186690,
+    186690,
+    186690
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 4900,
+     "text": "Plan 1"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [
+    [
+     "adj1",
+     "val 0"
+    ],
+    [
+     "adj2",
+     "val 50250"
+    ]
+   ],
+   "fill": {
+    "scrgbClr": null,
+    "mods": []
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "scrgbClr": null,
+     "mods": []
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{22B0696D-088C-A54A-AA88-1FF1306C262B}",
+   "presName": "level",
+   "item": "Plan",
+   "preset": "trapezoid",
+   "x": 2178304,
+   "y": 0,
+   "cx": 1089152,
+   "cy": 1083733,
+   "rot": 0,
+   "text": {
+    "x": 2341676,
+    "y": 0,
+    "cx": 762406,
+    "cy": 1083733
+   },
+   "insets": [
+    95250,
+    95250,
+    95250,
+    95250
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 2500,
+     "text": "Plan"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [
+    [
+     "adj",
+     "val 50250"
+    ]
+   ],
+   "fill": {
+    "schemeClr": "accent1",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{D8826C0F-07AC-9947-8A02-A3B13860A21B}",
+   "presName": "acctBkgd",
+   "item": "Build",
+   "preset": "nonIsoscelesTrapezoid",
+   "x": 3267456,
+   "y": 1083733,
+   "cx": 4860544,
+   "cy": 1083733,
+   "rot": 10800000,
+   "text": {
+    "x": 5445760,
+    "y": 1083733,
+    "cx": 2682240,
+    "cy": 1083733
+   },
+   "insets": [
+    186690,
+    186690,
+    186690,
+    186690
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 4900,
+     "text": "Build 1"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [
+    [
+     "adj1",
+     "val 0"
+    ],
+    [
+     "adj2",
+     "val 50250"
+    ]
+   ],
+   "fill": {
+    "scrgbClr": null,
+    "mods": []
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "scrgbClr": null,
+     "mods": []
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{970EDD4C-FFB0-B442-BB3D-D5C82EC94D43}",
+   "presName": "level",
+   "item": "Build",
+   "preset": "trapezoid",
+   "x": 1633727,
+   "y": 1083733,
+   "cx": 2178304,
+   "cy": 1083733,
+   "rot": 0,
+   "text": {
+    "x": 1960473,
+    "y": 1083733,
+    "cx": 1524812,
+    "cy": 1083733
+   },
+   "insets": [
+    95250,
+    95250,
+    95250,
+    95250
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 2500,
+     "text": "Build"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [
+    [
+     "adj",
+     "val 50250"
+    ]
+   ],
+   "fill": {
+    "schemeClr": "accent1",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{B4E36084-9F4C-BD4A-B8BE-2C2C28945D5C}",
+   "presName": "acctBkgd",
+   "item": "Check",
+   "preset": "nonIsoscelesTrapezoid",
+   "x": 3812032,
+   "y": 2167466,
+   "cx": 4315968,
+   "cy": 1083733,
+   "rot": 10800000,
+   "text": {
+    "x": 5445760,
+    "y": 2167466,
+    "cx": 2682240,
+    "cy": 1083733
+   },
+   "insets": [
+    186690,
+    186690,
+    186690,
+    186690
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 4900,
+     "text": "Check 1"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [
+    [
+     "adj1",
+     "val 0"
+    ],
+    [
+     "adj2",
+     "val 50250"
+    ]
+   ],
+   "fill": {
+    "scrgbClr": null,
+    "mods": []
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "scrgbClr": null,
+     "mods": []
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{6C6EBAFC-C8EB-DB44-9357-BA4ABFF99376}",
+   "presName": "level",
+   "item": "Check",
+   "preset": "trapezoid",
+   "x": 1089152,
+   "y": 2167466,
+   "cx": 3267455,
+   "cy": 1083733,
+   "rot": 0,
+   "text": {
+    "x": 1579270,
+    "y": 2167466,
+    "cx": 2287219,
+    "cy": 1083733
+   },
+   "insets": [
+    95250,
+    95250,
+    95250,
+    95250
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 2500,
+     "text": "Check"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [
+    [
+     "adj",
+     "val 50250"
+    ]
+   ],
+   "fill": {
+    "schemeClr": "accent1",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{1C87F40F-51F1-C647-A127-D25CC7792A56}",
+   "presName": "acctBkgd",
+   "item": "Ship",
+   "preset": "nonIsoscelesTrapezoid",
+   "x": 4356608,
+   "y": 3251200,
+   "cx": 3771391,
+   "cy": 1083733,
+   "rot": 10800000,
+   "text": {
+    "x": 5445760,
+    "y": 3251200,
+    "cx": 2682240,
+    "cy": 1083733
+   },
+   "insets": [
+    186690,
+    186690,
+    186690,
+    186690
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 4900,
+     "text": "Ship 1"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [
+    [
+     "adj1",
+     "val 0"
+    ],
+    [
+     "adj2",
+     "val 50250"
+    ]
+   ],
+   "fill": {
+    "scrgbClr": null,
+    "mods": []
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "scrgbClr": null,
+     "mods": []
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{6E31C0F8-0A64-BA42-8696-086EB7EFF7E6}",
+   "presName": "level",
+   "item": "Ship",
+   "preset": "trapezoid",
+   "x": 544576,
+   "y": 3251200,
+   "cx": 4356608,
+   "cy": 1083733,
+   "rot": 0,
+   "text": {
+    "x": 1198067,
+    "y": 3251200,
+    "cx": 3049625,
+    "cy": 1083733
+   },
+   "insets": [
+    95250,
+    95250,
+    95250,
+    95250
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 2500,
+     "text": "Ship"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [
+    [
+     "adj",
+     "val 50250"
+    ]
+   ],
+   "fill": {
+    "schemeClr": "accent1",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{40CD302E-0FB8-F744-BCBE-F3740AFC8B1D}",
+   "presName": "acctBkgd",
+   "item": "Learn",
+   "preset": "nonIsoscelesTrapezoid",
+   "x": 4901184,
+   "y": 4334933,
+   "cx": 3226815,
+   "cy": 1083733,
+   "rot": 10800000,
+   "text": {
+    "x": 5445760,
+    "y": 4334933,
+    "cx": 2682240,
+    "cy": 1083733
+   },
+   "insets": [
+    186690,
+    186690,
+    186690,
+    186690
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 4900,
+     "text": "Learn 1"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [
+    [
+     "adj1",
+     "val 0"
+    ],
+    [
+     "adj2",
+     "val 50250"
+    ]
+   ],
+   "fill": {
+    "scrgbClr": null,
+    "mods": []
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "scrgbClr": null,
+     "mods": []
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{E80F655F-F767-3641-BD77-93AB5E39BA28}",
+   "presName": "level",
+   "item": "Learn",
+   "preset": "trapezoid",
+   "x": 0,
+   "y": 4334933,
+   "cx": 5445760,
+   "cy": 1083733,
+   "rot": 0,
+   "text": {
+    "x": 816863,
+    "y": 4334933,
+    "cx": 3812032,
+    "cy": 1083733
+   },
+   "insets": [
+    95250,
+    95250,
+    95250,
+    95250
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 2500,
+     "text": "Learn"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [
+    [
+     "adj",
+     "val 50250"
+    ]
+   ],
+   "fill": {
+    "schemeClr": "accent1",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  }
+ ]
+}

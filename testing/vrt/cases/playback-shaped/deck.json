@@ -1,0 +1,139 @@
+{
+ "slides": [
+  {
+   "name": "start",
+   "background": "3080D0",
+   "steps": [],
+   "transition_ms": null
+  },
+  {
+   "name": "cover-up",
+   "background": "808030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "cover-up-right",
+   "background": "D03080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "pull-down-left",
+   "background": "303080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "split-horizontal-out",
+   "background": "30D0D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "split-vertical-in",
+   "background": "80D030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "circle",
+   "background": "D08080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "diamond",
+   "background": "308080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "plus",
+   "background": "8030D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "wedge",
+   "background": "D03030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "wheel-1",
+   "background": "D0D080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "wheel-3",
+   "background": "30D080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "wheel-8",
+   "background": "8080D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "strips-left-up",
+   "background": "D08030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "strips-right-down",
+   "background": "308030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "comb-horizontal",
+   "background": "803080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "comb-vertical",
+   "background": "80D0D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "newsflash",
+   "background": "D0D030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "random-1",
+   "background": "30D030",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "random-2",
+   "background": "808080",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "random-3",
+   "background": "D030D0",
+   "steps": [],
+   "transition_ms": 1000
+  },
+  {
+   "name": "random-4",
+   "background": "3030D0",
+   "steps": [],
+   "transition_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

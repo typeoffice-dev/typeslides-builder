@@ -1,0 +1,211 @@
+{
+  "$defs": {
+    "DataSource": {
+      "description": "One data file, with every read of it.",
+      "oneOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "read",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "status": {
+              "const": "missing",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "status": {
+              "const": "unreadable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "message"
+          ],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "encoding": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "`csv`, `tsv`, `xlsx` or `json`; absent for an extension a document does not read.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "names": {
+          "description": "The names the workbook defines.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sheets": {
+          "description": "The sheets, in order (a CSV's one sheet is named after its file).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "uses": {
+          "items": {
+            "$ref": "#/$defs/DataSourceUse"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "sheets",
+        "uses"
+      ],
+      "type": "object"
+    },
+    "DataSourceUse": {
+      "description": "One read, and the elements whose values were written at it.",
+      "properties": {
+        "at": {
+          "description": "Where it read: `실적!B3`, `'분기 실적'!A1:D5`, a JSON path; absent when it names nothing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "column": {
+          "description": "A row read's column and the row's index after the header row.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "elements": {
+          "description": "The element paths of the elements the read is written in, a row's read on the\nelement built for its row; empty for a read outside every element (a `const`).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "file": {
+          "type": "string"
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "method": {
+          "description": "`cell`, `table` or `rows`, or a row's `text` or `value`.",
+          "type": "string"
+        },
+        "reference": {
+          "description": "The reference or range as written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "row": {
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "site": {
+          "$ref": "#/$defs/Source",
+          "description": "Where the read is written."
+        },
+        "value": true
+      },
+      "required": [
+        "file",
+        "method",
+        "value",
+        "site",
+        "elements"
+      ],
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a node was written: the source file and the range of its JSX element, lines and\ncolumns from 1, columns in UTF-16 code units, the end exclusive. A source that records\nno end has its end at its start.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The data files a document reads.",
+  "properties": {
+    "files": {
+      "items": {
+        "$ref": "#/$defs/DataSource"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "files"
+  ],
+  "title": "DataSources",
+  "type": "object"
+}

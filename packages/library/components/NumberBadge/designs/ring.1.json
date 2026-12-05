@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "NumberBadge",
+  "id": "ring",
+  "version": 1,
+  "form": {
+    "tree": "ring.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": []
+}

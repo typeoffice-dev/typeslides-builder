@@ -1,0 +1,55 @@
+{
+  "$defs": {
+    "ComponentHit": {
+      "description": "A component a search found.",
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "gallery": {
+          "description": "The gallery category of a library contract's component.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "score": {
+          "description": "How well it answers the query; higher is better.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "use_when": {
+          "description": "When to use it, where its record says.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "tier",
+        "category",
+        "summary",
+        "score"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "items": {
+    "$ref": "#/$defs/ComponentHit"
+  },
+  "title": "Array_of_ComponentHit",
+  "type": "array"
+}

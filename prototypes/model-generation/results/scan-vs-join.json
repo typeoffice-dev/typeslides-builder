@@ -1,0 +1,10 @@
+{
+ "Attribute": {
+  "read blank / written blank": 210,
+  "no row": 2
+ },
+ "Child": {
+  "read blank / written ✔": 388,
+  "read blank / written ?": 40
+ }
+}

@@ -1,0 +1,20 @@
+{
+  "code": "glossary-invalid",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": ".typeslides/glossary.json",
+        "to": "{ \"terms\": [ { \"use\": \"Tagline\", \"avoid\": \"Subtitle\" } ] }\n"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": ".typeslides/glossary.json",
+        "to": "{ \"terms\": [ { \"use\": \"Tagline\", \"avoid\": [\"Subtitle\"] } ] }\n"
+      }
+    ]
+  }
+}

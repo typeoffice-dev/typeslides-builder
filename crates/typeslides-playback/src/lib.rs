@@ -1,0 +1,687 @@
+//! Slide show playback (`docs/design/playback.md`): a slide's timing tree read into click
+//! steps, the state of its shapes at a step and a time, that state drawn as a display list,
+//! the transition between two slides composed as one display list, and the show's order and
+//! moves.
+//!
+//! [`SlideTimeline`] reads one slide: its steps, trigger sequences and the shapes they
+//! target. [`play`] draws a position of it from the display list `typeslides-render` drew of
+//! the slide at rest, which every backend then draws; nothing of the slide is drawn again.
+//! [`transition`] composes the outgoing and the incoming slide's pictures at a time into the
+//! transition. [`ShowPlan`] holds the deck's show settings and each slide's steps, and answers
+//! where an input moves the show; [`Timelines`] holds the timelines a show needs near the
+//! slide it shows, at most four.
+//!
+//! Determinism: every answer is a function of the deck, its fonts and the position, times are
+//! whole milliseconds, curves and turns use `libm`, maps are ordered, patterns come from fixed
+//! tables or from PowerPoint's own recurrence started afresh, and `rand` from a sequence seeded by the caller (seed 0 unless a viewer gives a show its own). The crate reads no clock and starts no thread, so
+//! it builds for `wasm32-unknown-unknown` and the same position draws the same pixels on every
+//! target.
+//!
+//! Embedding API: an app that plays a deck's show in its own interface
+//! (`docs/design/embedding.md`) uses [`ShowPlan`], [`Position`], [`Input`], [`SlideTimeline`],
+//! [`Timelines`], [`At`], [`play`] and [`transition`], kept across releases and changed only with
+//! an entry in this crate's `CHANGELOG.md`.
+//!
+//! Live editing: a timeline depends on its slide alone (its timing tree and the boxes of the
+//! shapes it targets), so an edit re-reads the edited slide's timeline, in time proportional
+//! to that slide's time nodes; the other slides' timelines and every shape's drawn group are
+//! reused ([`Timelines::invalidate`], [`ShowPlan::update`]).
+
+mod animated;
+mod apply;
+mod between;
+mod cache;
+mod captions;
+mod clock;
+pub mod colour;
+mod ends;
+mod error;
+pub mod filter;
+mod fitted;
+mod flip;
+pub mod formula;
+mod graphic;
+mod input;
+mod laser;
+mod morph;
+mod noise;
+mod path;
+mod redraw;
+mod route;
+mod settings;
+mod show;
+mod soft;
+mod solid;
+mod sound;
+mod state;
+mod targets;
+mod texture;
+mod time;
+mod timeline;
+pub mod transition;
+
+#[cfg(test)]
+mod clock_tests;
+#[cfg(test)]
+mod colour_tests;
+#[cfg(test)]
+mod condition_tests;
+#[cfg(test)]
+mod graphic_tests;
+#[cfg(test)]
+mod input_tests;
+#[cfg(test)]
+mod model3d_tests;
+#[cfg(test)]
+mod morph_tests;
+#[cfg(test)]
+mod paragraph_tests;
+#[cfg(test)]
+mod rand_tests;
+#[cfg(test)]
+mod route_tests;
+#[cfg(test)]
+mod target_kinds_tests;
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod timing_tests;
+#[cfg(test)]
+mod transition_tests;
+#[cfg(test)]
+mod tree_tests;
+#[cfg(test)]
+mod unit_tests;
+
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use typecore_draw::DisplayList;
+use typecore_font::FontFace;
+use typeslides_model::deck::Deck;
+use typeslides_model::resolve::Scope;
+use typeslides_render::{GraphicPartBox, RenderOptions, Rendered, TextRangeBox, slide_size};
+
+pub use animated::{ANIMATION_BUDGET, ANIMATIONS_BUDGET, Animated};
+pub use between::{SlidePicture, transition_into, transition_into_as, transition_into_redrawn};
+pub use cache::{HELD, Timelines};
+pub use captions::{Cue, Cues};
+pub use clock::{
+    CallPlace, MediaCall, MediaClock, MediaEvent, MediaState, PlayerCommand, PlayerId, TimedCall,
+};
+pub use error::{PlaybackError, Skipped};
+pub use input::{Fired, TriggerEvent};
+pub use laser::LaserTraces;
+pub use redraw::{Redraw, SlideRedraw};
+pub use route::Route;
+pub use settings::ShowSettings;
+pub use show::{Input, Position, ShowKind, ShowPlan, SlideSummary};
+pub use sound::{
+    Bookmark, CaptionTrack, EffectSound, LinkFeedback, MediaKind, MediaObject, MediaSource,
+    SlideSound, TransitionSound,
+};
+pub use state::{ActiveFilter, At, ShapeState, SlideState, Style, TriggerAt};
+pub use targets::{Rest, Target};
+pub use timeline::Unplayed;
+use transition::Transition;
+pub use transition::{MorphOption, TransitionKind, random_choices, random_pick, transition};
+
+/// A picture the backends draw: a display list and the faces its glyph runs name, index for
+/// index with its face table.
+#[derive(Clone, Debug)]
+pub struct Frame {
+    pub list: DisplayList,
+    pub faces: Vec<Arc<FontFace>>,
+    /// Where each paragraph drawn in a group of its own stands
+    /// ([`RenderOptions::text_ranges`]): what an effect on a range of a shape's paragraphs
+    /// moves. Empty for a picture the playback composed.
+    ///
+    /// [`RenderOptions::text_ranges`]: typeslides_render::RenderOptions::text_ranges
+    pub text_ranges: Vec<TextRangeBox>,
+    /// The groups each chart's points and background runs are drawn in
+    /// ([`RenderOptions::graphic_parts`]): what a chart build shows part by part. Empty for a
+    /// picture the playback composed.
+    ///
+    /// [`RenderOptions::graphic_parts`]: typeslides_render::RenderOptions::graphic_parts
+    pub graphic_parts: Vec<GraphicPartBox>,
+}
+
+impl Frame {
+    /// The slide at rest `rendered` drew. A slide whose paragraph builds are to play is drawn
+    /// with [`RenderOptions::text_ranges`].
+    ///
+    /// [`RenderOptions::text_ranges`]: typeslides_render::RenderOptions::text_ranges
+    #[must_use]
+    pub fn at_rest(rendered: Rendered) -> Self {
+        Self {
+            list: rendered.list,
+            faces: rendered.faces.as_slice().to_vec(),
+            text_ranges: rendered.text_ranges,
+            graphic_parts: rendered.graphic_parts,
+        }
+    }
+
+    /// A picture of `like`'s size filled black: what a show that comes from no slide changes
+    /// into its first slide from, as PowerPoint 16.114's movie of a deck plays the first
+    /// slide's transition from black.
+    ///
+    /// # Errors
+    ///
+    /// [`PlaybackError::Draw`] when `like`'s size cannot hold a picture.
+    pub fn black(like: &Frame) -> Result<Self, PlaybackError> {
+        let bounds = like.list.bounds();
+        let mut list = DisplayList::new(bounds.width, bounds.height)?;
+        list.items.push(transition::black(bounds)?);
+        Ok(Self {
+            list,
+            faces: Vec::new(),
+            text_ranges: Vec::new(),
+            graphic_parts: Vec::new(),
+        })
+    }
+}
+
+/// A drawn position, and what of it is drawn approximately.
+#[derive(Clone, Debug)]
+pub struct Played {
+    pub frame: Frame,
+    /// The elements the position could not draw, which are left out or drawn as they rest.
+    pub skipped: Vec<Skipped>,
+    /// What the position draws other than as PowerPoint does: an unmeasured filter or
+    /// transition, a `rand` formula.
+    pub approximated: Vec<Unplayed>,
+}
+
+/// What changes next after a position, for a viewer to ask for its next frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NextChange {
+    /// Something moves: draw the next frame.
+    Moving,
+    /// Nothing moves until this time into the step.
+    At(u32),
+    /// Nothing more happens in the step.
+    Settled,
+}
+
+/// One slide's timing, read once and asked for every position of the slide.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SlideTimeline {
+    timeline: timeline::Timeline,
+    targets: BTreeMap<String, Target>,
+    /// The elements of the slide's own shape tree, which a morph into or out of it pairs.
+    elements: Vec<morph::Element>,
+    size: (f64, f64),
+    /// The show's seed `rand` draws from ([`SlideTimeline::with_seed`]).
+    seed: u64,
+    /// Whether the slide is entered by a morph by word or by letter, which moves the words or
+    /// letters of both slides one by one (`docs/design/playback.md`, 「모핑」).
+    morph_units: bool,
+}
+
+impl SlideTimeline {
+    /// The timeline of the slide at `index` of `deck`.
+    ///
+    /// # Errors
+    ///
+    /// [`PlaybackError::NoSlide`] when the deck has no slide at `index`.
+    pub fn read(deck: &Deck, index: usize) -> Result<Self, PlaybackError> {
+        let slide = deck
+            .slides
+            .get(index)
+            .ok_or(PlaybackError::NoSlide(index))?;
+        let palette = Scope::slide(deck, index)
+            .ok()
+            .and_then(|s| s.palette().ok());
+        let mut timeline = timeline::read(
+            slide.slide.timing.as_deref(),
+            &mut |spid| targets::shape_text(deck, index, spid),
+            palette.as_ref(),
+        );
+        let mut targets = targets::targets(deck, index);
+        let elements = morph::elements(deck, index, &targets);
+        // A layout's and a master's own timing plays on the slide before the slide's: the
+        // master's, then the layout's, then the slide's clicks. Their effects by word or letter
+        // are reported (`timeline::inherit`), so their shapes' texts are not read.
+        if let Some(inherited) = targets::inherited(deck, index) {
+            let parts = deck.masters.iter().find_map(|m| {
+                m.layouts
+                    .iter()
+                    .find(|l| l.key == slide.layout)
+                    .map(|l| (m.master.timing.as_deref(), l.layout.timing.as_deref()))
+            });
+            if let Some((master_timing, layout_timing)) = parts {
+                if layout_timing.is_some() {
+                    let layout = timeline::read(layout_timing, &mut |_| None, palette.as_ref());
+                    timeline = timeline::inherit(timeline, layout, &|id| {
+                        inherited.layout.get(id).cloned()
+                    });
+                }
+                if master_timing.is_some() {
+                    let master = timeline::read(master_timing, &mut |_| None, palette.as_ref());
+                    timeline = timeline::inherit(timeline, master, &|id| {
+                        inherited.master.get(id).cloned()
+                    });
+                }
+            }
+            targets.extend(inherited.targets);
+        }
+        let morph_units = matches!(
+            Transition::of(slide.slide.transition.as_deref(), &slide.key).map(|t| t.kind),
+            Some(TransitionKind::Morph(
+                MorphOption::ByWord | MorphOption::ByChar
+            ))
+        );
+        Ok(Self {
+            timeline,
+            elements,
+            morph_units,
+            targets,
+            size: slide_size(deck),
+            seed: 0,
+        })
+    }
+
+    /// This timeline with `rand` drawing for the show seeded `seed`. A timeline read draws for
+    /// seed 0, so a render, a check and a test draw the same values every time; a viewer gives
+    /// each show a seed of its own, as PowerPoint draws other values in every show.
+    #[must_use]
+    pub fn with_seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+
+    /// How many steps the slide has: step 0 (what plays when it starts, possibly nothing)
+    /// and one per click.
+    #[must_use]
+    pub fn steps(&self) -> usize {
+        self.timeline.steps.len()
+    }
+
+    /// When step `step` has settled, in whole ms from its start (rounded up); `None` when one
+    /// of its behaviours plays until something else ends it, or there is no such step.
+    #[must_use]
+    pub fn step_end(&self, step: usize) -> Option<u32> {
+        let end = self.timeline.steps.get(step)?.end?;
+        Some(ms(end))
+    }
+
+    /// The media calls of the slide's timing (`p:cmd type="call"`), in timing order.
+    #[must_use]
+    pub fn media_calls(&self) -> Vec<TimedCall> {
+        let calls = |place: CallPlace, step: &timeline::Step| {
+            step.behaviours
+                .iter()
+                .filter_map(move |b| match &b.action {
+                    // A play command lasts the file's length as PowerPoint writes it; the
+                    // others last a ms (`togglePause`, `pause`, `stop`).
+                    timeline::Action::Command(call) => Some(TimedCall {
+                        place,
+                        at: b.timing.begin,
+                        spid: b.target.clone(),
+                        call: *call,
+                        length: match call {
+                            MediaCall::PlayFrom(_) => b.timing.simple,
+                            _ => None,
+                        },
+                    }),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let mut out = Vec::new();
+        for (k, step) in self.timeline.steps.iter().enumerate() {
+            out.extend(calls(CallPlace::Step(k), step));
+        }
+        for (sequence, trigger) in self.timeline.triggers.iter().enumerate() {
+            for (click, step) in trigger.clicks.iter().enumerate() {
+                out.extend(calls(CallPlace::Trigger { sequence, click }, step));
+            }
+        }
+        out
+    }
+
+    /// The shapes whose event starts a trigger sequence, by sequence.
+    #[must_use]
+    pub fn trigger_shapes(&self) -> Vec<&str> {
+        self.timeline
+            .triggers
+            .iter()
+            .map(|t| t.shape.as_str())
+            .collect()
+    }
+
+    /// The event each trigger sequence starts on, by sequence.
+    #[must_use]
+    pub fn trigger_events(&self) -> Vec<&TriggerEvent> {
+        self.timeline.triggers.iter().map(|t| &t.event).collect()
+    }
+
+    /// Whether an effect of the slide targets a range of a shape's paragraphs: its slide at
+    /// rest is then drawn with [`RenderOptions::text_ranges`], which the range is drawn by.
+    ///
+    /// [`RenderOptions::text_ranges`]: typeslides_render::RenderOptions::text_ranges
+    #[must_use]
+    pub fn draws_text_ranges(&self) -> bool {
+        !self.timeline.ranges.is_empty() || self.draws_text_units()
+    }
+
+    /// Whether an effect of the slide targets words or letters of a shape's text (`p:iterate`,
+    /// `p:charRg`): its slide at rest is then drawn with [`RenderOptions::text_units`] as well.
+    ///
+    /// [`RenderOptions::text_units`]: typeslides_render::RenderOptions::text_units
+    #[must_use]
+    pub fn draws_text_units(&self) -> bool {
+        !self.timeline.units.is_empty()
+    }
+
+    /// `options` with the text and chart grouping the slide's effects target turned on
+    /// ([`SlideTimeline::draws_text_ranges`], [`SlideTimeline::draws_text_units`],
+    /// [`SlideTimeline::draws_graphic_parts`]): what its slide at rest is drawn with for the
+    /// show. A slide whose effects target no part of a shape's text or of a chart keeps
+    /// `options` as they are, so its drawing at rest does not change.
+    #[must_use]
+    pub fn drawing<'o>(&self, options: &RenderOptions<'o>) -> RenderOptions<'o> {
+        RenderOptions {
+            text_ranges: options.text_ranges || self.draws_text_ranges() || self.morph_units,
+            text_units: options.text_units || self.draws_text_units() || self.morph_units,
+            graphic_parts: options.graphic_parts || self.draws_graphic_parts(),
+            ..*options
+        }
+    }
+
+    /// Whether the slide is entered by a morph by word or by letter: its words or letters, and
+    /// the slide's before it, are drawn apart for the change ([`Self::drawing_into`]).
+    #[must_use]
+    pub fn morphs_units(&self) -> bool {
+        self.morph_units
+    }
+
+    /// [`Self::drawing`] for the slide as the outgoing side of the change into the slide whose
+    /// timeline is `into`: a morph by word or by letter into it moves this slide's words or
+    /// letters too, so they are drawn apart. The slide's drawing at rest for any other change
+    /// stays [`Self::drawing`]'s. An edit to `into`'s transition changes what this answers, and
+    /// a host that keeps drawings by the options they were drawn with draws this slide again
+    /// once, at the next change into `into`.
+    #[must_use]
+    pub fn drawing_into<'o>(
+        &self,
+        options: &RenderOptions<'o>,
+        into: &SlideTimeline,
+    ) -> RenderOptions<'o> {
+        let own = self.drawing(options);
+        RenderOptions {
+            text_ranges: own.text_ranges || into.morph_units,
+            text_units: own.text_units || into.morph_units,
+            ..own
+        }
+    }
+
+    /// How many clicks trigger sequence `sequence` (in the order [`Self::trigger_shapes`] lists
+    /// them) plays; `None` when the slide has no such sequence.
+    #[must_use]
+    pub fn trigger_clicks(&self, sequence: usize) -> Option<usize> {
+        self.timeline.triggers.get(sequence).map(|t| t.clicks.len())
+    }
+
+    /// Whether an effect of the slide targets a part of a chart: its slide at rest is then
+    /// drawn with [`RenderOptions::graphic_parts`], which the part is drawn by.
+    ///
+    /// [`RenderOptions::graphic_parts`]: typeslides_render::RenderOptions::graphic_parts
+    #[must_use]
+    pub fn draws_graphic_parts(&self) -> bool {
+        !self.timeline.graphics.is_empty()
+    }
+
+    /// The shapes the slide's effects can target, by `p:cNvPr@id`.
+    #[must_use]
+    pub fn targets(&self) -> &BTreeMap<String, Target> {
+        &self.targets
+    }
+
+    /// What of the slide's timing the playback reads and does not play.
+    #[must_use]
+    pub fn unplayed(&self) -> &[Unplayed] {
+        &self.timeline.unplayed
+    }
+
+    /// The state of the slide's shapes at `at`. A range of a shape's paragraphs is left out:
+    /// its box is the one the slide's drawing gives it ([`SlideTimeline::state_in`]).
+    #[must_use]
+    pub fn state(&self, at: &At) -> SlideState {
+        state::state(&self.timeline, &self.targets, self.size, self.seed, at)
+    }
+
+    /// The state at `at` of the slide's shapes and of the ranges of their paragraphs `rest`,
+    /// the slide at rest, draws in groups of their own.
+    #[must_use]
+    pub fn state_in(&self, rest: &Frame, at: &At) -> SlideState {
+        let (targets, missing) = self.targets_in(rest);
+        self.state_over(&targets, missing, at)
+    }
+
+    /// The state at `at` of `targets`, with `missing` reported among what is approximated.
+    fn state_over(
+        &self,
+        targets: &BTreeMap<String, Target>,
+        missing: Vec<Unplayed>,
+        at: &At,
+    ) -> SlideState {
+        let mut state = state::state(&self.timeline, targets, self.size, self.seed, at);
+        if !missing.is_empty() {
+            state.approximated.extend(missing);
+            state.approximated.sort();
+            state.approximated.dedup();
+        }
+        state
+    }
+
+    /// The shapes the slide's effects target and the ranges of their paragraphs `rest` draws,
+    /// and a report of each range it does not draw apart.
+    fn targets_in(&self, rest: &Frame) -> (Cow<'_, BTreeMap<String, Target>>, Vec<Unplayed>) {
+        if self.timeline.ranges.is_empty()
+            && self.timeline.units.is_empty()
+            && self.timeline.graphics.is_empty()
+        {
+            return (Cow::Borrowed(&self.targets), Vec::new());
+        }
+        let mut targets = self.targets.clone();
+        let mut missing = Vec::new();
+        let boxes = targets::BoxIndex::of(&rest.text_ranges);
+        for (id, unit) in &self.timeline.units {
+            let found = self
+                .targets
+                .get(&unit.shape)
+                .and_then(|shape| targets::unit_target(unit, shape, &boxes));
+            match found {
+                Some(target) => {
+                    targets.insert(id.clone(), target);
+                }
+                None => missing.push(Unplayed {
+                    target: Some(unit.shape.clone()),
+                    what: "a word or a letter of a shape's text its drawing does not hold apart \
+                           (drawn without text units, or a warped body)",
+                }),
+            }
+        }
+        for (id, range) in &self.timeline.ranges {
+            let found = self
+                .targets
+                .get(&range.shape)
+                .and_then(|shape| targets::range_target(range, shape, &boxes));
+            match found {
+                Some(target) => {
+                    targets.insert(id.clone(), target);
+                }
+                None => missing.push(Unplayed {
+                    target: Some(range.shape.clone()),
+                    what: "a range of a shape's paragraphs its drawing does not hold apart \
+                           (drawn without text ranges, or a warped body)",
+                }),
+            }
+        }
+        for (id, part) in &self.timeline.graphics {
+            let found = self
+                .targets
+                .get(&part.shape)
+                .and_then(|shape| part.resolve(shape, &rest.graphic_parts));
+            match found {
+                Some(target) => {
+                    targets.insert(id.clone(), target);
+                }
+                None => missing.push(Unplayed {
+                    target: Some(part.shape.clone()),
+                    what: "a part of a chart its drawing does not hold apart (drawn without \
+                           graphic parts, or a part it does not draw)",
+                }),
+            }
+        }
+        (Cow::Owned(targets), missing)
+    }
+
+    /// What changes next after `at`.
+    #[must_use]
+    pub fn next_change(&self, at: &At) -> NextChange {
+        let t = f64::from(at.t);
+        let mut next: Option<f64> = None;
+        let sequences = self
+            .timeline
+            .steps
+            .get(at.step)
+            .into_iter()
+            .map(|s| (s, t))
+            .chain(at.triggers.iter().filter_map(|tr| {
+                let click = self
+                    .timeline
+                    .triggers
+                    .get(tr.sequence)?
+                    .clicks
+                    .get(tr.click)?;
+                Some((click, f64::from(tr.t)))
+            }));
+        for (step, t) in sequences {
+            for b in &step.behaviours {
+                let begin = b.timing.begin;
+                if begin > t {
+                    next = Some(next.map_or(begin, |n| n.min(begin)));
+                    continue;
+                }
+                if b.timing.end().is_none_or(|e| e > t) {
+                    return NextChange::Moving;
+                }
+            }
+        }
+        match next {
+            Some(n) => NextChange::At(ms(n)),
+            None => NextChange::Settled,
+        }
+    }
+}
+
+/// The longest time the crate keeps, in ms: what a `u32` of whole ms holds (about 49.7 days).
+/// A time a deck states past it is read as this time.
+pub(crate) const LONGEST_MS: f64 = 4_294_967_295.0;
+
+/// `t` ms as whole ms, rounded up so the time a step settles at shows it settled.
+fn ms(t: f64) -> u32 {
+    if t <= 0.0 {
+        return 0;
+    }
+    let up = t.ceil();
+    if up >= LONGEST_MS {
+        u32::MAX
+    } else {
+        up as u32
+    }
+}
+
+/// The slide `timeline` reads drawn at `at`, from `rest`, its display list at rest. Colours
+/// and text format the position changes are not drawn, and are reported: [`play_redrawn`]
+/// draws them.
+///
+/// # Errors
+///
+/// [`PlaybackError::Draw`] when an item the playback makes is refused.
+pub fn play(rest: &Frame, timeline: &SlideTimeline, at: &At) -> Result<Played, PlaybackError> {
+    played(rest, timeline, at, None)
+}
+
+/// The slide `timeline` reads drawn at `at`, from `rest`, its display list at rest, each
+/// element whose colours or text format the position changes drawn again by `redraw`.
+///
+/// # Errors
+///
+/// [`PlaybackError::Draw`] when an item the playback makes is refused, and the errors of
+/// [`Redraw::element`].
+pub fn play_redrawn(
+    rest: &Frame,
+    timeline: &SlideTimeline,
+    at: &At,
+    redraw: &dyn Redraw,
+) -> Result<Played, PlaybackError> {
+    played(rest, timeline, at, Some(redraw))
+}
+
+fn played(
+    rest: &Frame,
+    timeline: &SlideTimeline,
+    at: &At,
+    redraw: Option<&dyn Redraw>,
+) -> Result<Played, PlaybackError> {
+    let (targets, missing) = timeline.targets_in(rest);
+    let mut state = timeline.state_over(&targets, missing, at);
+    let mut skipped = Vec::new();
+    let mut faces = rest.faces.clone();
+    let styled = state.shapes.values().any(|s| !s.style.is_rest());
+    let restyled = match redraw {
+        Some(redraw) if styled => {
+            let (list, approximated, skipped_redraw) = redraw::redrawn(
+                &rest.list,
+                &mut faces,
+                &timeline.timeline,
+                &targets,
+                &state,
+                redraw,
+            )?;
+            state.approximated.extend(approximated);
+            skipped.extend(skipped_redraw);
+            list
+        }
+        _ => {
+            if styled {
+                state.approximated.push(Unplayed {
+                    target: None,
+                    what: "a colour or text format change, drawn without the element drawn again",
+                });
+            }
+            None
+        }
+    };
+    state.approximated.sort();
+    state.approximated.dedup();
+    let (list, skipped_apply) =
+        apply::apply(restyled.as_ref().unwrap_or(&rest.list), &targets, &state)?;
+    skipped.extend(skipped_apply);
+    Ok(Played {
+        frame: Frame {
+            list,
+            faces,
+            text_ranges: Vec::new(),
+            graphic_parts: Vec::new(),
+        },
+        skipped,
+        approximated: state.approximated,
+    })
+}
+
+/// The last step of `timeline` at its end: the picture a slide leaves when the show moves on.
+#[must_use]
+pub fn last_position(timeline: &SlideTimeline) -> At {
+    let step = timeline.steps().saturating_sub(1);
+    let t = timeline
+        .timeline
+        .steps
+        .get(step)
+        .map_or(0, |s| ms(state::settled(s)));
+    At::step(step, t)
+}

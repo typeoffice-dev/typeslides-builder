@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Rows indented by their level.",
+  "properties": {
+    "columns": {
+      "description": "Each column's width.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "unit": {
+            "enum": [
+              "in",
+              "cm",
+              "mm",
+              "pt",
+              "pc",
+              "pi",
+              "px",
+              "emu"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "design": {
+      "enum": [
+        "grid"
+      ],
+      "type": "string"
+    },
+    "levels": {
+      "description": "Each row's indent level from 0, the header row's included; a row past the list is at level 0.",
+      "items": {
+        "type": "number"
+      },
+      "type": "array"
+    },
+    "table": {
+      "description": "The table's rows, the first its header row."
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "description": "The slide's title."
+    }
+  },
+  "required": [
+    "title",
+    "table",
+    "columns"
+  ],
+  "title": "TableHierarchy",
+  "type": "object"
+}

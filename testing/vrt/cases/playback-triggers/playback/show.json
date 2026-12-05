@@ -1,0 +1,399 @@
+{
+  "capture": "grab.swift (ScreenCaptureKit) of the slide show, display profile to sRGB, cut to the slide",
+  "commit": "7c14a533296ee783d0088a25431b7da23ff9a3f7",
+  "deck": {
+    "path": "testing/vrt/cases/playback-triggers/deck.pptx",
+    "sha256": "d9b8da7b1d9347d0296a54a276bc523db8dff033031dff5bc560c7ed37fd5e09"
+  },
+  "dirty": true,
+  "export": "slide show (testing/powerpoint-probes/slideshow/run.sh)",
+  "frames": [
+    {
+      "captured_at": 13.951,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-1.png",
+      "slide": 1,
+      "window_ms": 611
+    },
+    {
+      "captured_at": 22.923,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-2.png",
+      "slide": 1,
+      "window_ms": 478
+    },
+    {
+      "captured_at": 12.532,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-3.png",
+      "slide": 2,
+      "window_ms": 299
+    },
+    {
+      "captured_at": 20.446,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-4.png",
+      "slide": 2,
+      "window_ms": 569
+    },
+    {
+      "captured_at": 12.965,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-5.png",
+      "slide": 3,
+      "window_ms": 526
+    },
+    {
+      "captured_at": 21.899,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-6.png",
+      "slide": 3,
+      "window_ms": 709
+    },
+    {
+      "captured_at": 12.805,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-7.png",
+      "slide": 4,
+      "window_ms": 605
+    },
+    {
+      "captured_at": 21.722,
+      "chrome": [
+        [
+          0,
+          2240,
+          484,
+          2304
+        ]
+      ],
+      "file": "show-8.png",
+      "slide": 4,
+      "window_ms": 575
+    }
+  ],
+  "generated_at": "2026-10-22T16:22:11Z",
+  "inputs": [
+    "crates",
+    "packages",
+    "testing/corpus/decks",
+    "testing/consistency/decks",
+    "testing/decks",
+    "testing/feature-deck",
+    "testing/roundtrip"
+  ],
+  "macos": {
+    "build": "25G83",
+    "version": "26.6.2"
+  },
+  "plan": {
+    "gap_ms": 1000,
+    "slides": [
+      {
+        "background": "3080D0",
+        "name": "trigger-again-next",
+        "script": [
+          {
+            "do": "click",
+            "shape": [
+              420,
+              400,
+              120,
+              80
+            ],
+            "spid": "3"
+          },
+          {
+            "do": "wait",
+            "s": 1.0
+          },
+          {
+            "do": "click",
+            "shape": [
+              420,
+              400,
+              120,
+              80
+            ],
+            "spid": "3"
+          },
+          {
+            "do": "wait",
+            "s": 1.0
+          },
+          {
+            "do": "shot"
+          },
+          {
+            "do": "wait",
+            "s": 6.0
+          },
+          {
+            "do": "shot"
+          }
+        ],
+        "steps": [],
+        "transition_ms": null
+      },
+      {
+        "background": "808030",
+        "name": "trigger-again-last",
+        "script": [
+          {
+            "do": "click",
+            "shape": [
+              420,
+              400,
+              120,
+              80
+            ],
+            "spid": "3"
+          },
+          {
+            "do": "wait",
+            "s": 1.0
+          },
+          {
+            "do": "click",
+            "shape": [
+              420,
+              400,
+              120,
+              80
+            ],
+            "spid": "3"
+          },
+          {
+            "do": "wait",
+            "s": 1.0
+          },
+          {
+            "do": "shot"
+          },
+          {
+            "do": "wait",
+            "s": 6.0
+          },
+          {
+            "do": "shot"
+          }
+        ],
+        "steps": [],
+        "transition_ms": null
+      },
+      {
+        "background": "D03080",
+        "name": "trigger-over-main",
+        "script": [
+          {
+            "do": "right"
+          },
+          {
+            "do": "wait",
+            "s": 1.0
+          },
+          {
+            "do": "click",
+            "shape": [
+              420,
+              400,
+              120,
+              80
+            ],
+            "spid": "3"
+          },
+          {
+            "do": "wait",
+            "s": 1.0
+          },
+          {
+            "do": "shot"
+          },
+          {
+            "do": "wait",
+            "s": 6.0
+          },
+          {
+            "do": "shot"
+          }
+        ],
+        "steps": [
+          4000
+        ],
+        "transition_ms": null
+      },
+      {
+        "background": "303080",
+        "name": "main-over-trigger",
+        "script": [
+          {
+            "do": "click",
+            "shape": [
+              420,
+              400,
+              120,
+              80
+            ],
+            "spid": "3"
+          },
+          {
+            "do": "wait",
+            "s": 1.0
+          },
+          {
+            "do": "right"
+          },
+          {
+            "do": "wait",
+            "s": 1.0
+          },
+          {
+            "do": "shot"
+          },
+          {
+            "do": "wait",
+            "s": 6.0
+          },
+          {
+            "do": "shot"
+          }
+        ],
+        "steps": [
+          4000
+        ],
+        "transition_ms": null
+      }
+    ],
+    "step_ms": 1000,
+    "transition_ms": 1000
+  },
+  "powerpoint": {
+    "build": "16.114.26101123",
+    "version": "16.114"
+  },
+  "shows": [
+    {
+      "inputs": [
+        {
+          "at": 0.0,
+          "do": "start"
+        },
+        {
+          "at": 10.961,
+          "do": "click",
+          "spid": "3"
+        },
+        {
+          "at": 12.378,
+          "do": "click",
+          "spid": "3"
+        }
+      ],
+      "slide": 1
+    },
+    {
+      "inputs": [
+        {
+          "at": 0.0,
+          "do": "start"
+        },
+        {
+          "at": 9.785,
+          "do": "click",
+          "spid": "3"
+        },
+        {
+          "at": 11.153,
+          "do": "click",
+          "spid": "3"
+        }
+      ],
+      "slide": 2
+    },
+    {
+      "inputs": [
+        {
+          "at": 0.0,
+          "do": "start"
+        },
+        {
+          "at": 10.032,
+          "do": "right"
+        },
+        {
+          "at": 11.345,
+          "do": "click",
+          "spid": "3"
+        }
+      ],
+      "slide": 3
+    },
+    {
+      "inputs": [
+        {
+          "at": 0.0,
+          "do": "start"
+        },
+        {
+          "at": 9.795,
+          "do": "click",
+          "spid": "3"
+        },
+        {
+          "at": 11.296,
+          "do": "right"
+        }
+      ],
+      "slide": 4
+    }
+  ]
+}

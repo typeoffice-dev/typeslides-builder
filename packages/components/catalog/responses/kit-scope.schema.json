@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The slides a plan moves: every slide of the deck, or those on one master.",
+  "oneOf": [
+    {
+      "properties": {
+        "scope": {
+          "const": "deck",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "The slides on the master of this key, and the calls on them.",
+      "properties": {
+        "master": {
+          "type": "string"
+        },
+        "scope": {
+          "const": "master",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope",
+        "master"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "KitScope"
+}

@@ -1,0 +1,146 @@
+{
+  "$defs": {
+    "BatchExisting": {
+      "description": "What happens to a file of the same name in the output folder.",
+      "oneOf": [
+        {
+          "const": "overwrite",
+          "description": "The file is written over.",
+          "type": "string"
+        },
+        {
+          "const": "skip",
+          "description": "The file is left as it is and the report lists it as skipped.",
+          "type": "string"
+        }
+      ]
+    },
+    "BatchFormat": {
+      "description": "A format `typeslides batch` writes.",
+      "enum": [
+        "pptx",
+        "pdf"
+      ],
+      "type": "string"
+    },
+    "BatchRows": {
+      "additionalProperties": false,
+      "description": "The data file, the range of its rows and the column that names a row.",
+      "properties": {
+        "file": {
+          "description": "The data file, a path from the document folder.",
+          "type": "string"
+        },
+        "key": {
+          "description": "The column whose value names a row in reports, `only` and `--only`.",
+          "type": "string"
+        },
+        "range": {
+          "description": "A cell range (`고객!A1:F121`), a table name, or the whole sheet when none is given. The\nfirst row of the range holds the column names.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "file",
+        "key"
+      ],
+      "type": "object"
+    },
+    "BatchVariable": {
+      "anyOf": [
+        {
+          "description": "A column, read as the variable's kind.",
+          "type": "string"
+        },
+        {
+          "description": "A column with the display format of a date variable, or the number format a number\ncell is written in for a text variable.",
+          "properties": {
+            "column": {
+              "type": "string"
+            },
+            "format": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "column"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "Where a variable's value comes from."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The batch settings.",
+  "properties": {
+    "existing": {
+      "$ref": "#/$defs/BatchExisting",
+      "default": "overwrite",
+      "description": "What happens to a file of the same name in `out`."
+    },
+    "formats": {
+      "default": [
+        "pptx"
+      ],
+      "description": "The formats written for each file; the PPTX when none is named.",
+      "items": {
+        "$ref": "#/$defs/BatchFormat"
+      },
+      "type": "array"
+    },
+    "name": {
+      "description": "The file name without its extension: `{column}` becomes the row's value in that column,\n`{변형}` the combination's name. Characters a file name cannot hold become `_`.",
+      "type": "string"
+    },
+    "only": {
+      "default": [],
+      "description": "The keys of the rows to check and write; every row when none is named.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "out": {
+      "description": "The folder the files are written to, a path from the deck folder to a folder outside it.",
+      "type": "string"
+    },
+    "rows": {
+      "$ref": "#/$defs/BatchRows",
+      "description": "The data rows, one deck file each."
+    },
+    "variables": {
+      "additionalProperties": {
+        "$ref": "#/$defs/BatchVariable"
+      },
+      "default": {},
+      "description": "Document variable (its code name in the variables module) to the column or the\ncolumn and format its value comes from. A variable not named keeps the deck's value.",
+      "type": "object"
+    },
+    "variants": {
+      "default": [],
+      "description": "Document variant combinations (axis to choice id); each row makes one file per\ncombination. Without any, each row makes one file of the deck's default variants.",
+      "items": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "rows",
+    "name",
+    "out"
+  ],
+  "title": "BatchFile",
+  "type": "object"
+}

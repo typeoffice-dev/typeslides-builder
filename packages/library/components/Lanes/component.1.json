@@ -1,0 +1,126 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Lanes",
+  "version": 1,
+  "level": "block",
+  "summary": "Membership and order: items by lane and step.",
+  "gallery": "diagram",
+  "relations": [
+    "membership",
+    "order"
+  ],
+  "keywords": [
+    "lanes",
+    "swimlane",
+    "roadmap",
+    "teams",
+    "phases"
+  ],
+  "roles": [
+    {
+      "name": "lanes",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "min": 1,
+      "type": {
+        "array": {
+          "union": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "The lanes' names, top to bottom."
+    },
+    {
+      "name": "steps",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "type": {
+        "union": [
+          "number",
+          {
+            "array": {
+              "union": [
+                "string",
+                "number"
+              ]
+            }
+          }
+        ]
+      },
+      "description": "How many steps, or their names, shown as a header row."
+    },
+    {
+      "name": "items",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "lane",
+          "kind": "number",
+          "required": true
+        },
+        {
+          "name": "step",
+          "kind": "number",
+          "required": true
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": true
+        }
+      ],
+      "type": {
+        "array": "LaneItem"
+      },
+      "description": "The items: each its lane (name or index), its step (index from 0) and its text."
+    }
+  ],
+  "settings": [
+    {
+      "default": "1.5in",
+      "description": "The lane names' column width.",
+      "name": "laneLabelWidth",
+      "type": "Length",
+      "unit": "length"
+    },
+    {
+      "default": {
+        "scheme": "accent1"
+      },
+      "description": "The units' fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "description": "The units' text color; absent, each unit takes the one of bg1 and tx1 that stands further from its fill in the deck's theme.",
+      "name": "color",
+      "type": "Color"
+    },
+    {
+      "default": "14pt",
+      "description": "The units' text size.",
+      "name": "textSize",
+      "type": "FontSize",
+      "unit": "fontSize"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": []
+}

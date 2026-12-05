@@ -1,0 +1,26 @@
+{
+ "drawn_pictures": [
+  {
+   "width": 16,
+   "height": 16,
+   "x_ppi": 72,
+   "y_ppi": 68
+  },
+  {
+   "width": 16,
+   "height": 16,
+   "x_ppi": 144,
+   "y_ppi": 144
+  }
+ ],
+ "written_bullets": [
+  "<a:buBlip><a:blip r:embed=\"rId2\"/></a:buBlip>",
+  "<a:buBlip><a:blip r:embed=\"rId2\"/></a:buBlip>"
+ ],
+ "written_relationship": [
+  "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"../media/image1.png\"/>"
+ ],
+ "written_media": [
+  "ppt/media/image1.png"
+ ]
+}

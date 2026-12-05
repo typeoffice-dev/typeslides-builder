@@ -1,0 +1,658 @@
+{
+ "key": "hier-small-lCtrCh",
+ "layout": "<dgm:layoutNode name=\"diagram\"><dgm:varLst><dgm:dir/><dgm:resizeHandles val=\"exact\"/></dgm:varLst><dgm:alg type=\"composite\"/><dgm:shape r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:constrLst><dgm:constr type=\"sibSp\" for=\"des\" forName=\"top\" refType=\"w\" refFor=\"des\" refForName=\"box1\" fact=\"0.15\"/><dgm:constr type=\"w\" for=\"des\" forName=\"box1\" refType=\"w\" fact=\"0.2\"/><dgm:constr type=\"h\" for=\"des\" forName=\"box1\" refType=\"w\" refFor=\"des\" refForName=\"box1\" fact=\"0.5\"/><dgm:constr type=\"sp\" for=\"des\" forName=\"root1\" refType=\"h\" refFor=\"des\" refForName=\"box1\" fact=\"0.5\"/><dgm:constr type=\"sibSp\" for=\"des\" forName=\"kids1\" refType=\"w\" refFor=\"des\" refForName=\"box1\" fact=\"0.15\"/><dgm:constr type=\"secSibSp\" for=\"des\" forName=\"kids1\" refType=\"w\" refFor=\"des\" refForName=\"box1\" fact=\"0.2\"/><dgm:constr type=\"primFontSz\" for=\"des\" forName=\"box1\" op=\"equ\" val=\"65\"/><dgm:constr type=\"w\" for=\"des\" forName=\"box2\" refType=\"w\" fact=\"0.2\"/><dgm:constr type=\"h\" for=\"des\" forName=\"box2\" refType=\"w\" refFor=\"des\" refForName=\"box1\" fact=\"0.5\"/><dgm:constr type=\"sp\" for=\"des\" forName=\"root2\" refType=\"h\" refFor=\"des\" refForName=\"box1\" fact=\"0.5\"/><dgm:constr type=\"sibSp\" for=\"des\" forName=\"kids2\" refType=\"w\" refFor=\"des\" refForName=\"box1\" fact=\"0.15\"/><dgm:constr type=\"secSibSp\" for=\"des\" forName=\"kids2\" refType=\"w\" refFor=\"des\" refForName=\"box1\" fact=\"0.2\"/><dgm:constr type=\"primFontSz\" for=\"des\" forName=\"box2\" op=\"equ\" val=\"65\"/><dgm:constr type=\"l\" for=\"ch\" forName=\"top\" val=\"0\"/><dgm:constr type=\"t\" for=\"ch\" forName=\"top\" val=\"0\"/><dgm:constr type=\"w\" for=\"ch\" forName=\"top\" refType=\"w\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"top\" refType=\"h\"/></dgm:constrLst><dgm:ruleLst/><dgm:layoutNode name=\"top\"><dgm:alg type=\"hierChild\"/><dgm:shape r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:constrLst/><dgm:ruleLst/><dgm:forEach name=\"topEach\" axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"root1\"><dgm:alg type=\"hierRoot\"><dgm:param type=\"hierAlign\" val=\"lCtrCh\"/></dgm:alg><dgm:shape r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:constrLst/><dgm:ruleLst/><dgm:layoutNode name=\"box1\" styleLbl=\"node1\"><dgm:alg type=\"tx\"></dgm:alg><dgm:shape type=\"rect\" r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf axis=\"self\"/><dgm:constrLst><dgm:constr type=\"tMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"bMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"lMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"rMarg\" refType=\"primFontSz\" fact=\"0.3\"/></dgm:constrLst><dgm:ruleLst><dgm:rule type=\"primFontSz\" val=\"5\" fact=\"NaN\" max=\"NaN\"/></dgm:ruleLst></dgm:layoutNode><dgm:layoutNode name=\"kids1\"><dgm:alg type=\"hierChild\"><dgm:param type=\"linDir\" val=\"fromT\"/></dgm:alg><dgm:shape r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:constrLst/><dgm:ruleLst/><dgm:forEach name=\"childEach\" axis=\"ch\" ptType=\"node\"><dgm:forEach name=\"up\" axis=\"precedSib\" ptType=\"parTrans\" st=\"-1\" cnt=\"1\"><dgm:layoutNode name=\"line\" styleLbl=\"parChTrans1D2\"><dgm:alg type=\"conn\"><dgm:param type=\"dim\" val=\"1D\"/><dgm:param type=\"endSty\" val=\"noArr\"/><dgm:param type=\"connRout\" val=\"bend\"/><dgm:param type=\"begPts\" val=\"bCtr\"/><dgm:param type=\"endPts\" val=\"tCtr\"/></dgm:alg><dgm:shape type=\"conn\" r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf axis=\"self\"/><dgm:constrLst><dgm:constr type=\"begPad\"/><dgm:constr type=\"endPad\"/></dgm:constrLst><dgm:ruleLst/></dgm:layoutNode></dgm:forEach><dgm:layoutNode name=\"root2\"><dgm:alg type=\"hierRoot\"><dgm:param type=\"hierAlign\" val=\"lCtrCh\"/></dgm:alg><dgm:shape r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:constrLst/><dgm:ruleLst/><dgm:layoutNode name=\"box2\" styleLbl=\"node1\"><dgm:alg type=\"tx\"></dgm:alg><dgm:shape type=\"rect\" r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf axis=\"self\"/><dgm:constrLst><dgm:constr type=\"tMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"bMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"lMarg\" refType=\"primFontSz\" fact=\"0.3\"/><dgm:constr type=\"rMarg\" refType=\"primFontSz\" fact=\"0.3\"/></dgm:constrLst><dgm:ruleLst><dgm:rule type=\"primFontSz\" val=\"5\" fact=\"NaN\" max=\"NaN\"/></dgm:ruleLst></dgm:layoutNode><dgm:layoutNode name=\"kids2\"><dgm:alg type=\"hierChild\"><dgm:param type=\"linDir\" val=\"fromT\"/></dgm:alg><dgm:shape r:blip=\"\"><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:constrLst/><dgm:ruleLst/><dgm:forEach name=\"recurse\" ref=\"childEach\"/></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutNode>",
+ "data": [
+  {
+   "text": "Lead",
+   "asst": false,
+   "items": [
+    {
+     "text": "Ann",
+     "asst": false,
+     "items": []
+    },
+    {
+     "text": "Bob",
+     "asst": false,
+     "items": []
+    },
+    {
+     "text": "Cy",
+     "asst": false,
+     "items": []
+    }
+   ]
+  }
+ ],
+ "frame": [
+  8128000,
+  5418667
+ ],
+ "colors": null,
+ "slide": 87,
+ "shapes": [
+  {
+   "modelId": "{4B5954A1-2EAD-E746-BDFA-C2B2CDEC7370}",
+   "presName": "box1",
+   "item": "Lead",
+   "preset": "rect",
+   "x": 2235199,
+   "y": 2302933,
+   "cx": 1625600,
+   "cy": 812800,
+   "rot": 0,
+   "text": {
+    "x": 2235199,
+    "y": 2302933,
+    "cx": 1625600,
+    "cy": 812800
+   },
+   "insets": [
+    140970,
+    140970,
+    140970,
+    140970
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3700,
+     "text": "Lead"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": {
+    "schemeClr": "accent1",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{88A10A29-42A4-C44D-A0C2-2473BC297E48}",
+   "presName": "line",
+   "item": "",
+   "preset": null,
+   "x": 3047999,
+   "y": 1246293,
+   "cx": 2032000,
+   "cy": 1869440,
+   "rot": 0,
+   "text": null,
+   "insets": null,
+   "anchor": null,
+   "paragraphs": [],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": "noFill",
+   "line": {
+    "w": "12700",
+    "fill": {
+     "scrgbClr": null,
+     "mods": []
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": "<ns0:pathLst xmlns:ns0=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:path><ns0:moveTo><ns0:pt x=\"0\" y=\"1869440\" /></ns0:moveTo><ns0:lnTo><ns0:pt x=\"2032000\" y=\"0\" /></ns0:lnTo></ns0:path></ns0:pathLst>"
+  },
+  {
+   "modelId": "{E425EF02-73C5-F74D-B7BD-EF94CBF4F3CD}",
+   "presName": "box2",
+   "item": "Ann",
+   "preset": "rect",
+   "x": 4267200,
+   "y": 1246293,
+   "cx": 1625600,
+   "cy": 812800,
+   "rot": 0,
+   "text": {
+    "x": 4267200,
+    "y": 1246293,
+    "cx": 1625600,
+    "cy": 812800
+   },
+   "insets": [
+    140970,
+    140970,
+    140970,
+    140970
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3700,
+     "text": "Ann"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": {
+    "schemeClr": "accent1",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{7E864508-C24A-B146-B8BE-F7626678F729}",
+   "presName": "line",
+   "item": "",
+   "preset": null,
+   "x": 3047999,
+   "y": 2302933,
+   "cx": 2032000,
+   "cy": 812799,
+   "rot": 0,
+   "text": null,
+   "insets": null,
+   "anchor": null,
+   "paragraphs": [],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": "noFill",
+   "line": {
+    "w": "12700",
+    "fill": {
+     "scrgbClr": null,
+     "mods": []
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": "<ns0:pathLst xmlns:ns0=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:path><ns0:moveTo><ns0:pt x=\"0\" y=\"812799\" /></ns0:moveTo><ns0:lnTo><ns0:pt x=\"2032000\" y=\"0\" /></ns0:lnTo></ns0:path></ns0:pathLst>"
+  },
+  {
+   "modelId": "{C69660AC-F0A0-E246-924B-1F3F34510E54}",
+   "presName": "box2",
+   "item": "Bob",
+   "preset": "rect",
+   "x": 4267200,
+   "y": 2302933,
+   "cx": 1625600,
+   "cy": 812800,
+   "rot": 0,
+   "text": {
+    "x": 4267200,
+    "y": 2302933,
+    "cx": 1625600,
+    "cy": 812800
+   },
+   "insets": [
+    140970,
+    140970,
+    140970,
+    140970
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3700,
+     "text": "Bob"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": {
+    "schemeClr": "accent1",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  },
+  {
+   "modelId": "{5FA59315-972B-3C45-A0A4-8C940529792A}",
+   "presName": "line",
+   "item": "",
+   "preset": null,
+   "x": 3047999,
+   "y": 3115733,
+   "cx": 2032000,
+   "cy": 243839,
+   "rot": 0,
+   "text": null,
+   "insets": null,
+   "anchor": null,
+   "paragraphs": [],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": "noFill",
+   "line": {
+    "w": "12700",
+    "fill": {
+     "scrgbClr": null,
+     "mods": []
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": "<ns0:pathLst xmlns:ns0=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><ns0:path><ns0:moveTo><ns0:pt x=\"0\" y=\"0\" /></ns0:moveTo><ns0:lnTo><ns0:pt x=\"0\" y=\"121920\" /></ns0:lnTo><ns0:lnTo><ns0:pt x=\"2032000\" y=\"121920\" /></ns0:lnTo><ns0:lnTo><ns0:pt x=\"2032000\" y=\"243839\" /></ns0:lnTo></ns0:path></ns0:pathLst>"
+  },
+  {
+   "modelId": "{D2961BD3-49FE-F841-B5A8-B8AC4641FADC}",
+   "presName": "box2",
+   "item": "Cy",
+   "preset": "rect",
+   "x": 4267200,
+   "y": 3359573,
+   "cx": 1625600,
+   "cy": 812800,
+   "rot": 0,
+   "text": {
+    "x": 4267200,
+    "y": 3359573,
+    "cx": 1625600,
+    "cy": 812800
+   },
+   "insets": [
+    140970,
+    140970,
+    140970,
+    140970
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3700,
+     "text": "Cy"
+    }
+   ],
+   "flipH": false,
+   "flipV": false,
+   "adj": [],
+   "fill": {
+    "schemeClr": "accent1",
+    "mods": [
+     [
+      "hueOff",
+      "0"
+     ],
+     [
+      "satOff",
+      "0"
+     ],
+     [
+      "lumOff",
+      "0"
+     ],
+     [
+      "alphaOff",
+      "0"
+     ]
+    ]
+   },
+   "line": {
+    "w": "12700",
+    "fill": {
+     "schemeClr": "lt1",
+     "mods": [
+      [
+       "hueOff",
+       "0"
+      ],
+      [
+       "satOff",
+       "0"
+      ],
+      [
+       "lumOff",
+       "0"
+      ],
+      [
+       "alphaOff",
+       "0"
+      ]
+     ]
+    }
+   },
+   "style": {
+    "lnRef": {
+     "idx": "2",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fillRef": {
+     "idx": "1",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "effectRef": {
+     "idx": "0",
+     "colour": {
+      "scrgbClr": null,
+      "mods": []
+     }
+    },
+    "fontRef": {
+     "idx": "minor",
+     "colour": {
+      "schemeClr": "lt1",
+      "mods": []
+     }
+    }
+   },
+   "path": null
+  }
+ ]
+}

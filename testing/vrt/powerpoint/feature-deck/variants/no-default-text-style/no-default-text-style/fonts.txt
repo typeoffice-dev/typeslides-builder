@@ -1,0 +1,5 @@
+name                                 type              encoding         emb sub uni object ID
+------------------------------------ ----------------- ---------------- --- --- --- ---------
+AAAAAC+Calibri                       TrueType          WinAnsi          yes yes yes      8  0
+AAAAAE+Calibri                       TrueType          WinAnsi          yes yes yes     10  0
+AAAAAG+Calibri-Bold                  TrueType          WinAnsi          yes yes yes     12  0

@@ -1,0 +1,25 @@
+{
+  "code": "plan-title-mismatch",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": ".typeslides/plan.json",
+        "to": "{ \"audience\": \"Leadership\", \"purpose\": \"Report the quarter\", \"outcome\": \"Approve the plan\", \"coreMessage\": \"Growth held\", \"delivery\": \"presented\", \"readingMode\": \"balanced\", \"slides\": [ {\"key\": \"cover\", \"title\": \"Quarterly review\", \"coreMessage\": \"c\"} ] }\n"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": ".typeslides/plan.json",
+        "to": "{ \"audience\": \"Leadership\", \"purpose\": \"Report the quarter\", \"outcome\": \"Approve the plan\", \"coreMessage\": \"Growth held\", \"delivery\": \"presented\", \"readingMode\": \"balanced\", \"slides\": [ {\"key\": \"cover\", \"title\": \"Quarterly review\", \"coreMessage\": \"c\"} ] }\n"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <CenteredTitle>Deck title</CenteredTitle>",
+        "to": "      <CenteredTitle>Quarterly review</CenteredTitle>"
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "code": "variant-invalid",
+  "deck": "new",
+  "files": {
+    ".typeslides/config.json": "{\n  \"variants\": {\n    \"audience\": [\n      {\n        \"id\": \"exec\",\n        \"label\": \"Executives\"\n      }\n    ]\n  }\n}\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { Presentation, Section, Variant } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Variant except={{ audience: [\"board\"] }}>\n        <Cover />\n      </Variant>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { Presentation, Section, Variant } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Variant except={{ audience: [\"exec\"] }}>\n        <Cover />\n      </Variant>"
+      }
+    ]
+  }
+}

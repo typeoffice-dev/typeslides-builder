@@ -1,0 +1,13 @@
+// tables/styles: writer/04_tables slide 1, moved by 160 px right and 10 px down
+import { GraphicFrame } from "@typeslides/components";
+import { CheckSlide, moved } from "../../check";
+
+export default (
+  <CheckSlide
+    id="tables/styles"
+    title="Table styles"
+    lookAt="a filled header row, black cell borders and a right-aligned score column with coloured figures"
+  >
+    <GraphicFrame graphic={{ graphicData: { tbl: [{ tblGrid: { gridCol: [{ w: 2743200 }, { w: 3200400 }, { w: 2286000 }] }, tr: [{ h: 548640, tc: [{ tcPr: { anchor: "ctr", solidFill: { srgbClr: { val: "2E4057" } } }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { b: true, solidFill: { srgbClr: { val: "FFFFFF" } }, sz: 1400 }, t: "Name" }] }] } }, { tcPr: { anchor: "ctr", solidFill: { srgbClr: { val: "2E4057" } } }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { b: true, solidFill: { srgbClr: { val: "FFFFFF" } }, sz: 1400 }, t: "Department" }] }] } }, { tcPr: { anchor: "ctr", solidFill: { srgbClr: { val: "2E4057" } } }, txBody: { bodyPr: true, lstStyle: true, p: [{ pPr: { algn: "r" }, r: [{ rPr: { b: true, solidFill: { srgbClr: { val: "FFFFFF" } }, sz: 1400 }, t: "Score" }] }] } }] }, { h: 548640, tc: [{ tcPr: { anchor: "ctr" }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { sz: 1400 }, t: "Alice" }] }] } }, { tcPr: { anchor: "ctr" }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { sz: 1400 }, t: "Engineering" }] }] } }, { tcPr: { anchor: "ctr" }, txBody: { bodyPr: true, lstStyle: true, p: [{ pPr: { algn: "r" }, r: [{ rPr: { solidFill: { srgbClr: { val: "70AD47" } }, sz: 1400 }, t: "98" }] }] } }] }, { h: 548640, tc: [{ tcPr: { anchor: "ctr" }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { sz: 1400 }, t: "Bob" }] }] } }, { tcPr: { anchor: "ctr" }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { sz: 1400 }, t: "Design" }] }] } }, { tcPr: { anchor: "ctr" }, txBody: { bodyPr: true, lstStyle: true, p: [{ pPr: { algn: "r" }, r: [{ rPr: { sz: 1400 }, t: "87" }] }] } }] }, { h: 548640, tc: [{ tcPr: { anchor: "ctr" }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { sz: 1400 }, t: "Carol" }] }] } }, { tcPr: { anchor: "ctr" }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { sz: 1400 }, t: "Product" }] }] } }, { tcPr: { anchor: "ctr" }, txBody: { bodyPr: true, lstStyle: true, p: [{ pPr: { algn: "r" }, r: [{ rPr: { solidFill: { srgbClr: { val: "70AD47" } }, sz: 1400 }, t: "92" }] }] } }] }] }], uri: "http://schemas.openxmlformats.org/drawingml/2006/table" } }} nvGraphicFramePr={{ cNvGraphicFramePr: { graphicFrameLocks: { noGrp: true } } }} xfrm={{ ext: { cx: 8229600, cy: 3200400 }, off: { x: 1981200, y: 1466850 } }} />
+  </CheckSlide>
+);

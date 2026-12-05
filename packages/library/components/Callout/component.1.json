@@ -1,0 +1,59 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "Callout",
+  "version": 1,
+  "level": "block",
+  "summary": "A remark pointing at one part of a picture or chart.",
+  "gallery": "shape",
+  "relations": [],
+  "keywords": [
+    "callout",
+    "bubble",
+    "remark",
+    "annotation",
+    "pointer"
+  ],
+  "roles": [
+    {
+      "name": "body",
+      "kind": "text",
+      "required": true,
+      "children": true,
+      "description": "The text, as the children.",
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      }
+    }
+  ],
+  "settings": [
+    {
+      "default": {
+        "scheme": "bg1"
+      },
+      "description": "The bubble's fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "description": "The bubble's outline.",
+      "name": "line",
+      "type": "Line"
+    },
+    {
+      "description": "Where the shape stands and its size; a placeholder takes its layout's when absent.",
+      "name": "frame",
+      "type": "Frame",
+      "unit": "length"
+    },
+    {
+      "description": "The shape's name.",
+      "name": "name",
+      "type": "string"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": []
+}

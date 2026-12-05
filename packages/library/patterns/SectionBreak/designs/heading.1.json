@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "SectionBreak",
+  "id": "heading",
+  "version": 1,
+  "form": {
+    "tree": "heading.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [
+    "subtitle"
+  ],
+  "limits": {},
+  "settings": [],
+  "layoutType": "secHead"
+}

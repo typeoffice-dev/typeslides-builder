@@ -1,0 +1,73 @@
+name                                 type              encoding         emb sub uni object ID
+------------------------------------ ----------------- ---------------- --- --- --- ---------
+AAAAAC+Calibri                       TrueType          WinAnsi          yes yes yes      8  0
+AAAAAE+Calibri                       TrueType          WinAnsi          yes yes yes     10  0
+AAAAAG+Calibri                       TrueType          WinAnsi          yes yes yes     12  0
+AAAAAH+NotoSansCJKkr-Regular         CID Type 0C       Identity-H       yes yes yes     13  0
+AAAAAJ+Calibri                       TrueType          WinAnsi          yes yes yes     15  0
+AAAAAK+NotoSansCJKkr-Regular         CID Type 0C       Identity-H       yes yes yes     16  0
+AAAAAL+NotoSansCJKkr-Regular         CID Type 0C       Identity-H       yes yes yes     17  0
+AAAAAN+Calibri                       TrueType          WinAnsi          yes yes yes     19  0
+AAAAAO+NotoSansCJKkr-Regular         CID Type 0C       Identity-H       yes yes yes     20  0
+AAAAAQ+Calibri-Bold                  TrueType          WinAnsi          yes yes yes     27  0
+AAAAAS+Calibri-Italic                TrueType          WinAnsi          yes yes yes     29  0
+AAAAAU+Calibri                       TrueType          WinAnsi          yes yes yes     32  0
+AAAAAW+Calibri-Bold                  TrueType          WinAnsi          yes yes yes     34  0
+AAAAAY+Calibri-Bold                  TrueType          WinAnsi          yes yes yes     41  0
+AAAAAZ+NotoSansCJKkr-Regular         CID Type 0C       Identity-H       yes yes yes     50  0
+AAAABB+Calibri                       TrueType          WinAnsi          yes yes yes     52  0
+AAAABD+ArialMT                       TrueType          WinAnsi          yes yes yes     58  0
+AAAABF+CambriaMath                   TrueType          WinAnsi          yes yes yes     60  0
+AAAABH+ArialMT                       TrueType          WinAnsi          yes yes yes     66  0
+AAAABJ+ArialMT                       TrueType          WinAnsi          yes yes yes     68  0
+AAAABL+ArialMT                       TrueType          WinAnsi          yes yes yes     89  0
+AAAABN+Arial-BoldMT                  TrueType          WinAnsi          yes yes yes     95  0
+AAAABP+Calibri-Bold                  TrueType          WinAnsi          yes yes yes     97  0
+AAAABR+ArialMT                       TrueType          WinAnsi          yes yes yes     99  0
+AAAABT+ArialMT                       TrueType          WinAnsi          yes yes yes    105  0
+AAAABV+MalgunGothic                  TrueType          WinAnsi          yes yes yes    107  0
+AAAABW+NotoSansCJKkr-Regular         CID Type 0C       Identity-H       yes yes yes    116  0
+AAAABX+NotoSansCJKkr-Regular         CID Type 0C       Identity-H       yes yes yes    117  0
+AAAABY+NotoSansCJKkr-Regular         CID Type 0C       Identity-H       yes yes yes    122  0
+AAAABZ+NotoSansCJKkr-Regular         CID Type 0C       Identity-H       yes yes yes    128  0
+AAAACB+ArialMT                       TrueType          WinAnsi          yes yes yes    130  0
+AAAACD+Calibri-Italic                TrueType          WinAnsi          yes yes yes    140  0
+AAAACF+Calibri-Bold                  TrueType          WinAnsi          yes yes yes    142  0
+AAAACH+Calibri-Bold                  TrueType          WinAnsi          yes yes yes    144  0
+AAAACJ+Calibri                       TrueType          WinAnsi          yes yes yes    146  0
+AAAACL+Calibri-Bold                  TrueType          WinAnsi          yes yes yes    166  0
+AAAACN+Calibri-Bold                  TrueType          WinAnsi          yes yes yes    172  0
+AAAACP+Arial-BoldMT                  TrueType          WinAnsi          yes yes yes    188  0
+AAAACR+Calibri                       TrueType          WinAnsi          yes yes yes    209  0
+AAAACT+Calibri-Bold                  TrueType          WinAnsi          yes yes yes    216  0
+AAAACV+Calibri                       TrueType          WinAnsi          yes yes yes    218  0
+AAAACX+Arial-BoldMT                  TrueType          WinAnsi          yes yes yes    233  0
+AAAACZ+CambriaMath                   TrueType          WinAnsi          yes yes yes    251  0
+AAAADB+CambriaMath                   TrueType          WinAnsi          yes yes yes    253  0
+AAAADD+CambriaMath                   TrueType          WinAnsi          yes yes yes    264  0
+AAAADF+CambriaMath                   TrueType          WinAnsi          yes yes yes    266  0
+AAAADH+CambriaMath                   TrueType          WinAnsi          yes yes yes    272  0
+AAAADJ+Calibri                       TrueType          WinAnsi          yes yes yes    294  0
+AAAADL+Calibri                       TrueType          WinAnsi          yes yes yes    348  0
+AAAADN+Calibri                       TrueType          WinAnsi          yes yes yes    415  0
+AAAADP+Calibri-Bold                  TrueType          WinAnsi          yes yes yes    718  0
+AAAADR+Calibri-Bold                  TrueType          WinAnsi          yes yes yes    724  0
+AAAADT+Calibri                       TrueType          WinAnsi          yes yes yes    726  0
+AAAADV+Calibri-BoldItalic            TrueType          WinAnsi          yes yes yes    736  0
+AAAADX+Calibri-Bold                  TrueType          WinAnsi          yes yes yes    837  0
+AAAADZ+Calibri-Bold                  TrueType          WinAnsi          yes yes yes    856  0
+AAAAEB+Calibri-Bold                  TrueType          WinAnsi          yes yes yes    858  0
+AAAAED+ArialMT                       TrueType          WinAnsi          yes yes yes    880  0
+AAAAEF+Calibri                       TrueType          WinAnsi          yes yes yes   1130  0
+AAAAEH+Calibri                       TrueType          WinAnsi          yes yes yes   1142  0
+AAAAEJ+Calibri                       TrueType          WinAnsi          yes yes yes   1177  0
+AAAAEL+MalgunGothic                  TrueType          WinAnsi          yes yes yes   1179  0
+AAAAEN+Calibri-Bold                  TrueType          WinAnsi          yes yes yes   1280  0
+AAAAEP+Calibri-Bold                  TrueType          WinAnsi          yes yes yes   1323  0
+AAAAER+Calibri-Bold                  TrueType          WinAnsi          yes yes yes   1333  0
+AAAAET+Calibri-Bold                  TrueType          WinAnsi          yes yes yes   1356  0
+AAAAEV+Calibri-Bold                  TrueType          WinAnsi          yes yes yes   1358  0
+AAAAEX+Calibri                       TrueType          WinAnsi          yes yes yes   1368  0
+AAAAEZ+Calibri-Bold                  TrueType          WinAnsi          yes yes yes   1379  0
+AAAAFB+Calibri                       TrueType          WinAnsi          yes yes yes   1403  0
+AAAAFD+Calibri                       TrueType          WinAnsi          yes yes yes   1405  0

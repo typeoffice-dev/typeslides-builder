@@ -1,0 +1,868 @@
+{
+ "ink": {
+  "alternate_content": [
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide1.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide10.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide2.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide2.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide2.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide3.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide3.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide3.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide4.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide4.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide5.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide5.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide5.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide6.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide6.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide7.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide7.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide7.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide8.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p14:nvContentPartPr",
+         "p14:xfrm"
+        ],
+        "element": "p:contentPart"
+       }
+      ],
+      "requires": "p14"
+     },
+     {
+      "branch": "Fallback",
+      "children": [
+       {
+        "children": [
+         "p:nvPicPr",
+         "p:blipFill",
+         "p:spPr"
+        ],
+        "element": "p:pic"
+       }
+      ],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide9.xml"
+   }
+  ],
+  "app_version": "16.0000",
+  "application": "Microsoft Macintosh PowerPoint",
+  "chartex_layouts": [],
+  "mods": []
+ },
+ "mods": {
+  "alternate_content": [
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide1.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide2.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide3.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide4.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide5.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide6.xml"
+   }
+  ],
+  "app_version": "16.0000",
+  "application": "Microsoft Macintosh PowerPoint",
+  "chartex_layouts": [
+   {
+    "layoutId": "waterfall",
+    "part": "ppt/charts/chartEx1.xml"
+   },
+   {
+    "layoutId": "waterfall",
+    "part": "ppt/charts/chartEx2.xml"
+   },
+   {
+    "layoutId": "waterfall",
+    "part": "ppt/charts/chartEx3.xml"
+   },
+   {
+    "layoutId": "waterfall",
+    "part": "ppt/charts/chartEx4.xml"
+   },
+   {
+    "layoutId": "waterfall",
+    "part": "ppt/charts/chartEx5.xml"
+   },
+   {
+    "layoutId": "waterfall",
+    "part": "ppt/charts/chartEx6.xml"
+   }
+  ],
+  "mods": [
+   {
+    "element": "cs:lnRef",
+    "mods": "ignoreCSTransforms",
+    "part": "ppt/charts/style1.xml"
+   },
+   {
+    "element": "cs:fillRef",
+    "mods": "ignoreCSTransforms",
+    "part": "ppt/charts/style1.xml"
+   },
+   {
+    "element": "cs:fontRef",
+    "mods": "ignoreCSTransforms",
+    "part": "ppt/charts/style1.xml"
+   },
+   {
+    "element": "cs:chartArea",
+    "mods": "allowNoFillOverride allowNoLineOverride",
+    "part": "ppt/charts/style1.xml"
+   },
+   {
+    "element": "cs:plotArea",
+    "mods": "allowNoFillOverride allowNoLineOverride",
+    "part": "ppt/charts/style1.xml"
+   }
+  ]
+ },
+ "regionmap": {
+  "alternate_content": [
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide1.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide2.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide3.xml"
+   }
+  ],
+  "app_version": "16.0000",
+  "application": "Microsoft Macintosh PowerPoint",
+  "chartex_layouts": [
+   {
+    "layoutId": "regionMap",
+    "part": "ppt/charts/chartEx1.xml"
+   },
+   {
+    "layoutId": "treemap",
+    "part": "ppt/charts/chartEx2.xml"
+   },
+   {
+    "layoutId": "treemap",
+    "part": "ppt/charts/chartEx3.xml"
+   }
+  ],
+  "mods": []
+ },
+ "treemap": {
+  "alternate_content": [
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide1.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide2.xml"
+   },
+   {
+    "branches": [
+     {
+      "branch": "Choice",
+      "children": [
+       {
+        "children": [
+         "p:nvGraphicFramePr",
+         "p:xfrm",
+         "a:graphic"
+        ],
+        "element": "p:graphicFrame"
+       }
+      ],
+      "requires": "cx1"
+     },
+     {
+      "branch": "Fallback",
+      "children": [],
+      "requires": null
+     }
+    ],
+    "part": "ppt/slides/slide3.xml"
+   }
+  ],
+  "app_version": "16.0000",
+  "application": "Microsoft Macintosh PowerPoint",
+  "chartex_layouts": [
+   {
+    "layoutId": "treemap",
+    "part": "ppt/charts/chartEx1.xml"
+   },
+   {
+    "layoutId": "treemap",
+    "part": "ppt/charts/chartEx2.xml"
+   },
+   {
+    "layoutId": "treemap",
+    "part": "ppt/charts/chartEx3.xml"
+   }
+  ],
+  "mods": []
+ }
+}

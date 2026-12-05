@@ -1,0 +1,12 @@
+{
+  "code": "layout-estimated",
+  "deck": "new",
+  "broken": {
+    "edits": [],
+    "fonts": false
+  },
+  "fixed": {
+    "edits": [],
+    "fonts": true
+  }
+}

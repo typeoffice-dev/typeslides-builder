@@ -1,0 +1,9301 @@
+{
+ "nodes": [
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    113.24
+   ],
+   "box": [
+    112.52
+   ],
+   "compat": [
+    112.52
+   ],
+   "body": {
+    "lIns": 186690,
+    "tIns": 186690,
+    "rIns": 186690,
+    "bIns": 186690,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 49.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    55.64,
+    120.68,
+    169.64
+   ],
+   "box": [
+    54.68,
+    119.72,
+    166.76
+   ],
+   "compat": [
+    54.68,
+    119.72,
+    166.76
+   ],
+   "body": {
+    "lIns": 186690,
+    "tIns": 186690,
+    "rIns": 186690,
+    "bIns": 186690,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 49.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 38.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 38.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    113.24
+   ],
+   "box": [
+    112.52
+   ],
+   "compat": [
+    112.52
+   ],
+   "body": {
+    "lIns": 186690,
+    "tIns": 186690,
+    "rIns": 186690,
+    "bIns": 186690,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 49.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    112.28
+   ],
+   "box": [
+    109.64
+   ],
+   "compat": [
+    109.64
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "계획",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    52.76,
+    120.92,
+    171.8
+   ],
+   "box": [
+    40.76,
+    87.8,
+    122.84
+   ],
+   "compat": [
+    40.76,
+    87.8,
+    122.84
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "구축",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "초안",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "검토",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    112.28
+   ],
+   "box": [
+    109.64
+   ],
+   "compat": [
+    109.64
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "출시",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    110.36
+   ],
+   "box": [
+    108.44
+   ],
+   "compat": [
+    108.44
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan 계획",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    45.32,
+    104.36,
+    147.32
+   ],
+   "box": [
+    35.24,
+    75.32,
+    106.28
+   ],
+   "compat": [
+    35.24,
+    75.32,
+    106.28
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 구축",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft 초안",
+        "sz": 24.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review 검토",
+        "sz": 24.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    110.36
+   ],
+   "box": [
+    108.44
+   ],
+   "compat": [
+    108.44
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship 출시",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    110.36
+   ],
+   "box": [
+    108.44
+   ],
+   "compat": [
+    108.44
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "계획 Plan",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    45.32,
+    104.36,
+    147.32
+   ],
+   "box": [
+    35.24,
+    75.32,
+    106.28
+   ],
+   "compat": [
+    35.24,
+    75.32,
+    106.28
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "구축 Build",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "초안 Draft",
+        "sz": 24.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "검토 Review",
+        "sz": 24.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    110.36
+   ],
+   "box": [
+    108.44
+   ],
+   "compat": [
+    108.44
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "출시 Ship",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    159.56
+   ],
+   "box": [
+    160.04
+   ],
+   "compat": [
+    160.04
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    58.04,
+    124.04,
+    173.96,
+    220.04,
+    269.96
+   ],
+   "box": [
+    45.08,
+    96.92,
+    137.0,
+    174.92,
+    215.0
+   ],
+   "compat": [
+    45.08,
+    96.92,
+    137.0,
+    174.92,
+    215.0
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "구축",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "초안",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "검토",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    159.56
+   ],
+   "box": [
+    160.04
+   ],
+   "compat": [
+    160.04
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    164.12
+   ],
+   "box": [
+    161.24
+   ],
+   "compat": [
+    161.24
+   ],
+   "body": {
+    "lIns": 163830,
+    "tIns": 163830,
+    "rIns": 163830,
+    "bIns": 163830,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "계획",
+        "sz": 43.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    48.92,
+    117.8,
+    168.92,
+    222.92,
+    273.8
+   ],
+   "box": [
+    47.96,
+    105.8,
+    147.8,
+    191.0,
+    233.96
+   ],
+   "compat": [
+    47.96,
+    105.8,
+    147.8,
+    191.0,
+    233.96
+   ],
+   "body": {
+    "lIns": 163830,
+    "tIns": 163830,
+    "rIns": 163830,
+    "bIns": 163830,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 43.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "초안",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "검토",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    164.12
+   ],
+   "box": [
+    161.24
+   ],
+   "compat": [
+    161.24
+   ],
+   "body": {
+    "lIns": 163830,
+    "tIns": 163830,
+    "rIns": 163830,
+    "bIns": 163830,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "출시",
+        "sz": 43.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    161.48
+   ],
+   "box": [
+    160.76
+   ],
+   "compat": [
+    160.76
+   ],
+   "body": {
+    "lIns": 167640,
+    "tIns": 167640,
+    "rIns": 167640,
+    "bIns": 167640,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 44.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    50.12,
+    112.28,
+    185.24,
+    228.2,
+    272.12
+   ],
+   "box": [
+    49.16,
+    97.16,
+    154.28,
+    197.24,
+    240.2
+   ],
+   "compat": [
+    49.16,
+    97.16,
+    154.28,
+    197.24,
+    240.2
+   ],
+   "body": {
+    "lIns": 167640,
+    "tIns": 167640,
+    "rIns": 167640,
+    "bIns": 167640,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 구축",
+        "sz": 44.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Test",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Calibri",
+   "ea": "Malgun Gothic",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    161.48
+   ],
+   "box": [
+    160.76
+   ],
+   "compat": [
+    160.76
+   ],
+   "body": {
+    "lIns": 167640,
+    "tIns": 167640,
+    "rIns": 167640,
+    "bIns": 167640,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 44.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    112.76
+   ],
+   "box": [
+    112.76
+   ],
+   "compat": [
+    112.76
+   ],
+   "body": {
+    "lIns": 171450,
+    "tIns": 171450,
+    "rIns": 171450,
+    "bIns": 171450,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 45.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    50.6,
+    106.52,
+    149.48
+   ],
+   "box": [
+    51.56,
+    110.6,
+    154.52
+   ],
+   "compat": [
+    51.56,
+    110.6,
+    154.52
+   ],
+   "body": {
+    "lIns": 171450,
+    "tIns": 171450,
+    "rIns": 171450,
+    "bIns": 171450,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 45.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 35.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 35.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    112.76
+   ],
+   "box": [
+    112.76
+   ],
+   "compat": [
+    112.76
+   ],
+   "body": {
+    "lIns": 171450,
+    "tIns": 171450,
+    "rIns": 171450,
+    "bIns": 171450,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 45.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    106.28
+   ],
+   "box": [
+    106.28
+   ],
+   "compat": [
+    106.28
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計画",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    45.56,
+    115.64,
+    167.72
+   ],
+   "box": [
+    34.52,
+    77.72,
+    108.68
+   ],
+   "compat": [
+    34.52,
+    77.72,
+    108.68
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構築",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "下書き",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "確認",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    106.28
+   ],
+   "box": [
+    106.28
+   ],
+   "compat": [
+    106.28
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "出荷",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    106.04
+   ],
+   "box": [
+    106.52
+   ],
+   "compat": [
+    106.52
+   ],
+   "body": {
+    "lIns": 114300,
+    "tIns": 114300,
+    "rIns": 114300,
+    "bIns": 114300,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan 計画",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    42.92,
+    107.96,
+    155.0
+   ],
+   "box": [
+    33.08,
+    71.96,
+    101.0
+   ],
+   "compat": [
+    33.08,
+    71.96,
+    101.0
+   ],
+   "body": {
+    "lIns": 114300,
+    "tIns": 114300,
+    "rIns": 114300,
+    "bIns": 114300,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 構築",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft 下書き",
+        "sz": 23.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review 確認",
+        "sz": 23.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    106.04
+   ],
+   "box": [
+    106.52
+   ],
+   "compat": [
+    106.52
+   ],
+   "body": {
+    "lIns": 114300,
+    "tIns": 114300,
+    "rIns": 114300,
+    "bIns": 114300,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship 出荷",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    106.04
+   ],
+   "box": [
+    106.52
+   ],
+   "compat": [
+    106.52
+   ],
+   "body": {
+    "lIns": 114300,
+    "tIns": 114300,
+    "rIns": 114300,
+    "bIns": 114300,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計画 Plan",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    42.92,
+    107.96,
+    155.0
+   ],
+   "box": [
+    33.08,
+    71.96,
+    101.0
+   ],
+   "compat": [
+    33.08,
+    71.96,
+    101.0
+   ],
+   "body": {
+    "lIns": 114300,
+    "tIns": 114300,
+    "rIns": 114300,
+    "bIns": 114300,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構築 Build",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "下書き Draft",
+        "sz": 23.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "確認 Review",
+        "sz": 23.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    106.04
+   ],
+   "box": [
+    106.52
+   ],
+   "compat": [
+    106.52
+   ],
+   "body": {
+    "lIns": 114300,
+    "tIns": 114300,
+    "rIns": 114300,
+    "bIns": 114300,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "出荷 Ship",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    159.32
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    53.0,
+    125.0,
+    169.16,
+    219.08,
+    264.2
+   ],
+   "box": [
+    40.04,
+    91.16,
+    126.2,
+    164.12,
+    199.16
+   ],
+   "compat": [
+    40.04,
+    91.16,
+    126.2,
+    164.12,
+    199.16
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構築",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 29.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "下書き",
+        "sz": 29.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 29.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "確認",
+        "sz": 29.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    159.32
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    158.6
+   ],
+   "box": [
+    158.36
+   ],
+   "compat": [
+    158.36
+   ],
+   "body": {
+    "lIns": 160020,
+    "tIns": 160020,
+    "rIns": 160020,
+    "bIns": 160020,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計画",
+        "sz": 42.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    47.72,
+    110.6,
+    167.72,
+    217.64,
+    275.72
+   ],
+   "box": [
+    48.68,
+    101.72,
+    145.64,
+    184.52,
+    228.68
+   ],
+   "compat": [
+    48.68,
+    101.72,
+    145.64,
+    184.52,
+    228.68
+   ],
+   "body": {
+    "lIns": 160020,
+    "tIns": 160020,
+    "rIns": 160020,
+    "bIns": 160020,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 42.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "下書き",
+        "sz": 33.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 33.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "確認",
+        "sz": 33.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 33.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    158.6
+   ],
+   "box": [
+    158.36
+   ],
+   "compat": [
+    158.36
+   ],
+   "body": {
+    "lIns": 160020,
+    "tIns": 160020,
+    "rIns": 160020,
+    "bIns": 160020,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "出荷",
+        "sz": 42.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    160.28
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 148590,
+    "tIns": 148590,
+    "rIns": 148590,
+    "bIns": 148590,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 39.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    55.64,
+    124.76,
+    199.64,
+    235.64,
+    272.6
+   ],
+   "box": [
+    42.68,
+    84.68,
+    137.72,
+    175.64,
+    213.8
+   ],
+   "compat": [
+    42.68,
+    84.68,
+    137.72,
+    175.64,
+    213.8
+   ],
+   "body": {
+    "lIns": 148590,
+    "tIns": 148590,
+    "rIns": 148590,
+    "bIns": 148590,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 構築",
+        "sz": 39.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Test",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Arial",
+   "ea": "Meiryo",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    160.28
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 148590,
+    "tIns": 148590,
+    "rIns": 148590,
+    "bIns": 148590,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 39.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    111.8
+   ],
+   "box": [
+    112.28
+   ],
+   "compat": [
+    112.28
+   ],
+   "body": {
+    "lIns": 175260,
+    "tIns": 175260,
+    "rIns": 175260,
+    "bIns": 175260,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 46.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    51.8,
+    113.72,
+    159.8
+   ],
+   "box": [
+    51.8,
+    111.8,
+    157.88
+   ],
+   "compat": [
+    51.8,
+    111.8,
+    157.88
+   ],
+   "body": {
+    "lIns": 175260,
+    "tIns": 175260,
+    "rIns": 175260,
+    "bIns": 175260,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 46.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    111.8
+   ],
+   "box": [
+    112.28
+   ],
+   "compat": [
+    112.28
+   ],
+   "body": {
+    "lIns": 175260,
+    "tIns": 175260,
+    "rIns": 175260,
+    "bIns": 175260,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 46.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    109.4
+   ],
+   "box": [
+    108.92
+   ],
+   "compat": [
+    108.92
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計画",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    50.12,
+    119.0,
+    170.12
+   ],
+   "box": [
+    41.0,
+    90.2,
+    127.16
+   ],
+   "compat": [
+    41.0,
+    90.2,
+    127.16
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構築",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "下書き",
+        "sz": 29.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "確認",
+        "sz": 29.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    109.4
+   ],
+   "box": [
+    108.92
+   ],
+   "compat": [
+    108.92
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "出荷",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    107.96
+   ],
+   "box": [
+    106.76
+   ],
+   "compat": [
+    106.76
+   ],
+   "body": {
+    "lIns": 114300,
+    "tIns": 114300,
+    "rIns": 114300,
+    "bIns": 114300,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan 計画",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    41.0,
+    95.96,
+    136.04
+   ],
+   "box": [
+    33.08,
+    72.92,
+    101.96
+   ],
+   "compat": [
+    33.08,
+    72.92,
+    101.96
+   ],
+   "body": {
+    "lIns": 114300,
+    "tIns": 114300,
+    "rIns": 114300,
+    "bIns": 114300,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 構築",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft 下書き",
+        "sz": 23.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review 確認",
+        "sz": 23.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    107.96
+   ],
+   "box": [
+    106.76
+   ],
+   "compat": [
+    106.76
+   ],
+   "body": {
+    "lIns": 114300,
+    "tIns": 114300,
+    "rIns": 114300,
+    "bIns": 114300,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship 出荷",
+        "sz": 30.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    108.2
+   ],
+   "box": [
+    107.24
+   ],
+   "compat": [
+    107.24
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計画 Plan",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    42.2,
+    99.32,
+    130.28,
+    166.28
+   ],
+   "box": [
+    34.28,
+    75.32,
+    101.24,
+    131.24
+   ],
+   "compat": [
+    34.28,
+    75.32,
+    101.24,
+    131.24
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構築 Build",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "下書き Draft",
+        "sz": 24.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "確認 Review",
+        "sz": 24.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    108.2
+   ],
+   "box": [
+    107.24
+   ],
+   "compat": [
+    107.24
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "出荷 Ship",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    159.56
+   ],
+   "box": [
+    160.04
+   ],
+   "compat": [
+    160.04
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    53.96,
+    120.92,
+    167.96,
+    215.96,
+    262.04
+   ],
+   "box": [
+    44.12,
+    96.92,
+    136.04,
+    174.92,
+    214.04
+   ],
+   "compat": [
+    44.12,
+    96.92,
+    136.04,
+    174.92,
+    214.04
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構築",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "下書き",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "確認",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    159.56
+   ],
+   "box": [
+    160.04
+   ],
+   "compat": [
+    160.04
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    160.52
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 167640,
+    "tIns": 167640,
+    "rIns": 167640,
+    "bIns": 167640,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計画",
+        "sz": 44.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    50.12,
+    116.12,
+    168.2,
+    219.32,
+    271.16
+   ],
+   "box": [
+    49.16,
+    107.24,
+    150.2,
+    192.2,
+    235.16
+   ],
+   "compat": [
+    49.16,
+    107.24,
+    150.2,
+    192.2,
+    235.16
+   ],
+   "body": {
+    "lIns": 167640,
+    "tIns": 167640,
+    "rIns": 167640,
+    "bIns": 167640,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 44.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "下書き",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "確認",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    160.52
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 167640,
+    "tIns": 167640,
+    "rIns": 167640,
+    "bIns": 167640,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "出荷",
+        "sz": 44.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    161.48
+   ],
+   "box": [
+    160.76
+   ],
+   "compat": [
+    160.76
+   ],
+   "body": {
+    "lIns": 167640,
+    "tIns": 167640,
+    "rIns": 167640,
+    "bIns": 167640,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 44.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    50.12,
+    108.2,
+    182.12,
+    225.32,
+    269.24
+   ],
+   "box": [
+    49.16,
+    96.2,
+    154.28,
+    197.24,
+    240.2
+   ],
+   "compat": [
+    49.16,
+    96.2,
+    154.28,
+    197.24,
+    240.2
+   ],
+   "body": {
+    "lIns": 167640,
+    "tIns": 167640,
+    "rIns": 167640,
+    "bIns": 167640,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 構築",
+        "sz": 44.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Test",
+        "sz": 34.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Candara",
+   "ea": "Yu Gothic",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    161.48
+   ],
+   "box": [
+    160.76
+   ],
+   "compat": [
+    160.76
+   ],
+   "body": {
+    "lIns": 167640,
+    "tIns": 167640,
+    "rIns": 167640,
+    "bIns": 167640,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 44.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    112.04
+   ],
+   "box": [
+    114.2
+   ],
+   "compat": [
+    114.2
+   ],
+   "body": {
+    "lIns": 182880,
+    "tIns": 182880,
+    "rIns": 182880,
+    "bIns": 182880,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 48.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    51.32,
+    109.4,
+    152.36
+   ],
+   "box": [
+    55.4,
+    117.32,
+    164.36
+   ],
+   "compat": [
+    55.4,
+    117.32,
+    164.36
+   ],
+   "body": {
+    "lIns": 182880,
+    "tIns": 182880,
+    "rIns": 182880,
+    "bIns": 182880,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 48.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    112.04
+   ],
+   "box": [
+    114.2
+   ],
+   "compat": [
+    114.2
+   ],
+   "body": {
+    "lIns": 182880,
+    "tIns": 182880,
+    "rIns": 182880,
+    "bIns": 182880,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 48.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    111.56
+   ],
+   "box": [
+    109.64
+   ],
+   "compat": [
+    109.64
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "计划",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    51.8,
+    119.72,
+    169.88
+   ],
+   "box": [
+    40.76,
+    88.76,
+    123.8
+   ],
+   "compat": [
+    40.76,
+    88.76,
+    123.8
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "构建",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "审核",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    111.56
+   ],
+   "box": [
+    109.64
+   ],
+   "compat": [
+    109.64
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "发布",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    109.4
+   ],
+   "box": [
+    108.44
+   ],
+   "compat": [
+    108.44
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan 计划",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    44.36,
+    103.4,
+    146.36
+   ],
+   "box": [
+    35.24,
+    76.28,
+    106.28
+   ],
+   "compat": [
+    35.24,
+    76.28,
+    106.28
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 构建",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft 草稿",
+        "sz": 24.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review 审核",
+        "sz": 24.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    109.4
+   ],
+   "box": [
+    108.44
+   ],
+   "compat": [
+    108.44
+   ],
+   "body": {
+    "lIns": 118110,
+    "tIns": 118110,
+    "rIns": 118110,
+    "bIns": 118110,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship 发布",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    109.64
+   ],
+   "box": [
+    108.68
+   ],
+   "compat": [
+    108.68
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "计划 Plan",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    45.56,
+    106.52,
+    151.64,
+    181.64
+   ],
+   "box": [
+    36.68,
+    78.68,
+    110.6,
+    137.72
+   ],
+   "compat": [
+    36.68,
+    78.68,
+    110.6,
+    137.72
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "构建 Build",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿 Draft",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "审核 Review",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    109.64
+   ],
+   "box": [
+    108.68
+   ],
+   "compat": [
+    108.68
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "发布 Ship",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    160.04
+   ],
+   "box": [
+    161.48
+   ],
+   "compat": [
+    161.48
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    58.28,
+    125.24,
+    173.24,
+    220.28,
+    268.28
+   ],
+   "box": [
+    47.24,
+    101.24,
+    141.32,
+    181.4,
+    221.24
+   ],
+   "compat": [
+    47.24,
+    101.24,
+    141.32,
+    181.4,
+    221.24
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "构建",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "审核",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    160.04
+   ],
+   "box": [
+    161.48
+   ],
+   "compat": [
+    161.48
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    163.88
+   ],
+   "box": [
+    162.2
+   ],
+   "compat": [
+    162.2
+   ],
+   "body": {
+    "lIns": 171450,
+    "tIns": 171450,
+    "rIns": 171450,
+    "bIns": 171450,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "计划",
+        "sz": 45.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    48.44,
+    115.4,
+    166.52,
+    219.56,
+    269.48
+   ],
+   "box": [
+    51.56,
+    110.6,
+    154.52,
+    198.44,
+    242.6
+   ],
+   "compat": [
+    51.56,
+    110.6,
+    154.52,
+    198.44,
+    242.6
+   ],
+   "body": {
+    "lIns": 171450,
+    "tIns": 171450,
+    "rIns": 171450,
+    "bIns": 171450,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 45.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿",
+        "sz": 35.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 35.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "审核",
+        "sz": 35.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 35.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    163.88
+   ],
+   "box": [
+    162.2
+   ],
+   "compat": [
+    162.2
+   ],
+   "body": {
+    "lIns": 171450,
+    "tIns": 171450,
+    "rIns": 171450,
+    "bIns": 171450,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "发布",
+        "sz": 45.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    161.72
+   ],
+   "box": [
+    162.68
+   ],
+   "compat": [
+    162.68
+   ],
+   "body": {
+    "lIns": 175260,
+    "tIns": 175260,
+    "rIns": 175260,
+    "bIns": 175260,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 46.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    49.88,
+    111.8,
+    186.92,
+    227.72,
+    269.72
+   ],
+   "box": [
+    52.76,
+    101.72,
+    162.92,
+    207.8,
+    253.88
+   ],
+   "compat": [
+    52.76,
+    101.72,
+    162.92,
+    207.8,
+    253.88
+   ],
+   "body": {
+    "lIns": 175260,
+    "tIns": 175260,
+    "rIns": 175260,
+    "bIns": 175260,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 构建",
+        "sz": 46.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Test",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Times New Roman",
+   "ea": "Microsoft YaHei",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    161.72
+   ],
+   "box": [
+    162.68
+   ],
+   "compat": [
+    162.68
+   ],
+   "body": {
+    "lIns": 175260,
+    "tIns": 175260,
+    "rIns": 175260,
+    "bIns": 175260,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 46.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    116.36
+   ],
+   "box": [
+    111.32
+   ],
+   "compat": [
+    111.32
+   ],
+   "body": {
+    "lIns": 160020,
+    "tIns": 160020,
+    "rIns": 160020,
+    "bIns": 160020,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 42.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    57.56,
+    124.52,
+    175.64
+   ],
+   "box": [
+    47.72,
+    102.68,
+    144.68
+   ],
+   "compat": [
+    47.72,
+    102.68,
+    144.68
+   ],
+   "body": {
+    "lIns": 160020,
+    "tIns": 160020,
+    "rIns": 160020,
+    "bIns": 160020,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 42.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 33.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 33.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    116.36
+   ],
+   "box": [
+    111.32
+   ],
+   "compat": [
+    111.32
+   ],
+   "body": {
+    "lIns": 160020,
+    "tIns": 160020,
+    "rIns": 160020,
+    "bIns": 160020,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 42.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    113.72
+   ],
+   "box": [
+    110.36
+   ],
+   "compat": [
+    110.36
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計劃",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    54.92,
+    124.04,
+    174.92
+   ],
+   "box": [
+    45.08,
+    98.12,
+    137.0
+   ],
+   "compat": [
+    45.08,
+    98.12,
+    137.0
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構建",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "審核",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    113.72
+   ],
+   "box": [
+    110.36
+   ],
+   "compat": [
+    110.36
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "發佈",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    110.36
+   ],
+   "box": [
+    108.68
+   ],
+   "compat": [
+    108.68
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan 計劃",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    43.64,
+    99.56,
+    140.6,
+    176.6
+   ],
+   "box": [
+    36.68,
+    78.68,
+    109.64,
+    136.52
+   ],
+   "compat": [
+    36.68,
+    78.68,
+    109.64,
+    136.52
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 構建",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft 草稿",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review 審核",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    110.36
+   ],
+   "box": [
+    108.68
+   ],
+   "compat": [
+    108.68
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship 發佈",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    110.36
+   ],
+   "box": [
+    108.68
+   ],
+   "compat": [
+    108.68
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計劃 Plan",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    43.64,
+    99.56,
+    140.6,
+    176.6
+   ],
+   "box": [
+    36.68,
+    78.68,
+    109.64,
+    136.52
+   ],
+   "compat": [
+    36.68,
+    78.68,
+    109.64,
+    136.52
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構建 Build",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿 Draft",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "審核 Review",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    110.36
+   ],
+   "box": [
+    108.68
+   ],
+   "compat": [
+    108.68
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "發佈 Ship",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.32
+   ],
+   "box": [
+    160.04
+   ],
+   "compat": [
+    160.04
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    54.92,
+    124.04,
+    172.04,
+    222.92,
+    269.96
+   ],
+   "box": [
+    45.08,
+    98.12,
+    137.0,
+    176.12,
+    215.0
+   ],
+   "compat": [
+    45.08,
+    98.12,
+    137.0,
+    176.12,
+    215.0
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構建",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "審核",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.32
+   ],
+   "box": [
+    160.04
+   ],
+   "compat": [
+    160.04
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    163.4
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計劃",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    56.36,
+    121.4,
+    174.2,
+    223.4,
+    276.2
+   ],
+   "box": [
+    46.28,
+    100.28,
+    140.36,
+    181.4,
+    221.24
+   ],
+   "compat": [
+    46.28,
+    100.28,
+    140.36,
+    181.4,
+    221.24
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "審核",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    163.4
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "發佈",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.32
+   ],
+   "box": [
+    160.04
+   ],
+   "compat": [
+    160.04
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    54.92,
+    112.04,
+    180.92,
+    228.92,
+    275.96
+   ],
+   "box": [
+    45.08,
+    89.0,
+    141.08,
+    179.96,
+    219.08
+   ],
+   "compat": [
+    45.08,
+    89.0,
+    141.08,
+    179.96,
+    219.08
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 構建",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Test",
+        "sz": 31.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "MingLiU",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.32
+   ],
+   "box": [
+    160.04
+   ],
+   "compat": [
+    160.04
+   ],
+   "body": {
+    "lIns": 152400,
+    "tIns": 152400,
+    "rIns": 152400,
+    "bIns": 152400,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 40.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    115.88
+   ],
+   "box": [
+    105.56
+   ],
+   "compat": [
+    105.56
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    56.12,
+    125.0,
+    177.08
+   ],
+   "box": [
+    38.12,
+    88.04,
+    124.04
+   ],
+   "compat": [
+    38.12,
+    88.04,
+    124.04
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 29.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 29.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    115.88
+   ],
+   "box": [
+    105.56
+   ],
+   "compat": [
+    105.56
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    114.92
+   ],
+   "box": [
+    107.0
+   ],
+   "compat": [
+    107.0
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計劃",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    54.92,
+    122.84,
+    173.72
+   ],
+   "box": [
+    38.84,
+    86.84,
+    121.88
+   ],
+   "compat": [
+    38.84,
+    86.84,
+    121.88
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構建",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "審核",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    114.92
+   ],
+   "box": [
+    107.0
+   ],
+   "compat": [
+    107.0
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "發佈",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    114.92
+   ],
+   "box": [
+    107.0
+   ],
+   "compat": [
+    107.0
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan 計劃",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    54.92,
+    122.84,
+    173.72
+   ],
+   "box": [
+    38.84,
+    86.84,
+    121.88
+   ],
+   "compat": [
+    38.84,
+    86.84,
+    121.88
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 構建",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft 草稿",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review 審核",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    114.92
+   ],
+   "box": [
+    107.0
+   ],
+   "compat": [
+    107.0
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship 發佈",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    114.92
+   ],
+   "box": [
+    107.0
+   ],
+   "compat": [
+    107.0
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計劃 Plan",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    54.92,
+    122.84,
+    173.72
+   ],
+   "box": [
+    38.84,
+    86.84,
+    121.88
+   ],
+   "compat": [
+    38.84,
+    86.84,
+    121.88
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構建 Build",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿 Draft",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "審核 Review",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    114.92
+   ],
+   "box": [
+    107.0
+   ],
+   "compat": [
+    107.0
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "發佈 Ship",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.08
+   ],
+   "box": [
+    154.52
+   ],
+   "compat": [
+    154.52
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    54.92,
+    122.84,
+    172.76,
+    223.88,
+    273.8
+   ],
+   "box": [
+    38.84,
+    84.92,
+    121.88,
+    155.72,
+    191.72
+   ],
+   "compat": [
+    38.84,
+    84.92,
+    121.88,
+    155.72,
+    191.72
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "構建",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "審核",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.08
+   ],
+   "box": [
+    154.52
+   ],
+   "compat": [
+    154.52
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    164.6
+   ],
+   "box": [
+    156.68
+   ],
+   "compat": [
+    156.68
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "計劃",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    54.92,
+    120.92,
+    171.8,
+    221.72,
+    272.84
+   ],
+   "box": [
+    36.92,
+    86.84,
+    120.92,
+    156.92,
+    190.76
+   ],
+   "compat": [
+    36.92,
+    86.84,
+    120.92,
+    156.92,
+    190.76
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "草稿",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "審核",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 28.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    164.6
+   ],
+   "box": [
+    156.68
+   ],
+   "compat": [
+    156.68
+   ],
+   "body": {
+    "lIns": 137160,
+    "tIns": 137160,
+    "rIns": 137160,
+    "bIns": 137160,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "發佈",
+        "sz": 36.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.32
+   ],
+   "box": [
+    155.0
+   ],
+   "compat": [
+    155.0
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    56.12,
+    126.2,
+    178.04,
+    230.12
+   ],
+   "box": [
+    39.08,
+    88.04,
+    124.04,
+    161.0
+   ],
+   "compat": [
+    39.08,
+    88.04,
+    124.04,
+    161.0
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 構建",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 29.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 29.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Test",
+        "sz": 29.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Gabriola",
+   "ea": "MingLiU",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.32
+   ],
+   "box": [
+    155.0
+   ],
+   "compat": [
+    155.0
+   ],
+   "body": {
+    "lIns": 140970,
+    "tIns": 140970,
+    "rIns": 140970,
+    "bIns": 140970,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 37.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    116.36
+   ],
+   "box": [
+    111.32
+   ],
+   "compat": [
+    111.32
+   ],
+   "body": {
+    "lIns": 160020,
+    "tIns": 160020,
+    "rIns": 160020,
+    "bIns": 160020,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 42.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    57.56,
+    124.52,
+    175.64
+   ],
+   "box": [
+    47.72,
+    102.68,
+    144.68
+   ],
+   "compat": [
+    47.72,
+    102.68,
+    144.68
+   ],
+   "body": {
+    "lIns": 160020,
+    "tIns": 160020,
+    "rIns": 160020,
+    "bIns": 160020,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 42.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 33.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 33.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "lat",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    116.36
+   ],
+   "box": [
+    111.32
+   ],
+   "compat": [
+    111.32
+   ],
+   "body": {
+    "lIns": 160020,
+    "tIns": 160020,
+    "rIns": 160020,
+    "bIns": 160020,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 42.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    115.16
+   ],
+   "box": [
+    112.04
+   ],
+   "compat": [
+    112.04
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "계획",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    56.36,
+    124.28,
+    175.4
+   ],
+   "box": [
+    47.24,
+    101.24,
+    141.32
+   ],
+   "compat": [
+    47.24,
+    101.24,
+    141.32
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "구축",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "초안",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "검토",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "ea",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    115.16
+   ],
+   "box": [
+    112.04
+   ],
+   "compat": [
+    112.04
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "출시",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    111.32
+   ],
+   "box": [
+    108.68
+   ],
+   "compat": [
+    108.68
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan 계획",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    43.64,
+    97.64,
+    137.72,
+    171.56
+   ],
+   "box": [
+    36.68,
+    78.68,
+    110.6,
+    137.72
+   ],
+   "compat": [
+    36.68,
+    78.68,
+    110.6,
+    137.72
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 구축",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft 초안",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review 검토",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "mixle",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    111.32
+   ],
+   "box": [
+    108.68
+   ],
+   "compat": [
+    108.68
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship 출시",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    111.32
+   ],
+   "box": [
+    108.68
+   ],
+   "compat": [
+    108.68
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "계획 Plan",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    43.64,
+    97.64,
+    137.72,
+    171.56
+   ],
+   "box": [
+    36.68,
+    78.68,
+    110.6,
+    136.52
+   ],
+   "compat": [
+    36.68,
+    78.68,
+    110.6,
+    136.52
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "구축 Build",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "초안 Draft",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 228600,
+      "indent": -228600,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "검토 Review",
+        "sz": 25.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "mixel",
+   "w": 164.9641,
+   "h": 198.1517,
+   "smartart": [
+    111.32
+   ],
+   "box": [
+    108.68
+   ],
+   "compat": [
+    108.68
+   ],
+   "body": {
+    "lIns": 121920,
+    "tIns": 121920,
+    "rIns": 121920,
+    "bIns": 121920,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "출시 Ship",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.56
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    56.36,
+    124.28,
+    173.24,
+    225.32,
+    273.32
+   ],
+   "box": [
+    47.24,
+    100.28,
+    141.32,
+    181.4,
+    222.2
+   ],
+   "compat": [
+    47.24,
+    100.28,
+    141.32,
+    181.4,
+    222.2
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "구축",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "초안",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "검토",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "alt",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.56
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    164.6
+   ],
+   "box": [
+    161.48
+   ],
+   "compat": [
+    161.48
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "계획",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    56.36,
+    121.4,
+    172.28,
+    221.24,
+    273.32
+   ],
+   "box": [
+    46.28,
+    101.24,
+    140.36,
+    181.4,
+    221.24
+   ],
+   "compat": [
+    46.28,
+    101.24,
+    140.36,
+    181.4,
+    221.24
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "초안",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "검토",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "alt2",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    164.6
+   ],
+   "box": [
+    161.48
+   ],
+   "compat": [
+    161.48
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "출시",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.56
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Plan",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    56.36,
+    110.36,
+    178.28,
+    227.24,
+    276.2
+   ],
+   "box": [
+    46.28,
+    91.4,
+    144.2,
+    185.24,
+    225.32
+   ],
+   "compat": [
+    46.28,
+    91.4,
+    144.2,
+    185.24,
+    225.32
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "t",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Build 구축",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Draft",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Review",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     },
+     {
+      "lvl": 1,
+      "marL": 285750,
+      "indent": -285750,
+      "algn": "l",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 15.0,
+      "bullet": "•",
+      "runs": [
+       {
+        "text": "Test",
+        "sz": 32.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  },
+  {
+   "face": "Bauhaus 93",
+   "ea": "Batang",
+   "variant": "one",
+   "w": 164.9641,
+   "h": 297.1123,
+   "smartart": [
+    165.56
+   ],
+   "box": [
+    160.52
+   ],
+   "compat": [
+    160.52
+   ],
+   "body": {
+    "lIns": 156210,
+    "tIns": 156210,
+    "rIns": 156210,
+    "bIns": 156210,
+    "anchor": "ctr",
+    "spcFirstLastPara": false,
+    "paragraphs": [
+     {
+      "lvl": 0,
+      "marL": 0,
+      "indent": 0,
+      "algn": "ctr",
+      "lnSpc": 90.0,
+      "spcBef": 0.0,
+      "spcAft": 35.0,
+      "bullet": null,
+      "runs": [
+       {
+        "text": "Ship",
+        "sz": 41.0,
+        "kern": 1200
+       }
+      ],
+      "endSz": null
+     }
+    ]
+   }
+  }
+ ]
+}

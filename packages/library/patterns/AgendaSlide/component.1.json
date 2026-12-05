@@ -1,0 +1,61 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "AgendaSlide",
+  "version": 1,
+  "level": "slide",
+  "summary": "The parts of the talk, in order.",
+  "gallery": "text",
+  "relations": [],
+  "intents": [
+    "parallel-sequence"
+  ],
+  "keywords": [
+    "agenda",
+    "contents",
+    "outline",
+    "parts"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "items",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "",
+          "kind": "text",
+          "required": true,
+          "chars": 50
+        }
+      ],
+      "min": 1,
+      "max": 6,
+      "type": {
+        "array": "ListItem"
+      },
+      "description": "The parts of the talk, in order."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "title",
+      "body"
+    ]
+  },
+  "defaultDesign": "list",
+  "mappings": []
+}

@@ -1,0 +1,186 @@
+{
+ "layout": "cycle",
+ "slide": 30,
+ "key": "cycle-tall-3-sub",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 3500000,
+  "cy": 6000000
+ },
+ "items": [
+  {
+   "text": "Plan",
+   "items": [
+    "Plan one",
+    "Plan two"
+   ]
+  },
+  {
+   "text": "Build",
+   "items": [
+    "Build one",
+    "Build two"
+   ]
+  },
+  {
+   "text": "Check",
+   "items": [
+    "Check one",
+    "Check two"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "modelId": "{546B2548-1318-9E41-AF38-4D3CB74E44F1}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "ellipse",
+   "x": 1312499,
+   "y": 1426879,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 1440640,
+    "y": 1555020,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    38100,
+    38100,
+    38100,
+    38100
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1000,
+     "text": "Plan"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 800,
+     "text": "Plan one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 800,
+     "text": "Plan two"
+    }
+   ]
+  },
+  {
+   "modelId": "{6AC1D788-76BE-3F48-A6F4-BBEADA4785AC}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "ellipse",
+   "x": 2623801,
+   "y": 3698120,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 2751942,
+    "y": 3826261,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    38100,
+    38100,
+    38100,
+    38100
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1000,
+     "text": "Build"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 800,
+     "text": "Build one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 800,
+     "text": "Build two"
+    }
+   ]
+  },
+  {
+   "modelId": "{52DBB4BD-D6C7-A040-9422-DB65B60E5DAD}",
+   "presName": "node",
+   "item": "Check",
+   "preset": "ellipse",
+   "x": 1198,
+   "y": 3698120,
+   "cx": 875000,
+   "cy": 875000,
+   "rot": 0,
+   "text": {
+    "x": 129339,
+    "y": 3826261,
+    "cx": 618718,
+    "cy": 618718
+   },
+   "insets": [
+    38100,
+    38100,
+    38100,
+    38100
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1000,
+     "text": "Check"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 800,
+     "text": "Check one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 57150,
+     "indent": -57150,
+     "size": 800,
+     "text": "Check two"
+    }
+   ]
+  }
+ ]
+}

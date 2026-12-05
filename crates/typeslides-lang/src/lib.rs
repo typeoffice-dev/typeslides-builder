@@ -1,0 +1,166 @@
+//! The authoring queries, implemented once (`docs/design/agent-authoring.md`, 「질의
+//! 경로」): the language server, the CLI (`typeslides check` with `--fix`, `typeslides catalog`,
+//! `typeslides describe`, `typeslides children`, `typeslides layout`, `typeslides edit`) and MCP return the same answers in
+//! the same serde types, whose JSON schemas [`response_schemas`] generates. A slide an agent
+//! writes as a node tree under `catalog/slide.schema.json` is printed as TSX by
+//! [`print_structured_slide`], and a slide pattern's content under its contract's schema by
+//! [`print_pattern_slide`]. An edit
+//! ([`apply_edit`]) is kept only when it brings in no new mistake and changes only what it
+//! expects, and safe fixes are applied only after the rebuilt deck shows they change only the
+//! fields their code declares ([`fix_deck`]).
+//!
+//! The source edit queries answer what an editor shows before it edits: the blocks of a slide
+//! ([`blocks`]), where a value was written and what editing it there changes
+//! ([`value_source`]), and a deck component's props ([`component_props`]).
+//!
+//! An analysis ([`analyse`], or an [`Analyser`] that keeps what it built between runs) reads
+//! the built deck's slides once for the check, the layout report and the deck context.
+//!
+//! A query takes a deck's files by deck path and never a path on disk, so it runs
+//! wherever the files came from, in a web editor's WebAssembly too.
+
+// A build is sent between threads, and proving the model's deep types `Send` and `Sync`
+// takes the trait solver past its default depth.
+#![recursion_limit = "256"]
+
+mod ast;
+mod blocks;
+mod build_diff;
+mod catalog;
+#[cfg(feature = "catalog-files")]
+mod catalog_files;
+mod deck_designs;
+mod describe;
+mod designs;
+mod diff;
+mod edit;
+mod expect;
+mod kits;
+mod layout;
+mod layout_change;
+mod locate;
+mod make;
+mod migrate;
+mod paginate;
+mod pattern_fill;
+mod pattern_fit;
+mod pattern_roles;
+mod pattern_sources;
+mod pattern_units;
+mod patterns;
+mod previews;
+mod query_error;
+mod returned;
+mod schemas;
+mod slides_batch;
+mod slides_check;
+mod slides_fix;
+mod structure_value;
+mod structured;
+mod suggest;
+mod team;
+mod upgrade;
+
+use typecore_lang::QueryError;
+use typecore_lang::Run;
+
+use typecore_doc::Built;
+use typecore_registry::Node;
+
+pub use ast::{SLIDES_LANG, SlidesLang};
+pub use blocks::{Block, BlockDesign, BlockKind, SlideBlocks, blocks, blocks_in};
+pub use build_diff::{BuildSources, FieldKept, Restore, deck_diff_of, restore_edits, revive_edit};
+pub use catalog::{
+    CatalogFile, PatternHit, PatternRole, search_components, search_patterns, search_patterns_in,
+};
+#[cfg(feature = "catalog-files")]
+pub use catalog_files::{catalog_file, catalog_paths, new_deck};
+pub use deck_designs::{
+    deck_design_diagnostics, deck_designs, designs_diagnostics, designs_written,
+};
+pub use describe::{
+    CapacityInfo, ConventionInfo, DeckContext, FilledPlaceholder, LayoutInfo, MasterInfo,
+    PlaceholderInfo, PlanContext, SlideInfo, Theme, ThemeColor, ThemeFont, VariableInfo,
+    VariantAxis, VariantOption, describe_deck, describe_deck_of, describe_deck_with,
+};
+pub use designs::{
+    ComponentSwap, DesignSwap, HiddenContent, hidden_content, hidden_content_with,
+    swap_component_edits, swap_design_edits,
+};
+pub use diff::{DiagnosticGroup, DiffReport, ElementChange, Snapshot, diff_report};
+pub use edit::{EditOutcome, EditRequest, LiveDeck, apply_edit};
+pub use expect::{ContentCache, Expect, unexpected_between};
+pub use kits::{
+    InstalledKit, KitApplyPlan, KitCall, KitCallChange, KitCheck, KitDesignCheck, KitScope,
+    KitSlide, KitTarget, LiteralColor, apply_kit, deck_kits, install_kit, kit_apply_edits,
+    kit_apply_plan, kit_design_edits,
+};
+pub use layout::{
+    CompositionReport, ElementName, ElementReport, FingerprintReport, FingerprintRun, FontUse,
+    Grid, InstalledFont, LayoutReport, OffSlide, Overlap, PartElement, PartName, PartReport,
+    SlideReport, Substitution, TextReport, Track, UnreadFont, layout_report, layout_report_of,
+};
+pub use layout_change::{
+    LayoutChangePlan, LayoutChoice, PlaceholderChange, PlaceholderContent, PlaceholderRef,
+    Treatment, layout_change_edits, layout_change_plan,
+};
+pub use locate::{Located, located, read_locator};
+pub use make::{
+    COMPONENT_INDEX, MadeComponent, MadeRole, MakeComponent, MakeInto, make_component_edits,
+};
+pub use migrate::{Migrated, Migration, migrate_designs};
+pub use paginate::{
+    FlowReport, FlowStatus, PAGINATE, PAGINATE_CACHE, PaginateFile, PaginateInputs, PaginateReport,
+    PlanCache, StoredPlan, Unsettled, UnsettledPage, check_settings, context_key, pages_module,
+    paginate, paragraphs, plan_key,
+};
+pub use pattern_fill::{
+    FillRequest, PatternFill, UnitChoice, UnitTo, pattern_fill, swap_pattern_edits,
+};
+pub use pattern_fit::{
+    DeckFit, DeckLayouts, DeckSlot, LayoutHolds, PatternLayout, Placement, pattern_fit_in,
+    pattern_layout, pattern_layout_in,
+};
+#[doc(hidden)]
+pub use pattern_roles::pairings_read;
+pub use pattern_sources::PatternOrigin;
+pub use pattern_units::{
+    ContentUnit, PatternCandidate, UnitKind, pattern_candidates, slide_content_units,
+};
+pub use patterns::{check_tree_design, drawn, library_catalogs, print_pattern_slide};
+pub use previews::{
+    DesignBuild, DesignPreview, PreviewCache, PreviewRequest, PreviewSource, SampleDeck,
+    build_samples, design_diagnostics, design_previews,
+};
+pub use query_error::SlidesQueryError;
+pub use returned::{PptxChanges, Unmappable, Unmapped, pptx_changes};
+pub use schemas::{deck_file_schemas, response_schemas};
+pub use slides_batch::{batch, batch_format};
+pub use slides_check::{
+    Analyser, Analysis, Checked, Checker, CheckerHeld, analyse, analyse_variant, analyse_with,
+    check, check_package, layout_of_slides, layout_of_slides_with, run, run_variant,
+    run_variant_with, validated,
+};
+pub use slides_fix::fix_deck;
+pub use structured::print_structured_slide;
+pub use suggest::{
+    Equality, LAYOUT_TOLERANCE, SuggestOptions, Suggestion, SuggestionCache, SuggestionKind,
+    restructure_suggestions,
+};
+pub use team::{
+    DeckComponentCard, DeckDesignCard, TeamComponent, TeamCopy, TeamRaise, deck_component_cards,
+    team_components, team_copy_edits, team_raise_edits,
+};
+pub use upgrade::{
+    ComponentUpgrade, DesignUpgrade, ManualSite, updatable_components, upgrade_edits,
+};
+
+/// The built deck and its evaluated tree of a run, or why there is none.
+pub fn built(run: Run) -> Result<(Built, Node), QueryError> {
+    match (run.built, run.tree) {
+        (Some(built), Some(tree)) => Ok((built, tree)),
+        _ => Err(QueryError::NotBuilt {
+            check: Box::new(run.report),
+        }),
+    }
+}

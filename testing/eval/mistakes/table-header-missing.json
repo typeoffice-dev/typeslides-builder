@@ -1,0 +1,32 @@
+{
+  "code": "table-header-missing",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, GraphicFrame, P, Slide, Subtitle, Table, TableCell, TableColumn, TableRow } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <GraphicFrame key=\"grid\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} descr=\"Sales by region\">\n        <Table tblPr={{ firstRow: false }}>\n          <TableColumn w=\"8cm\" />\n          <TableRow h=\"1cm\"><TableCell><P>Region</P></TableCell></TableRow>\n          <TableRow h=\"1cm\"><TableCell><P>Home</P></TableCell></TableRow>\n        </Table>\n      </GraphicFrame>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, GraphicFrame, P, Slide, Subtitle, Table, TableCell, TableColumn, TableRow } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <GraphicFrame key=\"grid\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} descr=\"Sales by region\">\n        <Table tblPr={{ firstRow: true }}>\n          <TableColumn w=\"8cm\" />\n          <TableRow h=\"1cm\"><TableCell><P>Region</P></TableCell></TableRow>\n          <TableRow h=\"1cm\"><TableCell><P>Home</P></TableCell></TableRow>\n        </Table>\n      </GraphicFrame>"
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+// tables/centred-cells: centred-cells slide 1, moved by 160 px right and 114 px down
+import { GraphicFrame } from "@typeslides/components";
+import { CheckSlide, moved } from "../../check";
+
+export default (
+  <CheckSlide
+    id="tables/centred-cells"
+    title="Cells anchored at their middle"
+    lookAt="text centred as a block (anchorCtr) in the right column and anchored at the vertical middle in the last row"
+  >
+    <GraphicFrame name="Centred cells" graphic={{ graphicData: { tbl: [{ tblGrid: { gridCol: [{ w: 2667000 }, { w: 2667000 }] }, tblPr: { bandRow: false, firstRow: false }, tr: [{ h: 285750, tc: [{ tcPr: { solidFill: { srgbClr: { val: "FFFFFF" } } }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { lang: "en-US", latin: { typeface: "Calibri" }, sz: 1200 }, t: "short" }] }] } }, { tcPr: { anchorCtr: true, solidFill: { srgbClr: { val: "D9E2F3" } } }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { lang: "en-US", latin: { typeface: "Calibri" }, sz: 1200 }, t: "short" }] }] } }] }, { h: 666750, tc: [{ tcPr: { solidFill: { srgbClr: { val: "FFFFFF" } } }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { lang: "en-US", latin: { typeface: "Calibri" }, sz: 1200 }, t: "a paragraph long enough to wrap onto more than one line of the cell" }] }] } }, { tcPr: { anchorCtr: true, solidFill: { srgbClr: { val: "D9E2F3" } } }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { lang: "en-US", latin: { typeface: "Calibri" }, sz: 1200 }, t: "a paragraph long enough to wrap onto more than one line of the cell" }] }] } }] }, { h: 285750, tc: [{ tcPr: { solidFill: { srgbClr: { val: "FFFFFF" } } }, txBody: { bodyPr: true, lstStyle: true, p: [{ pPr: { algn: "r" }, r: [{ rPr: { lang: "en-US", latin: { typeface: "Calibri" }, sz: 1200 }, t: "right aligned" }] }] } }, { tcPr: { anchorCtr: true, solidFill: { srgbClr: { val: "D9E2F3" } } }, txBody: { bodyPr: true, lstStyle: true, p: [{ pPr: { algn: "r" }, r: [{ rPr: { lang: "en-US", latin: { typeface: "Calibri" }, sz: 1200 }, t: "right aligned" }] }] } }] }, { h: 571500, tc: [{ tcPr: { anchor: "ctr", solidFill: { srgbClr: { val: "FFFFFF" } } }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { lang: "en-US", latin: { typeface: "Calibri" }, sz: 1200 }, t: "anchor ctr too" }] }] } }, { tcPr: { anchor: "ctr", anchorCtr: true, solidFill: { srgbClr: { val: "D9E2F3" } } }, txBody: { bodyPr: true, lstStyle: true, p: [{ r: [{ rPr: { lang: "en-US", latin: { typeface: "Calibri" }, sz: 1200 }, t: "anchor ctr too" }] }] } }] }] }], uri: "http://schemas.openxmlformats.org/drawingml/2006/table" } }} nvGraphicFramePr={{ cNvGraphicFramePr: true }} xfrm={{ ext: { cx: 5334000, cy: 1809750 }, off: { x: 2095500, y: 1466850 } }} />
+  </CheckSlide>
+);

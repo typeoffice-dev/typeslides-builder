@@ -1,0 +1,75 @@
+[package]
+name = "typeslides-doc"
+description = "The deck built from its sources: evaluation, model and identifiers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+cjk-dictionary = ["typeslides-text/cjk-dictionary"]
+
+[dependencies]
+typecore-units.workspace = true
+typecore-color.workspace = true
+typecore-model.workspace = true
+typeslides-model.workspace = true
+typecore-font.workspace = true
+typecore-text.workspace = true
+typeslides-text.workspace = true
+typecore-math.workspace = true
+typecore-layout.workspace = true
+typecore-ooxml.workspace = true
+typeslides-registry.workspace = true
+typecore-registry.workspace = true
+typecore-package.workspace = true
+typeslides-pptx.workspace = true
+typeslides-author.workspace = true
+typecore-author.workspace = true
+png.workspace = true
+typecore-data.workspace = true
+typeslides-script.workspace = true
+typecore-script.workspace = true
+typecore-doc.workspace = true
+libm.workspace = true
+serde.workspace = true
+serde_json = { version = "1", features = ["raw_value"] }
+base64.workspace = true
+sha2.workspace = true
+roxmltree.workspace = true
+schemars.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+nix.workspace = true
+
+[dev-dependencies]
+typeslides-playback.workspace = true
+# The corrected pictures a deck's export is checked against.
+typecore-image.workspace = true
+# The embedded faces an export writes, read back.
+ttf-parser.workspace = true
+# The display lists the library versions' pins hash.
+typeslides-render.workspace = true
+typecore-render.workspace = true
+# The pixels two readings of one face are compared in.
+typecore-raster.workspace = true
+sha2.workspace = true
+typecore-alloc-count.workspace = true
+zip.workspace = true
+# The compound files the mutation example reads and writes again.
+cfb.workspace = true
+encoding_rs.workspace = true
+flate2.workspace = true
+typecore-ooxml-compare.workspace = true
+# The SmartArt lines probe's sizes, fitted again in PowerPoint's own faces: trials listed in
+# every build and ignored, with the reason, where those faces are absent.
+libtest-mimic.workspace = true
+
+[[test]]
+name = "smartart_fit_probe"
+path = "tests/smartart_fit_probe/main.rs"
+harness = false

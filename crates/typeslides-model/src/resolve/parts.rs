@@ -1,0 +1,154 @@
+//! The parts a scope reads: the master it inherits from (a slide master or the notes
+//! master) and the part it draws on (a slide or a notes page).
+
+use super::{MasterTextStyle, ResolveError, Scope};
+use crate::deck::{Deck, Master, Notes, NotesMaster, Slide};
+use crate::schema::p;
+use typecore_model::relationship::Relationship;
+use typecore_model::schema::a;
+
+/// The key the notes master's values are told apart by, as [`crate::deck::PreservedPart`]
+/// names the part.
+pub const NOTES_MASTER_KEY: &str = "notesMaster";
+
+/// The master a scope inherits from: a slide master, or the notes master a notes page
+/// inherits from.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum MasterPart<'a> {
+    Slide(&'a Master),
+    Notes(&'a NotesMaster),
+}
+
+impl<'a> MasterPart<'a> {
+    pub(super) fn key(self) -> &'a str {
+        match self {
+            MasterPart::Slide(m) => &m.key,
+            MasterPart::Notes(_) => NOTES_MASTER_KEY,
+        }
+    }
+
+    pub(super) fn c_sld(self) -> Option<&'a p::CommonSlideData> {
+        match self {
+            MasterPart::Slide(m) => m.master.c_sld.as_deref(),
+            MasterPart::Notes(m) => m.master.c_sld.as_deref(),
+        }
+    }
+
+    pub(super) fn clr_map(self) -> Option<&'a a::ColorMapping> {
+        match self {
+            MasterPart::Slide(m) => m.master.clr_map.as_deref(),
+            MasterPart::Notes(m) => m.master.clr_map.as_deref(),
+        }
+    }
+
+    pub(super) fn theme(self) -> &'a a::OfficeStyleSheet {
+        match self {
+            MasterPart::Slide(m) => &m.theme,
+            MasterPart::Notes(m) => &m.theme,
+        }
+    }
+
+    pub(super) fn rels(self) -> &'a [Relationship] {
+        match self {
+            MasterPart::Slide(m) => &m.rels,
+            MasterPart::Notes(m) => &m.rels,
+        }
+    }
+
+    /// The master's text style `style`. A notes master has one, `p:notesStyle`, which
+    /// stands for every text style a notes page has (SlideGlance 1's
+    /// `parse_notes_page`).
+    pub(super) fn text_style(self, style: MasterTextStyle) -> Option<&'a a::TextListStyle> {
+        match self {
+            MasterPart::Slide(m) => {
+                let tx = m.master.tx_styles.as_deref()?;
+                match style {
+                    MasterTextStyle::Title => tx.title_style.as_deref(),
+                    MasterTextStyle::Body => tx.body_style.as_deref(),
+                    MasterTextStyle::Other => tx.other_style.as_deref(),
+                }
+            }
+            MasterPart::Notes(m) => m.master.notes_style.as_deref(),
+        }
+    }
+}
+
+/// The part a scope draws on: a slide, or a slide's notes page.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum OwnPart<'a> {
+    Slide(&'a Slide),
+    Notes(&'a Notes),
+}
+
+impl<'a> OwnPart<'a> {
+    /// A slide's theme override; a notes page has none.
+    pub(super) fn theme_override(self) -> Option<&'a a::BaseStylesOverride> {
+        match self {
+            OwnPart::Slide(s) => s.theme_override.as_ref(),
+            OwnPart::Notes(_) => None,
+        }
+    }
+
+    pub(super) fn rels(self) -> &'a [Relationship] {
+        match self {
+            OwnPart::Slide(s) => &s.rels,
+            OwnPart::Notes(n) => &n.rels,
+        }
+    }
+
+    pub(super) fn c_sld(self) -> Option<&'a p::CommonSlideData> {
+        match self {
+            OwnPart::Slide(s) => s.slide.c_sld.as_deref(),
+            OwnPart::Notes(n) => n.notes.c_sld.as_deref(),
+        }
+    }
+
+    pub(super) fn clr_map_ovr(self) -> Option<&'a a::ColorMappingOverride> {
+        match self {
+            OwnPart::Slide(s) => s.slide.clr_map_ovr.as_deref(),
+            OwnPart::Notes(n) => n.notes.clr_map_ovr.as_deref(),
+        }
+    }
+
+    pub(super) fn show_master_sp(self) -> Option<bool> {
+        match self {
+            OwnPart::Slide(s) => s.slide.show_master_sp,
+            OwnPart::Notes(n) => n.notes.show_master_sp,
+        }
+    }
+}
+
+impl<'a> Scope<'a> {
+    /// The notes page of the slide at `index`, inheriting from the notes master: its
+    /// placeholders pair with the master's by type alone, its colours map through the
+    /// master's map unless it overrides it, and `p:notesStyle` stands for every master
+    /// text style.
+    pub fn notes(deck: &'a Deck, index: usize) -> Result<Self, ResolveError> {
+        let slide = deck.slides.get(index).ok_or(ResolveError::NoSlide(index))?;
+        let notes = slide.notes.as_ref().ok_or(ResolveError::NoNotes(index))?;
+        let master = deck
+            .notes_master
+            .as_ref()
+            .ok_or(ResolveError::NoNotesMaster)?;
+        Ok(Scope {
+            deck,
+            master: MasterPart::Notes(master),
+            layout: None,
+            slide: Some(OwnPart::Notes(notes)),
+        })
+    }
+
+    /// The notes master, which inherits only its own text style and the presentation's.
+    pub fn notes_master(deck: &'a Deck) -> Result<Self, ResolveError> {
+        let master = deck
+            .notes_master
+            .as_ref()
+            .ok_or(ResolveError::NoNotesMaster)?;
+        Ok(Scope {
+            deck,
+            master: MasterPart::Notes(master),
+            layout: None,
+            slide: None,
+        })
+    }
+}

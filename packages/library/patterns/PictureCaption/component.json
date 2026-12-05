@@ -1,0 +1,62 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "PictureCaption",
+  "version": 1,
+  "level": "slide",
+  "summary": "A picture the layout places, and what it shows.",
+  "gallery": "picture",
+  "relations": [],
+  "intents": [
+    "wide-visual"
+  ],
+  "keywords": [
+    "picture",
+    "photo",
+    "image",
+    "caption"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 40,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "picture",
+      "kind": "picture",
+      "required": true,
+      "type": "string",
+      "description": "The picture, a file of the deck folder."
+    },
+    {
+      "name": "alt",
+      "kind": "text",
+      "required": true,
+      "chars": 120,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "What the picture shows, for a reader who cannot see it."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "title",
+      "pic"
+    ]
+  },
+  "defaultDesign": "side",
+  "mappings": []
+}

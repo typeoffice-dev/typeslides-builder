@@ -1,0 +1,312 @@
+{
+  "changes": [
+    {
+      "first_pts": 614,
+      "last_pts": 614,
+      "length_ms": 1,
+      "slide": 1,
+      "start_half_pts": 1208,
+      "step": 1
+    },
+    {
+      "first_pts": 1208,
+      "last_pts": 1782,
+      "length_ms": 1000,
+      "slide": 1,
+      "start_half_pts": 2390,
+      "step": 2
+    },
+    {
+      "first_pts": 2475,
+      "last_pts": 2950,
+      "length_ms": 1000,
+      "slide": 2,
+      "start_half_pts": 4825,
+      "step": null
+    },
+    {
+      "first_pts": 3683,
+      "last_pts": 3960,
+      "length_ms": 500,
+      "slide": 2,
+      "start_half_pts": 7343,
+      "step": 1
+    },
+    {
+      "first_pts": 4613,
+      "last_pts": 5089,
+      "length_ms": 1000,
+      "slide": 3,
+      "start_half_pts": 9102,
+      "step": null
+    },
+    {
+      "first_pts": 5504,
+      "last_pts": 5504,
+      "length_ms": 1,
+      "slide": 3,
+      "start_half_pts": 10989,
+      "step": 1
+    },
+    {
+      "first_pts": 6455,
+      "last_pts": 6930,
+      "length_ms": 1000,
+      "slide": 4,
+      "start_half_pts": 12785,
+      "step": null
+    }
+  ],
+  "commit": "73c741745f4cc91cafb75e98906b46e716cea32c",
+  "deck": {
+    "path": "testing/vrt/cases/playback-conditions/deck.pptx",
+    "sha256": "c721818afc9495a3833985f0ea23d9c2df4541201749452c8e074c768eea2c68"
+  },
+  "decode": "scale=in_color_matrix=bt709:in_range=tv",
+  "dirty": false,
+  "export": "save as movie (testing/powerpoint-probes/playback/run.sh)",
+  "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "frames": [
+    {
+      "file": "s1-k0-t495.png",
+      "moving": false,
+      "pts": 297,
+      "slide": 1,
+      "step": 0,
+      "t": 495,
+      "transition": false
+    },
+    {
+      "file": "s1-k1-t512.png",
+      "moving": false,
+      "pts": 911,
+      "slide": 1,
+      "step": 1,
+      "t": 512,
+      "transition": false
+    },
+    {
+      "file": "s1-k2-t252.png",
+      "moving": true,
+      "pts": 1346,
+      "slide": 1,
+      "step": 2,
+      "t": 252,
+      "transition": false
+    },
+    {
+      "file": "s1-k2-t483.png",
+      "moving": true,
+      "pts": 1485,
+      "slide": 1,
+      "step": 2,
+      "t": 483,
+      "transition": false
+    },
+    {
+      "file": "s1-k2-t747.png",
+      "moving": true,
+      "pts": 1643,
+      "slide": 1,
+      "step": 2,
+      "t": 747,
+      "transition": false
+    },
+    {
+      "file": "s1-k2-t1572.png",
+      "moving": false,
+      "pts": 2138,
+      "slide": 1,
+      "step": 2,
+      "t": 1572,
+      "transition": false
+    },
+    {
+      "file": "s2-tr-t236.png",
+      "moving": true,
+      "pts": 2554,
+      "slide": 2,
+      "step": null,
+      "t": 236,
+      "transition": true
+    },
+    {
+      "file": "s2-tr-t501.png",
+      "moving": true,
+      "pts": 2713,
+      "slide": 2,
+      "step": null,
+      "t": 501,
+      "transition": true
+    },
+    {
+      "file": "s2-tr-t764.png",
+      "moving": true,
+      "pts": 2871,
+      "slide": 2,
+      "step": null,
+      "t": 764,
+      "transition": true
+    },
+    {
+      "file": "s2-k0-t556.png",
+      "moving": false,
+      "pts": 3346,
+      "slide": 2,
+      "step": 0,
+      "t": 556,
+      "transition": false
+    },
+    {
+      "file": "s2-k1-t118.png",
+      "moving": true,
+      "pts": 3742,
+      "slide": 2,
+      "step": 1,
+      "t": 118,
+      "transition": false
+    },
+    {
+      "file": "s2-k1-t249.png",
+      "moving": true,
+      "pts": 3821,
+      "slide": 2,
+      "step": 1,
+      "t": 249,
+      "transition": false
+    },
+    {
+      "file": "s2-k1-t383.png",
+      "moving": true,
+      "pts": 3901,
+      "slide": 2,
+      "step": 1,
+      "t": 383,
+      "transition": false
+    },
+    {
+      "file": "s2-k1-t1043.png",
+      "moving": false,
+      "pts": 4297,
+      "slide": 2,
+      "step": 1,
+      "t": 1043,
+      "transition": false
+    },
+    {
+      "file": "s3-tr-t237.png",
+      "moving": true,
+      "pts": 4693,
+      "slide": 3,
+      "step": null,
+      "t": 237,
+      "transition": true
+    },
+    {
+      "file": "s3-tr-t500.png",
+      "moving": true,
+      "pts": 4851,
+      "slide": 3,
+      "step": null,
+      "t": 500,
+      "transition": true
+    },
+    {
+      "file": "s3-tr-t763.png",
+      "moving": true,
+      "pts": 5009,
+      "slide": 3,
+      "step": null,
+      "t": 763,
+      "transition": true
+    },
+    {
+      "file": "s3-k0-t258.png",
+      "moving": false,
+      "pts": 5306,
+      "slide": 3,
+      "step": 0,
+      "t": 258,
+      "transition": false
+    },
+    {
+      "file": "s3-k1-t809.png",
+      "moving": false,
+      "pts": 5980,
+      "slide": 3,
+      "step": 1,
+      "t": 809,
+      "transition": false
+    },
+    {
+      "file": "s4-tr-t236.png",
+      "moving": true,
+      "pts": 6534,
+      "slide": 4,
+      "step": null,
+      "t": 236,
+      "transition": true
+    },
+    {
+      "file": "s4-tr-t499.png",
+      "moving": true,
+      "pts": 6692,
+      "slide": 4,
+      "step": null,
+      "t": 499,
+      "transition": true
+    },
+    {
+      "file": "s4-tr-t764.png",
+      "moving": true,
+      "pts": 6851,
+      "slide": 4,
+      "step": null,
+      "t": 764,
+      "transition": true
+    },
+    {
+      "file": "s4-k0-t523.png",
+      "moving": false,
+      "pts": 7306,
+      "slide": 4,
+      "step": 0,
+      "t": 523,
+      "transition": false
+    }
+  ],
+  "generated_at": "2026-10-29T07:02:02Z",
+  "inputs": [
+    "crates",
+    "packages",
+    "testing/corpus/decks",
+    "testing/consistency/decks",
+    "testing/decks",
+    "testing/feature-deck",
+    "testing/roundtrip"
+  ],
+  "macos": {
+    "build": "25G83",
+    "version": "26.6.2"
+  },
+  "movie": {
+    "frames": 386,
+    "height": 1080,
+    "sha256": "e5c4eff39200a1fe2602bf703bdf95e7360cd5dd65c9667fa100d09137af12f1",
+    "ticks_per_second": 600,
+    "width": 1920
+  },
+  "powerpoint": {
+    "build": "16.114.26101123",
+    "version": "16.114"
+  },
+  "reading": {
+    "background": 40,
+    "blip": 6,
+    "blip_frames": 12,
+    "cell": 8,
+    "detect": 4,
+    "min_run": 4,
+    "still": 2
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "BulletList",
+  "id": "basic",
+  "version": 1,
+  "form": {
+    "native": "bullet_list"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [
+    {
+      "description": "The preset geometry, by name or with its adjust values.",
+      "name": "geometry",
+      "type": "Geometry"
+    },
+    {
+      "description": "The shape's fill.",
+      "name": "fill",
+      "type": "Fill"
+    },
+    {
+      "description": "The shape's outline.",
+      "name": "line",
+      "type": "Line"
+    },
+    {
+      "description": "Tags written to a tags part.",
+      "name": "tags",
+      "type": "Tags",
+      "group": "advanced"
+    },
+    {
+      "description": "Schema props merged over what the expansion writes; null deletes.",
+      "name": "shape",
+      "type": {
+        "residue": "p:CT_Shape"
+      },
+      "group": "advanced"
+    }
+  ]
+}

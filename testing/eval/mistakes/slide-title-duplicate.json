@@ -1,0 +1,32 @@
+{
+  "code": "slide-title-duplicate",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { Presentation, Section, Slide, Title } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Slide layout=\"obj\" key=\"again\">\n        <Title>Deck title</Title>\n      </Slide>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "deck.tsx",
+        "from": "import { Presentation, Section } from \"@typeslides/components\";",
+        "to": "import { Presentation, Section, Slide, Title } from \"@typeslides/components\";"
+      },
+      {
+        "file": "deck.tsx",
+        "from": "      <Cover />",
+        "to": "      <Cover />\n      <Slide layout=\"obj\" key=\"again\">\n        <Title>Another title</Title>\n      </Slide>"
+      }
+    ]
+  }
+}

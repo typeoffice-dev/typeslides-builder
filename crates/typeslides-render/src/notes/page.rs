@@ -1,0 +1,403 @@
+//! A slide's notes page drawn the way PowerPoint prints it: from the notes
+//! master and the notes page's own shapes, with the picture of the slide in
+//! the slide image placeholder (SlideGlance 1's `notes_page.rs`).
+//!
+//! What PowerPoint 16.113 for Mac prints, read from its notes pages of
+//! SlideGlance 1's `SlideGlance/slideglance:testing/corpus/decks/probes/notes.pptx` and
+//! `notes-master.pptx`:
+//!
+//! - The notes master's background and its shapes that are not placeholders
+//!   are drawn on every page.
+//! - A page draws the placeholders it holds and no others: the header, date
+//!   and footer show only on a page holding a placeholder of that type,
+//!   whatever the master's `p:hf` says.
+//! - A placeholder takes the master placeholder's outline and fill where it
+//!   states none (`typeslides_model::resolve`, shape properties).
+//! - A slide with no notes page is printed with the master's slide image and
+//!   slide number placeholders.
+//! - The slide image is the slide drawn whole, scaled into the placeholder's
+//!   box, under the placeholder's outline.
+//! - A note longer than its body placeholder goes on to further pages. A
+//!   further page holds the page's other placeholders and no slide image,
+//!   and its body keeps the placeholder's left and width and runs from
+//!   0.75 in below the page's top to 0.75 in above its bottom. A line goes to
+//!   the next page when its room in the block does not end above the box's
+//!   bottom inset, and a paragraph broken across pages continues there with
+//!   no space before it and no bullet.
+
+use typecore_draw::{
+    Affine, Clip, DisplayList, EdgeMode, FillRule, Group, Item, NodeKey, Path, Rect,
+};
+use typecore_model::schema::a;
+use typecore_ooxml::Element;
+use typecore_ooxml::value::Emu;
+use typecore_text::body::TextRequest;
+use typeslides_model::deck::Deck;
+use typeslides_model::element::presentation;
+use typeslides_model::resolve::{NOTES_MASTER_KEY, Placed, ResolveError, Scope};
+use typeslides_model::schema::p;
+use typeslides_text::applied::{deck_kinsoku, shape_text_body};
+
+use super::split::split;
+use crate::deck_resources::DeckResources;
+use crate::resolve_failure;
+use crate::slide::deck_renderer;
+use crate::slide::fields::slide_fields;
+use crate::slide::walker::Walker;
+use crate::slide::{
+    Place, RenderOptions, Rendered, Renderer, SlidePart, draw_background, draw_child, draw_tree,
+    is_hidden, slide_frame_shapes, slide_items, slide_size, top_place,
+};
+use typecore_render::error::RenderError;
+use typecore_render::geometry::Geometry;
+use typecore_render::shape;
+use typecore_render::text::{TextState, measuring};
+use typecore_render::transform::Frame;
+use typecore_render::units::{EMU_PER_PX, px};
+
+/// 7.5 in by 10 in, PowerPoint's default `p:notesSz`, in EMU.
+pub(super) const DEFAULT_NOTES_SIZE_EMU: (i64, i64) = (6_858_000, 9_144_000);
+
+/// Where a further page's body starts below the top and ends above the
+/// bottom, in EMU: 0.75 in.
+const FURTHER_PAGE_MARGIN_EMU: i64 = 685_800;
+
+/// How many pages one note may take; a note needing more is cut there
+/// rather than paging on a body that can never fit.
+const MAX_PAGES: usize = 200;
+
+/// The notes page size (`p:notesSz`), in px.
+pub(super) fn notes_size(deck: &Deck) -> (f64, f64) {
+    let size = deck.presentation.notes_sz.as_deref();
+    (
+        px(size
+            .and_then(|s| s.cx)
+            .map_or(DEFAULT_NOTES_SIZE_EMU.0, |e| e.0)),
+        px(size
+            .and_then(|s| s.cy)
+            .map_or(DEFAULT_NOTES_SIZE_EMU.1, |e| e.0)),
+    )
+}
+
+/// The placeholder type of a top-level shape.
+fn placeholder_type(child: &p::GroupShapeChoiceChoice) -> Option<p::PlaceholderType> {
+    match child {
+        p::GroupShapeChoiceChoice::Sp(s) => Placed::Shape(s)
+            .placeholder()
+            .map(|ph| ph.type_.clone().unwrap_or(p::PlaceholderType::Obj)),
+        _ => None,
+    }
+}
+
+/// The notes page of the slide at `index` of `deck`, drawn at the notes
+/// page's size: one page, and more where the note is longer than its body
+/// placeholder. Fields print as they do on the slide.
+///
+/// # Errors
+///
+/// a [`RenderError::Product`] failure to resolve when the slide is not in the deck or the deck
+/// has no notes master, and the errors of [`crate::render_slide`].
+pub fn render_notes_page(
+    deck: &Deck,
+    index: usize,
+    options: &RenderOptions<'_>,
+) -> Result<Vec<Rendered>, RenderError> {
+    let slide = deck
+        .slides
+        .get(index)
+        .ok_or(resolve_failure(ResolveError::NoSlide(index)))?;
+    let master = deck
+        .notes_master
+        .as_ref()
+        .ok_or(resolve_failure(ResolveError::NoNotesMaster))?;
+    let master_scope = Scope::notes_master(deck).map_err(resolve_failure)?;
+    let scope = match &slide.notes {
+        Some(_) => Scope::notes(deck, index).map_err(resolve_failure)?,
+        None => master_scope,
+    };
+    let page_key = format!("notes:{}", slide.key);
+    let master_tree = master
+        .master
+        .c_sld
+        .as_deref()
+        .and_then(|c| c.sp_tree.as_deref());
+    let page_tree = slide
+        .notes
+        .as_ref()
+        .and_then(|n| n.notes.c_sld.as_deref())
+        .and_then(|c| c.sp_tree.as_deref());
+    let page_rels = slide.notes.as_ref().map_or(&[][..], |n| &n.rels[..]);
+
+    // The body's pages, as owned shapes each holding its page's paragraphs.
+    let body = page_tree.and_then(|t| {
+        t.choice.iter().enumerate().find_map(|(i, c)| match c {
+            p::GroupShapeChoiceChoice::Sp(s)
+                if placeholder_type(c) == Some(p::PlaceholderType::Body) =>
+            {
+                Some((i, s.as_ref()))
+            }
+            _ => None,
+        })
+    });
+    let bodies = match body {
+        Some((_, shape)) => paginate(deck, &scope, shape, options, index)?,
+        None => vec![None],
+    };
+    // The slide image placeholders, drawn as their frame alone.
+    let frames: Vec<(usize, p::Shape)> = match page_tree {
+        Some(tree) => frames_of(tree),
+        None => master_tree.map(frames_of).unwrap_or_default(),
+    };
+
+    let (width, height) = notes_size(deck);
+    let slide_shapes = slide_frame_shapes(deck, index)?;
+    let mut pages = Vec::with_capacity(bodies.len());
+    for (page, body_shape) in bodies.iter().enumerate() {
+        // The slide image draws the slide's charts with their user shapes.
+        let walker = Walker::new(Some(&slide_shapes), options.colour);
+        let resources = DeckResources(deck);
+        let mut r = deck_renderer(
+            deck,
+            &resources,
+            scope.palette()?,
+            DisplayList::new(width, height)?,
+            options,
+            slide_fields(deck, index, options.timestamp),
+        );
+        r.frame_content = Some(&walker);
+        let mut items = draw_background(&mut r, walker.colour, &scope, page_tree, width, height)?;
+        let master_part = SlidePart::new(master_scope, NOTES_MASTER_KEY, &master.rels, false);
+        if let Some(tree) = master_tree {
+            items.extend(draw_tree(&mut r, &walker, &master_part, tree)?);
+        }
+        let first = page == 0;
+        match page_tree {
+            Some(tree) => {
+                let part = SlidePart::new(scope, &page_key, page_rels, true);
+                let place = top_place(tree);
+                for (i, child) in tree.choice.iter().enumerate() {
+                    if is_hidden(child) {
+                        continue;
+                    }
+                    let key = format!("{page_key}/{i}");
+                    if let Some((_, frame)) = frames.iter().find(|(at, _)| *at == i) {
+                        if first {
+                            items.extend(slide_image(
+                                &mut r,
+                                &walker,
+                                (deck, index),
+                                &part,
+                                &place,
+                                frame,
+                                &key,
+                            )?);
+                        }
+                    } else if body.is_some_and(|(at, _)| at == i) {
+                        if let Some(shape) = body_shape {
+                            items.extend(shape::draw(
+                                &mut r,
+                                &part,
+                                &place,
+                                &presentation::shape_view(shape),
+                                &|f| shape.walk(f),
+                                &key,
+                            )?);
+                        }
+                    } else {
+                        items.extend(draw_child(&mut r, &walker, &part, &place, child, &key)?);
+                    }
+                }
+            }
+            None => {
+                // A slide with no notes page: the master's slide image and
+                // slide number.
+                let part = master_part.with_rels(master_part.rels);
+                if let Some(tree) = master_tree {
+                    let place = top_place(tree);
+                    for (i, child) in tree.choice.iter().enumerate() {
+                        if is_hidden(child) {
+                            continue;
+                        }
+                        let key = format!("{NOTES_MASTER_KEY}/{i}");
+                        if let Some((_, frame)) = frames.iter().find(|(at, _)| *at == i) {
+                            items.extend(slide_image(
+                                &mut r,
+                                &walker,
+                                (deck, index),
+                                &part,
+                                &place,
+                                frame,
+                                &key,
+                            )?);
+                        } else if placeholder_type(child) == Some(p::PlaceholderType::SldNum) {
+                            items.extend(draw_child(&mut r, &walker, &part, &place, child, &key)?);
+                        }
+                    }
+                }
+            }
+        }
+        pages.push(r.finish(items)?);
+    }
+    Ok(pages)
+}
+
+/// The slide image placeholders of `tree`, by their place in it, each as
+/// its frame alone: no fill and no words.
+fn frames_of(tree: &p::GroupShape) -> Vec<(usize, p::Shape)> {
+    tree.choice
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| match c {
+            p::GroupShapeChoiceChoice::Sp(s)
+                if placeholder_type(c) == Some(p::PlaceholderType::SldImg) =>
+            {
+                let mut frame = s.as_ref().clone();
+                frame.tx_body = None;
+                let sp_pr = frame.sp_pr.get_or_insert_with(Box::default);
+                sp_pr.choice_2 = Some(a::ShapePropertiesChoice2Choice::NoFill(Box::default()));
+                Some((i, frame))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// The slide at `index` of `deck` drawn whole into the box of the slide image
+/// placeholder `frame`, cut to the slide, then the frame's outline over it.
+fn slide_image<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    (deck, index): (&'a Deck, usize),
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    frame: &'a p::Shape,
+    key: &str,
+) -> Result<Vec<Item>, RenderError> {
+    let Some(xfrm) = part.scope.transform(Placed::Shape(frame)) else {
+        return Ok(Vec::new());
+    };
+    let at = Frame::of(xfrm.value);
+    let (sw, sh) = slide_size(deck);
+    let mut out = Vec::new();
+    if sw > 0.0 && sh > 0.0 {
+        let mut picture = Group::new(slide_items(r, walker, deck, index)?);
+        picture.transform = Affine::translate(at.x, at.y).then(Affine::scale(at.w / sw, at.h / sh));
+        picture.clip = Some(Clip {
+            path: Path::rect(Rect::new(0.0, 0.0, sw, sh))?,
+            rule: FillRule::NonZero,
+            edges: EdgeMode::Smooth,
+        });
+        picture.key = Some(NodeKey::new(format!("{key}/slide"))?);
+        out.push(Item::Group(picture));
+    }
+    out.extend(shape::draw(
+        r,
+        part,
+        place,
+        &presentation::shape_view(frame),
+        &|f| frame.walk(f),
+        key,
+    )?);
+    Ok(out)
+}
+
+/// The body placeholder `body` as one shape per page, each holding the
+/// paragraphs its page shows; a single page holding the body as it is where
+/// no fonts are given to measure it with.
+fn paginate<'a>(
+    deck: &'a Deck,
+    scope: &Scope<'a>,
+    body: &p::Shape,
+    options: &RenderOptions<'a>,
+    index: usize,
+) -> Result<Vec<Option<p::Shape>>, RenderError> {
+    let Some(fonts) = options.text else {
+        return Ok(vec![Some(body.clone())]);
+    };
+    let state = TextState::new(
+        fonts,
+        deck_kinsoku(&deck.presentation),
+        slide_fields(deck, index, options.timestamp),
+    );
+    let page_height = notes_size(deck).1;
+    let mut pages = Vec::new();
+    let mut current = body.clone();
+    loop {
+        let Some(cut) = overflow(scope, &state, &current)? else {
+            pages.push(Some(current));
+            break;
+        };
+        let Some(xfrm) = scope
+            .transform(Placed::Shape(&current))
+            .map(|x| x.value.clone())
+        else {
+            pages.push(Some(current));
+            break;
+        };
+        let measured = shape_text_body(scope, &current)?
+            .map(|b| b.paragraphs)
+            .unwrap_or_default();
+        let paragraphs = current
+            .tx_body
+            .as_deref()
+            .map(|b| b.p.clone())
+            .unwrap_or_default();
+        let (kept, rest) = split(&paragraphs, &measured, cut);
+        let mut next = current.clone();
+        set_paragraphs(&mut current, kept);
+        pages.push(Some(current));
+        if pages.len() >= MAX_PAGES {
+            break;
+        }
+        set_paragraphs(&mut next, rest);
+        next.sp_pr.get_or_insert_with(Box::default).xfrm = Some(Box::new(further_box(
+            xfrm,
+            (page_height * EMU_PER_PX).round() as i64,
+        )));
+        current = next;
+    }
+    Ok(pages)
+}
+
+/// Where `shape`'s words first run past its box; `None` when they fit.
+fn overflow(
+    scope: &Scope<'_>,
+    state: &TextState<'_>,
+    shape: &p::Shape,
+) -> Result<Option<(usize, usize)>, RenderError> {
+    let Some(xfrm) = scope.transform(Placed::Shape(shape)) else {
+        return Ok(None);
+    };
+    let Some(text) = shape_text_body(scope, shape)? else {
+        return Ok(None);
+    };
+    let frame = Frame::of(xfrm.value);
+    let applied = scope.shape_properties(shape);
+    let geometry = Geometry::of(applied.geometry.as_ref().map(|g| g.value));
+    let (l, t, rr, b) = geometry.text_insets(frame.w, frame.h);
+    let mut request = TextRequest::of_body(&text);
+    request.insets.left += l;
+    request.insets.top += t;
+    request.insets.right += rr;
+    request.insets.bottom += b;
+    Ok(measuring(state, &scope.theme(), |ctx| {
+        ctx.first_line_past(&request, frame.w, frame.h)
+    }))
+}
+
+/// `xfrm` moved to a further page: its left and width kept, its top 0.75 in
+/// below the page's and its foot 0.75 in above the page's.
+fn further_box(mut xfrm: a::Transform2D, page_height: i64) -> a::Transform2D {
+    let off = xfrm.off.get_or_insert_with(Box::default);
+    off.y = Some(Emu(FURTHER_PAGE_MARGIN_EMU));
+    let ext = xfrm.ext.get_or_insert_with(Box::default);
+    ext.cy = Some(Emu((page_height - 2 * FURTHER_PAGE_MARGIN_EMU).max(0)));
+    xfrm
+}
+
+/// `shape`'s paragraphs replaced by `paragraphs`.
+fn set_paragraphs(shape: &mut p::Shape, paragraphs: Vec<a::TextParagraph>) {
+    if let Some(body) = shape.tx_body.as_deref_mut() {
+        body.p = paragraphs;
+    }
+}

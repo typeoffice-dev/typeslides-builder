@@ -1,0 +1,129 @@
+{
+ "layout": "cycle",
+ "slide": 16,
+ "key": "cycle-wide-2-sub",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 10000000,
+  "cy": 2500000
+ },
+ "items": [
+  {
+   "text": "Plan",
+   "items": [
+    "Plan one",
+    "Plan two"
+   ]
+  },
+  {
+   "text": "Build",
+   "items": [
+    "Build one",
+    "Build two"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "modelId": "{86FF12AB-70D3-D94B-9A0C-9C64BF02AD20}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "ellipse",
+   "x": 4375610,
+   "y": 11,
+   "cx": 1248779,
+   "cy": 1248779,
+   "rot": 0,
+   "text": {
+    "x": 4558489,
+    "y": 182890,
+    "cx": 883021,
+    "cy": 883021
+   },
+   "insets": [
+    64770,
+    64770,
+    64770,
+    64770
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1700,
+     "text": "Plan"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 114300,
+     "indent": -114300,
+     "size": 1300,
+     "text": "Plan one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 114300,
+     "indent": -114300,
+     "size": 1300,
+     "text": "Plan two"
+    }
+   ]
+  },
+  {
+   "modelId": "{76365071-7F32-B441-BF6F-8BEBE7596051}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "ellipse",
+   "x": 4375610,
+   "y": 1251209,
+   "cx": 1248779,
+   "cy": 1248779,
+   "rot": 0,
+   "text": {
+    "x": 4558489,
+    "y": 1434088,
+    "cx": 883021,
+    "cy": 883021
+   },
+   "insets": [
+    64770,
+    64770,
+    64770,
+    64770
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 1700,
+     "text": "Build"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 114300,
+     "indent": -114300,
+     "size": 1300,
+     "text": "Build one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 114300,
+     "indent": -114300,
+     "size": 1300,
+     "text": "Build two"
+    }
+   ]
+  }
+ ]
+}

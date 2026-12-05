@@ -1,0 +1,35 @@
+{
+  "code": "layout-overlap",
+  "deck": "new",
+  "files": {
+    ".typeslides/config.json": "{ \"policy\": { \"overlap\": \"0.1cm\" } }\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"one\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }}>First</TextBox>\n      <TextBox key=\"two\" frame={{ x: \"4cm\", y: \"14.5cm\", width: \"8cm\", height: \"2cm\" }}>Second</TextBox>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, TextBox } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <TextBox key=\"one\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }}>First</TextBox>\n      <TextBox key=\"two\" frame={{ x: \"12cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }}>Second</TextBox>"
+      }
+    ]
+  }
+}

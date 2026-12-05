@@ -1,0 +1,143 @@
+{
+ "slides": [
+  {
+   "name": "box-in",
+   "background": "3080D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "box-out",
+   "background": "808030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "circle-in",
+   "background": "D03080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "circle-out",
+   "background": "303080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "diamond-in",
+   "background": "30D0D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "diamond-out",
+   "background": "80D030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "plus-in",
+   "background": "D08080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "plus-out",
+   "background": "308080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "wedge",
+   "background": "8030D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "wheel-1",
+   "background": "D03030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "wheel-2",
+   "background": "D0D080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "wheel-3",
+   "background": "30D080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "wheel-4",
+   "background": "8080D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "wheel-8",
+   "background": "D08030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "wheel-6",
+   "background": "308030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "wheel-16",
+   "background": "803080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "strips-downLeft",
+   "background": "80D0D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

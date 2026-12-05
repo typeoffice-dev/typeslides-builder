@@ -1,0 +1,35 @@
+{
+  "code": "data-value-error",
+  "deck": "new",
+  "files_base64": {
+    "data/figures.xlsx": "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"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, data } from \"@typeslides/components\";\n\nconst figures = data(\"data/figures.xlsx\");"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>{figures.cell(\"figures!B2\")}</Subtitle>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, Slide, Subtitle, data } from \"@typeslides/components\";\n\nconst figures = data(\"data/figures.xlsx\");"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>{figures.cell(\"figures!B3\")}</Subtitle>"
+      }
+    ]
+  }
+}

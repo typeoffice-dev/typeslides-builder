@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../../../../packages/components/catalog/kit-design.schema.json",
+  "component": "ProcessSteps",
+  "id": "flow",
+  "version": 1,
+  "form": { "tree": "flow.tsx" },
+  "requiresContract": 1,
+  "replaces": ["chevron"]
+}

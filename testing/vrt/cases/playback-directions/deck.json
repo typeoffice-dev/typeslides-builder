@@ -1,0 +1,53 @@
+{
+ "slides": [
+  {
+   "name": "rgb-ccw",
+   "background": "3080D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "by-plus-ccw",
+   "background": "808030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "by-minus-unstated",
+   "background": "D03080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "same-hue-cw",
+   "background": "303080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "same-hue-ccw",
+   "background": "30D0D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "end",
+   "background": "80D030",
+   "steps": [],
+   "transition_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

@@ -1,0 +1,42 @@
+{
+  "code": "part-invalid",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "// slideglance: imported\nimport { CenteredTitle, Shape, Slide, Subtitle } from \"@typeslides/components\";\nimport { Preserved } from \"@typeslides/components/preserved\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Shape key=\"kept\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} geometry=\"rect\"><Preserved src=\"preserved/1.xml\" /></Shape>"
+      },
+      {
+        "file": "preserved/1.xml",
+        "to": "<a:foo xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">"
+      },
+      {
+        "file": "preserved/manifest.json",
+        "manifest": [
+          "preserved/1.xml"
+        ]
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "// slideglance: imported\nimport { CenteredTitle, Shape, Slide, Subtitle } from \"@typeslides/components\";"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <Shape key=\"kept\" frame={{ x: \"2cm\", y: \"14cm\", width: \"8cm\", height: \"2cm\" }} geometry=\"rect\" />"
+      }
+    ]
+  }
+}

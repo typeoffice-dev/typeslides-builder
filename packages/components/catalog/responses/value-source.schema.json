@@ -1,0 +1,259 @@
+{
+  "$defs": {
+    "Chip": {
+      "description": "What editing a value where it was written changes, as a panel shows it.",
+      "oneOf": [
+        {
+          "description": "Written on the element itself, outside every function component it was built in\nbelow its page.",
+          "properties": {
+            "kind": {
+              "const": "set",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Not written: the component's default or an inherited value.",
+          "properties": {
+            "kind": {
+              "const": "default",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Written at the call of the function component the element was built in: editing it\nchanges this one call.",
+          "properties": {
+            "kind": {
+              "const": "this-only",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Written in the item of an array a `map` ran over: editing it changes this item.",
+          "properties": {
+            "kind": {
+              "const": "list-item",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Written inside a function component's definition, in a `const` several places read,\nor in a `map` callback outside its item, which every item the callback drew shows:\nediting it changes every one of `uses`.",
+          "properties": {
+            "kind": {
+              "const": "shared",
+              "type": "string"
+            },
+            "uses": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "uses"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Computed: no literal to edit.",
+          "properties": {
+            "kind": {
+              "const": "automatic",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Computed from what the document holds, for the reason given: no literal to edit.",
+          "properties": {
+            "kind": {
+              "const": "computed",
+              "type": "string"
+            },
+            "reason": {
+              "$ref": "#/$defs/ComputedReason"
+            }
+          },
+          "required": [
+            "kind",
+            "reason"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ComputedReason": {
+      "description": "What a computed value was computed from.",
+      "oneOf": [
+        {
+          "const": "structure",
+          "description": "The document's structure: a number or a reference's text that a structure component\nwrites from it (`docs/design/deck-inputs.md`, 「덱 구조를 읽는 컴포넌트」).",
+          "type": "string"
+        }
+      ]
+    },
+    "LiteralForm": {
+      "description": "How the literal is written.",
+      "enum": [
+        "quoted",
+        "jsx-attribute",
+        "template",
+        "jsx-text",
+        "plain"
+      ],
+      "type": "string"
+    },
+    "Range_of_uint": {
+      "properties": {
+        "end": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a node was written: the source file and the range of its JSX element, lines and\ncolumns from 1, columns in UTF-16 code units, the end exclusive. A source that records\nno end has its end at its start.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column"
+      ],
+      "type": "object"
+    },
+    "VariantValue": {
+      "description": "A variant file's entry a value came from.",
+      "properties": {
+        "file": {
+          "description": "The variant file's path in the document folder.",
+          "type": "string"
+        },
+        "key": {
+          "description": "The entry's provenance key.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "key"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Where a value came from.",
+  "properties": {
+    "chip": {
+      "$ref": "#/$defs/Chip"
+    },
+    "form": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LiteralForm"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "range": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Range_of_uint"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The literal's byte range in `written`'s file, as [`literal_of`] finds it: a string with\nits quotes, a template literal with its backticks, a JSX text as it stands between its\ntags; a variant file's entry, the range of the literal it replaced."
+    },
+    "variant": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VariantValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The variant file and key the value came from, in a variant build that replaced the\nliteral (`docs/design/deck-inputs.md`, 「빌드」)."
+    },
+    "written": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Source"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The literal's range, when the value was written as one."
+    }
+  },
+  "required": [
+    "chip"
+  ],
+  "title": "ValueSource",
+  "type": "object"
+}

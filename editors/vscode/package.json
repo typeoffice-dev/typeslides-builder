@@ -1,0 +1,64 @@
+{
+  "name": "typeslides",
+  "displayName": "TypeSlides",
+  "description": "The TypeSlides language server beside tsserver: the children a position takes, deck values, build diagnostics and fixes, element boxes, slide renders.",
+  "version": "1.0.0-alpha.0",
+  "license": "MIT",
+  "private": true,
+  "publisher": "typeslides",
+  "engines": {
+    "vscode": "^1.140.0"
+  },
+  "categories": ["Programming Languages", "Linters"],
+  "activationEvents": ["workspaceContains:**/deck.tsx"],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "TypeSlides",
+      "properties": {
+        "typeslides.path": {
+          "type": "string",
+          "default": "",
+          "description": "The typeslides executable that runs `typeslides lsp`; the one bundled for the platform when empty."
+        },
+        "typeslides.fonts": {
+          "type": "string",
+          "default": "",
+          "description": "The app font set folder text is measured in (passed as TYPECORE_FONTS); text is measured by estimate when empty."
+        },
+        "typeslides.reportTypeExpressible": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also show the diagnostics TypeScript already reports through tsserver."
+        },
+        "typeslides.inlayHints.frames": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show each element's box and lines after its opening tag."
+        }
+      }
+    },
+    "commands": [
+      { "command": "typeslides.render", "title": "TypeSlides: Render Slide" },
+      { "command": "typeslides.layoutReport", "title": "TypeSlides: Show Layout Report" },
+      { "command": "typeslides.types", "title": "TypeSlides: Write .typeslides/deck.d.ts" }
+    ]
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "pretest": "tsc -p tsconfig.json",
+    "test": "vscode-test"
+  },
+  "dependencies": {
+    "vscode-languageclient": "10.1.2"
+  },
+  "devDependencies": {
+    "@types/mocha": "10.0.10",
+    "@types/node": "26.6.5",
+    "@types/vscode": "1.140.0",
+    "@vscode/test-cli": "0.0.15",
+    "@vscode/test-electron": "3.1.0",
+    "typescript": "7.0.2"
+  }
+}

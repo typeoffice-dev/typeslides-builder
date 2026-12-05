@@ -1,0 +1,22 @@
+{
+  "code": "term-spelling-split",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Use email, not e-mail or email</Subtitle>"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Use email, not email or email</Subtitle>"
+      }
+    ]
+  }
+}

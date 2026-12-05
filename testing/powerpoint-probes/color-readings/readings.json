@@ -1,0 +1,75 @@
+[
+ {
+  "deck": "transforms",
+  "shape": "satMod-then-tint",
+  "fill": "<a:srgbClr val=\"9BBB59\"><a:satMod val=\"300000\"/><a:tint val=\"50000\"/></a:srgbClr>",
+  "drawn": "E1FFBC",
+  "saved_fill": "<a:srgbClr val=\"9BBB59\"><a:satMod val=\"300000\"/><a:tint val=\"50000\"/></a:srgbClr>"
+ },
+ {
+  "deck": "transforms",
+  "shape": "tint-then-satMod",
+  "fill": "<a:srgbClr val=\"9BBB59\"><a:tint val=\"50000\"/><a:satMod val=\"300000\"/></a:srgbClr>",
+  "drawn": "DAFDA7",
+  "saved_fill": "<a:srgbClr val=\"9BBB59\"><a:tint val=\"50000\"/><a:satMod val=\"300000\"/></a:srgbClr>"
+ },
+ {
+  "deck": "transforms",
+  "shape": "plain",
+  "fill": "<a:srgbClr val=\"9BBB59\"/>",
+  "drawn": "9BBB59",
+  "saved_fill": "<a:srgbClr val=\"9BBB59\"/>"
+ },
+ {
+  "deck": "transforms",
+  "shape": "tint-only",
+  "fill": "<a:srgbClr val=\"9BBB59\"><a:tint val=\"50000\"/></a:srgbClr>",
+  "drawn": "D5E0C4",
+  "saved_fill": "<a:srgbClr val=\"9BBB59\"><a:tint val=\"50000\"/></a:srgbClr>"
+ },
+ {
+  "deck": "transforms",
+  "shape": "satMod-only",
+  "fill": "<a:srgbClr val=\"9BBB59\"><a:satMod val=\"300000\"/></a:srgbClr>",
+  "drawn": "BDFF00",
+  "saved_fill": "<a:srgbClr val=\"9BBB59\"><a:satMod val=\"300000\"/></a:srgbClr>"
+ },
+ {
+  "deck": "default-text",
+  "shape": "master-clrMap",
+  "drawn": "000000"
+ },
+ {
+  "deck": "default-text",
+  "shape": "clrMapOvr-tx1-dk2",
+  "drawn": "000000"
+ },
+ {
+  "deck": "system-colors",
+  "shape": "windowText",
+  "fill": "<a:sysClr val=\"windowText\"/>",
+  "drawn": "000000",
+  "saved_fill": "<a:sysClr val=\"windowText\" lastClr=\"000000\"/>"
+ },
+ {
+  "deck": "system-colors",
+  "shape": "window",
+  "fill": "<a:sysClr val=\"window\"/>",
+  "drawn": "FFFFFF",
+  "saved_fill": "<a:sysClr val=\"window\" lastClr=\"FFFFFF\"/>"
+ },
+ {
+  "deck": "system-colors",
+  "shape": "windowText-lastClr-FF0000",
+  "fill": "<a:sysClr val=\"windowText\" lastClr=\"FF0000\"/>",
+  "drawn": "FF0000",
+  "saved_fill": "<a:sysClr val=\"windowText\" lastClr=\"FF0000\"/>"
+ },
+ {
+  "deck": "system-colors",
+  "shape": "window-lastClr-00FF00",
+  "fill": "<a:sysClr val=\"window\" lastClr=\"00FF00\"/>",
+  "drawn": "00FF00",
+  "saved_fill": "<a:sysClr val=\"window\" lastClr=\"00FF00\"/>"
+ }
+]

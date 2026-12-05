@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "Hierarchy",
+  "id": "basic",
+  "version": 1,
+  "form": {
+    "native": "hierarchy"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": []
+}

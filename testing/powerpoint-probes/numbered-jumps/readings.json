@@ -1,0 +1,72 @@
+{
+ "cases": {
+  "num": {
+   "written": "ppaction://hlinksldjump?num=3",
+   "action": "ppaction://hlinksldjump",
+   "r:id": "rId2",
+   "target": "slide3.xml"
+  },
+  "num-sid": {
+   "written": "ppaction://hlinksldjump?num=3&sid=261",
+   "action": "ppaction://hlinksldjump",
+   "r:id": "rId3",
+   "target": "slide6.xml"
+  },
+  "num-cid": {
+   "written": "ppaction://hlinksldjump?num=3&cid=6006",
+   "action": "ppaction://hlinksldjump",
+   "r:id": "rId2",
+   "target": "slide3.xml"
+  },
+  "cid-wins-over-sid": {
+   "written": "ppaction://hlinksldjump?num=3&sid=260&cid=6006",
+   "action": "ppaction://hlinksldjump",
+   "r:id": "rId3",
+   "target": "slide6.xml"
+  },
+  "both-match-later": {
+   "written": "ppaction://hlinksldjump?num=3&sid=259&cid=2002",
+   "action": "ppaction://hlinksldjump",
+   "r:id": "rId4",
+   "target": "slide4.xml"
+  },
+  "first-cid": {
+   "written": "ppaction://hlinksldjump?num=3&sid=260&cid=2002",
+   "action": "ppaction://hlinksldjump",
+   "r:id": "rId5",
+   "target": "slide2.xml"
+  },
+  "nothing-num": {
+   "written": "ppaction://hlinksldjump?num=3&sid=399&cid=9999",
+   "action": "ppaction://hlinksldjump",
+   "r:id": "rId2",
+   "target": "slide3.xml"
+  },
+  "nothing-at-all": {
+   "written": "ppaction://hlinksldjump?num=9&sid=399",
+   "action": "ppaction://noaction",
+   "r:id": "",
+   "target": null
+  },
+  "sid-custom-show-1": {
+   "written": "ppaction://hlinksldjump?num=3&sid=260&cid=1",
+   "action": "ppaction://hlinksldjump",
+   "r:id": "rId3",
+   "target": "slide5.xml"
+  },
+  "sid-custom-show-0": {
+   "written": "ppaction://hlinksldjump?num=3&sid=260&cid=0",
+   "action": "ppaction://hlinksldjump",
+   "r:id": "rId3",
+   "target": "slide5.xml"
+  },
+  "sid-only": {
+   "written": "ppaction://hlinksldjump?sid=258",
+   "pasted": false
+  },
+  "cid-only": {
+   "written": "ppaction://hlinksldjump?cid=5005",
+   "pasted": false
+  }
+ }
+}

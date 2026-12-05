@@ -1,0 +1,28 @@
+case	deck	x	y	cx	cy	fit	fontScale	lnSpcReduction
+sp Hang mongolianVert anchor t	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang mongolianVert anchor t	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang mongolianVert anchor t	edited	1828800	914400	738664	2743200	spAutoFit		
+sp Hang mongolianVert anchor b	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang mongolianVert anchor b	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang mongolianVert anchor b	edited	1471136	914400	738664	2743200	spAutoFit		
+sp Hang mongolianVert wrap none algn r	fit	1828800	914400	762000	762000	spAutoFit		
+sp Hang mongolianVert wrap none algn r	opened	1828800	914400	762000	762000	spAutoFit		
+sp Hang mongolianVert wrap none algn r	edited	1828800	-951884	738664	2628284	spAutoFit		
+sp Hang wordArtVert anchor t	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang wordArtVert anchor t	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang wordArtVert anchor t	edited	1828800	914400	1617366	2743200	spAutoFit		
+sp Hang wordArtVert anchor b	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang wordArtVert anchor b	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang wordArtVert anchor b	edited	592434	914400	1617366	2743200	spAutoFit		
+sp Hang wordArtVert wrap none algn r	fit	1828800	914400	762000	762000	spAutoFit		
+sp Hang wordArtVert wrap none algn r	opened	1828800	914400	762000	762000	spAutoFit		
+sp Hang wordArtVert wrap none algn r	edited	1828800	-3283227	901016	4959627	spAutoFit		
+sp Hang wordArtVertRtl anchor t	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang wordArtVertRtl anchor t	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang wordArtVertRtl anchor t	edited	592434	914400	1617366	2743200	spAutoFit		
+sp Hang wordArtVertRtl anchor b	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang wordArtVertRtl anchor b	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang wordArtVertRtl anchor b	edited	1828800	914400	1617366	2743200	spAutoFit		
+sp Hang wordArtVertRtl wrap none algn r	fit	1828800	914400	762000	762000	spAutoFit		
+sp Hang wordArtVertRtl wrap none algn r	opened	1828800	914400	762000	762000	spAutoFit		
+sp Hang wordArtVertRtl wrap none algn r	edited	1689784	-3283227	901016	4959627	spAutoFit		

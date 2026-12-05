@@ -1,0 +1,155 @@
+{
+ "layout": "list",
+ "slide": 31,
+ "key": "list-tall-4",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 3500000,
+  "cy": 6000000
+ },
+ "items": [
+  "Plan",
+  "Build",
+  "Check",
+  "Ship"
+ ],
+ "shapes": [
+  {
+   "modelId": "{7B1E0D7A-83C7-0A4F-B61B-C09CBD981F93}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "rect",
+   "x": 639160,
+   "y": 732,
+   "cx": 2221679,
+   "cy": 1333007,
+   "rot": 0,
+   "text": {
+    "x": 639160,
+    "y": 732,
+    "cx": 2221679,
+    "cy": 1333007
+   },
+   "insets": [
+    217170,
+    217170,
+    217170,
+    217170
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 5700,
+     "text": "Plan"
+    }
+   ]
+  },
+  {
+   "modelId": "{EECCDDB3-434E-B849-BC27-26C67044EFF7}",
+   "presName": "node",
+   "item": "Build",
+   "preset": "rect",
+   "x": 639160,
+   "y": 1555908,
+   "cx": 2221679,
+   "cy": 1333007,
+   "rot": 0,
+   "text": {
+    "x": 639160,
+    "y": 1555908,
+    "cx": 2221679,
+    "cy": 1333007
+   },
+   "insets": [
+    217170,
+    217170,
+    217170,
+    217170
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 5700,
+     "text": "Build"
+    }
+   ]
+  },
+  {
+   "modelId": "{2479839E-E4E2-464A-8D8A-2587D3E43016}",
+   "presName": "node",
+   "item": "Check",
+   "preset": "rect",
+   "x": 639160,
+   "y": 3111083,
+   "cx": 2221679,
+   "cy": 1333007,
+   "rot": 0,
+   "text": {
+    "x": 639160,
+    "y": 3111083,
+    "cx": 2221679,
+    "cy": 1333007
+   },
+   "insets": [
+    217170,
+    217170,
+    217170,
+    217170
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 5700,
+     "text": "Check"
+    }
+   ]
+  },
+  {
+   "modelId": "{91B122AD-9871-8D45-BFF2-0D212F534DBC}",
+   "presName": "node",
+   "item": "Ship",
+   "preset": "rect",
+   "x": 639160,
+   "y": 4666259,
+   "cx": 2221679,
+   "cy": 1333007,
+   "rot": 0,
+   "text": {
+    "x": 639160,
+    "y": 4666259,
+    "cx": 2221679,
+    "cy": 1333007
+   },
+   "insets": [
+    217170,
+    217170,
+    217170,
+    217170
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 5700,
+     "text": "Ship"
+    }
+   ]
+  }
+ ]
+}

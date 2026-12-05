@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "One page of a component's card: the card itself first, then the entries it folds.",
+  "properties": {
+    "component": {
+      "type": "string"
+    },
+    "content": {
+      "description": "Page 1: the card as `catalog/cards.json` holds it. A later page: folded prop\nentries by prop name, as `catalog/card-details.json` holds them, in name order."
+    },
+    "page": {
+      "description": "The page, from 1.",
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "pages": {
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "component",
+    "page",
+    "pages",
+    "content"
+  ],
+  "title": "CardPage",
+  "type": "object"
+}

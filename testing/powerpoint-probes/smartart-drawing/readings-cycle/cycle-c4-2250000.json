@@ -1,0 +1,155 @@
+{
+ "layout": "cycle",
+ "slide": 199,
+ "key": "cycle-c4-2250000",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 10000000,
+  "cy": 2250000
+ },
+ "items": [
+  "A",
+  "B",
+  "C",
+  "D"
+ ],
+ "shapes": [
+  {
+   "modelId": "{529C2FC6-CE05-C440-B8E8-77E86F5C0308}",
+   "presName": "node",
+   "item": "A",
+   "preset": "ellipse",
+   "x": 4534301,
+   "y": 578,
+   "cx": 931396,
+   "cy": 931396,
+   "rot": 0,
+   "text": {
+    "x": 4670701,
+    "y": 136978,
+    "cx": 658596,
+    "cy": 658596
+   },
+   "insets": [
+    114300,
+    114300,
+    114300,
+    114300
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3000,
+     "text": "A"
+    }
+   ]
+  },
+  {
+   "modelId": "{0C95ABF3-AD8E-B844-BC3E-8CC52EAF064B}",
+   "presName": "node",
+   "item": "B",
+   "preset": "ellipse",
+   "x": 5193024,
+   "y": 659301,
+   "cx": 931396,
+   "cy": 931396,
+   "rot": 0,
+   "text": {
+    "x": 5329424,
+    "y": 795701,
+    "cx": 658596,
+    "cy": 658596
+   },
+   "insets": [
+    114300,
+    114300,
+    114300,
+    114300
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3000,
+     "text": "B"
+    }
+   ]
+  },
+  {
+   "modelId": "{657BB8F3-074E-8540-A71C-4FF56333FD4F}",
+   "presName": "node",
+   "item": "C",
+   "preset": "ellipse",
+   "x": 4534301,
+   "y": 1318024,
+   "cx": 931396,
+   "cy": 931396,
+   "rot": 0,
+   "text": {
+    "x": 4670701,
+    "y": 1454424,
+    "cx": 658596,
+    "cy": 658596
+   },
+   "insets": [
+    114300,
+    114300,
+    114300,
+    114300
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3000,
+     "text": "C"
+    }
+   ]
+  },
+  {
+   "modelId": "{41FAD81A-5ADB-014B-A7E8-36E70283A4ED}",
+   "presName": "node",
+   "item": "D",
+   "preset": "ellipse",
+   "x": 3875578,
+   "y": 659301,
+   "cx": 931396,
+   "cy": 931396,
+   "rot": 0,
+   "text": {
+    "x": 4011978,
+    "y": 795701,
+    "cx": 658596,
+    "cy": 658596
+   },
+   "insets": [
+    114300,
+    114300,
+    114300,
+    114300
+   ],
+   "anchor": "ctr",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "ctr",
+     "marL": 0,
+     "indent": 0,
+     "size": 3000,
+     "text": "D"
+    }
+   ]
+  }
+ ]
+}

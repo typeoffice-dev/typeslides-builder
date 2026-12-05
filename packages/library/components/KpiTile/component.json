@@ -1,0 +1,73 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "KpiTile",
+  "version": 1,
+  "level": "block",
+  "summary": "A figure tile: what it measures, the figure and its change.",
+  "gallery": "text",
+  "relations": [],
+  "keywords": [
+    "kpi",
+    "figure",
+    "metric",
+    "number",
+    "headline"
+  ],
+  "roles": [
+    {
+      "name": "label",
+      "kind": "text",
+      "required": true,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "What the figure measures."
+    },
+    {
+      "name": "value",
+      "kind": "text",
+      "required": true,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The figure, as shown."
+    },
+    {
+      "name": "delta",
+      "kind": "text",
+      "required": false,
+      "type": "string",
+      "description": "The change, as shown: `+12%` reads as up."
+    },
+    {
+      "name": "trend",
+      "kind": "state",
+      "required": false,
+      "type": {
+        "literals": [
+          "up",
+          "down",
+          "flat"
+        ]
+      },
+      "description": "The direction the change is shown in; from the sign of delta when absent."
+    }
+  ],
+  "settings": [
+    {
+      "default": "40pt",
+      "description": "The figure's text size.",
+      "name": "valueSize",
+      "type": "FontSize",
+      "unit": "fontSize"
+    }
+  ],
+  "defaultDesign": "basic",
+  "mappings": []
+}

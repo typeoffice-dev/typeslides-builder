@@ -1,0 +1,98 @@
+{
+ "slides": [
+  {
+   "name": "paragraph-fade",
+   "background": "3080D0",
+   "steps": [
+    1000,
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "paragraph-wipe",
+   "background": "808030",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "paragraph-zoom",
+   "background": "D03080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "paragraph-fly-in",
+   "background": "303080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "paragraph-grow",
+   "background": "30D0D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "paragraph-spin",
+   "background": "80D030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "paragraph-fly-in-alone",
+   "background": "D08080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "paragraph-fly-in-of-four",
+   "background": "308080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "paragraph-wipe-down",
+   "background": "8030D0",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "paragraph-zoom-left",
+   "background": "D03030",
+   "steps": [
+    1000
+   ],
+   "transition_ms": 1000
+  },
+  {
+   "name": "end",
+   "background": "D0D080",
+   "steps": [],
+   "transition_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

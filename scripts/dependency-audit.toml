@@ -1,0 +1,12 @@
+# Requirements held behind the latest release by a requirement of another dependency. Each entry
+# names the held requirement (`version`, as a manifest spells it) and what holds it (`reason`);
+# scripts/dependency-audit.py prints it instead of counting it as behind. An entry is removed the
+# moment the requirement that holds it allows the latest release.
+
+[held.fearless_simd]
+version = "0.7"
+reason = "vello_common 0.3.0, which vello_cpu 0.3.0 (the latest) requires, requires fearless_simd ^0.7.0; the workspace's own requirement exists to turn on force_support_fallback in that copy"
+
+[held.schemars]
+version = "0.8.22"
+reason = "TypeCORE's vendor/kurbo is kurbo 0.13.1 (the latest), whose optional `schemars` feature requires schemars ^0.8.22; no TypeSlides or TypeCORE crate turns the feature on"

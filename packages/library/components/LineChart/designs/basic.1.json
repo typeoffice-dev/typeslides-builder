@@ -1,0 +1,24 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "LineChart",
+  "id": "basic",
+  "version": 1,
+  "form": {
+    "native": "line_chart"
+  },
+  "requiresContract": 1,
+  "renders": [
+    "title"
+  ],
+  "limits": {},
+  "settings": [
+    {
+      "description": "Schema props merged over what the expansion writes; null deletes.",
+      "name": "shape",
+      "type": {
+        "residue": "c:CT_ChartSpace"
+      },
+      "group": "advanced"
+    }
+  ]
+}

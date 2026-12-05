@@ -1,0 +1,17 @@
+{
+  "code": "library-text-missing",
+  "deck": "library-package",
+  "through": "designs",
+  "broken": {
+    "edits": [
+      {
+        "file": "components/KpiTile/strings/ko.ftl",
+        "from": "setting-valueSize = 수치 글자 크기\n",
+        "to": ""
+      }
+    ]
+  },
+  "fixed": {
+    "edits": []
+  }
+}

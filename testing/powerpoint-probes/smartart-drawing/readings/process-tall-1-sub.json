@@ -1,0 +1,72 @@
+{
+ "layout": "process",
+ "slide": 26,
+ "key": "process-tall-1-sub",
+ "frame": {
+  "x": 762000,
+  "y": 762000,
+  "cx": 3500000,
+  "cy": 6000000
+ },
+ "items": [
+  {
+   "text": "Plan",
+   "items": [
+    "Plan one",
+    "Plan two"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "modelId": "{EC747736-935B-2241-B065-5008A2A2C4C5}",
+   "presName": "node",
+   "item": "Plan",
+   "preset": "roundRect",
+   "x": 0,
+   "y": 1949999,
+   "cx": 3500000,
+   "cy": 2100000,
+   "rot": 0,
+   "text": {
+    "x": 102514,
+    "y": 2052513,
+    "cx": 3294972,
+    "cy": 1894972
+   },
+   "insets": [
+    140970,
+    140970,
+    140970,
+    140970
+   ],
+   "anchor": "t",
+   "paragraphs": [
+    {
+     "level": 0,
+     "align": "l",
+     "marL": 0,
+     "indent": 0,
+     "size": 3700,
+     "text": "Plan"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 2900,
+     "text": "Plan one"
+    },
+    {
+     "level": 1,
+     "align": "l",
+     "marL": 285750,
+     "indent": -285750,
+     "size": 2900,
+     "text": "Plan two"
+    }
+   ]
+  }
+ ]
+}

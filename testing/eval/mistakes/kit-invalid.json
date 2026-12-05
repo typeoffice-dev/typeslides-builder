@@ -1,0 +1,20 @@
+{
+  "code": "kit-invalid",
+  "deck": "new",
+  "broken": {
+    "edits": [
+      {
+        "file": ".typeslides/config.json",
+        "to": "{ \"kits\": { \"harbor\": 1 } }\n"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": ".typeslides/config.json",
+        "to": "{}\n"
+      }
+    ]
+  }
+}

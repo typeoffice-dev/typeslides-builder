@@ -1,0 +1,65 @@
+{
+  "$defs": {
+    "ChildOption": {
+      "description": "A component a position takes.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "remaining": {
+          "description": "How many more the parent takes, where a slot bounds it.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "tier": {
+          "description": "`authoring`, `primitive` or `preserved`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "tier"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The children a position takes (the product's `allowedChildren` request).",
+  "properties": {
+    "children": {
+      "description": "The components it takes there, in completion order.",
+      "items": {
+        "$ref": "#/$defs/ChildOption"
+      },
+      "type": "array"
+    },
+    "parent": {
+      "description": "The component the children go to; none where the parent is not followed.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reason": {
+      "description": "Why there is no list: no element holds the position, the position is a prop value,\nor the parent's tag is not followed.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "text": {
+      "description": "Whether it takes text.",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "children",
+    "text"
+  ],
+  "title": "ChildrenAt",
+  "type": "object"
+}

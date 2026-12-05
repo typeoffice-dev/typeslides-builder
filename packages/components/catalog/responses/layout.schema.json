@@ -1,0 +1,906 @@
+{
+  "$defs": {
+    "AuthoringUnit": {
+      "description": "The unit a document's lengths are written in.",
+      "enum": [
+        "cm",
+        "in"
+      ],
+      "type": "string"
+    },
+    "CompositionReport": {
+      "description": "What a slide or a run of slides is made of.",
+      "properties": {
+        "charts": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "connectors": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "groups": {
+          "description": "The elements of the slide's own shape tree, its title left out.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "library": {
+          "additionalProperties": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": "Library component calls by component name.",
+          "type": "object"
+        },
+        "pictures": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "presets": {
+          "additionalProperties": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": "Shapes by preset geometry name.",
+          "type": "object"
+        },
+        "tables": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text_lines": {
+          "description": "The lines of every element's text, summed.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "library",
+        "presets",
+        "connectors",
+        "charts",
+        "tables",
+        "pictures",
+        "text_lines",
+        "groups"
+      ],
+      "type": "object"
+    },
+    "ElementName": {
+      "description": "What names a laid-out element: where it was written, its JSX key, and its place in\nthe part's layout tree, which tells apart the elements one JSX element makes in a loop.",
+      "properties": {
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "layout_path": {
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "layout_path"
+      ],
+      "type": "object"
+    },
+    "ElementReport": {
+      "description": "One element of a slide's shape tree.",
+      "properties": {
+        "component": {
+          "description": "The component it was written as.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "frame": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "`shape`, `picture`, `frame`, `connector`, `group` or `other`.",
+          "type": "string"
+        },
+        "location": {
+          "description": "Its place in the shape tree: indices into the slide's tree, then a group's.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "off_slide": {
+          "items": {
+            "$ref": "#/$defs/OffSlide"
+          },
+          "type": "array"
+        },
+        "path": {
+          "description": "The JSX element path of where it was written (`Deck[0]/Slide[\"intro\"]/Box[1]`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "placed_by": {
+          "description": "What placed it: `layout` (a `Box` or item props), `frame` (its own frame) or\n`placeholder` (the frame its placeholder inherits).",
+          "type": "string"
+        },
+        "placeholder": {
+          "description": "`type` and `idx` of a placeholder.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          ],
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "render_reasons": {
+          "description": "`chart`, `smartart`, `picture-effect`, `transform`, `kept-warning`,\n`background-not-solid`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "location",
+        "kind",
+        "placed_by",
+        "off_slide",
+        "render_reasons"
+      ],
+      "type": "object"
+    },
+    "EmuRect": {
+      "description": "A box in EMU.",
+      "properties": {
+        "cx": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "cy": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "x": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "cx",
+        "cy"
+      ],
+      "type": "object"
+    },
+    "FingerprintReport": {
+      "description": "A slide's structure fingerprint.",
+      "properties": {
+        "description": {
+          "description": "The top-level layout (the slide root and each top-level `Box`: display, direction,\ngrid tracks, children), the library components used and the filled placeholders'\ntypes, as one line.",
+          "type": "string"
+        },
+        "hash": {
+          "description": "The FNV-1a 64-bit hash of the description, as 16 hexadecimal digits.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "hash"
+      ],
+      "type": "object"
+    },
+    "FingerprintRun": {
+      "description": "A run of two or more consecutive slides of one structure fingerprint.",
+      "properties": {
+        "composition": {
+          "$ref": "#/$defs/CompositionReport",
+          "description": "The run's slides' compositions, summed."
+        },
+        "first": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        },
+        "last": {
+          "type": "string"
+        },
+        "slides": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "first",
+        "last",
+        "slides",
+        "hash",
+        "composition"
+      ],
+      "type": "object"
+    },
+    "FontUse": {
+      "description": "A face an element's text names, and the face it was measured in where another answered.",
+      "properties": {
+        "requested": {
+          "type": "string"
+        },
+        "substitute": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "requested"
+      ],
+      "type": "object"
+    },
+    "Grid": {
+      "description": "A grid container's tracks.",
+      "properties": {
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/Track"
+          },
+          "type": "array"
+        },
+        "container": {
+          "$ref": "#/$defs/ElementName"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/Track"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "container",
+        "columns",
+        "rows"
+      ],
+      "type": "object"
+    },
+    "InstalledFont": {
+      "description": "A family the deck names that slides were laid out in with a face installed on the machine,\nread only where the faces installed on it are turned on (`typeslides --system-fonts`): what\nanother machine may lay out otherwise.",
+      "properties": {
+        "face": {
+          "description": "The family of the installed face it was laid out in.",
+          "type": "string"
+        },
+        "family": {
+          "description": "The family the deck named.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "The SHA-256 of the face's file, in hexadecimal.",
+          "type": "string"
+        },
+        "slides": {
+          "description": "The keys of the slides laid out in it, in deck order.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "family",
+        "face",
+        "sha256",
+        "slides"
+      ],
+      "type": "object"
+    },
+    "Length": {
+      "description": "A distance in the authoring unit, with its EMU.",
+      "properties": {
+        "emu": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "unit": {
+          "$ref": "#/$defs/AuthoringUnit"
+        },
+        "value": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "emu"
+      ],
+      "type": "object"
+    },
+    "Measured": {
+      "description": "What a `layout-` diagnostic measured with.",
+      "oneOf": [
+        {
+          "const": "Faces",
+          "description": "The deck's and the app's font files.",
+          "type": "string"
+        },
+        {
+          "const": "Estimate",
+          "description": "An estimate, with no font file.",
+          "type": "string"
+        }
+      ]
+    },
+    "OffSlide": {
+      "description": "A slide edge an element reaches past, and how far.",
+      "properties": {
+        "distance": {
+          "$ref": "#/$defs/Length"
+        },
+        "edge": {
+          "description": "`left`, `top`, `right` or `bottom`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "edge",
+        "distance"
+      ],
+      "type": "object"
+    },
+    "Overlap": {
+      "description": "Two elements of a slide whose boxes overlap, the pairs the author placed together left\nout (members of one `Box group`, a decoration without text the other covers whole).",
+      "properties": {
+        "first": {
+          "description": "The two elements, by their index in the slide's elements, the lower first.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "height": {
+          "$ref": "#/$defs/Length"
+        },
+        "second": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "width": {
+          "$ref": "#/$defs/Length"
+        }
+      },
+      "required": [
+        "first",
+        "second",
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "PartElement": {
+      "description": "A laid-out element of a master or a slide layout.",
+      "properties": {
+        "frame": {
+          "$ref": "#/$defs/Rect"
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "layout_path": {
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "lines": {
+          "description": "The lines its text takes at its frame; zero for an element with no text.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "overflow": {
+          "$ref": "#/$defs/Length",
+          "description": "How far its text runs past the bottom of its frame; zero where it fits."
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "layout_path",
+        "frame",
+        "lines",
+        "overflow"
+      ],
+      "type": "object"
+    },
+    "PartName": {
+      "description": "A part of the deck: a master, a slide layout or a slide, by its id.",
+      "properties": {
+        "id": {
+          "description": "The master's or the layout's id, the slide's key.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "`master`, `layout` or `slide`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "type": "object"
+    },
+    "PartReport": {
+      "description": "The layout of a master or a slide layout: what its `Box`es placed.",
+      "properties": {
+        "elements": {
+          "items": {
+            "$ref": "#/$defs/PartElement"
+          },
+          "type": "array"
+        },
+        "grids": {
+          "items": {
+            "$ref": "#/$defs/Grid"
+          },
+          "type": "array"
+        },
+        "part": {
+          "$ref": "#/$defs/PartName"
+        }
+      },
+      "required": [
+        "part",
+        "elements",
+        "grids"
+      ],
+      "type": "object"
+    },
+    "Rect": {
+      "description": "A box in the authoring unit, from the part's top left corner, with its EMU.",
+      "properties": {
+        "emu": {
+          "$ref": "#/$defs/EmuRect"
+        },
+        "height": {
+          "format": "double",
+          "type": "number"
+        },
+        "unit": {
+          "$ref": "#/$defs/AuthoringUnit"
+        },
+        "width": {
+          "format": "double",
+          "type": "number"
+        },
+        "x": {
+          "format": "double",
+          "type": "number"
+        },
+        "y": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "unit",
+        "x",
+        "y",
+        "width",
+        "height",
+        "emu"
+      ],
+      "type": "object"
+    },
+    "SlideReport": {
+      "description": "One slide's layout.",
+      "properties": {
+        "composition": {
+          "$ref": "#/$defs/CompositionReport"
+        },
+        "elements": {
+          "description": "Every element of its shape tree, in drawing order.",
+          "items": {
+            "$ref": "#/$defs/ElementReport"
+          },
+          "type": "array"
+        },
+        "fingerprint": {
+          "$ref": "#/$defs/FingerprintReport"
+        },
+        "grids": {
+          "items": {
+            "$ref": "#/$defs/Grid"
+          },
+          "type": "array"
+        },
+        "key": {
+          "type": "string"
+        },
+        "layout": {
+          "description": "The id of its slide layout.",
+          "type": "string"
+        },
+        "overlaps": {
+          "items": {
+            "$ref": "#/$defs/Overlap"
+          },
+          "type": "array"
+        },
+        "to_render": {
+          "description": "How many of its elements carry a render reason.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "layout",
+        "elements",
+        "overlaps",
+        "grids",
+        "fingerprint",
+        "composition",
+        "to_render"
+      ],
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a node was written: the source file and the range of its JSX element, lines and\ncolumns from 1, columns in UTF-16 code units, the end exclusive. A source that records\nno end has its end at its start.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column",
+        "end_line",
+        "end_column"
+      ],
+      "type": "object"
+    },
+    "Substitution": {
+      "description": "A family the deck's text asked for that something other than its own face answered.",
+      "properties": {
+        "requested": {
+          "type": "string"
+        },
+        "step": {
+          "description": "The step of the font chain that answered: `theme-script`, `listed`, `mapped`,\n`cjk-fallback`, `system`, `last-resort` or `unresolved`.",
+          "type": "string"
+        },
+        "used": {
+          "description": "The face the text was measured in; `None` where nothing answered.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "requested",
+        "step"
+      ],
+      "type": "object"
+    },
+    "TextReport": {
+      "description": "An element's text, measured at its final box.",
+      "properties": {
+        "applied_size": {
+          "description": "The largest applied size, in points.",
+          "format": "double",
+          "type": "number"
+        },
+        "authored_size": {
+          "description": "The largest size a run states itself, in points; `None` where every size is\ninherited.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "autofit": {
+          "description": "How the text fits its box: `none` (`a:noAutofit` or none stated), `shrink`\n(`a:normAutofit`) or `resize` (`a:spAutoFit`, the box grows to its text).",
+          "type": "string"
+        },
+        "autofit_size": {
+          "description": "The largest size drawn, in points: the applied size at the deck's autofit scale.",
+          "format": "double",
+          "type": "number"
+        },
+        "capacity": {
+          "description": "The lines the box holds: those that end within the text rectangle's height,\ncounted from the first line's top to a pixel.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "excerpt": {
+          "description": "The text's first 40 characters, paragraphs set apart by ` ¶ `, white space collapsed. A `…` follows a text cut short.",
+          "type": "string"
+        },
+        "fitting_size": {
+          "description": "The largest size at which the text fits its box, in points, found by halving with\nthe measurer; `None` where the text fits.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "fonts": {
+          "items": {
+            "$ref": "#/$defs/FontUse"
+          },
+          "type": "array"
+        },
+        "lines": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "overflow": {
+          "$ref": "#/$defs/Length",
+          "description": "How far the text runs past the bottom of the box."
+        },
+        "overflow_lines": {
+          "description": "The lines past the capacity.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rect": {
+          "$ref": "#/$defs/Rect",
+          "description": "The text rectangle: the box less its insets and its geometry's text rectangle."
+        },
+        "size_from": {
+          "description": "Where the largest applied size was stated, where no run states its size: the part\nof the inheritance chain, as \"slide layout `title-content`'s placeholder\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "rect",
+        "excerpt",
+        "lines",
+        "capacity",
+        "overflow_lines",
+        "overflow",
+        "applied_size",
+        "autofit_size",
+        "autofit",
+        "fonts"
+      ],
+      "type": "object"
+    },
+    "Track": {
+      "description": "A track of a grid: where it starts and ends from the part's origin.",
+      "properties": {
+        "end": {
+          "$ref": "#/$defs/Length"
+        },
+        "start": {
+          "$ref": "#/$defs/Length"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
+    "UnreadFont": {
+      "description": "A font of the deck that could not be read.",
+      "properties": {
+        "reason": {
+          "description": "`missing`, `compressed`, `malformed`, `not-a-font`, `not-enabled` or `bare`.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The relationship id of an embedded face, or the deck path of a file under `fonts/`.",
+          "type": "string"
+        },
+        "typeface": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "source",
+        "reason"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The layout report of a deck.",
+  "properties": {
+    "composition": {
+      "$ref": "#/$defs/CompositionReport",
+      "description": "The composition of every slide the report holds, summed."
+    },
+    "installed": {
+      "description": "The families laid out in faces installed on the machine; empty unless those are read.",
+      "items": {
+        "$ref": "#/$defs/InstalledFont"
+      },
+      "type": "array"
+    },
+    "measured": {
+      "$ref": "#/$defs/Measured"
+    },
+    "parts": {
+      "description": "The masters and layouts whose `Box`es placed anything.",
+      "items": {
+        "$ref": "#/$defs/PartReport"
+      },
+      "type": "array"
+    },
+    "runs": {
+      "description": "The runs of consecutive slides that share one structure fingerprint; empty where the\nreport holds `selected` slides only, since a run is read across every slide.",
+      "items": {
+        "$ref": "#/$defs/FingerprintRun"
+      },
+      "type": "array"
+    },
+    "selected": {
+      "description": "The keys of the slides the report was asked for (`typeslides layout --slide`), in deck order;\nempty, and left out, where it holds every slide. Each slide's report is the one the\nwhole deck's report gives it, and the masters, the layouts and the fonts are the deck's.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "slides": {
+      "items": {
+        "$ref": "#/$defs/SlideReport"
+      },
+      "type": "array"
+    },
+    "substitutions": {
+      "items": {
+        "$ref": "#/$defs/Substitution"
+      },
+      "type": "array"
+    },
+    "unit": {
+      "$ref": "#/$defs/AuthoringUnit"
+    },
+    "unread_fonts": {
+      "items": {
+        "$ref": "#/$defs/UnreadFont"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "unit",
+    "measured",
+    "slides",
+    "parts",
+    "runs",
+    "composition",
+    "unread_fonts",
+    "substitutions",
+    "installed"
+  ],
+  "title": "LayoutReport",
+  "type": "object"
+}

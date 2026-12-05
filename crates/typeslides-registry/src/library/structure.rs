@@ -1,0 +1,257 @@
+//! The components that read the deck structure: the agenda of the deck's sections, a
+//! footnote's mark, the footnotes of a slide and of the deck, and a reference to a slide
+//! (`docs/design/deck-inputs.md`, 「덱 구조를 읽는 컴포넌트」). Each reads the structure
+//! through its call, which notes what it read.
+
+use std::collections::BTreeMap;
+
+use super::{Call, Expanded, Scope, js, node, num, obj, read_structure, text};
+use crate::structure::{Answer, FootnoteId, StructureRead, footnote_text};
+use typecore_registry::node::{Child, Node, Prop};
+use typecore_registry::{Code, Diagnostic};
+
+/// The bullet's hang of a numbered agenda, in EMU, as a bulleted list hangs it.
+const HANG: f64 = 228_600.0;
+
+/// A footnote mark's baseline: raised as PowerPoint's superscript raises it.
+const SUPERSCRIPT: &str = "30%";
+
+/// The text props a structure component hands to every run it writes.
+const TEXT_PROPS: &[&str] = &["size", "color"];
+
+/// The call's text props, taken out of it.
+fn text_props(call: &mut Call<'_>) -> BTreeMap<String, Prop> {
+    TEXT_PROPS
+        .iter()
+        .filter_map(|k| call.take(k).map(|v| ((*k).to_string(), v)))
+        .collect()
+}
+
+fn run(props: BTreeMap<String, Prop>, value: &str) -> Child {
+    Child::from(node("R", props, vec![Child::Text(value.to_string())]))
+}
+
+/// A footnote's number as a raised run of `props`.
+fn mark(mut props: BTreeMap<String, Prop>, number: &str) -> Node {
+    props.insert("rPr".to_string(), obj([("baseline", text(SUPERSCRIPT))]));
+    node("R", props, vec![Child::Text(number.to_string())])
+}
+
+/// A paragraph of a footnote list: the raised number, then the text.
+fn footnote_line(props: &BTreeMap<String, Prop>, number: u32, value: &str) -> Child {
+    Child::from(node(
+        "P",
+        BTreeMap::new(),
+        vec![
+            Child::from(mark(props.clone(), &number.to_string())),
+            run(props.clone(), &format!(" {value}")),
+        ],
+    ))
+}
+
+/// A text box of the call's remaining props holding `paragraphs`.
+fn text_box(call: Call<'_>, paragraphs: Vec<Child>) -> Expanded {
+    Ok(node("TextBox", call.props, paragraphs))
+}
+
+/// The deck's section names, one paragraph each; `highlight` (`"current"` by default, the
+/// section the call's slide is in; a section's name; or `"none"`) is set bold, `numbered`
+/// numbers the paragraphs and `pageNumbers` writes each section's first slide number after a
+/// tab.
+pub(super) fn agenda(mut call: Call<'_>) -> Expanded {
+    let highlight = match call.take("highlight") {
+        None => "current".to_string(),
+        Some(Prop::String(s)) => s,
+        Some(_) => return Err("highlight is \"current\", \"none\" or a section's name".into()),
+    };
+    let numbered = call.take("numbered").is_some_and(|p| js::truthy(&p));
+    let page_numbers = call.take("pageNumbers").is_some_and(|p| js::truthy(&p));
+    let props = text_props(&mut call);
+    // The first slide numbers are read only where they are written, so a slide put before
+    // a section leaves an agenda without them as it was.
+    let sections: Vec<(String, Option<u32>)> = if page_numbers {
+        match call.structure(StructureRead::Sections) {
+            Answer::Sections(sections) => sections,
+            _ => Vec::new(),
+        }
+    } else {
+        match call.structure(StructureRead::SectionNames) {
+            Answer::Names(names) => names.into_iter().map(|n| (n, None)).collect(),
+            _ => Vec::new(),
+        }
+    };
+    let current = match highlight.as_str() {
+        "none" => None,
+        "current" => match call.here() {
+            Some(here) => match call.structure(StructureRead::SectionOf(here.to_string())) {
+                Answer::Section(section) => section,
+                _ => None,
+            },
+            None => None,
+        },
+        name => sections.iter().position(|(n, _)| n == name),
+    };
+    let paragraphs = sections
+        .iter()
+        .enumerate()
+        .map(|(i, (name, first))| {
+            let mut run_props = props.clone();
+            if current == Some(i) {
+                run_props.insert("bold".to_string(), Prop::Bool(true));
+            }
+            let mut runs = vec![run(run_props.clone(), name)];
+            if page_numbers && let Some(n) = first {
+                runs.push(run(run_props, &format!("\t{n}")));
+            }
+            let mut paragraph = BTreeMap::new();
+            if numbered {
+                paragraph.insert(
+                    "bullet".to_string(),
+                    obj([("autoNumber", text("arabicPeriod"))]),
+                );
+                paragraph.insert("marginLeft".to_string(), num(HANG));
+                paragraph.insert("indent".to_string(), num(-HANG));
+            }
+            Child::from(node("P", paragraph, runs))
+        })
+        .collect();
+    text_box(call, paragraphs)
+}
+
+/// An `agenda-highlight-unknown` warning at an `Agenda` call in a deck whose `highlight`
+/// is neither `"current"`, `"none"` nor the name of a section; `expected` is the deck's
+/// section names. The section names are read through the expansion's noted reads, so a
+/// kept expansion is taken again, and the warning made again, when a section is renamed.
+pub(super) fn agenda_notes(call: &Node, scope: Scope<'_>) -> Option<Diagnostic> {
+    let Some(Prop::String(highlight)) = call.props.get("highlight") else {
+        return None;
+    };
+    if !scope.structure.is_some_and(|s| s.deck) || matches!(highlight.as_str(), "current" | "none")
+    {
+        return None;
+    }
+    let Answer::Names(names) =
+        read_structure(scope.structure, scope.reads, StructureRead::SectionNames)
+    else {
+        return None;
+    };
+    if names.contains(highlight) {
+        return None;
+    }
+    Some(
+        Diagnostic::new(
+            Code::AgendaHighlightUnknown,
+            format!("<Agenda> highlight {highlight:?} is no section of the deck"),
+        )
+        .prop("highlight")
+        .actual(highlight.as_str())
+        .expected(names)
+        .at(call),
+    )
+}
+
+/// What names the footnote `call` writes: its `id`, or its text when it has none; `None`
+/// for a call with neither.
+pub(crate) fn footnote_id(call: &Node) -> Option<FootnoteId> {
+    match call.props.get("id") {
+        Some(Prop::String(id)) => Some(FootnoteId::Id(id.clone())),
+        Some(_) => None,
+        None => Some(FootnoteId::Text(footnote_text(call))).filter(|id| match id {
+            FootnoteId::Text(t) => !t.is_empty(),
+            FootnoteId::Id(_) => true,
+        }),
+    }
+}
+
+/// A footnote's mark: its number, raised, as a run. Its `id` (or, with none, its text)
+/// names it, and a footnote of the same name has the same number. Expanded outside a deck,
+/// the mark is `*`.
+pub(super) fn footnote(mut call: Call<'_>) -> Expanded {
+    let value = footnote_text(&node("Footnote", BTreeMap::new(), call.children.to_vec()));
+    let id = match call.take("id") {
+        Some(Prop::String(id)) => FootnoteId::Id(id),
+        Some(_) => return Err("id is a string".into()),
+        None if value.is_empty() => return Err("holds its footnote's text".into()),
+        None => FootnoteId::Text(value),
+    };
+    match call.structure(StructureRead::Footnote(id)) {
+        Answer::Footnote(Some(number)) => Ok(mark(BTreeMap::new(), &number.to_string())),
+        _ => Ok(mark(BTreeMap::new(), OUTSIDE)),
+    }
+}
+
+/// What a footnote's mark and a slide reference's number show outside a deck.
+const OUTSIDE: &str = "*";
+
+/// The footnotes on the call's slide, each its number and text, in number order.
+pub(super) fn footnotes(mut call: Call<'_>) -> Expanded {
+    let props = text_props(&mut call);
+    let notes = match call.here() {
+        Some(here) => match call.structure(StructureRead::FootnotesOf(here.to_string())) {
+            Answer::Footnotes(notes) => notes,
+            _ => Vec::new(),
+        },
+        None => Vec::new(),
+    };
+    let paragraphs = notes
+        .iter()
+        .map(|(n, value)| footnote_line(&props, *n, value))
+        .collect();
+    text_box(call, paragraphs)
+}
+
+/// Every footnote of the deck in number order, under `title` when it has one.
+pub(super) fn source_list(mut call: Call<'_>) -> Expanded {
+    let title = match call.take("title") {
+        None => None,
+        Some(Prop::String(s)) => Some(s),
+        Some(_) => return Err("title is a string".into()),
+    };
+    let props = text_props(&mut call);
+    let Answer::Footnotes(notes) = call.structure(StructureRead::AllFootnotes) else {
+        return Err("the deck structure answers no footnotes".into());
+    };
+    let mut paragraphs = Vec::new();
+    if let Some(title) = title {
+        let mut heading = props.clone();
+        heading.insert("bold".to_string(), Prop::Bool(true));
+        paragraphs.push(Child::from(node(
+            "P",
+            BTreeMap::new(),
+            vec![run(heading, &title)],
+        )));
+    }
+    paragraphs.extend(
+        notes
+            .iter()
+            .map(|(n, value)| footnote_line(&props, *n, value)),
+    );
+    text_box(call, paragraphs)
+}
+
+/// The number and title of the slide of `to`, in `format` (`{n}` and `{title}` replaced,
+/// `"{n}"` by default), as a run that jumps to that slide. A key no slide has (reported
+/// `reference-dangling` by the structure's checks) or a call outside a deck writes `*` and
+/// no title, and no jump.
+pub(super) fn slide_ref(mut call: Call<'_>) -> Expanded {
+    let to = match call.take("to") {
+        Some(Prop::String(to)) => to,
+        Some(_) => return Err("to is a slide's key".into()),
+        None => return Err("needs to, a slide's key".into()),
+    };
+    let format = match call.take("format") {
+        None => "{n}".to_string(),
+        Some(Prop::String(f)) => f,
+        Some(_) => return Err("format is a string".into()),
+    };
+    let (number, title, props) = match call.structure(StructureRead::Slide(to.clone())) {
+        Answer::Slide(Some((number, title))) => (
+            number.to_string(),
+            title,
+            BTreeMap::from([("href".to_string(), text(&format!("slide:{to}")))]),
+        ),
+        _ => (OUTSIDE.to_string(), String::new(), BTreeMap::new()),
+    };
+    let shown = format.replace("{n}", &number).replace("{title}", &title);
+    Ok(node("R", props, vec![Child::Text(shown)]))
+}

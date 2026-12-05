@@ -1,0 +1,246 @@
+//! `a:tbl` in a `p:graphicFrame`: the table style's background, then row by
+//! row each cell's fill (lit by its `a:cell3D`), its edges and its words,
+//! as one keyed group in the frame's box (SlideGlance 1's `table/render.rs`).
+//!
+//! A cell's own fill, edges and 3D format win over the table style's, part
+//! by part as `typeslides_model::resolve::table` orders them. Each row's
+//! `lnR` edges are drawn after the row's cells, so on the edge two cells
+//! share the earlier cell's `lnR` lies over the next cell's `lnL`, as
+//! PowerPoint shows it in either direction
+//! (`SlideGlance/slideglance:testing/corpus/decks/probes/table-rtl.pptx`).
+
+mod cell;
+mod edges;
+mod grid;
+#[cfg(test)]
+pub(crate) mod tests;
+
+use typecore_draw::{Affine, Group, Item, NodeKey, Rect};
+use typecore_model::resolve::{Effects, SchemaColor};
+use typecore_model::schema::a;
+use typeslides_model::resolve::{CellPosition, Placed, table_style_of};
+use typeslides_model::schema::p;
+use typeslides_text::table::span;
+
+use crate::slide::walker::Walker;
+use crate::slide::{Place, Renderer, SlidePart};
+use cell::Cell;
+use edges::segment;
+use grid::Grid;
+use typecore_render::boxes::edit::CellFrame;
+use typecore_render::effects;
+use typecore_render::error::RenderError;
+use typecore_render::fill::Notes;
+use typecore_render::spec::Paints;
+use typecore_render::transform::Frame;
+
+/// The table `frame` shows, if it shows one.
+pub(crate) fn table_of(frame: &p::GraphicalObjectFrame) -> Option<&a::Table> {
+    frame
+        .graphic
+        .as_deref()?
+        .graphic_data
+        .as_deref()?
+        .content
+        .iter()
+        .find_map(|c| match c {
+            a::GraphicalObjectDataContentChoice::Tbl(t) => Some(t.as_ref()),
+            _ => None,
+        })
+}
+
+/// The table `table` of the graphic frame `frame` of `part`, drawn; `None`
+/// for a frame with no box, which draws nothing.
+pub(crate) fn draw<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    frame: &'a p::GraphicalObjectFrame,
+    table: &'a a::Table,
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    let Some(xfrm) = part.scope.transform(Placed::Frame(frame)) else {
+        return Ok(None);
+    };
+    let transform = Frame::of(xfrm.value).affine();
+    let to_page = place.to_page.then(transform);
+    let grid = Grid::of(r, &part.scope, table, key)?;
+    let style = table_style_of(part.scope.deck(), table);
+    let flags = table.tbl_pr.as_deref().cloned().unwrap_or_default();
+    let palette = r.palette;
+    let paints = Paints {
+        palette: &palette,
+        rels: part.rels,
+        resources: r.resources,
+        linked: r.linked,
+    };
+    // A table stating an effect container draws nothing at all: PowerPoint 16.114 for Mac
+    // left the page blank for a table whose `a:tblPr` held an `a:effectDag`, and drew an
+    // `a:effectLst`'s outer shadow behind the table (`testing/powerpoint-probes/not-drawn`,
+    // `same-table-effects`). A table stating none takes its style's `a:tblBg` effects, the
+    // same way: an `a:effect` list's shadow and the theme effect style an `a:effectRef`
+    // names were drawn behind the table, an `a:effect` container left the page blank, and
+    // the table's own list took the place of its style's
+    // (`testing/powerpoint-probes/unprobed-rows`, `effects` slides 2 to 4 and 6).
+    let effects = match flags.choice_2.as_ref() {
+        Some(a::TablePropertiesChoice2Choice::EffectDag(_)) => return Ok(None),
+        Some(a::TablePropertiesChoice2Choice::EffectLst(list)) => {
+            effects::read(&paints, Effects::List(list), None)?
+        }
+        None => match style
+            .as_deref()
+            .and_then(|s| part.scope.table_background_effects(s))
+        {
+            Some(t) if matches!(t.value, Effects::Container(_)) => return Ok(None),
+            Some(t) => effects::read(&paints, t.value, t.placeholder_color)?,
+            None => None,
+        },
+    };
+    let mut notes = Notes::new();
+    let table_place = Place {
+        to_page,
+        ancestors: place.ancestors.clone(),
+        stroke_scale: place.stroke_scale,
+        scene: None,
+    };
+    // Cells meet each other and the table's edge, so an axis-aligned table
+    // draws its fills with crisp edges: antialiased, a fractional zoom
+    // blends each layer into the shared pixel and the slide shows through
+    // as a 1 px seam.
+    let crisp = to_page.is_axis_aligned();
+    let mut items = Vec::new();
+
+    // `a:tblBg` lies under every cell, so a part whose fill is partly
+    // transparent is seen over it rather than over the slide. The table's own
+    // `a:tblPr` fill takes its place: PowerPoint 16.114 for Mac drew it under
+    // unfilled cells (`testing/powerpoint-probes/not-drawn`, `pattern`).
+    let own = flags
+        .choice
+        .as_ref()
+        .map(|c| paints.fill(c.into(), None))
+        .transpose()?;
+    let styled = style
+        .as_deref()
+        .and_then(|s| part.scope.table_background(s))
+        .map(|bg| paints.fill(bg.value, bg.placeholder_color.map(SchemaColor::from)))
+        .transpose()?;
+    if let Some(fill) = own.or(styled) {
+        items.extend(cell::face(
+            r,
+            &fill,
+            (0.0, 0.0, grid.width(), grid.height()),
+            (&table_place, crisp),
+            None,
+            &mut notes,
+        )?);
+    }
+
+    let rows = grid.cells(table);
+    walker.record_cells(r, key, || {
+        rows.iter()
+            .flatten()
+            .filter(|c| !c.hidden)
+            .map(|c| CellFrame {
+                row: c.row,
+                column: c.column,
+                rows: span(c.cell.row_span),
+                columns: span(c.cell.grid_span),
+                rect: Rect::new(c.x, c.y, c.w, c.h),
+            })
+            .collect()
+    });
+    let (row_count, column_count) = (rows.len(), grid.columns.len());
+    let stroke_scale = place.stroke_scale;
+    for row in &rows {
+        let mut end_edges = Vec::new();
+        for placed in row {
+            let at = CellPosition {
+                row: placed.row,
+                column: placed.column,
+                row_count,
+                column_count,
+            };
+            let applied = part
+                .scope
+                .table_cell(placed.cell, style.as_deref(), &flags, at);
+            if placed.hidden {
+                // A continuation draws neither fill nor words: the cell
+                // starting the span painted both. Under `vMerge` it draws
+                // its own side edges, since the cell above may not reach
+                // far enough by its own; under `hMerge` its top and bottom
+                // are the starting cell's, which already span it, and a
+                // second stroke over them would double the line.
+                if placed.cell.v_merge == Some(true) {
+                    let (left, right) = edges::own_sides(&paints, &part.scope, &applied)?;
+                    let (y0, y1) = (placed.y, placed.y + placed.h);
+                    if let Some(o) = &left {
+                        items.extend(segment(
+                            o,
+                            (placed.start_x, y0),
+                            (placed.start_x, y1),
+                            stroke_scale,
+                            &r.drawing_defaults,
+                            &mut r.list,
+                            &mut notes,
+                        )?);
+                    }
+                    if let Some(o) = &right {
+                        end_edges.extend(segment(
+                            o,
+                            (placed.end_x, y0),
+                            (placed.end_x, y1),
+                            stroke_scale,
+                            &r.drawing_defaults,
+                            &mut r.list,
+                            &mut notes,
+                        )?);
+                    }
+                }
+                continue;
+            }
+            let drawn = Cell {
+                key,
+                part,
+                paints: &paints,
+                placed,
+                applied: &applied,
+                table_place: &table_place,
+                crisp,
+            }
+            .draw(r, &mut notes)?;
+            items.extend(drawn.items);
+            end_edges.extend(drawn.end_edge);
+        }
+        items.extend(end_edges);
+    }
+    let items = match &effects {
+        Some(spec) => effects::apply(
+            spec,
+            items,
+            &Frame::of(xfrm.value),
+            Some(to_page),
+            &mut r.list,
+            &mut notes,
+        )?,
+        None => items,
+    };
+    r.notes(key, notes)?;
+
+    let mut group = Group::new(items);
+    group.transform = transform;
+    group.key = Some(NodeKey::new(key)?);
+    group.link = frame
+        .nv_graphic_frame_pr
+        .as_deref()
+        .and_then(|nv| nv.c_nv_pr.as_deref())
+        .and_then(|c| c.hlink_click.as_deref())
+        .and_then(|h| r.links.link(h, part.rels));
+    Ok(Some(Item::Group(group)))
+}
+
+/// The map placing a cell's own space, its box's top left at the origin,
+/// in the table's.
+fn at(x: f64, y: f64) -> Affine {
+    Affine::translate(x, y)
+}

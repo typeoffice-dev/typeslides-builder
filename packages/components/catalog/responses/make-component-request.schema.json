@@ -1,0 +1,161 @@
+{
+  "$defs": {
+    "ParamValue": {
+      "description": "A value of the selected elements made a parameter of a new component.",
+      "properties": {
+        "label": {
+          "description": "The name a panel shows for it, written as its doc comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The parameter's name.",
+          "type": "string"
+        },
+        "path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "target": {
+          "$ref": "#/$defs/Target",
+          "description": "The element and the value, as written in it."
+        }
+      },
+      "required": [
+        "target",
+        "path",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Target": {
+      "anyOf": [
+        {
+          "properties": {
+            "element": {
+              "description": "The element path, as a diagnostic gives it.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "element"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "column": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "file": {
+              "type": "string"
+            },
+            "line": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "file",
+            "line",
+            "column"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The JSX element an edit names: by its element path in the evaluated tree (as a\ndiagnostic's `element.path` gives it), or by where its JSX element starts."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What `make_component_edits` takes.",
+  "oneOf": [
+    {
+      "description": "A new document component, its first tree design the selection.",
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "design": {
+          "type": "string"
+        },
+        "design_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "into": {
+          "const": "new",
+          "type": "string"
+        },
+        "label": {
+          "description": "The name the deck shows for it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "into",
+        "component",
+        "label",
+        "design"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "A new tree design of a library or document component: each checked value one of its\nroles, by the value's name.",
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "design": {
+          "type": "string"
+        },
+        "design_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "into": {
+          "const": "existing",
+          "type": "string"
+        }
+      },
+      "required": [
+        "into",
+        "component",
+        "design"
+      ],
+      "type": "object"
+    }
+  ],
+  "properties": {
+    "targets": {
+      "description": "The sibling elements made the design.",
+      "items": {
+        "$ref": "#/$defs/Target"
+      },
+      "type": "array"
+    },
+    "values": {
+      "description": "The values made roles, each by its role's name.",
+      "items": {
+        "$ref": "#/$defs/ParamValue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "targets",
+    "values"
+  ],
+  "title": "MakeComponent",
+  "type": "object"
+}

@@ -1,0 +1,116 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "MetricHighlight",
+  "version": 1,
+  "level": "slide",
+  "summary": "One figure that carries the slide, and what it means.",
+  "gallery": "text",
+  "relations": [],
+  "intents": [
+    "focal-claim"
+  ],
+  "keywords": [
+    "metric",
+    "figure",
+    "highlight",
+    "number",
+    "kpi"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "metric",
+      "kind": "list",
+      "required": true,
+      "items": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": true,
+          "chars": 30
+        },
+        {
+          "name": "value",
+          "kind": "text",
+          "required": true,
+          "chars": 12
+        },
+        {
+          "name": "delta",
+          "kind": "text",
+          "required": false,
+          "chars": 12
+        }
+      ],
+      "min": 1,
+      "max": 1,
+      "type": {
+        "array": {
+          "object": [
+            {
+              "name": "label",
+              "type": {
+                "union": [
+                  "string",
+                  "number"
+                ]
+              }
+            },
+            {
+              "name": "value",
+              "type": {
+                "union": [
+                  "string",
+                  "number"
+                ]
+              }
+            },
+            {
+              "name": "delta",
+              "optional": true,
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "description": "The figure: what it measures, its value and its change."
+    },
+    {
+      "name": "meaning",
+      "kind": "text",
+      "required": true,
+      "chars": 90,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "What the figure means, in one sentence."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "title"
+    ],
+    "area": [
+      "body",
+      1
+    ]
+  },
+  "defaultDesign": "focus",
+  "mappings": []
+}

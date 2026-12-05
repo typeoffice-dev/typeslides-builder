@@ -1,0 +1,75 @@
+{
+  "$schema": "../../catalog/component.schema.json",
+  "id": "EvidenceSummary",
+  "version": 1,
+  "level": "slide",
+  "summary": "One large chart and the conclusion drawn from it.",
+  "gallery": "chart",
+  "relations": [],
+  "intents": [
+    "dominant-evidence"
+  ],
+  "keywords": [
+    "evidence",
+    "chart",
+    "summary",
+    "conclusion",
+    "proof"
+  ],
+  "roles": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "chars": 60,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The slide's title."
+    },
+    {
+      "name": "evidence",
+      "kind": "component",
+      "required": true,
+      "children": true,
+      "accepts": [
+        "BarChart",
+        "LineChart",
+        "AreaChart",
+        "PieChart",
+        "ScatterChart",
+        "RadarChart",
+        "DataTable"
+      ],
+      "description": "The evidence: a chart or a table, as the call's child."
+    },
+    {
+      "name": "summary",
+      "kind": "text",
+      "required": true,
+      "chars": 90,
+      "type": {
+        "union": [
+          "string",
+          "number"
+        ]
+      },
+      "description": "The conclusion drawn from the evidence."
+    }
+  ],
+  "settings": [],
+  "placeholders": {
+    "fills": [
+      "title"
+    ],
+    "area": [
+      "body",
+      1
+    ]
+  },
+  "defaultDesign": "split",
+  "mappings": []
+}

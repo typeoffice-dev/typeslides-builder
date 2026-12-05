@@ -1,0 +1,10 @@
+key	old	pick	old_pick	moves	paired	dropped	added	compared_px	differing_px	above_1_px	max_delta	result
+effects/outer-shadows	testing/fixtures/writer/26_shadows_3d.pptx:1	-	-	(0,58)x12	12	sp	-	312828	2	0	1	pass: no pixel differs by more than 1; the fixture's title box is dropped; the slide states the fixture's F0F2F5 background
+effects/shadow-transform	testing/fixtures/shadow-transform.pptx:1	-	-	(0,114)x3 (0,111)x6	9	-	-	212424	1	0	1	pass: no pixel differs by more than 1; the first row moved 3 px further than the others so the third row ends at y 691
+effects/soft-edges-shapes	testing/fixtures/soft-edges.pptx:1	-	-	(8,114)x3	3	-	-	247744	3	0	1	pass: no pixel differs by more than 1
+effects/soft-edges-mixed	testing/fixtures/soft-edges.pptx:3	-	-	(8,114)x4	4	-	-	330848	3	0	1	pass: no pixel differs by more than 1
+effects/transform	testing/fixtures/transform-effect.pptx:1	-	-	(8,94)x5	5	-	-	117448	634	0	1	pass: no pixel differs by more than 1
+effects/three-d	testing/fixtures/three-d.pptx:1	-	-	(0,104)x4	4	-	-	109056	5	0	1	pass: no pixel differs by more than 1; moved 104 px so the extrusion drawn above the second box clears the look-at line
+effects/cube-camera	testing/fixtures/writer/26_shadows_3d.pptx:2	-	-	(0,42)x1	1	sp	-	147600	0	0	0	pass: no pixel differs by more than 1; the fixture's title box is dropped; moved 42 px so the cube, drawn 32 px above its frame, clears the look-at line; F0F2F5 background as the fixture
+effects/bevel-pattern-glow	testing/fixtures/pattern-3d-text-effects.pptx:1	-	-	(32,128)x8	8	-	-	213192	2	0	1	pass: no pixel differs by more than 1; moved by multiples of 32 px: patterns are phased to the slide origin, and a move of (8,120) put the pct25 cells out of phase (9350 px above 1)
+effects/source-pixel	testing/fixtures/source-pixel-effects.pptx:1	-	-	(0,120)x8 (992,-88)x1	9	-	-	214656	0	0	0	pass: no pixel differs by more than 1; overlay three set right of the second row

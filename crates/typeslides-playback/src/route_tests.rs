@@ -1,0 +1,216 @@
+//! The show's way through links: custom shows with and without return, and the last slide
+//! viewed (`crate::route`).
+
+use typecore_draw::Jump;
+use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
+use typecore_ooxml::read_fragment;
+use typeslides_model::deck::{Deck, SLIDE_RELATIONSHIP};
+use typeslides_model::schema::p;
+use typeslides_render::CUSTOM_SHOW;
+
+use crate::tests::{deck, slide_xml};
+use crate::{Input, Position, Route, ShowPlan, ShowSettings};
+
+const NS: &str = r#"xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main""#;
+
+/// Six still slides; custom show 0 plays slides 5 and 6, custom show 1 slide 4.
+fn six() -> Deck {
+    let slides: Vec<String> = (0..6).map(|_| slide_xml("", "308080", "", "")).collect();
+    let mut d = deck(&slides);
+    for n in 1..=6 {
+        d.presentation_rels.push(Relationship {
+            id: format!("rIdShow{n}"),
+            kind: SLIDE_RELATIONSHIP,
+            target: RelTarget::Product(ProductTarget::Unit(format!("slides/slide{n}"))),
+        });
+    }
+    d.presentation.cust_show_lst = Some(Box::new(
+        read_fragment::<p::CustomShowList>(
+            format!(
+                r#"<p:custShowLst {NS}><p:custShow name="CS" id="0"><p:sldLst><p:sld r:id="rIdShow5"/><p:sld r:id="rIdShow6"/></p:sldLst></p:custShow><p:custShow name="CS2" id="1"><p:sldLst><p:sld r:id="rIdShow4"/></p:sldLst></p:custShow></p:custShowLst>"#
+            )
+            .as_bytes(),
+        )
+        .expect("the list reads"),
+    ));
+    d
+}
+
+fn at(slide: usize) -> Position {
+    Position::Step {
+        slide,
+        step: 0,
+        t: 0,
+        shown: 0,
+    }
+}
+
+fn slide_of(p: &Position) -> Option<usize> {
+    match p {
+        Position::Step { slide, .. } | Position::Transition { slide, .. } => Some(*slide),
+        Position::End => None,
+    }
+}
+
+#[test]
+fn a_custom_show_plays_its_slides_and_returns() {
+    let d = six();
+    let plan = ShowPlan::new(&d);
+    assert_eq!(plan.custom_show(0), Some(&[4, 5][..]));
+    let mut route = Route::new();
+    let jump = Input::Jump(Jump::Product {
+        kind: CUSTOM_SHOW,
+        id: 0,
+        back: true,
+    });
+    let first = plan.next_routed(&at(0), &mut route, jump);
+    assert_eq!(slide_of(&first), Some(4));
+    assert_eq!(route.custom_show(), Some(&[4, 5][..]));
+    let second = plan.next_routed(&first, &mut route, Input::Click);
+    assert_eq!(slide_of(&second), Some(5));
+    // Past the custom show's last slide the show is back on the slide that held the link.
+    let back = plan.next_routed(&second, &mut route, Input::Click);
+    assert_eq!(back, at(0));
+    assert_eq!(route.custom_show(), None);
+    // And it goes on in its own order from there.
+    let on = plan.next_routed(&back, &mut route, Input::Click);
+    assert_eq!(slide_of(&on), Some(1));
+}
+
+#[test]
+fn a_custom_show_without_return_ends_the_show() {
+    let d = six();
+    let plan = ShowPlan::new(&d);
+    let mut route = Route::new();
+    let jump = Input::Jump(Jump::Product {
+        kind: CUSTOM_SHOW,
+        id: 0,
+        back: false,
+    });
+    let first = plan.next_routed(&at(0), &mut route, jump);
+    let second = plan.next_routed(&first, &mut route, Input::Click);
+    assert_eq!(slide_of(&second), Some(5));
+    assert_eq!(
+        plan.next_routed(&second, &mut route, Input::Click),
+        Position::End
+    );
+}
+
+#[test]
+fn back_in_a_custom_show_follows_its_slides_and_stops_at_its_first() {
+    // PowerPoint 16.114 (testing/powerpoint-probes/show-links): from the custom show's second
+    // slide back goes to its first, and back from its first stays there.
+    let d = six();
+    let plan = ShowPlan::new(&d);
+    let mut route = Route::new();
+    let jump = Input::Jump(Jump::Product {
+        kind: CUSTOM_SHOW,
+        id: 0,
+        back: true,
+    });
+    let first = plan.next_routed(&at(2), &mut route, jump);
+    let second = plan.next_routed(&first, &mut route, Input::Click);
+    let again = plan.next_routed(&second, &mut route, Input::Back);
+    assert_eq!(slide_of(&again), Some(4));
+    let stays = plan.next_routed(&again, &mut route, Input::Back);
+    assert_eq!(stays, again);
+    assert_eq!(route.custom_show(), Some(&[4, 5][..]));
+}
+
+#[test]
+fn the_last_slide_viewed_is_where_the_show_was_before() {
+    let d = six();
+    let plan = ShowPlan::new(&d);
+    let mut route = Route::new();
+    let last = Input::Jump(Jump::LastViewed);
+    assert_eq!(plan.next_routed(&at(0), &mut route, last), at(0));
+    let third = plan.next_routed(&at(0), &mut route, Input::Go(2));
+    assert_eq!(route.last_viewed(), Some(0));
+    let again = plan.next_routed(&third, &mut route, last);
+    assert_eq!(slide_of(&again), Some(0));
+    // The jump back is a move of its own: the last slide viewed is now the third.
+    assert_eq!(route.last_viewed(), Some(2));
+    assert_eq!(
+        slide_of(&plan.next_routed(&again, &mut route, last)),
+        Some(2)
+    );
+}
+
+#[test]
+fn a_custom_show_link_to_a_show_the_deck_lacks_stays() {
+    let d = six();
+    let plan = ShowPlan::new(&d);
+    let mut route = Route::new();
+    let jump = Input::Jump(Jump::Product {
+        kind: CUSTOM_SHOW,
+        id: 7,
+        back: true,
+    });
+    assert_eq!(plan.next_routed(&at(1), &mut route, jump), at(1));
+    assert_eq!(plan.next(&at(1), jump), at(1));
+    // Without a route the plan still goes to a custom show's first slide.
+    let plain = plan.next(
+        &at(1),
+        Input::Jump(Jump::Product {
+            kind: CUSTOM_SHOW,
+            id: 1,
+            back: true,
+        }),
+    );
+    assert_eq!(slide_of(&plain), Some(3));
+}
+
+#[test]
+fn an_edit_to_the_custom_shows_is_read_again() {
+    let mut d = six();
+    let mut plan = ShowPlan::new(&d);
+    if let Some(list) = d.presentation.cust_show_lst.as_deref_mut() {
+        list.cust_show.truncate(1);
+    }
+    plan.update_settings(&d);
+    assert_eq!(plan.custom_show(1), None);
+    assert_eq!(plan.custom_show(0), Some(&[4, 5][..]));
+}
+
+fn with_show(d: &mut Deck, show: &str) {
+    let xml = format!(r#"<p:presentationPr {NS}>{show}</p:presentationPr>"#);
+    d.presentation_properties = Some(
+        read_fragment::<p::PresentationProperties>(xml.as_bytes()).expect("the properties read"),
+    );
+}
+
+#[test]
+fn the_pen_and_laser_colours_and_the_scroll_bar_are_read() {
+    let mut d = six();
+    assert!(ShowSettings::of(&d).pen(&d, 0).is_none());
+    assert!(ShowSettings::of(&d).scrollbar());
+    with_show(
+        &mut d,
+        r#"<p:showPr><p:browse showScrollbar="0"/><p:sldAll/><p:penClr><a:srgbClr val="00B050"/></p:penClr><p:extLst><p:ext uri="{EC167BDD-8182-4AB7-AECC-EB403E3ABB37}"><p14:laserClr><a:schemeClr val="accent1"/></p14:laserClr></p:ext></p:extLst></p:showPr>"#,
+    );
+    let settings = ShowSettings::of(&d);
+    let pen = settings.pen(&d, 0).expect("stated").expect("resolves");
+    assert_eq!((pen.rgb.r, pen.rgb.g, pen.rgb.b), (0x00, 0xB0, 0x50));
+    // A scheme colour resolves through the slide's theme.
+    assert!(settings.laser(&d, 0).expect("stated").is_ok());
+    assert!(!settings.scrollbar());
+}
+
+#[test]
+fn the_media_controls_and_the_narrations_are_read() {
+    let mut d = six();
+    assert!(ShowSettings::of(&d).media_controls());
+    assert!(!ShowSettings::of(&d).narrations());
+    with_show(
+        &mut d,
+        r#"<p:showPr showNarration="1"><p:sldAll/><p:extLst><p:ext uri="{2FDB2607-1784-4EEB-B798-7EB5836EED8A}"><p14:showMediaCtrls val="0"/></p:ext></p:extLst></p:showPr>"#,
+    );
+    let settings = ShowSettings::of(&d);
+    assert!(!settings.media_controls());
+    assert!(settings.narrations());
+    with_show(&mut d, r#"<p:showPr><p:sldAll/></p:showPr>"#);
+    assert!(
+        ShowSettings::of(&d).media_controls(),
+        "unstated, the controls show"
+    );
+}

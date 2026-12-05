@@ -1,0 +1,311 @@
+{
+  "$defs": {
+    "AudienceMove": {
+      "additionalProperties": false,
+      "description": "Where the audience stands before and after a slide.",
+      "properties": {
+        "after": {
+          "type": "string"
+        },
+        "before": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "before",
+        "after"
+      ],
+      "type": "object"
+    },
+    "Delivery": {
+      "description": "How a deck reaches its audience.",
+      "oneOf": [
+        {
+          "const": "presented",
+          "description": "Presented by a speaker.",
+          "type": "string"
+        },
+        {
+          "const": "read",
+          "description": "Read without a speaker.",
+          "type": "string"
+        },
+        {
+          "const": "video",
+          "description": "Recorded as a video.",
+          "type": "string"
+        }
+      ]
+    },
+    "NoRelationship": {
+      "description": "`\"none\"`: the slide's content holds no relation a shape should show.",
+      "enum": [
+        "none"
+      ],
+      "type": "string"
+    },
+    "PatternIntent": {
+      "description": "The relation between a slide's contents that a slide pattern shows\n(`docs/design/agent-authoring.md`, slide patterns).",
+      "oneOf": [
+        {
+          "const": "focal-claim",
+          "description": "One claim fills the slide.",
+          "type": "string"
+        },
+        {
+          "const": "equal-comparison",
+          "description": "Subjects of equal weight side by side.",
+          "type": "string"
+        },
+        {
+          "const": "dominant-evidence",
+          "description": "One large piece of evidence and the summary drawn from it.",
+          "type": "string"
+        },
+        {
+          "const": "parallel-sequence",
+          "description": "Items of one form, one after another.",
+          "type": "string"
+        },
+        {
+          "const": "hub-spoke",
+          "description": "One centre and the factors around it.",
+          "type": "string"
+        },
+        {
+          "const": "wide-visual",
+          "description": "A wide picture or chart and its explanation.",
+          "type": "string"
+        },
+        {
+          "const": "page-field",
+          "description": "The whole slide one field, the content on it.",
+          "type": "string"
+        },
+        {
+          "const": "table-record",
+          "description": "A table whose rows each give one subject's attributes.",
+          "type": "string"
+        },
+        {
+          "const": "table-metric",
+          "description": "A table whose rows or columns each give one metric's values.",
+          "type": "string"
+        },
+        {
+          "const": "table-comparison",
+          "description": "A table with subjects as columns and criteria as rows.",
+          "type": "string"
+        },
+        {
+          "const": "table-feature",
+          "description": "A table of features marked supported or not.",
+          "type": "string"
+        },
+        {
+          "const": "table-rating",
+          "description": "A table of ratings by criterion.",
+          "type": "string"
+        },
+        {
+          "const": "table-hierarchy",
+          "description": "A table whose rows are indented by level.",
+          "type": "string"
+        }
+      ]
+    },
+    "ReadingMode": {
+      "description": "How much a slide holds against the speaker notes.",
+      "enum": [
+        "text",
+        "balanced",
+        "presentation"
+      ],
+      "type": "string"
+    },
+    "Relation": {
+      "description": "How content units relate.",
+      "enum": [
+        "order",
+        "link",
+        "parent",
+        "membership",
+        "contrast",
+        "overlap"
+      ],
+      "type": "string"
+    },
+    "Relationship": {
+      "additionalProperties": false,
+      "description": "One relation between content units.",
+      "properties": {
+        "relation": {
+          "$ref": "#/$defs/Relation"
+        },
+        "units": {
+          "description": "The content units the relation joins.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "relation",
+        "units"
+      ],
+      "type": "object"
+    },
+    "Relationships": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NoRelationship"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/Relationship"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "A slide's content relations: `\"none\"`, or the relations between its units."
+    },
+    "Rhythm": {
+      "description": "A slide's place in the deck's rhythm.",
+      "oneOf": [
+        {
+          "const": "anchor",
+          "description": "A cover, a section divider, a table of contents or a closing.",
+          "type": "string"
+        },
+        {
+          "const": "dense",
+          "description": "The default.",
+          "type": "string"
+        },
+        {
+          "const": "breathing",
+          "description": "A rest of lower density.",
+          "type": "string"
+        }
+      ]
+    },
+    "SlidePlan": {
+      "additionalProperties": false,
+      "description": "One planned slide.",
+      "properties": {
+        "audienceMove": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AudienceMove"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the audience stands before and after the slide."
+        },
+        "coreMessage": {
+          "description": "The slide's claim in one sentence.",
+          "type": "string"
+        },
+        "intent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PatternIntent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The chosen pattern intent."
+        },
+        "key": {
+          "description": "The slide's key.",
+          "type": "string"
+        },
+        "pattern": {
+          "description": "The chosen pattern's id, which the builder returns and does not check.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relationships": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Relationships"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The content units and how they relate, named by relation and never by shape."
+        },
+        "rhythm": {
+          "$ref": "#/$defs/Rhythm",
+          "default": "dense",
+          "description": "The slide's place in the deck's rhythm."
+        },
+        "title": {
+          "description": "The planned title.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "coreMessage"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The deck outline and the slide outlines, in planned order.",
+  "properties": {
+    "audience": {
+      "description": "Who the deck is for.",
+      "type": "string"
+    },
+    "coreMessage": {
+      "description": "The deck's core message in one sentence.",
+      "type": "string"
+    },
+    "delivery": {
+      "$ref": "#/$defs/Delivery",
+      "description": "How the deck reaches its audience."
+    },
+    "outcome": {
+      "description": "What the audience can do or decides after the deck.",
+      "type": "string"
+    },
+    "purpose": {
+      "description": "What the deck wants from its audience: a decision, a report, an explanation, a case.",
+      "type": "string"
+    },
+    "readingMode": {
+      "$ref": "#/$defs/ReadingMode",
+      "description": "How much a slide holds, and how much goes to the speaker notes."
+    },
+    "slides": {
+      "default": [],
+      "description": "The slides, in planned order.",
+      "items": {
+        "$ref": "#/$defs/SlidePlan"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "audience",
+    "purpose",
+    "outcome",
+    "coreMessage",
+    "delivery",
+    "readingMode"
+  ],
+  "title": "PlanFile",
+  "type": "object"
+}

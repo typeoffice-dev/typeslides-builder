@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "TwoOptions",
+  "id": "columns",
+  "version": 1,
+  "form": {
+    "tree": "columns.tsx"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [],
+  "layoutType": "twoObj"
+}

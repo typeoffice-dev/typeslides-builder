@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../../../../packages/components/catalog/kit-design.schema.json",
+  "component": "Cover",
+  "id": "plain",
+  "version": 1,
+  "form": { "tree": "plain.tsx" },
+  "requiresContract": 1,
+  "renders": ["subtitle"],
+  "layoutType": "title",
+  "replaces": ["centered"]
+}

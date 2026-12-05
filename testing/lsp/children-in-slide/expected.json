@@ -1,0 +1,3196 @@
+{
+  "completion": {
+    "isIncomplete": false,
+    "items": [
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Agenda",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Agenda",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Agenda",
+        "sortText": "0Agenda",
+        "textEdit": {
+          "newText": "Agenda />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", AgendaSlide",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "AgendaSlide",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "AgendaSlide",
+        "sortText": "0AgendaSlide",
+        "textEdit": {
+          "newText": "AgendaSlide title={$1} items={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Animate",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Animate",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Animate",
+        "sortText": "0Animate",
+        "textEdit": {
+          "newText": "Animate>$0</Animate>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", AreaChart",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "AreaChart",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "AreaChart",
+        "sortText": "0AreaChart",
+        "textEdit": {
+          "newText": "AreaChart categories={$1} series={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", BarChart",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "BarChart",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "BarChart",
+        "sortText": "0BarChart",
+        "textEdit": {
+          "newText": "BarChart categories={$1} series={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Box",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Box",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Box",
+        "sortText": "0Box",
+        "textEdit": {
+          "newText": "Box>$0</Box>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", BulletList",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "BulletList",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "BulletList",
+        "sortText": "0BulletList",
+        "textEdit": {
+          "newText": "BulletList items={$1} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Callout",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Callout",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Callout",
+        "sortText": "0Callout",
+        "textEdit": {
+          "newText": "Callout>$0</Callout>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", CenteredTitle",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "CenteredTitle",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "CenteredTitle",
+        "sortText": "0CenteredTitle",
+        "textEdit": {
+          "newText": "CenteredTitle>$0</CenteredTitle>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", ChartCommentary",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "ChartCommentary",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "ChartCommentary",
+        "sortText": "0ChartCommentary",
+        "textEdit": {
+          "newText": "ChartCommentary title={$1} points={$2}>$0</ChartCommentary>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", ChevronSteps",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "ChevronSteps",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "ChevronSteps",
+        "sortText": "0ChevronSteps",
+        "textEdit": {
+          "newText": "ChevronSteps items={$1} stepHeight={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Closing",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Closing",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Closing",
+        "sortText": "0Closing",
+        "textEdit": {
+          "newText": "Closing title={$1} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Comment",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Comment",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Comment",
+        "sortText": "0Comment",
+        "textEdit": {
+          "newText": "Comment author=\"$1\" created=\"$2\">$0</Comment>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Connector",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Connector",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Connector",
+        "sortText": "0Connector",
+        "textEdit": {
+          "newText": "Connector>$0</Connector>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Cover",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Cover",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Cover",
+        "sortText": "0Cover",
+        "textEdit": {
+          "newText": "Cover title={$1} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Cycle",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Cycle",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Cycle",
+        "sortText": "0Cycle",
+        "textEdit": {
+          "newText": "Cycle items={$1} diameter={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", DataTable",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "DataTable",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "DataTable",
+        "sortText": "0DataTable",
+        "textEdit": {
+          "newText": "DataTable rows={$1} columns={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", DateTime",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "DateTime",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "DateTime",
+        "sortText": "0DateTime",
+        "textEdit": {
+          "newText": "DateTime>$0</DateTime>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", EvidenceSummary",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "EvidenceSummary",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "EvidenceSummary",
+        "sortText": "0EvidenceSummary",
+        "textEdit": {
+          "newText": "EvidenceSummary title={$1} summary={$2}>$0</EvidenceSummary>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Footer",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Footer",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Footer",
+        "sortText": "0Footer",
+        "textEdit": {
+          "newText": "Footer>$0</Footer>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Footnotes",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Footnotes",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Footnotes",
+        "sortText": "0Footnotes",
+        "textEdit": {
+          "newText": "Footnotes />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", GraphicFrame",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "GraphicFrame",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "GraphicFrame",
+        "sortText": "0GraphicFrame",
+        "textEdit": {
+          "newText": "GraphicFrame>$0</GraphicFrame>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Group",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Group",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Group",
+        "sortText": "0Group",
+        "textEdit": {
+          "newText": "Group>$0</Group>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Hierarchy",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Hierarchy",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Hierarchy",
+        "sortText": "0Hierarchy",
+        "textEdit": {
+          "newText": "Hierarchy items={$1} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", HubFactors",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "HubFactors",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "HubFactors",
+        "sortText": "0HubFactors",
+        "textEdit": {
+          "newText": "HubFactors title={$1} center={$2} factors={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", HubSpoke",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "HubSpoke",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "HubSpoke",
+        "sortText": "0HubSpoke",
+        "textEdit": {
+          "newText": "HubSpoke center={$1} items={$2} radius={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", KeyMessage",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "KeyMessage",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "KeyMessage",
+        "sortText": "0KeyMessage",
+        "textEdit": {
+          "newText": "KeyMessage>$0</KeyMessage>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", KpiRow",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "KpiRow",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "KpiRow",
+        "sortText": "0KpiRow",
+        "textEdit": {
+          "newText": "KpiRow title={$1} metrics={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", KpiTile",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "KpiTile",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "KpiTile",
+        "sortText": "0KpiTile",
+        "textEdit": {
+          "newText": "KpiTile label={$1} value={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Lanes",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Lanes",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Lanes",
+        "sortText": "0Lanes",
+        "textEdit": {
+          "newText": "Lanes lanes={$1} steps={$2} items={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", LineChart",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "LineChart",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "LineChart",
+        "sortText": "0LineChart",
+        "textEdit": {
+          "newText": "LineChart categories={$1} series={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", MetricHighlight",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "MetricHighlight",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "MetricHighlight",
+        "sortText": "0MetricHighlight",
+        "textEdit": {
+          "newText": "MetricHighlight title={$1} metric={$2} meaning={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Notes",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring · 1 more",
+        "filterText": "Notes",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Notes",
+        "sortText": "0Notes",
+        "textEdit": {
+          "newText": "Notes>$0</Notes>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", NumberBadge",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "NumberBadge",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "NumberBadge",
+        "sortText": "0NumberBadge",
+        "textEdit": {
+          "newText": "NumberBadge number={$1} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", NumberedBadge",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "NumberedBadge",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "NumberedBadge",
+        "sortText": "0NumberedBadge",
+        "textEdit": {
+          "newText": "NumberedBadge number={$1} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", OleObject",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "OleObject",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "OleObject",
+        "sortText": "0OleObject",
+        "textEdit": {
+          "newText": "OleObject>$0</OleObject>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", PageField",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "PageField",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "PageField",
+        "sortText": "0PageField",
+        "textEdit": {
+          "newText": "PageField message={$1} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Picture",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Picture",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Picture",
+        "sortText": "0Picture",
+        "textEdit": {
+          "newText": "Picture>$0</Picture>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", PictureCaption",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "PictureCaption",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "PictureCaption",
+        "sortText": "0PictureCaption",
+        "textEdit": {
+          "newText": "PictureCaption title={$1} picture=\"$2\" alt={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", PieChart",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "PieChart",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "PieChart",
+        "sortText": "0PieChart",
+        "textEdit": {
+          "newText": "PieChart categories={$1} series={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Placeholder",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Placeholder",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Placeholder",
+        "sortText": "0Placeholder",
+        "textEdit": {
+          "newText": "Placeholder type={$1}>$0</Placeholder>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", ProcessBand",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "ProcessBand",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "ProcessBand",
+        "sortText": "0ProcessBand",
+        "textEdit": {
+          "newText": "ProcessBand title={$1} steps={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", ProcessSteps",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "ProcessSteps",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "ProcessSteps",
+        "sortText": "0ProcessSteps",
+        "textEdit": {
+          "newText": "ProcessSteps items={$1} stepHeight={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Pyramid",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Pyramid",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Pyramid",
+        "sortText": "0Pyramid",
+        "textEdit": {
+          "newText": "Pyramid items={$1} width={$2} layerHeight={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Quadrant",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Quadrant",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Quadrant",
+        "sortText": "0Quadrant",
+        "textEdit": {
+          "newText": "Quadrant items={$1} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Quote",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Quote",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Quote",
+        "sortText": "0Quote",
+        "textEdit": {
+          "newText": "Quote source={$1}>$0</Quote>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", QuoteBlock",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "QuoteBlock",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "QuoteBlock",
+        "sortText": "0QuoteBlock",
+        "textEdit": {
+          "newText": "QuoteBlock source={$1}>$0</QuoteBlock>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", QuoteSlide",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "QuoteSlide",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "QuoteSlide",
+        "sortText": "0QuoteSlide",
+        "textEdit": {
+          "newText": "QuoteSlide quote={$1} source={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", RadarChart",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "RadarChart",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "RadarChart",
+        "sortText": "0RadarChart",
+        "textEdit": {
+          "newText": "RadarChart categories={$1} series={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", ScatterChart",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "ScatterChart",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "ScatterChart",
+        "sortText": "0ScatterChart",
+        "textEdit": {
+          "newText": "ScatterChart categories={$1} series={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", SectionBreak",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "SectionBreak",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "SectionBreak",
+        "sortText": "0SectionBreak",
+        "textEdit": {
+          "newText": "SectionBreak title={$1} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Shape",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Shape",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Shape",
+        "sortText": "0Shape",
+        "textEdit": {
+          "newText": "Shape>$0</Shape>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", SlideNumber",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "SlideNumber",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "SlideNumber",
+        "sortText": "0SlideNumber",
+        "textEdit": {
+          "newText": "SlideNumber>$0</SlideNumber>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", SmartArt",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "SmartArt",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "SmartArt",
+        "sortText": "0SmartArt",
+        "textEdit": {
+          "newText": "SmartArt frame={$1} items={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", SourceList",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "SourceList",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "SourceList",
+        "sortText": "0SourceList",
+        "textEdit": {
+          "newText": "SourceList />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", SourceNote",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "SourceNote",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "SourceNote",
+        "sortText": "0SourceNote",
+        "textEdit": {
+          "newText": "SourceNote>$0</SourceNote>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Subtitle",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Subtitle",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Subtitle",
+        "sortText": "0Subtitle",
+        "textEdit": {
+          "newText": "Subtitle>$0</Subtitle>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Swatch",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Swatch",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Swatch",
+        "sortText": "0Swatch",
+        "textEdit": {
+          "newText": "Swatch color={$1} label={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", TableComparison",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "TableComparison",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "TableComparison",
+        "sortText": "0TableComparison",
+        "textEdit": {
+          "newText": "TableComparison title={$1} table={$2} columns={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", TableFeature",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "TableFeature",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "TableFeature",
+        "sortText": "0TableFeature",
+        "textEdit": {
+          "newText": "TableFeature title={$1} table={$2} columns={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", TableHierarchy",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "TableHierarchy",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "TableHierarchy",
+        "sortText": "0TableHierarchy",
+        "textEdit": {
+          "newText": "TableHierarchy title={$1} table={$2} columns={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", TableMetric",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "TableMetric",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "TableMetric",
+        "sortText": "0TableMetric",
+        "textEdit": {
+          "newText": "TableMetric title={$1} table={$2} columns={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", TableRating",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "TableRating",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "TableRating",
+        "sortText": "0TableRating",
+        "textEdit": {
+          "newText": "TableRating title={$1} table={$2} columns={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", TableRecord",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "TableRecord",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "TableRecord",
+        "sortText": "0TableRecord",
+        "textEdit": {
+          "newText": "TableRecord title={$1} table={$2} columns={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", TakeawayBand",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "TakeawayBand",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "TakeawayBand",
+        "sortText": "0TakeawayBand",
+        "textEdit": {
+          "newText": "TakeawayBand>$0</TakeawayBand>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", TaperedStack",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "TaperedStack",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "TaperedStack",
+        "sortText": "0TaperedStack",
+        "textEdit": {
+          "newText": "TaperedStack items={$1} width={$2} layerHeight={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", TextBox",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "TextBox",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "TextBox",
+        "sortText": "0TextBox",
+        "textEdit": {
+          "newText": "TextBox>$0</TextBox>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", ThemeOverride",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring · 1 more",
+        "filterText": "ThemeOverride",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "ThemeOverride",
+        "sortText": "0ThemeOverride",
+        "textEdit": {
+          "newText": "ThemeOverride>$0</ThemeOverride>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Timeline",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Timeline",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Timeline",
+        "sortText": "0Timeline",
+        "textEdit": {
+          "newText": "Timeline title={$1} steps={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "detail": "authoring",
+        "filterText": "Title",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Title",
+        "sortText": "0Title",
+        "textEdit": {
+          "newText": "Title>$0</Title>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", TwoOptions",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "TwoOptions",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "TwoOptions",
+        "sortText": "0TwoOptions",
+        "textEdit": {
+          "newText": "TwoOptions title={$1} left={$2} right={$3} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": ", Venn",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Venn",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Venn",
+        "sortText": "0Venn",
+        "textEdit": {
+          "newText": "Venn items={$1} size={$2} />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { Chart } from \"@typeslides/components/primitives/chart\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "Chart",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Chart",
+        "sortText": "1Chart",
+        "textEdit": {
+          "newText": "Chart>$0</Chart>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { ColorMappingOverride } from \"@typeslides/components/primitives/theme\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "ColorMappingOverride",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "ColorMappingOverride",
+        "sortText": "1ColorMappingOverride",
+        "textEdit": {
+          "newText": "ColorMappingOverride>$0</ColorMappingOverride>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { CommonSlideData } from \"@typeslides/components/primitives/slide\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "CommonSlideData",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "CommonSlideData",
+        "sortText": "1CommonSlideData",
+        "textEdit": {
+          "newText": "CommonSlideData>$0</CommonSlideData>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { ContentPart } from \"@typeslides/components/primitives/shape\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "ContentPart",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "ContentPart",
+        "sortText": "1ContentPart",
+        "textEdit": {
+          "newText": "ContentPart>$0</ContentPart>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { Diagram } from \"@typeslides/components/primitives/diagram\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "Diagram",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Diagram",
+        "sortText": "1Diagram",
+        "textEdit": {
+          "newText": "Diagram>$0</Diagram>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { ExtendedChart } from \"@typeslides/components/primitives/chart\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "ExtendedChart",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "ExtendedChart",
+        "sortText": "1ExtendedChart",
+        "textEdit": {
+          "newText": "ExtendedChart>$0</ExtendedChart>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { ExtensionListModify } from \"@typeslides/components/primitives/slide\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "ExtensionListModify",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "ExtensionListModify",
+        "sortText": "1ExtensionListModify",
+        "textEdit": {
+          "newText": "ExtensionListModify>$0</ExtensionListModify>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { GroupShapeProperties } from \"@typeslides/components/primitives/drawing\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "GroupShapeProperties",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "GroupShapeProperties",
+        "sortText": "1GroupShapeProperties",
+        "textEdit": {
+          "newText": "GroupShapeProperties>$0</GroupShapeProperties>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { P188CommentList } from \"@typeslides/components/primitives/slide\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "P188CommentList",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "P188CommentList",
+        "sortText": "1P188CommentList",
+        "textEdit": {
+          "newText": "P188CommentList>$0</P188CommentList>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { PCommentList } from \"@typeslides/components/primitives/slide\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "PCommentList",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "PCommentList",
+        "sortText": "1PCommentList",
+        "textEdit": {
+          "newText": "PCommentList>$0</PCommentList>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { PGroupShapeNonVisual } from \"@typeslides/components/primitives/shape\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "PGroupShapeNonVisual",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "PGroupShapeNonVisual",
+        "sortText": "1PGroupShapeNonVisual",
+        "textEdit": {
+          "newText": "PGroupShapeNonVisual>$0</PGroupShapeNonVisual>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { SlideExtensionList } from \"@typeslides/components/primitives/slide\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "SlideExtensionList",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "SlideExtensionList",
+        "sortText": "1SlideExtensionList",
+        "textEdit": {
+          "newText": "SlideExtensionList>$0</SlideExtensionList>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { SlideTiming } from \"@typeslides/components/primitives/timing\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive · 1 more",
+        "filterText": "SlideTiming",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "SlideTiming",
+        "sortText": "1SlideTiming",
+        "textEdit": {
+          "newText": "SlideTiming>$0</SlideTiming>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { SlideTransition } from \"@typeslides/components/primitives/timing\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "primitive",
+        "filterText": "SlideTransition",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "SlideTransition",
+        "sortText": "1SlideTransition",
+        "textEdit": {
+          "newText": "SlideTransition>$0</SlideTransition>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { AlternateContent } from \"@typeslides/components/preserved\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "preserved",
+        "filterText": "AlternateContent",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "AlternateContent",
+        "sortText": "2AlternateContent",
+        "textEdit": {
+          "newText": "AlternateContent>$0</AlternateContent>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { LegacyComment } from \"@typeslides/components/preserved\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "preserved",
+        "filterText": "LegacyComment",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "LegacyComment",
+        "sortText": "2LegacyComment",
+        "textEdit": {
+          "newText": "LegacyComment author=\"$1\">$0</LegacyComment>",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
+            "newText": "import { Preserved } from \"@typeslides/components/preserved\";\n",
+            "range": {
+              "end": {
+                "character": 0,
+                "line": 0
+              },
+              "start": {
+                "character": 0,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "preserved",
+        "filterText": "Preserved",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Preserved",
+        "sortText": "2Preserved",
+        "textEdit": {
+          "newText": "Preserved src=\"$1\" />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      }
+    ]
+  }
+}

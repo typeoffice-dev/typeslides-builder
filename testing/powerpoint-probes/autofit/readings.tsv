@@ -1,0 +1,169 @@
+case	deck	x	y	cx	cy	fit	fontScale	lnSpcReduction
+norm Latn 2 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 2 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 2 lines	edited	914400	914400	3657600	1371600	normAutofit		
+norm Latn 3 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 3 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 3 lines	edited	914400	914400	3657600	1371600	normAutofit		
+norm Latn 4 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 4 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 4 lines	edited	914400	914400	3657600	1371600	normAutofit		
+norm Latn 5 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 5 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 5 lines	edited	914400	914400	3657600	1371600	normAutofit		10000
+norm Latn 6 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 6 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 6 lines	edited	914400	914400	3657600	1371600	normAutofit	92500	20000
+norm Latn 7 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 7 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 7 lines	edited	914400	914400	3657600	1371600	normAutofit	77500	20000
+norm Latn 8 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 8 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 8 lines	edited	914400	914400	3657600	1371600	normAutofit	70000	20000
+norm Latn 9 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 9 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 9 lines	edited	914400	914400	3657600	1371600	normAutofit	62500	20000
+norm Latn 10 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 10 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 10 lines	edited	914400	914400	3657600	1371600	normAutofit	55000	20000
+norm Latn 11 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 11 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 11 lines	edited	914400	914400	3657600	1371600	normAutofit	47500	20000
+norm Latn 12 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 12 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 12 lines	edited	914400	914400	3657600	1371600	normAutofit	40000	20000
+norm Latn 13 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 13 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 13 lines	edited	914400	914400	3657600	1371600	normAutofit	40000	20000
+norm Latn 14 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 14 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 14 lines	edited	914400	914400	3657600	1371600	normAutofit	40000	20000
+norm Latn 15 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 15 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 15 lines	edited	914400	914400	3657600	1371600	normAutofit	32500	20000
+norm Latn 16 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 16 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 16 lines	edited	914400	914400	3657600	1371600	normAutofit	32500	20000
+norm Hang 5 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Hang 5 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Hang 5 lines	edited	914400	914400	3657600	1371600	normAutofit		10000
+norm Hang 9 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Hang 9 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Hang 9 lines	edited	914400	914400	3657600	1371600	normAutofit	62500	20000
+norm Hans 5 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Hans 5 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Hans 5 lines	edited	914400	914400	3657600	1371600	normAutofit		10000
+norm Hans 9 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Hans 9 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Hans 9 lines	edited	914400	914400	3657600	1371600	normAutofit	62500	20000
+norm Hant 5 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Hant 5 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Hant 5 lines	edited	914400	914400	3657600	1371600	normAutofit		10000
+norm Hant 9 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Hant 9 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Hant 9 lines	edited	914400	914400	3657600	1371600	normAutofit	62500	20000
+norm Jpan 5 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Jpan 5 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Jpan 5 lines	edited	914400	914400	3657600	1371600	normAutofit		10000
+norm Jpan 9 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Jpan 9 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Jpan 9 lines	edited	914400	914400	3657600	1371600	normAutofit	62500	20000
+norm Hang eaVert 8 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Hang eaVert 8 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Hang eaVert 8 lines	edited	914400	914400	3657600	1371600	normAutofit	92500	20000
+norm Hang vert 8 lines	fit	914400	914400	3657600	1371600	normAutofit		
+norm Hang vert 8 lines	opened	914400	914400	3657600	1371600	normAutofit		
+norm Hang vert 8 lines	edited	914400	914400	3657600	1371600	normAutofit	92500	20000
+norm Latn 9 lines rot 30	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 9 lines rot 30	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 9 lines rot 30	edited	914400	914400	3657600	1371600	normAutofit	62500	20000
+norm Latn 9 lines anchor b	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 9 lines anchor b	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 9 lines anchor b	edited	914400	914400	3657600	1371600	normAutofit	62500	20000
+norm Latn 2 lines stored 55%	fit	914400	914400	3657600	1371600	normAutofit	55000	20000
+norm Latn 2 lines stored 55%	opened	914400	914400	3657600	1371600	normAutofit	55000	20000
+norm Latn 2 lines stored 55%	edited	914400	914400	3657600	1371600	normAutofit		
+sp Latn anchor t rot 0	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor t rot 0	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor t rot 0	edited	1828800	1828800	2743200	646331	spAutoFit		
+sp Latn anchor t rot 30	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor t rot 30	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor t rot 30	edited	1828800	1696135	2743200	646331	spAutoFit		
+sp Latn anchor ctr rot 0	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor ctr rot 0	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor ctr rot 0	edited	1828800	1696135	2743200	646331	spAutoFit		
+sp Latn anchor ctr rot 30	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor ctr rot 30	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor ctr rot 30	edited	1828800	1696135	2743200	646331	spAutoFit		
+sp Latn anchor b rot 0	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor b rot 0	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor b rot 0	edited	1828800	1563469	2743200	646331	spAutoFit		
+sp Latn anchor b rot 30	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor b rot 30	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn anchor b rot 30	edited	1828800	1696135	2743200	646331	spAutoFit		
+sp Hang anchor t	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Hang anchor t	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Hang anchor t	edited	1828800	1828800	2743200	646331	spAutoFit		
+sp Hans anchor t	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Hans anchor t	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Hans anchor t	edited	1828800	1828800	2743200	646331	spAutoFit		
+sp Hant anchor t	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Hant anchor t	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Hant anchor t	edited	1828800	1828800	2743200	646331	spAutoFit		
+sp Jpan anchor t	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Jpan anchor t	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Jpan anchor t	edited	1828800	1828800	2743200	1200329	spAutoFit		
+sp Latn tall 200	fit	1828800	1828800	2743200	2540000	spAutoFit		
+sp Latn tall 200	opened	1828800	1828800	2743200	2540000	spAutoFit		
+sp Latn tall 200	edited	1828800	1828800	2743200	646331	spAutoFit		
+sp Latn tall 66	fit	1828800	1828800	2743200	838200	spAutoFit		
+sp Latn tall 66	opened	1828800	1828800	2743200	838200	spAutoFit		
+sp Latn tall 66	edited	1828800	1828800	2743200	646331	spAutoFit		
+sp Latn tall 70	fit	1828800	1828800	2743200	889000	spAutoFit		
+sp Latn tall 70	opened	1828800	1828800	2743200	889000	spAutoFit		
+sp Latn tall 70	edited	1828800	1828800	2743200	646331	spAutoFit		
+sp Latn wrap none algn l	fit	1828800	1828800	762000	381000	spAutoFit		
+sp Latn wrap none algn l	opened	1828800	1828800	762000	381000	spAutoFit		
+sp Latn wrap none algn l	edited	1828800	1828800	1818639	646331	spAutoFit		
+sp Latn wrap none algn ctr	fit	1828800	1828800	762000	381000	spAutoFit		
+sp Latn wrap none algn ctr	opened	1828800	1828800	762000	381000	spAutoFit		
+sp Latn wrap none algn ctr	edited	1300481	1828800	1818639	646331	spAutoFit		
+sp Latn wrap none algn r	fit	1828800	1828800	762000	381000	spAutoFit		
+sp Latn wrap none algn r	opened	1828800	1828800	762000	381000	spAutoFit		
+sp Latn wrap none algn r	edited	772161	1828800	1818639	646331	spAutoFit		
+sp Hang eaVert anchor t	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang eaVert anchor t	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang eaVert anchor t	edited	1471136	914400	738664	2743200	spAutoFit		
+sp Hang eaVert anchor ctr	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang eaVert anchor ctr	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang eaVert anchor ctr	edited	1649968	914400	738664	2743200	spAutoFit		
+sp Hang eaVert anchor b	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang eaVert anchor b	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang eaVert anchor b	edited	1828800	914400	738664	2743200	spAutoFit		
+sp Hang vert anchor t	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert anchor t	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert anchor t	edited	1471136	914400	738664	2743200	spAutoFit		
+sp Hang vert anchor ctr	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert anchor ctr	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert anchor ctr	edited	1649968	914400	738664	2743200	spAutoFit		
+sp Hang vert anchor b	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert anchor b	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert anchor b	edited	1828800	914400	738664	2743200	spAutoFit		
+sp Hang vert270 anchor t	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert270 anchor t	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert270 anchor t	edited	1828800	914400	738664	2743200	spAutoFit		
+sp Hang vert270 anchor ctr	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert270 anchor ctr	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert270 anchor ctr	edited	1649968	914400	738664	2743200	spAutoFit		
+sp Hang vert270 anchor b	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert270 anchor b	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hang vert270 anchor b	edited	1471136	914400	738664	2743200	spAutoFit		
+sp Hans eaVert anchor t	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hans eaVert anchor t	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hans eaVert anchor t	edited	1471136	914400	738664	2743200	spAutoFit		
+sp Hant eaVert anchor t	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Hant eaVert anchor t	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Hant eaVert anchor t	edited	1471136	914400	738664	2743200	spAutoFit		
+sp Jpan eaVert anchor t	fit	1828800	914400	381000	2743200	spAutoFit		
+sp Jpan eaVert anchor t	opened	1828800	914400	381000	2743200	spAutoFit		
+sp Jpan eaVert anchor t	edited	917138	914400	1292662	2743200	spAutoFit		

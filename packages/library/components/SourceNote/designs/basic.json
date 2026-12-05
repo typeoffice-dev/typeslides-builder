@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../catalog/design.schema.json",
+  "component": "SourceNote",
+  "id": "basic",
+  "version": 1,
+  "form": {
+    "native": "source_note"
+  },
+  "requiresContract": 1,
+  "renders": [],
+  "limits": {},
+  "settings": [
+    {
+      "description": "Schema props merged over what the expansion writes; null deletes.",
+      "name": "shape",
+      "type": {
+        "residue": "p:CT_Shape"
+      },
+      "group": "advanced"
+    }
+  ]
+}

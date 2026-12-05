@@ -1,0 +1,35 @@
+{
+  "code": "data-type",
+  "deck": "new",
+  "files": {
+    "data/figures.csv": "구분,값,비고\n매출,12,많음\n고객,40,적음\n"
+  },
+  "broken": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, BarChart, Slide, Subtitle, data } from \"@typeslides/components\";\n\nconst figures = data(\"data/figures.csv\");"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <BarChart key=\"chart\" frame={{ x: \"2cm\", y: \"12cm\", width: \"12cm\", height: \"6cm\" }} {...figures.table(\"A1:C3\")} />"
+      }
+    ]
+  },
+  "fixed": {
+    "edits": [
+      {
+        "file": "slides/cover.tsx",
+        "from": "import { CenteredTitle, Slide, Subtitle } from \"@typeslides/components\";",
+        "to": "import { CenteredTitle, BarChart, Slide, Subtitle, data } from \"@typeslides/components\";\n\nconst figures = data(\"data/figures.csv\");"
+      },
+      {
+        "file": "slides/cover.tsx",
+        "from": "      <Subtitle>Subtitle</Subtitle>",
+        "to": "      <Subtitle>Subtitle</Subtitle>\n      <BarChart key=\"chart\" frame={{ x: \"2cm\", y: \"12cm\", width: \"12cm\", height: \"6cm\" }} {...figures.table(\"A1:B3\")} />"
+      }
+    ]
+  }
+}

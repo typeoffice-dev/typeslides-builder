@@ -1,0 +1,3 @@
+key	old	pick	old_pick	moves	paired	dropped	added	compared_px	differing_px	above_1_px	max_delta	result
+variants/kinsoku-standard	testing/fixtures/kinsoku-standard.pptx:1	-	-	(0,100)x1	1	-	-	30624	0	0	0	pass: no pixel differs by more than 1; compared with compare.py OLD variants/kinsoku-standard/kinsoku-standard.pptx:1 (a variant is its own deck, so --table does not run it); the small kana opens a line, as strictFirstAndLastChars 0 allows
+variants/no-default-text-style	testing/fixtures/writer/27_hyperlinks.pptx:3	-	-	(0,0)x1	1	-	-	94608	0	0	0	pass: no pixel differs by more than 1; compared with compare.py OLD variants/no-default-text-style/no-default-text-style.pptx:1; the break inside a word shows only in PowerPoint, its oracle in stage 3
