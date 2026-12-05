@@ -9,18 +9,18 @@ description = "Reads every deck of a corpus into the model, writes it back and c
 [workspace]
 
 [dependencies]
-typecore-package = { git = "https://github.com/typeoffice-dev/typecore", rev = "056fe5c3d75211d010c3d58892feec573e8bd609" }
+typecore-package = { git = "https://github.com/typeoffice-dev/typecore", rev = "d39dbe2542785fb01ba854e4986a6da55925a12a" }
 typeslides-pptx = { path = "../../crates/typeslides-pptx" }
-typecore-model = { git = "https://github.com/typeoffice-dev/typecore", rev = "056fe5c3d75211d010c3d58892feec573e8bd609" }
+typecore-model = { git = "https://github.com/typeoffice-dev/typecore", rev = "d39dbe2542785fb01ba854e4986a6da55925a12a" }
 typeslides-model = { path = "../../crates/typeslides-model" }
-typecore-ooxml = { git = "https://github.com/typeoffice-dev/typecore", rev = "056fe5c3d75211d010c3d58892feec573e8bd609" }
+typecore-ooxml = { git = "https://github.com/typeoffice-dev/typecore", rev = "d39dbe2542785fb01ba854e4986a6da55925a12a" }
 typeslides-registry = { path = "../../crates/typeslides-registry" }
-typecore-registry = { git = "https://github.com/typeoffice-dev/typecore", rev = "056fe5c3d75211d010c3d58892feec573e8bd609" }
+typecore-registry = { git = "https://github.com/typeoffice-dev/typecore", rev = "d39dbe2542785fb01ba854e4986a6da55925a12a" }
 typeslides-author = { path = "../../crates/typeslides-author" }
 typeslides-doc = { path = "../../crates/typeslides-doc" }
-typecore-doc = { git = "https://github.com/typeoffice-dev/typecore", rev = "056fe5c3d75211d010c3d58892feec573e8bd609" }
-typecore-font = { git = "https://github.com/typeoffice-dev/typecore", rev = "056fe5c3d75211d010c3d58892feec573e8bd609" }
-typecore-ooxml-compare = { git = "https://github.com/typeoffice-dev/typecore", rev = "056fe5c3d75211d010c3d58892feec573e8bd609" }
+typecore-doc = { git = "https://github.com/typeoffice-dev/typecore", rev = "d39dbe2542785fb01ba854e4986a6da55925a12a" }
+typecore-font = { git = "https://github.com/typeoffice-dev/typecore", rev = "d39dbe2542785fb01ba854e4986a6da55925a12a" }
+typecore-ooxml-compare = { git = "https://github.com/typeoffice-dev/typecore", rev = "d39dbe2542785fb01ba854e4986a6da55925a12a" }
 # Deflate through flate2 on miniz_oxide, as the builder workspace writes packages.
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
@@ -28,8 +28,8 @@ serde_json = "1"
 
 # The same patched kurbo and ttf-parser the builder workspace builds.
 [patch.crates-io]
-kurbo = { git = "https://github.com/typeoffice-dev/typecore", rev = "056fe5c3d75211d010c3d58892feec573e8bd609" }
-ttf-parser = { git = "https://github.com/typeoffice-dev/typecore", rev = "056fe5c3d75211d010c3d58892feec573e8bd609" }
+kurbo = { git = "https://github.com/typeoffice-dev/typecore", rev = "d39dbe2542785fb01ba854e4986a6da55925a12a" }
+ttf-parser = { git = "https://github.com/typeoffice-dev/typecore", rev = "d39dbe2542785fb01ba854e4986a6da55925a12a" }
 
 [lints.rust]
 unsafe_code = "forbid"
