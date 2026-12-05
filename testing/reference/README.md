@@ -111,10 +111,12 @@ is exported twice and the copy once, by the same PowerPoint, and each slide gets
 A figure is the number of pixels where any channel differs and the largest channel difference.
 A slide exceeds its tolerance when its difference has more pixels or a larger channel difference
 than its tolerance, or the renders differ in size. A pair with a slide exceeding its tolerance is
-compared once more, with fresh renders in new sessions, and is `DIFFERENT` only when the second
-comparison exceeds it too; the first comparison is kept in the report as `first_attempt`. The
-renders of a `DIFFERENT` pair are kept under `<dir>/<n>-<copy name>[-again]/` for a person to look
-at; every other render is removed.
+compared again, with fresh renders in new sessions, until a comparison finds every slide within
+its tolerance or three comparisons have been made, and is `DIFFERENT` only when every comparison
+exceeds it. The comparisons before the deciding one are kept in the report as
+`earlier_attempts`, with `comparisons` (how many were made) and `sessions_disagreed` (how many
+found a slide past its tolerance). The renders of a `DIFFERENT` pair are kept under
+`<dir>/<n>-<copy name>[-again<k>]/` for a person to look at; every other render is removed.
 
 A pair whose original the corpus data marks as one PowerPoint asks to repair as it is
 (`testing/corpus/sources.json`, `powerpoint_repairs`) is classified as `testing/powerpoint-open`
@@ -168,7 +170,10 @@ measured these figures:
 In `greek-paragraphs.pptx` the pixels are four Greek glyphs of the attribution line, anti-aliased
 differently and visually identical; the `greek-bullets.pptx` renders were not kept, so only its
 figure, the same one, is known. Because the noise also falls between sessions, where the within-session
-tolerance cannot see it, a pair is compared a second time before it is reported `DIFFERENT`.
+tolerance cannot see it, a pair is compared again before it is reported `DIFFERENT`. In
+`generated/latin-table.pptx` one text line of slide 1 is anti-aliased differently in some sessions:
+1 of 9 first comparisons on a quiet machine, and two comparisons in a row once on a loaded one
+(corpus batch of 2026-11-26), so a difference counts only when three comparisons find it.
 
 A copy is compared with whichever of the original's two renders it is nearer to. PowerPoint 16.114
 draws parts of some slides differently from one export to the next: on slide 1 of
@@ -177,12 +182,12 @@ draws parts of some slides differently from one export to the next: on slide 1 o
 differed there in 434 pixels (largest channel difference 9), the copy's render was 476 pixels from
 the first and 324 from the second, and in the second session the original's renders agreed while
 the copy's render was the first session's first render of the original, pixel for pixel. So a slide
-the second comparison still finds past its tolerance is judged over both comparisons' renders: the
-copy's two renders against the original's four, the nearest pair counted, within the largest
+a later comparison still finds past its tolerance is judged over the renders of every comparison
+so far: the copy's renders against the original's, the nearest pair counted, within the largest
 difference between any two renders of the original.
 
 Detection: a copy of `generated/latin-bullets.pptx`'s written package with its title changed from
-"Latin script" to "Latin scripts" is `DIFFERENT` on slide 1 on both comparisons (174 pixels on the
+"Latin script" to "Latin scripts" is `DIFFERENT` on slide 1 on every comparison (174 pixels on the
 first, largest channel difference 255), while the unchanged copy is `ok`.
 
 ## print
