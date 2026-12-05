@@ -1,0 +1,85 @@
+{
+ "pages": 12,
+ "readings": [
+  {
+   "case": "rectangle, no w",
+   "stroke_pt": [
+    0.75
+   ],
+   "words_stroke_pt": []
+  },
+  {
+   "case": "rectangle, w 0",
+   "stroke_pt": [],
+   "words_stroke_pt": []
+  },
+  {
+   "case": "rectangle, w 9525",
+   "stroke_pt": [
+    0.75
+   ],
+   "words_stroke_pt": []
+  },
+  {
+   "case": "rectangle, w 12700",
+   "stroke_pt": [
+    1.0
+   ],
+   "words_stroke_pt": []
+  },
+  {
+   "case": "connector, no w",
+   "stroke_pt": [
+    0.75
+   ],
+   "words_stroke_pt": []
+  },
+  {
+   "case": "connector, w 0",
+   "stroke_pt": [],
+   "words_stroke_pt": []
+  },
+  {
+   "case": "connector, w 9525",
+   "stroke_pt": [
+    0.75
+   ],
+   "words_stroke_pt": []
+  },
+  {
+   "case": "connector, w 12700",
+   "stroke_pt": [
+    1.0
+   ],
+   "words_stroke_pt": []
+  },
+  {
+   "case": "words, no w",
+   "stroke_pt": [
+    1.0
+   ],
+   "words_stroke_pt": []
+  },
+  {
+   "case": "words, w 0",
+   "stroke_pt": [
+    1.0
+   ],
+   "words_stroke_pt": []
+  },
+  {
+   "case": "words, w 9525",
+   "stroke_pt": [
+    1.0
+   ],
+   "words_stroke_pt": []
+  },
+  {
+   "case": "words, w 12700",
+   "stroke_pt": [
+    1.0
+   ],
+   "words_stroke_pt": []
+  }
+ ]
+}
