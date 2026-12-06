@@ -183,6 +183,15 @@ const DIRECTED_EFFECT_PROPS: &[PropMeta] = &[
     ),
 ];
 
+const KEPT_PROPS: &[PropMeta] = &[
+    required(
+        "effect",
+        TsType::Props("p:CT_TLTimeNodeParallel"),
+        "The imported effect's time node, without its number, start and build group.",
+    ),
+    EFFECT_PROPS[1],
+];
+
 const fn effect(name: &'static str, summary: &'static str, props: &'static [PropMeta]) -> Record {
     Record {
         name,
@@ -1024,6 +1033,23 @@ pub(crate) const RECORDS: &[Record] = &[
         EFFECT_PROPS,
     ),
     effect("FadeOut", "The target fades out.", EFFECT_PROPS),
+    Record {
+        name: "Kept",
+        tier: Tier::Preserved,
+        category: Category::Animation,
+        area: None,
+        summary: "An imported effect no effect component writes, kept as it was read.",
+        guidance: Some(Guidance {
+            use_when: "Written by the import for an effect of a slide's Animate that no effect component writes; its order and start may change, its time node does not.",
+            instead: &[("an effect to author", "Fade")],
+        }),
+        children: ChildRule::None,
+        props: PropSource::Declared(KEPT_PROPS),
+        layout: LayoutProps::None,
+        expands_to: None,
+        fixes: &[],
+        related: &["Animate"],
+    },
     pattern_tag(
         "Cover",
         g::COVER_PROPS,

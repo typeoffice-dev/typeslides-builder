@@ -178,6 +178,7 @@ pub const RESERVED_NAMES: &[&str] = &[
     "Split",
     "FloatIn",
     "FadeOut",
+    "Kept",
     "SmartArt",
     "Diagram",
     "AlternateContent",

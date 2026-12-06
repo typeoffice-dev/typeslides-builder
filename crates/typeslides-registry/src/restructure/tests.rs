@@ -628,10 +628,69 @@ fn r9_reads_an_animate_timing_back_as_its_effects() {
             _ => {}
         }
     }
+    // An effect no preset writes is read as a `Kept` row holding its time node, the others
+    // stay presets, and the slide writes the same timing with the call as with the timing.
     let mut other = printed.clone();
     renumber(&mut other, 22.0, 99.0);
     assert_ne!(other, printed);
-    assert!(r.raise_timing(&other).is_none());
+    let back = r
+        .raise_timing(&other)
+        .expect("reads the unknown effect as kept");
+    let rows: Vec<&str> = back
+        .children
+        .iter()
+        .filter_map(|c| match c {
+            Child::Node(n) => Some(n.component.as_str()),
+            Child::Text(_) => None,
+        })
+        .collect();
+    assert_eq!(rows.iter().filter(|c| **c == "Kept").count(), 1, "{rows:?}");
+    assert_eq!(rows.len(), 3, "{rows:?}");
+    let entries = vec![
+        Child::from(card("title", [0, 0, 1_000_000, 500_000])),
+        Child::from(card("box", [0, 600_000, 1_000_000, 500_000])),
+    ];
+    let as_timing = |props: &Prop| {
+        let mut raw = Node::new(r.component_name("p:CT_SlideTiming"));
+        let Prop::Object(o) = props else {
+            panic!("a timing is an object");
+        };
+        raw.props = o.clone();
+        Child::from(raw)
+    };
+    let none = BTreeMap::new();
+    let written = r.slide_timing_xml(&entries, &Child::from(back), &none);
+    assert!(written.is_ok(), "{written:?}");
+    assert_eq!(
+        written,
+        r.slide_timing_xml(&entries, &as_timing(&other), &none)
+    );
+    // An effect that points at another time node by number keeps the timing as it is.
+    fn point(value: &mut Prop) -> bool {
+        match value {
+            Prop::Object(o) => {
+                if o.get("presetId") == Some(&Prop::Number(99.0)) {
+                    o.insert(
+                        "stCondLst".into(),
+                        object([(
+                            "cond",
+                            object([
+                                ("delay", Prop::Number(0.0)),
+                                ("tn", object([("val", Prop::Number(3.0))])),
+                            ]),
+                        )]),
+                    );
+                    return true;
+                }
+                o.values_mut().any(point)
+            }
+            Prop::List(items) => items.iter_mut().any(point),
+            _ => false,
+        }
+    }
+    let mut pointing = other.clone();
+    assert!(point(&mut pointing));
+    assert!(r.raise_timing(&pointing).is_none());
 }
 
 /// A rectangle keyed `key` at `frame` (x, y, width, height, in EMU).
