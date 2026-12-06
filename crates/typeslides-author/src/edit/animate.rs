@@ -45,6 +45,10 @@ pub struct EffectSource {
     pub from: Option<String>,
 }
 
+/// The child of `Animate` that holds an imported effect no effect component writes: its
+/// order and start may change, nothing else of it.
+pub const KEPT: &str = "Kept";
+
 /// The `Animate` element of a slide and its effects in the order written.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AnimateSource {
@@ -126,7 +130,7 @@ pub fn animate_source(
             }
             ChildPart::Element(r) => {
                 let e = element(path, source, r.start)?;
-                if !effect_presets().any(|p| p.name == e.name) {
+                if e.name != KEPT && !effect_presets().any(|p| p.name == e.name) {
                     return fail(format!("{path}: Animate holds {}, not an effect", e.name));
                 }
                 let start = match e.attribute("start") {
@@ -291,6 +295,12 @@ pub fn set_effect_prop(
 ) -> Result<Vec<Patch>, EditError> {
     let animate = required(path, source, slide)?;
     let effect = effect_at(path, &animate, index)?;
+    // A kept effect's time node is written as imported: only its start changes.
+    if effect.component == KEPT && name != "start" {
+        return fail(format!(
+            "{path}: effect {index} is kept as imported; only its order and start change"
+        ));
+    }
     let e = element(path, source, effect.range.start)?;
     let patch = match (e.attribute(name), value) {
         (Some(a), _) if matches!(&a.value, Some(Value::Computed(_))) => {
@@ -530,6 +540,54 @@ mod tests {
             animate_source("deck.tsx", PLAIN, &slide(PLAIN))
                 .unwrap()
                 .is_none()
+        );
+    }
+
+    const KEPT_SLIDE: &str = "<Slide>\n  <Animate>\n    <Fade target=\"a\" />\n    <Kept effect={{ cTn: { presetClass: \"emph\", presetId: 8 } }} start=\"withPrevious\" />\n  </Animate>\n</Slide>\n";
+
+    #[test]
+    fn a_kept_effect_is_read_among_the_effects_and_changes_only_its_order_and_start() {
+        let at = slide(KEPT_SLIDE);
+        let a = animate_source("deck.tsx", KEPT_SLIDE, &at)
+            .unwrap()
+            .unwrap();
+        let names: Vec<_> = a.effects.iter().map(|e| e.component.as_str()).collect();
+        assert_eq!(names, ["Fade", KEPT]);
+        assert_eq!(a.effects[1].start.as_deref(), Some("withPrevious"));
+        let started = run(
+            KEPT_SLIDE,
+            set_effect_prop(
+                "deck.tsx",
+                KEPT_SLIDE,
+                &at,
+                1,
+                "start",
+                Some(&EffectValue::Text("afterPrevious".into())),
+            )
+            .unwrap(),
+        );
+        assert!(started.contains("start=\"afterPrevious\" />"), "{started}");
+        for name in ["duration", "delay", "from"] {
+            assert!(
+                set_effect_prop(
+                    "deck.tsx",
+                    KEPT_SLIDE,
+                    &at,
+                    1,
+                    name,
+                    Some(&EffectValue::Number(1.0))
+                )
+                .is_err(),
+                "{name}"
+            );
+        }
+        let moved = run(
+            KEPT_SLIDE,
+            move_effect("deck.tsx", KEPT_SLIDE, &at, 1, 0).unwrap(),
+        );
+        assert!(
+            moved.find("<Kept").unwrap() < moved.find("<Fade").unwrap(),
+            "{moved}"
         );
     }
 
