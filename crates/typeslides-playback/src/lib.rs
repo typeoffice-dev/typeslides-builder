@@ -27,6 +27,7 @@
 //! to that slide's time nodes; the other slides' timelines and every shape's drawn group are
 //! reused ([`Timelines::invalidate`], [`ShowPlan::update`]).
 
+mod alone;
 mod animated;
 mod apply;
 mod between;
@@ -280,6 +281,51 @@ impl SlideTimeline {
             size: slide_size(deck),
             seed: 0,
         })
+    }
+
+    /// The timeline of the effect whose time node is `node` on the slide at `index` alone, as
+    /// PowerPoint 16.114 previews an effect it has just applied (measured): step 1 plays it at
+    /// once, and the slide's other effects are left out, so their shapes stand as the slide
+    /// draws them without effects. `None` when the slide's timing has no such effect.
+    ///
+    /// # Errors
+    ///
+    /// [`PlaybackError::NoSlide`] when the deck has no slide at `index`.
+    pub fn effect_alone(
+        deck: &Deck,
+        index: usize,
+        node: i64,
+    ) -> Result<Option<Self>, PlaybackError> {
+        let slide = deck
+            .slides
+            .get(index)
+            .ok_or(PlaybackError::NoSlide(index))?;
+        let Some(timing) = slide
+            .slide
+            .timing
+            .as_deref()
+            .and_then(|t| alone::alone(t, node))
+        else {
+            return Ok(None);
+        };
+        let palette = Scope::slide(deck, index)
+            .ok()
+            .and_then(|s| s.palette().ok());
+        let timeline = timeline::read(
+            Some(&timing),
+            &mut |spid| targets::shape_text(deck, index, spid),
+            palette.as_ref(),
+        );
+        let targets = targets::targets(deck, index);
+        let elements = morph::elements(deck, index, &targets);
+        Ok(Some(Self {
+            timeline,
+            elements,
+            morph_units: false,
+            targets,
+            size: slide_size(deck),
+            seed: 0,
+        }))
     }
 
     /// This timeline with `rand` drawing for the show seeded `seed`. A timeline read draws for
