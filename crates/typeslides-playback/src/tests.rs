@@ -1177,3 +1177,40 @@ pub(crate) fn fading(progress: f64, leaving: bool) -> ActiveFilter {
         leaving,
     }
 }
+
+/// An effect alone (PowerPoint 16.114's preview of an effect just applied, measured): its group
+/// starts with the click although it waited for an effect before it, and the slide's other
+/// effects are left out, so the shape the first one brought in stands visible from the start.
+#[test]
+fn an_effect_alone_plays_at_once_over_the_other_shapes_as_drawn() {
+    let d = deck(&[two_boxes(
+        "",
+        &timing(&[vec![appear(10, 2), fade(20, 3, 500)], vec![fade_out(30, 2)]]),
+    )]);
+    let tl = SlideTimeline::effect_alone(&d, 0, 20)
+        .expect("reads")
+        .expect("the slide has the effect");
+    assert_eq!(tl.steps(), 2, "step 0 and the effect's click");
+    let s0 = tl.state(&At::step(0, 0));
+    // A shape no effect of the timeline animates is drawn as the slide draws it.
+    assert!(
+        s0.shapes.get("2").is_none_or(|s| s.visible),
+        "the other effects are left out"
+    );
+    assert!(
+        !s0.shapes["3"].visible,
+        "the effect's entrance starts hidden"
+    );
+    // Played as the slide plays it, the fade waits a second for the group before it.
+    let s1 = tl.state(&At::step(1, 600));
+    assert!(s1.shapes["3"].visible, "the fade plays at once");
+    assert!(
+        s1.shapes.get("2").is_none_or(|s| s.visible),
+        "the exit of the next click is left out"
+    );
+    assert!(
+        SlideTimeline::effect_alone(&d, 0, 999)
+            .expect("reads")
+            .is_none()
+    );
+}
