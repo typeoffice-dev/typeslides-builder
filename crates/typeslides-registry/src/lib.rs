@@ -287,14 +287,15 @@ impl Registry {
 
     /// Every name the JSX runtime takes as a component when an element names it as a string,
     /// the form a capitalised tag bound nowhere takes: the components of
-    /// [`Registry::component_names`] and the library components the builder expands, sorted.
-    /// `@typeslides/components`' `registered.js` lists them.
+    /// [`Registry::component_names`] and the library components the builder expands, the
+    /// preserved ones (`Kept`) among them, sorted. `@typeslides/components`' `registered.js`
+    /// lists them.
     pub fn registered_names(&self) -> Vec<String> {
         let mut out = self.component_names();
         out.extend(
             self.metas()
                 .into_iter()
-                .filter(|m| m.tier == Tier::Authoring)
+                .filter(|m| m.tier != Tier::Primitive)
                 .map(|m| m.name.to_string()),
         );
         out.sort();

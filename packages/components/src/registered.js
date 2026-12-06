@@ -564,6 +564,7 @@ export const REGISTERED = new Set([
   "InverseTransform",
   "InvertSolidFillFmt",
   "IsGvmlCanvas",
+  "Kept",
   "KeyMessage",
   "Kinsoku",
   "KpiRow",
