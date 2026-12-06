@@ -253,6 +253,10 @@ impl LspProduct for Slides {
         "typeslides lsp"
     }
 
+    fn server_version(&self) -> &'static str {
+        env!("CARGO_PKG_VERSION")
+    }
+
     fn diagnostic_source(&self) -> &'static str {
         "typeslides"
     }
