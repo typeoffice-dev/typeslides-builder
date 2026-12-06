@@ -3,7 +3,8 @@
 //! An effect starts on a click, with the previous effect or after it; a first effect that
 //! starts with or after the previous one starts with the slide. The registry adds
 //! the build list and each effect's build group, which depend on the kind of shape the
-//! effect targets.
+//! effect targets. A `Kept` child holds an imported effect no preset writes: its time node
+//! as read, numbered and started where it stands like the presets.
 
 use std::collections::BTreeMap;
 
@@ -173,8 +174,11 @@ pub fn effect_presets() -> impl Iterator<Item = EffectPreset> {
 
 /// Whether `name` is one of the effects `Animate` plays.
 pub(super) fn is_effect(name: &str) -> bool {
-    PRESETS.iter().any(|p| p.name == name)
+    name == KEPT || PRESETS.iter().any(|p| p.name == name)
 }
+
+/// The child of `Animate` that holds an imported effect no preset writes.
+pub(crate) const KEPT: &str = "Kept";
 
 /// An effect as `Animate` reads it.
 struct Effect<'n> {
@@ -184,6 +188,20 @@ struct Effect<'n> {
     duration: Option<f64>,
     delay: f64,
     from: &'n str,
+}
+
+/// An effect's `start`, `onClick` when it writes none.
+fn start_of(n: &Node) -> Result<String, String> {
+    let start = match n.props.get("start").filter(|p| **p != Prop::Null) {
+        None => "onClick".to_string(),
+        Some(s) => js::string(s),
+    };
+    if !STARTS.contains(&start.as_str()) {
+        return Err(format!(
+            "start is onClick, withPrevious or afterPrevious, not {start}"
+        ));
+    }
+    Ok(start)
 }
 
 fn effect(n: &Node) -> Result<Effect<'_>, String> {
@@ -196,15 +214,7 @@ fn effect(n: &Node) -> Result<Effect<'_>, String> {
         Some(Prop::String(s)) => s.clone(),
         _ => return Err("an effect names its target shape by key".into()),
     };
-    let start = match get("start") {
-        None => "onClick".to_string(),
-        Some(s) => js::string(s),
-    };
-    if !STARTS.contains(&start.as_str()) {
-        return Err(format!(
-            "start is onClick, withPrevious or afterPrevious, not {start}"
-        ));
-    }
+    let start = start_of(n)?;
     let from = match get("from") {
         None => "bottom",
         Some(Prop::String(s)) if FROM.iter().any(|(k, _)| k == s) => s.as_str(),
@@ -230,6 +240,90 @@ fn effect(n: &Node) -> Result<Effect<'_>, String> {
         delay: seconds("delay")?.unwrap_or(0.0),
         from,
     })
+}
+
+/// A `Kept` effect as `Animate` reads it: its time node as imported, without its number,
+/// start or build group, and the delay and duration in milliseconds that time node writes.
+struct Kept {
+    start: String,
+    ctn: BTreeMap<String, Prop>,
+    delay: f64,
+    duration: f64,
+}
+
+fn kept(n: &Node) -> Result<Kept, String> {
+    let start = start_of(n)?;
+    let ctn = match n.props.get("effect").and_then(|e| at(e, &["cTn"])) {
+        Some(Prop::Object(o)) => o.clone(),
+        _ => return Err("Kept holds its effect's time node as effect: { cTn }".into()),
+    };
+    let ctn_prop = Prop::Object(ctn.clone());
+    let delay = number(at(&ctn_prop, &["stCondLst", "cond", "delay"])).unwrap_or(0.0);
+    let duration = at(&ctn_prop, &["childTnLst"])
+        .and_then(behaviours)
+        .and_then(|b| played(&b))
+        .unwrap_or(0.0);
+    Ok(Kept {
+        start,
+        ctn,
+        delay,
+        duration,
+    })
+}
+
+/// One child of `Animate`.
+enum Entry<'n> {
+    Preset(Effect<'n>),
+    Kept(Kept),
+}
+
+impl Entry<'_> {
+    fn start(&self) -> &str {
+        match self {
+            Entry::Preset(e) => &e.start,
+            Entry::Kept(k) => &k.start,
+        }
+    }
+}
+
+/// Numbers every time node under `value` (each `cTn` object), outer first, in document order.
+fn number_nodes(value: &mut Prop, ids: &mut Ids) {
+    match value {
+        Prop::Object(o) => {
+            for (k, v) in o.iter_mut() {
+                if k == "cTn" {
+                    number_ctn(v, ids);
+                } else {
+                    number_nodes(v, ids);
+                }
+            }
+        }
+        Prop::List(items) => {
+            for v in items {
+                number_nodes(v, ids);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn number_ctn(value: &mut Prop, ids: &mut Ids) {
+    match value {
+        Prop::Object(o) => {
+            o.insert("id".to_string(), ids.next());
+            for (k, v) in o.iter_mut() {
+                if k != "id" {
+                    number_nodes(v, ids);
+                }
+            }
+        }
+        Prop::List(items) => {
+            for v in items {
+                number_ctn(v, ids);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Time node ids, numbered in document order as PowerPoint numbers them.
@@ -364,7 +458,8 @@ pub(super) fn animate(call: Call<'_>) -> Expanded {
     let mut effects = Vec::new();
     for child in call.children {
         match child {
-            Child::Node(n) => effects.push(effect(n)?),
+            Child::Node(n) if n.component == KEPT => effects.push(Entry::Kept(kept(n)?)),
+            Child::Node(n) => effects.push(Entry::Preset(effect(n)?)),
             Child::Text(t) if t.trim().is_empty() => {}
             Child::Text(_) => return Err("Animate holds effects only".into()),
         }
@@ -376,24 +471,19 @@ pub(super) fn animate(call: Call<'_>) -> Expanded {
     let root_id = ids.next();
     let main_id = ids.next();
     let mut clicks: Vec<Click> = Vec::new();
-    for e in &effects {
-        let preset = e.preset;
-        let duration = match e.duration {
-            None => preset.duration,
-            Some(d) => js::round(d * 1000.0),
-        };
-        let delay = js::round(e.delay * 1000.0);
-        if e.start == "onClick" || clicks.is_empty() {
+    for entry in &effects {
+        let start = entry.start();
+        if start == "onClick" || clicks.is_empty() {
             clicks.push(Click {
                 id: ids.next(),
-                auto: e.start != "onClick",
+                auto: start != "onClick",
                 groups: Vec::new(),
             });
         }
         let Some(click) = clicks.last_mut() else {
             return Err("Animate holds at least one effect".into());
         };
-        if e.start != "withPrevious" || click.groups.is_empty() {
+        if start != "withPrevious" || click.groups.is_empty() {
             let at = click.groups.last().map_or(0.0, |g| g.end);
             click.groups.push(Group {
                 at,
@@ -405,6 +495,30 @@ pub(super) fn animate(call: Call<'_>) -> Expanded {
         let Some(group) = click.groups.last_mut() else {
             return Err("Animate holds at least one effect".into());
         };
+        let node_type = match start {
+            "onClick" => "clickEffect",
+            "withPrevious" => "withEffect",
+            _ => "afterEffect",
+        };
+        let e = match entry {
+            Entry::Preset(e) => e,
+            Entry::Kept(k) => {
+                // The kept time node as imported, numbered and started where it stands.
+                let mut ctn = k.ctn.clone();
+                ctn.insert("nodeType".to_string(), text(node_type));
+                let mut ctn = Prop::Object(ctn);
+                number_ctn(&mut ctn, &mut ids);
+                group.nodes.push(obj([("cTn", ctn)]));
+                group.end = group.end.max(group.at + k.delay + k.duration.max(1.0));
+                continue;
+            }
+        };
+        let preset = e.preset;
+        let duration = match e.duration {
+            None => preset.duration,
+            Some(d) => js::round(d * 1000.0),
+        };
+        let delay = js::round(e.delay * 1000.0);
         let node_id = ids.next();
         let subtype = preset
             .subtype
@@ -458,11 +572,6 @@ pub(super) fn animate(call: Call<'_>) -> Expanded {
                 ),
             });
         }
-        let node_type = match e.start.as_str() {
-            "onClick" => "clickEffect",
-            "withPrevious" => "withEffect",
-            _ => "afterEffect",
-        };
         group.nodes.push(obj([(
             "cTn",
             obj([
@@ -568,7 +677,8 @@ pub(crate) fn effects_of(timing: &Prop) -> Option<Vec<Node>> {
     for click in list(at(main, &["childTnLst", "par"])?) {
         for group in list(at(click, &["cTn", "childTnLst", "par"])?) {
             for effect in list(at(group, &["cTn", "childTnLst", "par"])?) {
-                out.push(read_effect(at(effect, &["cTn"])?)?);
+                let ctn = at(effect, &["cTn"])?;
+                out.push(read_effect(ctn).or_else(|| keep_effect(ctn))?);
             }
         }
     }
@@ -640,8 +750,19 @@ fn read_effect(ctn: &Prop) -> Option<Node> {
     if delay != 0.0 {
         props.insert("delay".to_string(), num(delay / 1000.0));
     }
-    // The effect's duration is its animating behaviours' own; a visibility set lasts 1 ms.
-    let duration = behaviours
+    let duration = played(&behaviours);
+    if let Some(d) = duration
+        && d != preset.duration
+    {
+        props.insert("duration".to_string(), num(d / 1000.0));
+    }
+    Some(node(preset.name, props, Vec::new()))
+}
+
+/// How long an effect plays, in milliseconds: its animating behaviours' own duration; a
+/// visibility set lasts 1 ms.
+fn played(behaviours: &[Prop]) -> Option<f64> {
+    behaviours
         .iter()
         .filter(|b| at(b, &["set"]).is_none())
         .filter_map(|b| {
@@ -653,13 +774,72 @@ fn read_effect(ctn: &Prop) -> Option<Node> {
         })
         .fold(None, |most: Option<f64>, d| {
             Some(most.map_or(d, |m| m.max(d)))
-        });
-    if let Some(d) = duration
-        && d != preset.duration
-    {
-        props.insert("duration".to_string(), num(d / 1000.0));
+        })
+}
+
+/// One effect's time node no preset writes, as the `Kept` that holds it: its time node
+/// without its number, start and build group. `None` when it is not an effect of the main
+/// sequence or points at another time node by number.
+fn keep_effect(ctn: &Prop) -> Option<Node> {
+    let Prop::Object(o) = one(ctn) else {
+        return None;
+    };
+    let start = match o.get("nodeType")? {
+        Prop::String(s) if s == "clickEffect" => "onClick",
+        Prop::String(s) if s == "withEffect" => "withPrevious",
+        Prop::String(s) if s == "afterEffect" => "afterPrevious",
+        _ => return None,
+    };
+    if refers_to_node(ctn) {
+        return None;
     }
-    Some(node(preset.name, props, Vec::new()))
+    let mut kept = o.clone();
+    for k in ["id", "nodeType", "grpId"] {
+        kept.remove(k);
+    }
+    let mut kept = Prop::Object(kept);
+    unnumber(&mut kept);
+    let mut props = BTreeMap::new();
+    props.insert("effect".to_string(), obj([("cTn", kept)]));
+    if start != "onClick" {
+        props.insert("start".to_string(), text(start));
+    }
+    Some(node(KEPT, props, Vec::new()))
+}
+
+/// Whether a time node under `value` is pointed at by number (`tn`).
+fn refers_to_node(value: &Prop) -> bool {
+    match value {
+        Prop::Object(o) => o.iter().any(|(k, v)| k == "tn" || refers_to_node(v)),
+        Prop::List(items) => items.iter().any(refers_to_node),
+        _ => false,
+    }
+}
+
+/// Takes the number out of every time node under `value`.
+fn unnumber(value: &mut Prop) {
+    match value {
+        Prop::Object(o) => {
+            for (k, v) in o.iter_mut() {
+                if k == "cTn" {
+                    strip_id(v);
+                }
+                unnumber(v);
+            }
+        }
+        Prop::List(items) => items.iter_mut().for_each(unnumber),
+        _ => {}
+    }
+}
+
+fn strip_id(value: &mut Prop) {
+    match value {
+        Prop::Object(o) => {
+            o.remove("id");
+        }
+        Prop::List(items) => items.iter_mut().for_each(strip_id),
+        _ => {}
+    }
 }
 
 /// An effect's behaviours, each as an object naming its kind (`{ set: ... }`): the list of

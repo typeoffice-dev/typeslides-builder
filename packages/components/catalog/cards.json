@@ -18413,6 +18413,45 @@
     "tier": "primitive"
   },
   {
+    "category": "animation",
+    "children": {
+      "rule": "none"
+    },
+    "entry": "@typeslides/components/preserved",
+    "guidance": {
+      "instead": [
+        {
+          "component": "Fade",
+          "when": "an effect to author"
+        }
+      ],
+      "use": "Written by the import for an effect of a slide's Animate that no effect component writes; its order and start may change, its time node does not."
+    },
+    "name": "Kept",
+    "props": {
+      "props": [
+        {
+          "description": "The imported effect's time node, without its number, start and build group.",
+          "group": "required",
+          "name": "effect",
+          "type": "TLTimeNodeParallelProps"
+        },
+        {
+          "default": "onClick",
+          "description": "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
+          "name": "start",
+          "type": "EffectStart"
+        }
+      ],
+      "source": "declared"
+    },
+    "related": [
+      "Animate"
+    ],
+    "summary": "An imported effect no effect component writes, kept as it was read.",
+    "tier": "preserved"
+  },
+  {
     "category": "text",
     "children": {
       "rule": "slots",

@@ -318,6 +318,7 @@
       "FadeOut",
       "FloatIn",
       "FlyIn",
+      "Kept",
       "Split",
       "Wipe",
       "Zoom"
@@ -7861,6 +7862,11 @@
     ],
     "rule": "schema",
     "schemaType": "a14:CT_IsGvmlCanvas",
+    "text": false
+  },
+  "Kept": {
+    "components": [],
+    "rule": "none",
     "text": false
   },
   "KeyMessage": {

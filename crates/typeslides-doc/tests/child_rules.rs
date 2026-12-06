@@ -10,8 +10,9 @@ use std::path::{Path, PathBuf};
 
 use typecore_doc::Files;
 use typecore_registry::Accepted;
+use typecore_registry::node::object;
 use typecore_registry::variants::VARIANT;
-use typecore_registry::{Child, Code, Diagnostic, Node, Source};
+use typecore_registry::{Child, Code, Diagnostic, Node, Prop, Source};
 use typeslides_doc::{ENTRY, Evaluated, build_evaluated, evaluate, read_folder};
 use typeslides_registry::Registry;
 use typeslides_registry::meta::{ANY_PARENT, ChildRule, ComponentMeta, PropSource, Tier};
@@ -262,7 +263,51 @@ fn library_calls(names: &[&str]) -> BTreeMap<String, Node> {
             calls.insert((*name).to_string(), call);
         }
     }
+    // `Kept` is written by the import, never authored, so it has no catalog example: its call
+    // holds an imported emphasis effect's time node.
+    calls.insert("Kept".to_string(), kept_call());
     calls
+}
+
+/// A `Kept` holding a colour change on the shape keyed `probe`.
+fn kept_call() -> Node {
+    let n = |v: f64| Prop::Number(v);
+    let behaviour = object([(
+        "animClr",
+        object([
+            ("clrSpc", "rgb".into()),
+            ("dir", "cw".into()),
+            (
+                "cBhvr",
+                object([
+                    ("cTn", object([("dur", n(1000.0)), ("fill", "hold".into())])),
+                    (
+                        "tgtEl",
+                        object([("spTgt", object([("spid", "probe".into())]))]),
+                    ),
+                    (
+                        "attrNameLst",
+                        object([("attrName", Prop::List(vec!["fillcolor".into()]))]),
+                    ),
+                ]),
+            ),
+            (
+                "to",
+                object([("srgbClr", object([("val", "C00000".into())]))]),
+            ),
+        ]),
+    )]);
+    let ctn = object([
+        ("presetClass", "emph".into()),
+        ("presetId", n(1.0)),
+        ("presetSubtype", n(2.0)),
+        ("fill", "hold".into()),
+        ("stCondLst", object([("cond", object([("delay", n(0.0))]))])),
+        ("childTnLst", behaviour),
+    ]);
+    let mut call = Node::new("Kept").prop("effect", object([("cTn", ctn)]));
+    call.key = Some("probe-kept".to_string());
+    call
 }
 
 /// One line of a mismatch between the rule and what was built.

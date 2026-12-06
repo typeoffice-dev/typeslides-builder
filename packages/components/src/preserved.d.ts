@@ -24,6 +24,23 @@ export declare const Fallback: S.Component<{
   children?: S.TypeSlidesNode;
 }>;
 
+/**
+ * An imported effect no effect component writes, kept as it was read.
+ *
+ * Use when: Written by the import for an effect of a slide's Animate that no effect component writes; its order and start may change, its time node does not.
+ * Instead: `Fade` for an effect to author.
+ */
+export declare const Kept: S.Component<{
+  /** The imported effect's time node, without its number, start and build group. */
+  effect: S.TLTimeNodeParallelProps<"file">;
+  /**
+   * When the effect starts; a first effect that starts with or after the previous one starts with the slide.
+   * Default: `"onClick"`.
+   */
+  start?: S.EffectStart;
+  children?: never;
+}>;
+
 /** A legacy comment, kept for decks that carry them: `pos` is in the file's own units. */
 export declare const LegacyComment: S.Component<{
   /** The author's name. */

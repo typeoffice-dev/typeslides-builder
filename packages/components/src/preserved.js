@@ -2,5 +2,6 @@
 export const AlternateContent = "AlternateContent";
 export const Choice = "Choice";
 export const Fallback = "Fallback";
+export const Kept = "Kept";
 export const LegacyComment = "LegacyComment";
 export const Preserved = "Preserved";
