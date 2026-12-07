@@ -164,6 +164,7 @@ fn registry_work(slides: &SlideMemo) -> (PartWork, SlidesWork) {
         subtrees_visited: slides.visited(),
         children_compared: slides.compared(),
         subtrees_repointed: slides.expansions_repointed(),
+        children_sought: slides.children_sought(),
         ..SlidesWork::default()
     };
     (units, step)
@@ -243,6 +244,7 @@ impl Product for Slides {
             step.children_compared += step_after.children_compared - step_before.children_compared;
             step.subtrees_repointed +=
                 step_after.subtrees_repointed - step_before.subtrees_repointed;
+            step.children_sought += step_after.children_sought - step_before.children_sought;
             if parts.is_err() {
                 // The registry kept slides this layout never saw.
                 layout.clear();

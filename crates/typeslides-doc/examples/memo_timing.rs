@@ -169,6 +169,7 @@ fn slides_delta(a: SlidesWork, b: SlidesWork) -> SlidesWork {
         subtrees_visited: b.subtrees_visited - a.subtrees_visited,
         children_compared: b.children_compared - a.children_compared,
         subtrees_repointed: b.subtrees_repointed - a.subtrees_repointed,
+        children_sought: b.children_sought - a.children_sought,
         subtrees_linted: b.subtrees_linted - a.subtrees_linted,
         modules_linted: b.modules_linted - a.modules_linted,
         slide_checks_reused: b.slide_checks_reused - a.slide_checks_reused,

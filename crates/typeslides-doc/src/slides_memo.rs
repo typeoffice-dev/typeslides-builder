@@ -42,6 +42,10 @@ pub struct SlidesWork {
     /// wrote as their written node in place of an equal one of a tree evaluated before: those
     /// under a child an edit wrote, and every one after an evaluation that made the tree anew.
     pub subtrees_repointed: u64,
+    /// Children of the tree's root sought by path among the children the build before kept,
+    /// the others found where they stood: every child of a root whose children do not stand
+    /// where they stood (a slide added, removed or moved).
+    pub children_sought: u64,
     /// Modules whose syntax lint ran; the others' findings were taken from the build before.
     pub modules_linted: u64,
     /// Root grandchildren `library-first` read; the others' findings were taken from the

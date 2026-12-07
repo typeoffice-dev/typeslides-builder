@@ -859,6 +859,9 @@ impl Registry {
             repointed: 0,
         };
         kept.taken.clear();
+        kept.whole_missed.clear();
+        kept.fresh.clear();
+        kept.root_depth = None;
         if self.is_library(&root.component) || is_effect(root) {
             return self.expand_tree_with(root, deck, pins);
         }
@@ -877,18 +880,24 @@ impl Registry {
         let print: Vec<[u8; 32]> = deck
             .map(|d| d.iter().filter_map(|c| d.fingerprint(&c.tag)).collect())
             .unwrap_or_default();
+        // The whole children the build before kept stand where their children stood among
+        // that build's root's children: each child of this root finds its own where the
+        // written-tree walk found it stood, when that walk followed the build before.
+        let mut before = WholeBefore {
+            followed: (unchanged.builds > 0 && kept.whole_build + 1 == unchanged.builds)
+                .then_some(unchanged),
+            slots: std::mem::take(&mut kept.whole),
+            by_path: None,
+        };
         if kept.print != print {
-            kept.whole.clear();
+            before.slots.clear();
             kept.print = print;
         }
-        kept.generation += 1;
-        let generation = kept.generation;
         // A whole child written otherwise now gives its grandchildren's expansions to take
         // one by one.
-        for child in &root.children {
-            if let Child::Node(n) = child
-                && !unchanged.same_child(&n.path)
-                && let Some(w) = kept.whole.remove(&n.path)
+        for (at, n) in element_children(root).enumerate() {
+            if !unchanged.same_child(at)
+                && let Some(w) = before.take(at, n)
             {
                 for (path, entry) in w.entries {
                     previous.kept.insert(path, entry);
@@ -921,7 +930,7 @@ impl Registry {
                     taken.fresh.insert(g.path.clone(), facts.clone());
                     facts
                 },
-                &mut |n| kept.whole.get(&n.path).map(|w| Arc::clone(&w.facts)),
+                &mut |n| before.by_path(n).map(|w| Arc::clone(&w.facts)),
             ),
         };
         let structure = &memo.structure;
@@ -942,35 +951,47 @@ impl Registry {
         let scope = Scope::of(&palettes, structure, deck, pins).entering(root);
         self.check_own_children(root, &mut found.checks, scope);
         let mut out = shallow(root);
+        kept.root_depth = Some(root.path.0.len());
+        // The whole children of this build, each where its child stands among the root's
+        // element children.
+        let mut whole_now: Vec<Option<WholeChild>> = Vec::with_capacity(before.slots.len());
+        let mut at = 0;
         for child in &root.children {
             match child {
                 Child::Node(n) if !self.is_library(&n.component) && !is_effect(n) => {
-                    let inside = scope.entering(n);
-                    let single = seen.insert(&n.path);
-                    if let Some(w) = kept.whole.get_mut(&n.path) {
+                    let here = at;
+                    at += 1;
+                    // A path names the child alone: as the written-tree walk found, where it
+                    // followed the build before.
+                    let single = match before.followed {
+                        Some(written) => written.child(here).single,
+                        None => seen.insert(&n.path),
+                    };
+                    if let Some(w) = before.get_mut(here, n) {
                         let quick = settled
-                            && unchanged.same_child(&n.path)
+                            && unchanged.same_child(here)
                             && (structure_same || !w.reads_structure);
-                        if single && (quick || whole_holds(w, n, inside)) {
+                        if single && (quick || whole_holds(w, n, scope.entering(n))) {
                             // A child the written-tree walk found the same though it is not the
                             // node kept gives its grandchildren's entries the nodes it holds.
-                            if unchanged.repointed.contains(&n.path) {
+                            if unchanged.child(here).repointed {
                                 kept.repointed += w.repoint(n);
                             }
                             found.checks.extend(w.checks.iter().cloned());
                             found.expansions.extend(w.findings.iter().cloned());
                             kept.reused += w.entries.len() as u64;
-                            w.taken = generation;
-                            w.seen = generation;
                             out.children.push(Child::Node(w.inner.clone()));
+                            whole_now.push(before.take(here, n));
                             continue;
                         }
-                        if let Some(w) = kept.whole.remove(&n.path) {
+                        if let Some(w) = before.take(here, n) {
                             for (path, entry) in w.entries {
                                 previous.kept.insert(path, entry);
                             }
                         }
                     }
+                    kept.whole_missed.insert(n.path.clone());
+                    let inside = scope.entering(n);
                     let own = found.checks.len();
                     self.check_own_children(n, &mut found.checks, scope);
                     let own = found.checks[own..].to_vec();
@@ -1024,6 +1045,7 @@ impl Registry {
                         }
                     }
                     let inner = Shared::from(inner);
+                    let mut made = None;
                     if let Some(grandchildren) = whole {
                         let entries: Option<Vec<(ElementPath, KeptExpansion)>> = grandchildren
                             .into_iter()
@@ -1035,34 +1057,34 @@ impl Registry {
                             .collect();
                         if let Some(entries) = entries {
                             let facts = entries.iter().map(|(_, e)| e.facts.clone()).collect();
-                            kept.whole.insert(
-                                n.path.clone(),
-                                WholeChild {
-                                    checks: own
-                                        .iter()
-                                        .chain(entries.iter().flat_map(|(_, e)| &e.checks))
-                                        .cloned()
-                                        .collect(),
-                                    findings: entries
-                                        .iter()
-                                        .flat_map(|(_, e)| &e.findings)
-                                        .cloned()
-                                        .collect(),
-                                    reads_structure: entries
-                                        .iter()
-                                        .any(|(_, e)| !e.reads.is_empty()),
-                                    facts,
-                                    inner: inner.clone(),
-                                    entries,
-                                    taken: 0,
-                                    seen: generation,
-                                },
-                            );
+                            made = Some(WholeChild {
+                                checks: own
+                                    .iter()
+                                    .chain(entries.iter().flat_map(|(_, e)| &e.checks))
+                                    .cloned()
+                                    .collect(),
+                                findings: entries
+                                    .iter()
+                                    .flat_map(|(_, e)| &e.findings)
+                                    .cloned()
+                                    .collect(),
+                                reads_structure: entries.iter().any(|(_, e)| !e.reads.is_empty()),
+                                facts,
+                                inner: inner.clone(),
+                                entries,
+                            });
                         }
                     }
+                    if made.is_none() {
+                        kept.fresh.push(out.children.len());
+                    }
+                    whole_now.push(made);
                     out.children.push(Child::Node(inner));
                 }
                 Child::Node(n) => {
+                    at += 1;
+                    whole_now.push(None);
+                    kept.whole_missed.insert(n.path.clone());
                     self.check_children(n, &mut found.checks, scope);
                     out.children.extend(
                         self.expand_child(Node::clone(n), &mut found.expansions, scope)
@@ -1073,7 +1095,8 @@ impl Registry {
                 text => out.children.push(text.clone()),
             }
         }
-        kept.whole.retain(|_, w| w.seen == generation);
+        kept.whole = whole_now;
+        kept.whole_build = unchanged.builds;
         kept.repointed += previous.repointed;
         let mut findings = found.checks;
         findings.append(&mut found.expansions);
@@ -1455,9 +1478,6 @@ struct WholeChild {
     /// What checking its children and theirs found, and what expanding them found, in order.
     checks: Vec<Diagnostic>,
     findings: Vec<Diagnostic>,
-    /// The last build that took it whole, and the last build that met it.
-    taken: u64,
-    seen: u64,
 }
 
 impl WholeChild {
@@ -1479,6 +1499,68 @@ impl WholeChild {
         }
         given
     }
+}
+
+/// The whole children the build before kept ([`Expansions::whole`]), each found for a child
+/// of the root of the build in progress.
+struct WholeBefore<'a> {
+    /// The written-tree walk of the build in progress, when it followed the build the whole
+    /// children were kept in: it found where each child stood among that build's children.
+    followed: Option<&'a WrittenMemo>,
+    slots: Vec<Option<WholeChild>>,
+    /// Where each whole child stands among `slots`, by path, made when one is sought by path.
+    by_path: Option<PathMap<usize>>,
+}
+
+impl WholeBefore<'_> {
+    /// Where the whole child kept for `child`, the element child of the root at `at`, stands:
+    /// where the written-tree walk found the child stood, or, for a child it found no kept
+    /// child for (one it did not keep, as after a change of the lint profiles), by path.
+    fn slot(&mut self, at: usize, child: &Node) -> Option<usize> {
+        match self.followed.and_then(|written| written.child(at).from) {
+            Some(from) => Some(from),
+            None => self.sought(child),
+        }
+    }
+
+    /// Where the whole child kept at `child`'s path stands.
+    fn sought(&mut self, child: &Node) -> Option<usize> {
+        let slots = &self.slots;
+        self.by_path
+            .get_or_insert_with(|| {
+                slots
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, w)| Some((w.as_ref()?.inner.path.clone(), i)))
+                    .collect()
+            })
+            .get(&child.path)
+            .copied()
+    }
+
+    fn get_mut(&mut self, at: usize, child: &Node) -> Option<&mut WholeChild> {
+        let slot = self.slot(at, child)?;
+        self.slots.get_mut(slot)?.as_mut()
+    }
+
+    fn take(&mut self, at: usize, child: &Node) -> Option<WholeChild> {
+        let slot = self.slot(at, child)?;
+        self.slots.get_mut(slot)?.take()
+    }
+
+    /// The whole child kept at `child`'s path, whatever its place.
+    fn by_path(&mut self, child: &Node) -> Option<&WholeChild> {
+        let slot = self.sought(child)?;
+        self.slots.get(slot)?.as_ref()
+    }
+}
+
+/// The element children of `node`, in order.
+fn element_children(node: &Node) -> impl Iterator<Item = &Node> {
+    node.children.iter().filter_map(|c| match c {
+        Child::Node(n) => Some(&**n),
+        Child::Text(_) => None,
+    })
 }
 
 /// Whether every grandchild expansion of `whole` holds for `child`, written as before, where
@@ -1574,15 +1656,22 @@ fn shallow(node: &Node) -> Node {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Expansions {
     kept: PathMap<KeptExpansion>,
-    /// The children of the last build's root whose every grandchild was kept, by path.
-    whole: PathMap<WholeChild>,
+    /// By the element children of the last build's root, in order: each child whose every
+    /// grandchild was kept.
+    whole: Vec<Option<WholeChild>>,
+    /// The written-tree walk's build (`WrittenMemo::builds`) `whole` stands in the order of.
+    whole_build: u64,
+    /// The children of the root of the build in progress not taken whole.
+    whole_missed: PathSet,
+    /// The depth of the root of the build in progress, while its children are taken whole.
+    root_depth: Option<usize>,
+    /// The children of the expanded root of the build in progress, by place, expanded anew
+    /// with their grandchildren, whose expansions [`Expansions::keep`] takes back.
+    fresh: Vec<usize>,
     /// The fingerprints of the deck's components the whole children were expanded with.
     print: Vec<[u8; 32]>,
     /// The paths whose expansion the build in progress took from the build before.
     taken: PathSet,
-    /// The builds of [`Registry::expand_tree_reusing`] so far, which tells the build in
-    /// progress from the ones before.
-    generation: u64,
     /// The deck structure the last build gathered.
     structure: Option<StructureMemo>,
     /// The masters' palettes and the pins the last build expanded with.
@@ -1676,16 +1765,22 @@ struct Found {
 impl Expansions {
     /// The expansions kept.
     pub(crate) fn held(&self) -> usize {
-        self.kept.len() + self.whole.values().map(|w| w.entries.len()).sum::<usize>()
+        self.kept.len()
+            + self
+                .whole
+                .iter()
+                .flatten()
+                .map(|w| w.entries.len())
+                .sum::<usize>()
     }
 
     /// Whether the build in progress took the expansion at `path` from the build before:
     /// the node there is the one the build before expanded there.
     pub(crate) fn taken(&self, path: &ElementPath) -> bool {
+        // A path one step below the root's is a child of the root: taken whole unless missed.
         let whole = |child: &[PathStep]| {
-            self.whole
-                .get(child)
-                .is_some_and(|w| w.taken == self.generation)
+            self.root_depth
+                .is_some_and(|depth| child.len() == depth + 1 && !self.whole_missed.contains(child))
         };
         self.taken.contains(path)
             || whole(&path.0)
@@ -1695,12 +1790,12 @@ impl Expansions {
     /// Takes back the expanded grandchildren of `root`, the tree
     /// [`Registry::expand_tree_reusing`] returned, for the next build to take.
     pub(crate) fn keep(&mut self, root: &Node) {
-        for child in root.children.iter() {
-            let Child::Node(n) = child else { continue };
-            // A whole child keeps its grandchildren's expansions in `whole`.
-            if self.whole.contains_key(&n.path) {
+        // A whole child keeps its grandchildren's expansions in `whole`: only the children
+        // expanded anew without one hold expansions to take back.
+        for at in std::mem::take(&mut self.fresh) {
+            let Some(Child::Node(n)) = root.children.get(at) else {
                 continue;
-            }
+            };
             for grandchild in n.children.iter() {
                 let Child::Node(g) = grandchild else { continue };
                 if let Some(k) = self.kept.get_mut(&g.path)
