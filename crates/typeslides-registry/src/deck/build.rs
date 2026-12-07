@@ -520,7 +520,7 @@ async fn build(
         // Masters, then slide layouts, then slides, each in deck order: the order the layout
         // lays the parts out in. The slides' plans stand in that order already, so only the
         // masters' and layouts' are sorted, which no slide adds to.
-        let mut outside: Vec<(PartRef, Rc<PartPlan>)> = b.plan_parts[..outside_plans]
+        let mut outside: Vec<(PartRef, Arc<PartPlan>)> = b.plan_parts[..outside_plans]
             .iter()
             .copied()
             .zip(b.plan.parts[..outside_plans].iter().cloned())

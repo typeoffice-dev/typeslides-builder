@@ -5,9 +5,8 @@
 //! changes, and it adds no line before the module's own: the positions its elements record are
 //! the source's.
 
-use std::rc::Rc;
-
 use std::collections::BTreeSet;
+use std::sync::Arc;
 use typecore_script::ModuleSources;
 
 use serde_json::Value;
@@ -117,7 +116,7 @@ pub fn link<'t>(
 ) {
     let deck = DeckComponents::of_files(Registry::shared(), files);
     if let Some(js) = modules.get_mut(entry) {
-        *js = Rc::from(format!("import \"{}{RUNTIME_TABLE}\";{js}", up(entry)));
+        *js = Arc::from(format!("import \"{}{RUNTIME_TABLE}\";{js}", up(entry)));
     }
     for (path, js) in modules.iter_mut() {
         let Some(names) = tags(path) else {
@@ -133,12 +132,12 @@ pub fn link<'t>(
             linked.push_str(&format!("\nimport \"{from}{import}\";"));
         }
         linked.push('\n');
-        *js = Rc::from(linked);
+        *js = Arc::from(linked);
     }
     modules.extend(
         deck.runtime_modules(Registry::shared())
             .into_iter()
-            .map(|(path, js)| (path, Rc::from(js))),
+            .map(|(path, js)| (path, Arc::from(js))),
     );
 }
 

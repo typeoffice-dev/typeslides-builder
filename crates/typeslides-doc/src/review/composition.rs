@@ -5,9 +5,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use typecore_doc::Built;
-use typecore_layout::{LayoutNode, NodeKind};
+use typecore_layout::NodeKind;
 use typecore_registry::Code;
-use typecore_registry::layout::{Element, PlanKey};
+use typecore_registry::layout::PlanNode;
 use typeslides_registry::plan::PatternIntent;
 
 use super::access::{Calls, Inputs, Raw, is_title, library_calls};
@@ -80,7 +80,7 @@ struct Makeup {
 
 /// One item of the compared `Box`: its layout node and the elements under it.
 struct Compared<'s, 'd> {
-    node: &'s LayoutNode<PlanKey, Element>,
+    node: &'s PlanNode,
     items: Vec<&'s Item<'d>>,
 }
 
@@ -132,7 +132,7 @@ impl Compared<'_, '_> {
 }
 
 /// The nested containers of a node as one line.
-fn structure(node: &LayoutNode<PlanKey, Element>) -> String {
+fn structure(node: &PlanNode) -> String {
     match &node.kind {
         NodeKind::Leaf(_) => "leaf".to_string(),
         NodeKind::Container(children) => format!(
@@ -143,7 +143,7 @@ fn structure(node: &LayoutNode<PlanKey, Element>) -> String {
     }
 }
 
-fn leaf_locations(node: &LayoutNode<PlanKey, Element>, out: &mut BTreeSet<Vec<usize>>) {
+fn leaf_locations(node: &PlanNode, out: &mut BTreeSet<Vec<usize>>) {
     match &node.kind {
         NodeKind::Leaf(el) => {
             out.insert(el.location.clone());

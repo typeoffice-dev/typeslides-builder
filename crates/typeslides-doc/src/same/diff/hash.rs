@@ -5,13 +5,12 @@
 
 use std::collections::HashMap;
 use std::fmt::{self, Write as _};
-use std::rc::Rc;
 use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
-use typecore_layout::{LayoutNode, NodeKind};
+use typecore_layout::NodeKind;
 use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
-use typecore_registry::layout::{Element, PartPlan, PlanKey};
+use typecore_registry::layout::{PartPlan, PlanNode};
 use typeslides_model::deck::Deck;
 
 use typecore_doc::Built;
@@ -60,8 +59,8 @@ pub(crate) fn slide_hash(deck: &Deck, index: usize, plan: Option<&PartPlan>) -> 
 }
 
 /// The styles of a layout tree's nodes and the locations of its leaves, in tree order.
-fn tree_shape(h: &mut Hashing, node: &LayoutNode<PlanKey, Element>) {
-    let _ = write!(h, "\u{4}{:?}", node.style);
+fn tree_shape(h: &mut Hashing, node: &PlanNode) {
+    let _ = write!(h, "\u{4}{:?}", node.style.style());
     match &node.kind {
         NodeKind::Leaf(e) => {
             let _ = write!(h, "\u{5}{:?}", e.location);
@@ -103,7 +102,7 @@ fn targets(h: &mut Hashing, deck: &Deck, rels: &[Relationship]) {
 pub(crate) struct HashBasis {
     deck: Arc<Deck>,
     parts: PartIndex,
-    plans: Vec<Option<Rc<PartPlan>>>,
+    plans: Vec<Option<Arc<PartPlan>>>,
     /// The index of each slide, by the address of the slide the deck holds.
     at: HashMap<usize, usize>,
 }
@@ -120,7 +119,7 @@ impl HashBasis {
                 .position(part.part.kind, &part.part.key)
                 .and_then(|s| plans.get_mut(s))
             {
-                *slot = Some(Rc::clone(part));
+                *slot = Some(Arc::clone(part));
             }
         }
         HashBasis {
@@ -164,14 +163,14 @@ impl HashBasis {
         &self,
         deck: &Deck,
         index: usize,
-        plan: Option<&Rc<PartPlan>>,
+        plan: Option<&Arc<PartPlan>>,
     ) -> Option<(usize, PartHash)> {
         let slide = deck.slides.get(index)?;
         let from = *self.at.get(&(Arc::as_ptr(slide) as usize))?;
         let before = self.plans.get(from)?.as_ref();
         let same_plan = match (before, plan) {
             (None, None) => true,
-            (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
             _ => false,
         };
         (same_plan

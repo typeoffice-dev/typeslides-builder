@@ -225,8 +225,8 @@ impl Moves {
 
     fn layout_node(
         &self,
-        node: &LayoutNode<PlanKey, LaidOut>,
-    ) -> Option<LayoutNode<PlanKey, LaidOut>> {
+        node: &LayoutNode<PlanKey, LaidOut, PlanStyle>,
+    ) -> Option<LayoutNode<PlanKey, LaidOut, PlanStyle>> {
         Some(LayoutNode {
             key: self.plan_key(&node.key)?,
             style: node.style.clone(),

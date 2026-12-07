@@ -49,14 +49,14 @@ fn tree(built: &Built) -> &p::GroupShape {
         .unwrap()
 }
 
-fn children(node: &LayoutNode<PlanKey, Element>) -> &[LayoutNode<PlanKey, Element>] {
+fn children<S>(node: &LayoutNode<PlanKey, Element, S>) -> &[LayoutNode<PlanKey, Element, S>] {
     match &node.kind {
         NodeKind::Container(c) => c,
         NodeKind::Leaf(_) => &[],
     }
 }
 
-fn element(node: &LayoutNode<PlanKey, Element>) -> &Element {
+fn element<S>(node: &LayoutNode<PlanKey, Element, S>) -> &Element {
     match &node.kind {
         NodeKind::Leaf(e) => e,
         NodeKind::Container(_) => panic!("{:?} is a container", node.key),
@@ -85,7 +85,8 @@ fn a_box_is_not_written_and_its_children_are_planned_in_place() {
     let part = &built.layout.parts[0];
     assert_eq!(built.plan_parts, [PartRef::Slide(0)]);
     assert!(part.of(SLIDE, &built.deck.slides[0].key));
-    let boxed = &children(&part.root)[0];
+    let tree = part.tree();
+    let boxed = &children(&tree)[0];
     assert_eq!(boxed.style.display, Display::Flex);
     assert_eq!(boxed.style.gap.width, length(101_600.0));
     let leaves = children(boxed);
@@ -143,7 +144,8 @@ fn a_top_level_element_joins_the_root_only_with_item_props() {
         )
         .child(shape("plain"));
     let built = build(&deck(&[], slide)).unwrap_or_else(|f| panic!("{f:?}"));
-    let leaves = children(&built.layout.parts[0].root);
+    let tree = built.layout.parts[0].tree();
+    let leaves = children(&tree);
     assert_eq!(leaves.len(), 1);
     assert_eq!(leaves[0].key.key.as_deref(), Some("pinned"));
     assert_eq!(element(&leaves[0]).location, vec![1]);
@@ -167,7 +169,7 @@ fn root_props_inherit_from_the_master_one_by_one() {
         slide,
     ))
     .unwrap_or_else(|f| panic!("{f:?}"));
-    let root = &built.layout.parts[0].root;
+    let root = &built.layout.parts[0].tree();
     assert_eq!(root.style.display, Display::Grid);
     assert_eq!(root.style.grid_template_columns.len(), 3);
     assert_eq!(
@@ -198,7 +200,7 @@ fn grid_areas_are_read_and_a_ragged_area_is_refused() {
     let built =
         build(&with_areas(r#""head head" "side main""#)).unwrap_or_else(|f| panic!("{f:?}"));
     let areas = built.layout.parts[0]
-        .root
+        .tree()
         .style
         .grid_template_areas
         .clone()

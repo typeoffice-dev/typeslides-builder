@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use typecore_doc::Files;
 use typecore_registry::Node;
@@ -111,15 +111,18 @@ fn legacy_modules(files: &Files) -> ModuleSources {
         let js = js
             .replace("\"@typeslides/components\"", &legacy)
             .replace("'@typeslides/components'", &legacy);
-        out.insert(path.clone(), Rc::from(js));
+        out.insert(path.clone(), Arc::from(js));
     }
     out.insert(
         format!("{LEGACY_DIR}/index.js"),
-        Rc::from(
+        Arc::from(
             "export * from \"@typeslides/components/components.js\";\nexport * from \"./library.js\";\n",
         ),
     );
-    out.insert(format!("{LEGACY_DIR}/library.js"), Rc::from(LEGACY_LIBRARY));
+    out.insert(
+        format!("{LEGACY_DIR}/library.js"),
+        Arc::from(LEGACY_LIBRARY),
+    );
     out
 }
 

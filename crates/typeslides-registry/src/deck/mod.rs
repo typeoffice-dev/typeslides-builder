@@ -6,10 +6,8 @@
 //! tree; `cSld` props (`name`, `bg`) go on the common slide data around it.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
 use std::sync::Arc;
 
-use typecore_layout::taffy::Style;
 use typecore_layout::{LayoutNode, NodeKind};
 use typecore_model::assets::{AssetError, DocumentFiles, FileBytes};
 use typecore_model::held::Held;
@@ -37,7 +35,7 @@ use crate::print::{MANIFEST, hex_sha256};
 use typecore_registry::boxes::{self as box_walk, BoxRules};
 use typecore_registry::diagnostic::{Code, Diagnostic, Problem, Site, nearest};
 use typecore_registry::layout::{
-    Element as PlanElement, LayoutPlan, PartPlan, PlanArea, PlanKey, apply, is_container_prop,
+    LayoutPlan, PartPlan, PlanArea, PlanKey, PlanNode, PlanStyle, is_container_prop,
 };
 use typecore_registry::node::{Child, Node, Prop, Source, object};
 use typecore_registry::part::PartId;
@@ -347,9 +345,9 @@ impl Builder<'_> {
         root_props: &BTreeMap<String, Prop>,
         shapes: Vec<Child>,
     ) -> Vec<Child> {
-        let mut root_style = Style::default();
+        let mut root_style = PlanStyle::default();
         for (name, value) in root_props {
-            if let Err(e) = apply(&mut root_style, name, value) {
+            if let Err(e) = root_style.set(name, value.clone()) {
                 self.writer.report(
                     Diagnostic::new(Code::ValueInvalid, e)
                         .prop(name.as_str())
@@ -425,7 +423,7 @@ impl Builder<'_> {
             })
         });
         if let Some(root) = root {
-            let plan = Rc::new(PartPlan {
+            let plan = Arc::new(PartPlan {
                 part: id.clone(),
                 root,
                 groups: expansion.groups,
@@ -744,10 +742,10 @@ fn sketch_awaits_layout(node: &Node) -> bool {
 fn sketch_requests(
     group: &str,
     shapes: &[Child],
-    root: Option<&LayoutNode<PlanKey, PlanElement>>,
+    root: Option<&PlanNode>,
     fits: &BTreeSet<Vec<usize>>,
 ) -> BTreeSet<Vec<usize>> {
-    fn leaves(node: &LayoutNode<PlanKey, PlanElement>, out: &mut BTreeSet<Vec<usize>>) {
+    fn leaves(node: &PlanNode, out: &mut BTreeSet<Vec<usize>>) {
         match &node.kind {
             NodeKind::Leaf(el) => {
                 out.insert(el.location.clone());

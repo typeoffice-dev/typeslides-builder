@@ -5,7 +5,7 @@
 //! shows its data keeps it.
 
 use std::collections::BTreeSet;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use typecore_font::text_model::{BodyProperties, TextBody};
 use typecore_font::{FontReport, FontStyle, FontSubstitution};
@@ -145,7 +145,7 @@ pub(super) fn draw_reusing(
             if !needs_drawing(diagram) {
                 continue;
             }
-            let inputs = Rc::new(DrawingInputs {
+            let inputs = Arc::new(DrawingInputs {
                 data: diagram.data.clone(),
                 layout: diagram.layout.clone(),
                 style: diagram.style.clone(),

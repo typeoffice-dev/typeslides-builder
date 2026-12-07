@@ -18,7 +18,7 @@ use typecore_model::resolve::group_fill;
 use typecore_model::resolve::{Fill, Palette, Themed};
 use typecore_model::schema::a;
 use typecore_ooxml::Value;
-use typecore_registry::layout::{Element, PlanKey};
+use typecore_registry::layout::PlanNode;
 use typecore_registry::sites::ShapeSite;
 use typecore_text::applied::script_fonts;
 use typecore_text::body::MeasureContext;
@@ -165,7 +165,7 @@ pub(super) struct Slide<'d> {
     /// The locations a `Box` or item props laid out.
     pub laid_out: BTreeSet<Vec<usize>>,
     /// The slide's layout tree, when anything on it is laid out.
-    pub plan: Option<&'d typecore_layout::LayoutNode<PlanKey, Element>>,
+    pub plan: Option<&'d PlanNode>,
     /// The accessibility and composition checks of the slide ([`access::check`]).
     pub checked: access::Checked,
     /// What measuring its texts asked of the faces installed on the machine and was
