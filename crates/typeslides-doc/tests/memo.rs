@@ -539,3 +539,43 @@ fn a_build_holding_nan_rule_factors_equals_itself() {
     assert!(built == built.clone(), "a build differs from its copy");
     assert_same(&built, &build(&files, ENTRY, Some(&fonts)).unwrap());
 }
+
+/// A memo first built on a worker and handed to another thread, as the editor opens a deck,
+/// builds an edit there as the full build does, reusing the slides the worker built.
+#[test]
+fn a_memo_built_on_a_worker_builds_an_edit_on_another_thread_as_the_full_build_does() {
+    let fonts = common::app_fonts();
+    let files = quarterly();
+    let worker_fonts = Arc::clone(&fonts);
+    let (mut memo, mut files, first) = std::thread::spawn(move || {
+        let mut memo = Memo::default();
+        let first = memo
+            .build(&files, ENTRY, Some(&worker_fonts), &Changed::All)
+            .unwrap();
+        (memo, files, first)
+    })
+    .join()
+    .unwrap();
+    edit(
+        &mut files,
+        "slides/summary.tsx",
+        "요약</Title>",
+        "요약 정리</Title>",
+    );
+    let after = memo
+        .build(
+            &files,
+            ENTRY,
+            Some(&fonts),
+            &changed(&["slides/summary.tsx"]),
+        )
+        .unwrap();
+    let summary = DeckModel::of(&first)
+        .deck
+        .slides
+        .iter()
+        .position(|s| s.key == "summary")
+        .expect("the quarterly deck has its summary slide");
+    assert_eq!(copied(&first, &after), vec![summary]);
+    assert_same(&after, &build(&files, ENTRY, Some(&fonts)).unwrap());
+}
