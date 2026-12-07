@@ -1274,7 +1274,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 `speaker_mute`, `highlight`, `eraser`, `eraser_segment`, `lasso`, `shapes`, `arrow_undo`, `arrow_redo`, `re_order_dots_vertical`,
 `re_order_dots_horizontal`, `line_horizontal_1`, `delete`, `inking_tool`, `ruler`, `zoom_out`, `eraser_tool`, `clock`, `star`, `star_emphasis`, `star_off`, `cursor_click`, `arrow_flow_up_right`이다.
 
-편집기가 더 쓰는 아이콘은 `save`, `home`, `position_to_front`, `position_to_back`, `align_left`, `group`,
+편집기가 더 쓰는 아이콘은 `save`, `save_edit`, `home`, `position_to_front`, `position_to_back`, `align_left`, `group`,
 `rotate_right`, `flip_horizontal`, `flip_vertical`, `layer`,
 `paint_bucket`, `slide_layout`, `arrow_reset`, `paint_brush`, `slide_multiple`, `text_bold`, `text_italic`, `text_underline`,
 `text_strikethrough`, `text_superscript`, `text_subscript`, `text_column_two`, `text_column_one_wide`, `textbox_align_middle`, `text_direction_vertical`, `text_clear_formatting`, `text_change_case`, `text_color`, `text_bullet_list_ltr`, `text_number_list_ltr`,
