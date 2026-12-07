@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use typecore_doc::Built;
 use typecore_font::AppFonts;
-use typecore_layout::{LayoutNode, NodeKind};
-use typecore_registry::layout::{Element, PlanKey};
+use typecore_layout::NodeKind;
+use typecore_registry::layout::PlanNode;
 use typecore_registry::{Code, Diagnostic};
 use typeslides_registry::plan::{PlanFile, Rhythm};
 
@@ -110,8 +110,8 @@ fn composition_of(slide: &Slide<'_>, built: &Built) -> Composition {
 }
 
 /// One layout container as the fingerprint writes it.
-pub(super) fn container(node: &LayoutNode<PlanKey, Element>) -> String {
-    let style = &node.style;
+pub(super) fn container(node: &PlanNode) -> String {
+    let style = node.style.style();
     let children = match &node.kind {
         NodeKind::Container(c) => c.len(),
         NodeKind::Leaf(_) => 0,

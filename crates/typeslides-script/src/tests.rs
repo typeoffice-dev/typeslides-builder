@@ -1,6 +1,5 @@
-use std::cell::RefCell;
 use std::path::Path;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use typecore_registry::{Child, Code, Prop};
 use typecore_script::{Evaluated, Host, ModuleSources, ScriptError};
@@ -10,7 +9,7 @@ use super::{COMPONENTS, Evaluator, evaluate, evaluate_with_host};
 fn modules(entries: &[(&str, &str)]) -> ModuleSources {
     entries
         .iter()
-        .map(|(k, v)| (k.to_string(), Rc::from(*v)))
+        .map(|(k, v)| (k.to_string(), Arc::from(*v)))
         .collect()
 }
 
@@ -363,23 +362,23 @@ fn the_main_entry_exports_no_primitive_outside_the_authoring_tier() {
 
 /// A host that answers every request with one answer and keeps the requests.
 struct Answers {
-    requests: RefCell<Vec<String>>,
-    answer: RefCell<String>,
+    requests: Mutex<Vec<String>>,
+    answer: Mutex<String>,
 }
 
 impl Answers {
-    fn new(answer: &str) -> Rc<Self> {
-        Rc::new(Answers {
-            requests: RefCell::new(Vec::new()),
-            answer: RefCell::new(answer.to_string()),
+    fn new(answer: &str) -> Arc<Self> {
+        Arc::new(Answers {
+            requests: Mutex::new(Vec::new()),
+            answer: Mutex::new(answer.to_string()),
         })
     }
 }
 
 impl Host for Answers {
     fn call(&self, request: &str) -> String {
-        self.requests.borrow_mut().push(request.to_string());
-        self.answer.borrow().clone()
+        self.requests.lock().unwrap().push(request.to_string());
+        self.answer.lock().unwrap().clone()
     }
 }
 
@@ -409,9 +408,10 @@ fn title_text(e: &Evaluated) -> Vec<Child> {
 fn a_data_read_is_answered_by_the_host_of_the_evaluation() {
     let host = Answers::new(r#"{"value":"12"}"#);
     let evaluated =
-        evaluate_with_host(data_deck(), "deck.js", Some(host.clone() as Rc<dyn Host>)).unwrap();
+        evaluate_with_host(data_deck(), "deck.js", Some(host.clone() as Arc<dyn Host>)).unwrap();
     assert_eq!(title_text(&evaluated), vec![Child::Text("12".into())]);
-    let request: serde_json::Value = serde_json::from_str(&host.requests.borrow()[0]).unwrap();
+    let request: serde_json::Value =
+        serde_json::from_str(&host.requests.lock().unwrap()[0]).unwrap();
     assert_eq!(
         request,
         serde_json::json!({
@@ -427,7 +427,7 @@ fn a_data_read_is_answered_by_the_host_of_the_evaluation() {
     let refused = evaluate_with_host(
         data_deck(),
         "deck.js",
-        Some(Answers::new(r#"{"error":"no such file"}"#) as Rc<dyn Host>),
+        Some(Answers::new(r#"{"error":"no such file"}"#) as Arc<dyn Host>),
     )
     .unwrap_err();
     assert!(refused.to_string().contains("no such file"), "{refused}");
@@ -437,10 +437,10 @@ fn a_data_read_is_answered_by_the_host_of_the_evaluation() {
 fn a_kept_engine_runs_again_the_modules_it_is_told_to_though_their_source_is_the_same() {
     let host = Answers::new(r#"{"value":"1"}"#);
     let mut evaluator = Evaluator::default();
-    evaluator.set_host(Some(host.clone() as Rc<dyn Host>));
+    evaluator.set_host(Some(host.clone() as Arc<dyn Host>));
     let first = evaluator.evaluate(data_deck(), "deck.js", true).unwrap();
     assert_eq!(title_text(&first), vec![Child::Text("1".into())]);
-    *host.answer.borrow_mut() = r#"{"value":"2"}"#.to_string();
+    *host.answer.lock().unwrap() = r#"{"value":"2"}"#.to_string();
     // Unchanged modules keep their instance: the value read before stays.
     let kept = evaluator.evaluate(data_deck(), "deck.js", true).unwrap();
     assert_eq!(title_text(&kept), vec![Child::Text("1".into())]);

@@ -6,7 +6,6 @@
 mod common;
 
 use std::path::Path;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use typecore_doc::Built;
@@ -117,7 +116,7 @@ fn found_by_position(built: &Built) {
         let held = built.plan.parts.iter().find(|p| p.of(SLIDE, &slide.key));
         assert!(
             match (by_position, held) {
-                (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+                (Some(a), Some(b)) => Arc::ptr_eq(a, b),
                 (None, None) => true,
                 _ => false,
             },

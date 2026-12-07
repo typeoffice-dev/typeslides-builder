@@ -49,7 +49,6 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap};
-use std::rc::Rc;
 use std::sync::Arc;
 
 use typecore_model::relationship::ProductTarget;
@@ -270,7 +269,7 @@ struct Inputs {
 #[derive(Debug, Clone)]
 struct Output {
     findings: Vec<Diagnostic>,
-    plan: Vec<Rc<PartPlan>>,
+    plan: Vec<Arc<PartPlan>>,
     /// The part each plan of `plan` lays out, by its position in the deck, one each.
     plan_parts: Vec<PartRef>,
     /// Where the part's shape-tree elements were written.
@@ -783,7 +782,7 @@ impl Builder<'_> {
             kept.out.plan_parts.fill(part);
             for plan in &mut kept.out.plan {
                 if !plan.of(SLIDE, &kept.slide.key) {
-                    Rc::make_mut(plan).part = PartId::new(SLIDE, &kept.slide.key);
+                    Arc::make_mut(plan).part = PartId::new(SLIDE, &kept.slide.key);
                 }
             }
             if let Some(site) = kept.out.sites.first()
@@ -882,7 +881,7 @@ impl Output {
             plan: self
                 .plan
                 .iter()
-                .map(|p| moves.plan(p).map(Rc::new))
+                .map(|p| moves.plan(p).map(Arc::new))
                 .collect::<Option<_>>()?,
             sites: self
                 .sites

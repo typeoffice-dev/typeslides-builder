@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Instant;
 
 use typecore_doc::is_module;
@@ -75,6 +75,6 @@ fn main() {
 fn sources(modules: &BTreeMap<String, String>) -> ModuleSources {
     modules
         .iter()
-        .map(|(path, source)| (path.clone(), Rc::from(source.as_str())))
+        .map(|(path, source)| (path.clone(), Arc::from(source.as_str())))
         .collect()
 }

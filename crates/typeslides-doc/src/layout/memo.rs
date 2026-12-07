@@ -32,15 +32,14 @@
 //! build's masters, presentation and table styles.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
 use std::sync::Arc;
 
 use typecore_font::{AppFonts, FontReport, FontSubstitution, InstalledRecord, WaitingFace};
 use typecore_layout::smartart::Note;
-use typecore_layout::{Laid, LaidNode, LayoutNode, NodeKind};
+use typecore_layout::{Laid, LaidNode, NodeKind};
 use typecore_model::relationship::Relationship;
 use typecore_model::schema::{a, dgm, dsp};
-use typecore_registry::layout::{Element, PartPlan, PlanKey};
+use typecore_registry::layout::{PartPlan, PlanKey, PlanNode};
 use typecore_registry::steps::yield_now;
 use typecore_text::EquationFace;
 use typeslides_model::deck::{Deck, Master, Slide};
@@ -111,7 +110,7 @@ pub(super) struct Kept {
 
 /// One slide plan's layout as the last build made it.
 pub(super) struct KeptPart {
-    plan: Rc<PartPlan>,
+    plan: Arc<PartPlan>,
     writes: Vec<Write>,
     info: PartInfo,
     rows: Vec<FontSubstitution>,
@@ -134,7 +133,7 @@ pub(super) struct KeptDrawing {
     /// The app-set files its text asked for that had not arrived, by any lookup.
     pub(super) asked: Vec<WaitingFace>,
     /// What the drawing was made from: the diagram's parts and its frame's size.
-    pub(super) inputs: Rc<DrawingInputs>,
+    pub(super) inputs: Arc<DrawingInputs>,
 }
 
 /// The inputs of a diagram's drawing besides the slide's context: equal inputs on a slide
@@ -275,7 +274,7 @@ pub(crate) async fn lay_out_reusing(
                 .and_then(|k| {
                     // The plan the build took from the build before is the one laid out then.
                     // A slide that moved keeps its plan and reports its new place.
-                    let info = if Rc::ptr_eq(&k.plan, part) {
+                    let info = if Arc::ptr_eq(&k.plan, part) {
                         PartInfo {
                             part: part_ref,
                             ..k.info.clone()
@@ -491,11 +490,7 @@ fn laid_anew(
 
 /// Whether two layout trees are the same apart from the sources their keys name, recording
 /// each key of `a` with the key of `b` it stands for.
-fn same_tree(
-    a: &LayoutNode<PlanKey, Element>,
-    b: &LayoutNode<PlanKey, Element>,
-    keys: &mut BTreeMap<PlanKey, PlanKey>,
-) -> bool {
+fn same_tree(a: &PlanNode, b: &PlanNode, keys: &mut BTreeMap<PlanKey, PlanKey>) -> bool {
     let mut key = |x: &PlanKey, y: &PlanKey| {
         x.key == y.key
             && x.path == y.path

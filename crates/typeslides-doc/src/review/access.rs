@@ -12,10 +12,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use typecore_doc::Built;
+use typecore_layout::NodeKind;
 use typecore_layout::taffy::{Display, FlexDirection, GridPlacement, Style};
-use typecore_layout::{LayoutNode, NodeKind};
 use typecore_model::schema::a;
-use typecore_registry::layout::{Element, PlanKey};
+use typecore_registry::layout::PlanNode;
 use typecore_registry::{Code, Diagnostic, Source};
 use typeslides_model::schema::p;
 use typeslides_registry::Registry;
@@ -382,20 +382,21 @@ fn table_header(slide: &Slide<'_>, raw: &mut Vec<Raw>) {
 /// The locations of the leaves of `node` a layout may seat in another order than they are
 /// written: those of an item placed on a grid line of its own and those of a container laid
 /// out in reverse.
-fn rearranged(node: &LayoutNode<PlanKey, Element>, moved: bool, out: &mut BTreeSet<Vec<usize>>) {
+fn rearranged(node: &PlanNode, moved: bool, out: &mut BTreeSet<Vec<usize>>) {
+    let style = node.style.style();
     match &node.kind {
         NodeKind::Leaf(el) => {
-            if moved || explicit_cell(&node.style) {
+            if moved || explicit_cell(&style) {
                 out.insert(el.location.clone());
             }
         }
         NodeKind::Container(children) => {
-            let reversed = node.style.display == Display::Flex
+            let reversed = style.display == Display::Flex
                 && matches!(
-                    node.style.flex_direction,
+                    style.flex_direction,
                     FlexDirection::RowReverse | FlexDirection::ColumnReverse
                 );
-            let here = moved || explicit_cell(&node.style);
+            let here = moved || explicit_cell(&style);
             for child in children {
                 rearranged(child, here || reversed, out);
             }

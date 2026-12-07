@@ -44,7 +44,6 @@ use std::fmt;
 use std::io;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
-use std::rc::Rc;
 use std::sync::Arc;
 
 pub use changes::{
@@ -104,10 +103,10 @@ use typecore_doc::data::DataInputs;
 pub use typecore_doc::data::{DataFile, DataReport, DataStatus, DataUse};
 use typecore_doc::variants::{OverlayFiles, VariantEvaluated, apply};
 use typecore_font::AppFonts;
-use typecore_layout::{LayoutNode, NodeKind};
+use typecore_layout::NodeKind;
 pub use typecore_model::assets::{AssetError, DocumentFiles, FileBytes};
 use typecore_package::{CryptoError, Question};
-use typecore_registry::layout::{Element as PlanElement, LayoutPlan, PartPlan, PlanKey};
+use typecore_registry::layout::{LayoutPlan, PartPlan, PlanNode};
 use typecore_registry::part::{PartHash, PartIndex, PartOrder};
 use typecore_registry::sites::Sites;
 pub use typecore_registry::steps;
@@ -288,11 +287,11 @@ fn evaluate_reading(
         |_| None,
         |path, text, _| {
             tags.insert(path.to_string(), jsx_tags(path, text));
-            transform(path, text).map(Rc::from)
+            transform(path, text).map(Arc::from)
         },
     )?;
     components::link(files, entry, &mut modules, &|path| tags.get(path));
-    let host: Rc<dyn Host> = Rc::new(data::DataHost(Arc::clone(inputs.store())));
+    let host: Arc<dyn Host> = Arc::new(data::DataHost(Arc::clone(inputs.store())));
     evaluate_with_host(modules, entry, Some(host)).map_err(DocError::Script)
 }
 
@@ -613,7 +612,7 @@ pub fn with_deck(built: Built, deck: Arc<Deck>) -> Built {
 /// The shape-tree locations of the elements the layout places on the slide at `index` of
 /// `built`: the leaves of its layout plan, which a `Box` or item props place.
 pub fn layout_placed(built: &Built, index: usize) -> BTreeSet<Vec<usize>> {
-    fn leaves(node: &LayoutNode<PlanKey, PlanElement>, out: &mut BTreeSet<Vec<usize>>) {
+    fn leaves(node: &PlanNode, out: &mut BTreeSet<Vec<usize>>) {
         match &node.kind {
             NodeKind::Leaf(el) => {
                 out.insert(el.location.clone());
@@ -630,7 +629,7 @@ pub fn layout_placed(built: &Built, index: usize) -> BTreeSet<Vec<usize>> {
 
 /// The layout plan of the slide at `index` of `built`, found by the slide's unit: the build's
 /// units are its slides, in deck order.
-fn slide_plan(built: &Built, index: usize) -> Option<&Rc<PartPlan>> {
+fn slide_plan(built: &Built, index: usize) -> Option<&Arc<PartPlan>> {
     let unit = built.parts.get(index)?;
     built.plan.part(built.parts.order(), SLIDE, &unit.key)
 }
@@ -834,7 +833,7 @@ async fn lay_out_stepping(
 ) -> Result<Built, DocError> {
     yield_now().await;
     let mut deck = built.deck;
-    let plans: BTreeMap<usize, &Rc<PartPlan>> = built
+    let plans: BTreeMap<usize, &Arc<PartPlan>> = built
         .plan_parts
         .iter()
         .zip(&built.layout.parts)

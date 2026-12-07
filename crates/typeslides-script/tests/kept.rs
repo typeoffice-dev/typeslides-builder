@@ -2,7 +2,7 @@
 //! what [`evaluate`] answers for the same modules, and runs again only what the edit reaches.
 
 use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use typecore_script::{ModuleSources, Reuse, SUPERSEDED_FLOOR, ScriptError};
 use typeslides_script::{Evaluator, evaluate};
@@ -430,6 +430,6 @@ fn a_call_reached_through_another_function_or_a_copy_answers_as_the_full_evaluat
 fn sources(modules: &BTreeMap<String, String>) -> ModuleSources {
     modules
         .iter()
-        .map(|(path, source)| (path.clone(), Rc::from(source.as_str())))
+        .map(|(path, source)| (path.clone(), Arc::from(source.as_str())))
         .collect()
 }

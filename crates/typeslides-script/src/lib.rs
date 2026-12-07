@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::ops::{Deref, DerefMut};
-use std::rc::Rc;
+use std::sync::Arc;
 use std::sync::{LazyLock, OnceLock};
 
 use typecore_registry::ProductComponents;
@@ -185,7 +185,7 @@ pub fn evaluate(modules: ModuleSources, entry: &str) -> Result<Evaluated, Script
 pub fn evaluate_with_host(
     modules: ModuleSources,
     entry: &str,
-    host: Option<Rc<dyn Host>>,
+    host: Option<Arc<dyn Host>>,
 ) -> Result<Evaluated, ScriptError> {
     shared::evaluate_with_host(&*PRESENTATION_MODULES, modules, entry, host)
 }

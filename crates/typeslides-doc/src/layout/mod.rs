@@ -12,7 +12,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use typecore_font::{
@@ -519,7 +518,7 @@ pub(crate) struct Planned<'a> {
 
 impl<'a> Planned<'a> {
     /// Each plan with its part.
-    fn parts(self) -> impl Iterator<Item = (PartRef, &'a Rc<PartPlan>)> {
+    fn parts(self) -> impl Iterator<Item = (PartRef, &'a Arc<PartPlan>)> {
         self.parts.iter().copied().zip(&self.plan.parts)
     }
 }
@@ -543,7 +542,7 @@ fn measure_part(
     let mut ctx = MeasureContext::new(measurer(faces, equations, &script), kinsoku.clone());
 
     // The slide root is the slide; a picture keeps its file's proportions.
-    let mut root = plan.root.clone();
+    let mut root = plan.tree();
     root.style.size.width = Dimension::length(slide_size.0 as f32);
     root.style.size.height = Dimension::length(slide_size.1 as f32);
     place_areas(&mut root, &plan.areas, &scope)?;
