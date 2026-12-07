@@ -64,20 +64,31 @@ impl Written {
 /// What the written-tree walks of the last build found under each grandchild of its root,
 /// with the grandchild as written, for the next build to take where the grandchild is
 /// written the same, positions included; a child of the root written the same is taken with
-/// every grandchild under it in one step, its children shared with the tree before. The walks read nothing else than the node and the
-/// modules' lint profiles, so a change of profiles drops every entry.
+/// every grandchild under it in one step, its children shared with the tree before. The walks
+/// read nothing else than the node and the modules' lint profiles, so a change of profiles
+/// drops every entry.
+///
+/// What is kept stands in the order of the root's children, so a child standing where the
+/// child kept stood is found by its place: by the node itself (the evaluation kept it) or, for
+/// a child written anew, by its path. Only a root whose children no longer stand where they
+/// stood (a slide added, removed or moved) has its children sought by path.
 ///
 /// Bound: one entry per child, and one per grandchild, of the last build's root.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct WrittenMemo {
     profiles: Option<Profiles>,
-    /// By the path of each child of the last build's root: the child as written, and what
-    /// each of its grandchildren gave, in order.
-    kept: PathMap<KeptChild>,
+    /// By the element children of the last build's root, in order: the child as written and
+    /// what each of its grandchildren gave, for a child a path names alone.
+    slots: Vec<Option<KeptChild>>,
+    /// What the build in progress found of each element child of its root, in order.
+    pub(crate) children: Vec<ChildFound>,
     /// The other grandchildren of the build in progress written as the last build wrote them.
     pub(crate) unchanged: PathSet,
     /// The paths two or more grandchildren of the build in progress stand at.
     pub(crate) shared: PathSet,
+    /// The children of the root the build in progress did not find written as the last build
+    /// wrote them: edited, new, or not named by a path alone.
+    pub(crate) changed: PathSet,
     /// The children of the root the build in progress found written as the last build wrote
     /// them though they are not the node kept (a tree evaluated anew): what is kept under them
     /// takes the nodes this tree holds.
@@ -95,11 +106,27 @@ pub(crate) struct WrittenMemo {
     /// Grandchildren visited one by one so far, walked or taken; a child taken whole visits
     /// none.
     pub(crate) visited: u64,
+    /// Children of the root sought by path among those kept, so far: every child of a root
+    /// whose children do not stand where the children kept stood.
+    pub(crate) sought: u64,
     /// Builds walked so far.
     pub(crate) builds: u64,
     /// Whether the last build read the profiles the build before read and left the numbers
     /// index as it found it: what a kept part asked of either still answers the same.
     pub(crate) settled: bool,
+}
+
+/// What the build in progress found of one element child of its root.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct ChildFound {
+    /// Where the child kept for it stood among the last build's children.
+    pub(crate) from: Option<usize>,
+    /// Whether a path names it alone among the root's children.
+    pub(crate) single: bool,
+    /// Whether it is written as the child kept, every grandchild under it included.
+    pub(crate) same: bool,
+    /// Whether it is written as the child kept though it is not that node.
+    pub(crate) repointed: bool,
 }
 
 /// A child of the root as the last build wrote it, with what the walks found under each of
@@ -118,9 +145,6 @@ struct KeptChild {
     convenience: Vec<Diagnostic>,
     calls: Arc<[(Source, String)]>,
     uses: Arc<[(Site, &'static str, String)]>,
-    /// The last build that met it, and the last build that met it written the same.
-    seen: u64,
-    unchanged: u64,
 }
 
 impl WrittenMemo {
@@ -128,11 +152,10 @@ impl WrittenMemo {
     /// it, positions included.
     pub(crate) fn same(&self, path: &ElementPath) -> bool {
         self.unchanged.contains(path)
-            || path.0.split_last().is_some_and(|(_, child)| {
-                self.kept
-                    .get(child)
-                    .is_some_and(|k| k.unchanged == self.builds)
-            })
+            || path
+                .0
+                .split_last()
+                .is_some_and(|(_, child)| self.builds > 0 && !self.changed.contains(child))
     }
 
     /// Whether what is kept of the grandchild at `path` takes the node the build in progress
@@ -146,13 +169,34 @@ impl WrittenMemo {
                 .is_some_and(|(_, child)| self.repointed.contains(child))
     }
 
-    /// Whether the build in progress wrote the child of the root at `path` as the last build
-    /// wrote it, every grandchild under it included.
-    pub(crate) fn same_child(&self, path: &ElementPath) -> bool {
-        self.kept
-            .get(path)
-            .is_some_and(|k| k.unchanged == self.builds)
+    /// What the build in progress found of the element child of its root at `at`, counted
+    /// among the element children alone.
+    pub(crate) fn child(&self, at: usize) -> ChildFound {
+        self.children.get(at).copied().unwrap_or_default()
     }
+
+    /// Whether the build in progress wrote the element child of its root at `at` as the last
+    /// build wrote it, every grandchild under it included.
+    pub(crate) fn same_child(&self, at: usize) -> bool {
+        self.child(at).same
+    }
+}
+
+/// Where each element child of `root` stood among `slots`, the children kept by the build
+/// before, when every child stands where the child kept stood, named by the same path, and a
+/// path names each alone: `None` when any does not, and the children are sought by path.
+fn standing(root: &Node, slots: &[Option<KeptChild>]) -> Option<()> {
+    let mut at = 0;
+    for child in shared_children(root) {
+        let kept = slots.get(at)?.as_ref()?;
+        if !(Shared::ptr_eq(&kept.child, child) || kept.child.path == child.path)
+            || child.path.is_empty()
+        {
+            return None;
+        }
+        at += 1;
+    }
+    (at == slots.len()).then_some(())
 }
 
 impl Registry {
@@ -357,7 +401,7 @@ impl Registry {
             return (out, Arc::new(index));
         };
         if memo.profiles.as_ref() != Some(profiles) {
-            memo.kept.clear();
+            memo.slots.clear();
             memo.loose.clear();
             memo.root = Written::default();
             memo.index = Arc::default();
@@ -369,7 +413,9 @@ impl Registry {
         let now = memo.builds + 1;
         memo.unchanged.clear();
         memo.shared.clear();
+        memo.changed.clear();
         memo.repointed.clear();
+        memo.children.clear();
         let index = Arc::make_mut(&mut memo.index);
         // The numbers this build took out of the index and put in, to tell whether it holds
         // what it held.
@@ -381,11 +427,25 @@ impl Registry {
             index.remove(&loose.numbers);
             removed.extend(loose.numbers.iter().cloned());
         }
-        let mut seen = HashSet::with_hasher(FastBuild::default());
-        let doubled: HashSet<&ElementPath, FastBuild> = children(root)
-            .filter(|c| !seen.insert(&c.path))
-            .map(|c| &c.path)
-            .collect();
+        let mut slots = std::mem::take(&mut memo.slots);
+        // Children standing where the children kept stood are found by their place, and no
+        // two of them share a path, as none of the children kept did. Any other root has its
+        // children sought by path.
+        let standing = standing(root, &slots).is_some();
+        let mut doubled: HashSet<&ElementPath, FastBuild> = HashSet::default();
+        let mut by_path: PathMap<usize> = PathMap::default();
+        if !standing {
+            let mut seen = HashSet::with_hasher(FastBuild::default());
+            doubled = children(root)
+                .filter(|c| !seen.insert(&c.path))
+                .map(|c| &c.path)
+                .collect();
+            by_path = slots
+                .iter()
+                .enumerate()
+                .filter_map(|(at, s)| s.as_ref().map(|k| (k.child.path.clone(), at)))
+                .collect();
+        }
         // How many grandchildren stand at each path under the children that share a path.
         let mut crossing: HashMap<&ElementPath, usize, FastBuild> = HashMap::default();
         for child in children(root).filter(|c| doubled.contains(&c.path)) {
@@ -400,36 +460,51 @@ impl Registry {
         added.extend(root_own.numbers.iter().cloned());
         out.append_findings(&root_own);
         memo.root = root_own;
-        for shared_child in shared_children(root) {
+        let mut next: Vec<Option<KeptChild>> = Vec::with_capacity(slots.len());
+        for (at, shared_child) in shared_children(root).enumerate() {
             let child: &Node = shared_child;
             let keyed = !child.path.is_empty() && !doubled.contains(&child.path);
+            let from = match (keyed, standing) {
+                (false, _) => None,
+                (true, true) => Some(at),
+                (true, false) => {
+                    memo.sought += 1;
+                    by_path.get(&child.path).copied()
+                }
+            };
+            let mut found = ChildFound {
+                from,
+                single: keyed,
+                ..ChildFound::default()
+            };
+            let mut before = from.and_then(|i| slots.get_mut(i)).and_then(Option::take);
             // A child written as before holds the grandchildren it held: what they gave is
             // taken whole, in place, and the numbers they state stand in the index as they are.
-            if keyed
-                && let Some(kept) = memo.kept.get_mut(&child.path)
-                && let very = Shared::ptr_eq(&kept.child, shared_child)
-                && (very || {
+            if let Some(mut kept) = before.take() {
+                let very = Shared::ptr_eq(&kept.child, shared_child);
+                if very || {
                     memo.compared += 1;
                     kept.child == *shared_child
-                })
-            {
-                // The child written the same is kept as the node this tree holds, so the next
-                // build's pointer test answers for it and the node it replaced is let go.
-                if !very {
-                    kept.child = shared_child.clone();
-                    memo.repointed.insert(child.path.clone());
+                } {
+                    // The child written the same is kept as the node this tree holds, so the
+                    // next build's pointer test answers for it and the node it replaced is let
+                    // go.
+                    if !very {
+                        kept.child = shared_child.clone();
+                        memo.repointed.insert(child.path.clone());
+                        found.repointed = true;
+                    }
+                    out.append_kept(&kept);
+                    memo.shared.extend(kept.shared.iter().cloned());
+                    found.same = true;
+                    memo.children.push(found);
+                    next.push(Some(kept));
+                    continue;
                 }
-                out.append_kept(kept);
-                memo.shared.extend(kept.shared.iter().cloned());
-                kept.seen = now;
-                kept.unchanged = now;
-                continue;
+                before = Some(kept);
             }
-            let before = if keyed {
-                memo.kept.remove(&child.path)
-            } else {
-                None
-            };
+            memo.changed.insert(child.path.clone());
+            memo.children.push(found);
             if let Some(before) = &before {
                 index.remove(&before.own.numbers);
                 removed.extend(before.own.numbers.iter().cloned());
@@ -504,32 +579,29 @@ impl Registry {
                 calls,
                 uses,
                 shared,
-                seen: now,
-                unchanged: 0,
             };
             out.append_kept(&kept);
             if keyed {
-                memo.kept.insert(child.path.clone(), kept);
+                next.push(Some(kept));
             } else {
                 let mut loose = kept.own;
                 kept.found
                     .iter()
                     .for_each(|f| loose.numbers.extend(f.numbers.iter().cloned()));
                 memo.loose.push(loose);
+                next.push(None);
             }
         }
-        memo.kept.retain(|_, gone| {
-            if gone.seen == now {
-                return true;
-            }
+        // The children kept that this build did not meet take their numbers out of the index.
+        for gone in slots.into_iter().flatten() {
             index.remove(&gone.own.numbers);
             removed.extend(gone.own.numbers.iter().cloned());
             for found in &gone.found {
                 index.remove(&found.numbers);
                 removed.extend(found.numbers.iter().cloned());
             }
-            false
-        });
+        }
+        memo.slots = next;
         memo.settled = memo.settled && same_numbers(removed, added);
         memo.builds = now;
         (out, Arc::clone(&memo.index))

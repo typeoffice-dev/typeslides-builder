@@ -173,10 +173,25 @@ impl SlideMemo {
         self.written.visited + self.expansions.visited
     }
 
-    /// Whether the last build wrote the root child at `path` as the build before it did,
-    /// every grandchild under it included.
-    pub fn unchanged_child(&self, path: &ElementPath) -> bool {
-        self.written.same_child(path)
+    /// Whether the last build wrote the element child of its root at `at` (counted among the
+    /// element children alone) as the build before it did, every grandchild under it
+    /// included.
+    pub fn unchanged_child(&self, at: usize) -> bool {
+        self.written.same_child(at)
+    }
+
+    /// Where the element child of the last build's root at `at` stood among the element
+    /// children of the build before's root, when the build found a child kept for it: what a
+    /// step keeps in the order of the root's children is found there.
+    pub fn child_from(&self, at: usize) -> Option<usize> {
+        self.written.child(at).from
+    }
+
+    /// Children of the root sought by path among the children the build before kept, so far:
+    /// every child of a root whose children do not stand where the children kept stood (a
+    /// slide added, removed or moved).
+    pub fn children_sought(&self) -> u64 {
+        self.written.sought
     }
 
     /// The builds walked so far, which tells one build from the next.

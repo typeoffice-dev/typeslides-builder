@@ -61,14 +61,19 @@ pub(crate) fn tree_lints(
 
 /// What `hex-theme` found under each child of the root of the last tree it read, with the
 /// masters whose theme colors it read and those colors: taken again for a child the registry's
-/// build found written the same that reads the same colors.
+/// build found written the same that reads the same colors. The entries stand in the order of
+/// the root's element children, where the registry's build finds each child's
+/// ([`SlideMemo::child_from`]).
 ///
 /// Bound: one entry per child of the last tree's root.
 #[derive(Debug, Default)]
 struct HexMemo {
-    children: PathMap<HexChild>,
+    children: Vec<Option<HexChild>>,
     /// Each master's colors, as the last build read them.
     masters: Option<Vec<ThemeColors>>,
+    /// Each master's layout keys, as the last build read them: a slide follows the master by
+    /// the layout key it names.
+    layouts: Option<Vec<Vec<String>>>,
 }
 
 /// What `hex-theme` found of one child of the root: the master each slide it holds follows,
@@ -78,7 +83,6 @@ struct HexChild {
     used: Vec<Option<usize>>,
     colors: Vec<ThemeColors>,
     found: Vec<Diagnostic>,
-    seen: u64,
 }
 
 /// A theme's color slots that hold a plain RGB color ([`theme_colors`]).
@@ -88,7 +92,8 @@ type ThemeColors = Vec<(&'static str, String)>;
 /// for the next build to take where the registry's build found the grandchild written the
 /// same, positions included ([`SlideMemo::unchanged`]). The rule reads the node, the
 /// modules' profiles and the residue threshold alone; the entries hold for the registry
-/// build right after the one they were found in, with the same profiles and threshold.
+/// build right after the one they were found in, with the same profiles and threshold, and
+/// stand in the order of the root's element children ([`SlideMemo::child_from`]).
 ///
 /// Bound: one entry per grandchild of the last tree's root, grouped by child.
 #[derive(Debug, Default)]
@@ -97,8 +102,9 @@ pub(crate) struct LintMemo {
     build: u64,
     profiles: Option<Profiles>,
     ratio: f64,
-    /// By the path of each child of the root: what it and each of its grandchildren gave.
-    kept: PathMap<LintedChild>,
+    /// By the element children of the root, in order: what each and each of its
+    /// grandchildren gave.
+    kept: Vec<Option<LintedChild>>,
     hex: HexMemo,
     /// Grandchildren linted so far; the others' findings were taken.
     pub(crate) linted: u64,
@@ -124,7 +130,6 @@ impl LintMemo {
 struct LintedChild {
     own: Vec<Diagnostic>,
     found: Vec<(ElementPath, Vec<Diagnostic>)>,
-    seen: u64,
 }
 
 /// The syntax lint of each module (`typeslides_author::lint`) by path, with the text it was
@@ -214,24 +219,28 @@ fn library_first_reusing(
     }
     let now = slides.builds();
     library_first_own(registry, root, profiles, ratio, out);
-    for child in children(root) {
+    let mut before = std::mem::take(&mut memo.kept);
+    let mut next = Vec::with_capacity(before.len());
+    for (at, child) in children(root).enumerate() {
+        let kept = slides
+            .child_from(at)
+            .and_then(|from| before.get_mut(from))
+            .and_then(Option::take);
         // A child written as before gives what it and its grandchildren gave, in place.
-        if slides.unchanged_child(&child.path)
-            && let Some(kept) = memo.kept.get_mut(&child.path)
+        if slides.unchanged_child(at)
+            && let Some(kept) = kept
         {
             out.extend(kept.own.iter().cloned());
             for (_, found) in &kept.found {
                 out.extend(found.iter().cloned());
             }
-            kept.seen = now;
+            next.push(Some(kept));
             continue;
         }
         let mut own = Vec::new();
         library_first_own(registry, child, profiles, ratio, &mut own);
         out.extend(own.iter().cloned());
-        let mut earlier: PathMap<Vec<Diagnostic>> = memo
-            .kept
-            .remove(&child.path)
+        let mut earlier: PathMap<Vec<Diagnostic>> = kept
             .map(|k| k.found.into_iter().collect())
             .unwrap_or_default();
         let mut found_all = Vec::new();
@@ -248,16 +257,12 @@ fn library_first_reusing(
             out.extend(found.iter().cloned());
             found_all.push((grandchild.path.clone(), found));
         }
-        memo.kept.insert(
-            child.path.clone(),
-            LintedChild {
-                own,
-                found: found_all,
-                seen: now,
-            },
-        );
+        next.push(Some(LintedChild {
+            own,
+            found: found_all,
+        }));
     }
-    memo.kept.retain(|_, k| k.seen == now);
+    memo.kept = next;
     memo.build = now;
     memo.profiles = Some(profiles.clone());
     memo.ratio = ratio;
@@ -502,35 +507,70 @@ fn hex_theme(
         if !holds {
             memo.children.clear();
             memo.masters = None;
+            memo.layouts = None;
         }
         (memo, slides)
     });
-    let now = memo.as_ref().map_or(0, |(_, slides)| slides.builds());
+    let layouts: Vec<Vec<String>> = deck
+        .masters
+        .iter()
+        .map(|m| m.layouts.iter().map(|l| l.key.clone()).collect())
+        .collect();
     // The masters' colors as the last build read them: where they are the same, a child
-    // reading the same masters reads the same colors.
+    // reading the same masters reads the same colors. Where their layouts are the same too, a
+    // child written as before follows the masters it followed.
     let same_colors = memo
         .as_ref()
         .is_some_and(|(memo, _)| memo.masters.as_ref() == Some(&colors));
+    let same_masters = same_colors
+        && memo
+            .as_ref()
+            .is_some_and(|(memo, _)| memo.layouts.as_ref() == Some(&layouts));
+    let mut before = memo
+        .as_mut()
+        .map(|(memo, _)| std::mem::take(&mut memo.children))
+        .unwrap_or_default();
+    let mut next = Vec::with_capacity(before.len());
     let mut masters = 0;
-    for part in children(root) {
+    for (at, part) in children(root).enumerate() {
+        if !matches!(part.component.as_str(), "Master" | "Slide" | "Section") {
+            next.push(None);
+            continue;
+        }
+        if part.component == "Master" {
+            masters += 1;
+        }
+        let kept = memo
+            .as_ref()
+            .and_then(|(_, slides)| slides.child_from(at))
+            .and_then(|from| before.get_mut(from))
+            .and_then(Option::take);
+        let unchanged = memo
+            .as_ref()
+            .is_some_and(|(_, slides)| slides.unchanged_child(at));
+        // A child written as before under the same masters finds what it found.
+        if unchanged
+            && same_masters
+            && let Some(kept) = kept
+        {
+            out.extend(kept.found.iter().cloned());
+            next.push(Some(kept));
+            continue;
+        }
         // The slides the child reads a theme for, each with the master it follows.
         let reads: Vec<(&Node, Option<usize>)> = match part.component.as_str() {
-            "Master" => {
-                masters += 1;
-                vec![(part, Some(masters - 1).filter(|m| *m < deck.masters.len()))]
-            }
+            "Master" => vec![(part, Some(masters - 1).filter(|m| *m < deck.masters.len()))],
             "Slide" => vec![(part, slide_master(part, deck))],
             "Section" => children(part)
                 .filter(|n| n.component == "Slide")
                 .map(|n| (n, slide_master(n, deck)))
                 .collect(),
-            _ => continue,
+            _ => Vec::new(),
         };
         let used: Vec<Option<usize>> = reads.iter().map(|(_, m)| *m).collect();
         // A child written as before that reads the same colors finds what it found.
-        if let Some((memo, slides)) = memo.as_mut()
-            && slides.unchanged_child(&part.path)
-            && let Some(kept) = memo.children.get_mut(&part.path)
+        if unchanged
+            && let Some(kept) = kept
             && kept.used == used
             && (same_colors
                 || kept
@@ -540,7 +580,7 @@ fn hex_theme(
                     .all(|(was, m)| *was == colors[*m]))
         {
             out.extend(kept.found.iter().cloned());
-            kept.seen = now;
+            next.push(Some(kept));
             continue;
         }
         let mut found = Vec::new();
@@ -550,22 +590,16 @@ fn hex_theme(
             }
         }
         out.extend(found.iter().cloned());
-        if let Some((memo, _)) = memo.as_mut() {
-            let read = used.iter().flatten().map(|m| colors[*m].clone()).collect();
-            memo.children.insert(
-                part.path.clone(),
-                HexChild {
-                    used,
-                    colors: read,
-                    found,
-                    seen: now,
-                },
-            );
-        }
+        next.push(memo.is_some().then(|| HexChild {
+            colors: used.iter().flatten().map(|m| colors[*m].clone()).collect(),
+            used,
+            found,
+        }));
     }
     if let Some((memo, _)) = memo {
-        memo.children.retain(|_, k| k.seen == now);
+        memo.children = next;
         memo.masters = Some(colors);
+        memo.layouts = Some(layouts);
     }
 }
 

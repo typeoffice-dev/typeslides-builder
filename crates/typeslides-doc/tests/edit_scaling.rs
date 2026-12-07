@@ -139,6 +139,7 @@ struct EditWork {
     modules_compared: u64,
     children_compared: u64,
     subtrees_repointed: u64,
+    children_sought: u64,
     full_evaluations: u64,
 }
 
@@ -163,6 +164,7 @@ fn delta((a, a_slides): (Work, SlidesWork), (b, b_slides): (Work, SlidesWork)) -
         modules_compared: b.modules_compared - a.modules_compared,
         children_compared: b_slides.children_compared - a_slides.children_compared,
         subtrees_repointed: b_slides.subtrees_repointed - a_slides.subtrees_repointed,
+        children_sought: b_slides.children_sought - a_slides.children_sought,
         full_evaluations: b.full_evaluations - a.full_evaluations,
     }
 }
@@ -222,6 +224,74 @@ fn one_edit_in_a_section_visits_the_same_slides_in_a_deck_ten_times_larger() {
     assert_eq!(small.subtrees_walked, 1);
     assert_eq!(small.subtrees_linted, 1);
     assert_eq!(large.parts.parts_reused, 499);
+}
+
+/// One edit finds what the build before kept of every child of the root (the written-tree
+/// walk's findings, the expansions taken whole, the lint rules' findings) where the child
+/// stands, none by its path, in a deck ten times larger as in a small one; a slide added
+/// makes the next build seek the children by path once, and the build after finds them
+/// where they stand again.
+#[test]
+fn one_edit_seeks_no_child_of_the_root_by_its_path() {
+    let fonts = common::app_fonts();
+    for sections in [false, true] {
+        for count in [50, 500] {
+            for edit in edits(count, sections, 3, &fonts) {
+                assert_eq!(
+                    edit.work.children_sought, 0,
+                    "{count} slides: {:?}",
+                    edit.work
+                );
+            }
+        }
+    }
+    let count = 50;
+    let mut files = synthetic(count, false);
+    let mut memo = Memo::default();
+    memo.build(&files, ENTRY, Some(&fonts), &Changed::All)
+        .expect("the synthetic deck builds");
+    let deck = String::from_utf8(files[ENTRY].clone()).expect("the entry is text");
+    let added = deck
+        .replace(
+            "import Slide0 from",
+            "import Added from \"./slides/added\";\nimport Slide0 from",
+        )
+        .replace("    <Slide0 />\n", "    <Added />\n    <Slide0 />\n");
+    files.insert(ENTRY.into(), added.into_bytes());
+    files.insert(
+        "slides/added.tsx".into(),
+        slide(count, "added")
+            .replace(&format!("Slide{count}"), "Added")
+            .into_bytes(),
+    );
+    let mut edit = |files: &Files, changed: Changed| {
+        let before = common::counts(&memo);
+        memo.build(files, ENTRY, Some(&fonts), &changed)
+            .expect("the edited deck builds");
+        delta(before, common::counts(&memo))
+    };
+    let structural = edit(
+        &files,
+        Changed::Files(BTreeSet::from([
+            ENTRY.to_string(),
+            "slides/added.tsx".into(),
+        ])),
+    );
+    // The master and every slide, the one added among them, are sought by path.
+    assert_eq!(
+        structural.children_sought,
+        count as u64 + 2,
+        "{structural:?}"
+    );
+    let path = format!("slides/s{}.tsx", count / 2);
+    files.insert(path.clone(), slide(count / 2, "again").into_bytes());
+    let after = edit(&files, Changed::Files(BTreeSet::from([path])));
+    assert_eq!(after.children_sought, 0, "{after:?}");
+    let full = build(&files, ENTRY, Some(&fonts));
+    assert!(
+        matches!((memo.kept(), &full), (Some(a), Ok(b)) if a == b),
+        "the memoized build differs from the full build"
+    );
 }
 
 /// An evaluation that makes the deck's tree anew (the engine started again once the module
