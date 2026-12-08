@@ -817,3 +817,189 @@ fn one_hide_takes() {
         );
     }
 }
+
+/// The time of the edit whose evaluation starts the engine anew (the module instances edits
+/// set aside past their bound), beside the ordinary edits before and after it, at the slide
+/// counts `EDIT_COUNTS` names; run with `--ignored`.
+#[test]
+#[ignore = "a measurement, printed"]
+fn one_restart_takes() {
+    let fonts = common::app_fonts();
+    let counts: Vec<usize> = std::env::var("EDIT_COUNTS")
+        .ok()
+        .map(|c| c.split(',').filter_map(|n| n.parse().ok()).collect())
+        .unwrap_or(vec![20, 200, 400]);
+    for count in counts {
+        let mut files = synthetic(count, false);
+        let mut memo = Memo::default();
+        memo.build(&files, ENTRY, Some(&fonts), &Changed::All)
+            .expect("the synthetic deck builds");
+        let path = format!("slides/s{}.tsx", count / 2);
+        let mut ordinary = Vec::new();
+        let mut round = 0;
+        let mut restarts = Vec::new();
+        while restarts.len() < 2 && round < 5000 {
+            files.insert(
+                path.clone(),
+                slide(count / 2, &format!("edit{round}")).into_bytes(),
+            );
+            let before = common::counts(&memo);
+            let start = Instant::now();
+            memo.build(
+                &files,
+                ENTRY,
+                Some(&fonts),
+                &Changed::Files(BTreeSet::from([path.clone()])),
+            )
+            .expect("the edited deck builds");
+            let took = start.elapsed();
+            if delta(before, common::counts(&memo)).full_evaluations > 0 {
+                restarts.push((round, took));
+            } else {
+                ordinary.push(took);
+            }
+            round += 1;
+        }
+        ordinary.sort();
+        let median = ordinary
+            .get(ordinary.len() / 2)
+            .copied()
+            .unwrap_or_default();
+        println!(
+            "{count} slides: restarts {}  ordinary median {:.1}ms",
+            restarts
+                .iter()
+                .map(|(r, t)| format!("round {r} {:.1}ms", t.as_secs_f64() * 1000.0))
+                .collect::<Vec<_>>()
+                .join(", "),
+            median.as_secs_f64() * 1000.0
+        );
+    }
+}
+
+/// The deck of `count` slides edited until its engine nears the bound past which an edit starts a
+/// new one; then a spare engine is started on another thread (as a session runs it on its long
+/// jobs), `lag` more edits are made while it starts, and it is taken. Answers the memo, the files,
+/// the round reached, the time of the edit that took the spare and its work, and the median of
+/// the ordinary edits.
+fn swap(
+    count: usize,
+    lag: usize,
+    fonts: &Arc<AppFonts>,
+) -> (Memo, Files, usize, Duration, EditWork, Duration) {
+    let mut files = synthetic(count, false);
+    let mut memo = Memo::default();
+    memo.build(&files, ENTRY, Some(fonts), &Changed::All)
+        .expect("the synthetic deck builds");
+    let path = format!("slides/s{}.tsx", count / 2);
+    let mut ordinary = Vec::new();
+    let mut round = 0;
+    let edit = |memo: &mut Memo, files: &mut Files, round: usize| {
+        files.insert(
+            path.clone(),
+            slide(count / 2, &format!("edit{round}")).into_bytes(),
+        );
+        let before = common::counts(memo);
+        let start = Instant::now();
+        memo.build(
+            files,
+            ENTRY,
+            Some(fonts),
+            &Changed::Files(BTreeSet::from([path.clone()])),
+        )
+        .expect("the edited deck builds");
+        (start.elapsed(), delta(before, common::counts(memo)))
+    };
+    while !memo.wants_spare(ENTRY) {
+        assert!(round < 5000, "no spare asked for in 5000 edits");
+        let (took, work) = edit(&mut memo, &mut files, round);
+        assert_eq!(
+            work.full_evaluations, 0,
+            "round {round}: started anew before a spare"
+        );
+        ordinary.push(took);
+        round += 1;
+    }
+    let request = memo
+        .spare_request(&files, ENTRY)
+        .expect("the modules transform");
+    let started = std::thread::spawn(move || request.start());
+    for _ in 0..lag {
+        let (took, _) = edit(&mut memo, &mut files, round);
+        ordinary.push(took);
+        round += 1;
+    }
+    let spare = started
+        .join()
+        .expect("the spare's thread ends")
+        .expect("the spare starts");
+    memo.take_spare(spare);
+    let (took, work) = edit(&mut memo, &mut files, round);
+    round += 1;
+    ordinary.sort();
+    let median = ordinary[ordinary.len() / 2];
+    (memo, files, round, took, work, median)
+}
+
+/// A spare engine started on another thread while edits go on and taken before the bound keeps
+/// every edit from starting the engine itself: the edit that takes it runs again only the
+/// module the edits changed, and it and the edits after it build as the full build.
+#[test]
+fn a_spare_engine_taken_before_the_bound_keeps_every_edit_from_starting_one() {
+    let fonts = common::app_fonts();
+    let count = 20;
+    let (mut memo, mut files, round, _, work, _) = swap(count, 3, &fonts);
+    assert_eq!(work.full_evaluations, 0, "{work:?}");
+    assert_eq!(memo.work().spares_taken, 1);
+    let same_as_full = |memo: &Memo, files: &Files| {
+        let full = build(files, ENTRY, Some(&fonts));
+        assert!(
+            matches!((memo.kept(), &full), (Some(a), Ok(b)) if a == b),
+            "the memoized build differs from the full build"
+        );
+    };
+    same_as_full(&memo, &files);
+    // As many edits again as brought the old engine to its bound: the spare holds them.
+    let path = format!("slides/s{}.tsx", count / 2);
+    for r in round..round + 100 {
+        files.insert(
+            path.clone(),
+            slide(count / 2, &format!("after{r}")).into_bytes(),
+        );
+        let before = common::counts(&memo);
+        memo.build(
+            &files,
+            ENTRY,
+            Some(&fonts),
+            &Changed::Files(BTreeSet::from([path.clone()])),
+        )
+        .expect("the edited deck builds");
+        let work = delta(before, common::counts(&memo));
+        assert_eq!(work.full_evaluations, 0, "{work:?}");
+        assert_eq!(work.modules_handed, 2, "{work:?}");
+    }
+    same_as_full(&memo, &files);
+}
+
+/// The time of the edit that takes a spare engine (its slides compared with the ones kept, as
+/// after any evaluation anew) beside the ordinary edits, at the slide counts `EDIT_COUNTS` names;
+/// run with `--ignored`.
+#[test]
+#[ignore = "a measurement, printed"]
+fn one_swap_takes() {
+    let fonts = common::app_fonts();
+    let counts: Vec<usize> = std::env::var("EDIT_COUNTS")
+        .ok()
+        .map(|c| c.split(',').filter_map(|n| n.parse().ok()).collect())
+        .unwrap_or(vec![20, 200, 400]);
+    for count in counts {
+        let (_, _, round, took, work, median) = swap(count, 3, &fonts);
+        println!(
+            "{count} slides: swap at round {round} {:.1}ms (children compared {}, repointed {})  ordinary median {:.1}ms",
+            took.as_secs_f64() * 1000.0,
+            work.children_compared,
+            work.subtrees_repointed,
+            median.as_secs_f64() * 1000.0
+        );
+    }
+}
