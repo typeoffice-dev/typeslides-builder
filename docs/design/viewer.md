@@ -1507,7 +1507,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 | 메모 창 | `comments_pane`, 편집기의 오른쪽 창에서는 `comments_body` | `Close`, `Previous`, `Next`, `Thread(i)`, `Menu { thread, row: R }` | 앱이 `CommentWriter`(새 메모의 작성자 이름과 머리글자)를 건네면 「새 메모」 단추와 쓰는 중인 메모의 카드를 그린다. `NewComment`(「새 메모」), `Post`(「게시」 또는 칸에서 Return), `Cancel`(「취소」 또는 칸에서 Esc). 쓰는 중인 글자는 보기 상태 `comments.draft`에 보관하고(`DeckView::start_comment`, `end_comment`), 게시는 앱이 원문 패치 하나로 쓴다 |
 | 상태 표시줄 | `status_bar` | `Command(R)`, `Zoom(배율)`, `Indicator(R)` | 앱이 칸을 고른다 |
 | 찾기 | `DeckView`의 `search` · `search_again` · `next_hit` · `close_find`, 결과 목록 `find_results` | `ShowHit(i)` | 없음. 찾기 칸은 앱의 막대(뷰어는 도구 막대, 편집기는 제목 막대)가 look의 `FindField`로 그린다 |
-| 여러 슬라이드 | `sorter` | `Pick`, `Open(slide)`(두 번 누르기와 Return), `Menu { slide, row: R }` | `Reorder` |
+| 여러 슬라이드 | `slide_sorter`, 키는 `sorter_key` | `Pick { slide, modifiers }`, `Open(slide)`(두 번 누르기, 터치 화면에서는 누르기), `Menu { slide, row: R }`. 키의 답은 `Go(slide)`(화살표. 앱이 덱 안으로 맞춘다)와 `Open`(Return) | `Reorder` |
 | 읽기용 보기, 슬라이드 쇼, 발표자 보기 | `ShowCx`의 `set_view` · `start_show` · `show_input` · `show_view` · `end_show` · `finish_show` | `Run(R)`(쇼의 단추 · 메뉴 · 키 · 슬라이드 누르기 · 터치 제스처가 실행할 명령), `Link(Link)`(덱 밖을 가리키는 링크), `KeepInk`(잉크를 그린 쇼가 끝나려 한다), `Ended(ShowEndCause)`, `SavedInk(SavedInkEdit)`(저장된 잉크의 편집), `Strokes`(기본 보기에서 새로 그린 획), `Notice(Message)`(상태 표시줄 문장), `DrawOff`(기본 보기의 그리기 도구 끄기), `Frameless(FramelessEvent)`(틀 없는 뷰어의 호스트에 알릴 사건) | 앱이 명령 행 `ShowRows<R>`을 건넨다. 앱이 `SavedInk`를 건네면 쇼의 지우개와 잉크 고르기로 저장된 잉크도 지우거나 고를 수 있다 |
 | 여는 중 · 빌드하는 중 | `opening_page` | 없음 | 없음 |
 | 빌드하지 못함 | `build_failed_page` | `Action(R)`(뷰어 앱은 「편집기에서 열기」, 편집기는 진단 보기) | 앱이 행을 건넨다 |
