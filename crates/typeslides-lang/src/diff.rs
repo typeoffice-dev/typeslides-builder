@@ -8,6 +8,7 @@
 //! as they were; never by its line or its place in the shape tree, which an insertion
 //! moves. A diagnostic is named as `apply_edit` names it.
 
+use std::borrow::Borrow;
 use std::collections::BTreeMap;
 
 use schemars::JsonSchema;
@@ -83,7 +84,7 @@ const FIELDS: [&str; 8] = [
 
 impl Snapshot {
     /// The snapshot of a build: its layout report and every diagnostic its check gave.
-    pub fn new(report: &LayoutReport, diagnostics: &[Diagnostic]) -> Snapshot {
+    pub fn new<D: Borrow<Diagnostic>>(report: &LayoutReport, diagnostics: &[D]) -> Snapshot {
         let mut elements = BTreeMap::new();
         for slide in &report.slides {
             let mut seen: BTreeMap<String, usize> = BTreeMap::new();
@@ -100,7 +101,10 @@ impl Snapshot {
         }
         Snapshot {
             elements,
-            diagnostics: diagnostics.to_vec(),
+            diagnostics: diagnostics
+                .iter()
+                .map(|d| Diagnostic::clone(d.borrow()))
+                .collect(),
         }
     }
 }

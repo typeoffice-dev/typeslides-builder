@@ -30,12 +30,13 @@ impl Copies {
     fn new(count: usize) -> Copies {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly");
         let deck = read_folder(&root).expect("the quarterly deck reads");
-        // Each copy also holds a text box its text overflows, a finding of the slide's own.
+        // Each copy also holds a text box its text overflows, a finding of the slide's own, and
+        // a width written as an expression, a finding of the build's own.
         let slide = text(&deck, "slides/summary.tsx")
-            .replacen("import { ", "import { TextBox, ", 1)
+            .replacen("import { ", "import { Shape, TextBox, ", 1)
             .replacen(
                 "      <DateTime key=\"date\" />",
-                "      <TextBox key=\"note\" frame={{ x: \"1cm\", y: \"15cm\", width: \"2cm\", height: \"0.6cm\" }}>분기 실적은 계획보다 높았고 다음 분기에도 같은 흐름이 이어진다</TextBox>\n      <DateTime key=\"date\" />",
+                "      <TextBox key=\"note\" frame={{ x: \"1cm\", y: \"15cm\", width: \"2cm\", height: \"0.6cm\" }}>분기 실적은 계획보다 높았고 다음 분기에도 같은 흐름이 이어진다</TextBox>\n      <Shape key=\"doubled\" geometry=\"rect\" frame={{ x: \"4cm\", y: \"15cm\", width: `${2 * 3}cm`, height: \"1cm\" }} />\n      <DateTime key=\"date\" />",
                 1,
             );
         let mut files: Files = deck
@@ -263,6 +264,10 @@ struct Work {
     fixes_made: u64,
     digested: u64,
     judged: u64,
+    calls_indexed: u64,
+    placed: u64,
+    fixes_compared: u64,
+    copied: u64,
 }
 
 fn one_edit(count: usize) -> Work {
@@ -279,6 +284,10 @@ fn one_edit(count: usize) -> Work {
         fixes_made: 0,
         digested: 0,
         judged: 0,
+        calls_indexed: 0,
+        placed: 0,
+        fixes_compared: 0,
+        copied: 0,
     };
     for word in ["처음", "둘째", "셋째"] {
         let before = deck.files.clone();
@@ -292,6 +301,10 @@ fn one_edit(count: usize) -> Work {
             checker.fixes_made(),
             checker.files_digested(),
             checker.deck_codes_judged(),
+            checker.calls_indexed(),
+            checker.findings_placed(),
+            checker.fixes_compared(),
+            checker.build_diagnostics_copied(),
         );
         checked(&mut memo, &mut checker, &changed, &deck.files);
         last = Work {
@@ -301,6 +314,10 @@ fn one_edit(count: usize) -> Work {
             fixes_made: checker.fixes_made() - at.3,
             digested: checker.files_digested() - at.4,
             judged: checker.deck_codes_judged() - at.5,
+            calls_indexed: checker.calls_indexed() - at.6,
+            placed: checker.findings_placed() - at.7,
+            fixes_compared: checker.fixes_compared() - at.8,
+            copied: checker.build_diagnostics_copied() - at.9,
         };
     }
     last
@@ -334,6 +351,23 @@ fn one_edit_costs_a_check_the_same_work_in_a_deck_of_20_and_of_200() {
         (1, 1),
         "codes that compare the slides judged"
     );
+    // The report is made of the last check's diagnostics but the edited slide's: the library
+    // calls indexed, the findings placed, the diagnostics compared for their fixes and the
+    // build's diagnostics copied are the edited slide's alone.
+    assert_eq!(
+        small.calls_indexed, large.calls_indexed,
+        "library calls indexed"
+    );
+    assert!(
+        small.placed > 0,
+        "the edited slide's findings are placed again"
+    );
+    assert_eq!(small.placed, large.placed, "findings placed");
+    assert_eq!(
+        small.fixes_compared, large.fixes_compared,
+        "diagnostics compared for their fixes"
+    );
+    assert_eq!(small.copied, large.copied, "build diagnostics copied");
 }
 
 #[test]

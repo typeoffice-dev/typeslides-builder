@@ -7,6 +7,8 @@
 //! of the whole deck are kept by their normalized key, so a slide that changes moves only
 //! the keys it wrote. A change of the glossary scans the stored texts for the terms that
 //! changed and revises the slides that read one of them, and no slide's text is read again.
+//! A slide's `term-variant` findings are kept placed, shared with the review's answer, and
+//! placed again only when its hits or its sites change.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
@@ -24,7 +26,7 @@ use typeslides_model::deck::Slide;
 
 use super::texts::{Span, spans_of};
 use crate::DeckModel;
-use crate::review::{element_site, slide_site};
+use crate::review::{PlacedBy, element_site, slide_site};
 
 /// An avoided spelling found in a slide's text.
 #[derive(Debug, Clone)]
@@ -68,6 +70,10 @@ struct Record {
     spans: Vec<Span>,
     hits: Vec<Hit>,
     written: Vec<Written>,
+    /// The `term-variant` findings of `hits` as the last review placed them, with the sites
+    /// placing them read; none until a review places them, and none again when the hits
+    /// change.
+    made: Option<(PlacedBy, Vec<Arc<Diagnostic>>)>,
 }
 
 /// Where a spelling was written in the deck.
@@ -109,6 +115,8 @@ pub struct TermReview {
     pending: bool,
     read: u64,
     reviewed: u64,
+    /// Findings placed rather than handed on as the last review placed them.
+    placed: u64,
 }
 
 impl TermReview {
@@ -121,6 +129,20 @@ impl TermReview {
     /// [`pending`](Self::pending) says so. The dictionary arriving makes the next review read
     /// the deck again.
     pub fn review(&mut self, built: &Built, glossary: Option<&GlossaryFile>) -> Vec<Diagnostic> {
+        self.review_shared(built, glossary)
+            .iter()
+            .map(|d| Diagnostic::clone(d))
+            .collect()
+    }
+
+    /// [`review`](Self::review), each diagnostic shared with what the review keeps: a slide
+    /// whose hits and sites are the ones the last review placed hands on the findings it made
+    /// then.
+    pub fn review_shared(
+        &mut self,
+        built: &Built,
+        glossary: Option<&GlossaryFile>,
+    ) -> Vec<Arc<Diagnostic>> {
         self.review_with(
             built,
             glossary,
@@ -135,11 +157,11 @@ impl TermReview {
         built: &Built,
         glossary: Option<&GlossaryFile>,
         ready: bool,
-    ) -> Vec<Diagnostic> {
+    ) -> Vec<Arc<Diagnostic>> {
         if self.ready.is_some_and(|before| before != ready) {
-            let (read, reviewed) = (self.read, self.reviewed);
+            let (read, reviewed, placed) = (self.read, self.reviewed, self.placed);
             *self = TermReview::default();
-            (self.read, self.reviewed) = (read, reviewed);
+            (self.read, self.reviewed, self.placed) = (read, reviewed, placed);
         }
         self.ready = Some(ready);
         self.pending =
@@ -173,6 +195,12 @@ impl TermReview {
     /// a slide that has a term the glossary changed.
     pub fn slides_reviewed(&self) -> u64 {
         self.reviewed
+    }
+
+    /// How many findings were placed rather than handed on as the last review placed them:
+    /// the avoided spellings of the slides whose hits or sites changed, and every split.
+    pub fn findings_placed(&self) -> u64 {
+        self.placed
     }
 
     /// Forgets what was read.
@@ -295,6 +323,7 @@ impl TermReview {
             }
             if touched {
                 record.hits.sort_by_key(|h| (h.span, h.range.start));
+                record.made = None;
                 reviewed += 1;
             }
         }
@@ -367,6 +396,7 @@ impl TermReview {
                     spans,
                     hits,
                     written,
+                    made: None,
                 },
             );
         }
@@ -378,7 +408,21 @@ impl TermReview {
             let surface = &spans[*span].text[range.clone()];
             if let Some(surfaces) = self.written.get_mut(key) {
                 if let Some(places) = surfaces.get_mut(surface) {
-                    places.retain(|o| o.slide != slide);
+                    // The places are ordered by slide first, so the slide's own are one range.
+                    let from = Occurrence {
+                        slide: slide.to_string(),
+                        span: 0,
+                        start: 0,
+                        end: 0,
+                    };
+                    let own: Vec<Occurrence> = places
+                        .range(from..)
+                        .take_while(|o| o.slide == slide)
+                        .cloned()
+                        .collect();
+                    for o in &own {
+                        places.remove(o);
+                    }
                     if places.is_empty() {
                         surfaces.remove(surface);
                     }
@@ -455,7 +499,7 @@ impl TermReview {
         out
     }
 
-    fn diagnostics(&self, built: &Built) -> Vec<Diagnostic> {
+    fn diagnostics(&mut self, built: &Built) -> Vec<Arc<Diagnostic>> {
         // A finding is placed at its element's site, read among its own slide's sites only.
         let place = |index: usize, location: &Option<Vec<usize>>| -> Site {
             match location {
@@ -464,24 +508,40 @@ impl TermReview {
             }
         };
         let mut out = Vec::new();
-        let mut by_slide: Vec<&Record> = self.slides.values().collect();
+        let mut by_slide: Vec<&mut Record> = self.slides.values_mut().collect();
         by_slide.sort_by_key(|r| r.index);
-        for record in &by_slide {
-            for hit in &record.hits {
-                let span = &record.spans[hit.span];
-                out.push(
-                    Diagnostic::new(
-                        Code::TermVariant,
-                        format!(
-                            "{:?} is an avoided spelling; the glossary uses {:?}",
-                            &span.text[hit.range.clone()],
-                            hit.term.use_
-                        ),
-                    )
-                    .actual(&span.text[hit.range.clone()])
-                    .expected([hit.term.use_.clone()])
-                    .at(place(record.index, &span.location)),
-                );
+        for record in by_slide {
+            let index = record.index;
+            if record
+                .made
+                .as_ref()
+                .is_none_or(|(by, _)| !by.holds_at(built, index))
+            {
+                self.placed += record.hits.len() as u64;
+                let made = record
+                    .hits
+                    .iter()
+                    .map(|hit| {
+                        let span = &record.spans[hit.span];
+                        Arc::new(
+                            Diagnostic::new(
+                                Code::TermVariant,
+                                format!(
+                                    "{:?} is an avoided spelling; the glossary uses {:?}",
+                                    &span.text[hit.range.clone()],
+                                    hit.term.use_
+                                ),
+                            )
+                            .actual(&span.text[hit.range.clone()])
+                            .expected([hit.term.use_.clone()])
+                            .at(place(index, &span.location)),
+                        )
+                    })
+                    .collect();
+                record.made = Some((PlacedBy::of(built, index), made));
+            }
+            if let Some((_, made)) = &record.made {
+                out.extend(made.iter().cloned());
             }
         }
         let mut splits: Vec<&Split> = self.splits.values().flatten().collect();
@@ -494,7 +554,8 @@ impl TermReview {
                 continue;
             };
             let span = &record.spans[split.at.span];
-            out.push(
+            self.placed += 1;
+            out.push(Arc::new(
                 Diagnostic::new(
                     Code::TermSpellingSplit,
                     format!(
@@ -506,7 +567,7 @@ impl TermReview {
                 .actual(&span.text[split.at.start..split.at.end])
                 .expected([split.majority.clone()])
                 .at(place(record.index, &span.location)),
-            );
+            ));
         }
         out
     }

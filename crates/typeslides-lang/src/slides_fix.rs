@@ -25,7 +25,7 @@ mod tests {
     use std::path::Path;
     use typecore_author::position;
 
-    use typeslides_doc::{Applicability, Code, ENTRY, SourceEdit, read_folder};
+    use typeslides_doc::{Applicability, Code, Diagnostic, ENTRY, SourceEdit, read_folder};
 
     use super::*;
     use crate::slides_check::run;
@@ -71,8 +71,8 @@ mod tests {
             .diagnostics
             .iter()
             .find(|d| d.code == Code::HexTheme)
-            .expect("the hex color is reported")
-            .clone();
+            .map(|d| Diagnostic::clone(d))
+            .expect("the hex color is reported");
         // The declared fix passes.
         let run = |f: &Files| run(f, ENTRY, None);
         let (results, fixed) = apply_safe_fixes(&SLIDES_LANG, &files, &run, &base, &[d.clone()]);

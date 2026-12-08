@@ -9,7 +9,7 @@
 //! being reviewed: a slide's findings kept from an earlier review are placed where its
 //! elements stand now, which the lines an edit added above them move.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use typecore_doc::Built;
@@ -173,31 +173,84 @@ pub(super) enum Pass {
     Access,
 }
 
-/// One slide's findings of one pass as placed, with what placing them read.
+/// The sites of one slide a placing read: the slide's index, its shape sites and its own
+/// site, held so a build that kept them is told apart by pointer.
+#[derive(Clone)]
+pub(crate) struct PlacedBy {
+    index: usize,
+    shapes: Option<Arc<[ShapeSite]>>,
+    slide: Option<Arc<Site>>,
+}
+
+impl PlacedBy {
+    /// What placing a finding of the slide at `index` of `built` reads.
+    pub(crate) fn of(built: &Built, index: usize) -> Self {
+        PlacedBy {
+            index,
+            shapes: built.sites.parts.units.get(index).cloned(),
+            slide: built.sites.units.get(index).cloned(),
+        }
+    }
+
+    /// What placing `finding` reads of `built`: none for a finding placed as it was made.
+    pub(super) fn of_finding(built: &Built, finding: &Finding) -> Option<Self> {
+        match &finding.place {
+            Place::Made => None,
+            Place::Slide(s) => Some(PlacedBy::of(built, *s)),
+            Place::Element => finding.at.first().map(|(s, _)| PlacedBy::of(built, *s)),
+        }
+    }
+
+    /// Whether `built` holds the sites this placing read, at the same index.
+    pub(crate) fn holds(&self, built: &Built) -> bool {
+        self.holds_at(built, self.index)
+    }
+
+    /// Whether `built` holds the sites this placing read, now at `index`.
+    pub(crate) fn holds_at(&self, built: &Built, index: usize) -> bool {
+        if index != self.index {
+            return false;
+        }
+        let shapes = built.sites.parts.units.get(self.index);
+        let slide = built.sites.units.get(self.index);
+        let same_shapes = match (self.shapes.as_ref(), shapes) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        };
+        let same_slide = match (self.slide.as_ref(), slide) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        };
+        same_shapes && same_slide
+    }
+}
+
+/// One slide's findings of one pass as placed and lowered, with what placing them read.
 struct PlacedRun {
     /// The reading of the slide the findings came from.
     reading: u64,
-    index: usize,
-    /// The slide's shape sites and its own site in the build placed by, held so a build that
-    /// kept the slide is told apart by pointer.
-    shapes: Option<Arc<[ShapeSite]>>,
-    slide: Option<Arc<Site>>,
-    findings: Vec<Finding>,
+    by: PlacedBy,
+    diagnostics: Vec<Arc<Diagnostic>>,
 }
 
-/// Each slide's own findings as placed ([`place`]), by slide key and pass, so a review places
-/// again only the slides read again, moved, or whose sites the build wrote again.
+/// Each slide's own findings as placed ([`place`]) and lowered by the deck config, by slide
+/// key and pass, so a review places again only the slides read again, moved, or whose sites
+/// the build wrote again, and hands every other run on as the diagnostics it made before.
 ///
 /// Bound: one run per pass of each slide of the last review that has findings.
 #[derive(Default)]
 pub(super) struct PlacedRuns {
-    runs: BTreeMap<(String, Pass), PlacedRun>,
+    runs: HashMap<String, BTreeMap<Pass, PlacedRun>>,
+    /// Findings placed so far: those of the runs placed again.
+    placed: u64,
 }
 
 impl PlacedRuns {
     /// `findings` of pass `pass` of the slide keyed `key` (its reading `reading`, made at
-    /// `read_at`), now at `index` of `built`, placed: the last placing's where the reading, the
-    /// index and the slide's sites are the ones it placed by.
+    /// `read_at`), now at `index` of `built`, placed and lowered by `lower`: the last
+    /// placing's where the reading, the index and the slide's sites are the ones it placed by.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn placed(
         &mut self,
@@ -208,59 +261,67 @@ impl PlacedRuns {
         index: usize,
         built: &Built,
         findings: &[Finding],
-    ) -> Vec<Finding> {
-        let shapes = built.sites.parts.units.get(index);
-        let slide = built.sites.units.get(index);
-        let same = |a: Option<&Arc<[ShapeSite]>>, b: Option<&Arc<[ShapeSite]>>| match (a, b) {
-            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
-            (None, None) => true,
-            _ => false,
-        };
-        let same_site = |a: Option<&Arc<Site>>, b: Option<&Arc<Site>>| match (a, b) {
-            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
-            (None, None) => true,
-            _ => false,
-        };
-        let id = (key.to_string(), pass);
-        if let Some(run) = self.runs.get(&id)
-            && run.reading == reading
-            && run.index == index
-            && same(run.shapes.as_ref(), shapes)
-            && same_site(run.slide.as_ref(), slide)
-        {
-            return run.findings.clone();
-        }
-        let moved: Vec<Finding> = findings
-            .iter()
-            .map(|f| {
-                if read_at == index {
-                    f.clone()
-                } else {
-                    f.clone().moved_to(index)
-                }
-            })
-            .collect();
-        let placed = place(moved, built);
-        self.runs.insert(
-            id,
-            PlacedRun {
+        lower: &dyn Fn(Finding) -> Diagnostic,
+    ) -> &[Arc<Diagnostic>] {
+        let held = self
+            .runs
+            .get(key)
+            .and_then(|runs| runs.get(&pass))
+            .is_some_and(|run| run.reading == reading && run.by.holds_at(built, index));
+        if !held {
+            self.placed += findings.len() as u64;
+            let moved: Vec<Finding> = findings
+                .iter()
+                .map(|f| {
+                    if read_at == index {
+                        f.clone()
+                    } else {
+                        f.clone().moved_to(index)
+                    }
+                })
+                .collect();
+            let diagnostics = place(moved, built)
+                .into_iter()
+                .map(|f| Arc::new(lower(f)))
+                .collect();
+            let run = PlacedRun {
                 reading,
-                index,
-                shapes: shapes.cloned(),
-                slide: slide.cloned(),
-                findings: placed.clone(),
-            },
-        );
-        placed
+                by: PlacedBy::of(built, index),
+                diagnostics,
+            };
+            match self.runs.get_mut(key) {
+                Some(runs) => {
+                    runs.insert(pass, run);
+                }
+                None => {
+                    self.runs
+                        .insert(key.to_string(), BTreeMap::from([(pass, run)]));
+                }
+            }
+        }
+        self.runs
+            .get(key)
+            .and_then(|runs| runs.get(&pass))
+            .map_or(&[], |run| run.diagnostics.as_slice())
     }
 
     /// Forgets the runs of the slides not keyed in `keys`.
     pub(super) fn retain(&mut self, keys: &BTreeSet<&str>) {
-        self.runs.retain(|(key, _), _| keys.contains(key.as_str()));
+        self.runs.retain(|key, _| keys.contains(key.as_str()));
     }
 
     /// Forgets every run.
     pub(super) fn clear(&mut self) {
         self.runs.clear();
+    }
+
+    /// Counts `findings` placed outside a slide's own runs.
+    pub(super) fn count(&mut self, findings: u64) {
+        self.placed += findings;
+    }
+
+    /// How many findings were placed rather than handed on from the last placing.
+    pub(super) fn findings_placed(&self) -> u64 {
+        self.placed
     }
 }

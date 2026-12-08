@@ -143,7 +143,7 @@ impl CheckSource for SlidesOnce<'_> {
             Some(texts) => Inventory::read_cached(of.built, of.files, of.fonts, folder, texts),
             None => Inventory::read_with(of.built, of.files, of.fonts, folder),
         };
-        let found = review_of(&inventory);
+        let found = review_of(&inventory).into_iter().map(Arc::new).collect();
         Box::new(SlidesCheck {
             of,
             folder,
@@ -162,7 +162,7 @@ struct SlidesCheck<'a> {
     folder: &'a mut DocumentFaces,
     /// Every slide read, where the answers asked for one.
     inventory: Option<Inventory<'a>>,
-    review: Vec<Diagnostic>,
+    review: Vec<Arc<Diagnostic>>,
     terms: &'a mut TermReview,
     /// The plan kept between checks, where the check keeps it.
     plan: Option<&'a mut PlanMemo>,
@@ -179,22 +179,26 @@ impl ProductCheck for SlidesCheck<'_> {
         }
     }
 
-    fn review(&mut self) -> Vec<Diagnostic> {
+    fn review(&mut self) -> Vec<Arc<Diagnostic>> {
         mem::take(&mut self.review)
     }
 
-    fn terms(&mut self, glossary: Option<&GlossaryFile>) -> Vec<Diagnostic> {
-        self.terms.review(self.of.built, glossary)
+    fn terms(&mut self, glossary: Option<&GlossaryFile>) -> Vec<Arc<Diagnostic>> {
+        self.terms.review_shared(self.of.built, glossary)
     }
 
     fn terms_pending(&self) -> bool {
         self.terms.pending()
     }
 
-    fn plan(&mut self) -> Vec<Diagnostic> {
+    fn plan(&mut self) -> Vec<Arc<Diagnostic>> {
         match &mut self.plan {
-            Some(plan) => plan.check(self.of.files, self.of.built),
-            None => check_plan(self.of.files, self.of.built).diagnostics,
+            Some(plan) => plan.check_shared(self.of.files, self.of.built),
+            None => check_plan(self.of.files, self.of.built)
+                .diagnostics
+                .into_iter()
+                .map(Arc::new)
+                .collect(),
         }
     }
 
@@ -764,6 +768,25 @@ impl Checker {
         self.0.caches().fixes().made()
     }
 
+    /// How many diagnostics were compared with the last check's to find their fixes rather
+    /// than found by pointer.
+    pub fn fixes_compared(&self) -> u64 {
+        self.0.caches().fixes().compared()
+    }
+
+    /// How many of the build's own diagnostics were copied rather than shared from the last
+    /// check.
+    pub fn build_diagnostics_copied(&self) -> u64 {
+        self.0.caches().built().copied()
+    }
+
+    /// How many findings of the review, the glossary and the plan were placed rather than
+    /// handed on as the last check placed them.
+    pub fn findings_placed(&self) -> u64 {
+        let kept = self.kept();
+        kept.review.findings_placed() + kept.terms.findings_placed() + kept.plan.findings_made()
+    }
+
     /// What the checker holds between checks, for a test that the retained counts stay flat:
     /// the slides' reviews, the findings kept of the codes that compare the slides, the
     /// slides' titles, and the diagnostics whose fixes are kept with the files they are at.
@@ -809,6 +832,10 @@ pub fn validated(files: &Files, fonts: Option<&Arc<AppFonts>>, run: Run) -> Chec
 pub fn check_package(bytes: &[u8]) -> CheckReport {
     match typeslides_pptx::read(bytes) {
         Ok(package) => CheckReport::new(package_diagnostics(&package), Measured::Estimate, None),
-        Err(e) => CheckReport::new(Vec::new(), Measured::Estimate, Some(e.to_string())),
+        Err(e) => CheckReport::new(
+            Vec::<Diagnostic>::new(),
+            Measured::Estimate,
+            Some(e.to_string()),
+        ),
     }
 }

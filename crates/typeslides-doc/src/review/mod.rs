@@ -49,7 +49,7 @@ pub use capacity::{
     Autofit, Capacity, MeasureCache, PlaceholderMeasure, REFERENCE_TEXTS, placeholder_measures,
     placeholder_measures_with, scheme_uses,
 };
-pub(crate) use found::{element_site, slide_site};
+pub(crate) use found::{PlacedBy, element_site, slide_site};
 pub use memo::ReviewMemo;
 pub use report::{
     EXCERPT_CHARS, ElementKind, ElementRecord, EmuBox, FingerprintRun, FontUse, OverlapRecord,
