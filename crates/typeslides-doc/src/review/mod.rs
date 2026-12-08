@@ -46,7 +46,7 @@ use typecore_doc::Files;
 pub use cache::InventoryCache;
 pub use capacity::{
     Autofit, Capacity, MeasureCache, PlaceholderMeasure, REFERENCE_TEXTS, placeholder_measures,
-    placeholder_measures_with,
+    placeholder_measures_with, scheme_uses,
 };
 pub(crate) use found::{element_site, slide_site};
 pub use memo::ReviewMemo;

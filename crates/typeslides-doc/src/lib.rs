@@ -88,7 +88,7 @@ pub use review::{
     MeasureCache, OverlapRecord, PlaceholderMeasure, REFERENCE_TEXTS, RenderReason, ReviewMemo,
     SlideRecord, TextRecord, conventions, conventions_of, fingerprint as structure_fingerprints,
     fingerprint_runs, fingerprints_of, inventory_reads, placeholder_measures,
-    placeholder_measures_with, review, review_of, slide_records, slide_records_of,
+    placeholder_measures_with, review, review_of, scheme_uses, slide_records, slide_records_of,
     slide_records_with,
 };
 pub use same::{

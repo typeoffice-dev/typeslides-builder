@@ -16,13 +16,13 @@ use typecore_doc::terms::{read_glossary, term_needs_dictionary};
 use typecore_doc::variants::variant_settings;
 use typecore_font::AppFonts;
 use typecore_model::schema::a;
-use typecore_ooxml::{Emu, Value, write_fragment};
+use typecore_ooxml::{Emu, Value};
 use typecore_registry::glossary::GlossaryFile;
 use typecore_registry::{ElementPath, Node};
 use typeslides_doc::{
     Autofit, Axis, CONFIG, Convention, DataFile, DeckModel, Diagnostic, DictionaryState, Inventory,
     PLAN, PlaceholderMeasure, check_plan, conventions_of, deck_config, dictionary_state,
-    placeholder_measures, slide_nodes, slide_title,
+    placeholder_measures, scheme_uses, slide_nodes, slide_title,
 };
 use typeslides_doc::{GLOSSARY, PRESENTATION_VARIANTS};
 use typeslides_model::deck::Deck;
@@ -390,20 +390,6 @@ fn placeholders(
         .collect()
 }
 
-/// How many times the deck's slides name each scheme colour.
-fn scheme_uses(deck: &Deck) -> BTreeMap<String, usize> {
-    let mut uses = BTreeMap::new();
-    for slide in &deck.slides {
-        let xml = write_fragment(&slide.slide, "p:sld");
-        for piece in xml.split("<a:schemeClr val=\"").skip(1) {
-            if let Some(end) = piece.find('"') {
-                *uses.entry(piece[..end].to_string()).or_insert(0) += 1;
-            }
-        }
-    }
-    uses
-}
-
 fn theme(deck: &Deck, index: usize, model: &DeckModel, uses: &BTreeMap<String, usize>) -> Theme {
     let scheme = Scope::master(deck, index)
         .ok()
@@ -551,6 +537,20 @@ pub fn describe_deck_with(
     inventory: &Inventory<'_>,
     measures: &[PlaceholderMeasure],
 ) -> DeckContext {
+    let uses = scheme_uses(&DeckModel::of(built).deck);
+    describe_deck_counted(built, tree, files, inventory, measures, &uses)
+}
+
+/// [`describe_deck_with`] with how many times the slides name each scheme colour counted
+/// already (`uses`, [`scheme_uses`] of `built`'s deck, or a measure cache's).
+pub(crate) fn describe_deck_counted(
+    built: &Built,
+    tree: &Node,
+    files: &Files,
+    inventory: &Inventory<'_>,
+    measures: &[PlaceholderMeasure],
+    uses: &BTreeMap<String, usize>,
+) -> DeckContext {
     let deck_model = DeckModel::of(built);
     let deck = &deck_model.deck;
     let unit = authoring_unit(tree);
@@ -559,7 +559,6 @@ pub fn describe_deck_with(
         .sld_sz
         .as_deref()
         .map(|s| Size::new(emu(s.cx), emu(s.cy), unit));
-    let uses = scheme_uses(deck);
     let masters = deck
         .masters
         .iter()
@@ -594,7 +593,7 @@ pub fn describe_deck_with(
             MasterInfo {
                 id: m.key.clone(),
                 name: c_sld.and_then(|c| c.name.clone()),
-                theme: theme(deck, mi, deck_model, &uses),
+                theme: theme(deck, mi, deck_model, uses),
                 placeholders: placeholders(
                     c_sld.and_then(|c| c.sp_tree.as_deref()),
                     master_scope.as_ref(),
