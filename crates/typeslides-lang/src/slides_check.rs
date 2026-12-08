@@ -37,6 +37,7 @@ use typecore_registry::{Diagnostic, Measured, Node};
 
 use crate::ast::SLIDES_LANG;
 use crate::deck_designs::{deck_designs, designs_diagnostics};
+use crate::describe::describe_deck_counted;
 use crate::{DeckContext, LayoutReport, describe_deck_with, layout_report_of};
 
 /// What the checks of a deck keep between runs: the measures of the masters' and layouts'
@@ -220,11 +221,26 @@ impl ProductCheck for SlidesCheck<'_> {
             .as_ref()
             .filter(|_| wants.context)
             .map(|inventory| {
-                let measures = match measures {
-                    Some(cache) => cache.measures(built, files, fonts, folder),
-                    None => placeholder_measures_with(built, files, fonts, folder),
+                // The measure cache keeps what each slide writes, so only the slides the
+                // build did not share with the last are written to count scheme colours.
+                let context = match measures {
+                    Some(cache) => {
+                        let measures = cache.measures(built, files, fonts, folder);
+                        describe_deck_counted(
+                            built,
+                            tree,
+                            files,
+                            inventory,
+                            &measures,
+                            cache.scheme_uses(),
+                        )
+                    }
+                    None => {
+                        let measures = placeholder_measures_with(built, files, fonts, folder);
+                        describe_deck_with(built, tree, files, inventory, &measures)
+                    }
                 };
-                answer(describe_deck_with(built, tree, files, inventory, &measures))
+                answer(context)
             });
         Answers { layout, context }
     }
@@ -616,6 +632,12 @@ impl Analyser {
     /// How many times the placeholders were measured rather than taken from the cache.
     pub fn measured(&self) -> u64 {
         self.kept().measures.measured()
+    }
+
+    /// Slides the deck context wrote to read what they hold (Hangul, scheme colours), so far:
+    /// those the build did not share with the deck read before.
+    pub fn slides_written(&self) -> u64 {
+        self.kept().measures.slides_read()
     }
 
     /// The texts the analyses measured, for a caller handing them measurements an earlier
