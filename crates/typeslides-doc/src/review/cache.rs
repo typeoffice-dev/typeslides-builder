@@ -14,6 +14,7 @@ use typeslides_model::deck::{Master, Slide};
 use typeslides_model::schema::p;
 
 use super::access::Checked;
+use super::calls::CallIndex;
 use super::inventory::Text;
 use super::stored;
 use crate::DeckModel;
@@ -39,6 +40,8 @@ pub struct InventoryCache {
     deck: Option<DeckInputs>,
     slides: BTreeMap<String, SlideTexts>,
     pub(super) texts: TextCache,
+    /// The deck's library calls by source, taken forward reading by reading.
+    pub(super) calls: CallIndex,
     /// What names the measuring program, set when measurements are kept between runs
     /// ([`Self::read_stored`]).
     identity: Option<String>,
@@ -356,6 +359,12 @@ impl InventoryCache {
     /// How many texts were measured rather than taken from the cache.
     pub fn texts_measured(&self) -> u64 {
         self.texts.measured
+    }
+
+    /// How many library calls the readings indexed or let go: an edit of one slide indexes
+    /// that slide's calls, whatever the deck's size.
+    pub fn calls_indexed(&self) -> u64 {
+        self.calls.indexed()
     }
 
     /// How many slides had their accessibility and composition checks made rather than
