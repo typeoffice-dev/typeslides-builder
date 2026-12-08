@@ -140,6 +140,7 @@ struct EditWork {
     children_compared: u64,
     subtrees_repointed: u64,
     children_sought: u64,
+    modules_handed: u64,
     full_evaluations: u64,
 }
 
@@ -165,6 +166,7 @@ fn delta((a, a_slides): (Work, SlidesWork), (b, b_slides): (Work, SlidesWork)) -
         children_compared: b_slides.children_compared - a_slides.children_compared,
         subtrees_repointed: b_slides.subtrees_repointed - a_slides.subtrees_repointed,
         children_sought: b_slides.children_sought - a_slides.children_sought,
+        modules_handed: b.modules_handed - a.modules_handed,
         full_evaluations: b.full_evaluations - a.full_evaluations,
     }
 }
@@ -292,6 +294,31 @@ fn one_edit_seeks_no_child_of_the_root_by_its_path() {
         matches!((memo.kept(), &full), (Some(a), Ok(b)) if a == b),
         "the memoized build differs from the full build"
     );
+}
+
+/// One edit hands the evaluation the module it changed alone, transformed and linked, with the
+/// deck components' runtime table the link writes for every build: the engine kept on holds
+/// every other module as the last evaluation read it, in a deck ten times larger as in a small
+/// one.
+#[test]
+fn one_edit_hands_the_evaluation_the_module_it_changed_alone() {
+    let fonts = common::app_fonts();
+    for sections in [false, true] {
+        for count in [50, 500] {
+            for edit in edits(count, sections, 3, &fonts) {
+                assert_eq!(
+                    edit.work.modules_handed, 2,
+                    "{count} slides: {:?}",
+                    edit.work
+                );
+                assert_eq!(
+                    edit.work.modules_compared, 1,
+                    "{count} slides: {:?}",
+                    edit.work
+                );
+            }
+        }
+    }
 }
 
 /// An evaluation that makes the deck's tree anew (the engine started again once the module

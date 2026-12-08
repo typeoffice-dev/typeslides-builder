@@ -129,6 +129,7 @@ fn delta(a: Work, b: Work) -> Work {
         transforms: b.transforms - a.transforms,
         modules_compared: b.modules_compared - a.modules_compared,
         evaluations: b.evaluations - a.evaluations,
+        modules_handed: b.modules_handed - a.modules_handed,
         modules_stubbed: b.modules_stubbed - a.modules_stubbed,
         full_evaluations: b.full_evaluations - a.full_evaluations,
         modules_rerun: b.modules_rerun - a.modules_rerun,
