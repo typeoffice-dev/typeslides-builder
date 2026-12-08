@@ -2,11 +2,13 @@
 //! its number and the element by its component and its words, with no file name.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use typecore_doc::Changed;
 use typecore_doc::DocError;
 use typecore_doc::Files;
 use typecore_doc::{DiagnosticPlace, ElementDescription};
+use typecore_registry::Diagnostic;
 use typeslides_doc::place_diagnostics;
 use typeslides_doc::{ENTRY, Memo, read_folder};
 
@@ -29,7 +31,8 @@ fn places(memo: &mut Memo, files: &Files, changed: &Changed) -> (DocError, Vec<D
         .build(files, ENTRY, None, changed)
         .expect_err("the build fails");
     let root = &memo.evaluated().expect("a tree is kept").root;
-    let placed = place_diagnostics(root, &error.diagnostics());
+    let diagnostics: Vec<Arc<Diagnostic>> = error.diagnostics().into_iter().map(Arc::new).collect();
+    let placed = place_diagnostics(root, &diagnostics);
     (error, placed.into_iter().map(|p| p.place).collect())
 }
 

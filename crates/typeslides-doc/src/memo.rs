@@ -292,7 +292,7 @@ impl Product for Slides {
         changes_between(old, new)
     }
 
-    fn place(&self, root: &Node, diagnostics: &[Diagnostic]) -> Vec<PlacedDiagnostic> {
+    fn place(&self, root: &Node, diagnostics: &[Arc<Diagnostic>]) -> Vec<PlacedDiagnostic> {
         place_diagnostics(root, diagnostics)
     }
 
