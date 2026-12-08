@@ -9,7 +9,7 @@ use typecore_doc::Built;
 use typecore_font::AppFonts;
 use typecore_layout::NodeKind;
 use typecore_registry::layout::PlanNode;
-use typecore_registry::{Code, Diagnostic};
+use typecore_registry::{Code, Diagnostic, Source};
 use typeslides_registry::plan::{PlanFile, Rhythm};
 
 use super::found::Found;
@@ -67,15 +67,35 @@ impl Composition {
     }
 }
 
+/// The components the library calls of a deck name, by where each call was written, in the
+/// order the build met them: made once per reading of the deck, so a slide's fingerprint looks
+/// up its own elements' sources alone.
+pub(super) struct CallNames<'b>(BTreeMap<&'b Source, Vec<&'b str>>);
+
+impl<'b> CallNames<'b> {
+    /// The library calls of `built`.
+    pub(super) fn of(built: &'b Built) -> Self {
+        let mut names: BTreeMap<&Source, Vec<&str>> = BTreeMap::new();
+        for (source, name) in built.sites.library_calls.iter() {
+            names.entry(source).or_default().push(name.as_str());
+        }
+        CallNames(names)
+    }
+
+    /// Every component called at `source`.
+    fn all(&self, source: &Source) -> &[&'b str] {
+        self.0.get(source).map_or(&[], Vec::as_slice)
+    }
+
+    /// The component the last call at `source` names.
+    fn last(&self, source: &Source) -> Option<&'b str> {
+        self.0.get(source).and_then(|names| names.last().copied())
+    }
+}
+
 /// A slide's composition: a library call counted once however many elements it made (the
 /// elements of one call stand at its source and its element path).
-fn composition_of(slide: &Slide<'_>, built: &Built) -> Composition {
-    let names: BTreeMap<_, &str> = built
-        .sites
-        .library_calls
-        .iter()
-        .map(|(source, name)| (source, name.as_str()))
-        .collect();
+fn composition_of(slide: &Slide<'_>, names: &CallNames<'_>) -> Composition {
     let mut calls = BTreeSet::new();
     let mut out = Composition {
         groups: top_level_groups(slide),
@@ -84,10 +104,10 @@ fn composition_of(slide: &Slide<'_>, built: &Built) -> Composition {
     for item in &slide.items {
         if let Some(element) = item.site.map(|s| &s.site)
             && let Some(source) = element.source.as_ref()
-            && let Some(name) = names.get(source)
+            && let Some(name) = names.last(source)
             && calls.insert((source, element.element.as_ref().map(|e| &e.path)))
         {
-            *out.library.entry((*name).to_string()).or_default() += 1;
+            *out.library.entry(name.to_string()).or_default() += 1;
         }
         if let Some(preset) = &item.preset {
             *out.presets.entry(preset.clone()).or_default() += 1;
@@ -134,7 +154,7 @@ pub(super) fn fnv1a(text: &str) -> u64 {
     hash
 }
 
-pub(super) fn fingerprint_of(slide: &Slide<'_>, built: &Built) -> Fingerprint {
+pub(super) fn fingerprint_of(slide: &Slide<'_>, names: &CallNames<'_>) -> Fingerprint {
     let mut layout = Vec::new();
     if let Some(root) = slide.plan {
         layout.push(container(root));
@@ -151,12 +171,9 @@ pub(super) fn fingerprint_of(slide: &Slide<'_>, built: &Built) -> Fingerprint {
         .iter()
         .filter_map(|i| i.site.and_then(|s| s.site.source.as_ref()))
         .collect();
-    let library: BTreeSet<&str> = built
-        .sites
-        .library_calls
+    let library: BTreeSet<&str> = sources
         .iter()
-        .filter(|(source, _)| sources.contains(source))
-        .map(|(_, name)| name.as_str())
+        .flat_map(|source| names.all(source).iter().copied())
         .collect();
     let mut placeholders: Vec<&str> = slide
         .items
@@ -175,7 +192,7 @@ pub(super) fn fingerprint_of(slide: &Slide<'_>, built: &Built) -> Fingerprint {
         slide: slide.key.to_string(),
         hash: fnv1a(&description),
         description,
-        composition: composition_of(slide, built),
+        composition: composition_of(slide, names),
     }
 }
 
@@ -192,7 +209,8 @@ pub fn fingerprint(
 }
 
 pub(super) fn fingerprints(slides: &[Slide<'_>], built: &Built) -> Vec<Fingerprint> {
-    slides.iter().map(|s| fingerprint_of(s, built)).collect()
+    let names = CallNames::of(built);
+    slides.iter().map(|s| fingerprint_of(s, &names)).collect()
 }
 
 /// `repetition-run` over the slides, each with its index, key and structure fingerprint: a

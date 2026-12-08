@@ -46,7 +46,7 @@ use super::access::{self, Title};
 use super::found::{Finding, Found, Pass, PlacedRuns, place};
 use super::inventory::Slide;
 use super::layout::{self, Named};
-use super::rhythm::{self, Fingerprint};
+use super::rhythm::{self, CallNames, Fingerprint};
 use super::style::{self, Placeholder, Styled};
 use super::visual::{self, Low, Visual};
 use super::{Inventory, InventoryCache, inventory};
@@ -91,8 +91,8 @@ impl SlideReview {
     /// The review of `slide`, read from `built`.
     pub(super) fn of(
         slide: &Slide<'_>,
-        built: &Built,
         model: &DeckModel,
+        names: &CallNames<'_>,
         asked: &[FontSubstitution],
         config: &DeckConfig,
         plan: Option<&PlanFile>,
@@ -121,7 +121,7 @@ impl SlideReview {
             sizes: visual::sizes(slide, policy),
             background,
             placeholders,
-            fingerprint: rhythm::fingerprint_of(slide, built),
+            fingerprint: rhythm::fingerprint_of(slide, names),
             title: slide.checked.title.clone(),
             installed: slide.installed.clone(),
         }
@@ -585,6 +585,7 @@ impl ReviewMemo {
             .map(|(s, a)| (s.index, (s, a.as_slice())))
             .collect();
         let deck_model = DeckModel::of(built);
+        let names = CallNames::of(built);
         for &i in wanted {
             let (Some(slide), Some(hash)) = (deck_model.deck.slides.get(i), built.parts.hash_at(i))
             else {
@@ -594,7 +595,7 @@ impl ReviewMemo {
             let reading = self.read;
             let review = read.get(&i).map(|(s, a)| SlideReview {
                 reading,
-                ..SlideReview::of(s, built, deck_model, a, config, plan)
+                ..SlideReview::of(s, deck_model, &names, a, config, plan)
             });
             let old = self.slides.get(&slide.key).and_then(|(_, r)| r.as_ref());
             for code in DECK_CODES {

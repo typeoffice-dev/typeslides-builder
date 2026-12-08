@@ -4,7 +4,7 @@
 //! with its text measured at its final frame, the overlaps the review does not excuse, and
 //! the reasons an element needs a picture to be judged.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use typecore_doc::Built;
@@ -19,7 +19,7 @@ use super::findings;
 use super::inventory::{self, CHART_URI, CHARTEX_URI, DIAGRAM_URI, Item, Kind, Slide};
 use super::kept;
 use super::layout::{Excuse, overlapping, past_edges};
-use super::rhythm::{Composition, Fingerprint, fingerprint_of};
+use super::rhythm::{CallNames, Composition, Fingerprint, fingerprint_of};
 use super::visual::behind;
 use crate::DeckModel;
 use crate::config::{DeckConfig, deck_config};
@@ -323,12 +323,29 @@ fn reasons(slide: &Slide<'_>, at: usize, kept: bool) -> Vec<RenderReason> {
 
 /// `slide`'s record; `config_kept` are the items of `slide` that a finding the deck config
 /// keeps concerns.
-fn record(
-    slide: &Slide<'_>,
-    built: &Built,
-    model: &DeckModel,
-    config_kept: &BTreeSet<usize>,
-) -> SlideRecord {
+/// What every slide's record reads of the deck, made once per reading of it: the components
+/// its library calls name and where each slide key first stands.
+struct DeckRead<'b> {
+    model: &'b DeckModel,
+    names: CallNames<'b>,
+    first: HashMap<&'b str, usize>,
+}
+
+impl<'b> DeckRead<'b> {
+    fn of(built: &'b Built) -> Self {
+        let mut first = HashMap::new();
+        for (index, slide) in DeckModel::of(built).deck.slides.iter().enumerate() {
+            first.entry(slide.key.as_str()).or_insert(index);
+        }
+        DeckRead {
+            model: DeckModel::of(built),
+            names: CallNames::of(built),
+            first,
+        }
+    }
+}
+
+fn record(slide: &Slide<'_>, deck: &DeckRead<'_>, config_kept: &BTreeSet<usize>) -> SlideRecord {
     let pairs = overlapping(slide);
     let kept: BTreeSet<usize> = pairs
         .iter()
@@ -348,18 +365,13 @@ fn record(
             laid_out: slide.laid_out.contains(&item.location),
             placeholder: item.placeholder.clone(),
             own_frame: item.own_frame,
-            text: text_record(item, model),
+            text: text_record(item, deck.model),
             off_slide: past_edges(slide, item),
             render_reasons: reasons(slide, at, kept.contains(&at)),
         })
         .collect();
     SlideRecord {
-        index: model
-            .deck
-            .slides
-            .iter()
-            .position(|s| s.key == slide.key)
-            .unwrap_or_default(),
+        index: deck.first.get(slide.key).copied().unwrap_or_default(),
         key: slide.key.to_string(),
         layout: slide.layout.to_string(),
         size: slide.size,
@@ -374,7 +386,7 @@ fn record(
                 height: p.height,
             })
             .collect(),
-        fingerprint: fingerprint_of(slide, built),
+        fingerprint: fingerprint_of(slide, &deck.names),
     }
 }
 
@@ -399,13 +411,13 @@ pub fn slide_records_with(
     fonts: Option<&Arc<AppFonts>>,
     folder: &mut DocumentFaces,
 ) -> Vec<SlideRecord> {
-    let model = DeckModel::of(built);
     // A config that does not read is reported by the build, a plan by `check_plan`.
     let config = deck_config(files).unwrap_or_default();
     if config.review.kept.is_empty() {
+        let deck = DeckRead::of(built);
         return inventory::slides(built, files, fonts, folder)
             .iter()
-            .map(|s| record(s, built, model, &BTreeSet::new()))
+            .map(|s| record(s, &deck, &BTreeSet::new()))
             .collect();
     }
     let plan = read_plan(files).ok().flatten();
@@ -438,11 +450,11 @@ pub(super) fn records(
     config: &DeckConfig,
     plan: Option<&PlanFile>,
 ) -> Vec<SlideRecord> {
-    let model = DeckModel::of(built);
+    let deck = DeckRead::of(built);
     if config.review.kept.is_empty() {
         return slides
             .iter()
-            .map(|s| record(s, built, model, &BTreeSet::new()))
+            .map(|s| record(s, &deck, &BTreeSet::new()))
             .collect();
     }
     let found = findings(slides, asked, built, config, plan);
@@ -455,7 +467,7 @@ pub(super) fn records(
                 .range((s, 0)..(s + 1, 0))
                 .map(|&(_, item)| item)
                 .collect();
-            record(slide, built, model, &at)
+            record(slide, &deck, &at)
         })
         .collect()
 }

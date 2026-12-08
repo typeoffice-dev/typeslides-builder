@@ -238,10 +238,11 @@ fn findings(
     plan: Option<&PlanFile>,
 ) -> Vec<Finding> {
     let model = DeckModel::of(built);
+    let names = rhythm::CallNames::of(built);
     let reviews: Vec<memo::SlideReview> = slides
         .iter()
         .zip(asked)
-        .map(|(s, a)| memo::SlideReview::of(s, built, model, a, config, plan))
+        .map(|(s, a)| memo::SlideReview::of(s, model, &names, a, config, plan))
         .collect();
     let reviews: Vec<(usize, &memo::SlideReview)> =
         slides.iter().map(|s| s.index).zip(&reviews).collect();
