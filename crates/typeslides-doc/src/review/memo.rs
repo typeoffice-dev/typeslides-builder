@@ -22,13 +22,17 @@
 //! The full review ([`super::review_of`]) is this one from an empty memo, so the two give the
 //! same findings in the same order.
 //!
-//! Each slide's own findings are kept placed ([`PlacedRuns`]) and placed again only for a slide
-//! read again, moved, or whose sites the build wrote again.
+//! Each slide's own findings are kept placed and lowered ([`PlacedRuns`]), shared with the
+//! review's answer, and placed again only for a slide read again, moved, or whose sites the
+//! build wrote again. A code that compares the slides keeps its findings the same way: taken
+//! whole, or judged again with each finding the last judging made alike handed on, a finding
+//! is placed again only where its slide's sites changed. So a review after an edit of one
+//! slide makes the findings of that slide alone and hands every other on by pointer.
 //!
 //! Bound: one kept review per slide of the last build, released with the slide; one copy of
 //! the masters, the presentation, the deck config and the plan file, with their readings; the
-//! last judging's findings of the codes that compare the slides; each slide's placed findings
-//! with the sites they were placed by.
+//! last judging's findings of the codes that compare the slides and each slide's placed
+//! findings, each with the sites it was placed by.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -43,7 +47,7 @@ use typeslides_model::schema::p;
 use typeslides_registry::plan::PlanFile;
 
 use super::access::{self, Title};
-use super::found::{Finding, Found, Pass, PlacedRuns, place};
+use super::found::{Finding, Found, Pass, PlacedBy, PlacedRuns, place};
 use super::inventory::Slide;
 use super::layout::{self, Named};
 use super::rhythm::{self, Fingerprint};
@@ -186,42 +190,69 @@ pub(super) fn judge(
     plan: Option<&PlanFile>,
     substitutions: &[FontSubstitution],
 ) -> Vec<Finding> {
-    judge_with(
-        slides,
+    let mut out = Afresh {
         built,
-        config,
-        plan,
-        substitutions,
-        &mut PlacedRuns::default(),
-        &mut |_, judge| judge(),
-    )
+        found: Vec::new(),
+    };
+    judge_with(slides, built, config, plan, substitutions, &mut out);
+    out.found
 }
 
-/// What answers a code that compares the slides, handed the code and the judging of it.
-type DeckJudge<'j> = dyn FnMut(DeckCode, &dyn Fn() -> Vec<Finding>) -> Vec<Finding> + 'j;
+/// What a judging of the reviews hands its findings to, in the order the findings come.
+trait Judging {
+    /// The findings `pass` made of the review `review` of the slide now at `index`.
+    fn slide(&mut self, pass: Pass, index: usize, review: &SlideReview, findings: &[Finding]);
+    /// The findings of `code`, a code that compares the slides, which `judge` judges.
+    fn deck(&mut self, code: DeckCode, judge: &dyn Fn() -> Vec<Finding>);
+}
 
-/// [`judge`], each slide's own findings placed through `placed` and each code that compares
-/// the slides answered by `deck`, which is handed the code and the judging of it.
+/// A judging that keeps nothing: every finding placed anew.
+struct Afresh<'b> {
+    built: &'b Built,
+    found: Vec<Finding>,
+}
+
+impl Judging for Afresh<'_> {
+    fn slide(&mut self, _: Pass, index: usize, review: &SlideReview, findings: &[Finding]) {
+        let Afresh { built, found } = self;
+        let moved: Vec<Finding> = findings
+            .iter()
+            .map(|f| {
+                if review.index == index {
+                    f.clone()
+                } else {
+                    f.clone().moved_to(index)
+                }
+            })
+            .collect();
+        found.extend(place(moved, built));
+    }
+
+    fn deck(&mut self, _: DeckCode, judge: &dyn Fn() -> Vec<Finding>) {
+        let Afresh { built, found } = self;
+        found.extend(place(judge(), built));
+    }
+}
+
+/// Judges the reviews `slides`, handing each slide's own findings and each code that compares
+/// the slides to `out` in the order [`judge`] gives them.
 fn judge_with(
     slides: &[(usize, &SlideReview)],
     built: &Built,
     config: &DeckConfig,
     plan: Option<&PlanFile>,
     substitutions: &[FontSubstitution],
-    placed: &mut PlacedRuns,
-    deck: &mut DeckJudge<'_>,
-) -> Vec<Finding> {
+    out: &mut dyn Judging,
+) {
     let policy = &config.policy;
     let measured = measured(DeckModel::of(built));
-    let mut out: Vec<Finding> = Vec::new();
     // A slide's findings are the ones made when it was read, at the index it has now.
-    let mut each = |out: &mut Vec<Finding>, pass: Pass, pick: fn(&SlideReview) -> &Vec<Finding>| {
+    let each = |out: &mut dyn Judging, pass: Pass, pick: fn(&SlideReview) -> &Vec<Finding>| {
         for (index, s) in slides {
             let findings = pick(s);
-            if findings.is_empty() {
-                continue;
+            if !findings.is_empty() {
+                out.slide(pass, *index, s, findings);
             }
-            out.extend(placed.placed(&s.key, pass, s.reading, s.index, *index, built, findings));
         }
     };
     let found = |f: &dyn Fn(&mut Found)| -> Vec<Finding> {
@@ -229,18 +260,15 @@ fn judge_with(
         f(&mut found);
         found.into_findings()
     };
-    each(&mut out, Pass::Layout, |s| &s.layout);
-    out.extend(place(
-        deck(DeckCode::Substituted, &|| {
-            let named: Vec<(usize, &str, &[Named])> = slides
-                .iter()
-                .map(|(i, s)| (*i, s.key.as_str(), s.named.as_slice()))
-                .collect();
-            found(&|f| layout::substituted(&named, built, substitutions, measured, f))
-        }),
-        built,
-    ));
-    each(&mut out, Pass::Visual, |s| &s.visual);
+    each(out, Pass::Layout, |s| &s.layout);
+    out.deck(DeckCode::Substituted, &|| {
+        let named: Vec<(usize, &str, &[Named])> = slides
+            .iter()
+            .map(|(i, s)| (*i, s.key.as_str(), s.named.as_slice()))
+            .collect();
+        found(&|f| layout::substituted(&named, built, substitutions, measured, f))
+    });
+    each(out, Pass::Visual, |s| &s.visual);
     let visuals = || -> Vec<Visual<'_>> {
         slides
             .iter()
@@ -253,63 +281,159 @@ fn judge_with(
             })
             .collect()
     };
-    out.extend(place(
-        deck(DeckCode::Contrast, &|| {
-            found(&|f| visual::contrast(&visuals(), built, f))
-        }),
-        built,
-    ));
-    out.extend(place(
-        deck(DeckCode::Unanchored, &|| {
-            found(&|f| visual::unanchored(&visuals(), policy, f))
-        }),
-        built,
-    ));
-    out.extend(place(
-        deck(DeckCode::Divergent, &|| {
-            let styled: Vec<Styled<'_>> = slides.iter().map(|(i, s)| styled(*i, s)).collect();
-            found(&|f| style::divergent(&styled, f))
-        }),
-        built,
-    ));
-    each(&mut out, Pass::Redundant, |s| &s.redundant);
-    out.extend(place(
-        deck(DeckCode::Repetition, &|| {
-            let prints: Vec<(usize, &str, &Fingerprint)> = slides
-                .iter()
-                .map(|(i, s)| (*i, s.key.as_str(), &s.fingerprint))
-                .collect();
-            found(&|f| rhythm::repetition(&prints, policy, plan, f))
-        }),
-        built,
-    ));
-    each(&mut out, Pass::Breathing, |s| &s.breathing);
-    each(&mut out, Pass::Access, |s| &s.access);
-    out.extend(place(
-        deck(DeckCode::Titles, &|| {
-            found(&|f| {
-                access::titles(
-                    slides
-                        .iter()
-                        .map(|(i, s)| (*i, s.key.as_str(), s.title.as_ref())),
-                    f,
-                )
-            })
-        }),
-        built,
-    ));
-    out
+    out.deck(DeckCode::Contrast, &|| {
+        found(&|f| visual::contrast(&visuals(), built, f))
+    });
+    out.deck(DeckCode::Unanchored, &|| {
+        found(&|f| visual::unanchored(&visuals(), policy, f))
+    });
+    out.deck(DeckCode::Divergent, &|| {
+        let styled: Vec<Styled<'_>> = slides.iter().map(|(i, s)| styled(*i, s)).collect();
+        found(&|f| style::divergent(&styled, f))
+    });
+    each(out, Pass::Redundant, |s| &s.redundant);
+    out.deck(DeckCode::Repetition, &|| {
+        let prints: Vec<(usize, &str, &Fingerprint)> = slides
+            .iter()
+            .map(|(i, s)| (*i, s.key.as_str(), &s.fingerprint))
+            .collect();
+        found(&|f| rhythm::repetition(&prints, policy, plan, f))
+    });
+    each(out, Pass::Breathing, |s| &s.breathing);
+    each(out, Pass::Access, |s| &s.access);
+    out.deck(DeckCode::Titles, &|| {
+        found(&|f| {
+            access::titles(
+                slides
+                    .iter()
+                    .map(|(i, s)| (*i, s.key.as_str(), s.title.as_ref())),
+                f,
+            )
+        })
+    });
 }
 
-/// What the last review judged of the codes that compare the slides, unplaced, with what the
-/// judging read beside the slides' reviews.
-struct Judged {
+/// A finding of a code that compares the slides as the last judging made it, placed and
+/// lowered, with the sites placing it read.
+struct DeckFinding {
+    finding: Finding,
+    by: Option<PlacedBy>,
+    diagnostic: Arc<Diagnostic>,
+}
+
+impl DeckFinding {
+    /// The finding as placed in `built`: as it was where its slide's sites are unchanged,
+    /// placed again (and counted in `placed`) where they changed.
+    fn again(self, built: &Built, config: &DeckConfig, placed: &mut PlacedRuns) -> Self {
+        if self.by.as_ref().is_none_or(|by| by.holds(built)) {
+            return self;
+        }
+        placed.count(1);
+        DeckFinding::of(self.finding, built, config)
+    }
+
+    /// `finding` placed where `built` wrote what it concerns and lowered by `config`.
+    fn of(finding: Finding, built: &Built, config: &DeckConfig) -> Self {
+        let by = PlacedBy::of_finding(built, &finding);
+        let placed = place(vec![finding.clone()], built)
+            .pop()
+            .unwrap_or_else(|| finding.clone());
+        DeckFinding {
+            finding,
+            by,
+            diagnostic: Arc::new(lowered(placed, config)),
+        }
+    }
+}
+
+/// A judging of the reviews a [`ReviewMemo`] keeps: each slide's own findings handed on as
+/// they were placed and lowered before where the slide stands as it stood, each code that
+/// compares the slides taken from the last judging where nothing it reads changed, its
+/// findings placed again only where their slide's sites changed.
+struct Kept<'m> {
+    built: &'m Built,
+    config: &'m DeckConfig,
+    placed: &'m mut PlacedRuns,
+    /// The last judging's findings by code, with whether what the code reads is unchanged
+    /// since.
+    last: Option<Vec<(DeckCode, bool, Vec<DeckFinding>)>>,
+    /// This judging's findings of the codes that compare the slides.
+    judged: Vec<(DeckCode, Vec<DeckFinding>)>,
+    judgings: u64,
+    out: Vec<Arc<Diagnostic>>,
+}
+
+impl Judging for Kept<'_> {
+    fn slide(&mut self, pass: Pass, index: usize, review: &SlideReview, findings: &[Finding]) {
+        let config = self.config;
+        let run = self.placed.placed(
+            &review.key,
+            pass,
+            review.reading,
+            review.index,
+            index,
+            self.built,
+            findings,
+            &|f| lowered(f, config),
+        );
+        self.out.extend(run.iter().cloned());
+    }
+
+    fn deck(&mut self, code: DeckCode, judge: &dyn Fn() -> Vec<Finding>) {
+        let (built, config) = (self.built, self.config);
+        let taken = self.last.as_mut().and_then(|kept| {
+            let at = kept.iter().position(|(c, _, _)| *c == code)?;
+            let (_, holds, findings) = kept.swap_remove(at);
+            Some((holds, findings))
+        });
+        let placed = &mut *self.placed;
+        let made: Vec<DeckFinding> = match taken {
+            Some((true, kept)) => kept
+                .into_iter()
+                .map(|k| k.again(built, config, placed))
+                .collect(),
+            last => {
+                self.judgings += 1;
+                // A finding the last judging made alike is handed on as it was placed.
+                let mut last: Vec<Option<DeckFinding>> = last
+                    .map(|(_, kept)| kept.into_iter().map(Some).collect())
+                    .unwrap_or_default();
+                let mut next = 0;
+                judge()
+                    .into_iter()
+                    .map(|f| {
+                        let at = (next..last.len())
+                            .chain(0..next.min(last.len()))
+                            .find(|&i| last[i].as_ref().is_some_and(|k| k.finding == f));
+                        match at.and_then(|i| {
+                            next = i + 1;
+                            last[i].take()
+                        }) {
+                            Some(k) => k.again(built, config, placed),
+                            None => {
+                                placed.count(1);
+                                DeckFinding::of(f, built, config)
+                            }
+                        }
+                    })
+                    .collect()
+            }
+        };
+        self.out
+            .extend(made.iter().map(|k| Arc::clone(&k.diagnostic)));
+        self.judged.push((code, made));
+    }
+}
+
+/// What the last review judged of the codes that compare the slides, placed and lowered, with
+/// what the judging read beside the slides' reviews.
+struct LastJudging {
     /// The keys of the slides judged, in slide order.
     order: Vec<String>,
     substitutions: Vec<FontSubstitution>,
     unread_faces: Vec<UnreadFace>,
     themes: BTreeMap<PartId, Site>,
-    findings: Vec<(DeckCode, Vec<Finding>)>,
+    findings: Vec<(DeckCode, Vec<DeckFinding>)>,
 }
 
 /// A slide's review as `style-divergent` reads it, for the slide now at `index`.
@@ -346,17 +470,17 @@ pub(super) fn substitutions(
 /// The findings `config` keeps (`review.kept`) lowered to information, the reason beside
 /// their message.
 pub(super) fn kept(findings: Vec<Finding>, config: &DeckConfig) -> Vec<Diagnostic> {
-    findings
-        .into_iter()
-        .map(|f| {
-            let mut d = f.diagnostic;
-            if let Some(kept) = config.review.kept.iter().find(|k| k.keeps(&d)) {
-                d.severity = Severity::Info;
-                d.message = format!("{} (kept: {})", d.message, kept.reason);
-            }
-            d
-        })
-        .collect()
+    findings.into_iter().map(|f| lowered(f, config)).collect()
+}
+
+/// The diagnostic of `finding`, lowered to information where `config` keeps it.
+fn lowered(finding: Finding, config: &DeckConfig) -> Diagnostic {
+    let mut d = finding.diagnostic;
+    if let Some(kept) = config.review.kept.iter().find(|k| k.keeps(&d)) {
+        d.severity = Severity::Info;
+        d.message = format!("{} (kept: {})", d.message, kept.reason);
+    }
+    d
 }
 
 /// What every slide's review reads beside the slide.
@@ -412,7 +536,7 @@ pub struct ReviewMemo {
     slides: BTreeMap<String, (PartHash, Option<SlideReview>)>,
     read: u64,
     /// The last judging of the codes that compare the slides.
-    judged: Option<Judged>,
+    judged: Option<LastJudging>,
     /// The codes that compare the slides whose reading of a slide changed since the last
     /// judging.
     moved: Vec<DeckCode>,
@@ -426,7 +550,8 @@ impl ReviewMemo {
     /// The review diagnostics of `built`, the deck built from `files` and laid out with
     /// `fonts` ([`super::review`]), reading only the slides whose hash differs from the one
     /// the memo read, their texts taken from `cache` where it measured them, and the fonts
-    /// under `fonts/` from `folder`.
+    /// under `fonts/` from `folder`. Each diagnostic is shared with the memo, so a slide the
+    /// build did not write again hands on the diagnostics it made before.
     pub fn review(
         &mut self,
         built: &Built,
@@ -434,7 +559,7 @@ impl ReviewMemo {
         fonts: Option<&Arc<AppFonts>>,
         folder: &mut DocumentFaces,
         cache: &mut InventoryCache,
-    ) -> Vec<Diagnostic> {
+    ) -> Vec<Arc<Diagnostic>> {
         let read = self.prepare(built, files, fonts);
         let (config, plan) = (&read.0, read.1.as_ref());
         let wanted = self.wanted(built);
@@ -462,7 +587,7 @@ impl ReviewMemo {
         inventory: &Inventory<'_>,
         files: &Files,
         fonts: Option<&Arc<AppFonts>>,
-    ) -> Vec<Diagnostic> {
+    ) -> Vec<Arc<Diagnostic>> {
         self.review_read(
             inventory.built,
             files,
@@ -487,7 +612,7 @@ impl ReviewMemo {
         asked: &[Vec<FontSubstitution>],
         config: &DeckConfig,
         plan: Option<&PlanFile>,
-    ) -> Vec<Diagnostic> {
+    ) -> Vec<Arc<Diagnostic>> {
         self.prepare(built, files, fonts);
         let wanted = self.wanted(built);
         if !wanted.is_empty() {
@@ -620,7 +745,7 @@ impl ReviewMemo {
         built: &Built,
         config: &DeckConfig,
         plan: Option<&PlanFile>,
-    ) -> Vec<Diagnostic> {
+    ) -> Vec<Arc<Diagnostic>> {
         let slides: Vec<(usize, &SlideReview)> = DeckModel::of(built)
             .deck
             .slides
@@ -629,57 +754,61 @@ impl ReviewMemo {
             .filter_map(|(i, s)| Some((i, self.slides.get(&s.key)?.1.as_ref()?)))
             .collect();
         let substitutions = substitutions(&slides, built);
-        let last = self.judged.take().filter(|j| {
+        let same_order = |j: &LastJudging| {
             j.order.len() == slides.len()
                 && j.order.iter().zip(&slides).all(|(k, (_, s))| *k == s.key)
-        });
+        };
+        let last = self.judged.take();
+        let order = match last.as_ref() {
+            Some(j) if same_order(j) => None,
+            _ => Some(slides.iter().map(|(_, s)| s.key.clone()).collect()),
+        };
         let moved = std::mem::take(&mut self.moved);
         let deck_model = DeckModel::of(built);
-        let mut last_findings = last.map(|j| {
-            let holds = |code: DeckCode| match code {
-                DeckCode::Substituted => {
-                    j.substitutions == substitutions
-                        && j.unread_faces == deck_model.layout.unread_faces
-                }
-                DeckCode::Contrast => j.themes == built.sites.themes,
-                _ => true,
-            };
-            j.findings
-                .into_iter()
-                .filter(|(code, _)| holds(*code) && !moved.contains(code))
-                .collect::<Vec<_>>()
-        });
-        let mut findings: Vec<(DeckCode, Vec<Finding>)> = Vec::new();
-        let mut judgings = 0;
-        let found = judge_with(
-            &slides,
+        let (order, last_findings) = match last {
+            Some(j) if order.is_none() => {
+                let holds = |code: DeckCode| match code {
+                    DeckCode::Substituted => {
+                        j.substitutions == substitutions
+                            && j.unread_faces == deck_model.layout.unread_faces
+                    }
+                    DeckCode::Contrast => j.themes == built.sites.themes,
+                    _ => true,
+                };
+                let findings = j
+                    .findings
+                    .into_iter()
+                    .map(|(code, kept)| (code, holds(code) && !moved.contains(&code), kept))
+                    .collect::<Vec<_>>();
+                (j.order, Some(findings))
+            }
+            _ => (order.unwrap_or_default(), None),
+        };
+        let mut kept = Kept {
             built,
             config,
-            plan,
-            &substitutions,
-            &mut self.placed,
-            &mut |code, judge| {
-                let taken = last_findings.as_mut().and_then(|kept| {
-                    let at = kept.iter().position(|(c, _)| *c == code)?;
-                    Some(kept.swap_remove(at).1)
-                });
-                let made = taken.unwrap_or_else(|| {
-                    judgings += 1;
-                    judge()
-                });
-                findings.push((code, made.clone()));
-                made
-            },
-        );
+            placed: &mut self.placed,
+            last: last_findings,
+            judged: Vec::new(),
+            judgings: 0,
+            out: Vec::new(),
+        };
+        judge_with(&slides, built, config, plan, &substitutions, &mut kept);
+        let Kept {
+            judged,
+            judgings,
+            out,
+            ..
+        } = kept;
         self.judgings += judgings;
-        self.judged = Some(Judged {
-            order: slides.iter().map(|(_, s)| s.key.clone()).collect(),
+        self.judged = Some(LastJudging {
+            order,
             substitutions,
             unread_faces: deck_model.layout.unread_faces.clone(),
             themes: built.sites.themes.clone(),
-            findings,
+            findings: judged,
         });
-        kept(found, config)
+        out
     }
 
     /// How many codes that compare the slides were judged rather than taken from the last
@@ -693,6 +822,11 @@ impl ReviewMemo {
         self.judged
             .as_ref()
             .map_or(0, |j| j.findings.iter().map(|(_, f)| f.len()).sum())
+    }
+
+    /// How many findings were placed rather than handed on as the last review placed them.
+    pub fn findings_placed(&self) -> u64 {
+        self.placed.findings_placed()
     }
 
     /// How many slides the reviews read rather than took from the memo.

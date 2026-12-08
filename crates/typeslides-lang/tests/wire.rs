@@ -15,7 +15,7 @@ fn wire(e: &QueryError) -> String {
 #[test]
 fn every_query_error_keeps_its_wire_form() {
     let check = CheckReport {
-        diagnostics: vec![Diagnostic::new(Code::ValueInvalid, "bad")],
+        diagnostics: vec![Diagnostic::new(Code::ValueInvalid, "bad").into()],
         errors: 1,
         warnings: 0,
         infos: 0,

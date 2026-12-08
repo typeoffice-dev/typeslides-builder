@@ -197,38 +197,52 @@ fn by_slide(
     title: &mut dyn FnMut(usize) -> String,
     out: &mut Vec<Diagnostic>,
 ) {
-    for (index, slide) in deck.slides.iter().enumerate() {
-        let site = slide_sites
-            .get(index)
-            .map(|s| Site::clone(s))
-            .unwrap_or_default();
-        let Some(planned) = first.get(&slide.key).map(|&i| &plan.slides[i]) else {
-            out.push(
-                Diagnostic::new(
-                    Code::PlanSlideUnplanned,
-                    format!("slide {:?} is not in the plan", slide.key),
-                )
-                .actual(slide.key.as_str())
-                .at(site),
-            );
-            continue;
-        };
-        let title = title(index);
-        if normalised(&title) != normalised(&planned.title) {
-            out.push(
-                Diagnostic::new(
-                    Code::PlanTitleMismatch,
-                    format!(
-                        "slide {:?} is titled {:?} where the plan titles it {:?}",
-                        slide.key, title, planned.title
-                    ),
-                )
-                .actual(title)
-                .expected([planned.title.clone()])
-                .at(site),
-            );
-        }
+    for index in 0..deck.slides.len() {
+        out.extend(slide_findings(plan, first, deck, slide_sites, index, title));
     }
+}
+
+/// `plan-slide-unplanned` and `plan-title-mismatch` of the slide at `index` of `deck`;
+/// `title` gives the title of the slide at an index.
+fn slide_findings(
+    plan: &PlanFile,
+    first: &BTreeMap<String, usize>,
+    deck: &Deck,
+    slide_sites: &[Arc<Site>],
+    index: usize,
+    title: &mut dyn FnMut(usize) -> String,
+) -> Vec<Diagnostic> {
+    let slide = &deck.slides[index];
+    let site = slide_sites
+        .get(index)
+        .map(|s| Site::clone(s))
+        .unwrap_or_default();
+    let Some(planned) = first.get(&slide.key).map(|&i| &plan.slides[i]) else {
+        return vec![
+            Diagnostic::new(
+                Code::PlanSlideUnplanned,
+                format!("slide {:?} is not in the plan", slide.key),
+            )
+            .actual(slide.key.as_str())
+            .at(site),
+        ];
+    };
+    let title = title(index);
+    if normalised(&title) == normalised(&planned.title) {
+        return Vec::new();
+    }
+    vec![
+        Diagnostic::new(
+            Code::PlanTitleMismatch,
+            format!(
+                "slide {:?} is titled {:?} where the plan titles it {:?}",
+                slide.key, title, planned.title
+            ),
+        )
+        .actual(title)
+        .expected([planned.title.clone()])
+        .at(site),
+    ]
 }
 
 /// The plan file among `files` held against `built`.
@@ -267,20 +281,48 @@ struct KeptPlan {
 /// and each slide's title kept by its key and hash ([`Built::parts`]), so a check after
 /// an edit reads the title of the slides the edit wrote again only.
 ///
+/// A slide's findings are kept with its title and the site they were placed at, shared with
+/// the check's answer, so a check after an edit makes the findings of the slides it wrote again
+/// alone.
+///
 /// Bound: one copy of the plan file and its reading, the missing findings, one title per slide
-/// of the last build; a slide the build no longer holds is forgotten.
+/// of the last build with its findings; a slide the build no longer holds is forgotten.
 #[derive(Default)]
 pub struct PlanMemo {
     plan: Option<KeptPlan>,
     /// The deck's slide keys in order and the missing findings found for them.
-    missing: Option<(Vec<String>, Vec<Diagnostic>)>,
-    titles: BTreeMap<String, (PartHash, String)>,
+    missing: Option<(Vec<String>, Vec<Arc<Diagnostic>>)>,
+    titles: BTreeMap<String, KeptTitle>,
     titled: u64,
+    /// Findings made rather than handed on from the last check.
+    made: u64,
+}
+
+/// One slide's title as a check read it, and its findings as the check made them.
+struct KeptTitle {
+    hash: PartHash,
+    title: String,
+    found: Option<SlideFound>,
+}
+
+/// One slide's plan findings with the site of the slide they were placed at.
+struct SlideFound {
+    site: Option<Arc<Site>>,
+    findings: Vec<Arc<Diagnostic>>,
 }
 
 impl PlanMemo {
     /// [`check_plan`]'s diagnostics of `built`, the deck built from `files`.
     pub fn check(&mut self, files: &Files, built: &Built) -> Vec<Diagnostic> {
+        self.check_shared(files, built)
+            .iter()
+            .map(|d| Diagnostic::clone(d))
+            .collect()
+    }
+
+    /// [`check`](Self::check), each diagnostic shared with what the memo keeps: a slide whose
+    /// hash and site are the ones the last check read hands on the findings it made then.
+    pub fn check_shared(&mut self, files: &Files, built: &Built) -> Vec<Arc<Diagnostic>> {
         let Some(bytes) = files.get(PLAN) else {
             self.clear();
             return Vec::new();
@@ -302,13 +344,17 @@ impl PlanMemo {
                 first,
             });
             self.missing = None;
+            // A slide's findings read the plan's entry for it.
+            for kept in self.titles.values_mut() {
+                kept.found = None;
+            }
         }
         let Some(kept) = &self.plan else {
             return Vec::new();
         };
         let plan = match &kept.read {
             Ok(plan) => plan,
-            Err(d) => return vec![Diagnostic::clone(d)],
+            Err(d) => return vec![Arc::new(Diagnostic::clone(d))],
         };
         let deck_model = DeckModel::of(built);
         let deck = &deck_model.deck;
@@ -318,7 +364,9 @@ impl PlanMemo {
         });
         if !same_keys {
             let keys = deck.slides.iter().map(|s| s.key.clone()).collect();
-            self.missing = Some((keys, missing(plan, &kept.text, deck)));
+            let found = missing(plan, &kept.text, deck);
+            self.made += found.len() as u64;
+            self.missing = Some((keys, found.into_iter().map(Arc::new).collect()));
         }
         let mut out = self
             .missing
@@ -327,30 +375,61 @@ impl PlanMemo {
             .unwrap_or_default();
         let present: BTreeSet<&str> = deck.slides.iter().map(|s| s.key.as_str()).collect();
         self.titles.retain(|key, _| present.contains(key.as_str()));
-        let (titles, titled) = (&mut self.titles, &mut self.titled);
-        by_slide(
-            plan,
-            &kept.first,
-            deck,
-            &built.sites.units,
-            &mut |i| {
-                let slide = &deck.slides[i];
-                let hash = built.parts.hash_at(i);
-                if let (Some((kept_hash, title)), Some(hash)) = (titles.get(&slide.key), hash)
-                    && *kept_hash == hash
-                {
-                    return title.clone();
-                }
-                *titled += 1;
-                let title = slide_title(&slide.slide).unwrap_or_default();
-                if let Some(hash) = hash {
-                    titles.insert(slide.key.clone(), (hash, title.clone()));
-                }
-                title
-            },
-            &mut out,
-        );
+        let sites = &built.sites.units;
+        for (index, slide) in deck.slides.iter().enumerate() {
+            let hash = built.parts.hash_at(index);
+            let site = sites.get(index);
+            let kept_title = self.titles.get(&slide.key).filter(|k| Some(k.hash) == hash);
+            let kept_found =
+                kept_title
+                    .and_then(|k| k.found.as_ref())
+                    .filter(|f| match (&f.site, site) {
+                        (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+                        (None, None) => true,
+                        _ => false,
+                    });
+            if let Some(found) = kept_found {
+                out.extend(found.findings.iter().cloned());
+                continue;
+            }
+            let read_title = kept_title.map(|k| k.title.clone());
+            let titled = &mut self.titled;
+            let mut title_of = |i: usize| {
+                read_title.clone().unwrap_or_else(|| {
+                    *titled += 1;
+                    slide_title(&deck.slides[i].slide).unwrap_or_default()
+                })
+            };
+            let title = title_of(index);
+            let found: Vec<Arc<Diagnostic>> =
+                slide_findings(plan, &kept.first, deck, sites, index, &mut |_| {
+                    title.clone()
+                })
+                .into_iter()
+                .map(Arc::new)
+                .collect();
+            self.made += found.len() as u64;
+            out.extend(found.iter().cloned());
+            if let Some(hash) = hash {
+                self.titles.insert(
+                    slide.key.clone(),
+                    KeptTitle {
+                        hash,
+                        title,
+                        found: Some(SlideFound {
+                            site: site.cloned(),
+                            findings: found,
+                        }),
+                    },
+                );
+            }
+        }
         out
+    }
+
+    /// How many findings were made rather than handed on from the last check.
+    pub fn findings_made(&self) -> u64 {
+        self.made
     }
 
     /// How many slides' titles were read rather than taken from the last check.
@@ -365,9 +444,9 @@ impl PlanMemo {
 
     /// Forgets what was read: the next check reads the plan and every title.
     pub fn clear(&mut self) {
-        let titled = self.titled;
+        let (titled, made) = (self.titled, self.made);
         *self = PlanMemo::default();
-        self.titled = titled;
+        (self.titled, self.made) = (titled, made);
     }
 }
 

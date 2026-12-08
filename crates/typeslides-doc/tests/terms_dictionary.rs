@@ -5,6 +5,7 @@
 mod typecore;
 
 use std::path::Path;
+use std::sync::Arc;
 
 use typecore_doc::Built;
 use typecore_doc::Files;
@@ -30,8 +31,12 @@ fn read_folder_quarterly() -> Files {
         .unwrap()
 }
 
-fn of(found: &[Diagnostic], code: Code) -> Vec<&Diagnostic> {
-    found.iter().filter(|d| d.code == code).collect()
+fn of(found: &[Arc<Diagnostic>], code: Code) -> Vec<&Diagnostic> {
+    found
+        .iter()
+        .map(AsRef::as_ref)
+        .filter(|d| d.code == code)
+        .collect()
 }
 
 fn built(files: &Files) -> Built {

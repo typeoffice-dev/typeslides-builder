@@ -142,7 +142,7 @@ pub enum Departure {
 }
 
 /// The diagnostics of `after` beyond what `before` had, counted per code and severity.
-fn beyond(before: &[Diagnostic], after: &[Diagnostic]) -> Vec<Diagnostic> {
+fn beyond(before: &[Arc<Diagnostic>], after: &[Arc<Diagnostic>]) -> Vec<Diagnostic> {
     let mut had: BTreeMap<(Code, Severity), usize> = BTreeMap::new();
     for d in before {
         *had.entry((d.code, d.severity)).or_insert(0) += 1;
@@ -156,7 +156,7 @@ fn beyond(before: &[Diagnostic], after: &[Diagnostic]) -> Vec<Diagnostic> {
             }
             _ => true,
         })
-        .cloned()
+        .map(|d| Diagnostic::clone(d))
         .collect()
 }
 
@@ -226,8 +226,8 @@ pub fn replay(
         .iter()
         .filter(|d| d.severity == Severity::Error)
     {
-        if !left.contains(d) {
-            left.push(d.clone());
+        if !left.contains(&**d) {
+            left.push(Diagnostic::clone(d));
         }
     }
     if !left.is_empty() {

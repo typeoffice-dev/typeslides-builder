@@ -628,13 +628,17 @@ fn an_edit_read_slide_by_slide_keeps_only_the_texts_of_the_deck_as_it_stands() {
     for (round, words) in ["first", "second", "third", "fourth"].iter().enumerate() {
         let files = bannered("2cm", &format!("The {words} words of the first page"));
         let built = build(&files, ENTRY, Some(&fonts)).unwrap();
-        let found = memo.review(
-            &built,
-            &files,
-            Some(&fonts),
-            &mut DocumentFaces::default(),
-            &mut cache,
-        );
+        let found: Vec<Diagnostic> = memo
+            .review(
+                &built,
+                &files,
+                Some(&fonts),
+                &mut DocumentFaces::default(),
+                &mut cache,
+            )
+            .into_iter()
+            .map(Arc::unwrap_or_clone)
+            .collect();
         assert_eq!(found, review(&built, &files, Some(&fonts)));
         assert_eq!(cache.texts_measured(), 3 + round as u64);
         assert_eq!(cache.texts_held(), 3, "round {round}");

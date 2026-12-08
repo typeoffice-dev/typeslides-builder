@@ -320,7 +320,7 @@ impl LspProduct for Slides {
             .position(|s| s.key == key)
     }
 
-    fn history(&self, layout: &LayoutReport, diagnostics: &[Diagnostic]) -> Snapshot {
+    fn history(&self, layout: &LayoutReport, diagnostics: &[Arc<Diagnostic>]) -> Snapshot {
         Snapshot::new(layout, diagnostics)
     }
 

@@ -73,13 +73,18 @@ impl Session {
             .build(&self.files, ENTRY, Some(&fonts), changed)
             .expect("the deck builds");
         let before = self.review.read();
-        let incremental = self.review.review(
-            &built,
-            &self.files,
-            Some(&fonts),
-            self.memo.document_faces(),
-            &mut self.cache,
-        );
+        let incremental: Vec<Diagnostic> = self
+            .review
+            .review(
+                &built,
+                &self.files,
+                Some(&fonts),
+                self.memo.document_faces(),
+                &mut self.cache,
+            )
+            .into_iter()
+            .map(Arc::unwrap_or_clone)
+            .collect();
         let full = review(&built, &self.files, Some(&fonts));
         assert_eq!(
             incremental, full,

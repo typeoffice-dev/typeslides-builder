@@ -252,6 +252,7 @@ fn the_kept_review_reads_again_only_the_slides_that_name_an_installed_family() {
             memo.document_faces(),
             &mut cache,
         );
+        let incremental: Vec<_> = incremental.into_iter().map(Arc::unwrap_or_clone).collect();
         assert_eq!(incremental, review(&built, &files, Some(&fonts)));
         kept.read() - before
     };
