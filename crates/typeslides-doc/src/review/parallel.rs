@@ -16,12 +16,19 @@ pub(super) fn workers_for(items: usize, per: usize) -> usize {
 }
 
 /// `answer` of every item, each worker of `workers` taking the next item and holding its own
-/// state; the answers in the order of `items`, whatever order the workers finish in.
+/// state; the answers in the order of `items`, whatever order the workers finish in. One worker
+/// answers on the calling thread, which is also how a target without threads (the browser)
+/// answers, as [`workers_for`] gives it one worker.
 pub(super) fn in_order<S: Send, T: Sync, R: Send>(
-    workers: Vec<S>,
+    mut workers: Vec<S>,
     items: &[T],
     answer: impl Fn(&mut S, &T) -> R + Sync,
 ) -> Vec<R> {
+    if workers.len() == 1
+        && let Some(mut state) = workers.pop()
+    {
+        return items.iter().map(|item| answer(&mut state, item)).collect();
+    }
     let next = AtomicUsize::new(0);
     let answer = &answer;
     let next = &next;
@@ -69,5 +76,21 @@ mod tests {
             item * 2
         });
         assert_eq!(answers, items.iter().map(|i| i * 2).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn one_worker_answers_on_the_calling_thread() {
+        let caller = std::thread::current().id();
+        let items: Vec<u64> = (0..10).collect();
+        let answers = in_order(vec![0_u64], &items, |taken, item| {
+            *taken += 1;
+            (std::thread::current().id(), item * 2, *taken)
+        });
+        assert!(answers.iter().all(|(thread, _, _)| *thread == caller));
+        let values: Vec<(u64, u64)> = answers.iter().map(|(_, v, n)| (*v, *n)).collect();
+        assert_eq!(
+            values,
+            items.iter().map(|i| (i * 2, i + 1)).collect::<Vec<_>>()
+        );
     }
 }
