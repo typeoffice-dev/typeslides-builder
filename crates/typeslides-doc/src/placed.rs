@@ -3,6 +3,8 @@
 //! or source position. The viewer places the errors of a deck that did not build with it, so it
 //! lives below the language tools.
 
+use std::sync::Arc;
+
 use typecore_doc::{DiagnosticPlace, ElementDescription, PlacedDiagnostic};
 use typecore_registry::{Child, Diagnostic, ElementPath, Node, Prop};
 
@@ -20,12 +22,12 @@ pub const DESCRIBED_WORDS: usize = 40;
 /// component the JSX runtime refused, which no evaluation placed, is described by the
 /// diagnostic's own record of it.
 #[must_use]
-pub fn place_diagnostics(root: &Node, diagnostics: &[Diagnostic]) -> Vec<PlacedDiagnostic> {
+pub fn place_diagnostics(root: &Node, diagnostics: &[Arc<Diagnostic>]) -> Vec<PlacedDiagnostic> {
     let slides = slide_nodes(root);
     diagnostics
         .iter()
         .map(|d| PlacedDiagnostic {
-            diagnostic: d.clone(),
+            diagnostic: Arc::clone(d),
             place: place_of(d, root, &slides),
         })
         .collect()
