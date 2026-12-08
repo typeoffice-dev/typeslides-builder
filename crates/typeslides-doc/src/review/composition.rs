@@ -4,21 +4,21 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use typecore_doc::Built;
 use typecore_layout::NodeKind;
 use typecore_registry::Code;
 use typecore_registry::layout::PlanNode;
 use typeslides_registry::plan::PatternIntent;
 
-use super::access::{Calls, Inputs, Raw, is_title, library_calls};
+use super::access::{Inputs, Raw, is_title};
+use super::calls::SlideCalls;
 use super::inventory::{Item, Slide};
 use super::layout::cm;
 use super::rhythm::{container, fnv1a};
 
 /// The checks the slide's planned intent asks for.
-pub(super) fn run(slide: &Slide<'_>, built: &Built, inputs: Inputs, raw: &mut Vec<Raw>) {
+pub(super) fn run(slide: &Slide<'_>, inputs: Inputs, raw: &mut Vec<Raw>) {
     match inputs.intent {
-        Some(PatternIntent::EqualComparison) => comparison(slide, built, inputs.tolerance, raw),
+        Some(PatternIntent::EqualComparison) => comparison(slide, inputs.tolerance, raw),
         Some(PatternIntent::FocalClaim) => focus(slide, raw),
         _ => {}
     }
@@ -85,13 +85,13 @@ struct Compared<'s, 'd> {
 }
 
 impl Compared<'_, '_> {
-    fn makeup(&self, calls: &Calls<'_>) -> Makeup {
+    fn makeup(&self, calls: &SlideCalls) -> Makeup {
         let mut out = Makeup::default();
         let mut seen = BTreeSet::new();
         for item in &self.items {
             if let Some(element) = item.site.map(|s| &s.site)
                 && let Some(source) = element.source.as_ref()
-                && let Some(name) = calls.get(source)
+                && let Some(name) = calls.last(source)
                 && seen.insert((source, element.element.as_ref().map(|e| &e.path)))
             {
                 *out.library.entry((*name).to_string()).or_default() += 1;
@@ -105,7 +105,7 @@ impl Compared<'_, '_> {
 
     /// The item's structure fingerprint: its nested containers, the library components and
     /// the placeholder types under it.
-    fn fingerprint(&self, calls: &Calls<'_>) -> u64 {
+    fn fingerprint(&self, calls: &SlideCalls) -> u64 {
         let library: Vec<String> = self.makeup(calls).library.into_keys().collect();
         let mut placeholders: Vec<&str> = self
             .items
@@ -157,14 +157,14 @@ fn leaf_locations(node: &PlanNode, out: &mut BTreeSet<Vec<usize>>) {
 /// the same. They are reported when their widths differ by more than the policy's
 /// `alignmentTolerance` (not checked where the policy gives none) or their structure
 /// fingerprints differ.
-fn comparison(slide: &Slide<'_>, built: &Built, tolerance: Option<i64>, raw: &mut Vec<Raw>) {
+fn comparison(slide: &Slide<'_>, tolerance: Option<i64>, raw: &mut Vec<Raw>) {
     let Some(root) = slide.plan else {
         return;
     };
     let NodeKind::Container(boxes) = &root.kind else {
         return;
     };
-    let calls = library_calls(built);
+    let calls = &slide.calls;
     for top in boxes {
         let NodeKind::Container(children) = &top.kind else {
             continue;
@@ -187,8 +187,8 @@ fn comparison(slide: &Slide<'_>, built: &Built, tolerance: Option<i64>, raw: &mu
                 }
             })
             .collect();
-        let first = compared[0].makeup(&calls);
-        if compared.iter().skip(1).any(|c| c.makeup(&calls) != first) {
+        let first = compared[0].makeup(calls);
+        if compared.iter().skip(1).any(|c| c.makeup(calls) != first) {
             continue;
         }
         let at = compared.iter().find_map(|c| c.items.first().copied());
@@ -213,7 +213,7 @@ fn comparison(slide: &Slide<'_>, built: &Built, tolerance: Option<i64>, raw: &mu
                 .expected(["flexGrow: 1", "flexBasis: 0"]),
             );
         }
-        let prints: Vec<u64> = compared.iter().map(|c| c.fingerprint(&calls)).collect();
+        let prints: Vec<u64> = compared.iter().map(|c| c.fingerprint(calls)).collect();
         if prints.iter().any(|p| *p != prints[0]) {
             raw.push(
                 Raw::new(

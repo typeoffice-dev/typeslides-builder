@@ -8,6 +8,7 @@
 
 mod access;
 mod cache;
+mod calls;
 mod capacity;
 mod composition;
 mod found;
@@ -238,11 +239,10 @@ fn findings(
     plan: Option<&PlanFile>,
 ) -> Vec<Finding> {
     let model = DeckModel::of(built);
-    let names = rhythm::CallNames::of(built);
     let reviews: Vec<memo::SlideReview> = slides
         .iter()
         .zip(asked)
-        .map(|(s, a)| memo::SlideReview::of(s, model, &names, a, config, plan))
+        .map(|(s, a)| memo::SlideReview::of(s, model, a, config, plan))
         .collect();
     let reviews: Vec<(usize, &memo::SlideReview)> =
         slides.iter().map(|s| s.index).zip(&reviews).collect();
@@ -338,5 +338,5 @@ pub fn slide_records_of(inventory: &Inventory<'_>) -> Vec<SlideRecord> {
 /// Every slide's structure fingerprint of a deck already read, in slide order
 /// ([`fingerprint`]).
 pub fn fingerprints_of(inventory: &Inventory<'_>) -> Vec<Fingerprint> {
-    rhythm::fingerprints(&inventory.slides, inventory.built)
+    rhythm::fingerprints(&inventory.slides)
 }

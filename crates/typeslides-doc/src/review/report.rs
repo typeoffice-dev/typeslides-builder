@@ -19,7 +19,7 @@ use super::findings;
 use super::inventory::{self, CHART_URI, CHARTEX_URI, DIAGRAM_URI, Item, Kind, Slide};
 use super::kept;
 use super::layout::{Excuse, overlapping, past_edges};
-use super::rhythm::{CallNames, Composition, Fingerprint, fingerprint_of};
+use super::rhythm::{Composition, Fingerprint, fingerprint_of};
 use super::visual::behind;
 use crate::DeckModel;
 use crate::config::{DeckConfig, deck_config};
@@ -321,13 +321,10 @@ fn reasons(slide: &Slide<'_>, at: usize, kept: bool) -> Vec<RenderReason> {
     out
 }
 
-/// `slide`'s record; `config_kept` are the items of `slide` that a finding the deck config
-/// keeps concerns.
-/// What every slide's record reads of the deck, made once per reading of it: the components
-/// its library calls name and where each slide key first stands.
+/// What every slide's record reads of the deck, made once per reading of it: where each
+/// slide key first stands.
 struct DeckRead<'b> {
     model: &'b DeckModel,
-    names: CallNames<'b>,
     first: HashMap<&'b str, usize>,
 }
 
@@ -339,12 +336,13 @@ impl<'b> DeckRead<'b> {
         }
         DeckRead {
             model: DeckModel::of(built),
-            names: CallNames::of(built),
             first,
         }
     }
 }
 
+/// `slide`'s record; `config_kept` are the items of `slide` that a finding the deck config
+/// keeps concerns.
 fn record(slide: &Slide<'_>, deck: &DeckRead<'_>, config_kept: &BTreeSet<usize>) -> SlideRecord {
     let pairs = overlapping(slide);
     let kept: BTreeSet<usize> = pairs
@@ -386,7 +384,7 @@ fn record(slide: &Slide<'_>, deck: &DeckRead<'_>, config_kept: &BTreeSet<usize>)
                 height: p.height,
             })
             .collect(),
-        fingerprint: fingerprint_of(slide, &deck.names),
+        fingerprint: fingerprint_of(slide),
     }
 }
 

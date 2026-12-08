@@ -743,6 +743,11 @@ impl Checker {
         self.kept().terms.slides_read()
     }
 
+    /// How many library calls were indexed or let go rather than taken from the last check.
+    pub fn calls_indexed(&self) -> u64 {
+        self.kept().inventory.calls_indexed()
+    }
+
     /// How many slides' titles were read for the plan rather than taken from the last check.
     pub fn plan_slides_titled(&self) -> u64 {
         self.kept().plan.titled()

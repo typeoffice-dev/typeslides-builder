@@ -39,6 +39,7 @@ use typecore_doc::Files;
 
 use super::access::{self, Checks};
 use super::cache::{InventoryCache, TextCache, TextKey};
+use super::calls::{CallIndex, SlideCalls};
 use super::capacity::Autofit;
 pub(super) use super::geometry::Rect;
 use super::geometry::{Mapping, xfrm_rect};
@@ -166,6 +167,8 @@ pub(super) struct Slide<'d> {
     pub laid_out: BTreeSet<Vec<usize>>,
     /// The slide's layout tree, when anything on it is laid out.
     pub plan: Option<&'d PlanNode>,
+    /// The library calls at the sources its elements stand at.
+    pub calls: SlideCalls,
     /// The accessibility and composition checks of the slide ([`access::check`]).
     pub checked: access::Checked,
     /// What measuring its texts asked of the faces installed on the machine and was
@@ -377,6 +380,15 @@ fn read_slides<'d>(
         checks.fitting,
     );
     measure_apart(jobs, texts, &kinsoku, workers);
+    // The deck's library calls, taken forward from the last reading where it is kept.
+    let calls = match cache.as_deref_mut() {
+        Some(c) => {
+            let mut calls = std::mem::take(&mut c.calls);
+            calls.take(built);
+            calls
+        }
+        None => CallIndex::of(built),
+    };
     let mut out = Vec::new();
     let mut asked = Vec::new();
     for (index, slide) in deck.slides.iter().enumerate() {
@@ -473,6 +485,11 @@ fn read_slides<'d>(
             }
         };
         asked.push(rows);
+        let slide_calls = calls.slide(
+            items
+                .iter()
+                .filter_map(|i| i.site.and_then(|s| s.site.source.as_ref())),
+        );
         let mut read = Slide {
             index,
             key: &slide.key,
@@ -482,6 +499,7 @@ fn read_slides<'d>(
             items,
             laid_out,
             plan,
+            calls: slide_calls,
             checked: access::Checked::default(),
             installed,
         };
@@ -489,7 +507,7 @@ fn read_slides<'d>(
         read.checked = match kept_checked.take_if(|c| c.inputs == inputs) {
             Some(checked) => checked,
             None => {
-                let checked = access::check(&read, built, deck_model, inputs);
+                let checked = access::check(&read, deck_model, inputs);
                 if let Some(c) = cache.as_deref_mut() {
                     c.keep_checked(&slide.key, checked.clone());
                 }
@@ -497,6 +515,9 @@ fn read_slides<'d>(
             }
         };
         out.push(read);
+    }
+    if let Some(c) = cache {
+        c.calls = calls;
     }
     (out, asked)
 }

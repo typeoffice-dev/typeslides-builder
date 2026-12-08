@@ -11,16 +11,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use typecore_doc::Built;
 use typecore_layout::NodeKind;
 use typecore_layout::taffy::{Display, FlexDirection, GridPlacement, Style};
 use typecore_model::schema::a;
 use typecore_registry::layout::PlanNode;
-use typecore_registry::{Code, Diagnostic, Source};
+use typecore_registry::{Code, Diagnostic};
 use typeslides_model::schema::p;
 use typeslides_registry::Registry;
 use typeslides_registry::plan::{PatternIntent, PlanFile};
 
+use super::calls::SlideCalls;
 use super::composition;
 use super::found::Found;
 use super::inventory::{Item, Kind, Rect, Slide, TABLE_URI};
@@ -167,25 +167,19 @@ pub(super) struct Checked {
 }
 
 /// Every per-slide check of `slide`.
-pub(super) fn check(
-    slide: &Slide<'_>,
-    built: &Built,
-    model: &DeckModel,
-    inputs: Inputs,
-) -> Checked {
+pub(super) fn check(slide: &Slide<'_>, model: &DeckModel, inputs: Inputs) -> Checked {
     let mut raw = Vec::new();
     let title = title_of(slide);
-    let calls = library_calls(built);
-    alt_text(slide, &calls, &mut raw);
+    alt_text(slide, &slide.calls, &mut raw);
     missing_title(slide, title.as_ref(), &mut raw);
     reading_order(
         slide,
-        &calls,
+        &slide.calls,
         model.deck.presentation.rtl.unwrap_or(false),
         &mut raw,
     );
     table_header(slide, &mut raw);
-    composition::run(slide, built, inputs, &mut raw);
+    composition::run(slide, inputs, &mut raw);
     Checked { inputs, raw, title }
 }
 
@@ -301,7 +295,7 @@ fn needs_alt_text(item: &Item<'_>) -> Option<&'static str> {
 /// `alt-text-missing`: a picture, chart, graphic frame, media, OLE object or shape with no
 /// text that has neither alt text nor a decorative mark. An element a library component
 /// expanded to is reported only when the component takes an alt text prop.
-fn alt_text(slide: &Slide<'_>, calls: &Calls<'_>, raw: &mut Vec<Raw>) {
+fn alt_text(slide: &Slide<'_>, calls: &SlideCalls, raw: &mut Vec<Raw>) {
     for item in &slide.items {
         let Some(kind) = needs_alt_text(item) else {
             continue;
@@ -326,29 +320,17 @@ fn alt_text(slide: &Slide<'_>, calls: &Calls<'_>, raw: &mut Vec<Raw>) {
     }
 }
 
-/// The library calls of a deck by where they were written, with the component called.
-pub(super) type Calls<'b> = BTreeMap<&'b Source, &'b str>;
-
-pub(super) fn library_calls(built: &Built) -> Calls<'_> {
-    built
-        .sites
-        .library_calls
-        .iter()
-        .map(|(source, name)| (source, name.as_str()))
-        .collect()
-}
-
 /// The library component whose expansion `item` is part of.
-fn library_call_of<'b>(item: &Item<'_>, calls: &Calls<'b>) -> Option<&'b str> {
+fn library_call_of<'c>(item: &Item<'_>, calls: &'c SlideCalls) -> Option<&'c str> {
     let source = item.site?.site.source.as_ref()?;
-    calls.get(source).copied()
+    calls.last(source)
 }
 
 /// Whether the author can give `item` alt text: the component that wrote it takes a prop for
 /// it. A library component's expansion is judged by the library component called, any other
 /// element by the component written at its site; an element with no written site (an
 /// imported one) is the author's to describe.
-fn author_can_describe(item: &Item<'_>, calls: &Calls<'_>) -> bool {
+fn author_can_describe(item: &Item<'_>, calls: &SlideCalls) -> bool {
     let registry = Registry::shared();
     if let Some(name) = library_call_of(item, calls) {
         return registry.takes_alt_text(name);
@@ -468,7 +450,7 @@ fn visible_order(siblings: &[(usize, Rect)], rtl: bool) -> Vec<usize> {
 /// where the two first differ. Items filled in order read as written, and the elements a
 /// library component expanded to are the component's to order, a call standing for its first
 /// element.
-fn reading_order(slide: &Slide<'_>, calls: &Calls<'_>, rtl: bool, raw: &mut Vec<Raw>) {
+fn reading_order(slide: &Slide<'_>, calls: &SlideCalls, rtl: bool, raw: &mut Vec<Raw>) {
     let mut moved = BTreeSet::new();
     if let Some(root) = slide.plan {
         rearranged(root, false, &mut moved);
