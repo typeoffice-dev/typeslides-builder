@@ -132,6 +132,7 @@ fn delta(a: Work, b: Work) -> Work {
         modules_handed: b.modules_handed - a.modules_handed,
         modules_stubbed: b.modules_stubbed - a.modules_stubbed,
         full_evaluations: b.full_evaluations - a.full_evaluations,
+        spares_taken: b.spares_taken - a.spares_taken,
         modules_rerun: b.modules_rerun - a.modules_rerun,
         relinked_evaluations: b.relinked_evaluations - a.relinked_evaluations,
         elements_read: b.elements_read - a.elements_read,
