@@ -1,15 +1,19 @@
 //! A `Checker` over a run of edits: after each edit its report is the one a full analysis of the
-//! same files gives, and one edit costs it the same work in a deck of 20 slides and of 200.
+//! same files gives, and one edit costs it the same work in a deck of 20 slides and of 200. The
+//! places of its findings kept from one check to the next are the places a whole placing gives,
+//! and one edit places only the edited slide's findings.
 
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Instant;
 
 use typecore_doc::Changed;
 use typecore_doc::Files;
+use typecore_doc::PlacedDiagnostic;
 use typecore_lang::Outcome;
 use typecore_lang::Wants;
-use typeslides_doc::{ENTRY, Memo, VariantSelection, read_folder};
+use typeslides_doc::{ENTRY, KeptPlaces, Memo, VariantSelection, place_diagnostics, read_folder};
 use typeslides_lang::{Checker, analyse};
 
 const PLAN: &str = ".typeslides/plan.json";
@@ -150,30 +154,13 @@ fn checked(
     checked
 }
 
-#[test]
-fn every_check_of_a_run_of_edits_answers_what_a_full_analysis_answers() {
-    let mut deck = Copies::new(6);
-    let mut memo = Memo::default();
-    let mut checker = Checker::default();
-    let first = checked(&mut memo, &mut checker, &Changed::All, &deck.files);
-    assert_eq!(
-        first.report,
-        analyse(&deck.files, ENTRY, None, Wants::default())
-            .run
-            .report
-    );
-    let codes: BTreeSet<String> = first
-        .report
-        .diagnostics
-        .iter()
-        .map(|d| d.code.to_string())
-        .collect();
-    for code in ["term-variant", "slide-title-duplicate", "layout-overflow"] {
-        assert!(codes.contains(code), "the copies give {code}: {codes:?}");
-    }
+/// An edit of the copies, by what it does.
+type Edit = (&'static str, fn(&mut Copies));
 
-    type Edit = (&'static str, fn(&mut Copies));
-    let edits: [Edit; 16] = [
+/// Edits of every kind a check reads again: titles, words, lines, slides inserted, deleted and
+/// moved, the plan, the glossary, the config, a font file and the master.
+fn run_of_edits() -> [Edit; 16] {
+    [
         ("one title unique", |d| {
             d.replace(&module(2), "요약", "처음")
         }),
@@ -244,8 +231,32 @@ fn every_check_of_a_run_of_edits_answers_what_a_full_analysis_answers() {
         ("the master's title size", |d| {
             d.replace(MASTER, "40pt", "36pt")
         }),
-    ];
-    for (name, edit) in edits {
+    ]
+}
+
+#[test]
+fn every_check_of_a_run_of_edits_answers_what_a_full_analysis_answers() {
+    let mut deck = Copies::new(6);
+    let mut memo = Memo::default();
+    let mut checker = Checker::default();
+    let first = checked(&mut memo, &mut checker, &Changed::All, &deck.files);
+    assert_eq!(
+        first.report,
+        analyse(&deck.files, ENTRY, None, Wants::default())
+            .run
+            .report
+    );
+    let codes: BTreeSet<String> = first
+        .report
+        .diagnostics
+        .iter()
+        .map(|d| d.code.to_string())
+        .collect();
+    for code in ["term-variant", "slide-title-duplicate", "layout-overflow"] {
+        assert!(codes.contains(code), "the copies give {code}: {codes:?}");
+    }
+
+    for (name, edit) in run_of_edits() {
         let before = deck.files.clone();
         edit(&mut deck);
         let changed = changed(&before, &deck.files);
@@ -398,4 +409,80 @@ fn what_a_checker_holds_stays_flat_over_repeated_edits() {
         held.windows(2).all(|w| w[0] == w[1]),
         "what the checker holds grows: {held:?}"
     );
+}
+
+/// The diagnostics of `check` placed in the tree `memo` keeps, kept by `places` from the
+/// placing before.
+fn kept_places(
+    places: &mut KeptPlaces<PlacedDiagnostic>,
+    memo: &Memo,
+    check: &typeslides_lang::Checked,
+) -> Vec<PlacedDiagnostic> {
+    let root = &memo.evaluated().expect("a tree is kept").root;
+    places
+        .place(root, &check.report.diagnostics, PlacedDiagnostic::clone)
+        .into_iter()
+        .map(Arc::unwrap_or_clone)
+        .collect()
+}
+
+#[test]
+fn places_kept_over_a_run_of_edits_are_the_places_a_whole_placing_gives() {
+    let mut deck = Copies::new(6);
+    let mut memo = Memo::default();
+    let mut checker = Checker::default();
+    let mut places = KeptPlaces::default();
+    let first = checked(&mut memo, &mut checker, &Changed::All, &deck.files);
+    kept_places(&mut places, &memo, &first);
+    let mut handed_on = 0;
+    for (name, edit) in run_of_edits() {
+        let before = deck.files.clone();
+        edit(&mut deck);
+        let changed = changed(&before, &deck.files);
+        let check = checked(&mut memo, &mut checker, &changed, &deck.files);
+        let at = places.placed();
+        let kept = kept_places(&mut places, &memo, &check);
+        let root = &memo.evaluated().expect("a tree is kept").root;
+        assert_eq!(
+            kept,
+            place_diagnostics(root, &check.report.diagnostics),
+            "after {name}"
+        );
+        let placed = usize::try_from(places.placed() - at).expect("a count");
+        handed_on += kept.len() - placed;
+    }
+    assert!(handed_on > 0, "no place was handed on");
+}
+
+/// How many diagnostics one title edit of the middle slide of `count` copies places, after
+/// two such edits.
+fn placed_by_one_edit(count: usize) -> u64 {
+    let mut deck = Copies::new(count);
+    let mut memo = Memo::default();
+    let mut checker = Checker::default();
+    let mut places = KeptPlaces::default();
+    let first = checked(&mut memo, &mut checker, &Changed::All, &deck.files);
+    kept_places(&mut places, &memo, &first);
+    let file = module(count / 2);
+    let mut title = "요약";
+    let mut placed = 0;
+    for word in ["처음", "둘째", "셋째"] {
+        let before = deck.files.clone();
+        deck.replace(&file, &format!("<Title>{title}"), &format!("<Title>{word}"));
+        title = word;
+        let changed = changed(&before, &deck.files);
+        let check = checked(&mut memo, &mut checker, &changed, &deck.files);
+        let at = places.placed();
+        kept_places(&mut places, &memo, &check);
+        placed = places.placed() - at;
+    }
+    placed
+}
+
+#[test]
+fn one_edit_places_the_same_findings_in_a_deck_of_20_and_of_200() {
+    let small = placed_by_one_edit(20);
+    let large = placed_by_one_edit(200);
+    assert!(small > 0, "the edited slide's findings are placed again");
+    assert_eq!(small, large, "findings placed");
 }

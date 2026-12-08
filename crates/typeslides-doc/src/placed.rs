@@ -3,11 +3,13 @@
 //! or source position. The viewer places the errors of a deck that did not build with it, so it
 //! lives below the language tools.
 
+use std::cell::OnceCell;
 use std::collections::HashMap;
+use std::fmt;
 use std::sync::Arc;
 
 use typecore_doc::{DiagnosticPlace, ElementDescription, PlacedDiagnostic};
-use typecore_registry::{Child, Diagnostic, Node, PathStep, Prop};
+use typecore_registry::{Child, Diagnostic, Node, PathStep, Prop, Shared};
 
 /// How many characters of an element's words a placed diagnostic holds
 /// ([`ElementDescription::words`]).
@@ -29,73 +31,212 @@ pub fn place_diagnostics(root: &Node, diagnostics: &[Arc<Diagnostic>]) -> Vec<Pl
         .iter()
         .map(|d| PlacedDiagnostic {
             diagnostic: Arc::clone(d),
-            place: place_of(d, &slides),
+            place: place_of(d, &slides).0,
         })
         .collect()
 }
 
+/// The places of a deck's diagnostics kept from one placing to the next, so that placing the
+/// findings of a check after a one-slide edit places only the diagnostics that check made anew.
+///
+/// A check hands on the diagnostics of the slides an edit left alone as the very pointers of
+/// the check before it; a diagnostic handed on keeps what was made of its place (`T`) while
+/// the slide it stands on is the very slide at the same number. Every other diagnostic is
+/// placed as [`place_diagnostics`] places it. A diagnostic on no slide, or on the one slide
+/// written in its file, is placed again each time, since a change elsewhere can move it.
+///
+/// Bound: one entry for each diagnostic of the last placing that stands on a slide.
+pub struct KeptPlaces<T> {
+    /// What was made of each diagnostic's place, by the diagnostic's pointer.
+    kept: HashMap<usize, KeptPlace<T>>,
+    /// How many diagnostics were placed rather than handed on, over every placing.
+    placed: u64,
+}
+
+/// One diagnostic's place as the last placing made it.
+struct KeptPlace<T> {
+    /// The diagnostic, held so that its pointer names no other while it is kept.
+    diagnostic: Arc<Diagnostic>,
+    /// The slide it stands on, and that slide's number in the deck from 0.
+    slide: Shared,
+    at: usize,
+    value: Arc<T>,
+}
+
+impl<T> Default for KeptPlaces<T> {
+    fn default() -> Self {
+        KeptPlaces {
+            kept: HashMap::new(),
+            placed: 0,
+        }
+    }
+}
+
+impl<T> fmt::Debug for KeptPlaces<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("KeptPlaces")
+            .field("held", &self.kept.len())
+            .field("placed", &self.placed)
+            .finish()
+    }
+}
+
+impl<T> KeptPlaces<T> {
+    /// What `make` makes of each of `diagnostics` placed in the deck `root` (as
+    /// [`place_diagnostics`] places it), in the order given: what the last placing made where a
+    /// diagnostic and its slide are the last placing's, else made anew.
+    pub fn place(
+        &mut self,
+        root: &Node,
+        diagnostics: &[Arc<Diagnostic>],
+        mut make: impl FnMut(&PlacedDiagnostic) -> T,
+    ) -> Vec<Arc<T>> {
+        let slides = Slides::of(root);
+        let mut next = HashMap::with_capacity(self.kept.len());
+        let made = diagnostics
+            .iter()
+            .map(|d| {
+                let id = pointer(d);
+                if let Some(kept) = self.kept.remove(&id).filter(|k| {
+                    Arc::ptr_eq(&k.diagnostic, d)
+                        && slides
+                            .list
+                            .get(k.at)
+                            .is_some_and(|(slide, _)| Shared::ptr_eq(slide, &k.slide))
+                }) {
+                    let value = Arc::clone(&kept.value);
+                    next.insert(id, kept);
+                    return value;
+                }
+                self.placed += 1;
+                let (place, on) = place_of(d, &slides);
+                let value = Arc::new(make(&PlacedDiagnostic {
+                    diagnostic: Arc::clone(d),
+                    place,
+                }));
+                if let Some(at) = on {
+                    next.insert(
+                        id,
+                        KeptPlace {
+                            diagnostic: Arc::clone(d),
+                            slide: slides.list[at].0.clone(),
+                            at,
+                            value: Arc::clone(&value),
+                        },
+                    );
+                }
+                value
+            })
+            .collect();
+        self.kept = next;
+        made
+    }
+
+    /// How many diagnostics the placings so far placed rather than handed on.
+    #[must_use]
+    pub fn placed(&self) -> u64 {
+        self.placed
+    }
+
+    /// How many places are kept for the next placing.
+    #[must_use]
+    pub fn held(&self) -> usize {
+        self.kept.len()
+    }
+}
+
+/// Where `diagnostic` is held, as the key of its kept place.
+fn pointer(diagnostic: &Arc<Diagnostic>) -> usize {
+    Arc::as_ptr(diagnostic) as usize
+}
+
 /// The deck's slides, found once for a list of diagnostics, with the slide each element path
-/// and each file leads to, so placing one diagnostic costs its path's depth, not the deck.
+/// and each file leads to, so placing one diagnostic costs its path's depth, not the deck. The
+/// lookups are made at the first diagnostic placed, so a placing that hands every diagnostic on
+/// walks the deck's slides alone.
 struct Slides<'n> {
-    /// Every slide in deck order, with its key.
-    list: Vec<(&'n Node, String)>,
+    /// Every slide in deck order.
+    list: Vec<(&'n Shared, &'n Node)>,
     /// A slide's number in `list` by its element path.
-    by_path: HashMap<&'n [PathStep], usize>,
+    by_path: OnceCell<HashMap<&'n [PathStep], usize>>,
     /// The numbers of the slides written in a file, in deck order, by the file.
-    by_file: HashMap<&'n str, Vec<usize>>,
+    by_file: OnceCell<HashMap<&'n str, Vec<usize>>>,
 }
 
 impl<'n> Slides<'n> {
     fn of(root: &'n Node) -> Self {
-        let list = slide_nodes(root);
-        let mut by_path = HashMap::with_capacity(list.len());
-        let mut by_file: HashMap<&str, Vec<usize>> = HashMap::new();
-        for (at, (slide, _)) in list.iter().enumerate() {
-            by_path.entry(slide.path.0.as_slice()).or_insert(at);
-            if let Some(source) = &slide.source {
-                by_file.entry(source.file.as_str()).or_default().push(at);
+        fn walk<'n>(node: &'n Node, out: &mut Vec<(&'n Shared, &'n Node)>) {
+            for child in node.children.iter() {
+                if let Child::Node(n) = child {
+                    if n.component == "Slide" {
+                        out.push((n, &**n));
+                    } else {
+                        walk(n, out);
+                    }
+                }
             }
         }
+        let mut list = Vec::new();
+        walk(root, &mut list);
         Slides {
             list,
-            by_path,
-            by_file,
+            by_path: OnceCell::new(),
+            by_file: OnceCell::new(),
         }
+    }
+
+    /// The key the deck gives the slide numbered `at`: its JSX key, else `slide<n>` by its
+    /// place among the deck's slides.
+    fn key(&self, at: usize) -> String {
+        self.list[at]
+            .1
+            .key
+            .clone()
+            .unwrap_or_else(|| format!("slide{}", at + 1))
     }
 
     /// The first slide in deck order whose element path `path` starts with. Slides do not
     /// hold slides, so at most one of its leading steps is a slide's path.
     fn holding(&self, path: &[PathStep]) -> Option<usize> {
+        let by_path = self.by_path.get_or_init(|| {
+            let mut by_path = HashMap::with_capacity(self.list.len());
+            for (at, (_, slide)) in self.list.iter().enumerate() {
+                by_path.entry(slide.path.0.as_slice()).or_insert(at);
+            }
+            by_path
+        });
         (1..=path.len())
-            .filter_map(|end| self.by_path.get(&path[..end]).copied())
+            .filter_map(|end| by_path.get(&path[..end]).copied())
             .min()
+    }
+
+    /// The numbers of the slides written in `file`, in deck order.
+    fn in_file(&self, file: &str) -> &[usize] {
+        let by_file = self.by_file.get_or_init(|| {
+            let mut by_file: HashMap<&str, Vec<usize>> = HashMap::new();
+            for (at, (_, slide)) in self.list.iter().enumerate() {
+                if let Some(source) = &slide.source {
+                    by_file.entry(source.file.as_str()).or_default().push(at);
+                }
+            }
+            by_file
+        });
+        by_file.get(file).map_or(&[][..], Vec::as_slice)
     }
 }
 
 /// Every slide element of the evaluated tree in deck order, with the key the deck gives the
 /// slide: its JSX key, else `slide<n>` by its place among the deck's slides.
 pub fn slide_nodes(root: &Node) -> Vec<(&Node, String)> {
-    fn walk<'n>(node: &'n Node, out: &mut Vec<(&'n Node, String)>) {
-        if node.component == "Slide" {
-            let key = node
-                .key
-                .clone()
-                .unwrap_or_else(|| format!("slide{}", out.len() + 1));
-            out.push((node, key));
-            return;
-        }
-        for child in node.children.iter() {
-            if let Child::Node(n) = child {
-                walk(n, out);
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(root, &mut out);
-    out
+    let slides = Slides::of(root);
+    (0..slides.list.len())
+        .map(|at| (slides.list[at].1, slides.key(at)))
+        .collect()
 }
 
-fn place_of(d: &Diagnostic, slides: &Slides<'_>) -> DiagnosticPlace {
+/// Where `d` stands among `slides`, and the slide it stands on where that slide alone places
+/// it: by the element it names, or by a source position written inside the slide's element.
+fn place_of(d: &Diagnostic, slides: &Slides<'_>) -> (DiagnosticPlace, Option<usize>) {
     let unplaced = DiagnosticPlace {
         page: None,
         page_key: None,
@@ -103,9 +244,9 @@ fn place_of(d: &Diagnostic, slides: &Slides<'_>) -> DiagnosticPlace {
     };
     if let Some(element) = d.element.as_ref().filter(|e| !e.path.is_empty()) {
         let Some(at) = slides.holding(&element.path.0) else {
-            return unplaced;
+            return (unplaced, None);
         };
-        let (slide, key) = &slides.list[at];
+        let slide = slides.list[at].1;
         let described = if element.path == slide.path {
             None
         } else {
@@ -118,35 +259,37 @@ fn place_of(d: &Diagnostic, slides: &Slides<'_>) -> DiagnosticPlace {
                 describe_element,
             ))
         };
-        return DiagnosticPlace {
+        let place = DiagnosticPlace {
             page: Some(at + 1),
-            page_key: Some(key.clone()),
+            page_key: Some(slides.key(at)),
             element: described,
         };
+        return (place, Some(at));
     }
     let Some(source) = &d.source else {
-        return unplaced;
+        return (unplaced, None);
     };
-    let in_file = slides
-        .by_file
-        .get(source.file.as_str())
-        .map_or(&[][..], Vec::as_slice);
+    let in_file = slides.in_file(source.file.as_str());
     let written_around = in_file.iter().copied().find(|&at| {
-        slides.list[at].0.source.as_ref().is_some_and(|s| {
+        slides.list[at].1.source.as_ref().is_some_and(|s| {
             (s.line, s.column) <= (source.line, source.column)
                 && (source.end_line, source.end_column) <= (s.end_line, s.end_column)
         })
     });
-    match written_around.or(match in_file {
+    let only = match in_file {
         [only] => Some(*only),
         _ => None,
-    }) {
-        Some(at) => DiagnosticPlace {
-            page: Some(at + 1),
-            page_key: Some(slides.list[at].1.clone()),
-            element: None,
-        },
-        None => unplaced,
+    };
+    match written_around.or(only) {
+        Some(at) => {
+            let place = DiagnosticPlace {
+                page: Some(at + 1),
+                page_key: Some(slides.key(at)),
+                element: None,
+            };
+            (place, written_around)
+        }
+        None => (unplaced, None),
     }
 }
 
