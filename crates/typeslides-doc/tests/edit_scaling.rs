@@ -321,6 +321,65 @@ fn one_edit_hands_the_evaluation_the_module_it_changed_alone() {
     }
 }
 
+/// A slide's module taken out of the deck with its call, and an edit that does not parse
+/// followed by its fix, each build as the full build: the edited path hands the evaluation the
+/// module taken out, and after a build that ended before it evaluated, the next hands every
+/// module again.
+#[test]
+fn a_module_taken_out_and_an_edit_that_does_not_parse_build_as_the_full_build() {
+    let fonts = common::app_fonts();
+    let count = 20;
+    let mut files = synthetic(count, false);
+    let mut memo = Memo::default();
+    memo.build(&files, ENTRY, Some(&fonts), &Changed::All)
+        .expect("the synthetic deck builds");
+    let same_as_full = |memo: &Memo, files: &Files| {
+        let full = build(files, ENTRY, Some(&fonts));
+        assert!(
+            matches!((memo.kept(), &full), (Some(a), Ok(b)) if a == b),
+            "the memoized build differs from the full build"
+        );
+    };
+    // The last slide and its module taken out.
+    let gone = format!("slides/s{}.tsx", count - 1);
+    let deck = String::from_utf8(files[ENTRY].clone()).expect("the entry is text");
+    let without = deck
+        .replace(
+            &format!("import Slide{0} from \"./slides/s{0}\";\n", count - 1),
+            "",
+        )
+        .replace(&format!("    <Slide{} />\n", count - 1), "");
+    files.insert(ENTRY.into(), without.into_bytes());
+    files.remove(&gone);
+    let before = common::counts(&memo);
+    memo.build(
+        &files,
+        ENTRY,
+        Some(&fonts),
+        &Changed::Files(BTreeSet::from([ENTRY.to_string(), gone])),
+    )
+    .expect("the deck without its last slide builds");
+    // The entry, the module taken out and the runtime table the link writes.
+    assert_eq!(delta(before, common::counts(&memo)).modules_handed, 3);
+    same_as_full(&memo, &files);
+    // An edit that does not parse fails, and its fix builds as the full build.
+    let path = format!("slides/s{}.tsx", count / 2);
+    let written = slide(count / 2, "broken");
+    files.insert(
+        path.clone(),
+        written.replace("</Slide>", "</Slid>").into_bytes(),
+    );
+    let changed = Changed::Files(BTreeSet::from([path.clone()]));
+    assert!(memo.build(&files, ENTRY, Some(&fonts), &changed).is_err());
+    files.insert(path, slide(count / 2, "fixed").into_bytes());
+    let before = common::counts(&memo);
+    memo.build(&files, ENTRY, Some(&fonts), &changed)
+        .expect("the fixed deck builds");
+    let after = delta(before, common::counts(&memo));
+    assert!(after.modules_handed > 2, "{after:?}");
+    same_as_full(&memo, &files);
+}
+
 /// An evaluation that makes the deck's tree anew (the engine started again once the module
 /// instances edits set aside pass their bound) gives every slide a new node; one more edit
 /// then compares with the build before only the slide it wrote: each slide written the same
