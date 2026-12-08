@@ -312,9 +312,9 @@ dependencies = [
 
 [[package]]
 name = "cssparser"
-version = "0.37.0"
+version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8c9cdaae01d5ed7882b04d795e7f752f46ff52d2fa3b50a20d28c464510bba98"
+checksum = "11119743ad110e8c1bdccd930d7f5c30c99e5fc76a7b63ec9807e84eef0c5f59"
 dependencies = [
  "dtoa-short",
  "itoa",
@@ -830,7 +830,7 @@ dependencies = [
 [[package]]
 name = "kurbo"
 version = "0.13.1"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "arrayvec",
  "euclid",
@@ -1958,11 +1958,12 @@ dependencies = [
 
 [[package]]
 name = "taffy"
-version = "0.15.0"
+version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c8480887e8803986d96a7173729565520d4bbb721ad6b7ad6941a22897207aa"
+checksum = "0540afe6467b1fe9ac55f748212d517f3ae349e77c00aaafb3e57095576c2c8b"
 dependencies = [
  "cssparser",
+ "rustc-hash",
  "serde",
  "slotmap",
  "smallvec",
@@ -2043,7 +2044,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 [[package]]
 name = "ttf-parser"
 version = "0.25.1"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "core_maths",
  "libm",
@@ -2052,7 +2053,7 @@ dependencies = [
 [[package]]
 name = "typecore-author"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "oxc",
  "schemars",
@@ -2064,7 +2065,7 @@ dependencies = [
 [[package]]
 name = "typecore-color"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "libm",
 ]
@@ -2072,7 +2073,7 @@ dependencies = [
 [[package]]
 name = "typecore-data"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "csv",
  "encoding_rs",
@@ -2086,7 +2087,7 @@ dependencies = [
 [[package]]
 name = "typecore-doc"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "nix",
  "schemars",
@@ -2107,7 +2108,7 @@ dependencies = [
 [[package]]
 name = "typecore-draw"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "kurbo",
  "libm",
@@ -2118,7 +2119,7 @@ dependencies = [
 [[package]]
 name = "typecore-font"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "rustybuzz",
  "self_cell",
@@ -2134,7 +2135,7 @@ dependencies = [
 [[package]]
 name = "typecore-formulary"
 version = "0.3.0"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "harfrust 0.14.0",
  "read-fonts 0.45.1",
@@ -2145,7 +2146,7 @@ dependencies = [
 [[package]]
 name = "typecore-image"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "gif",
  "image",
@@ -2163,7 +2164,7 @@ dependencies = [
 [[package]]
 name = "typecore-layout"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "libm",
  "taffy",
@@ -2176,7 +2177,7 @@ dependencies = [
 [[package]]
 name = "typecore-math"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "pulldown-latex",
  "quick-xml",
@@ -2192,7 +2193,7 @@ dependencies = [
 [[package]]
 name = "typecore-model"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "blake3",
  "kurbo",
@@ -2209,7 +2210,7 @@ dependencies = [
 [[package]]
 name = "typecore-ooxml"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "quick-xml",
 ]
@@ -2217,7 +2218,7 @@ dependencies = [
 [[package]]
 name = "typecore-ooxml-compare"
 version = "0.1.0"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "flate2",
  "quick-xml",
@@ -2227,7 +2228,7 @@ dependencies = [
 [[package]]
 name = "typecore-ooxml-derive"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2237,7 +2238,7 @@ dependencies = [
 [[package]]
 name = "typecore-package"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "aes",
  "base64",
@@ -2256,7 +2257,7 @@ dependencies = [
 [[package]]
 name = "typecore-registry"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "quick-xml",
  "schemars",
@@ -2273,7 +2274,7 @@ dependencies = [
 [[package]]
 name = "typecore-script"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "rquickjs",
  "typecore-author",
@@ -2283,7 +2284,7 @@ dependencies = [
 [[package]]
 name = "typecore-text"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 dependencies = [
  "icu_provider_blob",
  "icu_segmenter",
@@ -2304,7 +2305,7 @@ dependencies = [
 [[package]]
 name = "typecore-units"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=e9079faf0ca2c6865e4e35f4bc1e081b26355bf6#e9079faf0ca2c6865e4e35f4bc1e081b26355bf6"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=54f2d182f7a8d1ac6237f0bfec0ec6a58208b255#54f2d182f7a8d1ac6237f0bfec0ec6a58208b255"
 
 [[package]]
 name = "typed-path"
