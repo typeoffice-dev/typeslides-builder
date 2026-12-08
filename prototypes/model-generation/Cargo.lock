@@ -210,7 +210,7 @@ dependencies = [
 [[package]]
 name = "typecore-ooxml-compare"
 version = "0.1.0"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=72348667102d70a05b473c71bce3790e090cda79#72348667102d70a05b473c71bce3790e090cda79"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=f42e8e51afff6f4ba18b5f4dca38eb641a19a3f8#f42e8e51afff6f4ba18b5f4dca38eb641a19a3f8"
 dependencies = [
  "flate2",
  "quick-xml",
