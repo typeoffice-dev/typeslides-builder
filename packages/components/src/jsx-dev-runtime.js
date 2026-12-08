@@ -107,6 +107,8 @@ function note(type, k, out) {
 let nextMemo = 1;
 // Elements made, function component calls among them, which the host reads as work.
 let made = 0;
+// Elements a relink walked to make calls again, which the host reads as work.
+let walked = 0;
 
 // Whether the next element made starts an evaluation.
 let starting = false;
@@ -130,6 +132,11 @@ function start() {
 // The elements made so far.
 globalThis.__tcElementsMade = function elementsMade() {
   return made;
+};
+
+// The elements the relinks so far walked.
+globalThis.__tcElementsWalked = function elementsWalked() {
+  return walked;
 };
 
 // A text naming `value` for an element's key, or `undefined` for a value no element can be
@@ -361,7 +368,35 @@ function call(type, own, key, at) {
 function derived(copy, from) {
   Object.defineProperty(copy, "$$tcMemo", { value: nextMemo++, enumerable: false, configurable: true });
   Object.defineProperty(copy, "$$tcFrom", { value: from, enumerable: false });
+  lowered(copy);
   return copy;
+}
+
+// The least mark among the elements `value` holds as children, or `Infinity` for none: an
+// element no runtime call made, which carries no mark, gives 0, so whatever holds it is walked.
+function lowestIn(value) {
+  if (Array.isArray(value)) {
+    let low = Infinity;
+    for (const v of value) {
+      low = Math.min(low, lowestIn(v));
+    }
+    return low;
+  }
+  if (value !== null && typeof value === "object" && (value.$$tc === "element" || value.$$tc === "error")) {
+    return value.$$tcLow ?? 0;
+  }
+  return Infinity;
+}
+
+// Marks `out`, an element given its mark, with the least mark among the elements it holds,
+// itself and the copy it was made from included: an element made outside that range is none of
+// them.
+function lowered(out) {
+  let low = Math.min(out.$$tcMemo, lowestIn(out.props?.children));
+  if (out.$$tcFrom !== undefined) {
+    low = Math.min(low, out.$$tcFrom.$$tcLow ?? 0);
+  }
+  Object.defineProperty(out, "$$tcLow", { value: low, enumerable: false, configurable: true });
 }
 
 export function jsxDEV(type, props, key, isStaticChildren, source) {
@@ -406,6 +441,7 @@ function element(type, own, key, at, fresh = false) {
   }
   if (k !== undefined && out && typeof out === "object" && (out.$$tc === "element" || out.$$tc === "error")) {
     Object.defineProperty(out, "$$tcMemo", { value: nextMemo++, enumerable: false, configurable: true });
+    lowered(out);
     if (typeof type === "function") {
       // What the call was made with, so a call of a module run again can be made again here.
       Object.defineProperty(out, "$$tcCall", {
@@ -476,18 +512,47 @@ globalThis.__tcRelink = function relink(olds, news, values, root, generation) {
   }
   // An element holds only elements made before it, so one made before the first call of a
   // swapped function, or before an element put in the tree anew, holds none of them.
-  let first = Infinity;
+  // The marks of those elements, in order: an element holds one of them only where the mark lies
+  // between the least mark it holds and its own.
+  const marks = [];
   for (const was of stand.keys()) {
-    first = Math.min(first, was.$$tcMemo);
+    marks.push(was.$$tcMemo);
   }
   for (const was of swap.keys()) {
     if (uncached.has(was)) {
       return null;
     }
     for (const out of madeBy.get(was)?.values() ?? []) {
-      first = Math.min(first, out.$$tcMemo);
+      marks.push(out.$$tcMemo);
     }
   }
+  marks.sort((a, b) => a - b);
+  const first = marks.length > 0 ? marks[0] : Infinity;
+  // Whether the element `value` holds none of the elements marked.
+  const holdsNone = (value) => {
+    const memo = value.$$tcMemo;
+    if (memo === undefined) {
+      return false;
+    }
+    if (memo < first) {
+      return true;
+    }
+    const low = value.$$tcLow;
+    if (low === undefined) {
+      return false;
+    }
+    let lo = 0;
+    let hi = marks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (marks[mid] < low) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo === marks.length || marks[lo] > memo;
+  };
   const done = new Map();
   // The exported elements the tree held, each put anew where it stood.
   const standing = new Set();
@@ -501,7 +566,7 @@ globalThis.__tcRelink = function relink(olds, news, values, root, generation) {
       for (let i = 0; i < value.length; i++) {
         const v = value[i];
         // An element made before the first swapped call holds none of them.
-        if (v !== null && typeof v === "object" && v.$$tcMemo < first) {
+        if (v !== null && typeof v === "object" && !Array.isArray(v) && holdsNone(v)) {
           continue;
         }
         const p = patch(v);
@@ -514,12 +579,13 @@ globalThis.__tcRelink = function relink(olds, news, values, root, generation) {
       }
       return out;
     }
-    if (!value || typeof value !== "object" || value.$$tc !== "element" || value.$$tcMemo < first) {
+    if (!value || typeof value !== "object" || value.$$tc !== "element" || holdsNone(value)) {
       return value;
     }
     if (done.has(value)) {
       return done.get(value);
     }
+    walked += 1;
     // An element no runtime call made (a copy the deck's code made) cannot be made again.
     if (value.$$tcMemo === undefined) {
       throw refused;
@@ -547,6 +613,7 @@ globalThis.__tcRelink = function relink(olds, news, values, root, generation) {
       if (children !== value.props.children) {
         out = { ...value, props: { ...value.props, children } };
         Object.defineProperty(out, "$$tcMemo", { value: nextMemo++, enumerable: false });
+        lowered(out);
         // Which of its children the host reads stand anew, by their place among them.
         const was = plain(value.props.children) ?? leaves(value.props.children, []);
         const now = children === value.props.children ? was : plain(children) ?? leaves(children, []);

@@ -141,6 +141,7 @@ struct EditWork {
     subtrees_repointed: u64,
     children_sought: u64,
     modules_handed: u64,
+    elements_walked: u64,
     full_evaluations: u64,
 }
 
@@ -167,6 +168,7 @@ fn delta((a, a_slides): (Work, SlidesWork), (b, b_slides): (Work, SlidesWork)) -
         subtrees_repointed: b_slides.subtrees_repointed - a_slides.subtrees_repointed,
         children_sought: b_slides.children_sought - a_slides.children_sought,
         modules_handed: b.modules_handed - a.modules_handed,
+        elements_walked: b.elements_walked - a.elements_walked,
         full_evaluations: b.full_evaluations - a.full_evaluations,
     }
 }
@@ -378,6 +380,25 @@ fn a_module_taken_out_and_an_edit_that_does_not_parse_build_as_the_full_build() 
     let after = delta(before, common::counts(&memo));
     assert!(after.modules_handed > 2, "{after:?}");
     same_as_full(&memo, &files);
+}
+
+/// One edit walks, to make the edited module's calls again in the tree the engine kept, the
+/// elements on the way to those calls alone: as many in a deck ten times larger, the first
+/// edit of a slide (whose call the entry's evaluation made among every other) included.
+#[test]
+fn one_edit_walks_the_elements_on_the_way_to_the_calls_it_makes_again() {
+    let fonts = common::app_fonts();
+    for sections in [false, true] {
+        let small = edits(50, sections, 3, &fonts);
+        let large = edits(500, sections, 3, &fonts);
+        for (s, l) in small.iter().zip(&large) {
+            assert_eq!(
+                s.work.elements_walked, l.work.elements_walked,
+                "sections {sections}: {:?}\n{:?}",
+                s.work, l.work
+            );
+        }
+    }
 }
 
 /// An evaluation that makes the deck's tree anew (the engine started again once the module
