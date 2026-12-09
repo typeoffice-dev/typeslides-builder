@@ -3,6 +3,7 @@
 //! `tests/notes.rs`, their SVG assertions rewritten on items).
 
 mod page;
+mod pane;
 mod text;
 mod view;
 

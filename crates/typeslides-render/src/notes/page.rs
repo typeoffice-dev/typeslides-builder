@@ -83,6 +83,18 @@ pub fn notes_size(deck: &Deck) -> (f64, f64) {
     )
 }
 
+/// The body placeholder of a notes page's shape tree, with its place in the tree.
+pub(super) fn body_of(tree: &p::GroupShape) -> Option<(usize, &p::Shape)> {
+    tree.choice.iter().enumerate().find_map(|(i, c)| match c {
+        p::GroupShapeChoiceChoice::Sp(s)
+            if placeholder_type(c) == Some(p::PlaceholderType::Body) =>
+        {
+            Some((i, s.as_ref()))
+        }
+        _ => None,
+    })
+}
+
 /// The placeholder type of a top-level shape.
 fn placeholder_type(child: &p::GroupShapeChoiceChoice) -> Option<p::PlaceholderType> {
     match child {
@@ -151,16 +163,7 @@ pub(super) fn draw_notes(
     let page_rels = slide.notes.as_ref().map_or(&[][..], |n| &n.rels[..]);
 
     // The body's pages, as owned shapes each holding its page's paragraphs.
-    let body = page_tree.and_then(|t| {
-        t.choice.iter().enumerate().find_map(|(i, c)| match c {
-            p::GroupShapeChoiceChoice::Sp(s)
-                if placeholder_type(c) == Some(p::PlaceholderType::Body) =>
-            {
-                Some((i, s.as_ref()))
-            }
-            _ => None,
-        })
-    });
+    let body = page_tree.and_then(body_of);
     let bodies = match (body, pages_as) {
         (Some((_, shape)), Pages::Printed) => paginate(deck, &scope, shape, options, index)?,
         (Some((_, shape)), Pages::Viewed) => vec![Some(shape.clone())],
@@ -278,7 +281,7 @@ pub(super) fn draw_notes(
 
 /// The notes master `deck`'s notes pages are drawn under: its own, or PowerPoint's default one
 /// for a deck with none, as PowerPoint shows them.
-fn notes_master(deck: &Deck) -> Result<Cow<'_, NotesMaster>, RenderError> {
+pub(super) fn notes_master(deck: &Deck) -> Result<Cow<'_, NotesMaster>, RenderError> {
     match &deck.notes_master {
         Some(master) => Ok(Cow::Borrowed(master)),
         None => default_notes_master_of(deck)
@@ -316,14 +319,7 @@ pub(super) fn draw_notes_body<'a>(
         return Ok(None);
     };
     let page_key = format!("notes:{}", slide.key);
-    let Some((i, body)) = tree.choice.iter().enumerate().find_map(|(i, c)| match c {
-        p::GroupShapeChoiceChoice::Sp(s)
-            if placeholder_type(c) == Some(p::PlaceholderType::Body) =>
-        {
-            Some((i, s.as_ref()))
-        }
-        _ => None,
-    }) else {
+    let Some((i, body)) = body_of(tree) else {
         return Ok(None);
     };
     let key = format!("{page_key}/{i}");

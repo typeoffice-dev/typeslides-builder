@@ -1388,7 +1388,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 | --- | --- | --- |
 | 열기 | `Session::view`(폴더), `typeslides_doc::import_pptx`와 `Session::view_files`(PPTX), `SessionError` | 덱 모듈이 없는 폴더를 다른 오류와 구분하는 종류 |
 | 기본 보기와 슬라이드 목록 | `Session::built`(`Built::deck`의 슬라이드, 섹션, 숨김), `Canvas::new(deck, index, options).mode(Mode::Read)`, `SlideCache`의 그림과 미리 보기, `CanvasError`(그리지 못한 슬라이드) | |
-| 발표자 노트 창 | `typeslides_render::render_notes_pane`(창 너비로 줄을 바꾼 노트의 그리기 목록과 글자 상자) | |
+| 발표자 노트 창 | `typeslides_render::render_notes_pane`(노트 페이지 본문 개체 틀의 문단을 창 너비로 줄을 바꿔 그린 그리기 목록과 글자 상자. 열쇠는 노트 페이지와 같은 `notes:<슬라이드 열쇠>/<자리>`), 편집 중에는 `render_notes_pane_composing` | |
 | 빌드하는 중 | `Session::view_following` · `Session::view_pptx_following`에 넘긴 `BuildProgress`, `BuildState::of`(단계와 만든 슬라이드 수, 전체 수). 처음 빌드는 데스크톱에서 세션 스레드가 화면 스레드 밖에서 하고, 웹에서는 `Memo::build_stepping`이 프레임 사이에 나누어 한 프레임에 8 ms까지 하며 슬라이드 하나를 만들거나 부분 하나를 배치할 때마다 멈춘다. 모듈 실행과 편집으로 다시 하는 빌드는 나누지 않는다 | |
 | 빌드하지 못함 | `Session::problem`(`DocError`), `Session::placed_problems`와 `typeslides_doc::place_diagnostics`(진단마다 슬라이드 번호와 요소 설명: 컴포넌트 이름의 키와 요소의 글자. 파일 이름과 원문 위치는 없다) | |
 | 바깥 변경 | `Session::poll`, `Session::take_drawn_changes`(`PartChanges`), `Session::watch_pending`, `Session::state`(`State`: 빌드 상태, 쓰기 잠금을 잡은 프로그램 `Holder`, 출처 `SourceState`의 `Followed` · `Fixed` · `Gone`), `Session::reimport_problem`(다시 가져오지 못한 이유) | |

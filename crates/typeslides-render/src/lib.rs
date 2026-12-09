@@ -8,7 +8,7 @@
 //!
 //! [`render_notes_page`] draws a slide's notes page as PowerPoint prints it,
 //! [`render_notes_text`] its notes as pages of text alone, and
-//! [`render_notes_pane`] its notes as one column the width of a notes pane.
+//! [`render_notes_pane`] its notes page's body as one column the width of a notes pane.
 //!
 //! [`draw_slide`] draws a slide as an app shows it: with what its text was
 //! drawn in, and in place of a slide whose text waits for a face that has not
@@ -58,7 +58,8 @@ pub use hyperlink::{CUSTOM_SHOW, slide_fragment};
 pub use ink::{PlacedInk, slide_inks};
 pub use notes::{
     NotesPaneOptions, NotesTextOptions, notes_size, notes_text, render_notes_composing,
-    render_notes_page, render_notes_pane, render_notes_text, render_notes_view,
+    render_notes_page, render_notes_pane, render_notes_pane_composing, render_notes_text,
+    render_notes_view,
 };
 pub use slide::{
     Approximated, ChartPart, Composing, ElementStyle, FormatPart, GraphicPartBox, NotDrawn,
