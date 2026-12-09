@@ -25,6 +25,8 @@
 //!   bottom inset, and a paragraph broken across pages continues there with
 //!   no space before it and no bullet.
 
+use std::borrow::Cow;
+
 use typecore_draw::{
     Affine, Clip, DisplayList, EdgeMode, FillRule, Group, Item, NodeKey, Path, Rect,
 };
@@ -32,7 +34,7 @@ use typecore_model::schema::a;
 use typecore_ooxml::Element;
 use typecore_ooxml::value::Emu;
 use typecore_text::body::TextRequest;
-use typeslides_model::deck::Deck;
+use typeslides_model::deck::{Deck, NotesMaster};
 use typeslides_model::element::presentation;
 use typeslides_model::resolve::{NOTES_MASTER_KEY, Placed, ResolveError, Scope};
 use typeslides_model::schema::p;
@@ -49,6 +51,7 @@ use crate::slide::{
     Place, RenderOptions, Rendered, Renderer, SlidePart, draw_background, draw_child, draw_tree,
     is_hidden, slide_frame_shapes, slide_items, slide_size, top_place,
 };
+use typecore_render::element_style::Composing;
 use typecore_render::error::{ProductError, RenderError};
 use typecore_render::geometry::Geometry;
 use typecore_render::shape;
@@ -127,18 +130,8 @@ pub(super) fn draw_notes(
         .slides
         .get(index)
         .ok_or(resolve_failure(ResolveError::NoSlide(index)))?;
-    // A deck with no notes master draws its notes pages under PowerPoint's default one, as
-    // PowerPoint shows them.
-    let default;
-    let master = match &deck.notes_master {
-        Some(master) => master,
-        None => {
-            default = default_notes_master_of(deck).map_err(|e| {
-                RenderError::Product(ProductError::new("the default notes master", e))
-            })?;
-            &default
-        }
-    };
+    let master = notes_master(deck)?;
+    let master = master.as_ref();
     let master_scope = Scope::notes_master_of(deck, master);
     let scope = match &slide.notes {
         Some(_) => Scope::notes_under(deck, index, master).map_err(resolve_failure)?,
@@ -276,6 +269,90 @@ pub(super) fn draw_notes(
         pages.push(r.finish(items)?);
     }
     Ok(pages)
+}
+
+/// The notes master `deck`'s notes pages are drawn under: its own, or PowerPoint's default one
+/// for a deck with none, as PowerPoint shows them.
+fn notes_master(deck: &Deck) -> Result<Cow<'_, NotesMaster>, RenderError> {
+    match &deck.notes_master {
+        Some(master) => Ok(Cow::Borrowed(master)),
+        None => default_notes_master_of(deck)
+            .map(Cow::Owned)
+            .map_err(|e| RenderError::Product(ProductError::new("the default notes master", e))),
+    }
+}
+
+/// The body placeholder of the notes page of the slide at `index`, alone, keyed as the page
+/// keys it and placed where the page draws it, with its words as `composing` leaves them;
+/// `None` when `composing` names no body placeholder of the page. The page's list is as wide
+/// and as tall as the view's.
+///
+/// One call lays out the one body; nothing else of the deck or the page is drawn, so its cost
+/// does not grow with the deck.
+pub(super) fn draw_notes_body<'a>(
+    deck: &'a Deck,
+    index: usize,
+    composing: &'a Composing<'a>,
+    options: &RenderOptions<'a>,
+) -> Result<Option<Rendered>, RenderError> {
+    let slide = deck
+        .slides
+        .get(index)
+        .ok_or(resolve_failure(ResolveError::NoSlide(index)))?;
+    let Some(notes) = &slide.notes else {
+        return Ok(None);
+    };
+    let Some(tree) = notes
+        .notes
+        .c_sld
+        .as_deref()
+        .and_then(|c| c.sp_tree.as_deref())
+    else {
+        return Ok(None);
+    };
+    let page_key = format!("notes:{}", slide.key);
+    let Some((i, body)) = tree.choice.iter().enumerate().find_map(|(i, c)| match c {
+        p::GroupShapeChoiceChoice::Sp(s)
+            if placeholder_type(c) == Some(p::PlaceholderType::Body) =>
+        {
+            Some((i, s.as_ref()))
+        }
+        _ => None,
+    }) else {
+        return Ok(None);
+    };
+    let key = format!("{page_key}/{i}");
+    if composing.key != key || composing.cell.is_some() {
+        return Ok(None);
+    }
+    let master = notes_master(deck)?;
+    let scope = Scope::notes_under(deck, index, master.as_ref()).map_err(resolve_failure)?;
+    let (width, height) = notes_size(deck);
+    let drawn_height = height.max(super::view::body_foot(deck, &scope, body, options, index)?);
+    let resources = DeckResources(deck);
+    let mut r = deck_renderer(
+        deck,
+        &resources,
+        scope.palette()?,
+        DisplayList::new(width, drawn_height)?,
+        options,
+        slide_fields(deck, index, options.timestamp),
+    );
+    r.composing = Some(composing);
+    let part = SlidePart::new(scope, &page_key, &notes.rels, true);
+    let place = top_place(tree);
+    let Some(item) = shape::draw(
+        &mut r,
+        &part,
+        &place,
+        &presentation::shape_view(body),
+        &|f| body.walk(f),
+        &key,
+    )?
+    else {
+        return Ok(None);
+    };
+    r.finish(vec![item]).map(Some)
 }
 
 /// The slide image placeholders of `tree`, by their place in it, each as
