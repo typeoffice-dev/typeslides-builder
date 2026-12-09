@@ -10,7 +10,7 @@ use typecore_render::error::RenderError;
 use typeslides_model::element::presentation;
 
 use super::tree::draw_children;
-use super::{Part, Place, Renderer, SlidePart};
+use super::{Part, Place, RenderOptions, Renderer, SlidePart};
 use crate::frame_shapes::FrameDrawings;
 use crate::grayscale::ColourMode;
 use crate::ink::InkBudget;
@@ -27,16 +27,20 @@ pub(crate) struct Walker<'a> {
     cells: RefCell<Option<(String, Vec<CellFrame>)>>,
     /// Whether the slide is drawn in colour or in grayscale ([`ColourMode`]).
     pub colour: ColourMode,
+    /// Whether ink is left undrawn ([`RenderOptions::hide_ink`]).
+    pub hide_ink: bool,
 }
 
 impl<'a> Walker<'a> {
-    /// The walk of a slide whose graphic frames hold `frames`, drawn in `colour`.
-    pub(crate) fn new(frames: Option<&'a FrameDrawings<'a>>, colour: ColourMode) -> Self {
+    /// The walk of a slide whose graphic frames hold `frames`, drawn in the colour mode and
+    /// with the ink `options` ask for.
+    pub(crate) fn new(frames: Option<&'a FrameDrawings<'a>>, options: &RenderOptions<'_>) -> Self {
         Walker {
             frames,
             ink: Cell::new(InkBudget::FULL),
             cells: RefCell::new(None),
-            colour,
+            colour: options.colour,
+            hide_ink: options.hide_ink,
         }
     }
 

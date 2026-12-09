@@ -280,6 +280,8 @@ fn draw_element<'a>(
                 },
             }
         }
+        // Hidden ink draws nothing and so records no element to select.
+        p::GroupShapeChoiceChoice::ContentPart(_) if walker.hide_ink => None,
         p::GroupShapeChoiceChoice::ContentPart(c) => ink::draw(r, walker, part, place, c, key)?,
         // PowerPoint draws nothing for a `p14:contentPart`.
         p::GroupShapeChoiceChoice::ContentPart14(_) => None,
