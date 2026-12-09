@@ -4,6 +4,7 @@
 
 mod page;
 mod text;
+mod view;
 
 use std::sync::Arc;
 use typecore_draw::{Affine, GlyphRun, Item};

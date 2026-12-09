@@ -102,6 +102,26 @@ pub fn render_notes_page(
     index: usize,
     options: &RenderOptions<'_>,
 ) -> Result<Vec<Rendered>, RenderError> {
+    draw_notes(deck, index, options, Pages::Printed)
+}
+
+/// How a notes page's body is laid out.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Pages {
+    /// As printed: a note past its body placeholder goes on to further pages.
+    Printed,
+    /// As the notes page view shows it: one page, the whole note in the body, running
+    /// past the page's foot when it is longer, and the list as tall as what it draws.
+    Viewed,
+}
+
+/// The pages of the slide at `index`'s notes, laid out as `pages` asks.
+pub(super) fn draw_notes(
+    deck: &Deck,
+    index: usize,
+    options: &RenderOptions<'_>,
+    pages_as: Pages,
+) -> Result<Vec<Rendered>, RenderError> {
     let slide = deck
         .slides
         .get(index)
@@ -139,9 +159,10 @@ pub fn render_notes_page(
             _ => None,
         })
     });
-    let bodies = match body {
-        Some((_, shape)) => paginate(deck, &scope, shape, options, index)?,
-        None => vec![None],
+    let bodies = match (body, pages_as) {
+        (Some((_, shape)), Pages::Printed) => paginate(deck, &scope, shape, options, index)?,
+        (Some((_, shape)), Pages::Viewed) => vec![Some(shape.clone())],
+        (None, _) => vec![None],
     };
     // The slide image placeholders, drawn as their frame alone.
     let frames: Vec<(usize, p::Shape)> = match page_tree {
@@ -150,6 +171,13 @@ pub fn render_notes_page(
     };
 
     let (width, height) = notes_size(deck);
+    // The view's list reaches the foot of the note when it runs past the page.
+    let drawn_height = match (body, pages_as) {
+        (Some((_, shape)), Pages::Viewed) => {
+            height.max(super::view::body_foot(deck, &scope, shape, options, index)?)
+        }
+        _ => height,
+    };
     let slide_shapes = slide_frame_shapes(deck, index)?;
     let mut pages = Vec::with_capacity(bodies.len());
     for (page, body_shape) in bodies.iter().enumerate() {
@@ -160,7 +188,7 @@ pub fn render_notes_page(
             deck,
             &resources,
             scope.palette()?,
-            DisplayList::new(width, height)?,
+            DisplayList::new(width, drawn_height)?,
             options,
             slide_fields(deck, index, options.timestamp),
         );

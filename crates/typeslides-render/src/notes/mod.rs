@@ -1,17 +1,20 @@
 //! A slide's notes drawn as pages: the notes page as PowerPoint prints it,
 //! from the notes master and the notes page's shapes with the picture of the
-//! slide ([`render_notes_page`]), pages of the notes' text alone
+//! slide ([`render_notes_page`]), the notes page as the notes page view shows it
+//! ([`render_notes_view`]), pages of the notes' text alone
 //! ([`render_notes_text`]), and the notes as the notes pane shows them
 //! ([`render_notes_pane`]).
 
 mod page;
 mod split;
 mod text;
+mod view;
 
 pub use page::render_notes_page;
 pub use text::{
     NotesPaneOptions, NotesTextOptions, notes_text, render_notes_pane, render_notes_text,
 };
+pub use view::render_notes_view;
 
 #[cfg(test)]
 mod tests;
