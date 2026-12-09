@@ -52,3 +52,19 @@ fn a_short_note_is_the_pages_size() {
     let without = render_notes_view(&deck, 0, &RenderOptions::default()).expect("a view");
     assert_eq!(without.list.bounds().height, notes_size(&deck).1);
 }
+
+/// A deck with no notes master shows a page under PowerPoint's default one: the slide image
+/// and the slide number, the note's own page or none.
+#[test]
+fn a_deck_with_no_notes_master_draws_the_default_page() {
+    for page in [Some(page_shapes(&["A note."])), None] {
+        let mut deck = deck(&master_shapes(), "", page.as_deref());
+        deck.notes_master = None;
+        let view = render_notes_view(&deck, 0, &Fonts::new().options()).expect("a view");
+        assert!(
+            keys(&view).iter().any(|k| k.ends_with("/slide")),
+            "{page:?}"
+        );
+        assert_eq!(view.list.bounds().height, notes_size(&deck).1);
+    }
+}

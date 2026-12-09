@@ -36,6 +36,7 @@ use typeslides_model::deck::Deck;
 use typeslides_model::element::presentation;
 use typeslides_model::resolve::{NOTES_MASTER_KEY, Placed, ResolveError, Scope};
 use typeslides_model::schema::p;
+use typeslides_registry::default_notes_master_of;
 use typeslides_text::applied::{deck_kinsoku, shape_text_body};
 
 use super::split::split;
@@ -48,7 +49,7 @@ use crate::slide::{
     Place, RenderOptions, Rendered, Renderer, SlidePart, draw_background, draw_child, draw_tree,
     is_hidden, slide_frame_shapes, slide_items, slide_size, top_place,
 };
-use typecore_render::error::RenderError;
+use typecore_render::error::{ProductError, RenderError};
 use typecore_render::geometry::Geometry;
 use typecore_render::shape;
 use typecore_render::text::{TextState, measuring};
@@ -126,13 +127,21 @@ pub(super) fn draw_notes(
         .slides
         .get(index)
         .ok_or(resolve_failure(ResolveError::NoSlide(index)))?;
-    let master = deck
-        .notes_master
-        .as_ref()
-        .ok_or(resolve_failure(ResolveError::NoNotesMaster))?;
-    let master_scope = Scope::notes_master(deck).map_err(resolve_failure)?;
+    // A deck with no notes master draws its notes pages under PowerPoint's default one, as
+    // PowerPoint shows them.
+    let default;
+    let master = match &deck.notes_master {
+        Some(master) => master,
+        None => {
+            default = default_notes_master_of(deck).map_err(|e| {
+                RenderError::Product(ProductError::new("the default notes master", e))
+            })?;
+            &default
+        }
+    };
+    let master_scope = Scope::notes_master_of(deck, master);
     let scope = match &slide.notes {
-        Some(_) => Scope::notes(deck, index).map_err(resolve_failure)?,
+        Some(_) => Scope::notes_under(deck, index, master).map_err(resolve_failure)?,
         None => master_scope,
     };
     let page_key = format!("notes:{}", slide.key);

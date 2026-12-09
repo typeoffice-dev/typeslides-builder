@@ -59,6 +59,7 @@ mod graphics;
 mod index;
 mod memo;
 mod notes_master;
+pub use notes_master::default_notes_master_of;
 mod ole;
 mod parts;
 pub(crate) mod resite;
