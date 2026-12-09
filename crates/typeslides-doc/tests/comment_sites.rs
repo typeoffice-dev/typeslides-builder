@@ -2,7 +2,9 @@
 //! the incremental path: a slide taken from the build before keeps its record, and a slide
 //! whose comment moved in its module, or whose call of the component writing the comment moved,
 //! holds the record a full build makes. The index of the slides each comment element yields
-//! comments on ([`DeckModel::comment_index`]) is the one a full build makes after every edit.
+//! comments on ([`DeckModel::comment_index`]) is the one a full build makes after every edit,
+//! and so is the tally of the slides holding comments and ink ([`DeckModel::tally`]), which
+//! counts the slides the deck holds.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -12,6 +14,7 @@ use typecore_doc::Changed;
 use typecore_doc::Files;
 use typecore_registry::diagnostic::Site;
 use typeslides_doc::{DeckModel, ENTRY, Memo, build, read_folder};
+use typeslides_registry::SlideTally;
 
 fn quarterly() -> Files {
     read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
@@ -74,6 +77,12 @@ fn step(memo: &mut Memo, files: &Files, changed: &Changed) -> (Built, u64) {
         DeckModel::of(&kept).comment_index,
         DeckModel::of(&full).comment_index,
         "the memoized build's comment index differs from the full build's"
+    );
+    let model = DeckModel::of(&kept);
+    assert_eq!(
+        model.tally,
+        SlideTally::of(model.deck.slides.iter().map(AsRef::as_ref)),
+        "the memoized build's tally does not count its slides"
     );
     assert_eq!(kept, full, "the memoized build differs from the full build");
     (kept, reused)
@@ -220,4 +229,38 @@ fn the_comment_index_follows_a_call_added_moved_and_taken_away() {
         "{:?}",
         model.comment_index
     );
+}
+
+#[test]
+fn the_tally_counts_a_slide_that_takes_a_comment_and_lets_it_go() {
+    let mut files = quarterly();
+    let mut memo = Memo::default();
+    let (first, _) = step(&mut memo, &files, &Changed::All);
+    let at_first = DeckModel::of(&first).tally;
+    assert_eq!(at_first.commented, 2, "plan and results hold comments");
+    assert_eq!(at_first.inked, 0);
+
+    let source = String::from_utf8(files["slides/summary.tsx"].clone()).expect("UTF-8");
+    edit(
+        &mut files,
+        "slides/summary.tsx",
+        "import { BulletList,",
+        "import { PlanComment } from \"./plan-comment\";\nimport { BulletList,",
+    );
+    edit(
+        &mut files,
+        "slides/summary.tsx",
+        "    </Slide>",
+        "      <PlanComment />\n    </Slide>",
+    );
+    let (built, reused) = step(&mut memo, &files, &changed("slides/summary.tsx"));
+    assert_eq!(DeckModel::of(&built).tally.commented, 3);
+    assert!(
+        reused > 0,
+        "the other slides are taken from the build before"
+    );
+
+    files.insert("slides/summary.tsx".into(), source.into_bytes());
+    let (built, _) = step(&mut memo, &files, &changed("slides/summary.tsx"));
+    assert_eq!(DeckModel::of(&built).tally, at_first);
 }

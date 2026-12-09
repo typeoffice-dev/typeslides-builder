@@ -93,6 +93,9 @@ pub struct SlideMemo {
     /// The comment elements of the last build's slides, for the next build to change where
     /// it builds or moves a slide.
     comment_index: CommentIndex,
+    /// How many of the last build's slides hold ink and comments, for the next build to
+    /// change where it builds a slide again or drops one.
+    tally: SlideTally,
     /// The deck's listed comment authors of the last build, taken again while the list stands
     /// as it was, so that a kept slide checks its authors by pointer.
     listed_authors: Option<Arc<[p188::Author]>>,
@@ -364,6 +367,8 @@ pub(super) struct Slides<'m> {
     taken: Vec<Option<usize>>,
     /// The comment elements of the slides so far and of the last build's slides not met yet.
     comment_index: CommentIndex,
+    /// The tally of the slides so far and of the last build's slides not met yet.
+    tally: SlideTally,
     /// Whether every master of this build was taken from the last, as many as it had.
     masters_taken: bool,
     /// The slides taken where they stand so far.
@@ -378,17 +383,24 @@ impl<'m> Slides<'m> {
         // The index leaves the memo with the slides it counts, so a build that stops early
         // leaves neither.
         let comment_index = std::mem::take(&mut memo.comment_index);
-        let (previous, previous_masters, comment_index) = if memo.preserved == *preserved {
+        let tally = std::mem::take(&mut memo.tally);
+        let (previous, previous_masters, comment_index, tally) = if memo.preserved == *preserved {
             (
                 std::mem::take(&mut memo.slides),
                 std::mem::take(&mut memo.masters),
                 comment_index,
+                tally,
             )
         } else {
             memo.slides.clear();
             memo.masters.clear();
             memo.preserved = preserved.clone();
-            (Vec::new(), Vec::new(), CommentIndex::default())
+            (
+                Vec::new(),
+                Vec::new(),
+                CommentIndex::default(),
+                SlideTally::default(),
+            )
         };
         let masters_taken = !previous_masters.is_empty();
         let count = previous.len();
@@ -400,6 +412,7 @@ impl<'m> Slides<'m> {
             masters: Vec::new(),
             taken: Vec::with_capacity(count),
             comment_index,
+            tally,
             previous_masters,
             masters_taken,
             stood: 0,
@@ -555,15 +568,17 @@ impl<'m> Slides<'m> {
     /// Ends the build: what it kept is what the next one takes from. Returns the comment
     /// elements of its slides: the last build's, less the slides no slide of this build took,
     /// with the changes of the slides it built or moved.
-    pub(super) fn finish(mut self) -> CommentIndex {
+    pub(super) fn finish(mut self) -> (CommentIndex, SlideTally) {
         for kept in self.previous.iter().flatten() {
             self.comment_index.remove(&kept.slide.key, &kept.comments);
+            self.tally.remove(&kept.slide);
         }
         self.memo.slides = self.kept;
         self.memo.masters = self.masters;
         self.memo.taken = self.taken;
         self.memo.comment_index = self.comment_index.clone();
-        self.comment_index
+        self.memo.tally = self.tally;
+        (self.comment_index, self.tally)
     }
 }
 
@@ -784,12 +799,14 @@ impl Builder<'_> {
             }
             // Built again below, which counts what the slide yields now.
             slides.comment_index.remove(&kept.slide.key, &before);
+            slides.tally.remove(&kept.slide);
         }
         let (authors, legacy) = (self.author_calls.len(), self.legacy_calls.len());
         self.positions_read = false;
         let (slide, comments) = self.slide(node, index);
         let slide = Slide::shared(slide);
         slides.comment_index.add(&slide.key, &comments);
+        slides.tally.add(&slide);
         slides.memo.built += 1;
         slides.taken.push(None);
         let out = self.output(node, &at);

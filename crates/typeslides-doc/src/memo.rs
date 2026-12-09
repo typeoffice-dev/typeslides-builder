@@ -318,6 +318,7 @@ impl Product for Slides {
                     layout: Arc::clone(&model.layout),
                     comments: Arc::clone(&model.comments),
                     comment_index: model.comment_index.clone(),
+                    tally: model.tally,
                 });
             }
         }

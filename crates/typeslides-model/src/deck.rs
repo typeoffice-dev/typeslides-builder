@@ -337,6 +337,18 @@ impl Slide {
     pub fn shared(self) -> Arc<Slide> {
         Arc::new(self)
     }
+
+    /// Whether the slide holds ink: a content part naming an ink file.
+    #[must_use]
+    pub fn holds_ink(&self) -> bool {
+        self.rels.iter().any(|rel| rel.kind == RelKind::Ink)
+    }
+
+    /// Whether the slide holds a comment, modern or legacy.
+    #[must_use]
+    pub fn holds_comments(&self) -> bool {
+        !self.comments.is_empty() || !self.legacy_comments.is_empty()
+    }
 }
 
 /// A slide's notes page.
