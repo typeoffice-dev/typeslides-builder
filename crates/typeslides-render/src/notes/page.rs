@@ -301,6 +301,10 @@ fn frames_of(tree: &p::GroupShape) -> Vec<(usize, p::Shape)> {
 
 /// The slide at `index` of `deck` drawn whole into the box of the slide image
 /// placeholder `frame`, cut to the slide, then the frame's outline over it.
+///
+/// The slide is a picture on the page: none of its elements is an element of the page, so
+/// nothing of it is recorded (no edit geometry, no placed words, no ranges, units or chart
+/// parts) and none of its groups is keyed. A press on it reaches the placeholder.
 fn slide_image<'a>(
     r: &mut Renderer<'a>,
     walker: &Walker<'a>,
@@ -317,7 +321,29 @@ fn slide_image<'a>(
     let (sw, sh) = slide_size(deck);
     let mut out = Vec::new();
     if sw > 0.0 && sh > 0.0 {
-        let mut picture = Group::new(slide_items(r, walker, deck, index)?);
+        let records = (
+            r.records_text,
+            r.records_elements,
+            r.text_ranges,
+            r.text_units,
+            r.graphic_parts,
+        );
+        r.records_text = false;
+        r.records_elements = false;
+        r.text_ranges = false;
+        r.text_units = false;
+        r.graphic_parts = false;
+        let drawn = slide_items(r, walker, deck, index);
+        (
+            r.records_text,
+            r.records_elements,
+            r.text_ranges,
+            r.text_units,
+            r.graphic_parts,
+        ) = records;
+        let mut drawn = drawn?;
+        unkeyed(&mut drawn);
+        let mut picture = Group::new(drawn);
         picture.transform = Affine::translate(at.x, at.y).then(Affine::scale(at.w / sw, at.h / sh));
         picture.clip = Some(Clip {
             path: Path::rect(Rect::new(0.0, 0.0, sw, sh))?,
@@ -336,6 +362,24 @@ fn slide_image<'a>(
         key,
     )?);
     Ok(out)
+}
+
+/// `items` with no group keyed, at any depth.
+fn unkeyed(items: &mut [Item]) {
+    for item in items {
+        match item {
+            Item::Group(g) => {
+                g.key = None;
+                unkeyed(&mut g.items);
+            }
+            Item::Warp(w) => {
+                let source = w.source_mut();
+                source.key = None;
+                unkeyed(&mut source.items);
+            }
+            Item::Path(_) | Item::Glyphs(_) | Item::Picture(_) => {}
+        }
+    }
 }
 
 /// The body placeholder `body` as one shape per page, each holding the
