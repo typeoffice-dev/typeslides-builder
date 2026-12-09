@@ -57,7 +57,7 @@ use typecore_draw::{
     PathItem, Point, Stroke,
 };
 use typecore_model::ink::{InkEffect, InkPoint, InkRasterOp, InkTip, InkTrace, read_inkml};
-use typecore_model::relationship::{RelKind, RelTarget};
+use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_ooxml::value::Emu;
 use typeslides_model::deck::Deck;
 use typeslides_model::schema::p;
@@ -425,6 +425,57 @@ pub fn slide_inks(deck: &Deck, index: usize) -> Vec<PlacedInk> {
         });
     }
     out
+}
+
+/// The deck path of the InkML file every ink content part of the slide at `index` of `deck`
+/// names, in the order its shape tree holds them: the parts inside groups, hidden ones and
+/// turned ones included, each once. A part that names no ink file is left out. What a
+/// deletion of the slide's ink takes out; nothing is read but the slide's own tree.
+#[must_use]
+pub fn slide_ink_assets(deck: &Deck, index: usize) -> Vec<String> {
+    let Some(slide) = deck.slides.get(index) else {
+        return Vec::new();
+    };
+    let Some(tree) = slide
+        .slide
+        .c_sld
+        .as_deref()
+        .and_then(|c| c.sp_tree.as_deref())
+    else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    ink_assets_in(&tree.choice, &slide.rels, &mut out);
+    out
+}
+
+/// [`slide_ink_assets`] of the shape tree children `children`, whose relationships are `rels`,
+/// added to `out` in tree order.
+fn ink_assets_in(
+    children: &[p::GroupShapeChoiceChoice],
+    rels: &[Relationship],
+    out: &mut Vec<String>,
+) {
+    for child in children {
+        match child {
+            p::GroupShapeChoiceChoice::GrpSp(g) => ink_assets_in(&g.choice, rels, out),
+            p::GroupShapeChoiceChoice::ContentPart(part) => {
+                let asset = part
+                    .r_id
+                    .as_deref()
+                    .and_then(|id| rels.iter().find(|rel| rel.id == id))
+                    .filter(|rel| rel.kind == RelKind::Ink)
+                    .and_then(|rel| match &rel.target {
+                        RelTarget::Asset(path) => Some(path.clone()),
+                        _ => None,
+                    });
+                if let Some(asset) = asset.filter(|a| !out.contains(a)) {
+                    out.push(asset);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 /// From a point in EMU to the frame's pixels.

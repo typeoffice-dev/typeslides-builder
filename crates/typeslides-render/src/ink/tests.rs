@@ -8,7 +8,7 @@ use typecore_model::ink::{InkBrush, InkEffect};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 
 use super::*;
-use crate::slide::{RenderOptions, render_slide};
+use crate::slide::{RenderOptions, Rendered, render_slide};
 use crate::test_support::Fixture;
 use typecore_render::fill::tight_bounds;
 
@@ -701,4 +701,84 @@ fn every_effect_pen_other_than_the_pencil_draws_a_plain_stroke_of_its_colour() {
             "{effect:?} is drawn flat"
         );
     }
+}
+
+/// Hidden ink draws nothing, in the slide's tree and inside a group, while every other element
+/// of the slide draws and is recorded as before.
+#[test]
+fn hidden_ink_draws_nothing_and_records_no_element() {
+    let grouped = ink_fixture(format!(
+        r#"{}<p:grpSp><p:nvGrpSpPr><p:cNvPr id="9" name="Group 1"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="2857500" cy="1428750"/><a:chOff x="0" y="0"/><a:chExt cx="2857500" cy="1428750"/></a:xfrm></p:grpSpPr>{}</p:grpSp>"#,
+        content_part("p:contentPart", ""),
+        content_part("p:contentPart", "")
+    ));
+    let deck = grouped.deck();
+    let edit = RenderOptions {
+        edit_geometry: true,
+        ..RenderOptions::default()
+    };
+    let shown = render_slide(&deck, 0, &edit).expect("a slide");
+    let hidden = render_slide(
+        &deck,
+        0,
+        &RenderOptions {
+            hide_ink: true,
+            ..edit
+        },
+    )
+    .expect("a slide");
+    let paths = |r: &Rendered| {
+        fn count(items: &[Item]) -> usize {
+            items
+                .iter()
+                .map(|i| match i {
+                    Item::Path(_) => 1,
+                    Item::Group(g) => count(&g.items),
+                    _ => 0,
+                })
+                .sum()
+        }
+        count(&r.list.items)
+    };
+    assert!(
+        paths(&shown) > paths(&hidden),
+        "the strokes are drawn when shown"
+    );
+    let keys = |r: &Rendered| r.elements.iter().map(|e| e.key.clone()).collect::<Vec<_>>();
+    assert_eq!(keys(&hidden), ["slide/1"], "only the group is recorded");
+    assert_eq!(
+        keys(&hidden),
+        keys(&shown),
+        "ink records no element either way"
+    );
+}
+
+/// A slide's ink files are every content part's, inside groups and turned ones too, in tree
+/// order and each once; a `p14:contentPart` and a part naming no ink file are left out.
+#[test]
+fn a_slide_s_ink_assets_are_every_content_part_s() {
+    let mut f = ink_fixture(format!(
+        r#"{}<p:grpSp><p:nvGrpSpPr><p:cNvPr id="9" name="Group 1"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{}</p:grpSp>{}{}"#,
+        content_part("p:contentPart", r#" rot="5400000""#),
+        content_part("p:contentPart", "").replace("rIdI", "rIdJ"),
+        content_part("p:contentPart", ""),
+        content_part("p14:contentPart", "").replace("rIdI", "rIdK"),
+    ));
+    f.slide_rels.push(Relationship {
+        id: "rIdJ".into(),
+        kind: RelKind::Ink,
+        target: RelTarget::Asset("ink/ink2.xml".into()),
+    });
+    f.slide_rels.push(Relationship {
+        id: "rIdK".into(),
+        kind: RelKind::Ink,
+        target: RelTarget::Asset("ink/ink3.xml".into()),
+    });
+    f.assets
+        .push(("ink/ink2.xml".into(), INKML.as_bytes().to_vec()));
+    let deck = f.deck();
+    assert_eq!(slide_ink_assets(&deck, 0), ["ink/ink1.xml", "ink/ink2.xml"]);
+    assert!(slide_ink_assets(&deck, 1).is_empty(), "no slide");
+    let plain = Fixture::default();
+    assert!(slide_ink_assets(&plain.deck(), 0).is_empty());
 }

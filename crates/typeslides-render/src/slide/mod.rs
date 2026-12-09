@@ -115,6 +115,10 @@ pub struct RenderOptions<'a> {
     /// chain of [`TextFonts::resolver`] ([`LayoutMemo`]); `None` keeps nothing past one
     /// drawing. The drawing is the same either way.
     pub text_memo: Option<&'a LayoutMemo>,
+    /// Whether the deck's ink is left undrawn: every content part of a slide, a layout or a
+    /// master draws nothing and records no element, so it is neither seen nor selected, as
+    /// PowerPoint 16.114's 「잉크 숨기기」 shows a deck while it is on. The deck is unchanged.
+    pub hide_ink: bool,
 }
 
 impl<'a> RenderOptions<'a> {
@@ -257,7 +261,7 @@ pub(crate) fn draw(
         .map_err(resolve_failure)?
         .palette()?;
     let frame_shapes = slide_frame_shapes(deck, index)?;
-    let walker = Walker::new(Some(&frame_shapes), options.colour);
+    let walker = Walker::new(Some(&frame_shapes), options);
     let resources = DeckResources(deck);
     let mut r = deck_renderer(
         deck,
@@ -308,7 +312,7 @@ fn draw_layout(
     let (width, height) = slide_size(deck);
     let scope = Scope::layout(deck, master, layout).map_err(resolve_failure)?;
     // A gallery draws a layout with no slide's frames converted.
-    let walker = Walker::new(None, options.colour);
+    let walker = Walker::new(None, options);
     let resources = DeckResources(deck);
     let mut r = deck_renderer(
         deck,

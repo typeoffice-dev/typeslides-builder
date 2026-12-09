@@ -192,7 +192,7 @@ pub(super) fn draw_notes(
     let mut pages = Vec::with_capacity(bodies.len());
     for (page, body_shape) in bodies.iter().enumerate() {
         // The slide image draws the slide's charts with their user shapes.
-        let walker = Walker::new(Some(&slide_shapes), options.colour);
+        let walker = Walker::new(Some(&slide_shapes), options);
         let resources = DeckResources(deck);
         let mut r = deck_renderer(
             deck,

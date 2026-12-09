@@ -98,7 +98,7 @@ fn draw_alone<'b>(
     let (width, height) = slide_size(deck);
     let scope = Scope::slide(deck, index).map_err(resolve_failure)?;
     let frame_shapes = slide_frame_shapes(deck, index)?;
-    let walker = Walker::new(Some(&frame_shapes), options.colour);
+    let walker = Walker::new(Some(&frame_shapes), options);
     let resources = DeckResources(deck);
     let mut r = deck_renderer(
         deck,
