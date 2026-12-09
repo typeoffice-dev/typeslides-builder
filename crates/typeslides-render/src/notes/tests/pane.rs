@@ -98,12 +98,48 @@ fn the_notes_pane_wraps_at_its_width_and_is_as_tall_as_its_lines() {
 
 /// A slide without a notes page gives an empty pane its insets tall; a body holding one empty
 /// paragraph takes that paragraph's line and draws nothing.
+/// A slide without notes gives the empty body its first letter of notes gives it: no words,
+/// one line of the pane's size, keyed as an authored notes page keys its body; the letters
+/// composed into that key are drawn in it.
 #[test]
-fn a_slide_without_notes_gives_an_empty_pane() {
-    let pane = pane_of(&deck(&master_shapes(), "", None), 400.0);
-    assert_eq!(pane.list.bounds().height, 24.0);
-    assert!(pane.text.is_empty());
+fn a_slide_without_notes_gives_the_empty_body_its_first_letter_goes_into() {
+    use crate::notes::render_notes_pane_composing;
+    use typecore_render::element_style::Composing;
+    use typecore_render::text::Composed;
+    use typecore_text::editing::{TextPos, TextSpan};
+
+    let deck = deck(&master_shapes(), "", None);
+    let pane = pane_of(&deck, 400.0);
+    let body = format!("notes:{}/1", deck.slides[0].key);
+    assert_eq!(keys(&pane), vec![body.clone()]);
+    assert!(pane.list.bounds().height > 24.0);
     assert!(runs(&pane).is_empty());
+    let edits = [Composed {
+        range: TextSpan {
+            start: TextPos::new(0, 0),
+            end: TextPos::new(0, 0),
+        },
+        text: "A",
+    }];
+    let composing = Composing {
+        key: &body,
+        cell: None,
+        edits: &edits,
+        refit: false,
+    };
+    let pane_options = NotesPaneOptions {
+        width: 400.0,
+        inset: 12.0,
+        font_size_pt: 13.0,
+        font_family: Some("Arial".to_owned()),
+        colour: None,
+    };
+    let fonts = Fonts::new();
+    let drawn = render_notes_pane_composing(&deck, 0, &pane_options, &composing, &fonts.options())
+        .expect("a drawing")
+        .expect("the body");
+    let words: String = runs(&drawn).into_iter().map(|(_, r)| r.text()).collect();
+    assert_eq!(words, "A");
     let empty = pane_of(&deck_with(""), 400.0);
     assert!(empty.list.bounds().height > 24.0);
     assert!(runs(&empty).is_empty());

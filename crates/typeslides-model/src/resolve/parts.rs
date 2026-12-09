@@ -145,12 +145,19 @@ impl<'a> Scope<'a> {
     ) -> Result<Self, ResolveError> {
         let slide = deck.slides.get(index).ok_or(ResolveError::NoSlide(index))?;
         let notes = slide.notes.as_ref().ok_or(ResolveError::NoNotes(index))?;
-        Ok(Scope {
+        Ok(Self::notes_page(deck, notes, master))
+    }
+
+    /// The notes page `notes`, inheriting from `master`: a page the deck does not hold, such as
+    /// the one a slide without notes gets when its first letter of notes is typed.
+    #[must_use]
+    pub fn notes_page(deck: &'a Deck, notes: &'a Notes, master: &'a NotesMaster) -> Self {
+        Scope {
             deck,
             master: MasterPart::Notes(master),
             layout: None,
             slide: Some(OwnPart::Notes(notes)),
-        })
+        }
     }
 
     /// The notes master, which inherits only its own text style and the presentation's.
