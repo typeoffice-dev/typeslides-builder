@@ -30,6 +30,7 @@ use typecore_registry::node::{Child, Node, Prop};
 use typecore_registry::rels;
 use typecore_registry::write::{ALTERNATE_CONTENT, Target, child_target, prop_name, prop_names};
 
+mod comments;
 mod modules;
 mod references;
 mod registry;

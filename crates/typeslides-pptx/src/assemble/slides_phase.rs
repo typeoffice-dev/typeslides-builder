@@ -99,17 +99,7 @@ impl<'d> Assembly<'d> {
                     .iter()
                     .map(|c| {
                         let mut c = c.clone();
-                        c.choice.get_or_insert_with(|| {
-                            p188::CommentChoiceChoice::SldMkLst(Box::new(pc::SlideMonikerList {
-                                doc_mk: Some(Box::default()),
-                                sld_mk: Some(Box::new(pc::SlideMoniker {
-                                    c_id: Some(c_id),
-                                    sld_id: Some(slide_id),
-                                    ..Default::default()
-                                })),
-                                ..Default::default()
-                            }))
-                        });
+                        c.choice.get_or_insert_with(|| slide_anchor(c_id, slide_id));
                         c
                     })
                     .collect();

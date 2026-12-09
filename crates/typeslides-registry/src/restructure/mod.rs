@@ -28,7 +28,9 @@ use crate::deck::{default_shape_tree, part_defaults};
 use crate::meta::{PropSource, TsType, Unit};
 use typecore_registry::node::{Child, Node, Prop, object};
 
-pub(crate) use fold::{Colors, FILL_VARIANTS, fill as fold_fill, line as fold_line};
+pub(crate) use fold::{
+    Colors, FILL_VARIANTS, fill as fold_fill, line as fold_line, paragraphs as fold_paragraphs,
+};
 
 /// What a rewrite keeps the same: the equality tier it is proved at, or none for a
 /// normalisation, which changes the deck on purpose and runs only when asked for.

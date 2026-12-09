@@ -11,7 +11,8 @@ use std::collections::BTreeMap;
 
 pub(crate) use paint::{Colors, FILL_VARIANTS, fill, line};
 use sketch::fold_sketch;
-use text::{paragraphs, refold};
+pub(crate) use text::paragraphs;
+use text::refold;
 
 use crate::Registry;
 use crate::convenience::{folded_corrections, folded_link};

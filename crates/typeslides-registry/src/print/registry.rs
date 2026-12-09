@@ -200,7 +200,7 @@ impl Registry {
             children.push(Child::from(w.node(&list, "p:cmAuthorLst", &[])));
         }
         let mut slides: BTreeMap<String, Node> = BTreeMap::new();
-        for slide in &deck.slides {
+        for (index, slide) in deck.slides.iter().enumerate() {
             w.part = format!("slide:{}", slide.key);
             let mut node = w.slide_like("Slide", &slide.slide, "p:sld", &slide.rels);
             node.key = Some(slide.key.clone());
@@ -214,14 +214,8 @@ impl Registry {
                 let n = w.slide_like("Notes", &notes.notes, "p:notes", &notes.rels);
                 node.children.push(Child::from(n));
             }
-            if !slide.comments.is_empty() {
-                let list = p188::CommentList {
-                    cm: slide.comments.clone(),
-                    ..Default::default()
-                };
-                node.children
-                    .push(Child::from(w.node(&list, "p188:cmLst", &[])));
-            }
+            let comments = w.slide_comments(index, slide);
+            node.children.extend(comments);
             if !slide.legacy_comments.is_empty() {
                 let list = p::CommentList {
                     cm: slide.legacy_comments.clone(),

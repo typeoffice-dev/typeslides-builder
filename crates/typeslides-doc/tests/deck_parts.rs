@@ -3,15 +3,18 @@
 //! package the built deck writes equals the one the deck read back writes, the way
 //! `testing/roundtrip`'s `decks --components` compares them.
 
+mod common;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use typecore_doc::Files;
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
-use typecore_model::schema::thm15;
-use typecore_registry::{Child, Node};
+use typecore_model::schema::{oac, thm15};
+use typecore_registry::{Child, Node, Prop, object};
 use typeslides_model::deck::{Deck, SMART_TAGS_RELATIONSHIP};
-use typeslides_model::schema::p;
+use typeslides_model::schema::{p, p188};
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::{Registry, build_deck};
 
@@ -291,4 +294,222 @@ fn smart_tags_and_a_theme_variant_come_back_through_components() {
             .collect::<Vec<_>>()
     };
     assert_eq!(variant_targets(&built), variant_targets(&deck));
+}
+
+/// Each slide's comments as `Comment` and comments-list children in their order: the
+/// comments the component carries whole as `Comment`, the others in a list in their places.
+fn comment_children(tree: &Node) -> Vec<Vec<String>> {
+    fn slides<'a>(node: &'a Node, out: &mut Vec<&'a Node>) {
+        if node.component == "Slide" {
+            out.push(node);
+            return;
+        }
+        for c in &node.children {
+            if let Child::Node(n) = c {
+                slides(n, out);
+            }
+        }
+    }
+    let mut found = Vec::new();
+    slides(tree, &mut found);
+    found
+        .into_iter()
+        .map(|slide| {
+            slide
+                .children
+                .iter()
+                .filter_map(|c| match c {
+                    Child::Node(n) if n.component.contains("Comment") => Some(n.component.clone()),
+                    _ => None,
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// A deck of one slide whose comments are written with `Comment`, each stating its GUID,
+/// author, initials and time.
+fn commented_deck() -> Deck {
+    let reply = |id: &str, author: &str, text: &str| {
+        object([
+            ("id", id.into()),
+            ("author", author.into()),
+            ("initials", "SY".into()),
+            ("created", "2026-10-02T10:00:00.000Z".into()),
+            ("text", text.into()),
+        ])
+    };
+    let comment = |n: u32, author: &str| {
+        Node::new("Comment")
+            .prop(
+                "id",
+                format!("{{2A6C1F0E-9B3D-4E57-8C21-0F4D6B9A7E{n:02}}}")
+                    .as_str()
+                    .into(),
+            )
+            .prop("author", author.into())
+            .prop("initials", "JW".into())
+            .prop("created", "2026-10-01T09:00:00.000Z".into())
+    };
+    let slide = Node::new("Slide")
+        .keyed("s")
+        .prop("layout", "l".into())
+        .child(
+            comment(1, "김지원")
+                .prop(
+                    "replies",
+                    Prop::List(vec![reply(
+                        "{0B7E4D2C-61A9-4F38-9E05-C3D8A1F62B01}",
+                        "박서연",
+                        "확인했습니다",
+                    )]),
+                )
+                .child(Node::new("P").child("첫 문단"))
+                .child(Node::new("P").child("둘째 문단")),
+        )
+        .child(
+            comment(2, "김지원")
+                .prop(
+                    "pos",
+                    object([("x", "0.0882in".into()), ("y", "1cm".into())]),
+                )
+                .child(
+                    Node::new("P").child(Node::new("R").prop("lang", "ko-KR".into()).child("언어")),
+                ),
+        )
+        .child(
+            comment(3, "김지원")
+                .prop("status", "resolved".into())
+                .child("해결"),
+        )
+        .child(
+            comment(4, "김지원")
+                .prop("status", "active".into())
+                .child("다시 열기"),
+        )
+        .child(comment(5, "김지원").child("슬라이드 밖 표지"))
+        .child(comment(6, "김지원").child("알 수 없는 상태"))
+        .child(comment(7, "김지원").child("요소 표지"))
+        .child(
+            comment(8, "김지원")
+                .prop(
+                    "replies",
+                    Prop::List(vec![
+                        reply("{0B7E4D2C-61A9-4F38-9E05-C3D8A1F62B02}", "박서연", ""),
+                        reply(
+                            "{0B7E4D2C-61A9-4F38-9E05-C3D8A1F62B03}",
+                            "박서연",
+                            "줄\n바꿈",
+                        ),
+                    ]),
+                )
+                .child("빈 답글"),
+        )
+        .child(
+            comment(9, "김지원")
+                .prop(
+                    "replies",
+                    Prop::List(vec![reply(
+                        "{0B7E4D2C-61A9-4F38-9E05-C3D8A1F62B04}",
+                        "박서연",
+                        "서식",
+                    )]),
+                )
+                .child("서식 있는 답글"),
+        )
+        .child(comment(10, "이도윤").child("같은 이름의 작성자 둘"))
+        .child(comment(11, "김지원").child("마지막"));
+    let root = Node::new("Presentation")
+        .child(
+            Node::new("Master")
+                .prop("id", "m".into())
+                .child(common::theme())
+                .child(Node::new("Layout").prop("id", "l".into())),
+        )
+        .child(slide);
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    build_deck(&registry, &root, &Files::default())
+        .expect("the deck builds")
+        .deck
+}
+
+#[test]
+fn a_comment_the_component_carries_prints_as_comment_and_the_others_stay_in_the_list() {
+    // The deck as a package reads it back: every comment anchored on its slide.
+    let written =
+        typeslides_pptx::write(&typeslides_pptx::assemble(&commented_deck()).unwrap()).unwrap();
+    let mut deck = typeslides_pptx::disassemble(&typeslides_pptx::read(&written).unwrap())
+        .unwrap()
+        .deck;
+    // The authors as PowerPoint lists them, each with the account it names.
+    for a in &mut deck.authors {
+        a.user_id = Some(format!("{}::user", a.name.as_deref().unwrap_or_default()));
+        a.provider_id = Some("AD".into());
+    }
+    let twin = p188::Author {
+        id: Some("{5F2B8C41-0D7E-4A93-B6C5-1E8F2A7D3C90}".into()),
+        ..deck
+            .authors
+            .iter()
+            .find(|a| a.name.as_deref() == Some("이도윤"))
+            .expect("the author is listed")
+            .clone()
+    };
+    deck.authors.push(twin);
+    let cms = &mut Arc::make_mut(&mut deck.slides[0]).comments;
+    let anchor = cms[0]
+        .choice
+        .clone()
+        .expect("the slide anchors its comments");
+    let p188::CommentChoiceChoice::SldMkLst(mut other) = anchor else {
+        panic!("{anchor:?}")
+    };
+    other.sld_mk.as_mut().expect("a slide moniker").sld_id = Some(300);
+    cms[4].choice = Some(p188::CommentChoiceChoice::SldMkLst(other));
+    cms[5].status = Some(p188::CommentStatus::Unknown("pending".into()));
+    cms[6].choice = Some(p188::CommentChoiceChoice::DeMkLst(Box::<
+        oac::DrawingElementMonikerList,
+    >::default()));
+    let lang = cms[1].tx_body.clone();
+    cms[8]
+        .reply_lst
+        .as_mut()
+        .expect("the replies are written")
+        .reply[0]
+        .tx_body = lang;
+    cms[3].complete = Some(50000);
+
+    let (tree, built) = deck_through_components(&deck, "commented");
+    assert_eq!(built.authors, deck.authors);
+    assert_eq!(
+        comment_children(&tree)[0],
+        // c1-c3 carried; c4 (part-way complete), c5 (another slide's moniker), c6 (unknown
+        // status) and c7 (element moniker) raw; c8 carried; c9 (formatted reply) and c10 (an
+        // author two list entries share) raw; c11 carried.
+        [
+            "Comment",
+            "Comment",
+            "Comment",
+            "P188CommentList",
+            "Comment",
+            "P188CommentList",
+            "Comment",
+        ]
+    );
+}
+
+#[test]
+fn a_deck_powerpoint_saved_prints_its_carriable_comments_as_comment() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testing/corpus/decks/powerpoint/comments-modern.pptx");
+    let (read, tree, built) = through_components(&path);
+    assert_eq!(built.authors, read.authors);
+    // The comment anchored on the subtitle shape stays in its list.
+    assert_eq!(
+        comment_children(&tree),
+        [
+            vec!["Comment", "Comment", "Comment"],
+            vec!["P188CommentList", "Comment"],
+        ]
+    );
 }

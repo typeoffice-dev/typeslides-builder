@@ -61,9 +61,14 @@ impl Builder<'_> {
         }
     }
 
-    /// The ID of the comment author `name`, adding the author when first met.
+    /// The ID of the comment author `name`: the one author of the deck's authors list named so
+    /// (with `initials`, when given), or else the author made from the name, added when first
+    /// met.
     pub(super) fn author(&mut self, name: &str, initials: Option<String>) -> String {
         self.author_calls.push((name.to_string(), initials.clone()));
+        if let Some(id) = listed_author(&self.imported_authors, name, initials.as_deref()) {
+            return id.to_string();
+        }
         let id = guid(&format!("author:{name}"));
         if !self
             .authors
@@ -121,7 +126,9 @@ impl Builder<'_> {
             .any(|c| matches!(c, Child::Node(n) if n.component == "P"));
         let mut body = Node::new(registry.component_name("a:CT_TextBody"));
         body.source = node.source.clone();
+        // An empty list style, as PowerPoint 16.114 writes every comment and reply it saves.
         body.props.insert("bodyPr".into(), Prop::Bool(true));
+        body.props.insert("lstStyle".into(), Prop::Bool(true));
         if has_paragraphs {
             body.children = children.to_vec().into();
         } else {
@@ -337,11 +344,29 @@ impl Builder<'_> {
 }
 
 /// The `complete` of a resolved comment: 100% in thousandths of a percent.
-const COMPLETE: i64 = 100_000;
+pub(crate) const COMPLETE: i64 = 100_000;
+
+/// The ID of the one author of `authors` named `name`, with `initials` when given; none when
+/// no author or more than one is.
+pub(crate) fn listed_author<'a>(
+    authors: &'a [p188::Author],
+    name: &str,
+    initials: Option<&str>,
+) -> Option<&'a str> {
+    let mut found = authors.iter().filter(|a| {
+        a.name.as_deref() == Some(name) && initials.is_none_or(|i| a.initials.as_deref() == Some(i))
+    });
+    let one = found.next()?;
+    found
+        .next()
+        .is_none()
+        .then_some(one.id.as_deref())
+        .flatten()
+}
 
 /// Whether `id` is a braced GUID: `{`, then hexadecimal groups of 8, 4, 4, 4 and 12 digits
 /// joined by hyphens, then `}`.
-fn is_braced_guid(id: &str) -> bool {
+pub(crate) fn is_braced_guid(id: &str) -> bool {
     let Some(inner) = id.strip_prefix('{').and_then(|s| s.strip_suffix('}')) else {
         return false;
     };

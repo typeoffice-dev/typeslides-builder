@@ -56,6 +56,7 @@ mod build;
 mod chart_parts;
 mod checks;
 mod comments;
+pub(crate) use comments::{COMPLETE, is_braced_guid, listed_author};
 mod corrected;
 mod graphics;
 mod index;
@@ -224,6 +225,9 @@ struct Builder<'r> {
     extended_charts: Vec<Held<ExtendedChart>>,
     /// The diagrams lifted out of the shape trees so far.
     diagrams: Vec<Held<Diagram>>,
+    /// The comment authors the deck lists as written (an imported deck's authors part), whom a
+    /// comment's author name resolves to first.
+    imported_authors: Arc<[p188::Author]>,
     /// The comment authors met so far, in the order they first comment.
     authors: Vec<p188::Author>,
     /// The legacy comment authors met so far, and the index each one's next comment takes.

@@ -93,6 +93,9 @@ pub struct SlideMemo {
     /// The comment elements of the last build's slides, for the next build to change where
     /// it builds or moves a slide.
     comment_index: CommentIndex,
+    /// The deck's listed comment authors of the last build, taken again while the list stands
+    /// as it was, so that a kept slide checks its authors by pointer.
+    listed_authors: Option<Arc<[p188::Author]>>,
     /// Slides built so far.
     pub built: u64,
     /// Slides taken from the build before so far.
@@ -234,6 +237,9 @@ pub(super) struct Kept {
     out: Output,
     /// The comment authors the slide asked for, in order.
     authors: Vec<(String, Option<String>)>,
+    /// The deck's listed authors its comments' authors resolved against, when it asked for
+    /// any: a slide is kept only while the list stands as it was.
+    listed_authors: Option<Arc<[p188::Author]>>,
     /// The slide's legacy comments built from components: position, author, initials.
     legacy: Vec<(usize, String, String)>,
     /// Where the slide's comments were written.
@@ -398,6 +404,17 @@ impl<'m> Slides<'m> {
             masters_taken,
             stood: 0,
         }
+    }
+
+    /// `listed` as the last build's list when the two are the same, which this build's slides
+    /// then compare by pointer; kept for the next build.
+    pub(super) fn listed_authors(&mut self, listed: Vec<p188::Author>) -> Arc<[p188::Author]> {
+        let shared = match &self.memo.listed_authors {
+            Some(last) if **last == *listed => Arc::clone(last),
+            _ => Arc::from(listed),
+        };
+        self.memo.listed_authors = Some(Arc::clone(&shared));
+        shared
     }
 
     /// How `kept`'s positions moved to `node`'s: `Some(None)` when they did not, `None` when
@@ -739,6 +756,10 @@ impl Builder<'_> {
         {
             let before = Arc::clone(&kept.comments);
             if kept.root == root
+                && kept
+                    .listed_authors
+                    .as_ref()
+                    .is_none_or(|a| Arc::ptr_eq(a, &self.imported_authors))
                 && (kept.out.from == now || !kept.out.numbered)
                 && let Some(moves) = slides.moves(&kept.node, node)
                 && self.same_inputs(&kept.inputs, moves.as_ref())
@@ -782,6 +803,8 @@ impl Builder<'_> {
             slide: Arc::clone(&slide),
             out,
             authors: self.author_calls[authors..].to_vec(),
+            listed_authors: (self.author_calls.len() > authors)
+                .then(|| Arc::clone(&self.imported_authors)),
             legacy: self.legacy_calls[legacy..].to_vec(),
             comments: Arc::clone(&comments),
             checks: None,

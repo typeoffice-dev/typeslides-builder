@@ -228,17 +228,18 @@ impl Builder<'_> {
                     legacy_comments.push(self.legacy_comment(n, &key, at));
                     legacy_sites.push(Some(Site::from(&**n)));
                 }
-                // Comments written as the comments part, as an imported deck writes them: no
-                // comment has an element of its own.
+                // Comments written as the comments part, as an imported deck writes them: each
+                // comment's site is the list's, and its place in the list is its place among
+                // the comments the list's site gives.
                 ("commentList", Child::Node(n)) => {
                     let list: p188::CommentList =
                         self.settings(n, "p188:CT_CommentList", "p188:cmLst");
-                    comment_sites.extend(list.cm.iter().map(|_| None));
+                    comment_sites.extend(list.cm.iter().map(|_| Some(Site::from(&**n))));
                     comments.extend(list.cm);
                 }
                 ("legacyCommentList", Child::Node(n)) => {
                     let list: p::CommentList = self.settings(n, "p:CT_CommentList", "p:cmLst");
-                    legacy_sites.extend(list.cm.iter().map(|_| None));
+                    legacy_sites.extend(list.cm.iter().map(|_| Some(Site::from(&**n))));
                     legacy_comments.extend(list.cm);
                 }
                 (_, other) => shapes.push(other.clone()),
