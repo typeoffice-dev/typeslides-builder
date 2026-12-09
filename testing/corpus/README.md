@@ -13,6 +13,7 @@ Real presentations that reading, writing and rendering are measured against.
 | `decks/shapecrawler` | ShapeCrawler, `ShapeCrawler.Tests/Assets` | MIT |
 | `decks/tika` | Apache Tika, the PPTX files of the Microsoft parser module's `test-documents` | Apache-2.0 |
 | `decks/zenodo` | Zenodo10K decks under CC0 or CC-BY | per deck, see `sources.json` |
+| `decks/powerpoint` | synthetic decks saved unchanged by PowerPoint 16.114, so their bytes are PowerPoint's own | MIT |
 | `refused` | password-protected packages from ShapeCrawler and Tika | MIT, Apache-2.0 |
 
 `sources.json` records each source's repository, commit and licence, and under
