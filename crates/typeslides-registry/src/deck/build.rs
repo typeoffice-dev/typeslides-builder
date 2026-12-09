@@ -129,6 +129,7 @@ async fn build(
         charts: Vec::new(),
         extended_charts: Vec::new(),
         diagrams: Vec::new(),
+        imported_authors: Arc::from([]),
         authors: Vec::new(),
         legacy_authors: Vec::new(),
         plan: LayoutPlan::default(),
@@ -200,11 +201,23 @@ async fn build(
     let mut notes_master = None;
     let mut slide_nodes = Vec::new();
     let mut custom_shows = Vec::new();
-    let mut imported_authors = Vec::new();
     let mut imported_legacy_authors = Vec::new();
     let mut master_keys = BTreeSet::new();
     let mut master_runs = Vec::new();
-    for (slot, child) in b.slotted("Presentation", root) {
+    let slotted = b.slotted("Presentation", root);
+    // Comment authors written as the authors parts, as an imported deck writes them: read
+    // before any slide, whose comments name their authors against the list.
+    let mut imported_authors = Vec::new();
+    for (_, child) in slotted.iter().filter(|(slot, _)| *slot == "authors") {
+        let Child::Node(n) = child else { continue };
+        let list: p188::AuthorList = b.settings(n, "p188:CT_AuthorList", "p188:authorLst");
+        imported_authors.extend(list.author);
+    }
+    b.imported_authors = match slides.as_mut() {
+        Some(slides) => slides.listed_authors(imported_authors),
+        None => Arc::from(imported_authors),
+    };
+    for (slot, child) in slotted {
         let Child::Node(n) = child else { continue };
         match slot {
             "masters" => {
@@ -240,11 +253,7 @@ async fn build(
                 deck.theme_variants = Some(list);
                 deck.theme_variant_rels = rels;
             }
-            // Comment authors written as the authors parts, as an imported deck writes them.
-            "authors" => {
-                let list: p188::AuthorList = b.settings(n, "p188:CT_AuthorList", "p188:authorLst");
-                imported_authors.extend(list.author);
-            }
+            "authors" => {}
             "legacyAuthors" => {
                 let list: p::CommentAuthorList =
                     b.settings(n, "p:CT_CommentAuthorList", "p:cmAuthorLst");
@@ -520,7 +529,7 @@ async fn build(
     deck.charts = std::mem::take(&mut b.charts);
     deck.extended_charts = std::mem::take(&mut b.extended_charts);
     deck.diagrams = std::mem::take(&mut b.diagrams);
-    deck.authors = imported_authors;
+    deck.authors = b.imported_authors.to_vec();
     deck.authors.append(&mut b.authors);
     deck.tags = tags::parts_mut(&mut b.writer)
         .map(|parts| std::mem::take(&mut parts.tags))

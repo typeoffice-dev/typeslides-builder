@@ -21,9 +21,9 @@ use typecore_ooxml::value::Emu;
 use typeslides_model::deck::{Deck, DocumentFile};
 use typeslides_model::names::{deck_language, name_unnamed};
 use typeslides_model::references::unlinked_slide_jumps;
-use typeslides_model::schema::{p, p14, p188, pc};
+use typeslides_model::schema::{p, p14, p188};
 pub(crate) use typeslides_model::slide_ids::CREATION_ID_URI;
-use typeslides_model::slide_ids::slide_creation_id;
+use typeslides_model::slide_ids::{FIRST_SLIDE_ID, slide_anchor, written_creation_id};
 use typeslides_model::theme_variants::ThemeVariantManager;
 
 use typecore_package::ReadLimits;
@@ -142,16 +142,16 @@ pub(crate) const COMMENT_REL_URI: &str = "{6950BFC3-D8DA-4A85-94F7-54DA5524770B}
 
 /// A slide's `p14:creationId`, written from its key when the slide has none.
 fn creation_id(slide: &mut p::Slide, key: &str) -> i64 {
+    let id = written_creation_id(slide, key);
     let csld = slide.c_sld.get_or_insert_with(Default::default);
     let list = csld.ext_lst.get_or_insert_with(Default::default);
-    if let Some(id) = list
+    if list
         .ext
         .iter()
-        .find_map(|e| e.creation_id.as_ref().and_then(|c| c.val))
+        .any(|e| e.creation_id.as_ref().and_then(|c| c.val).is_some())
     {
         return id;
     }
-    let id = slide_creation_id(key);
     list.ext.push(p::CommonSlideDataExtension {
         uri: Some(CREATION_ID_URI.into()),
         creation_id: Some(Box::new(p14::RandomId {
@@ -173,8 +173,6 @@ fn name_elements(c_sld: &mut Option<Box<p::CommonSlideData>>, language: Language
 
 /// The first ID of `p:sldMasterIdLst` and `p:sldLayoutIdLst`, which share one sequence.
 const FIRST_MASTER_ID: i64 = 2_147_483_648;
-/// The first ID of `p:sldIdLst`.
-const FIRST_SLIDE_ID: i64 = 256;
 /// `p:notesSz` when the deck gives none: the portrait page PowerPoint uses.
 const NOTES_SIZE: (i64, i64) = (6_858_000, 9_144_000);
 
