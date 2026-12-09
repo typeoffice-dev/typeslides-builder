@@ -245,6 +245,44 @@ fn a_text_box_under_a_master_without_a_body_style_keeps_the_presentation_default
 }
 
 #[test]
+fn a_title_under_a_master_without_a_title_style_takes_the_built_in_one() {
+    let deck = Fixture {
+        master: sp(2, TITLE_PH, "", Some(&body("", "", "<a:p/>"))),
+        layout: sp(2, TITLE_PH, "", Some(&body("", "", "<a:p/>"))),
+        slide: sp(2, TITLE_PH, "", Some(&body("", "", ONE_RUN))),
+        default_text_style: Some(r#"<a:lvl1pPr><a:defRPr sz="1600"/></a:lvl1pPr>"#.into()),
+        ..Fixture::default()
+    }
+    .deck();
+    let (para, run) = first_run(&deck);
+    assert_eq!(value(&run.sz), Some((FontSize(4400), MEASURED)));
+    assert!(matches!(
+        para.bullet.as_ref().map(|b| &b.value),
+        Some(a::TextParagraphPropertiesChoice4Choice::BuNone(_))
+    ));
+}
+
+#[test]
+fn a_text_box_under_a_master_and_presentation_without_styles_indents_each_level() {
+    let deck = Fixture {
+        slide: sp(
+            2,
+            "",
+            "",
+            Some(&body(
+                "",
+                "",
+                r#"<a:p><a:pPr lvl="2"/><a:r><a:t>x</a:t></a:r></a:p>"#,
+            )),
+        ),
+        ..Fixture::default()
+    }
+    .deck();
+    let (para, _) = first_run(&deck);
+    assert_eq!(value(&para.mar_l), Some((Emu(914_400), MEASURED)));
+}
+
+#[test]
 fn the_master_is_matched_by_type_and_never_by_idx() {
     // SlideGlance 1 corpus `lecture-en` slide 7: a slide body numbered 2 under a master
     // whose date placeholder is numbered 2 takes the master's body style.

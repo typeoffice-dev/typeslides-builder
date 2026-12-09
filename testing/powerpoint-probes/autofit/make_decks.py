@@ -2,7 +2,7 @@
 (`a:normAutofit`, its `fontScale` and `lnSpcReduction`) and resize shape to fit text (`a:spAutoFit`,
 the shape's `a:xfrm`).
 
-Usage: python3 -I make_decks.py <out dir> [first|steps]
+Usage: python3 -I make_decks.py <out dir> [first|steps|spacing|nowrap|verts|lattice|styled]
 Writes <out dir>/fit.pptx and <out dir>/cases.json. Each slide holds one free text box (its own
 `a:xfrm`, no placeholder) described by the case of the same index. run.sh has PowerPoint save the
 deck as it opened it (`opened.pptx`) and again after each box's text was set to itself
@@ -161,8 +161,28 @@ for stored, attrs in (("90%", 'fontScale="90000"'), ("61.234%", 'fontScale="6123
         LATTICE.append((f"norm Latn {n} lines stored {stored}",
                         box(72, 72, 288, 108, body_pr(f"<a:normAutofit {attrs}/>"), paras("Latn", n))))
 
+STYLED = []
+# Lines in PowerPoint's built-in body style (the style a slide master without p:bodyStyle
+# stands on): hanging bullet at 18 pt, 90 % line spacing, 10 pt before each paragraph.
+BODY_PPR = ('<a:pPr marL="228600" indent="-228600"><a:lnSpc><a:spcPct val="90000"/></a:lnSpc>'
+            '<a:spcBef><a:spcPts val="1000"/></a:spcBef><a:buFont typeface="Arial"/>'
+            '<a:buChar char="&#8226;"/></a:pPr>')
+
+
+def styled(script, count):
+    return paras(script, count).replace("<a:p>", f"<a:p>{BODY_PPR}")
+
+
+for n in range(2, 10):
+    STYLED.append((f"norm Latn {n} lines body style", box(72, 72, 288, 108, body_pr(NORM), styled("Latn", n))))
+for anchor in ("t", "ctr"):
+    for rot in (0, 30):
+        STYLED.append((f"sp Latn body style anchor {anchor} rot {rot}",
+                       box(144, 144, 216, 30, body_pr(SP, anchor=anchor), styled("Latn", 2), rot=rot)))
+STYLED.append(("sp Latn body style 1 line", box(144, 144, 216, 30, body_pr(SP), styled("Latn", 1))))
+
 CASES = {"first": FIRST, "steps": STEPS, "spacing": SPACING, "nowrap": NOWRAP, "verts": VERTS,
-         "lattice": LATTICE}[sys.argv[2] if len(sys.argv) > 2 else "first"]
+         "lattice": LATTICE, "styled": STYLED}[sys.argv[2] if len(sys.argv) > 2 else "first"]
 
 rels = relationships(("rId1", LAYOUT_REL, "../slideLayouts/slideLayout1.xml"))
 write_deck(deck_at(FIXTURES_COMMIT, BASE), os.path.join(OUT, "fit.pptx"),

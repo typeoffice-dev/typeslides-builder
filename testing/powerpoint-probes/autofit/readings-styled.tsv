@@ -1,0 +1,40 @@
+case	deck	x	y	cx	cy	fit	fontScale	lnSpcReduction
+norm Latn 2 lines body style	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 2 lines body style	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 2 lines body style	edited	914400	914400	3657600	1371600	normAutofit		
+norm Latn 3 lines body style	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 3 lines body style	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 3 lines body style	edited	914400	914400	3657600	1371600	normAutofit		
+norm Latn 4 lines body style	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 4 lines body style	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 4 lines body style	edited	914400	914400	3657600	1371600	normAutofit		10000
+norm Latn 5 lines body style	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 5 lines body style	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 5 lines body style	edited	914400	914400	3657600	1371600	normAutofit	77500	20000
+norm Latn 6 lines body style	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 6 lines body style	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 6 lines body style	edited	914400	914400	3657600	1371600	normAutofit	47500	20000
+norm Latn 7 lines body style	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 7 lines body style	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 7 lines body style	edited	914400	914400	3657600	1371600	normAutofit	32500	20000
+norm Latn 8 lines body style	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 8 lines body style	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 8 lines body style	edited	914400	914400	3657600	1371600	normAutofit	25000	20000
+norm Latn 9 lines body style	fit	914400	914400	3657600	1371600	normAutofit		
+norm Latn 9 lines body style	opened	914400	914400	3657600	1371600	normAutofit		
+norm Latn 9 lines body style	edited	914400	914400	3657600	1371600	normAutofit	25000	20000
+sp Latn body style anchor t rot 0	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn body style anchor t rot 0	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn body style anchor t rot 0	edited	1828800	1828800	2743200	719171	spAutoFit		
+sp Latn body style anchor t rot 30	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn body style anchor t rot 30	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn body style anchor t rot 30	edited	1828800	1659715	2743200	719171	spAutoFit		
+sp Latn body style anchor ctr rot 0	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn body style anchor ctr rot 0	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn body style anchor ctr rot 0	edited	1828800	1659715	2743200	719171	spAutoFit		
+sp Latn body style anchor ctr rot 30	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn body style anchor ctr rot 30	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn body style anchor ctr rot 30	edited	1828800	1659715	2743200	719171	spAutoFit		
+sp Latn body style 1 line	fit	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn body style 1 line	opened	1828800	1828800	2743200	381000	spAutoFit		
+sp Latn body style 1 line	edited	1828800	1828800	2743200	341632	spAutoFit		

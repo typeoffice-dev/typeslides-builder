@@ -326,8 +326,10 @@ fn renamed(mut bytes: Vec<u8>, from: &str, to: &str) -> Vec<u8> {
 }
 
 /// A face the renderer chooses itself (the Arial a chart's unstated title is set in) is never
-/// drawn from the machine, though a face of that name is installed; a family the deck names
-/// still is: the summary slide's bullets, which the library writes in Arial.
+/// drawn from the machine, though a face of that name is installed; a family the text styles
+/// name still is: the summary slide's bullets, which the library writes in Arial, and the
+/// results slide's, which PowerPoint's built-in body style sets in Arial under a master stating
+/// no body style.
 #[test]
 fn a_face_the_renderer_chooses_is_not_taken_from_the_machine() {
     let folder = Folder::new("chosen");
@@ -375,6 +377,11 @@ fn a_face_the_renderer_chooses_is_not_taken_from_the_machine() {
         .slides
         .iter()
         .position(|s| s.key == "charts");
+    let results = deck_model
+        .deck
+        .slides
+        .iter()
+        .position(|s| s.key == "results");
     let summary = deck_model
         .deck
         .slides
@@ -383,7 +390,7 @@ fn a_face_the_renderer_chooses_is_not_taken_from_the_machine() {
     let slides: Vec<Vec<usize>> = uses.into_list().into_iter().map(|u| u.slides).collect();
     assert_eq!(
         slides,
-        vec![summary.into_iter().collect::<Vec<_>>()],
+        vec![results.into_iter().chain(summary).collect::<Vec<_>>()],
         "charts at {charts:?}"
     );
     // The face every equation is set in is PowerPoint's choice too: not asked of the machine.

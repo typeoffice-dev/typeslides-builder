@@ -5,7 +5,7 @@ Settles how PowerPoint for macOS refits a free text box: shrink text on overflow
 (`a:spAutoFit`, the frame it saves), and what a stored `lnSpcReduction` does to line spacing.
 
 ```bash
-./run.sh <out-dir> [first|steps|nowrap|verts|lattice]   # saves opened.pptx and edited.pptx
+./run.sh <out-dir> [first|steps|nowrap|verts|lattice|styled]   # saves opened.pptx and edited.pptx
 ./spacing.sh <out-dir>                                  # saves the spacing set as PDF
 ```
 
@@ -19,7 +19,7 @@ and `read_spacing.py` writes each slide's line tops from `pdftotext -bbox` into 
 
 The committed readings are PowerPoint 16.114's: `readings.tsv` (set `first`),
 `readings-steps.tsv` (`steps`), `readings-nowrap.tsv`, `readings-verts.tsv`,
-`readings-lattice.tsv` and `spacing.tsv`. The text crate's `powerpoint_autofit` test replays
+`readings-lattice.tsv`, `readings-styled.tsv` and `spacing.tsv`. The text crate's `powerpoint_autofit` test replays
 every box through `typecore_text::autofit`; the doc crate's `free_autofit` test builds the
 same boxes from the component tree.
 
@@ -46,6 +46,10 @@ Results:
 - A stored `lnSpcReduction` is taken off a percent line spacing (four 18 pt lines at 150 % step
   32.64 pt, at 150 % less 20 % 28.0 pt) and leaves an exact spacing alone (30 pt lines step
   30 pt with and without it).
+- Lines in PowerPoint's built-in body style (set `styled`: 90 % line spacing, 10 pt before each
+  paragraph, a hanging bullet) shrink and resize by the same rules with the spacing before
+  unscaled: nine 18 pt lines in the 288 by 108 pt box reach the floor (25, 20), eight too, seven
+  stop at (32.5, 20); two lines in the 216 pt box grow to 719,171 EMU, one line to 341,632.
 - Two lengths come from outside autofit: PowerPoint draws Calibri's `fi` ligature ("Autofit"
   is 0.175 pt short of its advances), and stacks `wordArtVert` text into cells the layout's
   measurement does not; the probe's CJK columns stand in a system face, as its theme names no
