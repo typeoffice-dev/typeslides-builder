@@ -2,9 +2,12 @@
 
 use super::*;
 use crate::notes::page::notes_size;
-use crate::notes::render_notes_view;
+use crate::notes::{render_notes_composing, render_notes_view};
 use crate::slide::RenderOptions;
 use crate::slide::drawer_tests::text::Fonts;
+use typecore_render::element_style::Composing;
+use typecore_render::text::Composed;
+use typecore_text::editing::{TextPos, TextSpan};
 
 fn page_shapes(paragraphs: &[&str]) -> String {
     [
@@ -132,4 +135,58 @@ fn every_key(items: &[Item], out: &mut Vec<String>) {
             Item::Path(_) | Item::Glyphs(_) | Item::Picture(_) => {}
         }
     }
+}
+
+/// The view's body drawn alone with words not built yet: the body's group keyed as the page
+/// keys it, placed where the page draws it, its words as the edits leave them; nothing for a
+/// key that names no body placeholder of the page.
+#[test]
+fn the_body_is_drawn_alone_with_the_words_not_built_yet() {
+    let deck = deck(&master_shapes(), "", Some(&page_shapes(&["A note."])));
+    let fonts = Fonts::new();
+    let options = fonts.options();
+    let body = format!("notes:{}/1", deck.slides[0].key);
+    let edits = [Composed {
+        range: TextSpan {
+            start: TextPos::new(0, 2),
+            end: TextPos::new(0, 2),
+        },
+        text: "short ",
+    }];
+    let composing = Composing {
+        key: &body,
+        cell: None,
+        edits: &edits,
+        refit: false,
+    };
+    let alone = render_notes_composing(&deck, 0, &composing, &options)
+        .expect("a drawing")
+        .expect("the body");
+    assert_eq!(keys(&alone), vec![body.clone()]);
+    let words: String = runs(&alone).into_iter().map(|(_, r)| r.text()).collect();
+    assert_eq!(words, "A short note.");
+    let view = render_notes_view(&deck, 0, &options).expect("a view");
+    let first = |r: &Rendered| {
+        runs(r)
+            .into_iter()
+            .map(|(at, run)| at.apply(run.origin()))
+            .next()
+            .expect("a run")
+    };
+    assert_eq!(
+        first(&alone),
+        first(&view),
+        "placed where the page draws it"
+    );
+
+    let image = format!("notes:{}/0", deck.slides[0].key);
+    let elsewhere = Composing {
+        key: &image,
+        ..composing
+    };
+    assert!(
+        render_notes_composing(&deck, 0, &elsewhere, &options)
+            .expect("a drawing")
+            .is_none()
+    );
 }

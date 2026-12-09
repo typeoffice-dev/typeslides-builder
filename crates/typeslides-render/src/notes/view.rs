@@ -3,6 +3,7 @@
 //! lines running on past the page's foot when it is longer than the placeholder, where
 //! printing goes on to further pages.
 
+use typecore_render::element_style::Composing;
 use typecore_render::error::RenderError;
 use typecore_render::geometry::Geometry;
 use typecore_render::text::{TextState, measuring};
@@ -13,7 +14,7 @@ use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
 use typeslides_text::applied::{deck_kinsoku, shape_text_body};
 
-use super::page::{Pages, draw_notes};
+use super::page::{Pages, draw_notes, draw_notes_body};
 use crate::slide::fields::slide_fields;
 use crate::slide::{RenderOptions, Rendered};
 
@@ -33,6 +34,27 @@ pub fn render_notes_view(
     let mut pages = draw_notes(deck, index, options, Pages::Viewed)?;
     // A viewed page is one page.
     Ok(pages.swap_remove(0))
+}
+
+/// The body placeholder of the notes page of the slide at `index` as the notes page view draws
+/// it ([`render_notes_view`]), alone and keyed as the page keys it, with its words as the edits
+/// `composing` names leave them: what edit mode puts into the page's drawing while the build of
+/// a typed letter or an input method's composition is on its way. `None` when `composing` names
+/// no body placeholder of the page.
+///
+/// One call lays out the one body; nothing else of the deck or the page is drawn, so its cost
+/// does not grow with the deck.
+///
+/// # Errors
+///
+/// the errors of [`render_notes_view`].
+pub fn render_notes_composing<'a>(
+    deck: &'a Deck,
+    index: usize,
+    composing: &'a Composing<'a>,
+    options: &RenderOptions<'a>,
+) -> Result<Option<Rendered>, RenderError> {
+    draw_notes_body(deck, index, composing, options)
 }
 
 /// Where the words of the body placeholder `body` end, in px from the page's top: its box's
