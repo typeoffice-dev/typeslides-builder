@@ -93,11 +93,11 @@ class Shell(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             inner = Path(d) / "inner.sh"
             outer = Path(d) / "outer.sh"
-            inner.write_text(f'. "{LIB}/powerpoint.sh"\nsg_ppt_lock "$@"\necho inner-held\n')
+            inner.write_text(f'. "{LIB}/powerpoint.sh"\ntypeslides_ppt_lock "$@"\necho inner-held\n')
             outer.write_text(
-                f'. "{LIB}/powerpoint.sh"\nsg_ppt_lock "$@"\n'
+                f'. "{LIB}/powerpoint.sh"\ntypeslides_ppt_lock "$@"\n'
                 f'lockf -k -t 0 "$TYPESLIDES_PPT_LOCK" true 2>/dev/null && echo free || echo taken\n'
-                f'/bin/bash "{inner}"\nsg_ppt_locked /bin/bash "{inner}"\nexit 7\n'
+                f'/bin/bash "{inner}"\ntypeslides_ppt_locked /bin/bash "{inner}"\nexit 7\n'
             )
             r = subprocess.run(["/bin/bash", str(outer)], capture_output=True, text=True,
                                timeout=60, check=False)
