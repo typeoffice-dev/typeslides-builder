@@ -49,7 +49,7 @@ fn pages_of(deck: &Deck) -> Vec<Rendered> {
 }
 
 /// A note long enough that no page holds it whole.
-fn long_note() -> String {
+pub(super) fn long_note() -> String {
     (1..=90)
         .map(|n| format!("Sentence {n} of a note that runs well past one page of its own."))
         .collect::<Vec<_>>()

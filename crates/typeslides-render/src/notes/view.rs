@@ -6,7 +6,7 @@
 use typecore_render::element_style::Composing;
 use typecore_render::error::RenderError;
 use typecore_render::geometry::Geometry;
-use typecore_render::text::{TextState, measuring};
+use typecore_render::text::{Composed, TextState, composed_body, measuring};
 use typecore_render::transform::Frame;
 use typecore_text::body::{MeasureConstraint, TextRequest};
 use typeslides_model::deck::Deck;
@@ -58,12 +58,14 @@ pub fn render_notes_composing<'a>(
 }
 
 /// Where the words of the body placeholder `body` end, in px from the page's top: its box's
-/// top, its top inset, the lines' height and its bottom inset. The box's foot where no fonts
-/// are given to measure the words with, or the box has no place.
+/// top, its top inset, the lines' height and its bottom inset, its words as `edits` leave them
+/// (none for the words as built). The box's foot where no fonts are given to measure the words
+/// with, or the box has no place.
 pub(super) fn body_foot(
     deck: &Deck,
     scope: &Scope<'_>,
     body: &p::Shape,
+    edits: &[Composed<'_>],
     options: &RenderOptions<'_>,
     index: usize,
 ) -> Result<f64, RenderError> {
@@ -75,7 +77,7 @@ pub(super) fn body_foot(
     let Some(fonts) = options.text else {
         return Ok(foot);
     };
-    let Some(text) = shape_text_body(scope, body)? else {
+    let Some(mut text) = shape_text_body(scope, body)? else {
         return Ok(foot);
     };
     let state = TextState::new(
@@ -83,6 +85,9 @@ pub(super) fn body_foot(
         deck_kinsoku(&deck.presentation),
         slide_fields(deck, index, options.timestamp),
     );
+    if !edits.is_empty() {
+        composed_body(&mut text, &mut Vec::new(), edits, &state.fields);
+    }
     let applied = scope.shape_properties(body);
     let geometry = Geometry::of(applied.geometry.as_ref().map(|g| g.value));
     let (l, t, r, b) = geometry.text_insets(frame.w, frame.h);

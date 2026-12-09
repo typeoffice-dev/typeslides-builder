@@ -190,3 +190,35 @@ fn the_body_is_drawn_alone_with_the_words_not_built_yet() {
             .is_none()
     );
 }
+
+/// Words composed into the view's body that run it past the page make the list as tall as the
+/// same words built: the composed lines are drawn above the list's foot.
+#[test]
+fn composed_words_that_run_past_the_page_make_the_view_as_tall_as_them() {
+    let note = super::text::long_note();
+    let short = deck(&master_shapes(), "", Some(&page_shapes(&["A note."])));
+    let built_note = format!("A {note}note.");
+    let built = deck(&master_shapes(), "", Some(&page_shapes(&[&built_note])));
+    let fonts = Fonts::new();
+    let options = fonts.options();
+    let body = format!("notes:{}/1", short.slides[0].key);
+    let edits = [Composed {
+        range: TextSpan {
+            start: TextPos::new(0, 2),
+            end: TextPos::new(0, 2),
+        },
+        text: &note,
+    }];
+    let composing = Composing {
+        key: &body,
+        cell: None,
+        edits: &edits,
+        refit: false,
+    };
+    let alone = render_notes_composing(&short, 0, &composing, &options)
+        .expect("a drawing")
+        .expect("the body");
+    let view = render_notes_view(&built, 0, &options).expect("a view");
+    assert!(view.list.bounds().height > notes_size(&built).1);
+    assert_eq!(alone.list.bounds(), view.list.bounds());
+}
