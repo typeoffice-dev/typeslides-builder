@@ -243,10 +243,13 @@ impl Builder<'_> {
             ),
         }
         let id = self.comment_id(node, &key);
+        // A resolved thread is written complete, as PowerPoint writes it.
+        let complete = matches!(status, Some(p188::CommentStatus::Resolved)).then_some(COMPLETE);
         p188::Comment {
             id: Some(id),
             author_id: Some(author_id),
             status,
+            complete,
             created: Some(created),
             pos,
             reply_lst: listed.then(|| {
@@ -332,6 +335,9 @@ impl Builder<'_> {
         }
     }
 }
+
+/// The `complete` of a resolved comment: 100% in thousandths of a percent.
+const COMPLETE: i64 = 100_000;
 
 /// Whether `id` is a braced GUID: `{`, then hexadecimal groups of 8, 4, 4, 4 and 12 digits
 /// joined by hyphens, then `}`.

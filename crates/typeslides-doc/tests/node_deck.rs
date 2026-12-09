@@ -368,7 +368,7 @@ fn a_comment_custom_show_or_tag_list_that_cannot_be_written_is_refused() {
 }
 
 #[test]
-fn a_comment_written_with_an_empty_reply_list_keeps_the_list() {
+fn a_comment_written_with_an_empty_reply_list_keeps_the_list_and_a_resolved_one_is_complete() {
     let mut tree = deck();
     let Child::Node(section) = &mut tree.children[2] else {
         panic!()
@@ -387,6 +387,9 @@ fn a_comment_written_with_an_empty_reply_list_keeps_the_list() {
         comment("emptied").prop("replies", list(Vec::new())),
     ));
     results.children.push(Child::from(comment("plain")));
+    results.children.push(Child::from(
+        comment("resolved").prop("status", "resolved".into()),
+    ));
     let built = build_deck(
         &Registry::new(&PRESENTATION_COMPONENTS),
         &tree,
@@ -404,7 +407,13 @@ fn a_comment_written_with_an_empty_reply_list_keeps_the_list() {
         .iter()
         .map(|c| c.reply_lst.as_ref().map(|l| l.reply.len()))
         .collect();
-    assert_eq!(lists, [Some(0), None]);
+    assert_eq!(lists, [Some(0), None, None]);
+    let complete: Vec<Option<i64>> = slide.comments.iter().map(|c| c.complete).collect();
+    assert_eq!(
+        complete,
+        [None, None, Some(100_000)],
+        "a resolved thread is complete"
+    );
 }
 
 #[test]
