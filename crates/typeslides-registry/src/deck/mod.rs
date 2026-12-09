@@ -126,7 +126,16 @@ pub struct Built {
     pub diagnostics: Vec<Diagnostic>,
     /// Where the deck's elements were written.
     pub sites: Sites,
+    /// Where each slide's comments were written, by the slide's position.
+    pub comments: Vec<CommentSites>,
 }
+
+/// Where a slide's comments were written: its modern comments, then its legacy ones, each in
+/// the order the slide holds them (the order of [`Slide::comments`], then
+/// [`Slide::legacy_comments`]). A comment written as an element of its own has that element's
+/// site, its source and the calls it was built through; one written in a comment list, as an
+/// imported deck writes them, has none. A slide taken from the build before shares its record.
+pub type CommentSites = Arc<[Option<Site>]>;
 
 /// The props of a lifted component that go to the graphic frame showing it.
 const FRAME_PROPS: &[&str] = &[

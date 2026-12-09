@@ -127,7 +127,7 @@ use typeslides_registry::contract::DeckComponents;
 use typeslides_registry::kinds::SLIDE;
 use typeslides_registry::layout::PartRef;
 use typeslides_registry::{
-    Built as RegistryBuilt, PRESENTATION_COMPONENTS, Registry, SlideMemo,
+    Built as RegistryBuilt, CommentSites, PRESENTATION_COMPONENTS, Registry, SlideMemo,
     build_deck_preview_stepping, build_deck_stepping,
 };
 pub use variants::{PRESENTATION_VARIANTS, export_name, variants_report};
@@ -529,7 +529,8 @@ async fn build_parts_stepping(
 }
 
 /// A deck as the model of its build ([`Built::model`]): the deck and what laying it out found
-/// of each slide. Two are the same when their decks and layouts are equal; the deck's equality
+/// of each slide, and where each slide's comments were written. Two are the same when their
+/// decks, layouts and comment sites are equal; the deck's equality
 /// is total for an `xsd:double`, so a deck holding a `NaN` (a SmartArt layout's rule factors)
 /// equals itself. The presentation reads them through [`DeckModel::of`], once per build it
 /// reads, and hands the deck and the layout on.
@@ -538,6 +539,9 @@ pub struct DeckModel {
     pub deck: Arc<Deck>,
     /// What laying the deck out found of each slide, shared by the builds that keep it.
     pub layout: Arc<LayoutInfo>,
+    /// Where each slide's comments were written, by the slide's position, each slide's record
+    /// shared by the builds that keep the slide.
+    pub comments: Arc<[CommentSites]>,
 }
 
 impl DocumentModel for DeckModel {
@@ -549,7 +553,11 @@ impl DocumentModel for DeckModel {
         other
             .as_any()
             .downcast_ref::<DeckModel>()
-            .is_some_and(|other| *self.deck == *other.deck && *self.layout == *other.layout)
+            .is_some_and(|other| {
+                *self.deck == *other.deck
+                    && *self.layout == *other.layout
+                    && *self.comments == *other.comments
+            })
     }
 }
 
@@ -576,6 +584,7 @@ impl DeckModel {
 pub fn deck_built(
     deck: Arc<Deck>,
     layout: LayoutInfo,
+    comments: Arc<[CommentSites]>,
     diagnostics: Vec<Diagnostic>,
     sites: Arc<Sites>,
     plan: LayoutPlan,
@@ -588,6 +597,7 @@ pub fn deck_built(
         model: Arc::new(DeckModel {
             deck,
             layout: Arc::new(layout),
+            comments,
         }),
         parts,
         diagnostics,
@@ -602,9 +612,14 @@ pub fn deck_built(
 /// `built` with `deck` in place of its deck, its layout kept.
 #[must_use]
 pub fn with_deck(built: Built, deck: Arc<Deck>) -> Built {
-    let layout = Arc::clone(&DeckModel::of(&built).layout);
+    let model = DeckModel::of(&built);
+    let (layout, comments) = (Arc::clone(&model.layout), Arc::clone(&model.comments));
     Built {
-        model: Arc::new(DeckModel { deck, layout }),
+        model: Arc::new(DeckModel {
+            deck,
+            layout,
+            comments,
+        }),
         ..built
     }
 }
@@ -940,6 +955,7 @@ async fn lay_out_stepping(
     Ok(deck_built(
         Arc::new(deck),
         layout,
+        built.comments.into(),
         diagnostics,
         Arc::new(built.sites),
         built.layout,
