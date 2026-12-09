@@ -66,8 +66,8 @@ const FURTHER_PAGE_MARGIN_EMU: i64 = 685_800;
 /// rather than paging on a body that can never fit.
 const MAX_PAGES: usize = 200;
 
-/// The notes page size (`p:notesSz`), in px.
-pub(super) fn notes_size(deck: &Deck) -> (f64, f64) {
+/// The notes page size (`p:notesSz`), in px: the page the notes page view fits to the window.
+pub fn notes_size(deck: &Deck) -> (f64, f64) {
     let size = deck.presentation.notes_sz.as_deref();
     (
         px(size
