@@ -144,10 +144,17 @@ impl HashBasis {
     /// The hash of the slide at `index` of the build the basis was made of, for the slide at
     /// `now` of `deck` laid out from the same inputs: `None` when a part or file its
     /// relationships or its notes' name holds other content now (a corrected picture computed
-    /// in place of its provisional one has the same path and other bytes).
+    /// in place of its provisional one has the same path and other bytes), or when its comments
+    /// differ (a legacy comment takes its author's ID and index again where a slide before it
+    /// added a comment by the same author).
     pub(crate) fn hash_at(&self, index: usize, deck: &Deck, now: usize) -> Option<PartHash> {
         let slide = deck.slides.get(now)?;
-        let same = same_targets(&self.deck, deck, &slide.rels)
+        let before = self.deck.slides.get(index)?;
+        // The very slide holds the very comments; a copy is compared.
+        let same = (Arc::ptr_eq(before, slide)
+            || before.comments == slide.comments
+                && before.legacy_comments == slide.legacy_comments)
+            && same_targets(&self.deck, deck, &slide.rels)
             && slide
                 .notes
                 .as_ref()
