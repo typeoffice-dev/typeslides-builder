@@ -9,7 +9,7 @@ use typeslides_model::schema::p;
 use typeslides_render::CUSTOM_SHOW;
 
 use crate::tests::{deck, slide_xml};
-use crate::{Input, Position, Route, ShowPlan, ShowSettings};
+use crate::{Input, Position, Route, ShowKind, ShowPlan, ShowSettings, ShowSetup, ShowSlides};
 
 const NS: &str = r#"xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main""#;
 
@@ -220,4 +220,43 @@ fn the_media_controls_and_the_narrations_are_read() {
         !ShowSettings::of(&d).narrations(),
         "stated settings without showNarration play none"
     );
+}
+
+#[test]
+fn the_settings_in_force_are_read_with_their_defaults() {
+    let mut d = six();
+    let unstated = ShowSetup::of(&d);
+    assert!(!unstated.stated);
+    assert_eq!(unstated.kind, ShowKind::Present);
+    assert!(!unstated.looping);
+    assert!(unstated.narrations && unstated.animations && unstated.use_timings);
+    assert!(unstated.media_controls);
+    assert_eq!(unstated.slides, ShowSlides::All);
+    with_show(
+        &mut d,
+        r#"<p:showPr loop="1" showAnimation="0" useTimings="0"><p:kiosk restart="300000"/><p:sldRg st="2" end="4"/></p:showPr>"#,
+    );
+    let stated = ShowSetup::of(&d);
+    assert!(stated.stated);
+    assert_eq!(
+        stated.kind,
+        ShowKind::Kiosk {
+            restart: Some(300_000)
+        }
+    );
+    assert!(stated.looping);
+    assert!(
+        !stated.narrations,
+        "stated settings without showNarration play none"
+    );
+    assert!(!stated.animations && !stated.use_timings);
+    assert!(stated.media_controls);
+    assert_eq!(stated.slides, ShowSlides::Range { start: 2, end: 4 });
+    with_show(
+        &mut d,
+        r#"<p:showPr><p:browse/><p:custShow id="1"/></p:showPr>"#,
+    );
+    let browse = ShowSetup::of(&d);
+    assert_eq!(browse.kind, ShowKind::Browse);
+    assert_eq!(browse.slides, ShowSlides::Custom(1));
 }
