@@ -4,17 +4,18 @@
 //! ([`render_notes_view`]) and its body as edits not built yet leave it
 //! ([`render_notes_composing`]), pages of the notes' text alone
 //! ([`render_notes_text`]), and the notes as the notes pane shows them
-//! ([`render_notes_pane`]).
+//! ([`render_notes_pane`]) with its body as edits not built yet leave it
+//! ([`render_notes_pane_composing`]).
 
 mod page;
+mod pane;
 mod split;
 mod text;
 mod view;
 
 pub use page::{notes_size, render_notes_page};
-pub use text::{
-    NotesPaneOptions, NotesTextOptions, notes_text, render_notes_pane, render_notes_text,
-};
+pub use pane::{NotesPaneOptions, render_notes_pane, render_notes_pane_composing};
+pub use text::{NotesTextOptions, notes_text, render_notes_text};
 pub use view::{render_notes_composing, render_notes_view};
 
 #[cfg(test)]
