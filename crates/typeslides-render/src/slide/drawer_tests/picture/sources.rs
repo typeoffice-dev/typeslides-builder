@@ -214,16 +214,21 @@ fn a_tiff_and_a_webp_picture_are_placed_from_their_headers() {
 }
 
 #[test]
-fn a_file_no_reader_reads_is_reported_and_draws_nothing() {
-    // An EMF header and nothing an interpreter can play or lift.
+fn a_file_no_reader_reads_is_carried_as_an_unread_picture() {
+    // An EMF header and nothing an interpreter can play or lift: the picture element carries
+    // the file as an unread picture over its frame, which a raster draws as a white box, as
+    // PowerPoint 16.114 draws a picture part whose header does not read (measured).
     let mut emf = vec![1, 0, 0, 0];
     emf.extend_from_slice(&[0; 36]);
     emf.extend_from_slice(b" EMF");
     emf.extend_from_slice(&[0; 44]);
     let drawn = render(&fixture(pic_xml((0, 0, 96, 96), BLIP, STRETCH, RECT), emf));
-    assert_eq!(drawn.list.items.len(), 1, "the background alone");
-    let what: Vec<_> = drawn.not_drawn.iter().map(|n| n.what).collect();
-    assert_eq!(what, [typecore_render::spec::fill::UNREAD_PICTURE]);
+    assert_eq!(drawn.list.items.len(), 2, "the background and the picture");
+    let images = drawn.list.images();
+    assert_eq!(images.len(), 1);
+    assert_eq!(images[0].format, ImageFormat::Unread);
+    // The raster that draws the box reports it; the drawing itself leaves nothing undrawn.
+    assert!(drawn.not_drawn.is_empty(), "{:?}", drawn.not_drawn);
 }
 
 #[test]
