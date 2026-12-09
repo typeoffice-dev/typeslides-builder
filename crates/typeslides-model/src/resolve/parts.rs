@@ -20,6 +20,11 @@ pub(super) enum MasterPart<'a> {
 }
 
 impl<'a> MasterPart<'a> {
+    /// Whether this is a slide master rather than the notes master.
+    pub(super) fn is_slide_master(self) -> bool {
+        matches!(self, MasterPart::Slide(_))
+    }
+
     pub(super) fn key(self) -> &'a str {
         match self {
             MasterPart::Slide(m) => &m.key,

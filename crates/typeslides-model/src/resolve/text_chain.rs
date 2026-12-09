@@ -4,9 +4,9 @@
 //! `p:defaultTextStyle`; a table cell's puts the table style's cell text style after its own
 //! list style.
 
-use super::{MasterTextStyle, Placed, Scope, Site, Source, stage};
+use super::{MasterTextStyle, Placed, Scope, Site, Source, builtin, stage};
 use crate::schema::p;
-use typecore_model::resolve::{Carrier, Stage, TextChain};
+use typecore_model::resolve::{Carrier, DefaultRule, Stage, TextChain};
 use typecore_model::schema::a;
 
 impl<'a> Scope<'a> {
@@ -78,10 +78,22 @@ impl<'a> Scope<'a> {
         self.chain(stages, Carrier::TableCell)
     }
 
+    /// The master text style `style`. A slide master that states no body style takes
+    /// PowerPoint's built-in one in its place, below the placeholders and above the
+    /// presentation's default text style (`builtin`).
     fn push_master_style(&self, stages: &mut Vec<Stage<'a>>, style: MasterTextStyle) {
-        if let Some(list) = self.master.text_style(style) {
-            let source = stage::master_text_style(self.master.key(), style);
-            stages.push(Stage::List(source, list));
+        match self.master.text_style(style) {
+            Some(list) => {
+                let source = stage::master_text_style(self.master.key(), style);
+                stages.push(Stage::List(source, list));
+            }
+            None if style == MasterTextStyle::Body && self.master.is_slide_master() => {
+                stages.push(Stage::List(
+                    Source::Default(DefaultRule::Measured),
+                    builtin::body_style(),
+                ));
+            }
+            None => {}
         }
     }
 
