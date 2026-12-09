@@ -41,6 +41,11 @@
   },
   {
     "category": "structure",
+    "name": "PresentationProperties",
+    "summary": "A presentation's show settings and its recent colours."
+  },
+  {
+    "category": "structure",
     "name": "Section",
     "summary": "A named run of slides."
   },

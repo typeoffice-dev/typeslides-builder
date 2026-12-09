@@ -218,6 +218,7 @@ pub(crate) const AUTHORING: &[&str] = &[
     "a:CT_TableCol",
     "a:CT_TableRow",
     "a:CT_TableCell",
+    "p:CT_PresentationProperties",
     "p:CT_ViewProperties",
 ];
 
@@ -386,6 +387,15 @@ pub(crate) const OVERRIDES: &[Override] = &[
         summary: "A text body: its body props, list style and paragraphs.",
         guidance: None,
         related: &["P", "Shape"],
+    },
+    Override {
+        ct: "p:CT_PresentationProperties",
+        summary: "A presentation's show settings and its recent colours.",
+        guidance: Some(Guidance {
+            use_when: "The slide show should run otherwise than a speaker's show of every slide: kiosk or browsed, looping, a slide range or a custom show, without narrations, animations, timings or media controls.",
+            instead: &[],
+        }),
+        related: &["Presentation", "CustomShow"],
     },
     Override {
         ct: "p:CT_ViewProperties",

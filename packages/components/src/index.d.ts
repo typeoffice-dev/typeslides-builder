@@ -583,6 +583,14 @@ export declare const Presentation: S.Component<Omit<S.PPresentationProps, "notes
 }>;
 
 /**
+ * A presentation's show settings and its recent colours.
+ *
+ * Use when: The slide show should run otherwise than a speaker's show of every slide: kiosk or browsed, looping, a slide range or a custom show, without narrations, animations, timings or media controls.
+ * `p:CT_PresentationProperties`
+ */
+export declare const PresentationProperties: S.Component<S.PresentationPropertiesProps & S.MarkupCompatibilityProps>;
+
+/**
  * A run of text with one set of character props.
  *
  * Use when: Part of a paragraph needs its own character props: bold, size, color, font, language or a link.
