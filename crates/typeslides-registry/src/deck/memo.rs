@@ -232,6 +232,8 @@ pub(super) struct Kept {
     authors: Vec<(String, Option<String>)>,
     /// The slide's legacy comments built from components: position, author, initials.
     legacy: Vec<(usize, String, String)>,
+    /// Where the slide's comments were written.
+    comments: CommentSites,
     /// What the checks over the built deck found of the slide, once they ran.
     checks: Option<Checks>,
 }
@@ -680,7 +682,7 @@ impl Builder<'_> {
         shared: &Shared,
         index: usize,
         slides: &mut Slides<'_>,
-    ) -> (Arc<Slide>, Arc<Site>) {
+    ) -> (Arc<Slide>, Arc<Site>, CommentSites) {
         let node: &Node = shared;
         let at = self.lengths();
         let now = at.counts;
@@ -700,11 +702,12 @@ impl Builder<'_> {
         {
             let slide = self.take_kept(&mut kept, now, index, index);
             let site = Arc::clone(&kept.site);
+            let comments = Arc::clone(&kept.comments);
             slides.kept.push(Some(kept));
             slides.taken.push(Some(index));
             slides.memo.reused += 1;
             slides.stood += 1;
-            return (slide, site);
+            return (slide, site, comments);
         }
         slides.memo.compared += 1;
         let root = root.cloned();
@@ -727,14 +730,16 @@ impl Builder<'_> {
                 kept.site = Arc::new(Site::from(node));
             }
             let site = Arc::clone(&kept.site);
+            let comments = Arc::clone(&kept.comments);
             slides.kept.push(Some(kept));
             slides.taken.push(Some(from));
             slides.memo.reused += 1;
-            return (slide, site);
+            return (slide, site, comments);
         }
         let (authors, legacy) = (self.author_calls.len(), self.legacy_calls.len());
         self.positions_read = false;
-        let slide = Slide::shared(self.slide(node, index));
+        let (slide, comments) = self.slide(node, index);
+        let slide = Slide::shared(slide);
         slides.memo.built += 1;
         slides.taken.push(None);
         let out = self.output(node, &at);
@@ -749,9 +754,10 @@ impl Builder<'_> {
             out,
             authors: self.author_calls[authors..].to_vec(),
             legacy: self.legacy_calls[legacy..].to_vec(),
+            comments: Arc::clone(&comments),
             checks: None,
         }));
-        (slide, site)
+        (slide, site, comments)
     }
 
     /// Adds what a kept part's build added to the records the deck's parts share.
@@ -922,9 +928,22 @@ impl Kept {
             },
             None => None,
         };
+        let comments = match self
+            .comments
+            .iter()
+            .map(|site| match site {
+                Some(site) => moves.site(site).map(Some),
+                None => Some(None),
+            })
+            .collect::<Option<CommentSites>>()
+        {
+            Some(comments) => comments,
+            None => return false,
+        };
         self.out = out;
         self.inputs = inputs;
         self.checks = checks;
+        self.comments = comments;
         self.node = node.clone();
         true
     }

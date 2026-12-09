@@ -183,7 +183,9 @@ impl Builder<'_> {
         }
     }
 
-    pub(super) fn slide(&mut self, node: &Node, index: usize) -> Slide {
+    /// The slide `node` builds at `index`, and where its comments were written
+    /// ([`CommentSites`]).
+    pub(super) fn slide(&mut self, node: &Node, index: usize) -> (Slide, CommentSites) {
         let key = node
             .key
             .clone()
@@ -203,6 +205,8 @@ impl Builder<'_> {
         let mut notes = None;
         let mut comments = Vec::new();
         let mut legacy_comments = Vec::new();
+        let mut comment_sites = Vec::new();
+        let mut legacy_sites = Vec::new();
         let mut timing = None;
         let mut theme_override = None;
         let mut shapes = Vec::new();
@@ -217,19 +221,24 @@ impl Builder<'_> {
                 ("comments", Child::Node(n)) => {
                     let index = comments.len();
                     comments.push(self.comment(n, &key, index));
+                    comment_sites.push(Some(Site::from(&**n)));
                 }
                 ("legacyComments", Child::Node(n)) => {
                     let at = legacy_comments.len();
-                    legacy_comments.push(self.legacy_comment(n, &key, at))
+                    legacy_comments.push(self.legacy_comment(n, &key, at));
+                    legacy_sites.push(Some(Site::from(&**n)));
                 }
-                // Comments written as the comments part, as an imported deck writes them.
+                // Comments written as the comments part, as an imported deck writes them: no
+                // comment has an element of its own.
                 ("commentList", Child::Node(n)) => {
                     let list: p188::CommentList =
                         self.settings(n, "p188:CT_CommentList", "p188:cmLst");
+                    comment_sites.extend(list.cm.iter().map(|_| None));
                     comments.extend(list.cm);
                 }
                 ("legacyCommentList", Child::Node(n)) => {
                     let list: p::CommentList = self.settings(n, "p:CT_CommentList", "p:cmLst");
+                    legacy_sites.extend(list.cm.iter().map(|_| None));
                     legacy_comments.extend(list.cm);
                 }
                 (_, other) => shapes.push(other.clone()),
@@ -266,15 +275,19 @@ impl Builder<'_> {
                 .at(node),
             );
         }
-        Slide {
-            key,
-            layout,
-            slide,
-            rels,
-            theme_override,
-            notes,
-            comments,
-            legacy_comments,
-        }
+        comment_sites.extend(legacy_sites);
+        (
+            Slide {
+                key,
+                layout,
+                slide,
+                rels,
+                theme_override,
+                notes,
+                comments,
+                legacy_comments,
+            },
+            comment_sites.into(),
+        )
     }
 }

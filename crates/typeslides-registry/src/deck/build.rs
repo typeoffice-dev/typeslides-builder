@@ -279,6 +279,7 @@ async fn build(
         }
     }
     let mut slide_sources = Vec::with_capacity(slide_nodes.len());
+    let mut comments = Vec::with_capacity(slide_nodes.len());
     if let Some(progress) = slides.as_ref().and_then(|s| s.progress()) {
         progress.start_parts(slide_nodes.len());
     }
@@ -308,7 +309,7 @@ async fn build(
         let stood = slides.as_ref().map(|s| s.stood());
         // A preview builds the slide it is for and holds the others without their content,
         // which the memo does not keep: the build of the whole takes them as built new.
-        let (slide, site) = match (&preview, slides.as_mut()) {
+        let (slide, site, comment_sites) = match (&preview, slides.as_mut()) {
             (Some(wanted), Some(slides)) if !wanted.contains(&i) => {
                 // Only the layout stays: a property that names a shape of the slide (an
                 // animation's target, a morph's pair) would name one it does not hold.
@@ -323,14 +324,24 @@ async fn build(
                     ..Node::clone(node)
                 };
                 slides.leave_unkept();
+                let (slide, comment_sites) = b.slide(&emptied, i);
                 (
-                    Slide::shared(b.slide(&emptied, i)),
+                    Slide::shared(slide),
                     Arc::new(Site::from(&emptied)),
+                    comment_sites,
                 )
             }
             (_, Some(slides)) => b.slide_memoized(node, i, slides),
-            (_, None) => (Slide::shared(b.slide(node, i)), Arc::new(Site::from(node))),
+            (_, None) => {
+                let (slide, comment_sites) = b.slide(node, i);
+                (
+                    Slide::shared(slide),
+                    Arc::new(Site::from(node)),
+                    comment_sites,
+                )
+            }
         };
+        comments.push(comment_sites);
         let run = b.sites.shapes.since(at);
         b.sites.parts.units.push(run);
         same_table = same_table
@@ -556,6 +567,7 @@ async fn build(
             plan_parts,
             diagnostics: b.writer.findings,
             sites: b.sites,
+            comments,
         })
     }
 }

@@ -316,6 +316,7 @@ impl Product for Slides {
                 built.model = Arc::new(DeckModel {
                     deck: Arc::new(deck),
                     layout: Arc::clone(&model.layout),
+                    comments: Arc::clone(&model.comments),
                 });
             }
         }
