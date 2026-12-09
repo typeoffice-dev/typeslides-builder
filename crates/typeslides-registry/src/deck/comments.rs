@@ -140,8 +140,9 @@ impl Builder<'_> {
         body
     }
 
-    /// A comment: its author, when it was made, where it sits, its text and its replies.
-    /// The package writer anchors it to the slide.
+    /// A comment: its author, when it was made, where it sits, its text and its replies,
+    /// whose list is written whenever `replies` is, empty or not. The package writer anchors it
+    /// to the slide.
     pub(super) fn comment(&mut self, node: &Node, slide: &str, index: usize) -> p188::Comment {
         let name = node.key.clone().unwrap_or_else(|| index.to_string());
         let key = format!("comment:{slide}:{name}");
@@ -176,6 +177,9 @@ impl Builder<'_> {
             .map(|v| Box::new(self.point(node, &key, v)));
         let tx_body = Some(Box::new(self.comment_body(node, &key, &node.children)));
         let mut replies = Vec::new();
+        // A reply list written, even an empty one, is written as the comment's reply list:
+        // PowerPoint keeps an empty `p188:replyLst` once a comment's last reply is deleted.
+        let listed = matches!(node.props.get("replies"), Some(Prop::List(_)));
         match node.props.get("replies") {
             None => {}
             Some(Prop::List(list)) => {
@@ -223,7 +227,7 @@ impl Builder<'_> {
             status,
             created: Some(created),
             pos,
-            reply_lst: (!replies.is_empty()).then(|| {
+            reply_lst: listed.then(|| {
                 Box::new(p188::CommentReplyList {
                     reply: replies,
                     ..Default::default()
