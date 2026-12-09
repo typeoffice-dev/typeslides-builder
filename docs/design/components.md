@@ -270,7 +270,7 @@ export default function Results() {
 
 | 컴포넌트 | 모델 요소 | 작성하는 것 | 상속하는 것 |
 | --- | --- | --- | --- |
-| `Presentation` | 프레젠테이션 | 슬라이드 크기, 발표자 노트 크기, 기본 텍스트 스타일, 쇼 설정, 인쇄 설정, 문서 속성, 포함 글꼴, 사용자 지정 XML 자산, 태그 | 없음 |
+| `Presentation` | 프레젠테이션 | 슬라이드 크기, 발표자 노트 크기, 기본 텍스트 스타일, 인쇄 설정, 문서 속성, 포함 글꼴, 사용자 지정 XML 자산, 태그. 쇼 설정은 자식 `PresentationProperties`, 보기 설정은 자식 `ViewProperties`가 쓴다 | 없음 |
 | `Theme` | 테마 | 색 체계, 글꼴 체계, 서식 체계(채우기, 선, 효과, 배경 채우기 목록) | 없음 |
 | `ThemeOverride` | 테마 재정의 | 슬라이드 레이아웃, 슬라이드, 차트가 마스터 테마 대신 쓰는 색 체계, 글꼴 체계, 서식 체계 | 없음 |
 | `Master` | 마스터 | `id`, 색 대응, 텍스트 스타일(제목, 본문, 기타), 배경, 머리글/바닥글 표시, 도형과 개체 틀 | 자식 `Theme` |
@@ -433,7 +433,8 @@ PowerPoint 16.114는 그런 덱을 연 뒤 저장하지 않아도 복구를 요�
 | --- | --- |
 | 화면 전환 | `Slide`, `Layout`, `Master`의 `transition`. 확장 전환(`p14` 전환, `p15:prstTrans`, `p159:morph`)과 `p14:dur`가 있는 전환은 PowerPoint가 저장하는 `mc:AlternateContent`로 쓰고, 작성한 `AlternateContent`는 작성한 그대로 쓴다(「화면 전환의 대체 전환」) |
 | 머리글/바닥글 표시 | `Master`, `NotesMaster`, `HandoutMaster`의 `headerFooter` |
-| 문서 속성, 쇼 설정, 보기 설정 | `Presentation`의 props |
+| 문서 속성 | `Presentation`의 props |
+| 쇼 설정, 보기 설정 | `Presentation`의 자식 `PresentationProperties`(`showPr`), `ViewProperties` |
 | 태그 | `Presentation`, `Master`, `Layout`, `Slide`와 도형 컴포넌트의 `tags`. `{ 이름: 값 }`은 이름 순서로 쓰고, `[[이름, 값], ...]`은 적은 순서로 쓴다. PowerPoint는 태그 순서를 태그 번호로 유지하므로, 가져오기는 이름 순서가 아닌 태그 목록을 배열로 적는다 |
 
 ## 라이브러리 컴포넌트

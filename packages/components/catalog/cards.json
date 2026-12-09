@@ -29554,7 +29554,13 @@
     "children": {
       "rule": "schema"
     },
-    "entry": "@typeslides/components/primitives/slide",
+    "entry": "@typeslides/components",
+    "examples": [
+      "catalog/examples/PresentationProperties.tsx"
+    ],
+    "guidance": {
+      "use": "The slide show should run otherwise than a speaker's show of every slide: kiosk or browsed, looping, a slide range or a custom show, without narrations, animations, timings or media controls."
+    },
     "name": "PresentationProperties",
     "props": {
       "props": {
@@ -29579,9 +29585,13 @@
       },
       "source": "schema"
     },
+    "related": [
+      "Presentation",
+      "CustomShow"
+    ],
     "schemaType": "p:CT_PresentationProperties",
-    "summary": "Writes `p:presentationPr`.",
-    "tier": "primitive"
+    "summary": "A presentation's show settings and its recent colours.",
+    "tier": "authoring"
   },
   {
     "area": "slide",

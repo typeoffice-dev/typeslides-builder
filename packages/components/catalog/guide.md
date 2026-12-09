@@ -33,6 +33,7 @@
 - Notes: A slide's notes page: its paragraphs go into the body placeholder.
 - NotesMaster: The notes master: its theme and its shapes.
 - Presentation: The deck: masters, slides, sections, settings.
+- PresentationProperties: A presentation's show settings and its recent colours.
 - Section: A named run of slides.
 - Slide: A slide: the layout it follows, its shapes, its effects, its notes and its comments.
 - Theme: A theme: the color scheme, font scheme and format scheme of a master.
@@ -140,6 +141,7 @@
 - Notes: { cSld?: Omit<CommonSlideDataProps, "spTree"> } +props of `p:CT_NotesSlide`
 - NotesMaster: { cSld?: Omit<CommonSlideDataProps, "spTree">; clrMap?: PNotesMasterProps["clrMap"] } +props of `p:CT_NotesMaster`
 - Presentation: { notesSz?: PPresentationProps["notesSz"]; package?: Package; documentFiles?: { core?: string; extended?: string; custom?: string; thumbnail?: string }; printerSettings?: string; customXml?: ({ item: string; properties?: string })[]; preservedParts?: PreservedPart[] } +props of `p:CT_Presentation`
+- PresentationProperties: the schema props of `p:CT_PresentationProperties`
 - Section: { name: string }
 - Slide: { layout: LayoutId; cSld?: Omit<CommonSlideDataProps, "spTree"> } +props of `p:CT_Slide` +container
 - Theme: the schema props of `a:CT_OfficeStyleSheet`

@@ -16,6 +16,7 @@ export const OleObject = "OleObject";
 export const P = "P";
 export const Picture = "Picture";
 export const Presentation = "Presentation";
+export const PresentationProperties = "PresentationProperties";
 export const R = "R";
 export const Section = "Section";
 export const Shape = "Shape";

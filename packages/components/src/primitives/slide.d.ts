@@ -835,7 +835,9 @@ export declare const PresentationExtensionList: S.Component<S.PresentationExtens
 export type PresentationExtensionListProps = S.PresentationExtensionListProps<"file">;
 
 /**
- * Writes `p:presentationPr`.
+ * A presentation's show settings and its recent colours.
+ *
+ * Use when: The slide show should run otherwise than a speaker's show of every slide: kiosk or browsed, looping, a slide range or a custom show, without narrations, animations, timings or media controls.
  * `p:CT_PresentationProperties`
  */
 export declare const PresentationProperties: S.Component<S.PresentationPropertiesProps<"file"> & S.MarkupCompatibilityProps<"file">>;
