@@ -197,7 +197,7 @@
 - Split: { target: string; start?: EffectStart; duration?: number; delay?: number }
 - Wipe: { target: string; start?: EffectStart; duration?: number; delay?: number; from?: Side }
 - Zoom: { target: string; start?: EffectStart; duration?: number; delay?: number }
-- Comment: { author: string; created: string; initials?: string; status?: "active" | "resolved" | "closed"; pos?: { x: Length; y: Length }; replies?: CommentReply[] }
+- Comment: { author: string; created: string; id?: string; initials?: string; status?: "active" | "resolved" | "closed"; pos?: { x: Length; y: Length }; replies?: CommentReply[] }
 - Cycle: { items: (string | number)[]; diameter: Length; nodeSize?: Length; fill?: Fill; color?: Color; textSize?: FontSize; design?: "basic" } +item
 - Hierarchy: { items: ListItem[]; nodeWidth?: Length; levelGap?: Length; siblingGap?: Length; fill?: Fill; color?: Color; textSize?: FontSize; design?: "basic" } +item
 - HubSpoke: { center: string | number; items: (string | number)[]; radius: Length; nodeSize?: Length; centerSize?: Length; fill?: Fill; color?: Color; textSize?: FontSize; design?: "basic" } +item

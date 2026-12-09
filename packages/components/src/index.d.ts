@@ -144,6 +144,8 @@ export declare const CenteredTitle: S.Component<{
  * Instead: `TextBox` for text the audience reads.
  */
 export declare const Comment: S.Component<{
+  /** The comment's GUID, braced; made from the comment's key when absent. */
+  id?: string;
   /** The author's name. */
   author: string;
   /** The author's initials. */
