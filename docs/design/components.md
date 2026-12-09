@@ -280,8 +280,8 @@ export default function Results() {
 | `Slide` | 슬라이드 | `layout`(슬라이드 레이아웃 키), 배경, 숨김, 색 대응 재정의, 화면 전환, 도형 | 슬라이드 레이아웃, 자식 `ThemeOverride` |
 | `Notes` | 발표자 노트 | 본문 개체 틀의 텍스트, 도형 | 발표자 노트 마스터 |
 | `CustomShow` | 사용자 지정 쇼 | `name`, `slides`(슬라이드 키 목록) | 없음 |
-| `Comment` | 최신 메모(`p188`) | `id`(중괄호로 감싼 GUID), `author`, `initials`, `created`(ISO 날짜와 시각), `status`(`active` · `resolved` · `closed`), `pos`(길이), 자식 텍스트 또는 `P`, `replies`(`{ id, author, initials, created, text }` 목록. 빈 목록도 빈 답글 목록으로 쓴다) | 없음 |
-| `LegacyComment` | 레거시 메모(`p:cm`) | `author`, `initials`, `created`, `pos`(1/576인치 단위의 정수), 자식 텍스트 | 없음 |
+| `Comment` | 최신 메모(`p188`) | `id`(중괄호로 감싼 GUID), `author`, `initials`, `created`(UTC로 적은 ISO 날짜와 시각), `status`(`active` · `resolved` · `closed`), `pos`(길이), 자식 텍스트 또는 `P`, `replies`(`{ id, author, initials, created, text }` 목록. `created`는 UTC다. 빈 목록도 빈 답글 목록으로 쓴다) | 없음 |
+| `LegacyComment` | 레거시 메모(`p:cm`) | `author`, `initials`, `created`(현지 시각), `pos`(1/576인치 단위의 정수), 자식 텍스트 | 없음 |
 
 `Comment`, `LegacyComment`는 `Slide`의 자식이고 `CustomShow`는 `Presentation`의 자식이다. 쓰기
 단계는 다음 규칙으로 쓴다.
