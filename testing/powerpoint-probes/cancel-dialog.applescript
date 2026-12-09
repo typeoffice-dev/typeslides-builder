@@ -29,6 +29,14 @@
 -- name, with its three window buttons and no text, from the open to the close: such a window is
 -- the caller's own deck, not a prompt, and is never pressed, raised or sent Return. The repair
 -- prompt drawn inside a document window exposes no button, so it is never taken for one.
+--
+-- A window PowerPoint leaves behind with no presentation in it is an empty document frame: no
+-- title, no text, its three window buttons, and the ribbon's tab group and the toolbar among its
+-- children. PowerPoint started hidden lists it as an AXDialog, shown as an AXStandardWindow; either
+-- way it is not a prompt and is closed as the windows a cancelled prompt leaves behind are.
+--
+-- Given "--empty-windows" as its first argument, the script only closes such windows, and
+-- returns "closed", or "none" when there was none.
 property ownTitles : {}
 
 -- True when w is a text-less dialog with buttons, titled with one of the caller's decks.
@@ -44,12 +52,41 @@ on ownWindow(w)
 	end tell
 end ownWindow
 
+-- True when w is a window with no presentation in it: untitled (no name, or an empty one) and
+-- text-less, with its three window buttons and the ribbon's tab group and the toolbar among its
+-- children, or an untitled standard window. The repair prompt drawn inside a document window
+-- exposes no button, so it is never taken for one.
+on emptyWindow(w)
+	tell application "System Events"
+		try
+			set title to name of w
+			if title is not missing value and (title as text) is not "" then return false
+			if subrole of w is "AXStandardWindow" then return true
+			if ((value of every static text of w) as text) is not "" then return false
+			if (count of buttons of w) < 3 then return false
+			if (count of (UI elements of w whose role is "AXTabGroup")) is 0 then return false
+			return (count of (UI elements of w whose role is "AXToolbar")) > 0
+		on error
+			return false
+		end try
+	end tell
+end emptyWindow
+
+on emptyWindowUp()
+	tell application "System Events" to tell process "Microsoft PowerPoint"
+		repeat with w in windows
+			if my emptyWindow(w) then return true
+		end repeat
+	end tell
+	return false
+end emptyWindowUp
+
 on dialogWindows()
 	set found to {}
 	tell application "System Events" to tell process "Microsoft PowerPoint"
 		repeat with w in windows
 			try
-				if subrole of w is "AXDialog" and not my ownWindow(w) then set end of found to contents of w
+				if subrole of w is "AXDialog" and not my ownWindow(w) and not my emptyWindow(w) then set end of found to contents of w
 			end try
 		end repeat
 	end tell
@@ -111,12 +148,12 @@ on promptFocused()
 	end tell
 end promptFocused
 
--- Closes the untitled standard windows PowerPoint leaves behind a cancelled or repaired
--- prompt: through the close button where it is enabled, else raised and closed with
--- Command-W while it is the focused window. PowerPoint shows such a window up to several
--- seconds after the prompt is gone, so the windows are watched until none has appeared for
--- 10 s (30 s at most). Closing PowerPoint's last window can bring it to the front, so the app
--- that was in front before is put back in front afterwards.
+-- Closes the windows with no presentation in them ([emptyWindow]) PowerPoint leaves behind a
+-- cancelled or repaired prompt or a close: through the close button where it is enabled, else
+-- raised and closed with Command-W while it is the focused window. PowerPoint shows such a window
+-- up to several seconds after the prompt is gone, so the windows are watched until none has
+-- appeared for 10 s (30 s at most). Closing PowerPoint's last window can bring it to the front,
+-- so the app that was in front before is put back in front afterwards.
 on closeEmptyWindows()
 	set frontBefore to ""
 	tell application "System Events"
@@ -127,7 +164,7 @@ on closeEmptyWindows()
 	tell application "System Events" to tell process "Microsoft PowerPoint"
 		repeat with w in windows
 			try
-				if subrole of w is "AXStandardWindow" and (name of w as text) is "" then click (first button of w whose subrole is "AXCloseButton" and enabled is true)
+				if my emptyWindow(w) then click (first button of w whose subrole is "AXCloseButton" and enabled is true)
 			end try
 		end repeat
 	end tell
@@ -138,7 +175,7 @@ on closeEmptyWindows()
 		tell application "System Events" to tell process "Microsoft PowerPoint"
 			repeat with w in windows
 				try
-					if subrole of w is "AXStandardWindow" and (name of w as text) is "" then
+					if my emptyWindow(w) then
 						perform action "AXRaise" of w
 						set raised to true
 						exit repeat
@@ -167,13 +204,12 @@ on closeEmptyWindows()
 	end if
 end closeEmptyWindows
 
--- True when PowerPoint's focused window is a standard window with no title: the window a
--- prompt was drawn in, with no presentation in it.
+-- True when PowerPoint's focused window has no presentation in it ([emptyWindow]).
 on emptyWindowFocused()
 	tell application "System Events" to tell process "Microsoft PowerPoint"
 		try
 			set w to value of attribute "AXFocusedWindow"
-			return subrole of w is "AXStandardWindow" and (title of w as text) is ""
+			return my emptyWindow(w)
 		on error
 			return false
 		end try
@@ -262,6 +298,11 @@ on titledWindowUp()
 end titledWindowUp
 
 on run argv
+	if (count of argv) > 0 and item 1 of argv is "--empty-windows" then
+		if not emptyWindowUp() then return "none"
+		closeEmptyWindows()
+		return "closed"
+	end if
 	set ownTitles to argv
 	if not dialogUp() then
 		if not hiddenModal() then return "none"

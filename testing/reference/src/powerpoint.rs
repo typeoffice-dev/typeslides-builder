@@ -91,13 +91,23 @@ error "PowerPoint is not running" number 1
 "#;
 
 /// Every dialog window `PowerPoint` lists to accessibility, one per line as
-/// `<title>\t<buttons>\t<text>`; [`prompt_text`] reads it.
+/// `<title>\t<buttons>\t<text>`; [`prompt_text`] reads it. An empty document frame is not a
+/// dialog: untitled (no name, or an empty one) and text-less, with its three window buttons and
+/// the ribbon's tab group and the toolbar among its children, it is the window a hidden
+/// `PowerPoint` leaves with no presentation in it, which it lists as an `AXDialog`
+/// ([`close_empty_windows`] closes it). The repair prompt drawn inside a document window exposes
+/// no button, so it is never taken for a frame.
 const DIALOG_SCRIPT: &str = r#"
 set found to ""
 tell application "System Events" to tell process "Microsoft PowerPoint"
 	repeat with w in windows
 		try
-			if subrole of w is "AXDialog" then
+			set frame to false
+			set title to name of w
+			if (title is missing value or (title as text) is "") and ((value of every static text of w) as text) is "" and (count of buttons of w) is greater than or equal to 3 then
+				if (count of (UI elements of w whose role is "AXTabGroup")) > 0 and (count of (UI elements of w whose role is "AXToolbar")) > 0 then set frame to true
+			end if
+			if subrole of w is "AXDialog" and not frame then
 				set found to found & (name of w as text) & tab & (count of buttons of w) & tab & ((value of every static text of w) as text) & linefeed
 			end if
 		end try
@@ -478,6 +488,7 @@ fn export_once(deck: &Path, pdf: &Path, job_name: &str, name: &str) -> Result<()
     if !dialog_text().is_empty() {
         return Err(answer_dialog());
     }
+    close_empty_windows();
     match std::fs::metadata(pdf) {
         Ok(meta) if meta.len() > 0 => Ok(()),
         _ => Err(ExportError::NoPdf),
@@ -605,8 +616,14 @@ pub(crate) fn hidden_modal() -> String {
 }
 
 /// Closes every presentation named `name` without saving, giving up after
-/// [`CLOSE_TIMEOUT`].
+/// [`CLOSE_TIMEOUT`], then the windows the close left with no presentation in them.
 pub(crate) fn close_by_name(name: &str) {
+    close_presentations(name);
+    close_empty_windows();
+}
+
+/// Closes every presentation named `name` without saving, giving up after [`CLOSE_TIMEOUT`].
+fn close_presentations(name: &str) {
     let Ok(mut child) = Command::new("osascript")
         .arg("-e")
         .arg(CLOSE_SCRIPT)
@@ -626,6 +643,13 @@ pub(crate) fn close_by_name(name: &str) {
     }
     let _ = child.kill();
     let _ = child.wait();
+}
+
+/// Closes the windows `PowerPoint` leaves with no presentation in them after a close: an
+/// untitled standard window, or an empty document frame a hidden `PowerPoint` lists as an
+/// `AXDialog`. Nothing when there is none.
+pub(crate) fn close_empty_windows() {
+    let _ = osascript(CANCEL_SCRIPT, &["--empty-windows"]);
 }
 
 /// Runs a script and returns what it printed, trimmed.
