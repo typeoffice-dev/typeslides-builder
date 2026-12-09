@@ -17,7 +17,7 @@ use typecore_ooxml::value::{Emu, FontSize};
 use typecore_render::element_style::{Composing, ElementStyle};
 use typecore_render::error::RenderError;
 use typecore_render::shape;
-use typeslides_model::deck::Deck;
+use typeslides_model::deck::{Deck, Notes};
 use typeslides_model::element::presentation;
 use typeslides_model::resolve::{ResolveError, Scope};
 use typeslides_model::schema::p;
@@ -57,7 +57,8 @@ pub struct NotesPaneOptions {
 /// tall as the paragraphs with the pane's insets. The words' boxes and their characters are
 /// recorded whatever `options` says ([`Rendered::text`]), so
 /// [`typecore_render::boxes::text::SlideText`] finds a query in the notes with the boxes the
-/// pane marks, and edit mode's caret stands in them. A slide whose notes page holds no body
+/// pane marks, and edit mode's caret stands in them. A slide without notes gives the empty body
+/// its first letter of notes gives it, which draws no words; a notes page that holds no body
 /// placeholder gives a list `inset` twice tall that draws nothing; without fonts the words are
 /// reported in [`Rendered::not_drawn`].
 ///
@@ -121,8 +122,14 @@ fn draw_pane<'a>(
         .slides
         .get(index)
         .ok_or(resolve_failure(ResolveError::NoSlide(index)))?;
-    let Some(notes) = &slide.notes else {
-        return Ok(None);
+    // A slide without notes draws the empty body its first letter of notes gives it.
+    let blank;
+    let notes = match &slide.notes {
+        Some(notes) => notes,
+        None => {
+            blank = blank_notes();
+            &blank
+        }
     };
     let Some(tree) = notes
         .notes
@@ -141,7 +148,7 @@ fn draw_pane<'a>(
         return Ok(None);
     }
     let master = notes_master(deck)?;
-    let scope = Scope::notes_under(deck, index, master.as_ref()).map_err(resolve_failure)?;
+    let scope = Scope::notes_page(deck, notes, master.as_ref());
     let options = RenderOptions {
         text_geometry: true,
         ..*options
@@ -187,6 +194,54 @@ fn draw_pane<'a>(
     .into_iter()
     .collect();
     r.finish(items).map(Some)
+}
+
+/// The notes page a slide without notes gets when its first letter of notes is typed, as an
+/// authored `Notes` element writes it: the slide image placeholder, then the body placeholder
+/// with one empty paragraph. Its body stands where that page's body stands, so the pane keys it
+/// as that page keys it (`notes:<slide key>/1`), and a caret put in it, the letters composed in
+/// it and the first letter typed into it are the same edit of the slide's `Notes`.
+fn blank_notes() -> Notes {
+    let placeholder = |type_: p::PlaceholderType, idx: Option<i64>, text: bool| {
+        p::GroupShapeChoiceChoice::Sp(Box::new(p::Shape {
+            nv_sp_pr: Some(Box::new(p::ShapeNonVisual {
+                nv_pr: Some(Box::new(p::ApplicationNonVisualDrawingProps {
+                    ph: Some(Box::new(p::Placeholder {
+                        type_: Some(type_),
+                        idx,
+                        ..p::Placeholder::default()
+                    })),
+                    ..p::ApplicationNonVisualDrawingProps::default()
+                })),
+                ..p::ShapeNonVisual::default()
+            })),
+            sp_pr: Some(Box::default()),
+            tx_body: text.then(|| {
+                Box::new(a::TextBody {
+                    body_pr: Some(Box::default()),
+                    p: vec![a::TextParagraph::default()],
+                    ..a::TextBody::default()
+                })
+            }),
+            ..p::Shape::default()
+        }))
+    };
+    Notes {
+        notes: p::NotesSlide {
+            c_sld: Some(Box::new(p::CommonSlideData {
+                sp_tree: Some(Box::new(p::GroupShape {
+                    choice: vec![
+                        placeholder(p::PlaceholderType::SldImg, None, false),
+                        placeholder(p::PlaceholderType::Body, Some(1), true),
+                    ],
+                    ..p::GroupShape::default()
+                })),
+                ..p::CommonSlideData::default()
+            })),
+            ..p::NotesSlide::default()
+        },
+        rels: Vec::new(),
+    }
 }
 
 /// `body` as the pane sets it: its box the pane's column (`width` by `height` px, the pane's
