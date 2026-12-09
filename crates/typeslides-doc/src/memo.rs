@@ -317,6 +317,7 @@ impl Product for Slides {
                     deck: Arc::new(deck),
                     layout: Arc::clone(&model.layout),
                     comments: Arc::clone(&model.comments),
+                    comment_index: model.comment_index.clone(),
                 });
             }
         }

@@ -537,10 +537,18 @@ async fn build(
         bakes.finish();
     }
     b.check_slides(&deck, &slide_sources, profiles, slides.as_mut());
-    if let Some(mut slides) = slides {
-        slides.expansions().0.keep(&expanded);
-        slides.finish();
-    }
+    let comment_index = match slides {
+        Some(mut slides) => {
+            slides.expansions().0.keep(&expanded);
+            slides.finish()
+        }
+        None => CommentIndex::of(
+            deck.slides
+                .iter()
+                .zip(&comments)
+                .map(|(slide, sites)| (slide.key.as_str(), &sites[..])),
+        ),
+    };
 
     if b.writer.findings.iter().any(Diagnostic::is_error) {
         Err(b.writer.findings)
@@ -568,6 +576,7 @@ async fn build(
             diagnostics: b.writer.findings,
             sites: b.sites,
             comments,
+            comment_index,
         })
     }
 }

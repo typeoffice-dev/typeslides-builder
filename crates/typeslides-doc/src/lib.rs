@@ -127,8 +127,8 @@ use typeslides_registry::contract::DeckComponents;
 use typeslides_registry::kinds::SLIDE;
 use typeslides_registry::layout::PartRef;
 use typeslides_registry::{
-    Built as RegistryBuilt, CommentSites, PRESENTATION_COMPONENTS, Registry, SlideMemo,
-    build_deck_preview_stepping, build_deck_stepping,
+    Built as RegistryBuilt, CommentIndex, CommentSites, PRESENTATION_COMPONENTS, Registry,
+    SlideMemo, build_deck_preview_stepping, build_deck_stepping,
 };
 pub use variants::{PRESENTATION_VARIANTS, export_name, variants_report};
 pub use write_back::{RoundTrip, WriteBack, round_trip};
@@ -542,6 +542,10 @@ pub struct DeckModel {
     /// Where each slide's comments were written, by the slide's position, each slide's record
     /// shared by the builds that keep the slide.
     pub comments: Arc<[CommentSites]>,
+    /// The slides each comment element yields comments on, by its source: what an edit of one
+    /// comment reads to learn whether the element yields others, without reading every
+    /// slide's comments.
+    pub comment_index: CommentIndex,
 }
 
 impl DocumentModel for DeckModel {
@@ -557,6 +561,7 @@ impl DocumentModel for DeckModel {
                 *self.deck == *other.deck
                     && *self.layout == *other.layout
                     && *self.comments == *other.comments
+                    && self.comment_index == other.comment_index
             })
     }
 }
@@ -585,6 +590,7 @@ pub fn deck_built(
     deck: Arc<Deck>,
     layout: LayoutInfo,
     comments: Arc<[CommentSites]>,
+    comment_index: CommentIndex,
     diagnostics: Vec<Diagnostic>,
     sites: Arc<Sites>,
     plan: LayoutPlan,
@@ -598,6 +604,7 @@ pub fn deck_built(
             deck,
             layout: Arc::new(layout),
             comments,
+            comment_index,
         }),
         parts,
         diagnostics,
@@ -614,11 +621,13 @@ pub fn deck_built(
 pub fn with_deck(built: Built, deck: Arc<Deck>) -> Built {
     let model = DeckModel::of(&built);
     let (layout, comments) = (Arc::clone(&model.layout), Arc::clone(&model.comments));
+    let comment_index = model.comment_index.clone();
     Built {
         model: Arc::new(DeckModel {
             deck,
             layout,
             comments,
+            comment_index,
         }),
         ..built
     }
@@ -956,6 +965,7 @@ async fn lay_out_stepping(
         Arc::new(deck),
         layout,
         built.comments.into(),
+        built.comment_index,
         diagnostics,
         Arc::new(built.sites),
         built.layout,

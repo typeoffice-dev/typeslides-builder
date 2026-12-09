@@ -8,6 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use imbl::OrdMap;
+
 use typecore_layout::{LayoutNode, NodeKind};
 use typecore_model::assets::{AssetError, DocumentFiles, FileBytes};
 use typecore_model::held::Held;
@@ -128,6 +130,8 @@ pub struct Built {
     pub sites: Sites,
     /// Where each slide's comments were written, by the slide's position.
     pub comments: Vec<CommentSites>,
+    /// The slides each comment element yields comments on.
+    pub comment_index: CommentIndex,
 }
 
 /// Where a slide's comments were written: its modern comments, then its legacy ones, each in
@@ -136,6 +140,63 @@ pub struct Built {
 /// site, its source and the calls it was built through; one written in a comment list, as an
 /// imported deck writes them, has none. A slide taken from the build before shares its record.
 pub type CommentSites = Arc<[Option<Site>]>;
+
+/// The slides each comment element yields comments on, by the element's source: for each
+/// source and slide key, how many of the slide's comments the element yields. A comment
+/// written in a comment list has no source and no entry. A build taken from the build before
+/// starts from that build's index and changes only the entries of the slides it built again
+/// or moved, so one edit reads and writes the entries of the slides it touches; a clone
+/// shares every entry.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CommentIndex(OrdMap<(Source, String), u32>);
+
+impl CommentIndex {
+    /// The index of `slides`, each slide's key with where its comments were written.
+    pub fn of<'a>(slides: impl IntoIterator<Item = (&'a str, &'a [Option<Site>])>) -> Self {
+        let mut index = CommentIndex::default();
+        for (key, sites) in slides {
+            index.add(key, sites);
+        }
+        index
+    }
+
+    /// Counts the comments `sites` records on the slide keyed `key`.
+    pub fn add(&mut self, key: &str, sites: &[Option<Site>]) {
+        for source in sites.iter().flatten().filter_map(|s| s.source.as_ref()) {
+            *self.0.entry((source.clone(), key.to_string())).or_insert(0) += 1;
+        }
+    }
+
+    /// Takes back the comments `sites` records on the slide keyed `key`.
+    pub fn remove(&mut self, key: &str, sites: &[Option<Site>]) {
+        for source in sites.iter().flatten().filter_map(|s| s.source.as_ref()) {
+            let entry = (source.clone(), key.to_string());
+            match self.0.get(&entry).copied() {
+                Some(n) if n > 1 => {
+                    self.0.insert(entry, n - 1);
+                }
+                Some(_) => {
+                    self.0.remove(&entry);
+                }
+                None => debug_assert!(false, "{source} was not counted on slide {key}"),
+            }
+        }
+    }
+
+    /// The slides the element written at `source` yields comments on: each slide's key with
+    /// how many, in key order.
+    pub fn slides<'a>(&'a self, source: &'a Source) -> impl Iterator<Item = (&'a str, u32)> + 'a {
+        self.0
+            .range((source.clone(), String::new())..)
+            .take_while(move |((s, _), _)| s == source)
+            .map(|((_, key), n)| (key.as_str(), *n))
+    }
+
+    /// Whether no comment element is counted.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
 
 /// The props of a lifted component that go to the graphic frame showing it.
 const FRAME_PROPS: &[&str] = &[

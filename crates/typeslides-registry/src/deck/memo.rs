@@ -43,7 +43,8 @@
 //! Bound: one kept slide per slide and one kept master per master of the last build, each
 //! with the parts it added, one expansion and one record of the written-tree walks per
 //! grandchild of the last build's root ([`Expansions`], [`WrittenMemo`]), the slide table
-//! of the last build, one entry per slide ([`SlideTable`]), and what computed each corrected
+//! of the last build, one entry per slide ([`SlideTable`]), the comment index of the last build, one
+//! entry per comment element and slide ([`CommentIndex`]), and what computed each corrected
 //! picture of the last build, one identity per picture and the bytes of the most recently used
 //! ones, at most [`BAKE_BUDGET`] beside the one used last ([`Bakes`]).
 
@@ -89,6 +90,9 @@ pub struct SlideMemo {
     outside: Option<Outside>,
     /// The corrected pictures the builds computed, for the next build to take again.
     bakes: Bakes,
+    /// The comment elements of the last build's slides, for the next build to change where
+    /// it builds or moves a slide.
+    comment_index: CommentIndex,
     /// Slides built so far.
     pub built: u64,
     /// Slides taken from the build before so far.
@@ -352,6 +356,8 @@ pub(super) struct Slides<'m> {
     kept: Vec<Option<Kept>>,
     masters: Vec<Option<KeptMaster>>,
     taken: Vec<Option<usize>>,
+    /// The comment elements of the slides so far and of the last build's slides not met yet.
+    comment_index: CommentIndex,
     /// Whether every master of this build was taken from the last, as many as it had.
     masters_taken: bool,
     /// The slides taken where they stand so far.
@@ -363,16 +369,20 @@ impl<'m> Slides<'m> {
     /// unchanged.
     pub(super) fn new(memo: &'m mut SlideMemo, preserved: &BTreeMap<String, String>) -> Self {
         memo.taken.clear();
-        let (previous, previous_masters) = if memo.preserved == *preserved {
+        // The index leaves the memo with the slides it counts, so a build that stops early
+        // leaves neither.
+        let comment_index = std::mem::take(&mut memo.comment_index);
+        let (previous, previous_masters, comment_index) = if memo.preserved == *preserved {
             (
                 std::mem::take(&mut memo.slides),
                 std::mem::take(&mut memo.masters),
+                comment_index,
             )
         } else {
             memo.slides.clear();
             memo.masters.clear();
             memo.preserved = preserved.clone();
-            (Vec::new(), Vec::new())
+            (Vec::new(), Vec::new(), CommentIndex::default())
         };
         let masters_taken = !previous_masters.is_empty();
         let count = previous.len();
@@ -383,6 +393,7 @@ impl<'m> Slides<'m> {
             kept: Vec::with_capacity(count),
             masters: Vec::new(),
             taken: Vec::with_capacity(count),
+            comment_index,
             previous_masters,
             masters_taken,
             stood: 0,
@@ -524,11 +535,18 @@ impl<'m> Slides<'m> {
         }
     }
 
-    /// Ends the build: what it kept is what the next one takes from.
-    pub(super) fn finish(self) {
+    /// Ends the build: what it kept is what the next one takes from. Returns the comment
+    /// elements of its slides: the last build's, less the slides no slide of this build took,
+    /// with the changes of the slides it built or moved.
+    pub(super) fn finish(mut self) -> CommentIndex {
+        for kept in self.previous.iter().flatten() {
+            self.comment_index.remove(&kept.slide.key, &kept.comments);
+        }
         self.memo.slides = self.kept;
         self.memo.masters = self.masters;
         self.memo.taken = self.taken;
+        self.memo.comment_index = self.comment_index.clone();
+        self.comment_index
     }
 }
 
@@ -718,28 +736,39 @@ impl Builder<'_> {
         let from = slides.kept_at(index, key.as_ref());
         if let Some(from) = from
             && let Some(mut kept) = slides.previous.get_mut(from).and_then(Option::take)
-            && kept.root == root
-            && (kept.out.from == now || !kept.out.numbered)
-            && let Some(moves) = slides.moves(&kept.node, node)
-            && self.same_inputs(&kept.inputs, moves.as_ref())
-            && (moves.is_none() || kept.moved(&moves, shared))
         {
-            let slide = self.take_kept(&mut kept, now, index, from);
-            if moves.is_some() {
-                slides.memo.moved += 1;
-                kept.site = Arc::new(Site::from(node));
+            let before = Arc::clone(&kept.comments);
+            if kept.root == root
+                && (kept.out.from == now || !kept.out.numbered)
+                && let Some(moves) = slides.moves(&kept.node, node)
+                && self.same_inputs(&kept.inputs, moves.as_ref())
+                && (moves.is_none() || kept.moved(&moves, shared))
+            {
+                let slide = self.take_kept(&mut kept, now, index, from);
+                if moves.is_some() {
+                    slides.memo.moved += 1;
+                    kept.site = Arc::new(Site::from(node));
+                }
+                // Moved positions move the sources the slide's comments count under.
+                if *before != *kept.comments {
+                    slides.comment_index.remove(&kept.slide.key, &before);
+                    slides.comment_index.add(&kept.slide.key, &kept.comments);
+                }
+                let site = Arc::clone(&kept.site);
+                let comments = Arc::clone(&kept.comments);
+                slides.kept.push(Some(kept));
+                slides.taken.push(Some(from));
+                slides.memo.reused += 1;
+                return (slide, site, comments);
             }
-            let site = Arc::clone(&kept.site);
-            let comments = Arc::clone(&kept.comments);
-            slides.kept.push(Some(kept));
-            slides.taken.push(Some(from));
-            slides.memo.reused += 1;
-            return (slide, site, comments);
+            // Built again below, which counts what the slide yields now.
+            slides.comment_index.remove(&kept.slide.key, &before);
         }
         let (authors, legacy) = (self.author_calls.len(), self.legacy_calls.len());
         self.positions_read = false;
         let (slide, comments) = self.slide(node, index);
         let slide = Slide::shared(slide);
+        slides.comment_index.add(&slide.key, &comments);
         slides.memo.built += 1;
         slides.taken.push(None);
         let out = self.output(node, &at);
