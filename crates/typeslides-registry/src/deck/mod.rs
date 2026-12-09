@@ -133,6 +133,8 @@ pub struct Built {
     pub comments: Vec<CommentSites>,
     /// The slides each comment element yields comments on.
     pub comment_index: CommentIndex,
+    /// How many slides hold ink and comments.
+    pub tally: SlideTally,
 }
 
 /// Where a slide's comments were written: its modern comments, then its legacy ones, each in
@@ -196,6 +198,41 @@ impl CommentIndex {
     /// Whether no comment element is counted.
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
+    }
+}
+
+/// How many of a deck's slides hold ink and how many hold comments. A build taken from the
+/// build before starts from that build's tally and changes it only for the slides it builds
+/// again or drops, so asking whether the deck holds ink or comments costs nothing that grows
+/// with the deck.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SlideTally {
+    /// Slides holding ink ([`Slide::holds_ink`]).
+    pub inked: u32,
+    /// Slides holding a comment ([`Slide::holds_comments`]).
+    pub commented: u32,
+}
+
+impl SlideTally {
+    /// The tally of `slides`.
+    pub fn of<'a>(slides: impl IntoIterator<Item = &'a Slide>) -> Self {
+        let mut tally = SlideTally::default();
+        for slide in slides {
+            tally.add(slide);
+        }
+        tally
+    }
+
+    /// Counts `slide`.
+    pub fn add(&mut self, slide: &Slide) {
+        self.inked += u32::from(slide.holds_ink());
+        self.commented += u32::from(slide.holds_comments());
+    }
+
+    /// Takes `slide` back out.
+    pub fn remove(&mut self, slide: &Slide) {
+        self.inked -= u32::from(slide.holds_ink());
+        self.commented -= u32::from(slide.holds_comments());
     }
 }
 

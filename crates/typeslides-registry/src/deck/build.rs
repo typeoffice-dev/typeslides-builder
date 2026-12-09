@@ -546,16 +546,19 @@ async fn build(
         bakes.finish();
     }
     b.check_slides(&deck, &slide_sources, profiles, slides.as_mut());
-    let comment_index = match slides {
+    let (comment_index, tally) = match slides {
         Some(mut slides) => {
             slides.expansions().0.keep(&expanded);
             slides.finish()
         }
-        None => CommentIndex::of(
-            deck.slides
-                .iter()
-                .zip(&comments)
-                .map(|(slide, sites)| (slide.key.as_str(), &sites[..])),
+        None => (
+            CommentIndex::of(
+                deck.slides
+                    .iter()
+                    .zip(&comments)
+                    .map(|(slide, sites)| (slide.key.as_str(), &sites[..])),
+            ),
+            SlideTally::of(deck.slides.iter().map(AsRef::as_ref)),
         ),
     };
 
@@ -586,6 +589,7 @@ async fn build(
             sites: b.sites,
             comments,
             comment_index,
+            tally,
         })
     }
 }

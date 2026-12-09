@@ -128,7 +128,7 @@ use typeslides_registry::kinds::SLIDE;
 use typeslides_registry::layout::PartRef;
 use typeslides_registry::{
     Built as RegistryBuilt, CommentIndex, CommentSites, PRESENTATION_COMPONENTS, Registry,
-    SlideMemo, build_deck_preview_stepping, build_deck_stepping,
+    SlideMemo, SlideTally, build_deck_preview_stepping, build_deck_stepping,
 };
 pub use variants::{PRESENTATION_VARIANTS, export_name, variants_report};
 pub use write_back::{RoundTrip, WriteBack, round_trip};
@@ -546,6 +546,9 @@ pub struct DeckModel {
     /// comment reads to learn whether the element yields others, without reading every
     /// slide's comments.
     pub comment_index: CommentIndex,
+    /// How many slides hold ink and comments, kept with the slides' records: whether the deck
+    /// holds either is read from it, never from every slide.
+    pub tally: SlideTally,
 }
 
 impl DocumentModel for DeckModel {
@@ -562,6 +565,7 @@ impl DocumentModel for DeckModel {
                     && *self.layout == *other.layout
                     && *self.comments == *other.comments
                     && self.comment_index == other.comment_index
+                    && self.tally == other.tally
             })
     }
 }
@@ -591,6 +595,7 @@ pub fn deck_built(
     layout: LayoutInfo,
     comments: Arc<[CommentSites]>,
     comment_index: CommentIndex,
+    tally: SlideTally,
     diagnostics: Vec<Diagnostic>,
     sites: Arc<Sites>,
     plan: LayoutPlan,
@@ -605,6 +610,7 @@ pub fn deck_built(
             layout: Arc::new(layout),
             comments,
             comment_index,
+            tally,
         }),
         parts,
         diagnostics,
@@ -622,12 +628,14 @@ pub fn with_deck(built: Built, deck: Arc<Deck>) -> Built {
     let model = DeckModel::of(&built);
     let (layout, comments) = (Arc::clone(&model.layout), Arc::clone(&model.comments));
     let comment_index = model.comment_index.clone();
+    let tally = SlideTally::of(deck.slides.iter().map(AsRef::as_ref));
     Built {
         model: Arc::new(DeckModel {
             deck,
             layout,
             comments,
             comment_index,
+            tally,
         }),
         ..built
     }
@@ -966,6 +974,7 @@ async fn lay_out_stepping(
         layout,
         built.comments.into(),
         built.comment_index,
+        built.tally,
         diagnostics,
         Arc::new(built.sites),
         built.layout,
