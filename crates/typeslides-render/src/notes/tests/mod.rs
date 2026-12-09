@@ -100,7 +100,12 @@ pub(super) fn master_shapes() -> String {
 /// The fixture deck with a notes master holding `master` (its `p:notesStyle`
 /// `style`) and, where `page` is given, the slide's notes page holding it.
 pub(super) fn deck(master: &str, style: &str, page: Option<&str>) -> Deck {
-    let mut deck = Fixture::default().deck();
+    deck_of(Fixture::default(), master, style, page)
+}
+
+/// [`deck`] over the deck `fixture` makes.
+pub(super) fn deck_of(fixture: Fixture, master: &str, style: &str, page: Option<&str>) -> Deck {
+    let mut deck = fixture.deck();
     let notes_master: p::NotesMaster = read_part(
         format!(
             r#"<p:notesMaster {NS}>{}<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>{style}</p:notesMaster>"#,

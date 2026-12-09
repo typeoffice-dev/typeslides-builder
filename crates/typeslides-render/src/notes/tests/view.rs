@@ -68,3 +68,68 @@ fn a_deck_with_no_notes_master_draws_the_default_page() {
         assert_eq!(view.list.bounds().height, notes_size(&deck).1);
     }
 }
+
+/// The view's slide image is a picture: no element, placed words or keyed group of the slide
+/// is recorded in it, so a press on the slide image reaches its placeholder, not a shape of
+/// the slide, and the page's body takes a caret.
+#[test]
+fn the_slide_image_records_no_element_of_the_slide() {
+    let fixture = Fixture {
+        slide: rect_shape(
+            4,
+            (100, 100, 300, 80),
+            "",
+            r#"<a:solidFill><a:srgbClr val="4472C4"/></a:solidFill>"#,
+        ),
+        ..Fixture::default()
+    };
+    let deck = deck_of(
+        fixture,
+        &master_shapes(),
+        "",
+        Some(&page_shapes(&["A note."])),
+    );
+    let fonts = Fonts::new();
+    let options = RenderOptions {
+        edit_geometry: true,
+        text_geometry: true,
+        text_ranges: true,
+        ..fonts.options()
+    };
+    let slide = format!("{}/", deck.slides[0].key);
+    let page = format!("notes:{slide}");
+    let on_slide = crate::render_slide(&deck, 0, &options).expect("the slide");
+    assert!(
+        on_slide
+            .elements
+            .iter()
+            .any(|e| e.key.as_str().starts_with(&slide)),
+        "the slide draws elements of its own"
+    );
+    let view = render_notes_view(&deck, 0, &options).expect("a view");
+    assert!(view.text.iter().any(|t| t.key == format!("{page}1")));
+    let mut keyed = Vec::new();
+    every_key(&view.list.items, &mut keyed);
+    let recorded = view
+        .elements
+        .iter()
+        .map(|e| e.key.as_str().to_owned())
+        .chain(view.text.iter().map(|t| t.key.clone()))
+        .chain(keyed);
+    for key in recorded {
+        assert!(!key.starts_with(&slide), "{key}");
+    }
+}
+
+fn every_key(items: &[Item], out: &mut Vec<String>) {
+    for item in items {
+        match item {
+            Item::Group(g) => {
+                out.extend(g.key.as_ref().map(|k| k.as_str().to_owned()));
+                every_key(&g.items, out);
+            }
+            Item::Warp(w) => every_key(&w.source().items, out),
+            Item::Path(_) | Item::Glyphs(_) | Item::Picture(_) => {}
+        }
+    }
+}
