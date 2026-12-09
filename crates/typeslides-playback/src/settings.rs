@@ -11,6 +11,98 @@ use typeslides_model::deck::Deck;
 use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
 
+use crate::show::ShowKind;
+
+/// Which slides the show plays (`p:sldAll`, `p:sldRg`, `p:custShow`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShowSlides {
+    /// Every slide.
+    All,
+    /// The slides from number `start` to number `end`, counted from 1.
+    Range { start: u32, end: u32 },
+    /// The custom show whose `id` this is.
+    Custom(u32),
+}
+
+/// The show settings as they apply to the deck, each value read with the default that holds
+/// where the deck does not state it: the values the 「쇼 설정」 dialog and the slide show tab's
+/// checkboxes show, and the ones the show runs by. A deck without `p:showPr` runs as
+/// PowerPoint's own settings (PowerPoint 16.114, measured): a speaker's show of every slide,
+/// not looping, with narrations, animations, timings and media controls. Stated settings that
+/// leave out `showNarration` play no narrations (ECMA-376 pml.xsd, CT_ShowProperties).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ShowSetup {
+    /// Whether the deck states the settings (`p:showPr`).
+    pub stated: bool,
+    pub kind: ShowKind,
+    /// Whether the settings ask the show to loop (`loop`); a kiosk show loops whatever this
+    /// says.
+    pub looping: bool,
+    pub narrations: bool,
+    pub animations: bool,
+    pub use_timings: bool,
+    pub media_controls: bool,
+    pub slides: ShowSlides,
+}
+
+impl ShowSetup {
+    /// The settings of `deck`.
+    #[must_use]
+    pub fn of(deck: &Deck) -> Self {
+        let show = deck
+            .presentation_properties
+            .as_ref()
+            .and_then(|p| p.show_pr.as_deref());
+        let Some(show) = show else {
+            return Self {
+                stated: false,
+                kind: ShowKind::Present,
+                looping: false,
+                narrations: true,
+                animations: true,
+                use_timings: true,
+                media_controls: true,
+                slides: ShowSlides::All,
+            };
+        };
+        let kind = match show.choice.as_ref() {
+            Some(p::ShowPropertiesChoiceChoice::Kiosk(k)) => ShowKind::Kiosk {
+                restart: k.restart.and_then(|r| u32::try_from(r).ok()),
+            },
+            Some(p::ShowPropertiesChoiceChoice::Browse(_)) => ShowKind::Browse,
+            Some(p::ShowPropertiesChoiceChoice::Present(_)) | None => ShowKind::Present,
+        };
+        let slides = match show.choice_2.as_ref() {
+            Some(p::ShowPropertiesChoice2Choice::SldRg(r)) => ShowSlides::Range {
+                start: r.st.and_then(|v| u32::try_from(v).ok()).unwrap_or(1),
+                end: r
+                    .end
+                    .and_then(|v| u32::try_from(v).ok())
+                    .unwrap_or_else(|| u32::try_from(deck.slides.len()).unwrap_or(u32::MAX)),
+            },
+            Some(p::ShowPropertiesChoice2Choice::CustShow(c)) => {
+                ShowSlides::Custom(c.id.and_then(|v| u32::try_from(v).ok()).unwrap_or(0))
+            }
+            Some(p::ShowPropertiesChoice2Choice::SldAll(_)) | None => ShowSlides::All,
+        };
+        let media_controls = show
+            .ext_lst
+            .as_deref()
+            .and_then(|l| l.ext.iter().find_map(|e| e.show_media_ctrls.as_deref()))
+            .is_none_or(|c| c.val.unwrap_or(true));
+        Self {
+            stated: true,
+            kind,
+            looping: show.loop_.unwrap_or(false),
+            narrations: show.show_narration.unwrap_or(false),
+            animations: show.show_animation.unwrap_or(true),
+            use_timings: show.use_timings.unwrap_or(true),
+            media_controls,
+            slides,
+        }
+    }
+}
+
 /// The settings, as the deck states them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ShowSettings {
@@ -25,43 +117,26 @@ impl ShowSettings {
     /// The settings of `deck`.
     #[must_use]
     pub fn of(deck: &Deck) -> Self {
-        let Some(show) = deck
+        let setup = ShowSetup::of(deck);
+        let show = deck
             .presentation_properties
             .as_ref()
-            .and_then(|p| p.show_pr.as_deref())
-        else {
-            // A deck without show settings plays as PowerPoint's own settings: narrations,
-            // media controls and a browsed show's scroll bar on (PowerPoint 16.114, measured:
-            // 「설명 재생」 and 「미디어 컨트롤 표시」 checked on such a deck).
-            return Self {
-                scrollbar: true,
-                media_controls: true,
-                narrations: true,
-                ..Self::default()
-            };
-        };
+            .and_then(|p| p.show_pr.as_deref());
         let laser = show
-            .ext_lst
-            .as_deref()
+            .and_then(|s| s.ext_lst.as_deref())
             .and_then(|l| l.ext.iter().find_map(|e| e.laser_clr.as_deref()))
             .cloned();
         // ECMA-376 pml.xsd, CT_ShowInfoBrowse: showScrollbar defaults to true.
-        let scrollbar = match show.choice.as_ref() {
+        let scrollbar = match show.and_then(|s| s.choice.as_ref()) {
             Some(p::ShowPropertiesChoiceChoice::Browse(b)) => b.show_scrollbar.unwrap_or(true),
             _ => true,
         };
-        let media_controls = show
-            .ext_lst
-            .as_deref()
-            .and_then(|l| l.ext.iter().find_map(|e| e.show_media_ctrls.as_deref()))
-            .is_none_or(|c| c.val.unwrap_or(true));
         Self {
-            pen: show.pen_clr.as_deref().cloned(),
+            pen: show.and_then(|s| s.pen_clr.as_deref()).cloned(),
             laser,
             scrollbar,
-            media_controls,
-            // ECMA-376 pml.xsd, CT_ShowProperties: showNarration defaults to false.
-            narrations: show.show_narration.unwrap_or(false),
+            media_controls: setup.media_controls,
+            narrations: setup.narrations,
         }
     }
 

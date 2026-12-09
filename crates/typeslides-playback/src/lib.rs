@@ -116,7 +116,7 @@ pub use input::{Fired, TriggerEvent};
 pub use laser::LaserTraces;
 pub use redraw::{Redraw, SlideRedraw};
 pub use route::Route;
-pub use settings::ShowSettings;
+pub use settings::{ShowSettings, ShowSetup, ShowSlides};
 pub use show::{Input, Position, ShowKind, ShowPlan, SlideSummary};
 pub use sound::{
     Bookmark, CaptionTrack, EffectSound, LinkFeedback, MediaKind, MediaObject, MediaSource,

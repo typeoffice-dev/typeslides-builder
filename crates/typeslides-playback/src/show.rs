@@ -11,6 +11,7 @@ use typeslides_render::CUSTOM_SHOW;
 
 use crate::input::{Fired, TriggerEvent};
 use crate::laser::time_offset;
+use crate::settings::ShowSetup;
 use crate::state::TriggerAt;
 use crate::targets::shape_text;
 use crate::timeline::{self, Unplayed};
@@ -215,18 +216,12 @@ impl ShowPlan {
             .presentation_properties
             .as_ref()
             .and_then(|p| p.show_pr.as_deref());
-        self.kind = match show.and_then(|s| s.choice.as_ref()) {
-            Some(p::ShowPropertiesChoiceChoice::Kiosk(k)) => ShowKind::Kiosk {
-                restart: k.restart.and_then(|r| u32::try_from(r).ok()),
-            },
-            Some(p::ShowPropertiesChoiceChoice::Browse(_)) => ShowKind::Browse,
-            Some(p::ShowPropertiesChoiceChoice::Present(_)) | None => ShowKind::Present,
-        };
+        let setup = ShowSetup::of(deck);
+        self.kind = setup.kind;
         self.order = order(deck, show, &self.slides, self.hidden_shown);
-        self.looping = show.and_then(|s| s.loop_).unwrap_or(false)
-            || matches!(self.kind, ShowKind::Kiosk { .. });
-        self.use_timings = show.and_then(|s| s.use_timings).unwrap_or(true);
-        self.animations = show.and_then(|s| s.show_animation).unwrap_or(true);
+        self.looping = setup.looping || matches!(self.kind, ShowKind::Kiosk { .. });
+        self.use_timings = setup.use_timings;
+        self.animations = setup.animations;
         self.custom_shows = custom_shows(deck, &self.slides, self.hidden_shown);
     }
 
