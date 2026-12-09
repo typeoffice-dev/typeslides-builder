@@ -382,9 +382,12 @@ async fn build(
             "when a deck has sections, every slide is in one".into(),
         );
     }
-    if deck.slides.iter().any(|s| s.notes.is_some()) && notes_master.is_none() {
+    let default_notes_master =
+        deck.slides.iter().any(|s| s.notes.is_some()) && notes_master.is_none();
+    if default_notes_master {
         // A notes page follows the notes master; a deck that writes notes and no master
-        // gets an empty one with the first master's theme.
+        // gets PowerPoint's default one with the first master's theme, laid out once the
+        // slide and notes page sizes are known.
         let empty = Node::new("NotesMaster");
         let mut nm = b.notes_master(&empty);
         nm.theme = deck
@@ -482,6 +485,31 @@ async fn build(
         deck.presentation.embed_true_type_fonts = Some(true);
     }
     deck.presentation_rels = presentation_rels;
+    if default_notes_master {
+        let size = |cx: Option<Emu>, cy: Option<Emu>| cx.zip(cy);
+        let slide = deck
+            .presentation
+            .sld_sz
+            .as_deref()
+            .and_then(|s| size(s.cx, s.cy));
+        let page = deck
+            .presentation
+            .notes_sz
+            .as_deref()
+            .and_then(|s| size(s.cx, s.cy));
+        match notes_master::default_notes_master(slide, page) {
+            Ok(master) => {
+                if let Some(nm) = deck.notes_master.as_mut() {
+                    nm.master = master;
+                }
+            }
+            Err(e) => b.finding(
+                Code::PartInvalid,
+                root.source.as_ref(),
+                format!("the default notes master: {}", e.0),
+            ),
+        }
+    }
     if let Some(path) = printer_settings {
         deck.presentation_rels.push(Relationship {
             id: "rIdP1".into(),
