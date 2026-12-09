@@ -3098,6 +3098,10 @@
               "description": "When the comment was made: an ISO date and time.",
               "type": "string"
             },
+            "id": {
+              "description": "The comment's GUID, braced; made from the comment's key when absent.",
+              "type": "string"
+            },
             "initials": {
               "description": "The author's initials.",
               "type": "string"

@@ -122,7 +122,7 @@ export type Side = "top" | "right" | "bottom" | "left";
 /** One SmartArt item: its text, and sub-items shown as bullets under it. */
 export type SmartArtItem = string | { text: string; items?: SmartArtItem[] };
 /** One reply to a comment. */
-export interface CommentReply { author: string; initials?: string; created: string; text: string }
+export interface CommentReply { id?: string; author: string; initials?: string; created: string; text: string }
 /** The kind of package a deck is saved as: a macro kind keeps its VBA project as a preserved part and never runs it. */
 export type PackageKind = "presentation" | "show" | "template" | "macroPresentation" | "macroShow" | "macroTemplate";
 /** How a deck's package is saved: its kind, and whether in the Strict conformance class. */

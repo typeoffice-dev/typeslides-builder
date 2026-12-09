@@ -280,7 +280,7 @@ export default function Results() {
 | `Slide` | 슬라이드 | `layout`(슬라이드 레이아웃 키), 배경, 숨김, 색 대응 재정의, 화면 전환, 도형 | 슬라이드 레이아웃, 자식 `ThemeOverride` |
 | `Notes` | 발표자 노트 | 본문 개체 틀의 텍스트, 도형 | 발표자 노트 마스터 |
 | `CustomShow` | 사용자 지정 쇼 | `name`, `slides`(슬라이드 키 목록) | 없음 |
-| `Comment` | 최신 메모(`p188`) | `author`, `initials`, `created`(ISO 날짜와 시각), `status`(`active` · `resolved` · `closed`), `pos`(길이), 자식 텍스트 또는 `P`, `replies`(`{ author, initials, created, text }` 목록. 빈 목록도 빈 답글 목록으로 쓴다) | 없음 |
+| `Comment` | 최신 메모(`p188`) | `id`(중괄호로 감싼 GUID), `author`, `initials`, `created`(ISO 날짜와 시각), `status`(`active` · `resolved` · `closed`), `pos`(길이), 자식 텍스트 또는 `P`, `replies`(`{ id, author, initials, created, text }` 목록. 빈 목록도 빈 답글 목록으로 쓴다) | 없음 |
 | `LegacyComment` | 레거시 메모(`p:cm`) | `author`, `initials`, `created`, `pos`(1/576인치 단위의 정수), 자식 텍스트 | 없음 |
 
 `Comment`, `LegacyComment`는 `Slide`의 자식이고 `CustomShow`는 `Presentation`의 자식이다. 쓰기
@@ -291,7 +291,12 @@ export default function Results() {
   목록(`p:cSld/p:extLst`)에 쓰고, 스키마도 그곳에만 선언한다. 가져오기는 SlideGlance 1처럼 슬라이드 자체의 확장
   목록(`p:sld/p:extLst`)에 쓴 값도 같은 값으로 읽고, 쓰기는 PowerPoint의 위치에 한 번만 쓴다. 작성자는 이름으로 구분하며
   `providerId`는 `None`이다. 출력 경로에서는 현재 시각을 읽지 않으므로 작성 시각은 원문에 적는다.
-- PowerPoint는 레거시 메모를 저장할 때 최신 메모로 바꾸고, `dt`를 현지 시각으로 읽는다.
+- 메모와 답글의 GUID는 `id`에 적힌 값을 그대로 쓰고, `id`가 없으면 메모 키와 순서로 만든다. 편집기가 답글을
+  게시하면 새 GUID를 `id`에 적으므로, 앞선 답글을 지워도 남은 답글의 GUID가 바뀌지 않는다. 중괄호로 감싼 GUID가
+  아닌 `id`는 거부한다.
+- PowerPoint는 레거시 메모가 있는 프레젠테이션을 저장하면, 무엇을 고쳤든 레거시 메모를 모두 최신 메모로 바꿔
+  쓰고, `dt`를 현지 시각으로 읽는다(PowerPoint 16.114에서 측정). 쓰기 단계는 원문이 적은 형식대로 쓰고 레거시
+  메모를 최신 메모로 바꾸지 않는다.
 - 사용자 지정 쇼의 슬라이드 항목은 프레젠테이션이 슬라이드를 가리키는 파트 관계를 그대로 쓴다. 같은
   슬라이드에 파트 관계를 하나 더 만들면 PowerPoint가 복구를 요구한다.
 - 태그 이름은 PowerPoint가 저장하는 형태인 대문자로 쓴다. 대소문자만 다른 두 이름은 거부한다.

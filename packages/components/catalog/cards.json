@@ -7859,6 +7859,11 @@
     "props": {
       "props": [
         {
+          "description": "The comment's GUID, braced; made from the comment's key when absent.",
+          "name": "id",
+          "type": "string"
+        },
+        {
           "description": "The author's name.",
           "group": "required",
           "name": "author",

@@ -670,6 +670,11 @@ pub(crate) const RECORDS: &[Record] = &[
             "The comment's text: text and runs as one paragraph, or its paragraphs with the text body's properties.",
         )]),
         props: PropSource::Declared(&[
+            optional(
+                "id",
+                STRING,
+                "The comment's GUID, braced; made from the comment's key when absent.",
+            ),
             required("author", STRING, "The author's name."),
             optional("initials", STRING, "The author's initials."),
             required(

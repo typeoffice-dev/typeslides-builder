@@ -140,6 +140,24 @@ impl Builder<'_> {
         body
     }
 
+    /// The GUID of a comment or a reply: the `id` it states, which keeps the GUID PowerPoint
+    /// or the editor gave it, or else one made from `key`. An `id` that is not a braced GUID is
+    /// a finding, which refuses the deck.
+    fn comment_id(&mut self, node: &Node, key: &str) -> String {
+        match self.text_prop(node, key, "id") {
+            Some(id) if is_braced_guid(&id) => id,
+            Some(id) => {
+                self.finding(
+                    Code::ValueInvalid,
+                    node,
+                    format!("{key}: id is a braced GUID like {{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}}, not {id:?}"),
+                );
+                guid(key)
+            }
+            None => guid(key),
+        }
+    }
+
     /// A comment: its author, when it was made, where it sits, its text and its replies,
     /// whose list is written whenever `replies` is, empty or not. The package writer anchors it
     /// to the slide.
@@ -147,8 +165,10 @@ impl Builder<'_> {
         let name = node.key.clone().unwrap_or_else(|| index.to_string());
         let key = format!("comment:{slide}:{name}");
         for prop in node.props.keys() {
-            if !["author", "initials", "created", "status", "pos", "replies"]
-                .contains(&prop.as_str())
+            if ![
+                "id", "author", "initials", "created", "status", "pos", "replies",
+            ]
+            .contains(&prop.as_str())
             {
                 self.unknown_prop(node, &key, "Comment", prop);
             }
@@ -201,13 +221,14 @@ impl Builder<'_> {
                     let author_id = self.author(&author, initials);
                     let created = self.required_text(&r, &reply_key, "created", "reply");
                     let text = self.required_text(&r, &reply_key, "text", "reply");
+                    let id = self.comment_id(&r, &reply_key);
                     let tx_body = Some(Box::new(self.comment_body(
                         &r,
                         &reply_key,
                         &[Child::Text(text)],
                     )));
                     replies.push(p188::CommentReply {
-                        id: Some(guid(&reply_key)),
+                        id: Some(id),
                         author_id: Some(author_id),
                         created: Some(created),
                         tx_body,
@@ -221,8 +242,9 @@ impl Builder<'_> {
                 format!("{key}: replies is a list"),
             ),
         }
+        let id = self.comment_id(node, &key);
         p188::Comment {
-            id: Some(guid(&key)),
+            id: Some(id),
             author_id: Some(author_id),
             status,
             created: Some(created),
@@ -309,4 +331,18 @@ impl Builder<'_> {
             ..Default::default()
         }
     }
+}
+
+/// Whether `id` is a braced GUID: `{`, then hexadecimal groups of 8, 4, 4, 4 and 12 digits
+/// joined by hyphens, then `}`.
+fn is_braced_guid(id: &str) -> bool {
+    let Some(inner) = id.strip_prefix('{').and_then(|s| s.strip_suffix('}')) else {
+        return false;
+    };
+    let groups: Vec<&str> = inner.split('-').collect();
+    groups.len() == 5
+        && groups
+            .iter()
+            .zip([8, 4, 4, 4, 12])
+            .all(|(g, n)| g.len() == n && g.chars().all(|c| c.is_ascii_hexdigit()))
 }

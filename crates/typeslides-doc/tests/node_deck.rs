@@ -408,6 +408,100 @@ fn a_comment_written_with_an_empty_reply_list_keeps_the_list() {
 }
 
 #[test]
+fn a_comment_and_a_reply_keep_the_guid_they_state() {
+    let mut tree = deck();
+    let Child::Node(section) = &mut tree.children[2] else {
+        panic!()
+    };
+    let Child::Node(results) = &mut section.children[0] else {
+        panic!()
+    };
+    let kept = "{2A6C1F0E-9B3D-4E57-8C21-0F4D6B9A7E13}";
+    let reply = |id: Option<&str>| {
+        let Prop::Object(mut fields) = object([
+            ("author", "박서연".into()),
+            ("created", "2026-10-02T10:00:00.000".into()),
+            ("text", "확인했습니다".into()),
+        ]) else {
+            unreachable!()
+        };
+        if let Some(id) = id {
+            fields.insert("id".into(), id.into());
+        }
+        Prop::Object(fields)
+    };
+    results.children.push(Child::from(
+        Node::new("Comment")
+            .keyed("stated")
+            .prop("id", kept.into())
+            .prop("author", "김지원".into())
+            .prop("created", "2026-10-01T09:00:00.000".into())
+            .prop(
+                "replies",
+                list(vec![
+                    reply(Some("{0B7E4D2C-61A9-4F38-9E05-C3D8A1F62B47}")),
+                    reply(None),
+                    reply(None),
+                ]),
+            )
+            .child("메모"),
+    ));
+    let built = build_deck(
+        &Registry::new(&PRESENTATION_COMPONENTS),
+        &tree,
+        &Files::default(),
+    )
+    .expect("the deck builds");
+    let comment = built
+        .deck
+        .slides
+        .iter()
+        .flat_map(|s| s.comments.iter())
+        .next()
+        .expect("the comment is written");
+    assert_eq!(comment.id.as_deref(), Some(kept));
+    let ids: Vec<&str> = comment
+        .reply_lst
+        .as_ref()
+        .expect("the replies are written")
+        .reply
+        .iter()
+        .map(|r| r.id.as_deref().expect("every reply has a GUID"))
+        .collect();
+    assert_eq!(ids[0], "{0B7E4D2C-61A9-4F38-9E05-C3D8A1F62B47}");
+    for made in &ids[1..] {
+        assert!(made.starts_with('{') && made.len() == 38, "{made}");
+    }
+    assert_ne!(ids[1], ids[2]);
+
+    let Child::Node(section) = &mut tree.children[2] else {
+        panic!()
+    };
+    let Child::Node(results) = &mut section.children[0] else {
+        panic!()
+    };
+    results.children.push(Child::from(
+        Node::new("Comment")
+            .prop("author", "김지원".into())
+            .prop("created", "2026-10-01T09:00:00.000".into())
+            .prop("replies", list(vec![reply(Some("not-a-guid"))]))
+            .child("메모"),
+    ));
+    let findings = build_deck(
+        &Registry::new(&PRESENTATION_COMPONENTS),
+        &tree,
+        &Files::default(),
+    )
+    .unwrap_err();
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.message.contains("id is a braced GUID") && f.message.contains("not-a-guid")),
+        "{findings:?}"
+    );
+}
+
+#[test]
 fn an_embedded_font_lands_in_the_fonts_folder() {
     let mut tree = deck();
     tree.props.insert(
