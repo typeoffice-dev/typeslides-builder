@@ -10,6 +10,7 @@
 //! this module implements.
 
 mod body;
+mod builtin;
 mod parts;
 mod scope_theme;
 mod shape;
@@ -28,6 +29,7 @@ use crate::schema::p;
 use typecore_model::relationship::Relationship;
 use typecore_model::schema::a;
 
+pub use builtin::body_style_levels;
 pub use parts::NOTES_MASTER_KEY;
 use parts::{MasterPart, OwnPart};
 pub use shape::{Background, PRESENTATION_DRAWING_DEFAULTS};

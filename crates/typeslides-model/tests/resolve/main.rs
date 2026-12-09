@@ -193,6 +193,57 @@ fn a_shape_that_is_not_a_placeholder_takes_the_other_style() {
     assert_eq!(para.algn.value, a::TextAlignType::Just);
 }
 
+/// A body placeholder on every part under a master stating only a title style, and a text box,
+/// in a presentation whose default text style is 16 pt.
+fn without_body_style(slide: &str) -> Deck {
+    let ph = r#"<p:ph type="body" idx="1"/>"#;
+    Fixture {
+        master: sp(2, ph, "", Some(&body("", "", "<a:p/>"))),
+        tx_styles: r#"<p:titleStyle><a:lvl1pPr><a:defRPr sz="4000"/></a:lvl1pPr></p:titleStyle>"#
+            .into(),
+        layout: sp(2, ph, "", Some(&body("", "", "<a:p/>"))),
+        slide: slide.into(),
+        default_text_style: Some(r#"<a:lvl1pPr marL="0"><a:defRPr sz="1600"/></a:lvl1pPr><a:lvl2pPr marL="457200"><a:defRPr sz="1300"/></a:lvl2pPr>"#.into()),
+        ..Fixture::default()
+    }
+    .deck()
+}
+
+#[test]
+fn a_body_placeholder_under_a_master_without_a_body_style_takes_the_built_in_one() {
+    let deck = without_body_style(&sp(
+        2,
+        r#"<p:ph type="body" idx="1"/>"#,
+        "",
+        Some(&body(
+            "",
+            "",
+            r#"<a:p><a:pPr lvl="1"/><a:r><a:t>x</a:t></a:r></a:p>"#,
+        )),
+    ));
+    let (para, run) = first_run(&deck);
+    assert_eq!(value(&run.sz), Some((FontSize(2400), MEASURED)));
+    assert_eq!(value(&para.mar_l), Some((Emu(685_800), MEASURED)));
+    assert_eq!(value(&para.indent), Some((Emu(-228_600), MEASURED)));
+    match para.bullet.as_ref().map(|b| (&b.value, b.source)) {
+        Some((a::TextParagraphPropertiesChoice4Choice::BuChar(c), MEASURED)) => {
+            assert_eq!(c.char.as_deref(), Some("•"))
+        }
+        other => panic!("expected the built-in bullet, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_text_box_under_a_master_without_a_body_style_keeps_the_presentation_default() {
+    let deck = without_body_style(&sp(2, "", "", Some(&body("", "", ONE_RUN))));
+    let (para, run) = first_run(&deck);
+    assert_eq!(
+        value(&run.sz),
+        Some((FontSize(1600), stage::presentation_default()))
+    );
+    assert!(para.bullet.is_none());
+}
+
 #[test]
 fn the_master_is_matched_by_type_and_never_by_idx() {
     // SlideGlance 1 corpus `lecture-en` slide 7: a slide body numbered 2 under a master

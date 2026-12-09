@@ -5,6 +5,7 @@
 use crate::repair_text::{RepairLanguage, RepairText};
 use typecore_package::DECLARATION;
 use typecore_package::RepairDate;
+use typeslides_model::resolve::body_style_levels;
 
 const NAMESPACES: &str = "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"";
 const GROUP: &str = "<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>";
@@ -109,39 +110,20 @@ pub(crate) fn empty_master() -> String {
     )
 }
 
-/// The default text styles of a master: a 44 pt title and nine body levels from 28 pt down to
-/// 18 pt, bulleted, and nine other levels of 18 pt.
+/// The default text styles of a master: a 44 pt title, PowerPoint's built-in body style
+/// ([`body_style_levels`]) and nine other levels of 18 pt.
 fn text_styles() -> String {
-    let levels = |body: bool| -> String {
-        (1..=9)
-            .map(|n| {
-                let (mar, indent, size, before) = if body {
-                    (
-                        228_600 + 457_200 * (n - 1),
-                        "indent=\"-228600\" ",
-                        [2800, 2400, 2000, 1800, 1800, 1800, 1800, 1800, 1800][n as usize - 1],
-                        if n == 1 { 1000 } else { 500 },
-                    )
-                } else {
-                    (457_200 * (n - 1), "", 1800, 0)
-                };
-                let spacing = if body {
-                    format!(
-                        "<a:lnSpc><a:spcPct val=\"90000\"/></a:lnSpc><a:spcBef><a:spcPts val=\"{before}\"/></a:spcBef><a:buFont typeface=\"Arial\"/><a:buChar char=\"•\"/>"
-                    )
-                } else {
-                    String::new()
-                };
-                format!(
-                    "<a:lvl{n}pPr marL=\"{mar}\" {indent}algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"1\" hangingPunct=\"1\">{spacing}<a:defRPr sz=\"{size}\" kern=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl{n}pPr>"
-                )
-            })
-            .collect()
-    };
+    let other: String = (1..=9u32)
+        .map(|n| {
+            let mar = 457_200 * (n - 1);
+            format!(
+                "<a:lvl{n}pPr marL=\"{mar}\" algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"1\" hangingPunct=\"1\"><a:defRPr sz=\"1800\" kern=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl{n}pPr>"
+            )
+        })
+        .collect();
     format!(
         "<p:txStyles><p:titleStyle><a:lvl1pPr algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"1\" hangingPunct=\"1\"><a:lnSpc><a:spcPct val=\"90000\"/></a:lnSpc><a:spcBef><a:spcPct val=\"0\"/></a:spcBef><a:buNone/><a:defRPr sz=\"4400\" kern=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mj-lt\"/><a:ea typeface=\"+mj-ea\"/><a:cs typeface=\"+mj-cs\"/></a:defRPr></a:lvl1pPr></p:titleStyle><p:bodyStyle>{body}</p:bodyStyle><p:otherStyle><a:defPPr><a:defRPr lang=\"en-US\"/></a:defPPr>{other}</p:otherStyle></p:txStyles>",
-        body = levels(true),
-        other = levels(false),
+        body = body_style_levels(),
     )
 }
 
