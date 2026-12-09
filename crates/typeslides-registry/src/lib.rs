@@ -52,9 +52,9 @@ mod transition;
 pub mod variants;
 
 pub use deck::{
-    Built, CommentSites, SlideMemo, build_deck, build_deck_preview_stepping, build_deck_reusing,
-    build_deck_stepping, build_deck_with, default_notes_master_of, part_at, part_id, part_sites,
-    shape_at, sited_parts, written_at, written_through,
+    Built, CommentIndex, CommentSites, SlideMemo, build_deck, build_deck_preview_stepping,
+    build_deck_reusing, build_deck_stepping, build_deck_with, default_notes_master_of, part_at,
+    part_id, part_sites, shape_at, sited_parts, written_at, written_through,
 };
 pub use emit::{
     CARD_CHARS, DrawnDesign, Field, deck_types, generated, generated_library, generated_model,
