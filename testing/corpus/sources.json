@@ -418,6 +418,16 @@
           "md5": "fa92786006700f06b7e0548e0da9a3ae"
         }
       ]
+    },
+    "powerpoint": {
+      "description": "Decks PowerPoint 16.114 for Mac wrote: a synthetic deck written with this repository's components, given an element anchor on one comment and removePersonalInfoOnSave, opened in PowerPoint and saved unchanged, so its bytes are PowerPoint's own. comments-modern.pptx carries modern comments on two slides: replies, a resolved thread with a reply, a body of two paragraphs, a comment anchored on the subtitle shape (ac:deMkLst) and comments by two authors from the deck's author list.",
+      "repository": "",
+      "commit": "",
+      "license": "MIT",
+      "license_note": "Written for this repository and licensed with it; the authors and text are invented, and PowerPoint wrote no personal information into the package.",
+      "decks": [
+        "comments-modern.pptx"
+      ]
     }
   }
 }
