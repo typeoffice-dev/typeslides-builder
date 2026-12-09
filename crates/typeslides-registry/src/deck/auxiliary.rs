@@ -1,9 +1,13 @@
 //! Notes, the handout master, settings and preserved parts.
 
 use super::*;
+use crate::library::drawn::filled_placeholder;
 
 impl Builder<'_> {
     /// Notes: paragraphs go into the notes page's body placeholder, shapes onto the page.
+    /// An authored page also has the slide image and slide number placeholders PowerPoint
+    /// writes on every notes page, which take their boxes from the notes master; a page
+    /// without them shows no slide image and no number (PowerPoint 16.114에서 측정).
     pub(super) fn notes(&mut self, node: &Node, slide: &str) -> Notes {
         let mut paragraphs: Vec<Child> = Vec::new();
         let mut shapes: Vec<Child> = Vec::new();
@@ -30,6 +34,32 @@ impl Builder<'_> {
             shape.source = node.source.clone();
             shape.children.push(Child::from(body));
             shapes.insert(0, Child::from(shape));
+        }
+        // An imported notes page keeps the placeholders it was read with.
+        let authored = self
+            .writer
+            .profiles
+            .as_ref()
+            .is_none_or(|p| p.at(node.source.as_ref()) != Some(Profile::Imported));
+        if authored && !shapes.iter().any(|c| names_placeholder(c, "sldImg")) {
+            let mut image = page_placeholder("notes-image", "sldImg", None);
+            image.source = node.source.clone();
+            shapes.insert(0, Child::from(image));
+        }
+        if authored && !shapes.iter().any(|c| names_placeholder(c, "sldNum")) {
+            let mut number = page_placeholder("notes-number", "sldNum", Some(5.0));
+            number.source = node.source.clone();
+            let mut body = Node::new(self.registry.component_name("a:CT_TextBody"));
+            body.props.insert("bodyPr".into(), Prop::Bool(true));
+            body.children.push(Child::from(
+                Node::new("P").child(
+                    Node::new("Field")
+                        .prop("type", Prop::from("slidenum"))
+                        .child(Child::Text("‹#›".into())),
+                ),
+            ));
+            number.children.push(Child::from(body));
+            shapes.push(Child::from(number));
         }
         let tree = self.with_shape_tree("p:CT_NotesSlide", node, node.props.clone(), shapes);
         let (notes, rels) = self.part(
@@ -279,4 +309,35 @@ impl Builder<'_> {
         }
         out
     }
+}
+
+/// A notes page placeholder of `kind`, keyed `key`, with no box of its own.
+fn page_placeholder(key: &str, kind: &str, idx: Option<f64>) -> Node {
+    let ph = match idx {
+        Some(idx) => object([("type", Prop::from(kind)), ("idx", Prop::Number(idx))]),
+        None => object([("type", Prop::from(kind))]),
+    };
+    Node::new("Shape")
+        .keyed(key)
+        .prop("nvSpPr", object([("nvPr", object([("ph", ph)]))]))
+}
+
+/// Whether `child` is a shape that is a placeholder of `kind`, written either way a
+/// shape can name its placeholder.
+fn names_placeholder(child: &Child, kind: &str) -> bool {
+    let Child::Node(n) = child else {
+        return false;
+    };
+    let ph_type = |p: Option<&Prop>| match p {
+        Some(Prop::Object(o)) => matches!(o.get("type"), Some(Prop::String(t)) if t == kind),
+        _ => false,
+    };
+    let nested = match n.props.get("nvSpPr") {
+        Some(Prop::Object(nv)) => match nv.get("nvPr") {
+            Some(Prop::Object(pr)) => ph_type(pr.get("ph")),
+            _ => false,
+        },
+        _ => false,
+    };
+    nested || filled_placeholder(n).is_some_and(|(t, _)| t.as_str() == kind)
 }
