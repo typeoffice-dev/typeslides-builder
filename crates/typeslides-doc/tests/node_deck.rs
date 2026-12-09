@@ -368,6 +368,46 @@ fn a_comment_custom_show_or_tag_list_that_cannot_be_written_is_refused() {
 }
 
 #[test]
+fn a_comment_written_with_an_empty_reply_list_keeps_the_list() {
+    let mut tree = deck();
+    let Child::Node(section) = &mut tree.children[2] else {
+        panic!()
+    };
+    let Child::Node(results) = &mut section.children[0] else {
+        panic!()
+    };
+    let comment = |key: &str| {
+        Node::new("Comment")
+            .keyed(key)
+            .prop("author", "김지원".into())
+            .prop("created", "2026-10-01T09:00:00.000".into())
+            .child("메모")
+    };
+    results.children.push(Child::from(
+        comment("emptied").prop("replies", list(Vec::new())),
+    ));
+    results.children.push(Child::from(comment("plain")));
+    let built = build_deck(
+        &Registry::new(&PRESENTATION_COMPONENTS),
+        &tree,
+        &Files::default(),
+    )
+    .expect("the deck builds");
+    let slide = built
+        .deck
+        .slides
+        .iter()
+        .find(|s| !s.comments.is_empty())
+        .expect("a slide holds the comments");
+    let lists: Vec<Option<usize>> = slide
+        .comments
+        .iter()
+        .map(|c| c.reply_lst.as_ref().map(|l| l.reply.len()))
+        .collect();
+    assert_eq!(lists, [Some(0), None]);
+}
+
+#[test]
 fn an_embedded_font_lands_in_the_fonts_folder() {
     let mut tree = deck();
     tree.props.insert(
