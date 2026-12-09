@@ -1,7 +1,8 @@
 //! The text inheritance chains of a presentation. A shape's chain is its own `a:lstStyle`,
 //! its `a:fontRef`, the paired layout placeholder's list style, the paired master
 //! placeholder's, the master text style the shape takes, and the presentation's
-//! `p:defaultTextStyle`; a table cell's puts the table style's cell text style after its own
+//! `p:defaultTextStyle` (which a slide's title and body placeholders do not reach); a table
+//! cell's puts the table style's cell text style after its own
 //! list style.
 
 use super::{MasterTextStyle, Placed, Scope, Site, Source, builtin, stage};
@@ -57,7 +58,14 @@ impl<'a> Scope<'a> {
         if styled {
             self.push_master_style(&mut stages, style);
         }
-        self.push_presentation_default(&mut stages);
+        // A title or body placeholder under a slide master does not reach the presentation's
+        // default text style: PowerPoint 16.114 drew level 2 of a body whose master states
+        // level 1 only at 18 pt with no margin, under a default text style stating 13 pt and
+        // 36 pt, and a title whose master title style is empty at 18 pt under one stating 16 pt.
+        let placeholder_style = styled && style != MasterTextStyle::Other;
+        if !(placeholder_style && self.master.is_slide_master()) {
+            self.push_presentation_default(&mut stages);
+        }
         if styled {
             self.push_builtin_other(&mut stages, style);
         }

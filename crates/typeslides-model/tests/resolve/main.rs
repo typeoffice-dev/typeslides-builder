@@ -262,6 +262,54 @@ fn a_title_under_a_master_without_a_title_style_takes_the_built_in_one() {
     ));
 }
 
+/// A body placeholder on every part, holding one paragraph at `level`, under a master whose
+/// text styles are `tx_styles`, in a presentation whose default text style is 16 and 13 pt.
+fn body_under(tx_styles: &str, level: u32) -> Deck {
+    let ph = r#"<p:ph type="body" idx="1"/>"#;
+    let paragraph = format!(r#"<a:p><a:pPr lvl="{level}"/><a:r><a:t>x</a:t></a:r></a:p>"#);
+    Fixture {
+        master: sp(2, ph, "", Some(&body("", "", "<a:p/>"))),
+        tx_styles: tx_styles.into(),
+        layout: sp(2, ph, "", Some(&body("", "", "<a:p/>"))),
+        slide: sp(2, ph, "", Some(&body("", "", &paragraph))),
+        default_text_style: Some(r#"<a:lvl1pPr marL="0"><a:buChar char="-"/><a:defRPr sz="1600"/></a:lvl1pPr><a:lvl2pPr marL="457200"><a:defRPr sz="1300"/></a:lvl2pPr>"#.into()),
+        ..Fixture::default()
+    }
+    .deck()
+}
+
+/// A body style stating some levels stands for the whole style: the levels it leaves out take
+/// neither the built-in body style nor the presentation's default text style, as PowerPoint
+/// 16.114 drew them (18 pt, no bullet, no margin).
+#[test]
+fn a_body_style_stating_one_level_leaves_the_others_to_the_schema() {
+    let partial = r#"<p:bodyStyle><a:lvl1pPr><a:defRPr sz="3200"/></a:lvl1pPr></p:bodyStyle>"#;
+    let deck = body_under(partial, 0);
+    let (para, run) = first_run(&deck);
+    assert_eq!(value(&run.sz).map(|(v, _)| v), Some(FontSize(3200)));
+    assert!(para.bullet.is_none(), "{:?}", para.bullet);
+    let deck = body_under(partial, 1);
+    let (para, run) = first_run(&deck);
+    assert_eq!(run.sz, None);
+    assert_eq!(para.mar_l, None);
+    assert!(para.bullet.is_none(), "{:?}", para.bullet);
+}
+
+/// An empty title or body style is stated: the placeholder takes neither the built-in style
+/// nor the presentation's default text style. An empty `p:txStyles` states none, so the
+/// built-in styles apply.
+#[test]
+fn an_empty_style_is_stated_and_an_empty_tx_styles_is_not() {
+    let empty = "<p:titleStyle/><p:bodyStyle/><p:otherStyle/>";
+    let deck = body_under(empty, 0);
+    let (para, run) = first_run(&deck);
+    assert_eq!(run.sz, None);
+    assert!(para.bullet.is_none(), "{:?}", para.bullet);
+    let deck = body_under("", 0);
+    let (_, run) = first_run(&deck);
+    assert_eq!(value(&run.sz), Some((FontSize(2800), MEASURED)));
+}
+
 #[test]
 fn a_text_box_under_a_master_and_presentation_without_styles_indents_each_level() {
     let deck = Fixture {
