@@ -57,8 +57,8 @@ pub use grayscale::ColourMode;
 pub use hyperlink::{CUSTOM_SHOW, slide_fragment};
 pub use ink::{PlacedInk, slide_inks};
 pub use notes::{
-    NotesPaneOptions, NotesTextOptions, notes_text, render_notes_page, render_notes_pane,
-    render_notes_text, render_notes_view,
+    NotesPaneOptions, NotesTextOptions, notes_size, notes_text, render_notes_page,
+    render_notes_pane, render_notes_text, render_notes_view,
 };
 pub use slide::{
     Approximated, ChartPart, Composing, ElementStyle, FormatPart, GraphicPartBox, NotDrawn,

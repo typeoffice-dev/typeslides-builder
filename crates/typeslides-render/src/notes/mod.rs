@@ -10,7 +10,7 @@ mod split;
 mod text;
 mod view;
 
-pub use page::render_notes_page;
+pub use page::{notes_size, render_notes_page};
 pub use text::{
     NotesPaneOptions, NotesTextOptions, notes_text, render_notes_pane, render_notes_text,
 };
