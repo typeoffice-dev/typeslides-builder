@@ -30,9 +30,13 @@ impl ShowSettings {
             .as_ref()
             .and_then(|p| p.show_pr.as_deref())
         else {
+            // A deck without show settings plays as PowerPoint's own settings: narrations,
+            // media controls and a browsed show's scroll bar on (PowerPoint 16.114, measured:
+            // 「설명 재생」 and 「미디어 컨트롤 표시」 checked on such a deck).
             return Self {
                 scrollbar: true,
                 media_controls: true,
+                narrations: true,
                 ..Self::default()
             };
         };
@@ -79,7 +83,8 @@ impl ShowSettings {
         self.media_controls
     }
 
-    /// Whether the show plays recorded narrations (`p:showPr@showNarration`).
+    /// Whether the show plays recorded narrations (`p:showPr@showNarration`, off when the show
+    /// settings omit it); a deck without show settings plays them.
     #[must_use]
     pub fn narrations(&self) -> bool {
         self.narrations

@@ -200,7 +200,10 @@ fn the_pen_and_laser_colours_and_the_scroll_bar_are_read() {
 fn the_media_controls_and_the_narrations_are_read() {
     let mut d = six();
     assert!(ShowSettings::of(&d).media_controls());
-    assert!(!ShowSettings::of(&d).narrations());
+    assert!(
+        ShowSettings::of(&d).narrations(),
+        "without show settings, narrations play"
+    );
     with_show(
         &mut d,
         r#"<p:showPr showNarration="1"><p:sldAll/><p:extLst><p:ext uri="{2FDB2607-1784-4EEB-B798-7EB5836EED8A}"><p14:showMediaCtrls val="0"/></p:ext></p:extLst></p:showPr>"#,
@@ -212,5 +215,9 @@ fn the_media_controls_and_the_narrations_are_read() {
     assert!(
         ShowSettings::of(&d).media_controls(),
         "unstated, the controls show"
+    );
+    assert!(
+        !ShowSettings::of(&d).narrations(),
+        "stated settings without showNarration play none"
     );
 }
