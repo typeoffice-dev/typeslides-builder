@@ -10,6 +10,7 @@
 
 use typecore_ooxml::ReadError;
 use typecore_ooxml::value::Emu;
+use typeslides_model::deck::{Deck, NotesMaster};
 use typeslides_model::read_part;
 use typeslides_model::schema::p;
 
@@ -28,6 +29,45 @@ const DATE: Box4 = (3_884_613, 0, 2_971_800, 458_788);
 const BODY: Box4 = (685_800, 4_400_550, 5_486_400, 3_600_450);
 const FOOTER: Box4 = (0, 8_685_213, 2_971_800, 458_787);
 const NUMBER: Box4 = (3_884_613, 8_685_213, 2_971_800, 458_787);
+
+/// PowerPoint's default notes master for `deck`, with the theme of its first slide master:
+/// the master a notes page of a deck that has none is drawn under.
+///
+/// # Errors
+///
+/// a [`ReadError`] when the master does not read back, which no size can cause.
+pub fn default_notes_master_of(deck: &Deck) -> Result<NotesMaster, ReadError> {
+    Ok(NotesMaster {
+        master: default_notes_page_master(deck)?,
+        rels: Vec::new(),
+        theme: deck
+            .masters
+            .first()
+            .map(|m| m.theme.clone())
+            .unwrap_or_default(),
+        theme_rels: Vec::new(),
+    })
+}
+
+/// PowerPoint's default notes master part for `deck`'s slide and notes page sizes.
+///
+/// # Errors
+///
+/// a [`ReadError`] when the master does not read back, which no size can cause.
+pub(super) fn default_notes_page_master(deck: &Deck) -> Result<p::NotesMaster, ReadError> {
+    let size = |cx: Option<Emu>, cy: Option<Emu>| cx.zip(cy);
+    let slide = deck
+        .presentation
+        .sld_sz
+        .as_deref()
+        .and_then(|s| size(s.cx, s.cy));
+    let page = deck
+        .presentation
+        .notes_sz
+        .as_deref()
+        .and_then(|s| size(s.cx, s.cy));
+    default_notes_master(slide, page)
+}
 
 /// PowerPoint's default notes master for a deck whose slides are `slide` and whose
 /// notes pages are `page`, both in EMU.

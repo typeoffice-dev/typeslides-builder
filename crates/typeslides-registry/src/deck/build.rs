@@ -486,18 +486,7 @@ async fn build(
     }
     deck.presentation_rels = presentation_rels;
     if default_notes_master {
-        let size = |cx: Option<Emu>, cy: Option<Emu>| cx.zip(cy);
-        let slide = deck
-            .presentation
-            .sld_sz
-            .as_deref()
-            .and_then(|s| size(s.cx, s.cy));
-        let page = deck
-            .presentation
-            .notes_sz
-            .as_deref()
-            .and_then(|s| size(s.cx, s.cy));
-        match notes_master::default_notes_master(slide, page) {
+        match notes_master::default_notes_page_master(&deck) {
             Ok(master) => {
                 if let Some(nm) = deck.notes_master.as_mut() {
                     nm.master = master;

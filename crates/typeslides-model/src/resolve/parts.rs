@@ -124,12 +124,22 @@ impl<'a> Scope<'a> {
     /// master's map unless it overrides it, and `p:notesStyle` stands for every master
     /// text style.
     pub fn notes(deck: &'a Deck, index: usize) -> Result<Self, ResolveError> {
-        let slide = deck.slides.get(index).ok_or(ResolveError::NoSlide(index))?;
-        let notes = slide.notes.as_ref().ok_or(ResolveError::NoNotes(index))?;
         let master = deck
             .notes_master
             .as_ref()
             .ok_or(ResolveError::NoNotesMaster)?;
+        Self::notes_under(deck, index, master)
+    }
+
+    /// The notes page of the slide at `index`, inheriting from `master` in place of the
+    /// deck's notes master.
+    pub fn notes_under(
+        deck: &'a Deck,
+        index: usize,
+        master: &'a NotesMaster,
+    ) -> Result<Self, ResolveError> {
+        let slide = deck.slides.get(index).ok_or(ResolveError::NoSlide(index))?;
+        let notes = slide.notes.as_ref().ok_or(ResolveError::NoNotes(index))?;
         Ok(Scope {
             deck,
             master: MasterPart::Notes(master),
@@ -144,11 +154,17 @@ impl<'a> Scope<'a> {
             .notes_master
             .as_ref()
             .ok_or(ResolveError::NoNotesMaster)?;
-        Ok(Scope {
+        Ok(Self::notes_master_of(deck, master))
+    }
+
+    /// `master` in place of the deck's notes master.
+    #[must_use]
+    pub fn notes_master_of(deck: &'a Deck, master: &'a NotesMaster) -> Self {
+        Scope {
             deck,
             master: MasterPart::Notes(master),
             layout: None,
             slide: None,
-        })
+        }
     }
 }
