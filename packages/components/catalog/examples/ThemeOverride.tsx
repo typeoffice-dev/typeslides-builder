@@ -7,11 +7,11 @@ export default function Example() {
       <Title>ThemeOverride</Title>
       <ThemeOverride
         clrScheme={{
-          name: "Dark",
-          dk1: { srgbClr: { val: "FFFFFF" } },
-          lt1: { srgbClr: { val: "1A1A1A" } },
-          dk2: { srgbClr: { val: "EDEFF2" } },
-          lt2: { srgbClr: { val: "1F4E79" } },
+          name: "Navy",
+          dk1: { srgbClr: { val: "1F3864" } },
+          lt1: { srgbClr: { val: "FFFFFF" } },
+          dk2: { srgbClr: { val: "203864" } },
+          lt2: { srgbClr: { val: "DEEBF7" } },
           accent1: { srgbClr: { val: "5B9BD5" } },
           accent2: { srgbClr: { val: "ED7D31" } },
           accent3: { srgbClr: { val: "A5A5A5" } },

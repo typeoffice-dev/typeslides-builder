@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: ./run.sh <out-dir> [first|steps]. Writes the probe deck, has PowerPoint save it twice under the
+# Usage: ./run.sh <out-dir> [first|steps|nowrap|verts|lattice|styled]. Writes the probe deck, has PowerPoint save it twice under the
 # PowerPoint lock in a job folder inside its container (as opened, and after a text change in
 # every box), and copies both saves and the cases into <out-dir>; read.py reports them.
 set -u

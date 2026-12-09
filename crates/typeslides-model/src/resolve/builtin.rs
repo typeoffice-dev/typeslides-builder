@@ -1,19 +1,35 @@
-//! The body text style PowerPoint applies to a slide master that states none.
+//! The text styles PowerPoint applies to a slide master that states none.
 //!
 //! A master without `p:bodyStyle` still draws its body placeholders bulleted: PowerPoint 16.114
 //! drew the nine levels of a body placeholder at 28, 24, 20 and then 18 pt, each with a `•`
 //! bullet, level `n` set at a left margin of 18 + 36·(n − 1) pt with an 18 pt hanging indent,
 //! 10 pt before the first level and 5 pt before the others, at 90 % line spacing, and broke
-//! Latin words at any character; the presentation's `p:defaultTextStyle` did not change any of
-//! these. The same levels are the body style of the master PowerPoint writes when it repairs
-//! a damaged one.
+//! Latin words at any character. A master without `p:titleStyle` drew its title at 44 pt with
+//! 90 % line spacing and no bullet. The presentation's `p:defaultTextStyle` changed neither.
+//! A text box under a master without `p:otherStyle` took the presentation's default text style
+//! where it had one, and otherwise set level `n` at a left margin of 36·(n − 1) pt in 18 pt.
+//! The title and body levels are the styles of the master PowerPoint writes when it repairs a
+//! damaged one.
 
 use std::sync::LazyLock;
 
 use typecore_model::schema::a;
 use typecore_ooxml::read_fragment;
 
+use super::MasterTextStyle;
+
 const A: &str = "http://schemas.openxmlformats.org/drawingml/2006/main";
+
+/// The `a:lvl1pPr` of the built-in title style, as XML with the `a` prefix bound by the
+/// enclosing element.
+pub fn title_style_levels() -> String {
+    "<a:lvl1pPr algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"1\" hangingPunct=\"1\"><a:lnSpc><a:spcPct val=\"90000\"/></a:lnSpc><a:spcBef><a:spcPct val=\"0\"/></a:spcBef><a:buNone/><a:defRPr sz=\"4400\" kern=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mj-lt\"/><a:ea typeface=\"+mj-ea\"/><a:cs typeface=\"+mj-cs\"/></a:defRPr></a:lvl1pPr>".into()
+}
+
+/// The left margin of level `n` (1 to 9) of text that is not a placeholder's, in EMU.
+pub fn other_margin(n: u32) -> u32 {
+    457_200 * (n - 1)
+}
 
 /// The nine `a:lvlNpPr` elements of the built-in body style, as XML with the `a` prefix bound
 /// by the enclosing element.
@@ -30,41 +46,52 @@ pub fn body_style_levels() -> String {
         .collect()
 }
 
-static BODY_STYLE: LazyLock<a::TextListStyle> = LazyLock::new(|| {
-    let xml = format!(
-        "<a:lstStyle xmlns:a=\"{A}\">{}</a:lstStyle>",
-        body_style_levels()
-    );
+/// A list style read from its levels.
+fn read(levels: &str) -> a::TextListStyle {
+    let xml = format!("<a:lstStyle xmlns:a=\"{A}\">{levels}</a:lstStyle>");
     match read_fragment(xml.as_bytes()) {
         Ok(style) => style,
-        Err(e) => panic!("the built-in body style is valid DrawingML: {e}"),
+        Err(e) => panic!("a built-in text style is valid DrawingML: {e}"),
     }
+}
+
+static TITLE_STYLE: LazyLock<a::TextListStyle> = LazyLock::new(|| read(&title_style_levels()));
+static BODY_STYLE: LazyLock<a::TextListStyle> = LazyLock::new(|| read(&body_style_levels()));
+static OTHER_STYLE: LazyLock<a::TextListStyle> = LazyLock::new(|| {
+    let levels: String = (1..=9u32)
+        .map(|n| format!("<a:lvl{n}pPr marL=\"{}\"/>", other_margin(n)))
+        .collect();
+    read(&levels)
 });
 
-/// The built-in body style, read once.
-pub(super) fn body_style() -> &'static a::TextListStyle {
-    &BODY_STYLE
+/// The built-in style a slide master stating no `style` takes, read once. The title and body
+/// styles stand where the master's would; the other style stands below the presentation's
+/// default text style.
+pub(super) fn style(style: MasterTextStyle) -> &'static a::TextListStyle {
+    match style {
+        MasterTextStyle::Title => &TITLE_STYLE,
+        MasterTextStyle::Body => &BODY_STYLE,
+        MasterTextStyle::Other => &OTHER_STYLE,
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::body_style;
+    use super::{MasterTextStyle, style};
 
     #[test]
     fn every_level_is_read() {
-        let style = body_style();
-        let levels = [
-            &style.lvl1p_pr,
-            &style.lvl2p_pr,
-            &style.lvl3p_pr,
-            &style.lvl4p_pr,
-            &style.lvl5p_pr,
-            &style.lvl6p_pr,
-            &style.lvl7p_pr,
-            &style.lvl8p_pr,
-            &style.lvl9p_pr,
-        ];
-        assert!(levels.iter().all(|l| l.is_some()));
-        assert_eq!(style.unknown, Default::default());
+        for kind in [
+            MasterTextStyle::Title,
+            MasterTextStyle::Body,
+            MasterTextStyle::Other,
+        ] {
+            let s = style(kind);
+            assert!(s.lvl1p_pr.is_some(), "{kind:?}");
+            assert_eq!(s.unknown, Default::default());
+        }
+        for kind in [MasterTextStyle::Body, MasterTextStyle::Other] {
+            assert!(style(kind).lvl9p_pr.is_some(), "{kind:?}");
+        }
     }
 }

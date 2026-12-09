@@ -28,7 +28,7 @@ impl<'a> Scope<'a> {
         let pairs = ph.map(|ph| self.pairs(ph)).unwrap_or_default();
         let ty = ph.map(|ph| pairs.ty.unwrap_or_else(|| super::placeholder_type(ph)));
 
-        let mut stages = Vec::with_capacity(6);
+        let mut stages = Vec::with_capacity(7);
         if let Some(own) = own {
             stages.push(Stage::List(Source::ListStyle, own));
         }
@@ -52,10 +52,15 @@ impl<'a> Scope<'a> {
         let bodiless = |site: Option<(&'a str, Site<'a>)>| {
             site.is_some_and(|(_, s)| s.node.text_body().is_none())
         };
-        if !(bodiless(pairs.layout) || bodiless(pairs.master)) {
-            self.push_master_style(&mut stages, super::master_text_style(ty));
+        let style = super::master_text_style(ty);
+        let styled = !(bodiless(pairs.layout) || bodiless(pairs.master));
+        if styled {
+            self.push_master_style(&mut stages, style);
         }
         self.push_presentation_default(&mut stages);
+        if styled {
+            self.push_builtin_other(&mut stages, style);
+        }
         self.chain(stages, Carrier::Shape)
     }
 
@@ -78,22 +83,36 @@ impl<'a> Scope<'a> {
         self.chain(stages, Carrier::TableCell)
     }
 
-    /// The master text style `style`. A slide master that states no body style takes
-    /// PowerPoint's built-in one in its place, below the placeholders and above the
-    /// presentation's default text style (`builtin`).
+    /// The master text style `style`. A slide master that states no title or body style takes
+    /// PowerPoint's built-in one in its place, above the presentation's default text style
+    /// (`builtin`).
     fn push_master_style(&self, stages: &mut Vec<Stage<'a>>, style: MasterTextStyle) {
         match self.master.text_style(style) {
             Some(list) => {
                 let source = stage::master_text_style(self.master.key(), style);
                 stages.push(Stage::List(source, list));
             }
-            None if style == MasterTextStyle::Body && self.master.is_slide_master() => {
+            None if style != MasterTextStyle::Other && self.master.is_slide_master() => {
                 stages.push(Stage::List(
                     Source::Default(DefaultRule::Measured),
-                    builtin::body_style(),
+                    builtin::style(style),
                 ));
             }
             None => {}
+        }
+    }
+
+    /// PowerPoint's built-in other style, below the presentation's default text style, for a
+    /// shape taking the other style of a slide master that states none (`builtin`).
+    fn push_builtin_other(&self, stages: &mut Vec<Stage<'a>>, style: MasterTextStyle) {
+        if style == MasterTextStyle::Other
+            && self.master.is_slide_master()
+            && self.master.text_style(style).is_none()
+        {
+            stages.push(Stage::List(
+                Source::Default(DefaultRule::Measured),
+                builtin::style(style),
+            ));
         }
     }
 

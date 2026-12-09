@@ -420,7 +420,8 @@ fn pt_frame(x: i64, y: i64, w: i64, h: i64) -> Vec<(&'static str, Prop)> {
 
 /// A slide placeholder that inherits its frame from the slide layout, the commonest free
 /// shape, asking to shrink its text, is fitted in the inherited frame and states the
-/// settings on the slide.
+/// settings on the slide. Its lines stand in PowerPoint's built-in body style, as the master
+/// states none: nine reach the floor PowerPoint saved for them (`readings-styled.tsv`).
 #[test]
 fn a_placeholder_inheriting_its_frame_and_autofit_states_the_settings_on_the_slide() {
     let layout = body_layout(
@@ -431,21 +432,22 @@ fn a_placeholder_inheriting_its_frame_and_autofit_states_the_settings_on_the_sli
         layout,
         inheriting_body("Latn", 9, "shrink"),
     ));
-    assert_eq!(settings(&built), (62_500, 20_000));
+    assert_eq!(settings(&built), (25_000, 20_000));
 }
 
 /// A slide placeholder resizing to its text in a frame it inherits writes the frame on the
-/// slide with the inherited rotation: grown about its centre, still turned 30 degrees.
+/// slide with the inherited rotation: grown about its centre, still turned 30 degrees, to the
+/// height PowerPoint saved for two lines in its built-in body style (`readings-styled.tsv`).
 #[test]
 fn a_placeholder_resizing_in_an_inherited_turned_frame_keeps_the_turn() {
     let mut frame = pt_frame(144, 144, 216, 30);
     frame.push(("rot", n(30 * 60_000)));
     let layout = body_layout(frame, vec![("spAutoFit", Prop::Bool(true))]);
     let built = built_deck(presentation_on(layout, inheriting_body("Latn", 2, "shape")));
-    let delta = 646_331 - 30 * PT;
+    let delta = 719_171 - 30 * PT;
     assert_eq!(
         frame_of(&built),
-        (144 * PT, 144 * PT - delta / 2, 216 * PT, 646_331)
+        (144 * PT, 144 * PT - delta / 2, 216 * PT, 719_171)
     );
     let xfrm = shape(&built)
         .sp_pr
