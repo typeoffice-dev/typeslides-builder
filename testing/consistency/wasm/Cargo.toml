@@ -10,7 +10,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 typeslides-consistency = { path = ".." }
-typecore-font = { git = "https://github.com/typeoffice-dev/typecore", rev = "881587bee5fa2f59fa50ff14ca66cceb1f56a5e3" }
+typecore-font = { git = "https://github.com/typeoffice-dev/typecore", rev = "9fb5166c2ebd9d443967c60a61b971624fdd7181" }
 wasm-bindgen = "0.2"
 
 [lints.rust]
