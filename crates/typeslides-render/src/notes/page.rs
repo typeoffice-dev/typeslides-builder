@@ -175,9 +175,14 @@ pub(super) fn draw_notes(
     let (width, height) = notes_size(deck);
     // The view's list reaches the foot of the note when it runs past the page.
     let drawn_height = match (body, pages_as) {
-        (Some((_, shape)), Pages::Viewed) => {
-            height.max(super::view::body_foot(deck, &scope, shape, options, index)?)
-        }
+        (Some((_, shape)), Pages::Viewed) => height.max(super::view::body_foot(
+            deck,
+            &scope,
+            shape,
+            &[],
+            options,
+            index,
+        )?),
         _ => height,
     };
     let slide_shapes = slide_frame_shapes(deck, index)?;
@@ -328,7 +333,14 @@ pub(super) fn draw_notes_body<'a>(
     let master = notes_master(deck)?;
     let scope = Scope::notes_under(deck, index, master.as_ref()).map_err(resolve_failure)?;
     let (width, height) = notes_size(deck);
-    let drawn_height = height.max(super::view::body_foot(deck, &scope, body, options, index)?);
+    let drawn_height = height.max(super::view::body_foot(
+        deck,
+        &scope,
+        body,
+        composing.edits,
+        options,
+        index,
+    )?);
     let resources = DeckResources(deck);
     let mut r = deck_renderer(
         deck,
