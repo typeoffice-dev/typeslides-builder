@@ -393,9 +393,12 @@ impl DeckComponents {
         cache: &RecordCache,
     ) -> Arc<DeckComponents> {
         let mut listing: Vec<(&str, &str, Entry<'_>, AssetId)> = Vec::new();
+        // The two folders' ranges, in path order: `components/` sorts before `kits/`.
+        let components = format!("{FOLDER}/");
+        let kits = format!("{KITS}/");
         for path in files
-            .paths()
-            .filter(|p| p.starts_with("components/") || p.starts_with("kits/"))
+            .paths_under(&components)
+            .chain(files.paths_under(&kits))
         {
             let Some((tag, e)) = entry(path) else {
                 continue;

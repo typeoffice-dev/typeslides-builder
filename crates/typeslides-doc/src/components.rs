@@ -62,7 +62,13 @@ pub fn is_component_strings(path: &str) -> bool {
 /// is kept by. A file's identity is what the files hold, so no record is read for it.
 pub fn records_hash(files: &dyn DocumentFiles) -> [u8; 32] {
     let mut hash = Sha256::new();
-    for path in files.paths().filter(|p| is_component_record(p)) {
+    // The two folders' ranges, in path order: `components/` sorts before `kits/`.
+    let (components, kits) = (format!("{FOLDER}/"), format!("{KITS}/"));
+    let records = files
+        .paths_under(&components)
+        .chain(files.paths_under(&kits))
+        .filter(|p| is_component_record(p));
+    for path in records {
         hash.update(path.as_bytes());
         if let Ok(id) = files.id(path) {
             hash.update(id.0);

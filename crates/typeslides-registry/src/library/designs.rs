@@ -89,8 +89,11 @@ impl Registry {
     /// newer version than this builder knows still builds, and `library-version-unknown`
     /// says why it may not draw as written.
     pub fn contract_pinned(&self, id: &str, pins: &Pins) -> Option<&'static ComponentContract> {
-        self.contract_version(id, pins.contract(id))
-            .or_else(|| self.contract(id))
+        let current = self.contract(id)?;
+        Some(
+            self.contract_version(id, pins.contract(id))
+                .unwrap_or(current),
+        )
     }
 
     /// Design `id` of `component` at the version `pins` pin it to, version 1 when it is not
@@ -101,8 +104,11 @@ impl Registry {
         id: &str,
         pins: &Pins,
     ) -> Option<&'static DesignMeta> {
-        self.design_version(component, id, pins.design(component, id))
-            .or_else(|| self.design(component, id))
+        let current = self.design(component, id)?;
+        Some(
+            self.design_version(component, id, pins.design(component, id))
+                .unwrap_or(current),
+        )
     }
 
     /// The design a call of a contract or alias tag resolves to; `None` for any other tag.

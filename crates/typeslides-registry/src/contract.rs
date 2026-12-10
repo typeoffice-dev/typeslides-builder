@@ -24,8 +24,12 @@
 //! [`Registry::strings`]: crate::Registry::strings
 //! [`Registry::smartart_component`]: crate::Registry::smartart_component
 
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use typecore_registry::node::FastBuild;
 
 use crate::Registry;
 use crate::library::generated;
@@ -495,17 +499,83 @@ impl Library {
     }
 }
 
+/// One tag's records in a library's tables: every version, in table order, and the current
+/// one, the highest version (the last of those that tie).
+struct Versions<T: 'static> {
+    current: &'static T,
+    all: Vec<&'static T>,
+}
+
+impl<T> Versions<T> {
+    fn add(
+        map: &mut HashMap<&'static str, Versions<T>, FastBuild>,
+        key: &'static str,
+        item: &'static T,
+        version: impl Fn(&T) -> u32,
+    ) {
+        let entry = map.entry(key).or_insert_with(|| Versions {
+            current: item,
+            all: Vec::new(),
+        });
+        if version(item) >= version(entry.current) {
+            entry.current = item;
+        }
+        entry.all.push(item);
+    }
+}
+
+/// A library's contracts, designs and aliases by the tag that looks them up, made once from
+/// its tables, so a lookup reads one entry rather than every record.
+pub(crate) struct TagIndex {
+    contracts: HashMap<&'static str, Versions<ComponentContract>, FastBuild>,
+    /// Each component's designs by design id.
+    designs:
+        HashMap<&'static str, HashMap<&'static str, Versions<DesignMeta>, FastBuild>, FastBuild>,
+    /// The first alias of each tag.
+    aliases: HashMap<&'static str, &'static Alias, FastBuild>,
+}
+
+impl TagIndex {
+    fn of(library: &Library) -> TagIndex {
+        let mut contracts = HashMap::default();
+        for c in library.contracts {
+            Versions::add(&mut contracts, c.id, c, |c| c.version);
+        }
+        let mut designs: HashMap<&'static str, HashMap<_, _, FastBuild>, FastBuild> =
+            HashMap::default();
+        for d in library.designs {
+            Versions::add(designs.entry(d.component).or_default(), d.id, d, |d| {
+                d.version
+            });
+        }
+        let mut aliases = HashMap::default();
+        for a in library.aliases {
+            aliases.entry(a.tag).or_insert(a);
+        }
+        TagIndex {
+            contracts,
+            designs,
+            aliases,
+        }
+    }
+}
+
 impl Registry {
     /// This registry answering from `library`.
     pub fn using_library(mut self, library: Library) -> Registry {
         self.library = library;
-        self.newest = std::sync::OnceLock::new();
+        self.newest = OnceLock::new();
+        self.tag_index = OnceLock::new();
         self
     }
 
     /// The tables this registry answers contract queries from.
     pub fn library(&self) -> Library {
         self.library
+    }
+
+    fn tag_index(&self) -> &TagIndex {
+        self.tag_index.get_or_init(|| TagIndex::of(&self.library))
     }
 
     /// Every library contract at its current version, by component tag.
@@ -518,19 +588,18 @@ impl Registry {
 
     /// The current version of the contract `id`.
     pub fn contract(&self, id: &str) -> Option<&'static ComponentContract> {
-        self.library
-            .contracts
-            .iter()
-            .filter(|c| c.id == id)
-            .max_by_key(|c| c.version)
+        self.tag_index().contracts.get(id).map(|v| v.current)
     }
 
     /// Version `version` of the contract `id`, where it is published.
     pub fn contract_version(&self, id: &str, version: u32) -> Option<&'static ComponentContract> {
-        self.library
+        self.tag_index()
             .contracts
+            .get(id)?
+            .all
             .iter()
-            .find(|c| c.id == id && c.version == version)
+            .find(|c| c.version == version)
+            .copied()
     }
 
     /// The designs of `component` at their current versions, the default design first, then
@@ -539,27 +608,17 @@ impl Registry {
         let Some(contract) = self.contract(component) else {
             return Vec::new();
         };
-        let mut out: Vec<&'static DesignMeta> = self
-            .library
-            .designs
-            .iter()
-            .filter(|d| d.component == component)
-            .filter(|d| {
-                self.design(component, d.id)
-                    .is_some_and(|current| current.version == d.version)
-            })
-            .collect();
+        let Some(designs) = self.tag_index().designs.get(component) else {
+            return Vec::new();
+        };
+        let mut out: Vec<&'static DesignMeta> = designs.values().map(|v| v.current).collect();
         out.sort_by_key(|d| (d.id != contract.default_design, d.id));
         out
     }
 
     /// The current version of the design `id` of `component`.
     pub fn design(&self, component: &str, id: &str) -> Option<&'static DesignMeta> {
-        self.library
-            .designs
-            .iter()
-            .filter(|d| d.component == component && d.id == id)
-            .max_by_key(|d| d.version)
+        Some(self.tag_index().designs.get(component)?.get(id)?.current)
     }
 
     /// Version `version` of the design `id` of `component`, where it is published.
@@ -569,10 +628,14 @@ impl Registry {
         id: &str,
         version: u32,
     ) -> Option<&'static DesignMeta> {
-        self.library
+        self.tag_index()
             .designs
+            .get(component)?
+            .get(id)?
+            .all
             .iter()
-            .find(|d| d.component == component && d.id == id && d.version == version)
+            .find(|d| d.version == version)
+            .copied()
     }
 
     /// The design that draws design `id` of `component`: the design itself, or the tree or
@@ -622,7 +685,7 @@ impl Registry {
 
     /// The alias `tag`, where it is one.
     pub fn alias(&self, tag: &str) -> Option<&'static Alias> {
-        self.library.aliases.iter().find(|a| a.tag == tag)
+        self.tag_index().aliases.get(tag).copied()
     }
 
     /// The contract a tag calls: its own for a component tag, its component's for an alias.

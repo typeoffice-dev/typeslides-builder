@@ -232,6 +232,8 @@ pub struct Registry {
     library: contract::Library,
     /// The pins of the newest library ([`Registry::newest_pins`]), made on first use.
     newest: OnceLock<Pins>,
+    /// The library's records by tag, made on first use.
+    tag_index: OnceLock<contract::TagIndex>,
     /// The paths each convenience prop writes, made on first use (`lint`).
     convenience_paths: OnceLock<Vec<(&'static str, &'static str, Vec<String>)>>,
 }
@@ -267,6 +269,7 @@ impl Registry {
             core: typecore_registry::Registry::new(product),
             library: contract::Library::built_in(),
             newest: OnceLock::new(),
+            tag_index: OnceLock::new(),
             convenience_paths: OnceLock::new(),
         }
     }
