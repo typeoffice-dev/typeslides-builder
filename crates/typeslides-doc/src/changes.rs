@@ -18,6 +18,7 @@ use typecore_doc::Built;
 use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
 use typecore_registry::part::PartChanges;
 use typeslides_model::deck::{Deck, Layout, Master};
+use typeslides_model::schema::p;
 use typeslides_registry::kinds::SLIDE;
 
 use crate::DeckModel;
@@ -35,9 +36,7 @@ pub fn changes_between_counting(old: &Built, new: &Built) -> (PartChanges, usize
     let new_model = DeckModel::of(new);
     let old_model = DeckModel::of(old);
     let (old_deck, new_deck) = (&*old_model.deck, &*new_model.deck);
-    if old_deck.presentation != new_deck.presentation
-        || old_deck.table_styles != new_deck.table_styles
-    {
+    if redraws_all(old_deck, new_deck) {
         return (PartChanges::everything(), 0);
     }
     let before = Slides::of(old);
@@ -64,6 +63,85 @@ pub fn changes_between_counting(old: &Built, new: &Built) -> (PartChanges, usize
         .map(|(_, s)| s.key.as_str());
     let changes = PartChanges::of(SLIDE, slides);
     (changes, compared)
+}
+
+/// Whether every slide's applied values or drawing may differ between the decks: their table
+/// styles differ, or their presentations differ in a field a slide reads
+/// ([`presentation_redraws`]).
+fn redraws_all(old: &Deck, new: &Deck) -> bool {
+    old.table_styles != new.table_styles
+        || presentation_redraws(&old.presentation, &new.presentation)
+}
+
+/// Whether the presentations `old` and `new` differ in a field a slide's applied values or its
+/// drawing read, which marks every slide. The fields no slide reads are the save and
+/// file settings (`serverZoom`, `removePersonalInfoOnSave`, `saveSubsetFonts`,
+/// `autoCompressPictures`, `bookmarkIdSeed`, `conformance`), the custom shows, the photo
+/// album's settings, smart tags, customer data and the modify verifier: a difference in
+/// those alone marks no slide. Every other field, an extension or an unknown attribute
+/// included, is read or may be, and marks every slide.
+pub fn presentation_redraws(old: &p::Presentation, new: &p::Presentation) -> bool {
+    old != new && read_by_slides(old) != read_by_slides(new)
+}
+
+/// The fields of `presentation` a slide's applied values or drawing read. Every field is named
+/// here, so a field the presentation gains is placed on one side before this builds.
+fn read_by_slides(presentation: &p::Presentation) -> impl PartialEq + '_ {
+    let p::Presentation {
+        server_zoom: _,
+        first_slide_num,
+        show_special_pls_on_title_sld,
+        rtl,
+        remove_personal_info_on_save: _,
+        compat_mode,
+        strict_first_and_last_chars,
+        embed_true_type_fonts,
+        save_subset_fonts: _,
+        auto_compress_pictures: _,
+        bookmark_id_seed: _,
+        conformance: _,
+        sld_master_id_lst,
+        notes_master_id_lst,
+        handout_master_id_lst,
+        sld_id_lst,
+        sld_sz,
+        notes_sz,
+        smart_tags: _,
+        embedded_font_lst,
+        cust_show_lst: _,
+        photo_album: _,
+        cust_data_lst: _,
+        kinsoku,
+        default_text_style,
+        modify_verifier: _,
+        ext_lst,
+        unknown,
+    } = presentation;
+    (
+        (
+            first_slide_num,
+            show_special_pls_on_title_sld,
+            rtl,
+            compat_mode,
+            strict_first_and_last_chars,
+            embed_true_type_fonts,
+        ),
+        (
+            sld_master_id_lst,
+            notes_master_id_lst,
+            handout_master_id_lst,
+            sld_id_lst,
+        ),
+        (
+            sld_sz,
+            notes_sz,
+            embedded_font_lst,
+            kinsoku,
+            default_text_style,
+            ext_lst,
+            unknown,
+        ),
+    )
 }
 
 /// The slides whose drawing may differ between `old` and `new`: those `applied` names
@@ -319,9 +397,7 @@ impl Fresh<'_> {
         let new_model = DeckModel::of(self.new);
         let old_model = DeckModel::of(self.old);
         let (old_deck, new_deck) = (&*old_model.deck, &*new_model.deck);
-        if old_deck.presentation != new_deck.presentation
-            || old_deck.table_styles != new_deck.table_styles
-        {
+        if redraws_all(old_deck, new_deck) {
             return PartChanges::everything();
         }
         let mut changes = PartChanges::default();
