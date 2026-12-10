@@ -130,7 +130,7 @@ PPTX ──typeslides-pptx 읽기──▶ 모델 (출처: 파트 이름과 요�
 | 그리기 | `typecore-svg` | 그리기 목록을 SVG로 출력 |
 | 그리기 | `typecore-pdf` | 그리기 목록을 벡터 PDF로 출력(`pdf-writer`). 글리프 묶음은 윤곽선으로 그리고 각 글리프의 원점에 보이지 않는 텍스트를 쓰며, 글꼴은 문서에서 쓴 글리프만 남긴 부분 집합으로 포함한다(`subsetter`). 필터가 있는 그룹은 `typecore-raster`로 그린 이미지로 포함한다 |
 | 그리기 | `typeslides-playback` | 슬라이드 쇼 재생: 타이밍 트리를 클릭 단계로 읽기, 쇼 계획, 슬라이드 · 단계 · 시각마다 요소의 상태와 그 상태를 적용한 그리기 목록, 화면 전환과 모핑의 합성, 미디어 명령([playback.md](playback.md)) |
-| 입력 | `typecore-compose` | egui의 입력기 사건을 조합 글자, 확정, 끝내기로 읽는 규칙(`Composer`, 끝내기 표). 캔버스의 글자 편집과 앱의 글자 칸이 함께 쓴다 |
+| 입력 | `typecore-compose` | egui의 입력기 사건을 조합 글자, 확정, 끝내기로 읽는 규칙(`Composer`, 끝내기 표). 캔버스의 글자 편집과 앱의 글자 칸이 함께 쓴다. 입력기에 전달하는 캐럿 주변 글자(`CaretText`)도 여기에 있고, 데스크톱 앱이 켜는 `window` 기능은 그 글자를 창에 전달하고 입력기가 바꾼 범위를 사건으로 만드는 `InputText`를 더한다 |
 | 그리기 | `typeslides-canvas` | 슬라이드를 egui 화면에 그리는 위젯. 보기 모드와 편집 모드, UI 없음 |
 | 교환 | `typecore-package` | 문서 패키지 계층: 한도 안의 ZIP 읽기, 제품이 형식으로 읽는 파트 루트(`PartRoots`, DrawingML 루트 `DrawingRoot`)와 바이트로 두는 파트, Strict와 Transitional 변환, 복합 파일과 암호화 |
 | 교환 | `typeslides-pptx` | PPTX 패키지 읽기와 쓰기: 프레젠테이션의 파트 루트(`Root`), OPC 관계와 내용 형식, PowerPoint의 복구, 차트의 내장 통합 문서 |
