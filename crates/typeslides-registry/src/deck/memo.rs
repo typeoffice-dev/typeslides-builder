@@ -946,7 +946,7 @@ impl Builder<'_> {
             self.list_author(call);
         }
         for (at, author, initials) in &kept.legacy {
-            let (author_id, idx) = self.legacy_author(author, initials.clone());
+            let (author_id, idx) = self.legacy_author(author, initials);
             let same = slide
                 .legacy_comments
                 .get(*at)

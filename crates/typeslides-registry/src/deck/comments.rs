@@ -109,7 +109,7 @@ impl Builder<'_> {
 
     /// The ID of the legacy comment author `author`, added when first met with `initials`,
     /// and the index the author's next comment takes.
-    pub(super) fn legacy_author(&mut self, author: &str, initials: String) -> (Option<i64>, i64) {
+    pub(super) fn legacy_author(&mut self, author: &str, initials: &str) -> (Option<i64>, i64) {
         let at = match self
             .legacy_authors
             .iter()
@@ -122,7 +122,7 @@ impl Builder<'_> {
                     p::CommentAuthor {
                         id: Some(id),
                         name: Some(author.to_string()),
-                        initials: Some(initials),
+                        initials: Some(initials.to_string()),
                         last_idx: Some(0),
                         clr_idx: Some(id),
                         ..Default::default()
@@ -310,7 +310,7 @@ impl Builder<'_> {
         let created = self.text_prop(node, &key, "created");
         self.legacy_calls
             .push((at, author.clone(), initials.clone()));
-        let (author_id, idx) = self.legacy_author(&author, initials);
+        let (author_id, idx) = self.legacy_author(&author, &initials);
         let pos = match node.props.get("pos") {
             Some(Prop::Object(o)) => {
                 let coordinate = |axis: &str| match o.get(axis) {
