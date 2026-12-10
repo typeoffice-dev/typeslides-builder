@@ -300,7 +300,7 @@ pub fn render_notes_text(
         // The slide's number alone, with no word beside it: a word here would
         // have to be in some one language.
         let folio = body(vec![page.paragraph(
-            &fields.slide_number.to_string(),
+            &fields.slide_number.text(),
             page.folio_size_pt,
             Some(ParagraphAlignment::R),
         )]);

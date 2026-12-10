@@ -10,6 +10,9 @@
 //! [`render_notes_text`] its notes as pages of text alone, and
 //! [`render_notes_pane`] its notes page's body as one column the width of a notes pane.
 //!
+//! [`render_master_page`] draws a slide master or a slide layout as a page of its own, as the
+//! slide master view shows it, and [`render_layout`] a slide layout's picture in a gallery.
+//!
 //! [`draw_slide`] draws a slide as an app shows it: with what its text was
 //! drawn in, and in place of a slide whose text waits for a face that has not
 //! arrived, the groups it waits for.
@@ -62,9 +65,10 @@ pub use notes::{
     render_notes_view,
 };
 pub use slide::{
-    Approximated, ChartPart, Composing, ElementStyle, FormatPart, GraphicPartBox, NotDrawn,
-    Recolour, RenderOptions, Rendered, TextAt, TextFormat, TextRangeBox, TextUnitPlace, Undrawn,
-    Unported, chart_point_key, letter_key, paragraph_key, render_composing, render_element,
-    render_layout, render_slide, slide_size, word_key,
+    Approximated, ChartPart, Composing, ElementStyle, FormatPart, GraphicPartBox, InsertOffer,
+    MasterPage, NotDrawn, PagePlaceholder, Recolour, RenderOptions, Rendered, TextAt, TextFormat,
+    TextRangeBox, TextUnitPlace, Undrawn, Unported, chart_point_key, letter_key, master_page_key,
+    master_page_of_slide, master_page_placeholders, master_pages, paragraph_key, render_composing,
+    render_element, render_layout, render_master_page, render_slide, slide_size, word_key,
 };
 pub use typecore_render::text::{Composed, Faces, TextFonts};
