@@ -53,6 +53,47 @@ impl MasterPage {
             MasterPage::Master(master) | MasterPage::Layout(master, _) => master,
         }
     }
+
+    /// The page at `row` of the slide master view's list of `deck`, which shows each master and
+    /// then that master's layouts; `None` past the last row.
+    #[must_use]
+    pub fn at(deck: &Deck, row: usize) -> Option<Self> {
+        let mut left = row;
+        for (master, m) in deck.masters.iter().enumerate() {
+            if left == 0 {
+                return Some(MasterPage::Master(master));
+            }
+            left -= 1;
+            if left < m.layouts.len() {
+                return Some(MasterPage::Layout(master, left));
+            }
+            left -= m.layouts.len();
+        }
+        None
+    }
+
+    /// The page's row in the slide master view's list of `deck` ([`MasterPage::at`]); `None`
+    /// for a page the deck does not hold.
+    #[must_use]
+    pub fn row(self, deck: &Deck) -> Option<usize> {
+        let master = deck.masters.get(self.master())?;
+        let before: usize = deck.masters[..self.master()]
+            .iter()
+            .map(|m| 1 + m.layouts.len())
+            .sum();
+        match self {
+            MasterPage::Master(_) => Some(before),
+            MasterPage::Layout(_, layout) => {
+                (layout < master.layouts.len()).then_some(before + 1 + layout)
+            }
+        }
+    }
+}
+
+/// How many pages the slide master view of `deck` lists: its masters and their layouts.
+#[must_use]
+pub fn master_page_count(deck: &Deck) -> usize {
+    deck.masters.iter().map(|m| 1 + m.layouts.len()).sum()
 }
 
 /// What a page is drawn from: the part it is, with what its values resolve through.
@@ -316,13 +357,8 @@ pub fn master_page_placeholders(deck: &Deck, page: MasterPage) -> Vec<PagePlaceh
 /// master, then that master's layouts.
 #[must_use]
 pub fn master_pages(deck: &Deck) -> Vec<MasterPage> {
-    deck.masters
-        .iter()
-        .enumerate()
-        .flat_map(|(master, m)| {
-            std::iter::once(MasterPage::Master(master))
-                .chain((0..m.layouts.len()).map(move |layout| MasterPage::Layout(master, layout)))
-        })
+    (0..master_page_count(deck))
+        .filter_map(|row| MasterPage::at(deck, row))
         .collect()
 }
 
@@ -553,6 +589,14 @@ mod tests {
                 MasterPage::Layout(1, 1),
             ]
         );
+        assert_eq!(master_page_count(&deck), 5);
+        for (row, page) in master_pages(&deck).into_iter().enumerate() {
+            assert_eq!(MasterPage::at(&deck, row), Some(page));
+            assert_eq!(page.row(&deck), Some(row));
+        }
+        assert_eq!(MasterPage::at(&deck, 5), None);
+        assert_eq!(MasterPage::Layout(1, 2).row(&deck), None);
+        assert_eq!(MasterPage::Master(2).row(&deck), None);
         assert_eq!(
             master_page_of_slide(&deck, 0),
             Some(MasterPage::Layout(0, 0))

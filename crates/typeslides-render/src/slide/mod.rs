@@ -24,8 +24,8 @@ pub(crate) mod walker;
 
 pub use element::{render_composing, render_element};
 pub use master_page::{
-    InsertOffer, MasterPage, PagePlaceholder, master_page_key, master_page_of_slide,
-    master_page_placeholders, master_pages, render_master_page,
+    InsertOffer, MasterPage, PagePlaceholder, master_page_count, master_page_key,
+    master_page_of_slide, master_page_placeholders, master_pages, render_master_page,
 };
 pub use typecore_render::element_style::{
     Composing, ElementStyle, FormatPart, Recolour, TextAt, TextFormat,
