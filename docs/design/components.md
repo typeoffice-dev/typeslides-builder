@@ -435,6 +435,7 @@ PowerPoint 16.114는 그런 덱을 연 뒤 저장하지 않아도 복구를 요�
 | 머리글/바닥글 표시 | `Master`, `NotesMaster`, `HandoutMaster`의 `headerFooter` |
 | 문서 속성 | `Presentation`의 props |
 | 쇼 설정, 보기 설정 | `Presentation`의 자식 `PresentationProperties`(`showPr`), `ViewProperties` |
+| 읽기 전용 권장(「항상 읽기 전용으로 열기」) | `PresentationProperties`의 `extLst`: URI `{1BD7E111-0CB8-44D6-8891-C1BB2F81B7CC}`인 확장의 `readonlyRecommended: { val: true }` |
 | 태그 | `Presentation`, `Master`, `Layout`, `Slide`와 도형 컴포넌트의 `tags`. `{ 이름: 값 }`은 이름 순서로 쓰고, `[[이름, 값], ...]`은 적은 순서로 쓴다. PowerPoint는 태그 순서를 태그 번호로 유지하므로, 가져오기는 이름 순서가 아닌 태그 목록을 배열로 적는다 |
 
 ## 라이브러리 컴포넌트

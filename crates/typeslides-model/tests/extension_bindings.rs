@@ -3,6 +3,7 @@
 
 use typecore_model::schema::{a, am3d, c};
 use typecore_ooxml::{Element, Unknown, read_fragment, write_fragment};
+use typeslides_model::deck::Deck;
 use typeslides_model::schema::p;
 
 const P: &str = r#"xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main""#;
@@ -88,4 +89,30 @@ fn a_models_animation_reads_typed_in_its_office_art_extensions() {
     )
     .unwrap();
     assert_eq!(model.ext_lst.as_deref().map(|l| l.ext.len()), Some(2));
+}
+
+const P1710: &str = r#"xmlns:p1710="http://schemas.microsoft.com/office/powerpoint/2017/10/main""#;
+
+/// The read-only recommendation in the presentation properties' extension list, as PowerPoint
+/// 16.114 writes it for 「항상 읽기 전용으로 열기」.
+#[test]
+fn a_read_only_recommendation_reads_typed_in_the_presentation_properties() {
+    let xml = format!(
+        r#"<p:presentationPr {P}><p:extLst><p:ext uri="{{1BD7E111-0CB8-44D6-8891-C1BB2F81B7CC}}"><p1710:readonlyRecommended {P1710} val="1"/></p:ext></p:extLst></p:presentationPr>"#
+    );
+    let props: p::PresentationProperties = read_fragment(xml.as_bytes()).unwrap();
+    let ext = &props.ext_lst.as_ref().unwrap().ext[0];
+    assert_eq!(
+        ext.readonly_recommended.as_ref().and_then(|r| r.val),
+        Some(true)
+    );
+    assert_eq!(ext.unknown, Unknown::default());
+    let deck = Deck {
+        presentation_properties: Some(props.clone()),
+        ..Default::default()
+    };
+    assert!(deck.readonly_recommended());
+    let back: p::PresentationProperties =
+        read_fragment(write_fragment(&props, "p:presentationPr").as_bytes()).unwrap();
+    assert_eq!(back, props);
 }

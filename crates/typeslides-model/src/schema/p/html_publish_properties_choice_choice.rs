@@ -176,6 +176,10 @@ pub struct PresentationPropertiesExtension {
     pub m: Option<Box<a14::TextMath>>,
     #[ooxml(child = "p15:chartTrackingRefBased")]
     pub chart_tracking_ref_based: Option<Box<p15::ChartTrackingRefBased>>,
+    /// The author asks that the presentation open read-only: PowerPoint 16.114 writes it in
+    /// the extension `{1BD7E111-0CB8-44D6-8891-C1BB2F81B7CC}` for 「항상 읽기 전용으로 열기」.
+    #[ooxml(child = "p1710:readonlyRecommended")]
+    pub readonly_recommended: Option<Box<p1710::ReadonlyRecommended>>,
     #[ooxml(unknown)]
     pub unknown: Unknown,
 }
