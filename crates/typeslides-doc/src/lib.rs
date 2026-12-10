@@ -48,6 +48,7 @@ use std::sync::Arc;
 
 pub use changes::{
     ChangeWork, Fresh, SlideKeys, changes_between, changes_between_counting, drawn_changes_between,
+    presentation_redraws,
 };
 pub use check::{package_diagnostics, package_diagnostics_deferred, package_diagnostics_with};
 pub use cleanup::{element_form, omit_inherited, slide_theme_colors};
