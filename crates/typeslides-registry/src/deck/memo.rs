@@ -881,10 +881,21 @@ impl Builder<'_> {
         }
         self.replay(&kept.out);
         // The kept slide is taken as it is; a renumbered reference or comment author is
-        // written on a copy of it.
+        // written on a copy of it, which the slide keeps for the next build. Only a kind of
+        // part the slide added moves with it, so a slide that added none of a kind whose
+        // count moved renumbers nothing.
         let mut slide = Arc::clone(&kept.slide);
         let from = kept.out.from;
-        if from != now {
+        let shifted = |before: usize, after: usize, added: usize| added > 0 && before != after;
+        if shifted(from.charts, now.charts, kept.out.charts.len())
+            || shifted(
+                from.extended_charts,
+                now.extended_charts,
+                kept.out.extended_charts.len(),
+            )
+            || shifted(from.diagrams, now.diagrams, kept.out.diagrams.len())
+            || shifted(from.tags, now.tags, kept.out.tags.len())
+        {
             let moved = |at: usize, from: usize, to: usize, added: usize| {
                 if (from..from + added).contains(&at) {
                     at - from + to
@@ -944,6 +955,11 @@ impl Builder<'_> {
                 comment.author_id = author_id;
                 comment.idx = Some(idx);
             }
+        }
+        // The slide as taken now counts its parts from where they start in this build.
+        kept.out.from = now;
+        if !Arc::ptr_eq(&slide, &kept.slide) {
+            kept.slide = Arc::clone(&slide);
         }
         slide
     }
