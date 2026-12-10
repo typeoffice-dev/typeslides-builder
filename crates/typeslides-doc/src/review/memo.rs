@@ -41,6 +41,7 @@ use typecore_doc::Built;
 use typecore_font::{AppFonts, FontSubstitution, InstalledRecord};
 use typecore_model::relationship::Relationship;
 use typecore_registry::part::PartId;
+use typecore_registry::steps::{Pace, block_on, yield_now};
 use typecore_registry::{Diagnostic, Measured, Severity, Site};
 use typeslides_model::deck::Master;
 use typeslides_model::schema::p;
@@ -194,7 +195,14 @@ pub(super) fn judge(
         built,
         found: Vec::new(),
     };
-    judge_with(slides, built, config, plan, substitutions, &mut out);
+    block_on(judge_with(
+        slides,
+        built,
+        config,
+        plan,
+        substitutions,
+        &mut out,
+    ));
     out.found
 }
 
@@ -234,9 +242,28 @@ impl Judging for Afresh<'_> {
     }
 }
 
+/// Hands `out` the findings `pick` takes of each of `slides` for `pass`: a slide's findings
+/// are the ones made when it was read, at the index it has now. Yields after each slide that
+/// has any.
+async fn each(
+    out: &mut dyn Judging,
+    slides: &[(usize, &SlideReview)],
+    pass: Pass,
+    pick: fn(&SlideReview) -> &Vec<Finding>,
+) {
+    for (index, s) in slides {
+        let findings = pick(s);
+        if !findings.is_empty() {
+            out.slide(pass, *index, s, findings);
+            yield_now().await;
+        }
+    }
+}
+
 /// Judges the reviews `slides`, handing each slide's own findings and each code that compares
-/// the slides to `out` in the order [`judge`] gives them.
-fn judge_with(
+/// the slides to `out` in the order [`judge`] gives them. Yields after each slide's findings
+/// of a pass and after each code that compares the slides; such a code is judged in one step.
+async fn judge_with(
     slides: &[(usize, &SlideReview)],
     built: &Built,
     config: &DeckConfig,
@@ -246,21 +273,12 @@ fn judge_with(
 ) {
     let policy = &config.policy;
     let measured = measured(DeckModel::of(built));
-    // A slide's findings are the ones made when it was read, at the index it has now.
-    let each = |out: &mut dyn Judging, pass: Pass, pick: fn(&SlideReview) -> &Vec<Finding>| {
-        for (index, s) in slides {
-            let findings = pick(s);
-            if !findings.is_empty() {
-                out.slide(pass, *index, s, findings);
-            }
-        }
-    };
     let found = |f: &dyn Fn(&mut Found)| -> Vec<Finding> {
         let mut found = Found::default();
         f(&mut found);
         found.into_findings()
     };
-    each(out, Pass::Layout, |s| &s.layout);
+    each(out, slides, Pass::Layout, |s| &s.layout).await;
     out.deck(DeckCode::Substituted, &|| {
         let named: Vec<(usize, &str, &[Named])> = slides
             .iter()
@@ -268,7 +286,8 @@ fn judge_with(
             .collect();
         found(&|f| layout::substituted(&named, built, substitutions, measured, f))
     });
-    each(out, Pass::Visual, |s| &s.visual);
+    yield_now().await;
+    each(out, slides, Pass::Visual, |s| &s.visual).await;
     let visuals = || -> Vec<Visual<'_>> {
         slides
             .iter()
@@ -284,14 +303,17 @@ fn judge_with(
     out.deck(DeckCode::Contrast, &|| {
         found(&|f| visual::contrast(&visuals(), built, f))
     });
+    yield_now().await;
     out.deck(DeckCode::Unanchored, &|| {
         found(&|f| visual::unanchored(&visuals(), policy, f))
     });
+    yield_now().await;
     out.deck(DeckCode::Divergent, &|| {
         let styled: Vec<Styled<'_>> = slides.iter().map(|(i, s)| styled(*i, s)).collect();
         found(&|f| style::divergent(&styled, f))
     });
-    each(out, Pass::Redundant, |s| &s.redundant);
+    yield_now().await;
+    each(out, slides, Pass::Redundant, |s| &s.redundant).await;
     out.deck(DeckCode::Repetition, &|| {
         let prints: Vec<(usize, &str, &Fingerprint)> = slides
             .iter()
@@ -299,8 +321,9 @@ fn judge_with(
             .collect();
         found(&|f| rhythm::repetition(&prints, policy, plan, f))
     });
-    each(out, Pass::Breathing, |s| &s.breathing);
-    each(out, Pass::Access, |s| &s.access);
+    yield_now().await;
+    each(out, slides, Pass::Breathing, |s| &s.breathing).await;
+    each(out, slides, Pass::Access, |s| &s.access).await;
     out.deck(DeckCode::Titles, &|| {
         found(&|f| {
             access::titles(
@@ -560,23 +583,58 @@ impl ReviewMemo {
         folder: &mut DocumentFaces,
         cache: &mut InventoryCache,
     ) -> Vec<Arc<Diagnostic>> {
+        block_on(self.review_stepping(built, files, fonts, folder, cache, Pace::Whole))
+    }
+
+    /// [`ReviewMemo::review`] run in steps: the slides to read are read `pace` slides a step,
+    /// the texts they lack measured a text a step before, and each run's reviews are kept
+    /// before the next; then the codes are judged in steps ([`judge_with`]). The diagnostics are the ones [`ReviewMemo::review`] gives, whatever
+    /// the pace.
+    ///
+    /// A caller may let the review go at any yield: the slides read until then are kept by
+    /// their hash, so the next review, of this build or of a later one, reads the others; a
+    /// review let go while it judges judges every code again.
+    pub async fn review_stepping(
+        &mut self,
+        built: &Built,
+        files: &Files,
+        fonts: Option<&Arc<AppFonts>>,
+        folder: &mut DocumentFaces,
+        cache: &mut InventoryCache,
+        pace: Pace,
+    ) -> Vec<Arc<Diagnostic>> {
         let read = self.prepare(built, files, fonts);
         let (config, plan) = (&read.0, read.1.as_ref());
-        let wanted = self.wanted(built);
+        let wanted: Vec<usize> = self.wanted(built).into_iter().collect();
         if !wanted.is_empty() {
             let checks = access::Checks::new(plan, config);
-            let (slides, asked) = inventory::slides_asked(
-                built,
-                files,
-                fonts,
-                folder,
-                Some(cache),
-                &checks,
-                Some(&wanted),
-            );
-            self.keep(built, &wanted, &slides, &asked, config, plan);
+            // What every run reads beside its slides is a step of its own.
+            let mut runs = inventory::Runs::begin(built, files, fonts, folder, cache);
+            yield_now().await;
+            for run in pace.runs(&wanted) {
+                let only: BTreeSet<usize> = run.iter().copied().collect();
+                // An owner that runs every step at once has the run measure its texts side
+                // by side; one with a frame to give back measures them a text a step first.
+                if pace != Pace::Whole {
+                    runs.measure_stepping(built, cache, &checks, &only).await;
+                }
+                let (slides, asked) = runs.slides(
+                    built,
+                    files,
+                    fonts,
+                    folder,
+                    cache,
+                    &checks,
+                    Some(&only),
+                    true,
+                );
+                self.keep(built, &only, &slides, &asked, config, plan);
+                drop(slides);
+                yield_now().await;
+            }
+            runs.end(cache, true);
         }
-        self.finish(built, config, plan)
+        self.finish(built, config, plan).await
     }
 
     /// [`ReviewMemo::review`] of a deck read already ([`Inventory`]), its `files` and the app
@@ -618,7 +676,7 @@ impl ReviewMemo {
         if !wanted.is_empty() {
             self.keep(built, &wanted, slides, asked, config, plan);
         }
-        self.finish(built, config, plan)
+        block_on(self.finish(built, config, plan))
     }
 
     /// Forgets every slide when an input every slide's review reads differs from the one the
@@ -739,8 +797,10 @@ impl ReviewMemo {
     /// the slides is judged again only where what it reads of a slide changed since the last
     /// judging, or the slides, their order, the substitutions, the unread faces or the themes'
     /// sites did;
-    /// otherwise its findings are the last judging's.
-    fn finish(
+    /// otherwise its findings are the last judging's. Yields where [`judge_with`] does; the
+    /// last judging is taken when the judging begins and kept again when it ends, so a
+    /// judging let go between the two leaves none and the next judges every code.
+    async fn finish(
         &mut self,
         built: &Built,
         config: &DeckConfig,
@@ -793,7 +853,7 @@ impl ReviewMemo {
             judgings: 0,
             out: Vec::new(),
         };
-        judge_with(&slides, built, config, plan, &substitutions, &mut kept);
+        judge_with(&slides, built, config, plan, &substitutions, &mut kept).await;
         let Kept {
             judged,
             judgings,

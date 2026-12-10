@@ -9,6 +9,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use typecore_doc::{DiagnosticPlace, ElementDescription, PlacedDiagnostic};
+use typecore_registry::steps::{block_on, yield_now};
 use typecore_registry::{Child, Diagnostic, Node, PathStep, Prop, Shared};
 
 /// How many characters of an element's words a placed diagnostic holds
@@ -45,13 +46,25 @@ pub fn place_diagnostics(root: &Node, diagnostics: &[Arc<Diagnostic>]) -> Vec<Pl
 /// placed as [`place_diagnostics`] places it. A diagnostic on no slide, or on the one slide
 /// written in its file, is placed again each time, since a change elsewhere can move it.
 ///
-/// Bound: one entry for each diagnostic of the last placing that stands on a slide.
+/// Bound: one entry for each diagnostic that stands on a slide of the last placing that ended
+/// and of the placings let go since ([`KeptPlaces::place_stepping`]).
 pub struct KeptPlaces<T> {
     /// What was made of each diagnostic's place, by the diagnostic's pointer.
     kept: HashMap<usize, KeptPlace<T>>,
+    /// The number of the placing running or last run: what a place it handed on or made is
+    /// marked with.
+    placing: u64,
     /// How many diagnostics were placed rather than handed on, over every placing.
     placed: u64,
 }
+
+/// How much a placing run in steps does between two yields, a diagnostic handed on counted as
+/// one (a lookup by its pointer).
+const A_STEP: usize = 1024;
+
+/// What a diagnostic placed anew counts in a step: a lookup of its path among the deck's slides
+/// and one value made of its place.
+const ANEW: usize = 16;
 
 /// One diagnostic's place as the last placing made it.
 struct KeptPlace<T> {
@@ -61,12 +74,15 @@ struct KeptPlace<T> {
     slide: Shared,
     at: usize,
     value: Arc<T>,
+    /// The placing that last handed it on or made it.
+    seen: u64,
 }
 
 impl<T> Default for KeptPlaces<T> {
     fn default() -> Self {
         KeptPlaces {
             kept: HashMap::new(),
+            placing: 0,
             placed: 0,
         }
     }
@@ -89,46 +105,75 @@ impl<T> KeptPlaces<T> {
         &mut self,
         root: &Node,
         diagnostics: &[Arc<Diagnostic>],
+        make: impl FnMut(&PlacedDiagnostic) -> T,
+    ) -> Vec<Arc<T>> {
+        block_on(self.place_stepping(root, diagnostics, make))
+    }
+
+    /// [`place`](Self::place) run in steps: yields after each run of diagnostics, one placed
+    /// anew counted as several handed on.
+    ///
+    /// A caller may let the placing go at any yield: the places made until then are kept, and
+    /// the places of the last placing that ended stay until a placing ends.
+    pub async fn place_stepping(
+        &mut self,
+        root: &Node,
+        diagnostics: &[Arc<Diagnostic>],
         mut make: impl FnMut(&PlacedDiagnostic) -> T,
     ) -> Vec<Arc<T>> {
         let slides = Slides::of(root);
-        let mut next = HashMap::with_capacity(self.kept.len());
-        let made = diagnostics
-            .iter()
-            .map(|d| {
-                let id = pointer(d);
-                if let Some(kept) = self.kept.remove(&id).filter(|k| {
-                    Arc::ptr_eq(&k.diagnostic, d)
-                        && slides
-                            .list
-                            .get(k.at)
-                            .is_some_and(|(slide, _)| Shared::ptr_eq(slide, &k.slide))
-                }) {
-                    let value = Arc::clone(&kept.value);
-                    next.insert(id, kept);
-                    return value;
-                }
-                self.placed += 1;
-                let (place, on) = place_of(d, &slides);
-                let value = Arc::new(make(&PlacedDiagnostic {
-                    diagnostic: Arc::clone(d),
-                    place,
-                }));
-                if let Some(at) = on {
-                    next.insert(
+        self.placing += 1;
+        let placing = self.placing;
+        let mut made = Vec::with_capacity(diagnostics.len());
+        let mut done = 0;
+        for d in diagnostics {
+            if done >= A_STEP {
+                done = 0;
+                yield_now().await;
+            }
+            let id = pointer(d);
+            // A place this placing marked already belongs to an earlier diagnostic of the
+            // list: a diagnostic listed twice is placed again, as each is placed once.
+            if let Some(kept) = self.kept.get_mut(&id).filter(|k| {
+                k.seen != placing
+                    && Arc::ptr_eq(&k.diagnostic, d)
+                    && slides
+                        .list
+                        .get(k.at)
+                        .is_some_and(|(slide, _)| Shared::ptr_eq(slide, &k.slide))
+            }) {
+                kept.seen = placing;
+                made.push(Arc::clone(&kept.value));
+                done += 1;
+                continue;
+            }
+            self.placed += 1;
+            let (place, on) = place_of(d, &slides);
+            let value = Arc::new(make(&PlacedDiagnostic {
+                diagnostic: Arc::clone(d),
+                place,
+            }));
+            match on {
+                Some(at) => {
+                    self.kept.insert(
                         id,
                         KeptPlace {
                             diagnostic: Arc::clone(d),
                             slide: slides.list[at].0.clone(),
                             at,
                             value: Arc::clone(&value),
+                            seen: placing,
                         },
                     );
                 }
-                value
-            })
-            .collect();
-        self.kept = next;
+                None => {
+                    self.kept.remove(&id);
+                }
+            }
+            made.push(value);
+            done += ANEW;
+        }
+        self.kept.retain(|_, k| k.seen == placing);
         made
     }
 
