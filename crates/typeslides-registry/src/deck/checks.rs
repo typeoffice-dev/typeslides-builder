@@ -3,7 +3,7 @@
 //! paired with a shape of the slide before and each link to a custom show naming one the
 //! deck has (`docs/design/agent-authoring.md`, the code list).
 
-use std::collections::BTreeSet;
+use std::collections::HashSet;
 
 use typecore_ooxml::Value;
 use typeslides_model::resolve::Scope;
@@ -31,7 +31,7 @@ impl Builder<'_> {
             .flat_map(|m| m.layouts.iter().map(|l| l.key.as_str()))
             .collect();
         let shows = custom_show_ids(deck);
-        let mut keys = BTreeSet::new();
+        let mut keys = HashSet::with_capacity(deck.slides.len());
         let mut morphs = Vec::with_capacity(deck.slides.len());
         for (i, (slide, node)) in deck.slides.iter().zip(slides).enumerate() {
             if !keys.insert(slide.key.as_str()) {
@@ -69,11 +69,14 @@ impl Builder<'_> {
             }
             // A link to a custom show the deck lacks is refused where it is authored; an imported
             // slide keeps it as read (`crate::shows`).
-            let imported = profiles.at(node.source.as_ref()) == Some(Profile::Imported);
-            for (id, site) in linked
+            let dangling: Vec<_> = linked
                 .iter()
-                .filter(|(id, _)| !imported && !shows.contains(id))
-            {
+                .filter(|(id, _)| !shows.contains(id))
+                .collect();
+            // The profile is read only for a slide that links to a show the deck lacks.
+            let imported = !dangling.is_empty()
+                && profiles.at(node.source.as_ref()) == Some(Profile::Imported);
+            for (id, site) in dangling.into_iter().filter(|_| !imported) {
                 self.writer.report(
                     Diagnostic::new(
                         Code::ReferenceDangling,

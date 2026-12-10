@@ -54,6 +54,8 @@ pub struct SlidesWork {
     /// Slides the checks over the built deck read from what the build before found of them,
     /// placeholders included.
     pub slide_checks_reused: u64,
+    /// Comment authors resolved by name: those of the slides built.
+    pub authors_resolved: u64,
     /// Slides whose layout was taken from the build before.
     pub slides_layout_reused: u64,
     /// SmartArt drawings made.
