@@ -407,7 +407,7 @@ impl Kit {
     pub fn of_copy(files: &dyn DocumentFiles, folder: &str) -> Kit {
         let prefix = format!("{KITS}/{folder}/");
         let read: Vec<(String, Vec<u8>)> = files
-            .paths()
+            .paths_under(&prefix)
             .filter_map(|p| p.strip_prefix(&prefix).map(|rest| (p, rest)))
             .filter_map(|(p, rest)| Some((rest.to_string(), files.read(p).ok()?.to_vec())))
             .collect();
@@ -689,7 +689,7 @@ impl KitPins {
 pub fn copies(files: &dyn DocumentFiles) -> Vec<String> {
     let prefix = format!("{KITS}/");
     let mut out: BTreeSet<String> = BTreeSet::new();
-    for path in files.paths() {
+    for path in files.paths_under(&prefix) {
         if let Some((folder, _)) = path.strip_prefix(&prefix).and_then(|r| r.split_once('/')) {
             out.insert(folder.to_string());
         }
@@ -717,7 +717,7 @@ pub fn deck_findings_in(files: &dyn DocumentFiles, cache: &RecordCache) -> Vec<D
         // copy reads and is the version its config records, and its designs as its own.
         let prefix = format!("{KITS}/{folder}/");
         let mut found: Vec<KitFinding> = files
-            .paths()
+            .paths_under(&prefix)
             .filter_map(|p| p.strip_prefix(&prefix))
             .filter(|rest| is_font(rest))
             .map(|rest| KitFinding::at(KitReason::FontFile, rest).with("file", rest))
