@@ -17,6 +17,7 @@ use std::sync::Arc;
 use typecore_doc::Built;
 use typecore_doc::terms::{term_needs_dictionary, term_pattern};
 use typecore_registry::glossary::{GlossaryFile, Term};
+use typecore_registry::steps::{block_on, yield_now};
 use typecore_registry::{Code, Diagnostic, Site};
 use typecore_text::terms::{
     DictionaryState, TermMatch, TermPattern, dictionary_state, differs_beyond_case, find_term_in,
@@ -58,6 +59,10 @@ fn take_where(previous: &mut [Option<Arc<Term>>], is: impl Fn(&Term) -> bool) ->
         .find(|old| old.as_deref().is_some_and(&is))
         .and_then(Option::take)
 }
+
+/// How many spellings have their splits worked out, or how many splits are placed, between
+/// two yields of a review run in steps: each is a lookup among one spelling's places.
+const A_STEP: usize = 64;
 
 /// A spelling a slide's text writes: the span, the bytes in it, and the normalized key.
 type Written = (usize, Range<usize>, String);
@@ -143,16 +148,40 @@ impl TermReview {
         built: &Built,
         glossary: Option<&GlossaryFile>,
     ) -> Vec<Arc<Diagnostic>> {
-        self.review_with(
+        block_on(self.review_stepping(built, glossary))
+    }
+
+    /// [`review_shared`](Self::review_shared) run in steps: yields after each slide read,
+    /// after each run of spellings whose splits are worked out again and after each slide
+    /// whose findings are placed. A glossary that changed is taken in the first step.
+    ///
+    /// A caller may let the review go at any yield: the slides read until then are kept, and
+    /// the spellings not worked out yet wait for the next review.
+    pub async fn review_stepping(
+        &mut self,
+        built: &Built,
+        glossary: Option<&GlossaryFile>,
+    ) -> Vec<Arc<Diagnostic>> {
+        self.review_with_stepping(
             built,
             glossary,
             dictionary_state() != DictionaryState::Missing,
         )
+        .await
     }
 
     /// [`review`](Self::review) where the word dictionary is `ready` (there or not), for a
     /// caller that knows better than the process state, such as a test of the pending path.
     pub fn review_with(
+        &mut self,
+        built: &Built,
+        glossary: Option<&GlossaryFile>,
+        ready: bool,
+    ) -> Vec<Arc<Diagnostic>> {
+        block_on(self.review_with_stepping(built, glossary, ready))
+    }
+
+    async fn review_with_stepping(
         &mut self,
         built: &Built,
         glossary: Option<&GlossaryFile>,
@@ -167,16 +196,23 @@ impl TermReview {
         self.pending =
             !ready && glossary.is_some_and(|g| g.terms.iter().any(term_needs_dictionary));
         self.set_glossary(glossary);
-        self.sync_slides(built);
-        for key in std::mem::take(&mut self.dirty) {
+        self.sync_slides(built).await;
+        // Each spelling leaves the set as its splits are kept, so the ones left when a review
+        // is let go are worked out by the next.
+        let mut done = 0;
+        while let Some(key) = self.dirty.pop_first() {
             let splits = self.splits_of(&key);
             if splits.is_empty() {
                 self.splits.remove(&key);
             } else {
                 self.splits.insert(key, splits);
             }
+            done += 1;
+            if done % A_STEP == 0 {
+                yield_now().await;
+            }
         }
-        self.diagnostics(built)
+        self.diagnostics(built).await
     }
 
     /// Whether a term of the last glossary waits for the word dictionary: its findings are not
@@ -330,8 +366,9 @@ impl TermReview {
         self.reviewed += reviewed;
     }
 
-    /// Reads the slides of `built` that differ from the ones read, and forgets the others.
-    fn sync_slides(&mut self, built: &Built) {
+    /// Reads the slides of `built` that differ from the ones read, and forgets the others;
+    /// yields after each slide read.
+    async fn sync_slides(&mut self, built: &Built) {
         let deck_model = DeckModel::of(built);
         let deck = &deck_model.deck;
         let present: BTreeSet<&str> = deck.slides.iter().map(|s| s.key.as_str()).collect();
@@ -399,6 +436,7 @@ impl TermReview {
                     made: None,
                 },
             );
+            yield_now().await;
         }
     }
 
@@ -499,7 +537,9 @@ impl TermReview {
         out
     }
 
-    fn diagnostics(&mut self, built: &Built) -> Vec<Arc<Diagnostic>> {
+    /// The findings of the slides read, in slide order, then the splits; yields after each
+    /// slide whose findings are placed and after each run of splits.
+    async fn diagnostics(&mut self, built: &Built) -> Vec<Arc<Diagnostic>> {
         // A finding is placed at its element's site, read among its own slide's sites only.
         let place = |index: usize, location: &Option<Vec<usize>>| -> Site {
             match location {
@@ -539,6 +579,7 @@ impl TermReview {
                     })
                     .collect();
                 record.made = Some((PlacedBy::of(built, index), made));
+                yield_now().await;
             }
             if let Some((_, made)) = &record.made {
                 out.extend(made.iter().cloned());
@@ -549,7 +590,10 @@ impl TermReview {
             let index = self.slides.get(&s.at.slide).map_or(usize::MAX, |r| r.index);
             (index, s.at.span, s.at.start)
         });
-        for split in splits {
+        for (done, split) in splits.into_iter().enumerate() {
+            if done > 0 && done % A_STEP == 0 {
+                yield_now().await;
+            }
             let Some(record) = self.slides.get(&split.at.slide) else {
                 continue;
             };

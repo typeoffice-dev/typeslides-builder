@@ -20,6 +20,7 @@ use typecore_model::schema::a;
 use typecore_ooxml::Value;
 use typecore_registry::layout::PlanNode;
 use typecore_registry::sites::ShapeSite;
+use typecore_registry::steps::yield_now;
 use typecore_text::applied::script_fonts;
 use typecore_text::body::MeasureContext;
 use typecore_text::{EquationFace, PlacedLine};
@@ -219,25 +220,13 @@ pub(super) fn slides<'d>(
         &measure,
         None,
         &mut TextCache::default(),
+        &CallIndex::of(built),
         &Checks::default(),
         None,
+        false,
         &mut || Measure::new(built, files, fonts, folder),
     )
     .0
-}
-
-/// The slides of `built` among `only` (every slide where none), read as [`read`] reads them
-/// with `rows`, each with the answers its measuring asked for.
-pub(super) fn slides_asked<'d>(
-    built: &'d Built,
-    files: &Files,
-    fonts: Option<&Arc<AppFonts>>,
-    folder: &mut DocumentFaces,
-    cache: Option<&mut InventoryCache>,
-    checks: &Checks,
-    only: Option<&BTreeSet<usize>>,
-) -> (Vec<Slide<'d>>, Vec<Vec<FontSubstitution>>) {
-    read(built, files, fonts, true, folder, cache, checks, only)
 }
 
 /// The families the text of the slides that asked `asked` named that another face answered,
@@ -269,48 +258,162 @@ pub(super) fn read<'d>(
     fonts: Option<&Arc<AppFonts>>,
     rows: bool,
     folder: &mut DocumentFaces,
-    mut cache: Option<&mut InventoryCache>,
+    cache: Option<&mut InventoryCache>,
     checks: &Checks,
     only: Option<&BTreeSet<usize>>,
 ) -> (Vec<Slide<'d>>, Vec<Vec<FontSubstitution>>) {
-    let measure = Measure::new(built, files, fonts, folder);
-    if let Some(c) = cache.as_deref_mut() {
-        c.prepare(built, files, fonts);
-    }
-    // The texts measured before, held apart from the slides for the reading; without a
-    // cache, a text two slides hold alike is still measured once.
-    let mut texts = cache
-        .as_deref_mut()
-        .map(|c| std::mem::take(&mut c.texts))
-        .unwrap_or_default();
-    texts.begin();
-    let read = read_with_texts(
-        built,
-        &measure,
-        cache.as_deref_mut(),
-        &mut texts,
-        checks,
-        only,
-        rows,
-        &mut || Measure::new(built, files, fonts, folder),
-    );
-    if let Some(c) = cache {
-        c.keep_texts(texts, only.is_some());
-    }
+    let Some(cache) = cache else {
+        // Without a cache, a text two slides hold alike is still measured once.
+        let measure = Measure::new(built, files, fonts, folder);
+        let mut texts = TextCache::default();
+        texts.begin();
+        return read_with_texts(
+            built,
+            &measure,
+            None,
+            &mut texts,
+            &CallIndex::of(built),
+            checks,
+            only,
+            (rows, false),
+            &mut || Measure::new(built, files, fonts, folder),
+        );
+    };
+    let runs = Runs::begin(built, files, fonts, folder, cache);
+    let read = runs.slides(built, files, fonts, folder, cache, checks, only, rows);
+    runs.end(cache, only.is_some());
     read
 }
 
+/// A reading of slides of one build made in one run or in several, what it measures kept in
+/// an [`InventoryCache`]: what every run reads beside its slides (the faces, the cache taken
+/// to the build, the library calls) is made once, when the reading begins.
+///
+/// Between two runs the cache holds everything the runs before measured, so a reading let go
+/// after any run loses nothing; only the texts no slide holds any more wait for the next
+/// reading that ends.
+pub(super) struct Runs {
+    measure: Measure,
+    /// The slides whose missing texts [`Runs::measure_stepping`] measured last: their run
+    /// gathers none.
+    measured: Option<BTreeSet<usize>>,
+}
+
+impl Runs {
+    /// Begins a reading of slides of `built`, the deck's own faces taken from `folder` where
+    /// their content is unchanged.
+    pub(super) fn begin(
+        built: &Built,
+        files: &Files,
+        fonts: Option<&Arc<AppFonts>>,
+        folder: &mut DocumentFaces,
+        cache: &mut InventoryCache,
+    ) -> Runs {
+        let measure = Measure::new(built, files, fonts, folder);
+        cache.prepare(built, files, fonts);
+        cache.texts.begin();
+        // The deck's library calls, taken forward from the last reading.
+        cache.calls.take(built);
+        Runs {
+            measure,
+            measured: None,
+        }
+    }
+
+    /// Measures the texts the slides among `only` hold that the cache lacks, a text a step,
+    /// so that the run of the same slides ([`Runs::slides`]) finds each measured: what an owner
+    /// with a frame to give back asks for before the run, since one slide's texts can take
+    /// longer than a frame gives. Each text's measurement depends on the text alone, so the run
+    /// reads what it would have measured itself.
+    ///
+    /// Each text is kept in the cache as it is measured: a reading let go between two keeps
+    /// the ones measured.
+    pub(super) async fn measure_stepping(
+        &mut self,
+        built: &Built,
+        cache: &mut InventoryCache,
+        checks: &Checks,
+        only: &BTreeSet<usize>,
+    ) {
+        let kinsoku = deck_kinsoku(&DeckModel::of(built).deck.presentation);
+        let jobs = {
+            let sites = sites_of(built, Some(only));
+            let mut texts = std::mem::take(&mut cache.texts);
+            let jobs = gather(
+                built,
+                &self.measure,
+                Some(&*cache),
+                &mut texts,
+                &sites,
+                Some(only),
+                checks.fitting,
+            );
+            cache.texts = texts;
+            jobs
+        };
+        for job in &jobs.list {
+            let (text, rows, installed) = measured(&self.measure, job, &kinsoku);
+            cache.texts.insert(job.key, text, rows, installed);
+            yield_now().await;
+        }
+        self.measured = Some(only.clone());
+    }
+
+    /// One run: the slides among `only` (every slide where none) read as [`read`] reads them.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn slides<'d>(
+        &self,
+        built: &'d Built,
+        files: &Files,
+        fonts: Option<&Arc<AppFonts>>,
+        folder: &mut DocumentFaces,
+        cache: &mut InventoryCache,
+        checks: &Checks,
+        only: Option<&BTreeSet<usize>>,
+        rows: bool,
+    ) -> (Vec<Slide<'d>>, Vec<Vec<FontSubstitution>>) {
+        // The texts and the calls are held apart from the slides for the run and put back
+        // when it ends.
+        let mut texts = std::mem::take(&mut cache.texts);
+        let calls = std::mem::take(&mut cache.calls);
+        let gathered = only.is_some() && only == self.measured.as_ref();
+        let read = read_with_texts(
+            built,
+            &self.measure,
+            Some(cache),
+            &mut texts,
+            &calls,
+            checks,
+            only,
+            (rows, gathered),
+            &mut || Measure::new(built, files, fonts, folder),
+        );
+        cache.texts = texts;
+        cache.calls = calls;
+        read
+    }
+
+    /// Ends the reading: the texts it did not ask for and no slide kept holds are let go
+    /// ([`InventoryCache::keep_texts`]), `partial` where the reading read some of the slides.
+    pub(super) fn end(self, cache: &mut InventoryCache, partial: bool) {
+        let texts = std::mem::take(&mut cache.texts);
+        cache.keep_texts(texts, partial);
+    }
+}
+
 /// [`read`] with the texts measured before in `texts`, the ones missing measured side by
-/// side with the measures `workers` makes.
+/// side with the measures `workers` makes; `gathered` says that the texts the slides lacked
+/// were measured before the call, so none is gathered.
 #[allow(clippy::too_many_arguments)]
 fn read_with_texts<'d>(
     built: &'d Built,
     measure: &Measure,
     mut cache: Option<&mut InventoryCache>,
     texts: &mut TextCache,
+    calls: &CallIndex,
     checks: &Checks,
     only: Option<&BTreeSet<usize>>,
-    rows: bool,
+    (rows, gathered): (bool, bool),
     workers: &mut dyn FnMut() -> Measure,
 ) -> (Vec<Slide<'d>>, Vec<Vec<FontSubstitution>>) {
     let (mut slides, asked) = read_slides(
@@ -318,8 +421,10 @@ fn read_with_texts<'d>(
         measure,
         cache.as_deref_mut(),
         texts,
+        calls,
         checks,
         only,
+        gathered,
         workers,
     );
     if !rows {
@@ -345,56 +450,73 @@ fn read_with_texts<'d>(
     (slides, asked)
 }
 
-/// Every slide of `built`, its texts measured or taken from `cache`, and for each slide the
-/// answers its measuring asked for, in the order they arrived.
+/// The slide indices a reading of `only` (every slide where none) reads among `count` slides,
+/// in slide order.
+fn indices(only: Option<&BTreeSet<usize>>, count: usize) -> impl Iterator<Item = usize> + '_ {
+    let all = only.is_none().then_some(0..count);
+    only.into_iter()
+        .flatten()
+        .copied()
+        .chain(all.into_iter().flatten())
+}
+
+/// Where the elements of the slides among `only` (every slide where none) were written, by
+/// slide and location.
+fn sites_of<'d>(
+    built: &'d Built,
+    only: Option<&BTreeSet<usize>>,
+) -> BTreeMap<(usize, &'d [usize]), &'d ShapeSite> {
+    let mut sites = BTreeMap::new();
+    let units = &built.sites.parts.units;
+    for s in indices(only, units.len()) {
+        for site in units.get(s).into_iter().flat_map(|run| run.iter()) {
+            sites.insert((s, site.location.as_slice()), site);
+        }
+    }
+    sites
+}
+
+/// The slides of `built` among `only` (every slide where none), their texts measured or taken
+/// from `cache`, and for each slide the answers its measuring asked for, in the order they
+/// arrived. What a run does is a walk of its own slides: none of the deck's other slides is
+/// looked at.
+#[allow(clippy::too_many_arguments)]
 fn read_slides<'d>(
     built: &'d Built,
     measure: &Measure,
     mut cache: Option<&mut InventoryCache>,
     texts: &mut TextCache,
+    calls: &CallIndex,
     checks: &Checks,
     only: Option<&BTreeSet<usize>>,
+    gathered: bool,
     workers: &mut dyn FnMut() -> Measure,
 ) -> (Vec<Slide<'d>>, Vec<Vec<FontSubstitution>>) {
     let deck_model = DeckModel::of(built);
     let deck = &deck_model.deck;
     let kinsoku = deck_kinsoku(&deck.presentation);
     let (sw, sh) = slide_size(&deck.presentation);
-    let mut sites: BTreeMap<(usize, &[usize]), &ShapeSite> = BTreeMap::new();
-    for (s, run) in built.sites.parts.units.iter().enumerate() {
-        if only.is_none_or(|o| o.contains(&s)) {
-            for site in run.iter() {
-                sites.insert((s, site.location.as_slice()), site);
-            }
-        }
-    }
+    let sites = sites_of(built, only);
     // The texts no reading measured, gathered first and measured side by side; the reading
     // below then takes every text from the cache, in slide order.
-    let jobs = gather(
-        built,
-        measure,
-        cache.as_deref(),
-        texts,
-        &sites,
-        only,
-        checks.fitting,
-    );
-    measure_apart(jobs, texts, &kinsoku, workers);
-    // The deck's library calls, taken forward from the last reading where it is kept.
-    let calls = match cache.as_deref_mut() {
-        Some(c) => {
-            let mut calls = std::mem::take(&mut c.calls);
-            calls.take(built);
-            calls
-        }
-        None => CallIndex::of(built),
-    };
+    if !gathered {
+        let jobs = gather(
+            built,
+            measure,
+            cache.as_deref(),
+            texts,
+            &sites,
+            only,
+            checks.fitting,
+        );
+        measure_apart(jobs, texts, &kinsoku, workers);
+    }
     let mut out = Vec::new();
     let mut asked = Vec::new();
-    for (index, slide) in deck.slides.iter().enumerate() {
-        if only.is_some_and(|o| !o.contains(&index)) {
+    for index in indices(only, deck.slides.len()) {
+        let Some(slide) = deck.slides.get(index) else {
             continue;
-        }
+        };
         let Ok(scope) = Scope::slide(deck, index) else {
             continue;
         };
@@ -516,9 +638,6 @@ fn read_slides<'d>(
         };
         out.push(read);
     }
-    if let Some(c) = cache {
-        c.calls = calls;
-    }
     (out, asked)
 }
 
@@ -536,8 +655,11 @@ fn gather(
     let deck_model = DeckModel::of(built);
     let deck = &deck_model.deck;
     let mut jobs = TextJobs::default();
-    for (index, slide) in deck.slides.iter().enumerate() {
-        if only.is_some_and(|o| !o.contains(&index)) || cache.and_then(|c| c.get(slide)).is_some() {
+    for index in indices(only, deck.slides.len()) {
+        let Some(slide) = deck.slides.get(index) else {
+            continue;
+        };
+        if cache.and_then(|c| c.get(slide)).is_some() {
             continue;
         }
         let Ok(scope) = Scope::slide(deck, index) else {
@@ -597,21 +719,31 @@ fn measure_apart(
     // A worker per few texts at least, so a small deck does not pay for chains it barely uses.
     let measures: Vec<Measure> = (0..workers_for(jobs.len(), 4)).map(|_| workers()).collect();
     let done = in_order(measures, &jobs, |measure, job| {
-        let equations = EquationFace::new(|| equation_face_source(&measure.faces));
-        let mut ctx = MeasureContext::new(
-            measurer(&measure.faces, &equations, &job.script),
-            kinsoku.clone(),
-        );
-        let text = measure_text(&job.leaf, job.w, job.h, job.key, job.fitting, &mut ctx);
-        (
-            text,
-            measure.report.take_rows(),
-            measure.report.take_installed(),
-        )
+        measured(measure, job, kinsoku)
     });
     for (job, (text, rows, installed)) in jobs.iter().zip(done) {
         texts.insert(job.key, text, rows, installed);
     }
+}
+
+/// The text of `job` measured with a fresh context of `measure`, and the answers its
+/// measuring asked for, taken out of the measure's report.
+fn measured(
+    measure: &Measure,
+    job: &TextJob,
+    kinsoku: &Kinsoku,
+) -> (Text, Vec<FontSubstitution>, InstalledRecord) {
+    let equations = EquationFace::new(|| equation_face_source(&measure.faces));
+    let mut ctx = MeasureContext::new(
+        measurer(&measure.faces, &equations, &job.script),
+        kinsoku.clone(),
+    );
+    let text = measure_text(&job.leaf, job.w, job.h, job.key, job.fitting, &mut ctx);
+    (
+        text,
+        measure.report.take_rows(),
+        measure.report.take_installed(),
+    )
 }
 
 struct Walk<'s, 'd, 'c> {

@@ -14,6 +14,7 @@ use typecore_doc::Changed;
 use typecore_doc::DocError;
 use typecore_doc::DocumentFaces;
 use typecore_doc::Files;
+use typecore_doc::LocalBoxFuture;
 use typecore_doc::PartMemo;
 use typecore_doc::Work;
 use typecore_font::AppFonts;
@@ -33,6 +34,7 @@ use typecore_lang::{
     ProductChecks, QueryError, Reuse, Run, Wants, finish,
 };
 use typecore_registry::glossary::GlossaryFile;
+use typecore_registry::steps::Pace;
 use typecore_registry::{Diagnostic, Measured, Node};
 
 use crate::ast::SLIDES_LANG;
@@ -85,33 +87,38 @@ impl CheckSource for SlidesChecks {
         &'a mut self,
         of: CheckOf<'a>,
         folder: &'a mut DocumentFaces,
-    ) -> Box<dyn ProductCheck + 'a> {
-        let SlidesChecks {
-            measures,
-            inventory: texts,
-            review,
-            terms,
-            plan,
-            ..
-        } = self;
-        // The layout report and the deck context read every slide; the review alone reads
-        // the slides an edit wrote again.
-        let (inventory, found) = if of.wants.layout || of.wants.context {
-            let inventory = Inventory::read_cached(of.built, of.files, of.fonts, folder, texts);
-            let found = review.review_of(&inventory, of.files, of.fonts);
-            (Some(inventory), found)
-        } else {
-            let found = review.review(of.built, of.files, of.fonts, folder, texts);
-            (None, found)
-        };
-        Box::new(SlidesCheck {
-            of,
-            folder,
-            inventory,
-            review: found,
-            terms,
-            plan: Some(plan),
-            measures: Some(measures),
+    ) -> LocalBoxFuture<'a, Box<dyn ProductCheck + 'a>> {
+        Box::pin(async move {
+            let SlidesChecks {
+                measures,
+                inventory: texts,
+                review,
+                terms,
+                plan,
+                ..
+            } = self;
+            // The layout report and the deck context read every slide, in one step; the
+            // review alone reads the slides an edit wrote again, at the check's pace.
+            let (inventory, found) = if of.wants.layout || of.wants.context {
+                let inventory = Inventory::read_cached(of.built, of.files, of.fonts, folder, texts);
+                let found = review.review_of(&inventory, of.files, of.fonts);
+                (Some(inventory), found)
+            } else {
+                let found = review
+                    .review_stepping(of.built, of.files, of.fonts, folder, texts, of.pace)
+                    .await;
+                (None, found)
+            };
+            let check: Box<dyn ProductCheck + 'a> = Box::new(SlidesCheck {
+                of,
+                folder,
+                inventory,
+                review: found,
+                terms,
+                plan: Some(plan),
+                measures: Some(measures),
+            });
+            check
         })
     }
 }
@@ -138,20 +145,24 @@ impl CheckSource for SlidesOnce<'_> {
         &'a mut self,
         of: CheckOf<'a>,
         folder: &'a mut DocumentFaces,
-    ) -> Box<dyn ProductCheck + 'a> {
-        let inventory = match self.texts.as_deref_mut() {
-            Some(texts) => Inventory::read_cached(of.built, of.files, of.fonts, folder, texts),
-            None => Inventory::read_with(of.built, of.files, of.fonts, folder),
-        };
-        let found = review_of(&inventory).into_iter().map(Arc::new).collect();
-        Box::new(SlidesCheck {
-            of,
-            folder,
-            inventory: Some(inventory),
-            review: found,
-            terms: &mut self.terms,
-            plan: None,
-            measures: None,
+    ) -> LocalBoxFuture<'a, Box<dyn ProductCheck + 'a>> {
+        // A check that keeps nothing reads every slide in one step.
+        Box::pin(async move {
+            let inventory = match self.texts.as_deref_mut() {
+                Some(texts) => Inventory::read_cached(of.built, of.files, of.fonts, folder, texts),
+                None => Inventory::read_with(of.built, of.files, of.fonts, folder),
+            };
+            let found = review_of(&inventory).into_iter().map(Arc::new).collect();
+            let check: Box<dyn ProductCheck + 'a> = Box::new(SlidesCheck {
+                of,
+                folder,
+                inventory: Some(inventory),
+                review: found,
+                terms: &mut self.terms,
+                plan: None,
+                measures: None,
+            });
+            check
         })
     }
 }
@@ -183,8 +194,11 @@ impl ProductCheck for SlidesCheck<'_> {
         mem::take(&mut self.review)
     }
 
-    fn terms(&mut self, glossary: Option<&GlossaryFile>) -> Vec<Arc<Diagnostic>> {
-        self.terms.review_shared(self.of.built, glossary)
+    fn terms<'b>(
+        &'b mut self,
+        glossary: Option<&'b GlossaryFile>,
+    ) -> LocalBoxFuture<'b, Vec<Arc<Diagnostic>>> {
+        Box::pin(self.terms.review_stepping(self.of.built, glossary))
     }
 
     fn terms_pending(&self) -> bool {
@@ -216,6 +230,7 @@ impl ProductCheck for SlidesCheck<'_> {
             built,
             fonts,
             wants,
+            ..
         } = of;
         let layout = inventory
             .as_ref()
@@ -729,6 +744,29 @@ impl Checker {
         wants: Wants,
     ) -> Checked {
         self.0.check(files, selection, outcome, fonts, wants).into()
+    }
+
+    /// [`check`](Self::check) run in steps, `pace` slides read between two yields
+    /// (`typecore_registry::steps`): the same check, whatever the pace. The slides are read
+    /// and reviewed run by run, then the review's codes are judged, the glossary is read and
+    /// its findings placed, each yielding between slides; the fixes, the plan and the digests
+    /// of the files are one step each. A code that compares the slides is judged in one step.
+    ///
+    /// A caller may stop at any yield and let the check go: the slides read until then are
+    /// kept, so the next check, of this build or of a later one, reads only the rest.
+    pub async fn check_stepping(
+        &mut self,
+        files: &Files,
+        selection: &VariantSelection,
+        outcome: Outcome<'_>,
+        fonts: Option<&Arc<AppFonts>>,
+        wants: Wants,
+        pace: Pace,
+    ) -> Checked {
+        self.0
+            .check_stepping(files, selection, outcome, fonts, wants, pace)
+            .await
+            .into()
     }
 
     /// How many slides' reviews were made rather than taken from the last check.
