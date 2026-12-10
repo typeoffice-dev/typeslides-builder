@@ -176,6 +176,7 @@ fn slides_delta(a: SlidesWork, b: SlidesWork) -> SlidesWork {
         subtrees_linted: b.subtrees_linted - a.subtrees_linted,
         modules_linted: b.modules_linted - a.modules_linted,
         slide_checks_reused: b.slide_checks_reused - a.slide_checks_reused,
+        authors_resolved: b.authors_resolved - a.authors_resolved,
         slides_layout_reused: b.slides_layout_reused - a.slides_layout_reused,
         diagrams_drawn: b.diagrams_drawn - a.diagrams_drawn,
         diagrams_reused: b.diagrams_reused - a.diagrams_reused,

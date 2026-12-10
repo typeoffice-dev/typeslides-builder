@@ -145,76 +145,69 @@ impl Builder<'_> {
         bakes: &Bakes,
     ) {
         deck.assets = files.assets();
-        let mut targets: Vec<(String, RelTarget)> = Vec::new();
-        let mut add = |part: &str, rels: &[Relationship]| {
-            targets.extend(rels.iter().map(|r| (part.to_string(), r.target.clone())));
+        // Each target is taken with the part that names it, whose name a finding alone spells.
+        let mut targets: Vec<(Named, RelTarget)> = Vec::new();
+        let mut add = |part: Named, rels: &[Relationship]| {
+            targets.extend(rels.iter().map(|r| (part, r.target.clone())));
         };
-        add("presentation", &deck.presentation_rels);
-        for m in &deck.masters {
-            add(&format!("master:{}", m.key), &m.rels);
-            add(&format!("theme:{}", m.key), &m.theme_rels);
-            for l in &m.layouts {
-                add(&format!("layout:{}", l.key), &l.rels);
+        add(Named::Presentation, &deck.presentation_rels);
+        for (i, m) in deck.masters.iter().enumerate() {
+            add(Named::Master(i), &m.rels);
+            add(Named::MasterTheme(i), &m.theme_rels);
+            for (j, l) in m.layouts.iter().enumerate() {
+                add(Named::Layout(i, j), &l.rels);
             }
         }
         if let Some(nm) = &deck.notes_master {
-            add("notesMaster", &nm.rels);
-            add("theme:notesMaster", &nm.theme_rels);
+            add(Named::NotesMaster, &nm.rels);
+            add(Named::NotesMasterTheme, &nm.theme_rels);
         }
-        for s in &deck.slides {
-            add(&format!("slide:{}", s.key), &s.rels);
+        for (i, s) in deck.slides.iter().enumerate() {
+            add(Named::Slide(i), &s.rels);
             if let Some(n) = &s.notes {
-                add(&format!("notes:{}", s.key), &n.rels);
+                add(Named::Notes(i), &n.rels);
             }
         }
         for (i, d) in deck.diagrams.iter().enumerate() {
-            add(&format!("diagram {i}"), &d.data_rels);
-            add(&format!("diagram {i}"), &d.drawing_rels);
+            add(Named::Diagram(i), &d.data_rels);
+            add(Named::Diagram(i), &d.drawing_rels);
         }
         for c in &deck.charts {
-            add("chart", &c.rels);
+            add(Named::Chart, &c.rels);
             if let Some(drawing) = &c.user_shapes {
-                add("a chart's user shapes", &drawing.rels);
+                add(Named::ChartShapes, &drawing.rels);
             }
         }
         for c in &deck.extended_charts {
-            add("extended chart", &c.rels);
+            add(Named::ExtendedChart, &c.rels);
         }
-        add("themeVariants", &deck.theme_variant_rels);
+        add(Named::ThemeVariants, &deck.theme_variant_rels);
         targets.extend(
             deck.document_files
                 .values()
-                .map(|path| ("the package".to_string(), RelTarget::Asset(path.clone()))),
+                .map(|path| (Named::Package, RelTarget::Asset(path.clone()))),
         );
-        for kept in &deck.preserved_parts {
-            targets.push((
-                "a preserved part".to_string(),
-                RelTarget::Asset(kept.name.clone()),
-            ));
+        for (i, kept) in deck.preserved_parts.iter().enumerate() {
+            targets.push((Named::PreservedPart, RelTarget::Asset(kept.name.clone())));
             targets.extend(
                 kept.rels
                     .iter()
-                    .map(|r| (kept.name.clone(), r.target.clone())),
+                    .map(|r| (Named::Preserved(i), r.target.clone())),
             );
         }
         for item in &deck.custom_xml {
             targets.extend(
                 std::iter::once(&item.item)
                     .chain(item.properties.iter())
-                    .map(|path| {
-                        (
-                            "the presentation".to_string(),
-                            RelTarget::Asset(path.clone()),
-                        )
-                    }),
+                    .map(|path| (Named::CustomXml, RelTarget::Asset(path.clone()))),
             );
         }
         if let Some(hm) = &deck.handout_master {
             for (part, rels) in [
-                ("handoutMaster", &hm.rels),
-                ("theme:handoutMaster", &hm.theme_rels),
+                (Named::HandoutMaster, &hm.rels),
+                (Named::HandoutMasterTheme, &hm.theme_rels),
             ] {
-                targets.extend(rels.iter().map(|r| (part.to_string(), r.target.clone())));
+                targets.extend(rels.iter().map(|r| (part, r.target.clone())));
             }
         }
         for (part, target) in targets {
@@ -232,14 +225,14 @@ impl Builder<'_> {
                         self.writer.report(
                             Diagnostic::new(
                                 Code::AssetMissing,
-                                format!("{part}: {path} is not in the deck folder"),
+                                format!("{}: {path} is not in the deck folder", part.name(deck)),
                             )
                             .actual(path.as_str())
                             .expected(expected),
                         );
                     }
                     Err(e) => self.writer.report(
-                        Diagnostic::new(Code::AssetMissing, format!("{part}: {e}"))
+                        Diagnostic::new(Code::AssetMissing, format!("{}: {e}", part.name(deck)))
                             .actual(path.as_str()),
                     ),
                 },
@@ -250,7 +243,7 @@ impl Builder<'_> {
                     self.writer.report(
                         Diagnostic::new(
                             Code::ReferenceDangling,
-                            format!("{part}: no slide has the key {key:?}"),
+                            format!("{}: no slide has the key {key:?}", part.name(deck)),
                         )
                         .actual(key.as_str())
                         .expected(nearest(
@@ -301,6 +294,58 @@ impl Builder<'_> {
             ("id", Prop::Number(index as f64)),
             ("sldLst", object([("sld", Prop::List(slides))])),
         ])
+    }
+}
+
+/// The part whose relationships name a target, by its place in the deck: what a finding on
+/// the target names it.
+#[derive(Clone, Copy)]
+enum Named {
+    Presentation,
+    Master(usize),
+    MasterTheme(usize),
+    Layout(usize, usize),
+    NotesMaster,
+    NotesMasterTheme,
+    Slide(usize),
+    Notes(usize),
+    Diagram(usize),
+    Chart,
+    ChartShapes,
+    ExtendedChart,
+    ThemeVariants,
+    Package,
+    PreservedPart,
+    Preserved(usize),
+    CustomXml,
+    HandoutMaster,
+    HandoutMasterTheme,
+}
+
+impl Named {
+    /// The part's name in `deck`.
+    fn name(self, deck: &Deck) -> String {
+        match self {
+            Named::Presentation => "presentation".into(),
+            Named::Master(i) => format!("master:{}", deck.masters[i].key),
+            Named::MasterTheme(i) => format!("theme:{}", deck.masters[i].key),
+            Named::Layout(i, j) => format!("layout:{}", deck.masters[i].layouts[j].key),
+            Named::NotesMaster => "notesMaster".into(),
+            Named::NotesMasterTheme => "theme:notesMaster".into(),
+            Named::Slide(i) => format!("slide:{}", deck.slides[i].key),
+            Named::Notes(i) => format!("notes:{}", deck.slides[i].key),
+            Named::Diagram(i) => format!("diagram {i}"),
+            Named::Chart => "chart".into(),
+            Named::ChartShapes => "a chart's user shapes".into(),
+            Named::ExtendedChart => "extended chart".into(),
+            Named::ThemeVariants => "themeVariants".into(),
+            Named::Package => "the package".into(),
+            Named::PreservedPart => "a preserved part".into(),
+            Named::Preserved(i) => deck.preserved_parts[i].name.clone(),
+            Named::CustomXml => "the presentation".into(),
+            Named::HandoutMaster => "handoutMaster".into(),
+            Named::HandoutMasterTheme => "theme:handoutMaster".into(),
+        }
     }
 }
 

@@ -114,6 +114,9 @@ pub struct SlideMemo {
     pub masters_built: u64,
     /// Masters taken from the build before so far.
     pub masters_reused: u64,
+    /// Comment authors resolved by name so far: those of the slides built; a kept slide asks
+    /// again for the authors it resolved.
+    pub authors_resolved: u64,
     /// Slides checked over the built deck so far, and those whose checks were taken.
     pub checked: u64,
     pub checks_reused: u64,
@@ -238,8 +241,8 @@ pub(super) struct Kept {
     /// ([`SlideMemo::keep_laid_out`]).
     slide: Arc<Slide>,
     out: Output,
-    /// The comment authors the slide asked for, in order.
-    authors: Vec<(String, Option<String>)>,
+    /// The comment authors the slide asked for, in order, with the IDs they resolved to.
+    authors: Arc<[AuthorCall]>,
     /// The deck's listed authors its comments' authors resolved against, when it asked for
     /// any: a slide is kept only while the list stands as it was.
     listed_authors: Option<Arc<[p188::Author]>>,
@@ -804,6 +807,7 @@ impl Builder<'_> {
         let (authors, legacy) = (self.author_calls.len(), self.legacy_calls.len());
         self.positions_read = false;
         let (slide, comments) = self.slide(node, index);
+        slides.memo.authors_resolved += (self.author_calls.len() - authors) as u64;
         let slide = Slide::shared(slide);
         slides.comment_index.add(&slide.key, &comments);
         slides.tally.add(&slide);
@@ -819,7 +823,7 @@ impl Builder<'_> {
             inputs,
             slide: Arc::clone(&slide),
             out,
-            authors: self.author_calls[authors..].to_vec(),
+            authors: Arc::from(&self.author_calls[authors..]),
             listed_authors: (self.author_calls.len() > authors)
                 .then(|| Arc::clone(&self.imported_authors)),
             legacy: self.legacy_calls[legacy..].to_vec(),
@@ -926,8 +930,9 @@ impl Builder<'_> {
                 renumber(&mut notes.rels);
             }
         }
-        for (name, initials) in &kept.authors {
-            self.author(name, initials.clone());
+        // The listed authors stand as they were, so each ask resolves as it did.
+        for call in kept.authors.iter() {
+            self.list_author(call);
         }
         for (at, author, initials) in &kept.legacy {
             let (author_id, idx) = self.legacy_author(author, initials.clone());

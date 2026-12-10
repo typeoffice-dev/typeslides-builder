@@ -65,26 +65,46 @@ impl Builder<'_> {
     /// (with `initials`, when given), or else the author made from the name, added when first
     /// met.
     pub(super) fn author(&mut self, name: &str, initials: Option<String>) -> String {
-        self.author_calls.push((name.to_string(), initials.clone()));
-        if let Some(id) = listed_author(&self.imported_authors, name, initials.as_deref()) {
-            return id.to_string();
-        }
-        let id = guid(&format!("author:{name}"));
-        if !self
-            .authors
-            .iter()
-            .any(|a| a.id.as_deref() == Some(id.as_str()))
+        let call = match listed_author(&self.imported_authors, name, initials.as_deref()) {
+            Some(id) => AuthorCall {
+                name: Arc::from(name),
+                initials: initials.map(Arc::from),
+                id: Arc::from(id),
+                listed: true,
+            },
+            None => AuthorCall {
+                name: Arc::from(name),
+                initials: initials.map(Arc::from),
+                id: Arc::from(guid(&format!("author:{name}"))),
+                listed: false,
+            },
+        };
+        let id = call.id.to_string();
+        self.list_author(&call);
+        self.author_calls.push(call);
+        id
+    }
+
+    /// Lists the author `call` resolved to among the deck's comment authors when first met and
+    /// not one of the deck's listed authors: what a fresh build does for each author it
+    /// resolves and a kept slide, whose listed authors stand as they were, does again for the
+    /// authors it resolved.
+    pub(super) fn list_author(&mut self, call: &AuthorCall) {
+        if !call.listed
+            && !self
+                .authors
+                .iter()
+                .any(|a| a.id.as_deref() == Some(&*call.id))
         {
             self.authors.push(p188::Author {
-                id: Some(id.clone()),
-                name: Some(name.to_string()),
-                initials,
-                user_id: Some(name.to_string()),
+                id: Some(call.id.to_string()),
+                name: Some(call.name.to_string()),
+                initials: call.initials.as_deref().map(str::to_string),
+                user_id: Some(call.name.to_string()),
                 provider_id: Some("None".into()),
                 ..Default::default()
             });
         }
-        id
     }
 
     /// The ID of the legacy comment author `author`, added when first met with `initials`,
@@ -341,6 +361,16 @@ impl Builder<'_> {
             ..Default::default()
         }
     }
+}
+
+/// A comment author asked for by name and initials, and the ID the ask resolved to: one of
+/// the deck's listed authors (`listed`) or the author made from the name.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct AuthorCall {
+    pub(super) name: Arc<str>,
+    pub(super) initials: Option<Arc<str>>,
+    pub(super) id: Arc<str>,
+    pub(super) listed: bool,
 }
 
 /// The `complete` of a resolved comment: 100% in thousandths of a percent.

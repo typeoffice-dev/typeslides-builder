@@ -160,6 +160,7 @@ fn registry_work(slides: &SlideMemo) -> (PartWork, SlidesWork) {
         subtrees_reused: reused,
         subtrees_moved: moved,
         slide_checks_reused: slides.checks_reused,
+        authors_resolved: slides.authors_resolved,
         subtrees_walked: slides.walked(),
         subtrees_visited: slides.visited(),
         children_compared: slides.compared(),
@@ -239,6 +240,7 @@ impl Product for Slides {
             step.subtrees_moved += step_after.subtrees_moved - step_before.subtrees_moved;
             step.slide_checks_reused +=
                 step_after.slide_checks_reused - step_before.slide_checks_reused;
+            step.authors_resolved += step_after.authors_resolved - step_before.authors_resolved;
             step.subtrees_walked += step_after.subtrees_walked - step_before.subtrees_walked;
             step.subtrees_visited += step_after.subtrees_visited - step_before.subtrees_visited;
             step.children_compared += step_after.children_compared - step_before.children_compared;

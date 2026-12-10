@@ -56,6 +56,7 @@ mod build;
 mod chart_parts;
 mod checks;
 mod comments;
+use comments::AuthorCall;
 pub(crate) use comments::{COMPLETE, is_braced_guid, listed_author};
 mod corrected;
 mod graphics;
@@ -277,9 +278,9 @@ struct Builder<'r> {
     layout_roots: BTreeMap<String, BTreeMap<String, Prop>>,
     /// Where the elements written so far were written.
     sites: Sites,
-    /// The comment authors asked for so far, by name and initials, in order: what a slide
-    /// taken from the build before asks for again.
-    author_calls: Vec<(String, Option<String>)>,
+    /// The comment authors the slides built so far resolved, in order, with the IDs they
+    /// resolved to: what each built slide keeps for the build after to ask for again.
+    author_calls: Vec<AuthorCall>,
     /// The legacy comments built so far: the position of each among its slide's legacy
     /// comments, its author and the author's initials.
     legacy_calls: Vec<(usize, String, String)>,
