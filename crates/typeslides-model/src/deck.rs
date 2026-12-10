@@ -175,7 +175,28 @@ impl PackageKind {
     }
 }
 
+/// The URI of the presentation properties' extension that holds
+/// `p1710:readonlyRecommended`, as PowerPoint 16.114 writes it.
+pub const READONLY_RECOMMENDED_URI: &str = "{1BD7E111-0CB8-44D6-8891-C1BB2F81B7CC}";
+
 impl Deck {
+    /// Whether the author asks that the deck open read-only (「항상 읽기 전용으로 열기」): a
+    /// `p1710:readonlyRecommended` whose `val` is true in the presentation properties'
+    /// extensions.
+    #[must_use]
+    pub fn readonly_recommended(&self) -> bool {
+        self.presentation_properties
+            .as_ref()
+            .and_then(|props| props.ext_lst.as_deref())
+            .is_some_and(|list| {
+                list.ext.iter().any(|ext| {
+                    ext.readonly_recommended
+                        .as_ref()
+                        .is_some_and(|flag| flag.val == Some(true))
+                })
+            })
+    }
+
     /// Every relationship list of the deck, in the order its parts are written.
     pub fn all_rels(&self) -> Vec<&[Relationship]> {
         let mut out: Vec<&[Relationship]> = vec![&self.presentation_rels];

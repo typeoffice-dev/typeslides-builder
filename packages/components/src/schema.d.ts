@@ -20380,6 +20380,8 @@ export interface PresentationPropertiesExtensionProps<U extends UnitMode = "auth
   m?: TextMathProps<U> | true;
   /** `p:CT_PresentationPropertiesExtension/p15:chartTrackingRefBased` */
   chartTrackingRefBased?: ChartTrackingRefBasedProps<U> | true;
+  /** `p:CT_PresentationPropertiesExtension/p1710:readonlyRecommended` */
+  readonlyRecommended?: ReadonlyRecommendedProps<U> | true;
   children?: TypeSlidesElements;
 }
 

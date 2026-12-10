@@ -29619,6 +29619,10 @@
           "type": "TextMathProps",
           "xml": "a14:m"
         },
+        "readonlyRecommended": {
+          "type": "ReadonlyRecommendedProps",
+          "xml": "p1710:readonlyRecommended"
+        },
         "uri": {
           "required": true,
           "type": "string"

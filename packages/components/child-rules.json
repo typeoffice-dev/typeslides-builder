@@ -12979,6 +12979,7 @@
       "DefaultImageDpi",
       "DiscardImageEditData",
       "Preserved",
+      "ReadonlyRecommended",
       "TextMath"
     ],
     "rule": "schema",
