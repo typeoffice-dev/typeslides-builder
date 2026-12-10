@@ -65,11 +65,11 @@ pub use notes::{
     render_notes_view,
 };
 pub use slide::{
-    Approximated, ChartPart, Composing, ElementStyle, FormatPart, GraphicPartBox, InsertOffer,
-    MasterPage, NotDrawn, PagePlaceholder, Recolour, RenderOptions, Rendered, TextAt, TextFormat,
-    TextRangeBox, TextUnitPlace, Undrawn, Unported, chart_point_key, letter_key, master_page_count,
-    master_page_key, master_page_of_slide, master_page_placeholders, master_pages, paragraph_key,
-    render_composing, render_element, render_layout, render_master_page, render_slide, slide_size,
-    word_key,
+    Approximated, ChartPart, Composing, ElementStyle, FormatPart, GraphicPartBox, InsertButton,
+    InsertGlyph, InsertOffer, InsertSizes, MasterPage, NotDrawn, PagePlaceholder, Recolour,
+    RenderOptions, Rendered, TextAt, TextFormat, TextRangeBox, TextUnitPlace, Undrawn, Unported,
+    chart_point_key, insert_buttons, insert_glyph, letter_key, master_page_count, master_page_key,
+    master_page_of_slide, master_page_placeholders, master_pages, paragraph_key, render_composing,
+    render_element, render_layout, render_master_page, render_slide, slide_size, word_key,
 };
 pub use typecore_render::text::{Composed, Faces, TextFonts};
