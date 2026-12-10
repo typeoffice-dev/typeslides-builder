@@ -16,6 +16,7 @@
 mod background;
 mod element;
 pub(crate) mod fields;
+mod insert_marks;
 mod layout_icons;
 mod master_page;
 mod prompts;
@@ -23,6 +24,8 @@ pub(crate) mod tree;
 pub(crate) mod walker;
 
 pub use element::{render_composing, render_element};
+pub use insert_marks::{InsertButton, InsertSizes, insert_buttons};
+pub use layout_icons::{InsertGlyph, insert_glyph};
 pub use master_page::{
     InsertOffer, MasterPage, PagePlaceholder, master_page_count, master_page_key,
     master_page_of_slide, master_page_placeholders, master_pages, render_master_page,

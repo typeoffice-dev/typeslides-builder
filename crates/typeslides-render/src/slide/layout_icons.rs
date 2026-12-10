@@ -40,25 +40,33 @@ const BLUE: Rgb = Rgb::new(0x4A, 0x8F, 0xC8);
 const GREY: Rgb = Rgb::new(0x68, 0x68, 0x66);
 const GREEN: Rgb = Rgb::new(0x56, 0x9A, 0x57);
 
-/// What a box offers to insert.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Icon {
+/// What an insert button offers, each with a glyph of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum InsertGlyph {
+    /// A picture from a file.
     Picture,
+    /// A SmartArt graphic.
     SmartArt,
+    /// A picture from online.
     Online,
+    /// A camera feed.
+    Cameo,
+    /// A video or audio clip.
     Media,
+    /// A table.
     Table,
+    /// A chart.
     Chart,
 }
 
 /// The six of a content placeholder, row by row.
-const CONTENT: [Icon; 6] = [
-    Icon::Picture,
-    Icon::SmartArt,
-    Icon::Online,
-    Icon::Media,
-    Icon::Table,
-    Icon::Chart,
+const CONTENT: [InsertGlyph; 6] = [
+    InsertGlyph::Picture,
+    InsertGlyph::SmartArt,
+    InsertGlyph::Online,
+    InsertGlyph::Media,
+    InsertGlyph::Table,
+    InsertGlyph::Chart,
 ];
 
 /// The boxes the layout of `scope` shows on its empty content placeholders, `width` the
@@ -96,20 +104,20 @@ pub(super) fn draw(
 }
 
 /// The boxes a placeholder of type `kind` (none: a content placeholder) in `frame` shows.
-fn placed(kind: Option<p::PlaceholderType>, frame: Rect, width: f64) -> Vec<(Icon, Rect)> {
+fn placed(kind: Option<p::PlaceholderType>, frame: Rect, width: f64) -> Vec<(InsertGlyph, Rect)> {
     use p::PlaceholderType as T;
     let one = match kind {
-        Some(T::Pic | T::ClipArt) => Some(Icon::Picture),
-        Some(T::Chart) => Some(Icon::Chart),
-        Some(T::Tbl) => Some(Icon::Table),
-        Some(T::Media) => Some(Icon::Media),
-        Some(T::Dgm) => Some(Icon::SmartArt),
+        Some(T::Pic | T::ClipArt) => Some(InsertGlyph::Picture),
+        Some(T::Chart) => Some(InsertGlyph::Chart),
+        Some(T::Tbl) => Some(InsertGlyph::Table),
+        Some(T::Media) => Some(InsertGlyph::Media),
+        Some(T::Dgm) => Some(InsertGlyph::SmartArt),
         None | Some(T::Obj) => None,
         Some(_) => return Vec::new(),
     };
     let side = BOX * width;
     let centre = Point::new(frame.x + frame.width / 2.0, frame.y + frame.height / 2.0);
-    let single = |icon: Icon| {
+    let single = |icon: InsertGlyph| {
         let side = side.min(frame.width);
         vec![(
             icon,
@@ -130,7 +138,7 @@ fn placed(kind: Option<p::PlaceholderType>, frame: Rect, width: f64) -> Vec<(Ico
     } else if frame.width >= 3.0 * side + 2.0 * row_gap {
         (row_gap, 1)
     } else {
-        return single(Icon::Picture);
+        return single(InsertGlyph::Picture);
     };
     let across = 3.0 * side + 2.0 * columns_gap;
     let down = f64::from(rows) * side + f64::from(rows - 1) * gap;
@@ -203,7 +211,7 @@ fn polygon(points: &[(f64, f64)]) -> Result<Path, RenderError> {
 }
 
 /// One box at `at`: white with a light outline, and the glyph of `icon` inside.
-fn icon_box(icon: Icon, at: Rect, width: f64) -> Result<Vec<Item>, RenderError> {
+fn icon_box(icon: InsertGlyph, at: Rect, width: f64) -> Result<Vec<Item>, RenderError> {
     let line = (OUTLINE * width).min(at.width / 8.0);
     let outline = rounded(at, CORNER * width)?;
     let mut face = PathItem::filled(
@@ -223,12 +231,24 @@ fn icon_box(icon: Icon, at: Rect, width: f64) -> Result<Vec<Item>, RenderError> 
         s,
         s,
     );
+    items.extend(insert_glyph(icon, g)?);
+    Ok(items)
+}
+
+/// The glyph of `icon` drawn in the square `g`.
+///
+/// # Errors
+///
+/// [`RenderError`] when a path of the glyph cannot be built, which a square of no size gives.
+pub fn insert_glyph(icon: InsertGlyph, g: Rect) -> Result<Vec<Item>, RenderError> {
+    let mut items = Vec::new();
+    let s = g.width;
     let thin = (s / 10.0).max(f64::EPSILON);
     let (x0, y0, x1, y1) = (g.x, g.y, g.x + g.width, g.y + g.height);
     let at_x = |f: f64| x0 + f * s;
     let at_y = |f: f64| y0 + f * s;
     match icon {
-        Icon::Picture => {
+        InsertGlyph::Picture => {
             items.push(stroked(Path::rect(g)?, GREY, thin)?);
             items.push(filled(
                 polygon(&[
@@ -243,7 +263,7 @@ fn icon_box(icon: Icon, at: Rect, width: f64) -> Result<Vec<Item>, RenderError> 
                 BLUE,
             ));
         }
-        Icon::Chart => {
+        InsertGlyph::Chart => {
             for (i, h) in [0.45, 0.8, 0.6].into_iter().enumerate() {
                 let x = at_x(0.1 + i as f64 * 0.3);
                 items.push(filled(
@@ -252,7 +272,7 @@ fn icon_box(icon: Icon, at: Rect, width: f64) -> Result<Vec<Item>, RenderError> 
                 ));
             }
         }
-        Icon::Table => {
+        InsertGlyph::Table => {
             items.push(stroked(Path::rect(g)?, GREY, thin)?);
             for f in [1.0 / 3.0, 2.0 / 3.0] {
                 items.push(filled(
@@ -265,7 +285,7 @@ fn icon_box(icon: Icon, at: Rect, width: f64) -> Result<Vec<Item>, RenderError> 
                 ));
             }
         }
-        Icon::Media => {
+        InsertGlyph::Media => {
             items.push(stroked(Path::rect(g)?, GREY, thin)?);
             items.push(filled(
                 polygon(&[
@@ -276,7 +296,7 @@ fn icon_box(icon: Icon, at: Rect, width: f64) -> Result<Vec<Item>, RenderError> 
                 BLUE,
             ));
         }
-        Icon::SmartArt => {
+        InsertGlyph::SmartArt => {
             let n = 0.3 * s;
             items.push(filled(Path::rect(Rect::new(at_x(0.35), y0, n, n))?, GREEN));
             items.push(filled(Path::rect(Rect::new(x0, y1 - n, n, n))?, GREEN));
@@ -286,7 +306,23 @@ fn icon_box(icon: Icon, at: Rect, width: f64) -> Result<Vec<Item>, RenderError> 
                 GREY,
             ));
         }
-        Icon::Online => {
+        InsertGlyph::Cameo => {
+            items.push(stroked(Path::rect(g)?, GREY, thin)?);
+            items.push(filled(
+                Path::rect(Rect::new(at_x(0.4), at_y(0.2), 0.2 * s, 0.2 * s))?,
+                BLUE,
+            ));
+            items.push(filled(
+                polygon(&[
+                    (at_x(0.25), y1 - thin),
+                    (at_x(0.35), at_y(0.5)),
+                    (at_x(0.65), at_y(0.5)),
+                    (at_x(0.75), y1 - thin),
+                ])?,
+                BLUE,
+            ));
+        }
+        InsertGlyph::Online => {
             items.push(stroked(
                 Path::rect(Rect::new(x0, y0, 0.8 * s, 0.7 * s))?,
                 GREY,
@@ -312,7 +348,7 @@ mod tests {
 
     const W: f64 = 960.0;
 
-    fn kinds(kind: Option<p::PlaceholderType>, frame: Rect) -> Vec<Icon> {
+    fn kinds(kind: Option<p::PlaceholderType>, frame: Rect) -> Vec<InsertGlyph> {
         placed(kind, frame, W).into_iter().map(|(i, _)| i).collect()
     }
 
@@ -325,7 +361,7 @@ mod tests {
         let short = Rect::new(36.0, 60.0, 300.0, 120.0);
         assert_eq!(kinds(None, short), CONTENT[..3]);
         let small = Rect::new(380.0, 220.0, 120.0, 90.0);
-        assert_eq!(kinds(None, small), [Icon::Picture]);
+        assert_eq!(kinds(None, small), [InsertGlyph::Picture]);
     }
 
     #[test]
@@ -334,7 +370,7 @@ mod tests {
         let boxes = placed(Some(p::PlaceholderType::Chart), frame, W);
         assert_eq!(boxes.len(), 1);
         let (icon, at) = boxes[0];
-        assert_eq!(icon, Icon::Chart);
+        assert_eq!(icon, InsertGlyph::Chart);
         assert!((at.x + at.width / 2.0 - 356.0).abs() < 1e-9);
         assert!((at.width - W * BOX).abs() < 1e-9, "the box keeps its size");
         for kind in [

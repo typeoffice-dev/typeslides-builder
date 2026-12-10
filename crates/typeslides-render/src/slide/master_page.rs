@@ -10,8 +10,8 @@
 //! What the view marks on a placeholder is no part of the drawing, since PowerPoint draws it in
 //! screen units, the same at every zoom: the dashed outline around a placeholder and the insert
 //! buttons at the centre of one that takes content. [`master_page_placeholders`] names the
-//! placeholders and what each takes; the view paints the marks over the page's picture, at the
-//! boxes the drawing gives for those keys.
+//! placeholders, the box of each and what each takes; the view paints the marks over the page's
+//! picture.
 //!
 //! Every element is keyed as a slide's is, the page's part key and its place in that part's
 //! shape tree (`master1/2`), and the page's own elements are recorded as its own part's, so an
@@ -19,10 +19,11 @@
 //!
 //! The view lists the pages in the order of [`master_pages`]: each master, then its layouts.
 
-use typecore_draw::DisplayList;
+use typecore_draw::{DisplayList, Rect};
 use typecore_font::DrawingFonts;
 use typecore_model::relationship::Relationship;
 use typecore_render::error::RenderError;
+use typecore_render::units::emu_px;
 use typeslides_model::deck::Deck;
 use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
@@ -301,10 +302,14 @@ impl InsertOffer {
 }
 
 /// A placeholder of a page of the slide master view, with what the view marks on it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PagePlaceholder {
     /// The key its group is drawn under.
     pub key: String,
+    /// Its box on the page, in the drawing's px, as stated before any rotation: its own
+    /// position and size, else its layout's or its master's placeholder's. `None` when none
+    /// of them states one.
+    pub frame: Option<Rect>,
     /// Whether the view outlines it: its geometry resolves, its own or the one its master's
     /// placeholder states. A placeholder with no geometry takes no outline (PowerPoint 16.114,
     /// measured).
@@ -328,21 +333,23 @@ pub fn master_page_placeholders(deck: &Deck, page: MasterPage) -> Vec<PagePlaceh
         .enumerate()
         .filter(|(_, child)| !tree::is_hidden(child))
         .filter_map(|(at, child)| {
-            let (placeholder, outlined, shape) = match child {
+            let (node, outlined, shape) = match child {
                 p::GroupShapeChoiceChoice::Sp(shape) => (
-                    Placed::Shape(shape).placeholder()?,
+                    Placed::Shape(shape),
                     own.scope.shape_properties(shape).geometry.is_some(),
                     true,
                 ),
                 p::GroupShapeChoiceChoice::Pic(picture) => (
-                    Placed::Picture(picture).placeholder()?,
+                    Placed::Picture(picture),
                     own.scope.picture_properties(picture).geometry.is_some(),
                     false,
                 ),
                 _ => return None,
             };
+            let placeholder = node.placeholder()?;
             Some(PagePlaceholder {
                 key: format!("{}/{at}", own.key),
+                frame: frame(&own.scope, node),
                 outlined,
                 // A picture standing in a placeholder has taken what it offered.
                 offer: shape
@@ -351,6 +358,18 @@ pub fn master_page_placeholders(deck: &Deck, page: MasterPage) -> Vec<PagePlaceh
             })
         })
         .collect()
+}
+
+/// The box the placeholder `node` takes in `scope`, in px.
+fn frame<'a>(scope: &Scope<'a>, node: Placed<'a>) -> Option<Rect> {
+    let xfrm = scope.transform(node)?.value;
+    let (off, ext) = (xfrm.off.as_deref()?, xfrm.ext.as_deref()?);
+    Some(Rect::new(
+        emu_px(off.x),
+        emu_px(off.y),
+        emu_px(ext.cx),
+        emu_px(ext.cy),
+    ))
 }
 
 /// The pages of the slide master view of `deck`, in the order its list shows them: each
@@ -521,6 +540,31 @@ mod tests {
             [
                 ("layout/0".to_owned(), true),
                 ("layout/1".to_owned(), false)
+            ]
+        );
+    }
+
+    #[test]
+    fn a_placeholder_has_the_box_it_states_or_takes_from_its_master() {
+        // The layout's title states its own box; its body states none and takes the master's.
+        let deck = Fixture {
+            master: rect_shape(2, (0, 0, 100, 40), TITLE, "")
+                + &rect_shape(3, (10, 60, 300, 200), r#"<p:ph type="body" idx="1"/>"#, ""),
+            layout: rect_shape(2, (20, 30, 200, 40), TITLE, "")
+                + "<p:sp><p:nvSpPr><p:cNvPr id=\"3\" name=\"s3\"/><p:cNvSpPr/><p:nvPr>\
+                   <p:ph type=\"body\" idx=\"1\"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp>",
+            ..Fixture::default()
+        }
+        .deck();
+        let frames: Vec<Option<Rect>> = master_page_placeholders(&deck, MasterPage::Layout(0, 0))
+            .into_iter()
+            .map(|p| p.frame)
+            .collect();
+        assert_eq!(
+            frames,
+            [
+                Some(Rect::new(20.0, 30.0, 200.0, 40.0)),
+                Some(Rect::new(10.0, 60.0, 300.0, 200.0)),
             ]
         );
     }
