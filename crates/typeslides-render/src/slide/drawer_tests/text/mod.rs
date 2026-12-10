@@ -38,7 +38,7 @@ impl Fonts {
     }
 
     /// The faces `resolver` holds and nothing else.
-    pub(super) fn of(resolver: BufferFontResolver) -> Self {
+    pub(crate) fn of(resolver: BufferFontResolver) -> Self {
         Self {
             resolver,
             mapping: FontMapping::new(),

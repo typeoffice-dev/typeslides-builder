@@ -1,8 +1,8 @@
 //! A slide's notes as the notes pane under the slide shows them (PowerPoint 16.114에서 측정):
 //! the paragraphs of the notes page's body placeholder, one column as wide as the pane, with
 //! their bold, italic and underline, their bullets and indents, their alignment across the
-//! column, their leading spaces and their empty paragraphs, all at the pane's one size and in
-//! the pane's one colour. Run colour and run size are not drawn.
+//! column, their leading spaces and their empty paragraphs, all at the pane's one size, in the
+//! pane's faces and in the pane's one colour. Run colour, run size and run face are not drawn.
 //!
 //! The words are keyed as the notes page keys its body placeholder (`notes:<slide key>/<place>`)
 //! and counted as it counts them, so a caret, a selection, an input method's composition, a
@@ -42,9 +42,15 @@ pub struct NotesPaneOptions {
     pub inset: f64,
     /// The one size every word is set at, in pt, whatever size the notes state.
     pub font_size_pt: f64,
-    /// The family the text is set in, East Asian characters included. A pane that names none
-    /// sets each run in the faces the notes resolve it to.
+    /// The family Latin and complex-script characters are set in, whatever faces the notes
+    /// state. A pane that names none sets them in the faces the notes resolve them to.
     pub font_family: Option<String>,
+    /// The family East Asian characters are set in, whatever faces the notes state. A pane that
+    /// names none sets them in `font_family`, or in the faces the notes resolve them to when that
+    /// names none either. The app's pane names the UI's faces for both, as PowerPoint 16.114's
+    /// notes pane draws every run in its UI face whatever face the run states (PowerPoint
+    /// 16.114에서 측정).
+    pub font_family_ea: Option<String>,
     /// The colour every word is drawn in, whatever colour the notes state:
     /// PowerPoint's notes pane draws its text in the pane's own text colour
     /// (white on the dark pane, every run colour alike). `None` draws the
@@ -167,7 +173,6 @@ fn draw_pane<'a>(
         text: colour
             .is_some()
             .then_some(&recolour as &dyn Fn(TextAt, ResolvedColor) -> ResolvedColor),
-        family: pane.font_family.as_deref(),
         ..ElementStyle::default()
     };
     let resources = DeckResources(deck);
@@ -247,7 +252,8 @@ fn blank_notes() -> Notes {
 /// `body` as the pane sets it: its box the pane's column (`width` by `height` px, the pane's
 /// insets in from its corner), its text unrotated and wrapped across that width with no inset
 /// and no fit of its own, and every run, line break, field and paragraph end at the pane's one
-/// size.
+/// size and in the pane's faces. A letter typed or composed into the body takes the faces of the
+/// run or the paragraph end it stands in, so it is drawn in the pane's faces too.
 fn in_pane(body: &p::Shape, pane: &NotesPaneOptions, (width, height): (f64, f64)) -> p::Shape {
     let emu = |px: f64| Emu((px * EMU_PER_PX).round() as i64);
     let mut shape = body.clone();
@@ -266,6 +272,27 @@ fn in_pane(body: &p::Shape, pane: &NotesPaneOptions, (width, height): (f64, f64)
         ..a::Transform2D::default()
     }));
     let size = FontSize((pane.font_size_pt * 100.0).round() as i64);
+    let face = |family: Option<&String>| {
+        family.map(|f| {
+            Box::new(a::TextFont {
+                typeface: Some(f.clone()),
+                ..a::TextFont::default()
+            })
+        })
+    };
+    let latin = face(pane.font_family.as_ref());
+    let ea = face(pane.font_family_ea.as_ref().or(pane.font_family.as_ref()));
+    let set = |props: &mut Option<Box<a::TextCharacterProperties>>| {
+        let props = props.get_or_insert_with(Box::default);
+        props.sz = Some(size);
+        if latin.is_some() {
+            props.latin.clone_from(&latin);
+            props.cs.clone_from(&latin);
+        }
+        if ea.is_some() {
+            props.ea.clone_from(&ea);
+        }
+    };
     if let Some(text) = shape.tx_body.as_deref_mut() {
         text.body_pr = Some(Box::new(a::TextBodyProperties {
             wrap: Some(a::TextWrappingType::Square),
@@ -288,9 +315,9 @@ fn in_pane(body: &p::Shape, pane: &NotesPaneOptions, (width, height): (f64, f64)
                     a::TextParagraphChoiceChoice::Fld(f) => &mut f.r_pr,
                     a::TextParagraphChoiceChoice::M(_) => continue,
                 };
-                props.get_or_insert_with(Box::default).sz = Some(size);
+                set(props);
             }
-            paragraph.end_para_r_pr.get_or_insert_with(Box::default).sz = Some(size);
+            set(&mut paragraph.end_para_r_pr);
         }
     }
     shape

@@ -3,6 +3,7 @@
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{DisplayList, Item, Paint};
+use typecore_font::{BufferFontResolver, FontFace};
 use typecore_render::boxes::text::SlideText;
 
 use super::text::{deck_with, inked, long_note, pages_of};
@@ -17,6 +18,7 @@ fn pane_of(deck: &Deck, width: f64) -> Rendered {
         inset: 12.0,
         font_size_pt: 13.0,
         font_family: Some("Arial".to_owned()),
+        font_family_ea: None,
         colour: None,
     };
     render_notes_pane(deck, 0, &pane, &Fonts::new().options()).expect("the pane")
@@ -33,6 +35,7 @@ fn the_notes_pane_draws_its_words_in_the_pane_colour() {
         inset: 12.0,
         font_size_pt: 13.0,
         font_family: Some("Arial".to_owned()),
+        font_family_ea: None,
         colour: Some(white),
     };
     let rendered = render_notes_pane(&deck, 0, &pane, &Fonts::new().options()).expect("the pane");
@@ -132,6 +135,7 @@ fn a_slide_without_notes_gives_the_empty_body_its_first_letter_goes_into() {
         inset: 12.0,
         font_size_pt: 13.0,
         font_family: Some("Arial".to_owned()),
+        font_family_ea: None,
         colour: None,
     };
     let fonts = Fonts::new();
@@ -292,6 +296,7 @@ fn the_pane_draws_its_body_with_the_words_not_built_yet() {
         inset: 12.0,
         font_size_pt: 13.0,
         font_family: None,
+        font_family_ea: None,
         colour: None,
     };
     let body = format!("notes:{}/0", deck.slides[0].key);
@@ -345,6 +350,7 @@ fn composed_words_that_add_lines_make_the_pane_as_tall_as_them() {
         inset: 12.0,
         font_size_pt: 13.0,
         font_family: Some("Arial".to_owned()),
+        font_family_ea: None,
         colour: None,
     };
     let body = format!("notes:{}/0", deck.slides[0].key);
@@ -367,4 +373,84 @@ fn composed_words_that_add_lines_make_the_pane_as_tall_as_them() {
     let whole = render_notes_pane(&built, 0, &pane, &options).expect("the pane");
     assert_eq!(inked(&composed), inked(&whole));
     assert_eq!(composed.list.bounds(), whole.list.bounds());
+}
+
+/// A face of the font fixtures, read whole.
+fn fixture(file: &str) -> FontFace {
+    FontFace::from_bytes(crate::typecore_dir::fixture_face(file), 0).expect("the face parses")
+}
+
+/// A note whose one run states a Latin face and an East Asian face of its own, drawn in the
+/// pane with `latin` and `east_asian` as its faces, and the face each word is drawn in. The
+/// pane's faces are DejaVu Sans (「Pane Sans」) and Typecore Test Vert Static (「Pane EA」); the run's
+/// are Slideglance Test Mtx Sample (「Run Latin」) and Typecore Test Vert Variable (「Run EA」).
+fn stated_faces(latin: Option<&str>, east_asian: Option<&str>) -> Vec<(String, String)> {
+    let mut resolver = BufferFontResolver::new();
+    resolver.insert("Pane Sans", fixture("DejaVuSans.ttf"));
+    resolver.insert("Run Latin", fixture("TypecoreTest-MtxSample.ttf"));
+    resolver.insert("Pane EA", fixture("TypecoreTest-VertStatic.ttf"));
+    resolver.insert("Run EA", fixture("TypecoreTest-VertVariable.ttf"));
+    let fonts = Fonts::of(resolver);
+    let body = concat!(
+        "<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"ko-KR\">",
+        "<a:latin typeface=\"Run Latin\"/><a:ea typeface=\"Run EA\"/>",
+        "<a:cs typeface=\"Run Latin\"/></a:rPr><a:t>Revenue \u{65e5}</a:t></a:r></a:p>",
+        "</p:txBody>"
+    );
+    let page = placeholder(3, "body", 1, &boxed((72, 400, 576, 480)), body);
+    let deck = deck(&master_shapes(), "", Some(&page));
+    let pane = NotesPaneOptions {
+        width: 900.0,
+        inset: 12.0,
+        font_size_pt: 13.0,
+        font_family: latin.map(str::to_owned),
+        font_family_ea: east_asian.map(str::to_owned),
+        colour: None,
+    };
+    let rendered = render_notes_pane(&deck, 0, &pane, &fonts.options()).expect("the pane");
+    assert!(rendered.not_drawn.is_empty(), "{:?}", rendered.not_drawn);
+    runs(&rendered)
+        .into_iter()
+        .map(|(_, run)| {
+            let face = &rendered.faces.as_slice()[run.face().index()];
+            (
+                run.text().trim().to_owned(),
+                face.family_name().unwrap_or_default(),
+            )
+        })
+        .filter(|(text, _)| !text.is_empty())
+        .collect()
+}
+
+/// The pane draws a run in its own faces, the Latin face for the Latin words and the East
+/// Asian face for the East Asian ones, whatever faces the run states, as PowerPoint 16.114's
+/// notes pane draws every run in its UI face (PowerPoint 16.114에서 측정); a pane that names no
+/// face draws the faces the run states.
+#[test]
+fn the_pane_draws_a_run_in_its_own_faces_whatever_faces_the_run_states() {
+    let drawn = stated_faces(Some("Pane Sans"), Some("Pane EA"));
+    let face_of = |drawn: &[(String, String)], text: &str| {
+        drawn
+            .iter()
+            .find(|(t, _)| t == text)
+            .map(|(_, face)| face.clone())
+            .unwrap_or_else(|| panic!("「{text}」 is drawn: {drawn:?}"))
+    };
+    assert_eq!(face_of(&drawn, "Revenue"), "DejaVu Sans", "{drawn:?}");
+    assert_eq!(
+        face_of(&drawn, "\u{65e5}"),
+        "Typecore Test Vert Static",
+        "{drawn:?}"
+    );
+    let stated = stated_faces(None, None);
+    assert_eq!(
+        face_of(&stated, "Revenue"),
+        "Slideglance Test Mtx Sample",
+        "{stated:?}"
+    );
+    assert_eq!(
+        face_of(&stated, "\u{65e5}"),
+        "Typecore Test Vert Variable",
+        "{stated:?}"
+    );
 }
