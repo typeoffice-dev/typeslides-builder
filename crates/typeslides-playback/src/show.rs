@@ -3,6 +3,8 @@
 //! input (a click, back, a jump, time passing) moves the show. Nothing here reads a clock: time
 //! comes in as [`Input::Elapsed`].
 
+use std::collections::BTreeSet;
+
 use typecore_draw::Jump;
 use typecore_model::relationship::{ProductTarget, RelTarget};
 use typeslides_model::deck::{Deck, SLIDE_RELATIONSHIP, Slide, TAGS_RELATIONSHIP};
@@ -168,11 +170,25 @@ pub enum Input {
     Elapsed(u32),
 }
 
+/// Where a click, back or time passing takes the show from a slide: a place on that slide, or
+/// off it forward or back, where the order the show follows says.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Move {
+    /// A place on the slide the show stands on, or the show's end.
+    Within(Position),
+    /// Off the slide to the one after it in the order.
+    Leave(usize),
+    /// Off the slide to the one before it in the order; the place the show's own order gives.
+    Back(usize, Position),
+}
+
 /// The deck's show: its order, its settings and each slide's summary.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShowPlan {
     slides: Vec<SlideSummary>,
     order: Vec<usize>,
+    /// Whether `order` lists a slide more than once.
+    repeats: bool,
     looping: bool,
     use_timings: bool,
     animations: bool,
@@ -197,6 +213,7 @@ impl ShowPlan {
         let mut plan = Self {
             slides,
             order: Vec::new(),
+            repeats: false,
             looping: false,
             use_timings: true,
             animations: true,
@@ -219,6 +236,8 @@ impl ShowPlan {
         let setup = ShowSetup::of(deck);
         self.kind = setup.kind;
         self.order = order(deck, show, &self.slides, self.hidden_shown);
+        let mut seen = BTreeSet::new();
+        self.repeats = !self.order.iter().all(|s| seen.insert(*s));
         self.looping = setup.looping || matches!(self.kind, ShowKind::Kiosk { .. });
         self.use_timings = setup.use_timings;
         self.animations = setup.animations;
@@ -300,6 +319,16 @@ impl ShowPlan {
     #[must_use]
     pub fn animations(&self) -> bool {
         self.animations
+    }
+
+    /// Whether the show starts again after its last slide.
+    pub(crate) fn looping(&self) -> bool {
+        self.looping
+    }
+
+    /// Whether the show's order lists a slide more than once.
+    pub(crate) fn repeats(&self) -> bool {
+        self.repeats
     }
 
     /// Where the show starts.
@@ -386,7 +415,7 @@ impl ShowPlan {
         }
     }
 
-    fn leave(&self, slide: usize) -> Position {
+    pub(crate) fn leave(&self, slide: usize) -> Position {
         match self.after(slide) {
             Some(next) => self.enter(next, Some(slide)),
             None => Position::End,
@@ -397,63 +426,9 @@ impl ShowPlan {
     #[must_use]
     pub fn next(&self, at: &Position, input: Input) -> Position {
         match input {
-            Input::Elapsed(dt) => self.elapse(at, dt),
-            Input::Click => {
-                if matches!(self.kind, ShowKind::Kiosk { .. }) {
-                    return at.clone();
-                }
-                match *at {
-                    Position::Transition { slide, .. } => Position::Step {
-                        slide,
-                        step: 0,
-                        t: 0,
-                        shown: 0,
-                    },
-                    Position::Step {
-                        slide, step, shown, ..
-                    } => {
-                        let Some(s) = self.slides.get(slide) else {
-                            return Position::End;
-                        };
-                        if step + 1 < s.steps() {
-                            Position::Step {
-                                slide,
-                                step: step + 1,
-                                t: 0,
-                                shown,
-                            }
-                        } else if s.advance_on_click {
-                            self.leave(slide)
-                        } else {
-                            at.clone()
-                        }
-                    }
-                    Position::End => Position::End,
-                }
-            }
-            Input::Back => match *at {
-                Position::Transition {
-                    from: Some(from), ..
-                } => self.last_of(from),
-                Position::Transition {
-                    slide, from: None, ..
-                } => self.last_of(slide),
-                Position::Step {
-                    slide, step, shown, ..
-                } if step > 0 => Position::Step {
-                    slide,
-                    step: step - 1,
-                    t: self.slides.get(slide).map_or(0, |s| s.settles(step - 1)),
-                    shown,
-                },
-                Position::Step { slide, .. } => match self.before(slide) {
-                    Some(previous) => self.last_of(previous),
-                    None => at.clone(),
-                },
-                Position::End => match self.order.last() {
-                    Some(&last) => self.last_of(last),
-                    None => Position::End,
-                },
+            Input::Elapsed(_) | Input::Click | Input::Back => match self.moved(at, input) {
+                Move::Within(to) | Move::Back(_, to) => to,
+                Move::Leave(slide) => self.leave(slide),
             },
             Input::Go(index) => {
                 if index >= self.slides.len() {
@@ -500,7 +475,78 @@ impl ShowPlan {
         }
     }
 
-    fn elapse(&self, at: &Position, dt: u32) -> Position {
+    /// Where a click, back or `Elapsed` input takes the show from `at`: a place on the slide, or
+    /// off it, which [`ShowPlan::next`] follows by the order and a route by its own list.
+    pub(crate) fn moved(&self, at: &Position, input: Input) -> Move {
+        match input {
+            Input::Elapsed(dt) => self.elapse(at, dt),
+            Input::Click => {
+                if matches!(self.kind, ShowKind::Kiosk { .. }) {
+                    return Move::Within(at.clone());
+                }
+                match *at {
+                    Position::Transition { slide, .. } => Move::Within(Position::Step {
+                        slide,
+                        step: 0,
+                        t: 0,
+                        shown: 0,
+                    }),
+                    Position::Step {
+                        slide, step, shown, ..
+                    } => {
+                        let Some(s) = self.slides.get(slide) else {
+                            return Move::Within(Position::End);
+                        };
+                        if step + 1 < s.steps() {
+                            Move::Within(Position::Step {
+                                slide,
+                                step: step + 1,
+                                t: 0,
+                                shown,
+                            })
+                        } else if s.advance_on_click {
+                            Move::Leave(slide)
+                        } else {
+                            Move::Within(at.clone())
+                        }
+                    }
+                    Position::End => Move::Within(Position::End),
+                }
+            }
+            Input::Back => match *at {
+                Position::Transition {
+                    slide,
+                    from: Some(from),
+                    ..
+                } => Move::Back(slide, self.last_of(from)),
+                Position::Transition {
+                    slide, from: None, ..
+                } => Move::Within(self.last_of(slide)),
+                Position::Step {
+                    slide, step, shown, ..
+                } if step > 0 => Move::Within(Position::Step {
+                    slide,
+                    step: step - 1,
+                    t: self.slides.get(slide).map_or(0, |s| s.settles(step - 1)),
+                    shown,
+                }),
+                Position::Step { slide, .. } => Move::Back(
+                    slide,
+                    match self.before(slide) {
+                        Some(previous) => self.last_of(previous),
+                        None => at.clone(),
+                    },
+                ),
+                Position::End => Move::Within(match self.order.last() {
+                    Some(&last) => self.last_of(last),
+                    None => Position::End,
+                }),
+            },
+            Input::Go(_) | Input::Jump(_) => Move::Within(self.next(at, input)),
+        }
+    }
+
+    fn elapse(&self, at: &Position, dt: u32) -> Move {
         match *at {
             Position::Transition { slide, from, t } => {
                 let duration = self
@@ -510,7 +556,7 @@ impl ShowPlan {
                     .map_or(0, |t| t.duration);
                 let t = t.saturating_add(dt);
                 if t < duration {
-                    return Position::Transition { slide, from, t };
+                    return Move::Within(Position::Transition { slide, from, t });
                 }
                 let over = t - duration;
                 self.elapse(
@@ -532,7 +578,7 @@ impl ShowPlan {
                 let (mut step, mut t, shown) =
                     (step, t.saturating_add(dt), shown.saturating_add(dt));
                 let Some(s) = self.slides.get(slide) else {
-                    return Position::End;
+                    return Move::Within(Position::End);
                 };
                 // Each recorded click reached starts its step at its time, as a click would.
                 while let Some(at) = s.recorded_after(step, self.use_timings) {
@@ -552,12 +598,12 @@ impl ShowPlan {
                 let settled = !self.animations || t >= s.settles(step);
                 match s.advance_after {
                     Some(after) if self.use_timings && last && settled && shown >= after => {
-                        self.leave(slide)
+                        Move::Leave(slide)
                     }
-                    _ => moved,
+                    _ => Move::Within(moved),
                 }
             }
-            Position::End => Position::End,
+            Position::End => Move::Within(Position::End),
         }
     }
 

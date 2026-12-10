@@ -78,6 +78,148 @@ fn a_custom_show_plays_its_slides_and_returns() {
 }
 
 #[test]
+fn a_slide_a_custom_show_lists_twice_plays_twice_in_its_places() {
+    // PowerPoint 16.114 plays a show listing slide 1 twice as slide 1, slide 1, then the end
+    // (measured); here slides 5, 4, 5, 6 then the end, forward and back.
+    let d = repeating();
+    let plan = ShowPlan::new(&d);
+    let mut route = Route::new();
+    let jump = Input::Jump(Jump::Product {
+        kind: CUSTOM_SHOW,
+        id: 0,
+        back: false,
+    });
+    let first = plan.next_routed(&Position::End, &mut route, jump);
+    assert_eq!(
+        played(&plan, &mut route, first),
+        [Some(4), Some(3), Some(4), Some(5), None]
+    );
+    let mut route = Route::new();
+    let mut here = plan.next_routed(&Position::End, &mut route, jump);
+    for _ in 0..3 {
+        here = plan.next_routed(&here, &mut route, Input::Jump(Jump::Next));
+    }
+    assert_eq!(slide_of(&here), Some(5));
+    let mut back = Vec::new();
+    for _ in 0..4 {
+        here = plan.next_routed(&here, &mut route, Input::Back);
+        back.push(slide_of(&here));
+    }
+    assert_eq!(back, [Some(4), Some(3), Some(4), Some(4)]);
+}
+
+/// `six` with custom show 0 playing slides 5, 4, 5, 6.
+fn repeating() -> Deck {
+    listing(&[5, 4, 5, 6])
+}
+
+/// `six` with custom show 0 playing `slides` (numbers from 1).
+fn listing(slides: &[usize]) -> Deck {
+    let mut d = six();
+    let entries: String = slides
+        .iter()
+        .map(|n| format!(r#"<p:sld r:id="rIdShow{n}"/>"#))
+        .collect();
+    d.presentation.cust_show_lst = Some(Box::new(
+        read_fragment::<p::CustomShowList>(
+            format!(
+                r#"<p:custShowLst {NS}><p:custShow name="CS" id="0"><p:sldLst>{entries}</p:sldLst></p:custShow></p:custShowLst>"#
+            )
+            .as_bytes(),
+        )
+        .expect("the list reads"),
+    ));
+    d
+}
+
+/// `d` with its show settings playing custom show 0.
+fn playing_show_0(mut d: Deck) -> Deck {
+    let mut props = d.presentation_properties.clone().unwrap_or_default();
+    let mut show = props.show_pr.as_deref().cloned().unwrap_or_default();
+    show.choice_2 = Some(p::ShowPropertiesChoice2Choice::CustShow(Box::new(
+        p::CustomShowId {
+            id: Some(0),
+            ..Default::default()
+        },
+    )));
+    props.show_pr = Some(Box::new(show));
+    d.presentation_properties = Some(props);
+    d
+}
+
+#[test]
+fn a_slide_listed_twice_in_a_row_plays_twice_then_the_show_ends() {
+    // The measured case: PowerPoint 16.114 plays a show listing slide 1 twice as slide 1, slide
+    // 1, then the end screen, from its menu and from the show settings alike.
+    let jump = Input::Jump(Jump::Product {
+        kind: CUSTOM_SHOW,
+        id: 0,
+        back: false,
+    });
+    let linked = ShowPlan::new(&listing(&[1, 1]));
+    let mut route = Route::new();
+    let first = linked.next_routed(&Position::End, &mut route, jump);
+    assert_eq!(played(&linked, &mut route, first), [Some(0), Some(0), None]);
+    let set = ShowPlan::new(&playing_show_0(listing(&[1, 1])));
+    assert_eq!(set.order(), [0, 0]);
+    let mut route = Route::new();
+    assert_eq!(
+        played(&set, &mut route, set.start()),
+        [Some(0), Some(0), None]
+    );
+    // Back from the second place goes to the first, and stays there.
+    let mut route = Route::new();
+    let second = set.next_routed(&set.start(), &mut route, Input::Click);
+    assert_eq!(route.custom_show(), Some(&[0, 0][..]));
+    let back = set.next_routed(&second, &mut route, Input::Back);
+    assert_eq!(slide_of(&back), Some(0));
+    assert_eq!(set.next_routed(&back, &mut route, Input::Back), back);
+    assert_eq!(
+        slide_of(&set.next_routed(&back, &mut route, Input::Click)),
+        Some(0)
+    );
+    assert_eq!(
+        set.next_routed(&second, &mut route, Input::Click),
+        Position::End
+    );
+}
+
+/// The slides a show plays from `start`, clicking until it ends (at most 20 moves).
+fn played(plan: &ShowPlan, route: &mut Route, start: Position) -> Vec<Option<usize>> {
+    let mut here = start;
+    let mut out = vec![slide_of(&here)];
+    for _ in 0..20 {
+        if here == Position::End {
+            break;
+        }
+        here = plan.next_routed(&here, route, Input::Click);
+        out.push(slide_of(&here));
+    }
+    out
+}
+
+#[test]
+fn show_settings_playing_a_show_that_repeats_a_slide_play_it_in_its_places() {
+    // PowerPoint 16.114, show settings playing a show that lists slide 1 twice: slide 1, slide
+    // 1, then the end (measured).
+    let d = playing_show_0(repeating());
+    let plan = ShowPlan::new(&d);
+    assert_eq!(plan.order(), [4, 3, 4, 5]);
+    let mut route = Route::new();
+    assert_eq!(
+        played(&plan, &mut route, plan.start()),
+        [Some(4), Some(3), Some(4), Some(5), None]
+    );
+    // A jump to a slide plays on from its first place.
+    let mut route = Route::new();
+    let to = plan.next_routed(&plan.start(), &mut route, Input::Go(3));
+    assert_eq!(
+        played(&plan, &mut route, to),
+        [Some(3), Some(4), Some(5), None]
+    );
+}
+
+#[test]
 fn a_custom_show_without_return_ends_the_show() {
     let d = six();
     let plan = ShowPlan::new(&d);
