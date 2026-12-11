@@ -9,7 +9,7 @@ publish.workspace = true
 ooxml-runtime = { path = "../runtime" }
 proto-b = { path = "../proto-b" }
 proto-c = { path = "../proto-c" }
-typecore-ooxml-compare = { git = "https://github.com/typeoffice-dev/typecore", rev = "ede5fa745cb483bb54e77b7cf5f98d9663eed7ea" }
+typecore-ooxml-compare = { git = "https://github.com/typeoffice-dev/typecore", rev = "f1c2da98bb4e36722d783bce820f62e7271f549d" }
 # Deflate through flate2 on miniz_oxide, as the builder workspace writes packages.
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
