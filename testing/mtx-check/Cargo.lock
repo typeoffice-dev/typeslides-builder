@@ -259,7 +259,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 [[package]]
 name = "ttf-parser"
 version = "0.25.1"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=52a6dbfd58ed8132d0177530fcd56d4b0d79a1a5#52a6dbfd58ed8132d0177530fcd56d4b0d79a1a5"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=1e7db2914e9043539f7b184dd8f13bd26e894960#1e7db2914e9043539f7b184dd8f13bd26e894960"
 dependencies = [
  "core_maths",
  "libm",
@@ -268,7 +268,7 @@ dependencies = [
 [[package]]
 name = "typecore-font"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=52a6dbfd58ed8132d0177530fcd56d4b0d79a1a5#52a6dbfd58ed8132d0177530fcd56d4b0d79a1a5"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=1e7db2914e9043539f7b184dd8f13bd26e894960#1e7db2914e9043539f7b184dd8f13bd26e894960"
 dependencies = [
  "rustybuzz",
  "self_cell",
@@ -284,7 +284,7 @@ dependencies = [
 [[package]]
 name = "typecore-units"
 version = "0.1.0-preview.10"
-source = "git+https://github.com/typeoffice-dev/typecore?rev=52a6dbfd58ed8132d0177530fcd56d4b0d79a1a5#52a6dbfd58ed8132d0177530fcd56d4b0d79a1a5"
+source = "git+https://github.com/typeoffice-dev/typecore?rev=1e7db2914e9043539f7b184dd8f13bd26e894960#1e7db2914e9043539f7b184dd8f13bd26e894960"
 
 [[package]]
 name = "typed-path"
