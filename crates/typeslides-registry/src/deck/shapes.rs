@@ -24,14 +24,7 @@ impl Builder<'_> {
                     Child::Node(n)
                 }
                 Child::Node(mut n) if n.component == shape => {
-                    let placeholder = n.props.contains_key("placeholder")
-                        || matches!(
-                            n.props.get("nvSpPr"),
-                            Some(Prop::Object(nv)) if matches!(
-                                nv.get("nvPr"),
-                                Some(Prop::Object(pr)) if pr.contains_key("ph")
-                            )
-                        );
+                    let placeholder = states_placeholder(&n);
                     let has_body = ["txBody", "body", "listStyle"]
                         .iter()
                         .any(|k| n.props.contains_key(*k))
@@ -53,8 +46,30 @@ impl Builder<'_> {
             .collect()
     }
 
-    /// A slide-like part's node: its own props, and `cSld` around a shape tree holding
-    /// `shapes`.
+    /// States a rectangle on each placeholder shape among `shapes`, the shapes of a slide
+    /// master, that an authored module wrote without a geometry
+    /// ([`convenience::master_placeholder_default`]). A module marked imported writes the
+    /// master as its package states it, and a shape whose properties come as a child element
+    /// states them there.
+    pub(super) fn with_master_geometry(&self, shapes: &mut [Child]) {
+        let shape = self.registry.component_name("p:CT_Shape");
+        let properties = self.registry.component_name("a:CT_ShapeProperties");
+        for child in shapes {
+            let Child::Node(n) = child else { continue };
+            let given_as_child = n
+                .children
+                .iter()
+                .any(|c| matches!(c, Child::Node(c) if c.component == properties));
+            if n.component == shape
+                && states_placeholder(n)
+                && !given_as_child
+                && self.writer.profile(n.source.as_ref()) == Some(Profile::Authored)
+            {
+                convenience::master_placeholder_default(&mut n.props);
+            }
+        }
+    }
+
     /// Whether a child of a part of type `ct` fills a field of the part itself (its timing,
     /// its transition, alternate content whose branches fill the part's fields) rather than
     /// standing in its shape tree.
@@ -62,6 +77,8 @@ impl Builder<'_> {
         self.registry.part_own(ct, n)
     }
 
+    /// A slide-like part's node: its own props, and `cSld` around a shape tree holding
+    /// `shapes`.
     pub(super) fn with_shape_tree(
         &mut self,
         ct: &str,

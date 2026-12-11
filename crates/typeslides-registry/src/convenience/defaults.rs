@@ -42,6 +42,24 @@ pub(crate) fn authored_defaults(ct: &str, props: &mut BTreeMap<String, Prop>) {
     if placeholder || media {
         return;
     }
+    state_geometry(props, preset);
+}
+
+/// A placeholder of an authored slide master that states no geometry takes a rectangle:
+/// PowerPoint 16.114 writes one on each placeholder of a master it makes and none on a slide
+/// layout's, and its slide master view outlines a placeholder only where a geometry resolves for
+/// it. `props` are the placeholder's as its module states them, before a convenience prop is
+/// resolved; a slide layout's placeholder and a slide's keep none and take the master's.
+pub(crate) fn master_placeholder_default(props: &mut BTreeMap<String, Prop>) {
+    if props.contains_key("geometry") {
+        return;
+    }
+    state_geometry(props, "rect");
+}
+
+/// States the preset geometry `preset` in the shape properties of `props` unless they state a
+/// geometry of their own.
+fn state_geometry(props: &mut BTreeMap<String, Prop>, preset: &str) {
     let entry = props
         .entry("spPr".to_string())
         .or_insert_with(|| Prop::Object(BTreeMap::new()));
