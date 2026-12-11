@@ -22,14 +22,15 @@ const DIRS: [&str; 3] = [
 /// - `a:xfrm` inside `a:blip`: the transform effect is not among a blip's effects in the
 ///   schema, and no document or PowerPoint save places it there; the feature deck's
 ///   `pictures/blip-transform` writes one into four of its pictures.
-/// - the monikers of a modern comment's `ac:deMkLst` (`pc:docMk`, `pc:sldMk`, `ac:picMk`):
-///   `oac:CT_DrawingElementMonikerList` holds any element (MS-ODRAWXML, a sequence of
-///   `xsd:any`), so the model has no field for them; zenodo/13347639 comments on a picture.
+/// - the monikers of a modern comment's `ac:deMkLst` (`pc:docMk`, `pc:sldMk`, `ac:picMk`,
+///   `ac:spMk`): `oac:CT_DrawingElementMonikerList` holds any element (MS-ODRAWXML, a sequence
+///   of `xsd:any`), so the model has no field for them; zenodo/13347639 comments on a picture
+///   and powerpoint/comments-modern on a shape.
 /// - `ma14:wrappingTextBoxFlag` in a shape properties extension: the namespace
 ///   (`http://schemas.microsoft.com/office/mac/drawingml/2011/main`, PowerPoint for Mac 2011) has
 ///   no published schema: neither [MS-ODRAWXML] rev 35.0 nor [MS-PPTX] rev 25.0 defines it and the
 ///   Open XML SDK describes no such namespace; shapecrawler/014 writes it on nine shapes.
-const KEPT: [(&str, &str, usize); 5] = [
+const KEPT: [(&str, &str, usize); 6] = [
     ("a:xfrm", "a:CT_Blip", 4),
     (
         "ma14:wrappingTextBoxFlag",
@@ -37,8 +38,9 @@ const KEPT: [(&str, &str, usize); 5] = [
         9,
     ),
     ("ac:picMk", "oac:CT_DrawingElementMonikerList", 1),
-    ("pc:docMk", "oac:CT_DrawingElementMonikerList", 1),
-    ("pc:sldMk", "oac:CT_DrawingElementMonikerList", 1),
+    ("ac:spMk", "oac:CT_DrawingElementMonikerList", 1),
+    ("pc:docMk", "oac:CT_DrawingElementMonikerList", 2),
+    ("pc:sldMk", "oac:CT_DrawingElementMonikerList", 2),
 ];
 
 /// The decks under `dir`, at any depth, relative to the repository root, in path order.
