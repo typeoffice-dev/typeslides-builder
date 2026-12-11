@@ -1259,6 +1259,10 @@ Noto Sans CJK는 UI 언어의 것(한국어 UI는 KR)을 먼저 쓰고 나머지
 글자는 이 글꼴로 그리고, 이 글꼴에 없는 글자(한글 등)는 브라우저가 그린다. 굵게에도 글꼴을 두는 이유는 글꼴이 하나도 없는 글꼴
 집합에서는 공백이 대체 글자(빈 상자)로 그려지기 때문이다.
 
+**고정폭 글자.** 편집기 원문 창의 원문처럼 고정폭으로 그리는 글자는 egui에 들어 있는 Hack으로 그리고, Hack에 없는 한글과 한자는 UI
+글꼴의 Noto Sans CJK로 그린다. 고정폭 글꼴 파일은 앱 글꼴 묶음에 더하지 않는다. 목업은 Hack을 넣어 원문 창의 글자를 앱과 같게
+그린다.
+
 **줄 높이.** UI 글자의 줄 높이는 글자 크기의 1.2배이고, 한국어를 비롯한 모든 문자에 같다. egui는 첫 글꼴인 Selawik의 줄
 높이(ascent 2027과 descent 431, 2048 단위)를 모든 문자에 쓰고, Noto Sans CJK의 줄 높이(1.448)는 쓰지 않는다. PowerPoint for Mac의
 UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰어 화면은 Selawik을 넣고 줄 높이를 1.2로 정해 앱과 같게 그린다.
@@ -1289,7 +1293,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 `text_indent_decrease_ltr`, `text_indent_increase_ltr`, `text_line_spacing`, `text_align_left`, `text_align_center`,
 `text_align_right`, `text_align_justify`, `text_align_distributed`, `text_font_size`, `image`, `clipboard_paste`,
 `cut`, `copy`, `textbox`, `slide_add`, `lock_closed`, `lock_open`, `eye`, `text_effects`, `text_paragraph`, `link`,
-`comment_add`, `add`, `subtract`, `arrow_autofit_height`, `arrow_autofit_width`, `arrow_sort`, `sparkle`, `board`, `accessibility_checkmark`, `image_alt_text`, `table`, `group_list`, `style_guide`, `notepad`이다. 두 앱이 함께
+`comment_add`, `add`, `subtract`, `arrow_autofit_height`, `arrow_autofit_width`, `arrow_sort`, `sparkle`, `board`, `accessibility_checkmark`, `image_alt_text`, `table`, `group_list`, `style_guide`, `notepad`, `code_block`, `branch_fork`이다. 두 앱이 함께
 쓰는 아이콘 모음이므로 편집기의 아이콘도 `typecore-look`에 넣는다. 편집기 리본의 큰 단추는 아이콘을 32 pt(`IconSize::S32`)로
 그린다(목업 `.big .bi svg`).
 
