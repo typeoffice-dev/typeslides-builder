@@ -56,25 +56,6 @@ impl<'d> Assembly<'d> {
                 );
                 slide_parts.push(theme_override_part(override_number, o));
             }
-            let notes_part = slide.notes.as_ref().map(|notes| {
-                notes_number += 1;
-                rels.add(
-                    rel::NOTES_SLIDE,
-                    format!("../notesSlides/notesSlide{notes_number}.xml"),
-                );
-                let mut notes_rels = Relationships::avoiding(&notes.rels);
-                notes_rels.add(rel::NOTES_MASTER, "../notesMasters/notesMaster1.xml".into());
-                notes_rels.add(rel::SLIDE, format!("../slides/slide{number}.xml"));
-                let mut part = notes.notes.clone();
-                name_elements(&mut part.c_sld, language);
-                (
-                    format!("ppt/notesSlides/notesSlide{notes_number}.xml"),
-                    content_type::NOTES_SLIDE,
-                    Root::NotesSlide(Box::new(part)),
-                    notes_rels,
-                    notes.rels.clone(),
-                )
-            });
             let slide_id = FIRST_SLIDE_ID + i as i64;
             let mut part = slide.slide.clone();
             name_elements(&mut part.c_sld, language);
@@ -133,6 +114,28 @@ impl<'d> Assembly<'d> {
                     })),
                 ));
             }
+            // The notes slide is related after every relationship the slide's own XML names
+            // (a modern comment list), so adding or taking out a slide's notes renumbers none
+            // of them and leaves the slide part's bytes as they were.
+            let notes_part = slide.notes.as_ref().map(|notes| {
+                notes_number += 1;
+                rels.add(
+                    rel::NOTES_SLIDE,
+                    format!("../notesSlides/notesSlide{notes_number}.xml"),
+                );
+                let mut notes_rels = Relationships::avoiding(&notes.rels);
+                notes_rels.add(rel::NOTES_MASTER, "../notesMasters/notesMaster1.xml".into());
+                notes_rels.add(rel::SLIDE, format!("../slides/slide{number}.xml"));
+                let mut part = notes.notes.clone();
+                name_elements(&mut part.c_sld, language);
+                (
+                    format!("ppt/notesSlides/notesSlide{notes_number}.xml"),
+                    content_type::NOTES_SLIDE,
+                    Root::NotesSlide(Box::new(part)),
+                    notes_rels,
+                    notes.rels.clone(),
+                )
+            });
             slide_parts.push((
                 format!("ppt/slides/slide{number}.xml"),
                 content_type::SLIDE,
