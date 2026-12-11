@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use typecore_draw::Jump;
-use typecore_model::relationship::{ProductTarget, RelTarget};
+use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
 use typeslides_model::deck::{Deck, SLIDE_RELATIONSHIP, Slide, TAGS_RELATIONSHIP};
 use typeslides_model::schema::p;
 use typeslides_render::CUSTOM_SHOW;
@@ -201,6 +201,9 @@ pub struct ShowPlan {
     /// The hidden slides the show has stood on (a jump to one): stepping back passes through
     /// them as through the slides it plays, stepping on does not (PowerPoint 16.114).
     seen: Vec<usize>,
+    /// What the settings and the custom shows were read from, so an edit to them alone is
+    /// told from the deck ([`ShowPlan::settings_differ`]).
+    read: SettingsRead,
 }
 
 impl ShowPlan {
@@ -221,6 +224,7 @@ impl ShowPlan {
             custom_shows: Vec::new(),
             hidden_shown: false,
             seen: Vec::new(),
+            read: SettingsRead::default(),
         };
         plan.update_settings(deck);
         plan
@@ -242,6 +246,17 @@ impl ShowPlan {
         self.use_timings = setup.use_timings;
         self.animations = setup.animations;
         self.custom_shows = custom_shows(deck, &self.slides, self.hidden_shown);
+        self.read = SettingsRead::of(deck);
+    }
+
+    /// Whether the show settings or the custom shows of `deck` differ from those the plan
+    /// read: an edit to them marks no slide, so the plan reads them again
+    /// ([`ShowPlan::update_settings`]) when this answers yes. Compares the show settings, the
+    /// custom show list and the presentation's slide relationships the custom shows name
+    /// their slides by.
+    #[must_use]
+    pub fn settings_differ(&self, deck: &Deck) -> bool {
+        !self.read.same_as(deck)
     }
 
     /// Plays the hidden slides too, in their places (`shown`), or leaves them out as
@@ -910,6 +925,45 @@ fn order(
         .into_iter()
         .filter(|&i| slides.get(i).is_some_and(|s| hidden_shown || !s.hidden))
         .collect()
+}
+
+/// The show settings, the custom shows and the slide relationships they name their slides by,
+/// as a plan read them.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct SettingsRead {
+    show: Option<Box<p::ShowProperties>>,
+    custom_shows: Option<Box<p::CustomShowList>>,
+    slide_rels: Vec<Relationship>,
+}
+
+impl SettingsRead {
+    fn of(deck: &Deck) -> Self {
+        SettingsRead {
+            show: show_properties(deck).cloned().map(Box::new),
+            custom_shows: deck.presentation.cust_show_lst.clone(),
+            slide_rels: slide_rels(deck).cloned().collect(),
+        }
+    }
+
+    fn same_as(&self, deck: &Deck) -> bool {
+        self.show.as_deref() == show_properties(deck)
+            && self.custom_shows == deck.presentation.cust_show_lst
+            && self.slide_rels.iter().eq(slide_rels(deck))
+    }
+}
+
+/// The show settings of `deck` (`p:showPr`).
+fn show_properties(deck: &Deck) -> Option<&p::ShowProperties> {
+    deck.presentation_properties
+        .as_ref()
+        .and_then(|p| p.show_pr.as_deref())
+}
+
+/// The presentation's relationships to slides, which custom shows name their slides by.
+fn slide_rels(deck: &Deck) -> impl Iterator<Item = &Relationship> {
+    deck.presentation_rels
+        .iter()
+        .filter(|r| r.kind == SLIDE_RELATIONSHIP)
 }
 
 /// Every custom show of the deck by its `id`, with the slides it plays in order, leaving out
