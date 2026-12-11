@@ -12,21 +12,23 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;
-use std::ops::Range;
 
 use typecore_author::edit::{Patch, import_name, insert_child};
-use typecore_author::{ChildPart, ElementRanges, Literal, Value, element_at, position};
+use typecore_author::{ChildPart, ElementRanges, Literal, Value};
 use typecore_doc::Built;
 use typecore_model::assets::DocumentFiles;
 use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
 use typecore_ooxml::{read_fragment, write_fragment};
-use typecore_registry::{Prop, Source};
+use typecore_registry::Prop;
 use typeslides_author::edit::CONTENT_PART_MODULE;
 use typeslides_author::{print_element, print_value};
 use typeslides_model::schema::p;
 use typeslides_registry::Registry;
 
 use crate::DeckModel;
+use crate::timings::{
+    children, js, remove_prop, set_advance, set_prop, set_timing_tag, slide_element, timing_value,
+};
 
 /// A recorded narration: the audio file and what was recorded with it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,6 +98,9 @@ const ICON_MARGIN: i64 = 215_900;
 /// The extension that carries a picture's media (`p14:media`, [MS-PPTX] 2.3.1.20).
 const MEDIA_EXTENSION: &str = "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}";
 
+/// A recorded slide with no transition takes PowerPoint's recorded one: `p14:dur` 2000, slow.
+const RECORDED: &str = "{ advTm: \"\", dur: \"2000\", spd: \"slow\" }";
+
 /// The volume PowerPoint records a narration at.
 const VOLUME: &str = "80000";
 
@@ -107,33 +112,8 @@ pub fn narration_edit(
     slide: usize,
     narration: Option<&Narration>,
 ) -> Result<NarrationEdit, NarrationError> {
-    let site = built
-        .sites
-        .units
-        .get(slide)
-        .ok_or(NarrationError::NoSlide(slide))?;
-    let source = site
-        .source
-        .as_ref()
-        .ok_or(NarrationError::NoSource(slide))?;
-    let shared = built
-        .sites
-        .units
-        .iter()
-        .enumerate()
-        .any(|(i, s)| i != slide && s.source.as_ref() == Some(source));
-    if shared {
-        return Err(NarrationError::Shared(slide));
-    }
-    let text = files
-        .read(&source.file)
-        .ok()
-        .and_then(|b| String::from_utf8(b.to_vec()).ok())
-        .ok_or(NarrationError::NoSource(slide))?;
+    let (source, text, element) = slide_element(built, files, slide)?;
     let fail = |message: String| NarrationError::Source { slide, message };
-    let element = element_at(&source.file, &text, source)
-        .map_err(|d| fail(d.first().map(ToString::to_string).unwrap_or_default()))?
-        .ok_or_else(|| fail(format!("{source}: no slide element starts here")))?;
     let model = DeckModel::of(built)
         .deck
         .slides
@@ -203,6 +183,7 @@ pub fn narration_edit(
                 &text,
                 &element,
                 &js(&n.duration_ms.to_string()),
+                RECORDED,
             ));
             patches.extend(set_timing_tag(
                 &source.file,
@@ -569,227 +550,6 @@ fn keyed_spids(xml: &str, keys: &BTreeMap<String, String>) -> String {
     }
     out.push_str(rest);
     out
-}
-
-/// The `TIMING` tag value of clicks made at `clicks_ms` from the slide's start: each click's
-/// seconds since the one before, the first since the slide's start.
-fn timing_value(clicks_ms: &[u32]) -> String {
-    let mut out = String::new();
-    let mut last = 0u32;
-    for &at in clicks_ms {
-        let gap = at.saturating_sub(last);
-        last = at;
-        out.push('|');
-        let whole = gap / 1000;
-        let fraction = gap % 1000;
-        if fraction == 0 {
-            out.push_str(&whole.to_string());
-        } else {
-            let digits = format!("{fraction:03}");
-            out.push_str(&format!("{whole}.{}", digits.trim_end_matches('0')));
-        }
-    }
-    out
-}
-
-/// A JavaScript string literal.
-fn js(s: &str) -> String {
-    format!("{s:?}")
-}
-
-/// The patch that writes the prop `name` of `element` as `{value}`, over the one it has or
-/// after its tag name.
-fn set_prop(path: &str, element: &ElementRanges, name: &str, value: &str) -> Patch {
-    match element.attribute(name) {
-        Some(a) => Patch::new(path, a.range.clone(), format!("{name}={{{value}}}")),
-        None => Patch::insert(path, element.name_range.end, format!(" {name}={{{value}}}")),
-    }
-}
-
-/// The patches that write `advTm` on the slide's transition: on the `transition` prop, or on
-/// both transitions of the alternate content a transition the writer keeps as read stands in
-/// (a `p14:dur` of 2000 and a speed alone, PowerPoint's own form for a recorded slide). A
-/// slide with no transition takes PowerPoint's recorded one: `p14:dur` 2000, slow.
-fn set_advance(path: &str, text: &str, element: &ElementRanges, value: &str) -> Vec<Patch> {
-    if element.attribute("transition").is_none() {
-        let alternates: Vec<ElementRanges> = children(path, text, element)
-            .into_iter()
-            .filter(|c| c.name == "AlternateContent")
-            .flat_map(|a| children(path, text, &a))
-            .filter(|c| c.attribute("transition").is_some())
-            .collect();
-        if !alternates.is_empty() {
-            return alternates
-                .iter()
-                .flat_map(|c| set_entry(path, text, c, "transition", &[], "advTm", Some(value), ""))
-                .collect();
-        }
-    }
-    set_entry(
-        path,
-        text,
-        element,
-        "transition",
-        &[],
-        "advTm",
-        Some(value),
-        "{ advTm: \"\", dur: \"2000\", spd: \"slow\" }",
-    )
-}
-
-/// The child elements of `element`.
-fn children(path: &str, text: &str, element: &ElementRanges) -> Vec<ElementRanges> {
-    element
-        .parts
-        .iter()
-        .filter_map(|part| {
-            let ChildPart::Element(range) = part else {
-                return None;
-            };
-            let (line, column) = position(text, range.start);
-            let at = Source {
-                file: path.to_string(),
-                line,
-                column,
-                end_line: line,
-                end_column: column,
-            };
-            element_at(path, text, &at).ok().flatten()
-        })
-        .collect()
-}
-
-/// The patch that takes the prop `name` off `element`, with the whitespace before it.
-fn remove_prop(path: &str, text: &str, element: &ElementRanges, name: &str) -> Option<Patch> {
-    let a = element.attribute(name)?;
-    let start = text[..a.range.start].trim_end().len();
-    Some(Patch::new(path, start..a.range.end, ""))
-}
-
-/// The patches that write the entry `key` of the object at `object` under the prop `prop`
-/// as `value` (a TSX expression), or take it out (`None`). A prop the element lacks is
-/// written as `fresh` with the entry's value put in its empty string.
-#[allow(clippy::too_many_arguments)]
-fn set_entry(
-    path: &str,
-    text: &str,
-    element: &ElementRanges,
-    prop: &str,
-    object: &[&str],
-    key: &str,
-    value: Option<&str>,
-    fresh: &str,
-) -> Vec<Patch> {
-    let mut at = vec![prop];
-    at.extend_from_slice(object);
-    let Some(Value::Object { range, entries }) = element.value_at(&at) else {
-        return match value {
-            Some(v) if object.is_empty() && element.attribute(prop).is_none() => {
-                vec![set_prop(path, element, prop, &fresh.replacen("\"\"", v, 1))]
-            }
-            _ => Vec::new(),
-        };
-    };
-    object_entry(path, text, range, entries, key, value)
-}
-
-/// The patches that write `key` in the object literal at `range` as `value`, or take it out.
-fn object_entry(
-    path: &str,
-    text: &str,
-    range: &Range<usize>,
-    entries: &[(String, Value)],
-    key: &str,
-    value: Option<&str>,
-) -> Vec<Patch> {
-    let found = entries.iter().position(|(k, _)| k == key);
-    match (found, value) {
-        (Some(i), Some(v)) => vec![Patch::new(path, entries[i].1.range(), v)],
-        (None, Some(v)) => {
-            let body = &text[range.start + 1..range.end - 1];
-            let entry = format!("{key}: {v}");
-            if body.trim().is_empty() {
-                vec![Patch::new(path, range.clone(), format!("{{ {entry} }}"))]
-            } else {
-                vec![Patch::insert(path, range.start + 1, format!(" {entry},"))]
-            }
-        }
-        (Some(i), None) => {
-            // From the entry's key to the start of the next entry's, or back to the end of
-            // the one before for the last.
-            let start = entry_start(text, range, &entries[i].1);
-            let end = match entries.get(i + 1) {
-                Some((_, next)) => entry_start(text, range, next),
-                None => entries[i].1.range().end,
-            };
-            let start = if entries.get(i + 1).is_none() && i > 0 {
-                entries[i - 1].1.range().end
-            } else {
-                start
-            };
-            if entries.len() == 1 {
-                vec![Patch::new(path, range.clone(), "{}")]
-            } else {
-                vec![Patch::new(path, start..end, "")]
-            }
-        }
-        (None, None) => Vec::new(),
-    }
-}
-
-/// Where the entry whose value is `value` starts: its key, after the comma or brace before it.
-fn entry_start(text: &str, object: &Range<usize>, value: &Value) -> usize {
-    let before = &text[object.start..value.range().start];
-    let at = before.rfind([',', '{']).map_or(0, |i| i + 1);
-    let skipped = before[at..].len() - before[at..].trim_start().len();
-    object.start + at + skipped
-}
-
-/// The patches that write the slide's `TIMING` tag (`cSld.custDataLst.tags.rId.TIMING`) as
-/// `value`, or take it out with what holds only it.
-fn set_timing_tag(
-    path: &str,
-    text: &str,
-    element: &ElementRanges,
-    value: Option<&str>,
-) -> Vec<Patch> {
-    let tags = element.value_at(&["cSld", "custDataLst", "tags", "rId"]);
-    match (tags, value) {
-        (Some(Value::Object { range, entries }), Some(v)) => {
-            object_entry(path, text, range, entries, "TIMING", Some(&js(v)))
-        }
-        (Some(Value::Object { entries, .. }), None) => {
-            let others = entries.iter().any(|(k, _)| k != "TIMING");
-            if others {
-                let Some(Value::Object { range, entries }) = tags else {
-                    return Vec::new();
-                };
-                object_entry(path, text, range, entries, "TIMING", None)
-            } else {
-                match element.value_at(&["cSld"]) {
-                    Some(Value::Object { range, entries }) => {
-                        object_entry(path, text, range, entries, "custDataLst", None)
-                    }
-                    _ => Vec::new(),
-                }
-            }
-        }
-        (_, Some(v)) => {
-            let tag = format!("{{ tags: {{ rId: {{ TIMING: {} }} }} }}", js(v));
-            match element.value_at(&["cSld"]) {
-                Some(Value::Object { range, entries }) => {
-                    object_entry(path, text, range, entries, "custDataLst", Some(&tag))
-                }
-                _ => vec![set_prop(
-                    path,
-                    element,
-                    "cSld",
-                    &format!("{{ custDataLst: {tag} }}"),
-                )],
-            }
-        }
-        (_, None) => Vec::new(),
-    }
 }
 
 /// The patch that takes out the child of `element` whose key is `key`, with its line.

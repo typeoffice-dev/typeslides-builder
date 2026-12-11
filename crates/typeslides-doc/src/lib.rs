@@ -33,6 +33,7 @@ mod same;
 mod slide_stub;
 mod slides_memo;
 mod terms;
+mod timings;
 mod variants;
 mod write_back;
 
@@ -99,6 +100,7 @@ pub use same::{
 };
 pub use slides_memo::{SlidesMemo, SlidesWork};
 pub use terms::{GLOSSARY, TermReview};
+pub use timings::{RecordedTimes, timings_edit};
 use typecore_doc::data;
 use typecore_doc::data::DataInputs;
 pub use typecore_doc::data::{DataFile, DataReport, DataStatus, DataUse};

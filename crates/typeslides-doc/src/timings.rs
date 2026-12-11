@@ -1,0 +1,340 @@
+//! Writing the times a slide show recorded on a slide in the deck's sources, as PowerPoint 16.114
+//! stores them for 「예행 연습」 and for a recording (`docs/design/playback.md`, 「기록한 클릭
+//! 시간」): the time the slide was shown as its transition's `advTm`, and the main sequence's
+//! clicks as the slide's `TIMING` tag. The edit is made where the slide's element is written;
+//! the helpers here are the narration edit's too.
+
+use std::cmp::Reverse;
+use std::ops::Range;
+
+use typecore_author::edit::Patch;
+use typecore_author::{ChildPart, ElementRanges, Value, element_at, position};
+use typecore_doc::Built;
+use typecore_model::assets::DocumentFiles;
+use typecore_registry::Source;
+
+use crate::narration::NarrationError;
+
+/// The times a slide show recorded on one slide.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RecordedTimes {
+    /// How long the slide was shown, in ms: its `advTm`.
+    pub shown_ms: u32,
+    /// When each main-sequence click was made, in ms from the slide's start, in order.
+    pub clicks_ms: Vec<u32>,
+}
+
+/// A rehearsed slide with no transition takes `advTm` alone (PowerPoint 16.114 writes
+/// `<p:transition advTm="…"/>` after 「예행 연습」, measured).
+const REHEARSED: &str = "{ advTm: \"\" }";
+
+/// The slide element of slide `slide` of `built` in `files`: its source, the file's text and
+/// the element's ranges. A slide written by an element that writes other slides too is
+/// refused, as an edit of it would change them all.
+pub(crate) fn slide_element(
+    built: &Built,
+    files: &dyn DocumentFiles,
+    slide: usize,
+) -> Result<(Source, String, ElementRanges), NarrationError> {
+    let site = built
+        .sites
+        .units
+        .get(slide)
+        .ok_or(NarrationError::NoSlide(slide))?;
+    let source = site
+        .source
+        .as_ref()
+        .ok_or(NarrationError::NoSource(slide))?;
+    let shared = built
+        .sites
+        .units
+        .iter()
+        .enumerate()
+        .any(|(i, s)| i != slide && s.source.as_ref() == Some(source));
+    if shared {
+        return Err(NarrationError::Shared(slide));
+    }
+    let text = files
+        .read(&source.file)
+        .ok()
+        .and_then(|b| String::from_utf8(b.to_vec()).ok())
+        .ok_or(NarrationError::NoSource(slide))?;
+    let fail = |message: String| NarrationError::Source { slide, message };
+    let element = element_at(&source.file, &text, source)
+        .map_err(|d| fail(d.first().map(ToString::to_string).unwrap_or_default()))?
+        .ok_or_else(|| fail(format!("{source}: no slide element starts here")))?;
+    Ok((source.clone(), text, element))
+}
+
+/// The patches that write `times` on slide `slide` of `built` in `files`, the sources `built`
+/// was built from: `advTm` the time shown, and the `TIMING` tag the clicks, or no tag when
+/// none was made (a recording with no click writes none, measured). The patches run from the
+/// file's end back.
+pub fn timings_edit(
+    built: &Built,
+    files: &dyn DocumentFiles,
+    slide: usize,
+    times: &RecordedTimes,
+) -> Result<Vec<Patch>, NarrationError> {
+    let (source, text, element) = slide_element(built, files, slide)?;
+    let mut patches = set_advance(
+        &source.file,
+        &text,
+        &element,
+        &js(&times.shown_ms.to_string()),
+        REHEARSED,
+    );
+    let tag = (!times.clicks_ms.is_empty()).then(|| timing_value(&times.clicks_ms));
+    patches.extend(set_timing_tag(
+        &source.file,
+        &text,
+        &element,
+        tag.as_deref(),
+    ));
+    patches.sort_by_key(|p| Reverse(p.range.start));
+    Ok(patches)
+}
+
+/// The `TIMING` tag value of clicks made at `clicks_ms` from the slide's start: each click's
+/// seconds since the one before, the first since the slide's start.
+pub(crate) fn timing_value(clicks_ms: &[u32]) -> String {
+    let mut out = String::new();
+    let mut last = 0u32;
+    for &at in clicks_ms {
+        let gap = at.saturating_sub(last);
+        last = at;
+        out.push('|');
+        let whole = gap / 1000;
+        let fraction = gap % 1000;
+        if fraction == 0 {
+            out.push_str(&whole.to_string());
+        } else {
+            let digits = format!("{fraction:03}");
+            out.push_str(&format!("{whole}.{}", digits.trim_end_matches('0')));
+        }
+    }
+    out
+}
+
+/// A JavaScript string literal.
+pub(crate) fn js(s: &str) -> String {
+    format!("{s:?}")
+}
+
+/// The patch that writes the prop `name` of `element` as `{value}`, over the one it has or
+/// after its tag name.
+pub(crate) fn set_prop(path: &str, element: &ElementRanges, name: &str, value: &str) -> Patch {
+    match element.attribute(name) {
+        Some(a) => Patch::new(path, a.range.clone(), format!("{name}={{{value}}}")),
+        None => Patch::insert(path, element.name_range.end, format!(" {name}={{{value}}}")),
+    }
+}
+
+/// The patches that write `advTm` on the slide's transition: on the `transition` prop, or on
+/// both transitions of the alternate content a transition the writer keeps as read stands in
+/// (a `p14:dur` of 2000 and a speed alone, PowerPoint's own form for a recorded slide). A
+/// slide with no transition takes `fresh`, a transition object whose `advTm` is the empty
+/// string.
+pub(crate) fn set_advance(
+    path: &str,
+    text: &str,
+    element: &ElementRanges,
+    value: &str,
+    fresh: &str,
+) -> Vec<Patch> {
+    if element.attribute("transition").is_none() {
+        let alternates: Vec<ElementRanges> = children(path, text, element)
+            .into_iter()
+            .filter(|c| c.name == "AlternateContent")
+            .flat_map(|a| children(path, text, &a))
+            .filter(|c| c.attribute("transition").is_some())
+            .collect();
+        if !alternates.is_empty() {
+            return alternates
+                .iter()
+                .flat_map(|c| set_entry(path, text, c, "transition", &[], "advTm", Some(value), ""))
+                .collect();
+        }
+    }
+    set_entry(
+        path,
+        text,
+        element,
+        "transition",
+        &[],
+        "advTm",
+        Some(value),
+        fresh,
+    )
+}
+
+/// The child elements of `element`.
+pub(crate) fn children(path: &str, text: &str, element: &ElementRanges) -> Vec<ElementRanges> {
+    element
+        .parts
+        .iter()
+        .filter_map(|part| {
+            let ChildPart::Element(range) = part else {
+                return None;
+            };
+            let (line, column) = position(text, range.start);
+            let at = Source {
+                file: path.to_string(),
+                line,
+                column,
+                end_line: line,
+                end_column: column,
+            };
+            element_at(path, text, &at).ok().flatten()
+        })
+        .collect()
+}
+
+/// The patch that takes the prop `name` off `element`, with the whitespace before it.
+pub(crate) fn remove_prop(
+    path: &str,
+    text: &str,
+    element: &ElementRanges,
+    name: &str,
+) -> Option<Patch> {
+    let a = element.attribute(name)?;
+    let start = text[..a.range.start].trim_end().len();
+    Some(Patch::new(path, start..a.range.end, ""))
+}
+
+/// The patches that write the entry `key` of the object at `object` under the prop `prop`
+/// as `value` (a TSX expression), or take it out (`None`). A prop the element lacks is
+/// written as `fresh` with the entry's value put in its empty string.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn set_entry(
+    path: &str,
+    text: &str,
+    element: &ElementRanges,
+    prop: &str,
+    object: &[&str],
+    key: &str,
+    value: Option<&str>,
+    fresh: &str,
+) -> Vec<Patch> {
+    let mut at = vec![prop];
+    at.extend_from_slice(object);
+    let Some(Value::Object { range, entries }) = element.value_at(&at) else {
+        return match value {
+            Some(v) if object.is_empty() && element.attribute(prop).is_none() => {
+                vec![set_prop(path, element, prop, &fresh.replacen("\"\"", v, 1))]
+            }
+            _ => Vec::new(),
+        };
+    };
+    object_entry(path, text, range, entries, key, value)
+}
+
+/// The patches that write `key` in the object literal at `range` as `value`, or take it out.
+pub(crate) fn object_entry(
+    path: &str,
+    text: &str,
+    range: &Range<usize>,
+    entries: &[(String, Value)],
+    key: &str,
+    value: Option<&str>,
+) -> Vec<Patch> {
+    let found = entries.iter().position(|(k, _)| k == key);
+    match (found, value) {
+        (Some(i), Some(v)) => vec![Patch::new(path, entries[i].1.range(), v)],
+        (None, Some(v)) => {
+            let body = &text[range.start + 1..range.end - 1];
+            let entry = format!("{key}: {v}");
+            if body.trim().is_empty() {
+                vec![Patch::new(path, range.clone(), format!("{{ {entry} }}"))]
+            } else {
+                vec![Patch::insert(path, range.start + 1, format!(" {entry},"))]
+            }
+        }
+        (Some(i), None) => {
+            // From the entry's key to the start of the next entry's, or back to the end of
+            // the one before for the last.
+            let start = entry_start(text, range, &entries[i].1);
+            let end = match entries.get(i + 1) {
+                Some((_, next)) => entry_start(text, range, next),
+                None => entries[i].1.range().end,
+            };
+            let start = if entries.get(i + 1).is_none() && i > 0 {
+                entries[i - 1].1.range().end
+            } else {
+                start
+            };
+            if entries.len() == 1 {
+                vec![Patch::new(path, range.clone(), "{}")]
+            } else {
+                vec![Patch::new(path, start..end, "")]
+            }
+        }
+        (None, None) => Vec::new(),
+    }
+}
+
+/// Where the entry whose value is `value` starts: its key, after the comma or brace before it.
+pub(crate) fn entry_start(text: &str, object: &Range<usize>, value: &Value) -> usize {
+    let before = &text[object.start..value.range().start];
+    let at = before.rfind([',', '{']).map_or(0, |i| i + 1);
+    let skipped = before[at..].len() - before[at..].trim_start().len();
+    object.start + at + skipped
+}
+
+/// The patches that write the slide's `TIMING` tag (its `tags` prop's, else
+/// `cSld.custDataLst.tags.rId.TIMING`) as `value`, or take it out with what holds only it.
+pub(crate) fn set_timing_tag(
+    path: &str,
+    text: &str,
+    element: &ElementRanges,
+    value: Option<&str>,
+) -> Vec<Patch> {
+    // A slide written with the `tags` prop keeps its tags there.
+    if let Some(Value::Object { range, entries }) = element.value_at(&["tags"]) {
+        return object_entry(
+            path,
+            text,
+            range,
+            entries,
+            "TIMING",
+            value.map(js).as_deref(),
+        );
+    }
+    let tags = element.value_at(&["cSld", "custDataLst", "tags", "rId"]);
+    match (tags, value) {
+        (Some(Value::Object { range, entries }), Some(v)) => {
+            object_entry(path, text, range, entries, "TIMING", Some(&js(v)))
+        }
+        (Some(Value::Object { entries, .. }), None) => {
+            let others = entries.iter().any(|(k, _)| k != "TIMING");
+            if others {
+                let Some(Value::Object { range, entries }) = tags else {
+                    return Vec::new();
+                };
+                object_entry(path, text, range, entries, "TIMING", None)
+            } else {
+                match element.value_at(&["cSld"]) {
+                    Some(Value::Object { range, entries }) => {
+                        object_entry(path, text, range, entries, "custDataLst", None)
+                    }
+                    _ => Vec::new(),
+                }
+            }
+        }
+        (_, Some(v)) => {
+            let tag = format!("{{ tags: {{ rId: {{ TIMING: {} }} }} }}", js(v));
+            match element.value_at(&["cSld"]) {
+                Some(Value::Object { range, entries }) => {
+                    object_entry(path, text, range, entries, "custDataLst", Some(&tag))
+                }
+                _ => vec![set_prop(
+                    path,
+                    element,
+                    "cSld",
+                    &format!("{{ custDataLst: {tag} }}"),
+                )],
+            }
+        }
+        (_, None) => Vec::new(),
+    }
+}
