@@ -1,11 +1,12 @@
 //! A shape or picture an authored module states without geometry is written with a rectangle:
 //! PowerPoint 16.114 draws nothing for one without (`testing/powerpoint-probes/path-validity`,
 //! the decks `geometry-pic-none`, `geometry-pic-empty-sppr` and `geometry-sp-none`). A placeholder
-//! draws the geometry it inherits and keeps none of its own, a picture that plays a media file
-//! has none as PowerPoint writes it, and a module marked imported writes the package's elements
-//! as they are. A connector without one is a line, since PowerPoint asks to repair a deck holding
-//! one (`geometry-cxn-none`), and a package whose shapes state no geometry is written back as it
-//! is.
+//! of a slide or a slide layout draws the geometry it inherits and keeps none of its own, and a
+//! placeholder of a slide master is written with a rectangle, as PowerPoint 16.114 writes the
+//! masters it makes. A picture that plays a media file has none as PowerPoint writes it, and a
+//! module marked imported writes the package's elements as they are. A connector without one is a
+//! line, since PowerPoint asks to repair a deck holding one (`geometry-cxn-none`), and a package
+//! whose shapes state no geometry is written back as it is.
 
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
@@ -20,6 +21,12 @@ const MOTION: &str = "slides/motion.tsx";
 const LOGO: &str = r#"descr="SlideGlance 로고""#;
 const LOGO_AT: &str = r#"<a:off x="360000" y="3240000"/>"#;
 const CLIP: &str = r#"descr="분기 소개 영상""#;
+const MASTER: &str = "masters/corporate.tsx";
+/// The title placeholder of the master in `masters/corporate.tsx`, the first the module states.
+const MASTER_TITLE: &str = r#"<Shape key="title" placeholder={{ type: "title" }}"#;
+const MASTER_NUMBER: &str = r#"placeholder={{ type: "sldNum", idx: 12 }}"#;
+const MASTER_PARTS: &str = "ppt/slideMasters/slideMaster";
+const LAYOUT_PARTS: &str = "ppt/slideLayouts/slideLayout";
 
 fn deck() -> Files {
     read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
@@ -28,19 +35,40 @@ fn deck() -> Files {
 
 /// The slide parts the deck in `files` exports, as text.
 fn slides(files: &Files) -> Vec<String> {
-    let bytes = export_pptx(files, ENTRY, None).unwrap();
+    parts(
+        &export_pptx(files, ENTRY, None).unwrap(),
+        "ppt/slides/slide",
+    )
+}
+
+/// The parts of the package `bytes` whose names start with `prefix`, as text.
+fn parts(bytes: &[u8], prefix: &str) -> Vec<String> {
     let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
     let mut out = Vec::new();
     for i in 0..zip.len() {
         let mut f = zip.by_index(i).unwrap();
         let name = f.name().unwrap().into_owned();
-        if name.starts_with("ppt/slides/slide") && name.ends_with(".xml") {
+        if name.starts_with(prefix) && name.ends_with(".xml") {
             let mut xml = String::new();
             f.read_to_string(&mut xml).unwrap();
             out.push(xml);
         }
     }
     out
+}
+
+/// The placeholder shapes of `parts`.
+fn placeholders(parts: &[String]) -> Vec<&str> {
+    parts
+        .iter()
+        .flat_map(|p| elements(p))
+        .filter(|e| e.contains("<p:ph") && e.contains("<p:sp>"))
+        .collect()
+}
+
+/// The deck with `change` applied to the source of its master.
+fn with_master(change: impl Fn(&str) -> String) -> Files {
+    with_module(MASTER, change)
 }
 
 /// The `p:sp` and `p:pic` elements of `xml` (none of them nests another).
@@ -138,12 +166,105 @@ const CONNECTOR: &str = r#"<Connector key="rule" frame={{ x: "1cm", y: "15cm", w
 
 /// The motion slide's source with `change` applied.
 fn with_motion(change: impl Fn(&str) -> String) -> Files {
+    with_module(MOTION, change)
+}
+
+/// The deck with `change` applied to the source of its module `name`.
+fn with_module(name: &str, change: impl Fn(&str) -> String) -> Files {
     let mut files = deck();
-    let source = String::from_utf8(files[MOTION].clone()).unwrap();
+    let source = String::from_utf8(files[name].clone()).unwrap();
     let changed = change(&source);
     assert_ne!(source, changed);
-    files.insert(MOTION.to_string(), changed.into_bytes());
+    files.insert(name.to_string(), changed.into_bytes());
     files
+}
+
+#[test]
+fn an_authored_masters_placeholders_are_rectangles_and_its_layouts_keep_none() {
+    let bytes = export_pptx(&deck(), ENTRY, None).unwrap();
+    let masters = parts(&bytes, MASTER_PARTS);
+    let of_master = placeholders(&masters);
+    assert_eq!(of_master.len(), 5);
+    for placeholder in &of_master {
+        assert_eq!(placeholder.matches(RECT).count(), 1, "{placeholder}");
+    }
+    let layouts = parts(&bytes, LAYOUT_PARTS);
+    let of_layouts = placeholders(&layouts);
+    assert_eq!(of_layouts.len(), 5);
+    for placeholder in &of_layouts {
+        assert!(!placeholder.contains("prstGeom"), "{placeholder}");
+    }
+}
+
+#[test]
+fn a_master_marked_imported_writes_its_placeholders_as_stated() {
+    let files = with_master(|s| format!("// typecore: imported\n{s}"));
+    let masters = parts(&export_pptx(&files, ENTRY, None).unwrap(), MASTER_PARTS);
+    let of_master = placeholders(&masters);
+    assert_eq!(of_master.len(), 5);
+    for placeholder in &of_master {
+        assert!(!placeholder.contains("prstGeom"), "{placeholder}");
+    }
+}
+
+#[test]
+fn a_masters_placeholder_stating_a_geometry_keeps_it() {
+    let files = with_master(|s| {
+        s.replacen(
+            MASTER_TITLE,
+            &format!(r#"{MASTER_TITLE} geometry="ellipse""#),
+            1,
+        )
+    });
+    let masters = parts(&export_pptx(&files, ENTRY, None).unwrap(), MASTER_PARTS);
+    let of_master = placeholders(&masters);
+    let title = of_master
+        .iter()
+        .find(|e| e.contains(r#"type="title""#))
+        .unwrap();
+    assert!(
+        title.contains(r#"<a:prstGeom prst="ellipse">"#) && !title.contains(RECT),
+        "{title}"
+    );
+    assert_eq!(of_master.iter().filter(|e| e.contains(RECT)).count(), 4);
+}
+
+#[test]
+fn a_masters_placeholder_stated_among_its_non_visual_properties_is_a_rectangle() {
+    let files = with_master(|s| {
+        s.replacen(
+            MASTER_NUMBER,
+            r#"nvSpPr={{ nvPr: { ph: { type: "sldNum", idx: 12 } } }}"#,
+            1,
+        )
+    });
+    let masters = parts(&export_pptx(&files, ENTRY, None).unwrap(), MASTER_PARTS);
+    let of_master = placeholders(&masters);
+    assert_eq!(of_master.len(), 5);
+    assert!(of_master.iter().all(|e| e.contains(RECT)));
+}
+
+#[test]
+fn a_masters_placeholder_a_library_component_writes_is_a_rectangle() {
+    let files = with_master(|s| {
+        s.replacen("Shape, Theme", "Shape, Theme, Title", 1)
+            .replacen(MASTER_TITLE, r#"<Title key="title""#, 1)
+    });
+    let masters = parts(&export_pptx(&files, ENTRY, None).unwrap(), MASTER_PARTS);
+    let of_master = placeholders(&masters);
+    assert_eq!(of_master.len(), 5);
+    assert!(of_master.iter().all(|e| e.contains(RECT)));
+}
+
+#[test]
+fn an_exported_masters_placeholders_read_back_and_write_the_same() {
+    let first = export_pptx(&deck(), ENTRY, None).unwrap();
+    let imported = import_pptx(&first).unwrap();
+    let second = export_pptx(&imported.files, ENTRY, None).unwrap();
+    let (before, after) = (parts(&first, MASTER_PARTS), parts(&second, MASTER_PARTS));
+    assert_eq!(placeholders(&before), placeholders(&after));
+    let (before, after) = (parts(&first, LAYOUT_PARTS), parts(&second, LAYOUT_PARTS));
+    assert_eq!(placeholders(&before), placeholders(&after));
 }
 
 #[test]

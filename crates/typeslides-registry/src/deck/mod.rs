@@ -485,7 +485,7 @@ impl Builder<'_> {
             take_area: &boxes::take_area,
             own: &own,
         };
-        let expansion = box_walk::expand(
+        let mut expansion = box_walk::expand(
             &rules,
             self.writer.profiles.as_ref(),
             &self.writer.authored_numbers,
@@ -493,6 +493,10 @@ impl Builder<'_> {
             root_style,
             shapes,
         );
+        // A master's placeholder states its rectangle before a sketch or a fit reads its geometry.
+        if matches!(part, PartRef::Master(_)) {
+            self.with_master_geometry(&mut expansion.shapes);
+        }
         for d in expansion.findings {
             self.writer.report(d.at(node));
         }
@@ -812,6 +816,19 @@ fn fit_requests(shapes: &[Child]) -> BTreeSet<Vec<usize>> {
         .collect()
 }
 
+/// Whether `node`, a shape or a picture, is a placeholder: it states the `placeholder`
+/// convenience, or `ph` among its non-visual properties.
+fn states_placeholder(node: &Node) -> bool {
+    node.props.contains_key("placeholder")
+        || ["nvSpPr", "nvPicPr"].iter().any(|nv| {
+            matches!(
+                node.props.get(*nv),
+                Some(Prop::Object(o))
+                    if matches!(o.get("nvPr"), Some(Prop::Object(pr)) if pr.contains_key("ph"))
+            )
+        })
+}
+
 /// Whether `node` asks for a sketch whose path only a layout can write: its line asks for a
 /// sketch and it states no frame (it takes its frame from its slide layout or a `Box`), it
 /// states no height and the build sets its height from its text (`autofit="shape"`), or it
@@ -827,14 +844,7 @@ fn sketch_awaits_layout(node: &Node) -> bool {
     };
     let states_geometry = node.props.contains_key("geometry")
         || sp_pr.is_some_and(|sp| sp.contains_key("prstGeom") || sp.contains_key("custGeom"));
-    let placeholder = node.props.contains_key("placeholder")
-        || ["nvSpPr", "nvPicPr"].iter().any(|nv| {
-            matches!(
-                node.props.get(*nv),
-                Some(Prop::Object(o))
-                    if matches!(o.get("nvPr"), Some(Prop::Object(pr)) if pr.contains_key("ph"))
-            )
-        });
+    let placeholder = states_placeholder(node);
     let library_call = !matches!(node.component.as_str(), "Shape" | "Picture");
     if !states_geometry && (placeholder || library_call) {
         return true;
