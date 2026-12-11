@@ -1594,6 +1594,9 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 | 필드 | 뜻 | 비용 |
 | --- | --- | --- |
 | `deck`, `sites` | 마지막으로 성공한 빌드의 덱과 요소의 출처 위치 | `Arc` 공유 |
+| `model` | 그 빌드의 덱 모델(덱, 배치가 알아낸 값, 메모 위치, 잉크와 메모가 있는 슬라이드 수) | 빌드가 쥔 `Arc` 공유 |
+| `build_number` | 스냅샷을 만든 빌드의 번호. 세션이 빌드할 때마다 1씩 늘리고, 실패한 빌드도 센다 | 고정 |
+| `history`, `files`, `viewing` | 실행 취소와 다시 실행이 되돌릴 수 있는 단계 수와 입력 묶음이 열려 있는지, 그때까지의 파일 변경 위치(`FilesMark`), 보기 세션인지 | 고정 |
 | `package` | PPTX 패키지의 슬라이드 이름(위치 지정자) | `Arc` 공유 |
 | `font_files` | 덱의 `fonts/` 폴더에 있는 글꼴 파일만 모은 묶음 `FontFiles`. 포함 글꼴은 덱에서 읽으므로 `deck`의 `Arc`와 함께 공유한다 | `Arc` 공유. `fonts/`의 글꼴 파일이 바뀐 빌드에서만 새로 만들고 그 밖에는 앞의 묶음을 쓴다. 덱의 파일 전체(`Sources`)는 담지 않는다 |
 | `fonts`, `linked` | 앱 글꼴 묶음, 연결된 그림을 읽는 곳 | `Arc` 공유 |
@@ -1608,7 +1611,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 
 두 변경 목록은 세션이 `mem::take`로 비워 가므로 `Snapshot::take`가 빌드마다 한 번 비워 담는다. 다른 곳은 세션의 변경 목록을 비우지 않는다.
 
-**작업 실행.** `SessionThread::run(id, job)`은 요청 번호 `RequestId`와 `Send`인 작업 `Job`(`Box<dyn FnOnce(&mut Session) -> Result<(), SessionError> + Send>`)을 받아, 스레드의 다른 명령(숨기기, 잉크, 변형, 다시 빌드)과 한 줄로 보낸 순서대로 세션 위에서 실행한다. 결과는 사건 `Event::Done { id, result }`로 전달되고, 성공한 작업 뒤에는 그 빌드의 `Event::Built`가 이어진다. 결과가 오기 전의 프레임은 앞의 `Snapshot`을 그린다. 편집기의 명령은 원문 패치를 만들어 `Session::edit`, `type_text`, `type_composed`, `break_typing`, `undo`, `redo`, `agent_edit`를 호출하는 작업으로 건넨다. 세션을 읽는 명령(원문 위치 찾기, 평가 결과 읽기)은 그 읽기를 작업 안에서 한다. 값을 돌려주는 작업은 작업에 담긴 송신 끝(`mpsc::Sender`)으로 값을 보내고, 편집기는 그 요청의 `Done`이 온 프레임에 값을 읽는다. `Snapshot`은 평가 트리의 사본을 담지 않는다. `Event`, `Job`, `RequestId`, `OpenError`는 모든 대상에서 빌드되고, `SessionThread`만 데스크톱에 있다.
+**작업 실행.** `SessionThread::run(id, job)`은 요청 번호 `RequestId`와 `Send`인 작업 `Job`(`Box<dyn FnOnce(&mut Session) -> Result<Ran, SessionError> + Send>`)을 받아, 스레드의 다른 명령(숨기기, 잉크, 변형, 다시 빌드)과 한 줄로 보낸 순서대로 세션 위에서 실행한다. 결과는 사건 `Event::Done { id, result }`로 전달되고, 빌드를 남긴 작업(`Ran::Built`) 뒤에는 그 빌드의 `Event::Built`가 이어진다. 세션을 읽기만 한 작업, 편집 표가 거절한 명령, 시작 전에 거둔 요청은 `Ran::Nothing`으로 끝나고 `Done`만 전달된다. 결과가 오기 전의 프레임은 앞의 `Snapshot`을 그린다. 편집기의 명령은 원문 패치를 만들어 `Session::edit`, `type_text`, `type_composed`, `break_typing`, `undo`, `redo`, `agent_edit`를 호출하는 작업으로 건넨다. 세션을 읽는 명령(원문 위치 찾기, 평가 결과 읽기)은 그 읽기를 작업 안에서 한다. 값을 돌려주는 작업은 작업에 담긴 송신 끝(`mpsc::Sender`)으로 값을 보내고, 편집기는 그 요청의 `Done`이 온 프레임에 값을 읽는다. `Snapshot`은 평가 트리의 사본을 담지 않는다. `Event`, `Job`, `RequestId`, `OpenError`는 모든 대상에서 빌드되고, `SessionThread`만 데스크톱에 있다.
 
 **쓰기 위한 열기.** `Opening::Write(경로)`는 덱 폴더를 쓰기 위해 연다. 스레드가 `Session::open_following(경로, 글꼴, 진행)`으로 쓰기 잠금을 잡고 감시를 시작하고 첫 빌드를 하며, 진행은 보기 위한 열기와 같은 `opening_state`로 읽는다(`Session::open`은 진행이 없는 같은 열기다). 다른 프로그램이 잠금을 쥐었으면 `Event::Opened(Err(OpenError::Session(SessionError::Locked { holder })))`가 전달되고, 편집기는 그 프로그램의 이름을 담은 거절 막대를 표시한다. 쓰기 세션도 바깥 변경을 감시하고, 바깥 변경은 편집과 같은 이력에 기록된다. 편집기가 PPTX 파일을 열 때는 먼저 덱 폴더로 가져온 뒤 그 폴더를 이 방법으로 연다.
 
@@ -1620,7 +1623,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 - **닫기.** 세션을 놓으면 대기열의 계산은 시작하지 않고, 실행 중인 계산은 그 계산 하나를 마치면 스레드가 끝난다.
 - **웹.** 스레드가 없으므로 편집하는 동안에는 전체 크기의 계산을 하지 않고 임시 그림을 보인다. 그 크기보다 크게 그리면 늘려 그린다(4000 × 3000 원본은 2000 × 1500). 내보내기는 첫 단계에서 덱을 완성한다.
 
-**편집기의 세션.** 편집기는 자기 세션을 편집기 쪽 형식 하나(`typeslides-ui`의 `EditSession`)로 감싼다. 데스크톱은 `SessionThread`(쓰기 위한 열기)이고, 웹은 스레드가 없으므로 화면 스레드의 세션이며 작업을 즉시 실행해 같은 `Event`를 대기열에 넣는다. 편집기는 두 경우 모두 프레임 첫머리에 사건을 한 번 비우므로 패널과 가운데 캔버스가 받는 값은 같다. 이 형식은 편집기의 것이고 뷰어 저장소에는 세션을 감싼 트레이트가 없다.
+**편집기의 세션.** 편집기는 자기 세션을 편집기 쪽 형식 하나(`typeslides-ui`의 `EditSession`)로 감싼다. 데스크톱은 `SessionThread`(쓰기 위한 열기)이고, 웹은 스레드가 없으므로 화면 스레드의 세션이며 작업을 즉시 실행해 같은 `Event`를 대기열에 넣는다. 편집기는 두 경우 모두 프레임 첫머리에 사건을 한 번 비우므로 패널과 가운데 캔버스가 받는 값은 같다. 편집기가 보내는 요청과 세션에서 읽어 온 값은 `Snapshot`의 `build_number`로 어느 빌드의 것인지 구분한다. 작업의 빌드가 진행 중이면 세션 스레드는 그 상태를 처음 빌드와 같은 `BuildProgress`로 알리고(`SessionThread::build_state`), 편집기는 요청이 1초 넘게 끝나지 않을 때부터 상태 표시줄에 그 진행을 표시한다. 이 형식은 편집기의 것이고 뷰어 저장소에는 세션을 감싼 트레이트가 없다.
 
 **웹의 쓰기 세션.** 웹 편집기의 덱은 브라우저의 폴더에 있고, 메모리에만 있는 덱은 없다. 세션 크레이트는 wasm에서 브라우저 폴더 위의 쓰기 세션(`Session::open_browser`)을 둔다.
 
