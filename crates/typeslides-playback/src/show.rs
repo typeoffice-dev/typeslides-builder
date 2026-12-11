@@ -198,6 +198,9 @@ pub struct ShowPlan {
     custom_shows: Vec<(u32, Vec<usize>)>,
     /// Whether the show plays the hidden slides too, in their places.
     hidden_shown: bool,
+    /// Whether the show leaves the recorded times aside whatever `useTimings` says: a
+    /// rehearsal records them anew.
+    timings_ignored: bool,
     /// The hidden slides the show has stood on (a jump to one): stepping back passes through
     /// them as through the slides it plays, stepping on does not (PowerPoint 16.114).
     seen: Vec<usize>,
@@ -223,6 +226,7 @@ impl ShowPlan {
             kind: ShowKind::Present,
             custom_shows: Vec::new(),
             hidden_shown: false,
+            timings_ignored: false,
             seen: Vec::new(),
             read: SettingsRead::default(),
         };
@@ -243,7 +247,7 @@ impl ShowPlan {
         let mut seen = BTreeSet::new();
         self.repeats = !self.order.iter().all(|s| seen.insert(*s));
         self.looping = setup.looping || matches!(self.kind, ShowKind::Kiosk { .. });
-        self.use_timings = setup.use_timings;
+        self.use_timings = setup.use_timings && !self.timings_ignored;
         self.animations = setup.animations;
         self.custom_shows = custom_shows(deck, &self.slides, self.hidden_shown);
         self.read = SettingsRead::of(deck);
@@ -264,6 +268,16 @@ impl ShowPlan {
     pub fn set_hidden_shown(&mut self, deck: &Deck, shown: bool) {
         if self.hidden_shown != shown {
             self.hidden_shown = shown;
+            self.update_settings(deck);
+        }
+    }
+
+    /// Leaves the slides' recorded times (`advTm` and the recorded clicks) aside, or follows
+    /// them again as the show settings say: 「예행 연습」 plays on clicks alone and ignores the
+    /// times the deck holds (PowerPoint 16.114, measured).
+    pub fn set_timings_ignored(&mut self, deck: &Deck, ignored: bool) {
+        if self.timings_ignored != ignored {
+            self.timings_ignored = ignored;
             self.update_settings(deck);
         }
     }
