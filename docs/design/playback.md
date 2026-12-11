@@ -250,6 +250,10 @@ PowerPoint 16.114 for Mac의 「슬라이드 쇼 녹화」는 클릭한 시각�
 `advTm`만 쓰고, 클릭이 없으면 `TIMING` 태그를 쓰지 않는다(클릭 없는 녹음은 태그를 쓰지 않았다, 「PowerPoint 녹음의
 저장 형태」). 슬라이드가 `tags` prop으로 태그를 쓰면 그 안에 쓴다.
 
+예행 연습은 덱에 이미 있는 시간을 따르지 않고 클릭으로만 진행한다. PowerPoint 16.114에서 위의 저장한 덱을 다시 예행
+연습하면 입력 없이 21초가 지나도 첫 슬라이드의 첫 단계에 머물렀다. 쇼 계획은 `set_timings_ignored`로 `useTimings`와
+관계없이 `advTm`과 기록한 클릭을 따르지 않는다.
+
 읽기는 다음과 같다.
 
 - 슬라이드의 `p:cSld/p:custDataLst/p:tags`가 가리키는 태그 목록 파트(`Deck::tags`)에서 이름이 `TIMING`인 태그를 읽는다.

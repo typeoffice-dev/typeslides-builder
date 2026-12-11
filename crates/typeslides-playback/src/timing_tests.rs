@@ -284,3 +284,19 @@ fn an_event_list_wins_over_a_timing_tag_and_its_other_records_are_reported() {
         "{reported:?}"
     );
 }
+
+#[test]
+fn a_rehearsal_leaves_the_recorded_times_aside_and_a_show_after_it_follows_them() {
+    // 「예행 연습」 plays on clicks alone (PowerPoint 16.114: a rehearsal of a slide that held
+    // `advTm` and `TIMING` stayed on its first step 21 s in).
+    let d = tagged("|1.5|2", 2, CUT);
+    let mut plan = ShowPlan::new(&d);
+    plan.set_timings_ignored(&d, true);
+    let start = plan.start();
+    assert_eq!(step_of(&after(&plan, &start, 7000)), (0, 7000));
+    // A setting read again keeps the times aside.
+    plan.set_hidden_shown(&d, true);
+    assert_eq!(step_of(&after(&plan, &start, 7000)), (0, 7000));
+    plan.set_timings_ignored(&d, false);
+    assert_eq!(step_of(&after(&plan, &start, 1500)), (1, 0));
+}
