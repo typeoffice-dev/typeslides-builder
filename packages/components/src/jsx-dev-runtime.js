@@ -109,6 +109,8 @@ let nextMemo = 1;
 let made = 0;
 // Elements a relink walked to make calls again, which the host reads as work.
 let walked = 0;
+// Entries of lists of children a relink looked at, which the host reads as work.
+let scanned = 0;
 
 // Whether the next element made starts an evaluation.
 let starting = false;
@@ -148,6 +150,11 @@ globalThis.__tcElementsMade = function elementsMade() {
 // The elements the relinks so far walked.
 globalThis.__tcElementsWalked = function elementsWalked() {
   return walked;
+};
+
+// The entries of lists of children the relinks so far looked at.
+globalThis.__tcEntriesScanned = function entriesScanned() {
+  return scanned;
 };
 
 // A text naming `value` for an element's key, or `undefined` for a value no element can be
@@ -387,6 +394,9 @@ function derived(copy, from) {
 // element no runtime call made, which carries no mark, gives 0, so whatever holds it is walked.
 function lowestIn(value) {
   if (Array.isArray(value)) {
+    if (swapping !== null) {
+      scanned += value.length;
+    }
     let low = Infinity;
     for (const v of value) {
       low = Math.min(low, lowestIn(v));
@@ -575,6 +585,7 @@ globalThis.__tcRelink = function relink(olds, news, values, root, generation) {
     if (Array.isArray(value)) {
       let out = value;
       for (let i = 0; i < value.length; i++) {
+        scanned += 1;
         const v = value[i];
         // An element made before the first swapped call holds none of them.
         if (v !== null && typeof v === "object" && !Array.isArray(v) && holdsNone(v)) {
@@ -633,6 +644,7 @@ globalThis.__tcRelink = function relink(olds, news, values, root, generation) {
         }
         const changes = [];
         for (let i = 0; i < was.length; i++) {
+          scanned += 1;
           if (was[i] !== now[i]) {
             if (typeof was[i] !== "object" || typeof now[i] !== "object") {
               throw refused;
@@ -697,6 +709,9 @@ function plain(value) {
   if (!Array.isArray(value)) {
     return undefined;
   }
+  if (swapping !== null) {
+    scanned += value.length;
+  }
   for (let i = 0; i < value.length; i++) {
     const v = value[i];
     if (typeof v === "object" ? v === null || Array.isArray(v) || v.$$tc === "error" : typeof v !== "string" && typeof v !== "number") {
@@ -713,6 +728,9 @@ function leaves(value, out) {
     return out;
   }
   if (Array.isArray(value)) {
+    if (swapping !== null) {
+      scanned += value.length;
+    }
     for (const v of value) {
       leaves(v, out);
     }
