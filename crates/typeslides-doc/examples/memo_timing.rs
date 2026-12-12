@@ -138,6 +138,7 @@ fn delta(a: Work, b: Work) -> Work {
         elements_read: b.elements_read - a.elements_read,
         elements_made: b.elements_made - a.elements_made,
         elements_walked: b.elements_walked - a.elements_walked,
+        entries_scanned: b.entries_scanned - a.entries_scanned,
         builds: b.builds - a.builds,
         parts: PartWork {
             parts_built: b.parts.parts_built - a.parts.parts_built,
