@@ -8,7 +8,7 @@ use std::cmp::Reverse;
 use std::ops::Range;
 
 use typecore_author::edit::Patch;
-use typecore_author::{ChildPart, ElementRanges, Value, element_at, position};
+use typecore_author::{ChildPart, ElementRanges, Literal, Value, element_at, position};
 use typecore_doc::Built;
 use typecore_model::assets::DocumentFiles;
 use typecore_registry::Source;
@@ -112,14 +112,66 @@ pub fn timing_clear_edit(
     let (source, text, element) = slide_element(built, files, slide)?;
     let path = &source.file;
     let mut patches = clear_advance(path, &text, &element);
-    patches.extend(
-        children(path, &text, &element)
-            .iter()
-            .filter(|c| is_narration(&c.name))
-            .filter_map(|c| remove_prop(path, &text, c, "recorded")),
-    );
+    patches.extend(remove_extension(path, &text, &element, EVENTS_EXTENSION));
+    for narration in children(path, &text, &element)
+        .iter()
+        .filter(|c| is_narration(&c.name))
+    {
+        patches.extend(remove_prop(path, &text, narration, "recorded"));
+        patches.extend(remove_prop(path, &text, narration, "events"));
+    }
     patches.sort_by_key(|p| Reverse(p.range.start));
     Ok(patches)
+}
+
+/// The slide extension holding the recorded laser traces ([MS-PPTX] 2.3.1.17).
+pub(crate) const LASER_EXTENSION: &str = "{3A86A75C-4F4B-4683-9AE1-C65F6400EC91}";
+/// The slide extension holding the recorded show events ([MS-PPTX] 2.3.1.26).
+pub(crate) const EVENTS_EXTENSION: &str = "{E180D4A7-C9FB-4DFB-919C-405C955672EB}";
+
+/// The patches that take the slide's extension `uri` out of its `extLst` prop: the entry of
+/// its `ext` list, or the whole prop where that entry is all it holds.
+pub(crate) fn remove_extension(
+    path: &str,
+    text: &str,
+    element: &ElementRanges,
+    uri: &str,
+) -> Vec<Patch> {
+    let Some(Value::Array { items, .. }) = element.value_at(&["extLst", "ext"]) else {
+        return Vec::new();
+    };
+    let is_it = |v: &Value| {
+        matches!(v, Value::Object { entries, .. } if entries.iter().any(|(k, e)| k == "uri"
+            && matches!(e, Value::Literal(l) if l.value == Literal::String(uri.to_string()))))
+    };
+    let Some(at) = items.iter().position(is_it) else {
+        return Vec::new();
+    };
+    let only_ext = matches!(element.value_at(&["extLst"]), Some(Value::Object { entries, .. }) if entries.len() == 1);
+    if items.len() == 1 && only_ext {
+        return remove_prop(path, text, element, "extLst")
+            .into_iter()
+            .collect();
+    }
+    let range = items[at].range();
+    let (start, end) = match (at.checked_sub(1).map(|i| &items[i]), items.get(at + 1)) {
+        (_, Some(next)) => (range.start, next.range().start),
+        (Some(before), None) => (before.range().end, range.end),
+        (None, None) => (range.start, range.end),
+    };
+    vec![Patch::new(path, start..end, "")]
+}
+
+/// The patch that adds `item`, an entry of the slide's extension list written as TSX, to its
+/// `extLst` prop, making the prop where the slide has none.
+pub(crate) fn add_extension(path: &str, element: &ElementRanges, item: &str) -> Patch {
+    match element.value_at(&["extLst", "ext"]) {
+        Some(Value::Array { range, items }) => match items.last() {
+            Some(last) => Patch::insert(path, last.range().end, format!(", {item}")),
+            None => Patch::new(path, range.clone(), format!("[{item}]")),
+        },
+        _ => set_prop(path, element, "extLst", &format!("{{ ext: [{item}] }}")),
+    }
 }
 
 /// Whether an element named `name` calls `Narration`, by its name or through a namespace

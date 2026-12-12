@@ -621,6 +621,56 @@ fn clearing_an_imported_narration_or_its_timing_keeps_the_other_and_the_clicks()
     assert_eq!(summary.recorded, vec![1500, 3100]);
 }
 
+/// An imported slide's laser traces go with its narration and its show events with its
+/// timing (PowerPoint 16.114's 「설명 지우기」 and 「타이밍 지우기」, measured).
+#[test]
+fn an_imported_narrations_traces_go_with_it_and_its_events_with_the_timing() {
+    let original = two_click_deck();
+    let files = import_pptx(&original).unwrap().files;
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let narration = Narration {
+        audio: b"narration audio".to_vec(),
+        format: NarrationAudio::M4a,
+        duration_ms: 5000,
+        clicks_ms: vec![1500],
+    };
+    let edit = narration_edit(&built, &files, 0, Some(&narration)).unwrap();
+    let mut recorded = narrated(&files, &edit);
+    // The slide's recorded events and traces, as the import writes them.
+    let module = edit.patches[0].file.clone();
+    let text = String::from_utf8(recorded[&module].clone()).unwrap();
+    let at = text.find("<Slide ").expect("the slide element") + "<Slide ".len();
+    let ext = r#"extLst={{ ext: [{ laserTraceLst: { tracePtLst: [{ tracePt: [{ t: "200", x: 1000000, y: 1000000 }] }] }, uri: "{3A86A75C-4F4B-4683-9AE1-C65F6400EC91}" }, { showEvtLst: { choice: [{ triggerEvt: { objId: 2, time: "1500", type: "onNext" } }] }, uri: "{E180D4A7-C9FB-4DFB-919C-405C955672EB}" }] }} "#;
+    let mut text = text;
+    text.insert_str(at, ext);
+    recorded.insert(module, text.into_bytes());
+    let built = build(&recorded, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+
+    let cleared = narrated(
+        &recorded,
+        &narration_edit(&built, &recorded, 0, None).unwrap(),
+    );
+    let bytes = export_pptx(&cleared, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = String::from_utf8(entry(&bytes, "ppt/slides/slide1.xml").unwrap()).unwrap();
+    assert!(!slide.contains("laserTraceLst"), "{slide}");
+    assert!(
+        slide.contains(r#"<p14:triggerEvt type="onNext" time="1500" objId="2"/>"#),
+        "{slide}"
+    );
+
+    let untimed = narrated(
+        &recorded,
+        &NarrationEdit {
+            patches: timing_clear_edit(&built, &recorded, 0).unwrap(),
+            files: Vec::new(),
+        },
+    );
+    let bytes = export_pptx(&untimed, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = String::from_utf8(entry(&bytes, "ppt/slides/slide1.xml").unwrap()).unwrap();
+    assert!(!slide.contains("showEvtLst"), "{slide}");
+    assert!(slide.contains("laserTraceLst"), "{slide}");
+}
+
 #[test]
 fn a_wav_narration_is_kept_as_a_wav_file_the_deck_writes() {
     let original = two_click_deck();

@@ -185,6 +185,36 @@ const DIRECTED_EFFECT_PROPS: &[PropMeta] = &[
 
 /// A narration's props (`docs/design/playback.md` 「내레이션」): the recording and what was
 /// recorded with it.
+/// A time of a narration's record: seconds, or the file's own `ST_UniversalTimeOffset`
+/// notation (`"500"`, `"0.4s"`), which is written as read.
+const TIME: TsType = TsType::Union(&[NUMBER, STRING]);
+
+const fn field(name: &'static str, optional: bool, ty: TsType) -> ObjectField {
+    ObjectField { name, optional, ty }
+}
+
+/// What a show recorded (a click, a media playing, a seek): its kind, when, the shape it
+/// happened on (by key, or the id a file states), a trigger's event as the file names it
+/// (`onNext`, `onClick`, …) and a seek's place.
+const NARRATION_EVENT: TsType = TsType::Object(&[
+    field(
+        "kind",
+        false,
+        TsType::Literals(&["trigger", "play", "stop", "pause", "resume", "seek", "null"]),
+    ),
+    field("at", false, TIME),
+    field("target", false, TsType::Union(&[STRING, NUMBER])),
+    field("event", true, STRING),
+    field("to", true, TIME),
+]);
+
+/// One point of a laser trace: when, and where on the slide.
+const LASER_POINT: TsType = TsType::Object(&[
+    field("at", false, TIME),
+    field("x", false, TsType::Name("Length")),
+    field("y", false, TsType::Name("Length")),
+]);
+
 const NARRATION_PROPS: &[PropMeta] = &[
     required(
         "src",
@@ -204,6 +234,28 @@ const NARRATION_PROPS: &[PropMeta] = &[
         "When each click of the main sequence was made while recording, from the slide's start, in order.",
     )
     .unit(Unit::Seconds),
+    optional(
+        "length",
+        TIME,
+        "The recording's length.",
+    )
+    .unit(Unit::Seconds),
+    optional(
+        "trim",
+        TsType::Object(&[field("start", true, TIME), field("end", true, TIME)]),
+        "Time left unplayed at the start and end.",
+    )
+    .unit(Unit::Seconds),
+    optional(
+        "events",
+        TsType::Array(&NARRATION_EVENT),
+        "Recorded show events: kind, at, target (key or id), a trigger's event, a seek's to.",
+    ),
+    optional(
+        "laser",
+        TsType::Array(&TsType::Array(&LASER_POINT)),
+        "Recorded laser traces, each a list of points.",
+    ),
     optional(
         "volume",
         NUMBER,

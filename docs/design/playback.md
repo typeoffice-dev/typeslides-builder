@@ -967,11 +967,16 @@ PowerPoint 등)가 쓴 덱에서 읽고 재생한다.
 
 원문은 `Narration` 컴포넌트이고 그 슬라이드의 자식(슬롯 `narration`, 하나)이다. prop은 녹음 파일(`src`), 녹음한
 시간(`recorded`, 초, 없으면 클릭으로 넘긴다), 기록한 클릭 시각(`clicks`, 슬라이드 시작에서 잰 초의 목록), 음량(`volume`, 0–1, 기본 0.8), 음소거(`muted`),
-편집 화면의 아이콘 그림(`icon`, 기본 `media/narration/icon.png`)이다. 덱 조립이 이것을 「PowerPoint 녹음의 저장 형태」로
+편집 화면의 아이콘 그림(`icon`, 기본 `media/narration/icon.png`), 녹음 파일의 길이(`length`), 자르기(`trim`의 `start`, `end`),
+사건 기록(`events`), 레이저 궤적(`laser`)이다. 시각을 담는 prop은 초(수)나 파일의 `ST_UniversalTimeOffset` 표기(문자열)를
+받는다. 수는 단위 없는 ms 정수로 쓰고, 문자열은 읽은 표기 그대로 쓴다. `length`는 재생 명령(`playFrom`)의 `dur`이고,
+없으면 PowerPoint for Mac의 녹음처럼 1 ms다. `trim`은 그림의 `p14:media` 아래 `p14:trim`이다. `events`의 기록은 종류(`kind`:
+`trigger`, `play`, `stop`, `pause`, `resume`, `seek`, `null`), 시각(`at`), 대상(`target`: 도형의 키나 파일이 쓴 id), 트리거의
+사건(`event`), 위치 이동의 위치(`to`)이고 슬라이드 확장 목록의 `p14:showEvtLst`가 된다. `laser`는 궤적마다 점(`at`, `x`, `y`,
+`x`와 `y`는 길이)의 목록이고 `p14:laserTraceLst`가 된다. 사건 기록의 `objId`는 같은 슬라이드의 도형을 가리키는 참조라
+키로 쓸 수 있다. 덱 조립이 이것을 「PowerPoint 녹음의 저장 형태」로
 내린다. 그림은 슬라이드 크기에서 자리를 정하고, 재생 효과와 오디오 노드는 슬라이드의 타이밍(`Animate`가 쓴 것 포함)에 더하고,
-`advTm`은 `transition` prop에(없으면 녹음한 전환으로), 클릭은 `tags` prop이나 슬라이드의 태그 목록에 쓴다. 자르기, 파일 길이,
-사건 기록, 레이저 궤적은 저작 prop으로 받지 않는다. 이것이 든 가져온 덱의 내레이션은 기본 컴포넌트 형식(그림과 `timing`)
-그대로 남는다. 접근성 검사는 내레이션의 그림을 대체 텍스트가 필요한 그림으로 보지 않는다(쇼에서 그리지 않는다). 편집기의 녹음은 PowerPoint for Mac과 같이 `advTm`과 `TIMING` 태그를
+`advTm`은 `transition` prop에(없으면 녹음한 전환으로), 클릭은 `tags` prop이나 슬라이드의 태그 목록에 쓴다. 접근성 검사는 내레이션의 그림을 대체 텍스트가 필요한 그림으로 보지 않는다(쇼에서 그리지 않는다). 편집기의 녹음은 PowerPoint for Mac과 같이 `advTm`과 `TIMING` 태그를
 쓰고 사건 기록과 레이저 궤적은 만들지 않는다. 녹음 파일은 모노 48 kHz의 AAC를 담은 MP4 오디오(`.m4a`, `audio/mp4`)나 16비트 PCM WAV(`.wav`,
 `audio/x-wav`)이고 덱 폴더의 `media/narration/`에 슬라이드 키를 이름으로 둔다. PowerPoint 16.114는 WAV 내레이션도
 쇼에서 재생하고, 저장할 때 파일을 바이트 그대로 둔다(측정). macOS 데스크톱은 마이크 샘플을 WAV로 쓴 뒤 운영 체제의
@@ -1067,11 +1072,13 @@ PowerPoint 16.114에서 빈 슬라이드 두 장을 「슬라이드 쇼 녹화�
 내레이션을 쓰거나 바꾸거나 지우는 원문 패치와 파일을 돌려준다. 저자가 쓴 슬라이드(가져온 덱 표지가 없는 모듈)에는 `Narration`
 자식을 쓰거나 바꾸거나 지우고 컴포넌트를 가져온다.
 
-내레이션을 지우면 녹음한 시간과 기록한 클릭은 슬라이드에 남는다(`advTm`과 `TIMING` 태그). 저자 슬라이드에서는 `Narration`의
-`recorded`와 `clicks`를 슬라이드의 `transition`과 태그로 옮겨 쓴다. `typeslides_doc::timing_clear_edit`는 슬라이드의 타이밍을
-지운다. 전환의 `advTm`을 빼고, 효과 없이 속도와 길이만 남은 전환(녹음이 쓴 전환)은 `transition`까지 지우며, 저자 `Narration`의
-`recorded`도 뺀다. `TIMING` 태그와 내레이션은 남는다. 두 동작은 PowerPoint 16.114의 「현재 슬라이드의 설명 지우기」,
-「현재 슬라이드의 타이밍 지우기」에서 측정한 결과와 같다. 가져온 덱의 기본 컴포넌트 형식(`typeslides import --literal`,
+내레이션을 지우면 녹음한 시간, 기록한 클릭, 사건 기록은 슬라이드에 남고(`advTm`, `TIMING` 태그, `p14:showEvtLst`) 레이저
+궤적은 내레이션과 함께 지운다. 저자 슬라이드에서는 `Narration`의 `recorded`, `clicks`, `events`를 슬라이드의 `transition`,
+태그, 확장 목록으로 옮겨 쓴다. `typeslides_doc::timing_clear_edit`는 슬라이드의 타이밍을 지운다. 전환의 `advTm`과 사건
+기록을 빼고, 효과 없이 속도와 길이만 남은 전환(녹음이 쓴 전환)은 `transition`까지 지우며, 저자 `Narration`의
+`recorded`와 `events`도 뺀다. `TIMING` 태그, 내레이션, 레이저 궤적은 남는다. 슬라이드를 다시 녹음하면 그 슬라이드의
+사건 기록과 레이저 궤적은 지운다. 두 지우기는 PowerPoint 16.114의 「현재 슬라이드의 설명 지우기」, 「현재 슬라이드의
+타이밍 지우기」에서 측정한 결과와 같다. 가져온 덱의 기본 컴포넌트 형식(`typeslides import --literal`,
 보기 세션이 PPTX를 여는 형식)에서 그 슬라이드 요소의 `timing`, `transition`, `cSld` prop과 `Picture` 자식을 고치고,
 「PowerPoint 녹음의 저장 형태」를 그대로 쓴다.
 

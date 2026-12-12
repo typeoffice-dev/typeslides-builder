@@ -3,7 +3,10 @@
 //! slide's lower right corner, the step-0 effect that plays it from the start and the narration
 //! audio node, the recorded time as the transition's `advTm` and the recorded clicks as the
 //! slide's `TIMING` tag. The slide's own timing, transition and tags take them beside what
-//! they already hold.
+//! they already hold. The contract's other parts are written where the file holds them
+//! (playback.md 「내레이션」 모델): the trim on the picture's media (`p14:trim`), the file's length as
+//! the play command's duration, the show's events (`p14:showEvtLst`) and the laser traces
+//! (`p14:laserTraceLst`) in the slide's extension list.
 
 use std::collections::BTreeMap;
 
@@ -13,7 +16,12 @@ use typecore_registry::node::{Child, Node, Prop};
 use typeslides_model::schema::p;
 
 use super::Builder;
-use crate::narration::{ICON, VOLUME, add_narration, picture_xml};
+use crate::narration::{ICON, Trim, VOLUME, add_narration, picture_xml};
+
+/// The slide extension holding the recorded laser traces ([MS-PPTX] 2.3.1.17).
+const LASER_EXTENSION: &str = "{3A86A75C-4F4B-4683-9AE1-C65F6400EC91}";
+/// The slide extension holding the recorded show events ([MS-PPTX] 2.3.1.26).
+const EVENTS_EXTENSION: &str = "{E180D4A7-C9FB-4DFB-919C-405C955672EB}";
 
 /// The volume a `Narration` plays at without one: PowerPoint's recording, 80000 of 100000.
 const DEFAULT_VOLUME: f64 = 0.8;
@@ -25,6 +33,8 @@ pub(super) struct Narrated {
     /// Its volume, 100000 the file's own.
     volume: i64,
     muted: bool,
+    /// The recording's length, the play command's duration.
+    length: Option<String>,
 }
 
 impl Builder<'_> {
@@ -113,6 +123,86 @@ impl Builder<'_> {
             }
         };
         let muted = matches!(node.props.get("muted"), Some(Prop::Bool(true)));
+        let fail = |this: &mut Self, what: &str| {
+            this.finding(
+                Code::ValueInvalid,
+                node,
+                format!("slide {slide_key:?}: a Narration's {what}"),
+            );
+        };
+        let length = match node.props.get("length") {
+            None | Some(Prop::Null) => None,
+            Some(p) => match time_of(p) {
+                Some(t) => Some(t),
+                None => {
+                    fail(self, "length is seconds or a time as a file writes it");
+                    return None;
+                }
+            },
+        };
+        let trim = match node.props.get("trim") {
+            None | Some(Prop::Null) => None,
+            Some(Prop::Object(t)) => {
+                let part = |name: &str| match t.get(name) {
+                    None | Some(Prop::Null) => Some(None),
+                    Some(p) => time_of(p).map(Some),
+                };
+                match (part("start"), part("end")) {
+                    (Some(start), Some(end)) => Some(Trim { start, end }),
+                    _ => {
+                        fail(
+                            self,
+                            "trim states its start and end in seconds or as a file writes them",
+                        );
+                        return None;
+                    }
+                }
+            }
+            Some(_) => {
+                fail(self, "trim is an object of start and end");
+                return None;
+            }
+        };
+        if let (Some(len), Some(t)) = (length.as_deref().and_then(ms_of), &trim) {
+            let cut = t.start.as_deref().and_then(ms_of).unwrap_or(0.0)
+                + t.end.as_deref().and_then(ms_of).unwrap_or(0.0);
+            if cut >= len {
+                fail(self, "trim leaves nothing of its length to play");
+                return None;
+            }
+        }
+        let events = match node.props.get("events") {
+            None | Some(Prop::Null) => None,
+            Some(Prop::List(items)) => {
+                match items.iter().map(event_of).collect::<Result<Vec<_>, _>>() {
+                    Ok(records) => Some(records),
+                    Err(e) => {
+                        fail(self, &e);
+                        return None;
+                    }
+                }
+            }
+            Some(_) => {
+                fail(self, "events are a list");
+                return None;
+            }
+        };
+        let laser = match node.props.get("laser") {
+            None | Some(Prop::Null) => None,
+            Some(Prop::List(traces)) => {
+                match traces.iter().map(trace_of).collect::<Result<Vec<_>, _>>() {
+                    Ok(traces) => Some(traces),
+                    Err(e) => {
+                        fail(self, &e);
+                        return None;
+                    }
+                }
+            }
+            Some(_) => {
+                fail(self, "laser is a list of traces");
+                return None;
+            }
+        };
         let icon = match node.props.get("icon") {
             Some(Prop::String(s)) if !s.is_empty() => s.clone(),
             _ => ICON.to_string(),
@@ -127,21 +217,21 @@ impl Builder<'_> {
             ("rIdMedia".to_string(), Prop::String(src)),
             ("rIdIcon".to_string(), Prop::String(icon)),
         ]);
-        let mut picture =
-            match self
-                .registry
-                .node_from_xml("p:CT_Picture", &picture_xml(None, cx, cy), &targets)
-            {
-                Ok((picture, _)) => picture,
-                Err(e) => {
-                    self.finding(
-                        Code::ValueInvalid,
-                        node,
-                        format!("slide {slide_key:?}: {e}"),
-                    );
-                    return None;
-                }
-            };
+        let mut picture = match self.registry.node_from_xml(
+            "p:CT_Picture",
+            &picture_xml(None, cx, cy, trim.as_ref()),
+            &targets,
+        ) {
+            Ok((picture, _)) => picture,
+            Err(e) => {
+                self.finding(
+                    Code::ValueInvalid,
+                    node,
+                    format!("slide {slide_key:?}: {e}"),
+                );
+                return None;
+            }
+        };
         picture.key = Some(key.clone());
         picture.source = node.source.clone();
         picture.path = node.path.clone();
@@ -150,6 +240,20 @@ impl Builder<'_> {
             write_advance(props, recorded);
         }
         write_clicks(props, &clicks);
+        if let Some(traces) = laser {
+            let list = Prop::Object(BTreeMap::from([(
+                "tracePtLst".to_string(),
+                Prop::List(traces),
+            )]));
+            write_extension(props, LASER_EXTENSION, "laserTraceLst", list);
+        }
+        if let Some(records) = events {
+            let list = Prop::Object(BTreeMap::from([(
+                "choice".to_string(),
+                Prop::List(records),
+            )]));
+            write_extension(props, EVENTS_EXTENSION, "showEvtLst", list);
+        }
         // Rounded to PowerPoint's whole thousandths of the file's volume; within 0 and 100000.
         #[allow(clippy::cast_possible_truncation)]
         let volume = (volume * 100_000.0).round() as i64;
@@ -157,6 +261,7 @@ impl Builder<'_> {
             key,
             volume: if volume == 80_000 { VOLUME } else { volume },
             muted,
+            length,
         })
     }
 
@@ -173,7 +278,13 @@ impl Builder<'_> {
             Some(t) => self.settings(t, "p:CT_SlideTiming", "p:timing"),
             None => p::SlideTiming::default(),
         };
-        if let Err(e) = add_narration(&mut model, &narrated.key, narrated.volume, narrated.muted) {
+        if let Err(e) = add_narration(
+            &mut model,
+            &narrated.key,
+            narrated.volume,
+            narrated.muted,
+            narrated.length.as_deref(),
+        ) {
             self.finding(Code::ValueInvalid, node, e);
             return timing;
         }
@@ -238,6 +349,171 @@ fn write_clicks(props: &mut BTreeMap<String, Prop>, clicks: &[f64]) {
         at = inner;
     }
     at.insert("TIMING".to_string(), Prop::String(value));
+}
+
+/// A time of a narration's record as the file writes it: seconds as whole milliseconds, or a
+/// string already in the file's notation (`ST_UniversalTimeOffset`, [MS-PPTX] 2.3.4.6), kept as
+/// written. `None` for anything else.
+fn time_of(p: &Prop) -> Option<String> {
+    match p {
+        Prop::Number(n) if n.is_finite() && *n >= 0.0 => {
+            // Whole milliseconds, as a new value is written.
+            #[allow(clippy::cast_possible_truncation)]
+            let ms = (n * 1000.0).round() as i64;
+            Some(ms.to_string())
+        }
+        Prop::String(s) if is_time_offset(s) => Some(s.clone()),
+        _ => None,
+    }
+}
+
+/// Whether `s` is an `ST_UniversalTimeOffset`: a decimal, a sign allowed, then a unit of `h`,
+/// `min`, `s`, `ms`, `µs` or `ns`, or none for milliseconds.
+fn is_time_offset(s: &str) -> bool {
+    let number = s
+        .strip_suffix("min")
+        .or_else(|| s.strip_suffix("ms"))
+        .or_else(|| s.strip_suffix("µs"))
+        .or_else(|| s.strip_suffix("ns"))
+        .or_else(|| s.strip_suffix('h'))
+        .or_else(|| s.strip_suffix('s'))
+        .unwrap_or(s);
+    let digits = number.strip_prefix('-').unwrap_or(number);
+    let mut parts = digits.splitn(2, '.');
+    let whole = parts.next().unwrap_or_default();
+    let fraction = parts.next();
+    !whole.is_empty()
+        && whole.bytes().all(|b| b.is_ascii_digit())
+        && fraction.is_none_or(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// The milliseconds an `ST_UniversalTimeOffset` states.
+fn ms_of(s: &str) -> Option<f64> {
+    let (number, per_ms) = [
+        ("min", 60_000.0),
+        ("ms", 1.0),
+        ("µs", 0.001),
+        ("ns", 0.000_001),
+        ("h", 3_600_000.0),
+        ("s", 1000.0),
+    ]
+    .iter()
+    .find_map(|(unit, per)| s.strip_suffix(unit).map(|n| (n, *per)))
+    .unwrap_or((s, 1.0));
+    number.parse::<f64>().ok().map(|n| n * per_ms)
+}
+
+/// One recorded show event as the file's record (`p14:showEvtLst`'s choice): its element by
+/// kind, `time`, `objId` (a key, which the deck turns into the shape's id, or a stated id), a
+/// trigger's `type` and a seek's `seek`.
+fn event_of(p: &Prop) -> Result<Prop, String> {
+    let Prop::Object(e) = p else {
+        return Err("events are objects".to_string());
+    };
+    let text = |name: &str| match e.get(name) {
+        Some(Prop::String(s)) => Some(s.clone()),
+        _ => None,
+    };
+    let element = match text("kind").as_deref() {
+        Some("trigger") => "triggerEvt",
+        Some("play") => "playEvt",
+        Some("stop") => "stopEvt",
+        Some("pause") => "pauseEvt",
+        Some("resume") => "resumeEvt",
+        Some("seek") => "seekEvt",
+        Some("null") => "nullEvt",
+        _ => return Err("events name their kind".to_string()),
+    };
+    let time = e
+        .get("at")
+        .and_then(time_of)
+        .ok_or_else(|| "events state when, in seconds or as a file writes it".to_string())?;
+    let target = match e.get("target") {
+        Some(Prop::String(key)) if !key.is_empty() => Prop::String(key.clone()),
+        Some(Prop::Number(id)) if id.fract() == 0.0 && *id >= 0.0 => Prop::Number(*id),
+        _ => return Err("events name the shape they happened on".to_string()),
+    };
+    let mut record = BTreeMap::from([
+        ("time".to_string(), Prop::String(time)),
+        ("objId".to_string(), target),
+    ]);
+    match element {
+        "triggerEvt" => {
+            let event =
+                text("event").ok_or_else(|| "a trigger event names its event".to_string())?;
+            record.insert("type".to_string(), Prop::String(event));
+        }
+        "seekEvt" => {
+            let to = e
+                .get("to")
+                .and_then(time_of)
+                .ok_or_else(|| "a seek event states where it seeks to".to_string())?;
+            record.insert("seek".to_string(), Prop::String(to));
+        }
+        _ => {}
+    }
+    Ok(Prop::Object(BTreeMap::from([(
+        element.to_string(),
+        Prop::Object(record),
+    )])))
+}
+
+/// One laser trace as the file's list of points (`p14:tracePtLst`): each point's time and its
+/// place on the slide in EMU.
+fn trace_of(p: &Prop) -> Result<Prop, String> {
+    let Prop::List(points) = p else {
+        return Err("laser traces are lists of points".to_string());
+    };
+    let point = |p: &Prop| -> Result<Prop, String> {
+        let Prop::Object(pt) = p else {
+            return Err("laser points are objects".to_string());
+        };
+        let t = pt.get("at").and_then(time_of).ok_or_else(|| {
+            "laser points state when, in seconds or as a file writes it".to_string()
+        })?;
+        let place = |name: &str| match pt.get(name) {
+            Some(Prop::Number(n)) if n.fract() == 0.0 => Some(*n),
+            Some(Prop::String(s)) => typecore_units::authored::length_emu(s).map(f64::round),
+            _ => None,
+        };
+        let (Some(x), Some(y)) = (place("x"), place("y")) else {
+            return Err("laser points state their place as lengths".to_string());
+        };
+        Ok(Prop::Object(BTreeMap::from([
+            ("t".to_string(), Prop::String(t)),
+            ("x".to_string(), Prop::Number(x)),
+            ("y".to_string(), Prop::Number(y)),
+        ])))
+    };
+    let points = points.iter().map(point).collect::<Result<Vec<_>, _>>()?;
+    Ok(Prop::Object(BTreeMap::from([(
+        "tracePt".to_string(),
+        Prop::List(points),
+    )])))
+}
+
+/// The slide's extension `uri` holding `name` as `value`, on its `extLst` prop: the one of that
+/// uri the slide states is replaced.
+fn write_extension(props: &mut BTreeMap<String, Prop>, uri: &str, name: &str, value: Prop) {
+    let list = props
+        .entry("extLst".to_string())
+        .or_insert_with(|| Prop::Object(BTreeMap::new()));
+    let Prop::Object(list) = list else {
+        return;
+    };
+    let ext = list
+        .entry("ext".to_string())
+        .or_insert_with(|| Prop::List(Vec::new()));
+    let Prop::List(ext) = ext else {
+        return;
+    };
+    ext.retain(
+        |e| !matches!(e, Prop::Object(o) if o.get("uri") == Some(&Prop::String(uri.to_string()))),
+    );
+    ext.push(Prop::Object(BTreeMap::from([
+        (name.to_string(), value),
+        ("uri".to_string(), Prop::String(uri.to_string())),
+    ])));
 }
 
 /// The `TIMING` tag's value: `|` before each click's seconds since the click before it (the
