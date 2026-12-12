@@ -75,8 +75,8 @@ pub use layout::{
 pub use lint::hex_colors;
 pub use locator::{
     DeckOrigin, ElementMatch, HASH_DIGITS, Locator, LocatorElement, LocatorError, LocatorWork,
-    Resolved, SlideMatch, element_text, key_location, locate, locate_in, locator_work, resolve,
-    resolve_in, slide_content_hash,
+    Resolved, SlideMatch, element_text, element_text_in, key_location, locate, locate_in,
+    locator_work, resolve, resolve_in, slide_content_hash,
 };
 pub use memo::{Memo, Slides};
 pub use narration::{

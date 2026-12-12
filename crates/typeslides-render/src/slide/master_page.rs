@@ -22,12 +22,14 @@
 use typecore_draw::{DisplayList, Rect};
 use typecore_font::DrawingFonts;
 use typecore_model::relationship::Relationship;
+use typecore_render::element_style::{Composing, ElementStyle};
 use typecore_render::error::RenderError;
 use typecore_render::units::emu_px;
 use typeslides_model::deck::Deck;
 use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
 
+use super::element::keyed;
 use super::fields::template_fields;
 use super::walker::Walker;
 use super::{
@@ -172,6 +174,53 @@ pub fn render_master_page(
         ));
     }
     Ok(rendered)
+}
+
+/// The element of the page `page` that `composing` names, alone, with its words as the edits
+/// leave them: [`crate::render_composing`] for a master's or a layout's own element, in the
+/// page's own scope, its date and number fields printed as the page prints them. A placeholder
+/// whose prompt stands in for its words is drawn with the words being typed, not the prompt.
+///
+/// One call lays out the one body and draws the one element of the page's own shape tree; the
+/// slides, the other pages and the master's shapes under a layout are not read.
+///
+/// # Errors
+///
+/// The errors of [`render_master_page`].
+pub fn render_master_composing<'a>(
+    deck: &'a Deck,
+    page: MasterPage,
+    composing: &'a Composing<'a>,
+    options: &RenderOptions<'a>,
+) -> Result<Option<Rendered>, RenderError> {
+    // Held for the whole drawing: the element is drawn as stated but for its words.
+    let as_stated = ElementStyle::default();
+    let (width, height) = slide_size(deck);
+    let own = Own::of(deck, page)?;
+    let Some(tree) = own.tree() else {
+        return Ok(None);
+    };
+    let resources = DeckResources(deck);
+    let mut frame_shapes = FrameDrawings::default();
+    frame_shapes.collect(&resources, &own.scope, own.rels, tree);
+    let walker = Walker::new(Some(&frame_shapes), options);
+    let mut r = deck_renderer(
+        deck,
+        &resources,
+        own.scope.palette()?,
+        DisplayList::new(width, height)?,
+        options,
+        template_fields(options.timestamp),
+    );
+    r.frame_content = Some(&walker);
+    r.style = Some((composing.key, &as_stated));
+    r.composing = Some(composing);
+    let part = SlidePart::new(own.scope, own.key, own.rels, true);
+    let items = tree::draw_tree(&mut r, &walker, &part, tree)?;
+    let Some(item) = keyed(items, composing.key) else {
+        return Ok(None);
+    };
+    r.finish(vec![item]).map(Some)
 }
 
 /// The drawing [`render_master_page`] makes.
@@ -402,6 +451,8 @@ mod tests {
     use typecore_draw::Item;
     use typecore_font::env::FONTS;
     use typecore_font::{BufferFontResolver, CjkPlatform, FontFace, FontMapping};
+    use typecore_render::text::Composed;
+    use typecore_text::editing::{TextPos, TextSpan};
 
     use typeslides_model::deck::Slide;
 
@@ -776,5 +827,59 @@ mod tests {
         )
         .expect("a slide");
         assert_eq!(glyph_runs(&slide, "slide/0"), 0);
+    }
+
+    #[test]
+    fn the_words_being_typed_in_an_empty_title_are_drawn_alone_in_place_of_its_prompt() {
+        let title = rect_shape(2, (40, 20, 880, 120), TITLE, "").replace(
+            "</p:sp>",
+            r#"<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US" sz="1800"><a:latin typeface="Calibri"/></a:endParaRPr></a:p></p:txBody></p:sp>"#,
+        );
+        let deck = Fixture {
+            master: title + &rect_shape(3, (0, 500, 960, 40), "", ""),
+            ..Fixture::default()
+        }
+        .deck();
+        let mut resolver = BufferFontResolver::new();
+        resolver.insert("Calibri", face("Carlito-Regular.ttf"));
+        let mapping = FontMapping::new();
+        let options = RenderOptions {
+            text: Some(TextFonts {
+                resolver: &resolver,
+                mapping: &mapping,
+                platform: CjkPlatform::Other,
+            }),
+            text_geometry: true,
+            ..RenderOptions::default()
+        };
+        let edits = [Composed {
+            range: TextSpan {
+                start: TextPos::new(0, 0),
+                end: TextPos::new(0, 0),
+            },
+            text: "AB",
+        }];
+        let composing = Composing {
+            key: "master/0",
+            cell: None,
+            edits: &edits,
+            refit: false,
+        };
+        let drawn = render_master_composing(&deck, MasterPage::Master(0), &composing, &options)
+            .expect("a drawing")
+            .expect("the title");
+        // The title's group alone, holding the words typed and not the prompt.
+        assert_eq!(keys(&drawn), ["master/0"]);
+        assert_eq!(recorded(&drawn, "master/0").as_deref(), Some("AB"));
+        // An element of another page names nothing on this one.
+        let elsewhere = Composing {
+            key: "layout/0",
+            ..composing
+        };
+        assert!(
+            render_master_composing(&deck, MasterPage::Master(0), &elsewhere, &options)
+                .expect("a drawing")
+                .is_none()
+        );
     }
 }
