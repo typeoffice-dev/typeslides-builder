@@ -79,6 +79,10 @@ fn name_files(deck: &Deck, slide_names: BTreeMap<String, String>) -> Result<Name
     let mut file_order: Vec<FileEntry> = Vec::new();
     let mut file_kinds: BTreeMap<String, RelKind> = BTreeMap::new();
     let mut taken: BTreeSet<String> = BTreeSet::new();
+    // The sound and video files named so far, by their bytes: a second file of the same bytes
+    // takes the first one's part, as PowerPoint 16.114 keeps one file for two narrations of
+    // the same recording when it saves (measured).
+    let mut media_bytes: Vec<(Arc<[u8]>, String)> = Vec::new();
     // The names the deck's files keep, so a numbered name never takes one.
     let kept_names: BTreeSet<String> = deck
         .all_rels()
@@ -116,6 +120,20 @@ fn name_files(deck: &Deck, slide_names: BTreeMap<String, String>) -> Result<Name
                 if file_content_type(&ext).is_none() {
                     return Err(AssembleError::UnknownFileType(path.clone()));
                 }
+                let media = matches!(r.kind, RelKind::Audio | RelKind::Video | RelKind::Media);
+                let bytes = match media {
+                    true => Some(write_phase::asset(deck, path, "the deck")?),
+                    false => None,
+                };
+                if let Some(same) = bytes.as_ref().and_then(|b| {
+                    media_bytes
+                        .iter()
+                        .find(|(held, name)| held == b && name.ends_with(&format!(".{ext}")))
+                }) {
+                    files.insert(path.clone(), same.1.clone());
+                    file_kinds.insert(path.clone(), r.kind);
+                    continue;
+                }
                 let (dir, stem) = file_place(r.kind);
                 // A file already in the folder its kind takes (a deck read from a
                 // package) keeps its name; any other is numbered in that folder.
@@ -136,6 +154,9 @@ fn name_files(deck: &Deck, slide_names: BTreeMap<String, String>) -> Result<Name
                     }
                 };
                 taken.insert(name.clone());
+                if let Some(b) = bytes {
+                    media_bytes.push((b, name.clone()));
+                }
                 files.insert(path.clone(), name);
                 file_kinds.insert(path.clone(), r.kind);
                 file_order.push(FileEntry::Asset(path.clone()));

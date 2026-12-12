@@ -616,3 +616,39 @@ fn a_wav_narration_is_kept_as_a_wav_file_the_deck_writes() {
     assert_eq!(media.len(), 1, "the recording is the deck's one wav part");
     assert_eq!(entry(&bytes, &media[0]).unwrap(), narration.audio);
 }
+
+/// Two slides given the same recording write one media part, as PowerPoint 16.114 keeps one
+/// file for two narrations of the same bytes when it saves (measured).
+#[test]
+fn the_same_recording_on_two_slides_is_one_media_part() {
+    let original = two_click_deck();
+    let mut files = import_pptx(&original).unwrap().files;
+    let narration = Narration {
+        audio: b"RIFF....WAVEfmt same take".to_vec(),
+        format: NarrationAudio::Wav,
+        duration_ms: 3000,
+        clicks_ms: Vec::new(),
+    };
+    for slide in 0..2 {
+        let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+        let edit = narration_edit(&built, &files, slide, Some(&narration)).unwrap();
+        files = narrated(&files, &edit);
+    }
+    let bytes = export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let z = zip::ZipArchive::new(Cursor::new(&bytes)).unwrap();
+    let media: Vec<String> = z
+        .file_names()
+        .filter_map(Result::ok)
+        .map(|n| n.into_owned())
+        .filter(|n| n.starts_with("ppt/media/") && n.ends_with(".wav"))
+        .collect();
+    assert_eq!(media.len(), 1, "{media:?}");
+    for slide in [
+        "ppt/slides/_rels/slide1.xml.rels",
+        "ppt/slides/_rels/slide2.xml.rels",
+    ] {
+        let rels = String::from_utf8(entry(&bytes, slide).unwrap()).unwrap();
+        let name = media[0].trim_start_matches("ppt/");
+        assert!(rels.contains(&format!("../{name}")), "{slide}: {rels}");
+    }
+}
