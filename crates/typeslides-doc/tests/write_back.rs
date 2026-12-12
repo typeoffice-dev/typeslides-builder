@@ -599,7 +599,10 @@ fn a_wav_narration_is_kept_as_a_wav_file_the_deck_writes() {
     let narrated = narrated(&files, &edit);
     let bytes = export_pptx(&narrated, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     let types = String::from_utf8(entry(&bytes, "[Content_Types].xml").unwrap()).unwrap();
-    assert!(types.contains(r#"Extension="wav""#), "{types}");
+    assert!(
+        types.contains(r#"Extension="wav" ContentType="audio/x-wav""#),
+        "{types}"
+    );
     let z = zip::ZipArchive::new(Cursor::new(&bytes)).unwrap();
     let media: Vec<String> = z
         .file_names()
