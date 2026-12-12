@@ -966,7 +966,7 @@ PowerPoint 등)가 쓴 덱에서 읽고 재생한다.
 기록과 레이저 점의 시각은 화면 전환을 뺀 슬라이드 시작에서 잰다(2.3.3.9, 2.3.3.16, 2.3.3.31).
 
 원문은 `Narration` 컴포넌트이고 그 슬라이드의 자식(슬롯 `narration`, 하나)이다. prop은 녹음 파일(`src`), 녹음한
-시간(`recorded`, 초), 기록한 클릭 시각(`clicks`, 슬라이드 시작에서 잰 초의 목록), 음량(`volume`, 0–1, 기본 0.8), 음소거(`muted`),
+시간(`recorded`, 초, 없으면 클릭으로 넘긴다), 기록한 클릭 시각(`clicks`, 슬라이드 시작에서 잰 초의 목록), 음량(`volume`, 0–1, 기본 0.8), 음소거(`muted`),
 편집 화면의 아이콘 그림(`icon`, 기본 `media/narration/icon.png`)이다. 덱 조립이 이것을 「PowerPoint 녹음의 저장 형태」로
 내린다. 그림은 슬라이드 크기에서 자리를 정하고, 재생 효과와 오디오 노드는 슬라이드의 타이밍(`Animate`가 쓴 것 포함)에 더하고,
 `advTm`은 `transition` prop에(없으면 녹음한 전환으로), 클릭은 `tags` prop이나 슬라이드의 태그 목록에 쓴다. 자르기, 파일 길이,
@@ -1065,7 +1065,13 @@ PowerPoint 16.114에서 빈 슬라이드 두 장을 「슬라이드 쇼 녹화�
 
 `typeslides_doc::narration_edit`는 녹음 파일(`.m4a` 또는 `.wav`, `NarrationAudio`), 녹음한 시간, 주 시퀀스의 클릭 시각을 받아 슬라이드 하나에
 내레이션을 쓰거나 바꾸거나 지우는 원문 패치와 파일을 돌려준다. 저자가 쓴 슬라이드(가져온 덱 표지가 없는 모듈)에는 `Narration`
-자식을 쓰거나 바꾸거나 지우고 컴포넌트를 가져온다. 가져온 덱의 기본 컴포넌트 형식(`typeslides import --literal`,
+자식을 쓰거나 바꾸거나 지우고 컴포넌트를 가져온다.
+
+내레이션을 지우면 녹음한 시간과 기록한 클릭은 슬라이드에 남는다(`advTm`과 `TIMING` 태그). 저자 슬라이드에서는 `Narration`의
+`recorded`와 `clicks`를 슬라이드의 `transition`과 태그로 옮겨 쓴다. `typeslides_doc::timing_clear_edit`는 슬라이드의 타이밍을
+지운다. 전환의 `advTm`을 빼고, 효과 없이 속도와 길이만 남은 전환(녹음이 쓴 전환)은 `transition`까지 지우며, 저자 `Narration`의
+`recorded`도 뺀다. `TIMING` 태그와 내레이션은 남는다. 두 동작은 PowerPoint 16.114의 「현재 슬라이드의 설명 지우기」,
+「현재 슬라이드의 타이밍 지우기」에서 측정한 결과와 같다. 가져온 덱의 기본 컴포넌트 형식(`typeslides import --literal`,
 보기 세션이 PPTX를 여는 형식)에서 그 슬라이드 요소의 `timing`, `transition`, `cSld` prop과 `Picture` 자식을 고치고,
 「PowerPoint 녹음의 저장 형태」를 그대로 쓴다.
 

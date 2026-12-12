@@ -484,10 +484,10 @@ export declare const Narration: S.Component<{
   /** The recording: an .m4a holding AAC or a .wav holding PCM samples, in the deck's files. */
   src: string;
   /**
-   * How long the slide was shown while recording: the slide moves on after it.
+   * How long the slide was shown while recording: the slide moves on after it; without it the slide waits for a click.
    * Unit: seconds. Range: at least 0.
    */
-  recorded: number;
+  recorded?: number;
   /**
    * When each click of the main sequence was made while recording, from the slide's start, in order.
    * Unit: seconds.

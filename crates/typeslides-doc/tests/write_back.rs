@@ -14,7 +14,7 @@ use typecore_ooxml::write_fragment;
 use typecore_package::ReadLimits;
 use typeslides_doc::{
     DeckModel, ENTRY, Narration, NarrationAudio, NarrationEdit, WriteBack, build, export_pptx,
-    has_narration, import_pptx, narration_edit,
+    has_narration, import_pptx, narration_edit, timing_clear_edit,
 };
 use typeslides_playback::{Input, Position, ShowPlan, SlideSummary};
 use typeslides_pptx::{Merge, MergeError};
@@ -574,6 +574,51 @@ fn a_narrated_slide_plays_its_recorded_clicks_and_moves_on_at_its_recorded_time(
         0,
         "the slide moves on at its recorded time"
     );
+}
+
+/// Clearing an imported slide's narration leaves its recorded time and clicks, and clearing its
+/// timing leaves its narration and clicks, as PowerPoint 16.114's 「현재 슬라이드의 설명
+/// 지우기」 and 「현재 슬라이드의 타이밍 지우기」 do (measured).
+#[test]
+fn clearing_an_imported_narration_or_its_timing_keeps_the_other_and_the_clicks() {
+    let original = two_click_deck();
+    let files = import_pptx(&original).unwrap().files;
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let narration = Narration {
+        audio: b"narration audio".to_vec(),
+        format: NarrationAudio::M4a,
+        duration_ms: 5000,
+        clicks_ms: vec![1500, 3100],
+    };
+    let edit = narration_edit(&built, &files, 0, Some(&narration)).unwrap();
+    let narrated_files = narrated(&files, &edit);
+    let built = build(&narrated_files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+
+    let cleared = narrated(
+        &narrated_files,
+        &narration_edit(&built, &narrated_files, 0, None).unwrap(),
+    );
+    let after = build(&cleared, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(!has_narration(&after, 0));
+    let model = DeckModel::of(&after);
+    let summary = SlideSummary::of(&model.deck, 0).unwrap();
+    assert_eq!(summary.advance_after, Some(5000));
+    assert_eq!(summary.recorded, vec![1500, 3100]);
+
+    let patches = timing_clear_edit(&built, &narrated_files, 0).unwrap();
+    let untimed = narrated(
+        &narrated_files,
+        &NarrationEdit {
+            patches,
+            files: Vec::new(),
+        },
+    );
+    let after = build(&untimed, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(has_narration(&after, 0));
+    let model = DeckModel::of(&after);
+    let summary = SlideSummary::of(&model.deck, 0).unwrap();
+    assert_eq!(summary.advance_after, None);
+    assert_eq!(summary.recorded, vec![1500, 3100]);
 }
 
 #[test]

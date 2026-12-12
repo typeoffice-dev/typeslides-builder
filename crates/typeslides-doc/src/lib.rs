@@ -103,7 +103,7 @@ pub use same::{
 };
 pub use slides_memo::{SlidesMemo, SlidesWork};
 pub use terms::{GLOSSARY, TermReview};
-pub use timings::{RecordedTimes, timings_edit};
+pub use timings::{RecordedTimes, timing_clear_edit, timings_edit};
 use typecore_doc::data;
 use typecore_doc::data::DataInputs;
 pub use typecore_doc::data::{DataFile, DataReport, DataStatus, DataUse};
