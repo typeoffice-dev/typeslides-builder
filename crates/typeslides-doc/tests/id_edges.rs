@@ -8,8 +8,8 @@ use std::path::Path;
 use typecore_model::ink::{InkBrush, InkPoint, InkTrace};
 use typecore_ooxml::write_fragment;
 use typeslides_doc::{
-    DeckModel, ENTRY, InkEdit, Narration, build, import_pptx, ink_part, narration_edit,
-    slide_ink_edit,
+    DeckModel, ENTRY, InkEdit, Narration, NarrationAudio, build, import_pptx, ink_part,
+    narration_edit, slide_ink_edit,
 };
 
 const LARGEST: &str = "4294967295";
@@ -78,6 +78,7 @@ fn a_narration_takes_numbers_the_types_allow_past_the_largest_the_deck_states() 
     let built = build(&files, ENTRY, None).unwrap();
     let narration = Narration {
         audio: b"narration audio".to_vec(),
+        format: NarrationAudio::M4a,
         duration_ms: 4200,
         clicks_ms: vec![1500],
     };

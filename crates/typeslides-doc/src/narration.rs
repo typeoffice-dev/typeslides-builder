@@ -30,11 +30,34 @@ use crate::timings::{
     children, js, remove_prop, set_advance, set_prop, set_timing_tag, slide_element, timing_value,
 };
 
+/// The kind of file a narration's recording is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NarrationAudio {
+    /// An MP4 audio file (`.m4a`) holding AAC, as PowerPoint for Mac records it (mono, 48 kHz).
+    M4a,
+    /// A RIFF WAVE file (`.wav`) holding PCM samples. PowerPoint 16.114 plays it as a narration
+    /// and keeps it, byte for byte, when it saves the deck (measured).
+    Wav,
+}
+
+impl NarrationAudio {
+    /// The extension the recording's file is named with.
+    #[must_use]
+    pub fn extension(self) -> &'static str {
+        match self {
+            NarrationAudio::M4a => "m4a",
+            NarrationAudio::Wav => "wav",
+        }
+    }
+}
+
 /// A recorded narration: the audio file and what was recorded with it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Narration {
-    /// An MP4 audio file (`.m4a`) holding AAC, as PowerPoint records it (mono, 48 kHz).
+    /// The recording's file, of the kind `format` says.
     pub audio: Vec<u8>,
+    /// What kind of file `audio` is.
+    pub format: NarrationAudio,
     /// How long the slide was shown while recording, in ms: its `advTm`.
     pub duration_ms: u32,
     /// When each main-sequence click was made, in ms from the slide's start, in order.
@@ -138,10 +161,10 @@ pub fn narration_edit(
     let mut edit = NarrationEdit::default();
     let mut patches: Vec<Patch> = Vec::new();
     let key = format!("narration-{slide_key}");
-    let audio_path = format!("{NARRATION_FOLDER}/{slide_key}.m4a");
     let deck_model = DeckModel::of(built);
     match narration {
         Some(n) => {
+            let audio_path = format!("{NARRATION_FOLDER}/{slide_key}.{}", n.format.extension());
             let id = next_free(&shape_ids(&model.slide), 1, UNSIGNED_INT_MAX)
                 .ok_or_else(|| fail(String::from("the slide holds every shape number")))?;
             let t = timing.get_or_insert_with(p::SlideTiming::default);

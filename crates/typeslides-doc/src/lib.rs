@@ -79,7 +79,9 @@ pub use locator::{
     resolve_in, slide_content_hash,
 };
 pub use memo::{Memo, Slides};
-pub use narration::{NARRATION_FOLDER, Narration, NarrationEdit, NarrationError, narration_edit};
+pub use narration::{
+    NARRATION_FOLDER, Narration, NarrationAudio, NarrationEdit, NarrationError, narration_edit,
+};
 pub use placed::{DESCRIBED_WORDS, KeptPlaces, place_diagnostics, slide_nodes};
 pub use plan::{
     PLAN, PlanCheck, PlanMemo, body_text, check_plan, compare_plan, read_plan, slide_title,

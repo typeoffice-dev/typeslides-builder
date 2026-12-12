@@ -13,7 +13,8 @@ use typecore_doc::Files;
 use typecore_ooxml::write_fragment;
 use typecore_package::ReadLimits;
 use typeslides_doc::{
-    DeckModel, ENTRY, Narration, NarrationEdit, WriteBack, build, import_pptx, narration_edit,
+    DeckModel, ENTRY, Narration, NarrationAudio, NarrationEdit, WriteBack, build, export_pptx,
+    import_pptx, narration_edit,
 };
 use typeslides_playback::{Input, Position, ShowPlan, SlideSummary};
 use typeslides_pptx::{Merge, MergeError};
@@ -373,6 +374,7 @@ fn every_corpus_deck_writes_a_narration_into_its_slide_only() {
         };
         let narration = Narration {
             audio: audio.clone(),
+            format: NarrationAudio::M4a,
             duration_ms: 4200,
             clicks_ms: vec![1500, 3100],
         };
@@ -449,6 +451,7 @@ fn every_corpus_deck_writes_a_narration_into_its_slide_only() {
             0,
             Some(&Narration {
                 audio: b"second take".to_vec(),
+                format: NarrationAudio::M4a,
                 duration_ms: 3000,
                 clicks_ms: vec![800],
             }),
@@ -538,6 +541,7 @@ fn a_narrated_slide_plays_its_recorded_clicks_and_moves_on_at_its_recorded_time(
     let before = SlideSummary::of(&deck_model.deck, 0).unwrap();
     let narration = Narration {
         audio: b"narration audio".to_vec(),
+        format: NarrationAudio::M4a,
         duration_ms: 5000,
         clicks_ms: vec![1500, 3100],
     };
@@ -570,4 +574,39 @@ fn a_narrated_slide_plays_its_recorded_clicks_and_moves_on_at_its_recorded_time(
         0,
         "the slide moves on at its recorded time"
     );
+}
+
+#[test]
+fn a_wav_narration_is_kept_as_a_wav_file_the_deck_writes() {
+    let original = two_click_deck();
+    let files = import_pptx(&original).unwrap().files;
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let narration = Narration {
+        audio: b"RIFF....WAVEfmt ".to_vec(),
+        format: NarrationAudio::Wav,
+        duration_ms: 5000,
+        clicks_ms: vec![1500],
+    };
+    let edit = narration_edit(&built, &files, 0, Some(&narration)).unwrap();
+    let recordings: Vec<&str> = edit
+        .files
+        .iter()
+        .map(|(path, _)| path.as_str())
+        .filter(|path| !path.ends_with(".png"))
+        .collect();
+    assert_eq!(recordings.len(), 1);
+    assert!(recordings[0].ends_with(".wav"), "{recordings:?}");
+    let narrated = narrated(&files, &edit);
+    let bytes = export_pptx(&narrated, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let types = String::from_utf8(entry(&bytes, "[Content_Types].xml").unwrap()).unwrap();
+    assert!(types.contains(r#"Extension="wav""#), "{types}");
+    let z = zip::ZipArchive::new(Cursor::new(&bytes)).unwrap();
+    let media: Vec<String> = z
+        .file_names()
+        .filter_map(Result::ok)
+        .map(|n| n.into_owned())
+        .filter(|n| n.starts_with("ppt/media/") && n.ends_with(".wav"))
+        .collect();
+    assert_eq!(media.len(), 1, "the recording is the deck's one wav part");
+    assert_eq!(entry(&bytes, &media[0]).unwrap(), narration.audio);
 }
