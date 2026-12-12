@@ -1,0 +1,380 @@
+//! Decks whose shape could mislead a relink, each edited the way a person edits it: every
+//! edit's evaluation equals the full evaluation, provenance included, and its build the full
+//! build. The decks hold more slides than a list of children needs to be indexed by the marks
+//! its elements hold, so a relink finds the calls it makes again through that index; each
+//! names what it puts at risk: a component every slide calls, an element placed in every
+//! slide, a component inside a component, a call whose props changed, slides in a section and
+//! in a list, a copy the deck's code made, the deck module edited between two letters, and a
+//! letter taken back.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+
+use typecore_doc::{Changed, Files};
+use typeslides_doc::{ENTRY, Memo, build, evaluate, read_folder};
+
+/// Slides in each deck: more than a list of children needs to be indexed.
+const SLIDES: usize = 40;
+
+/// The quarterly deck's master, theme and media, without its slides and deck module.
+fn base() -> Files {
+    let folder =
+        read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
+            .expect("the quarterly deck reads");
+    folder
+        .into_iter()
+        .filter(|(path, _)| !path.starts_with("slides/") && path != ENTRY)
+        .collect()
+}
+
+/// Slide `i`'s module, its title ending in `word`, with `extra` written inside the slide.
+fn slide(i: usize, word: &str, extra: &str, imports: &str) -> String {
+    format!(
+        "import {{ P, R, Shape, Slide, Title }} from \"@typeslides/components\";\n{imports}\n\
+         export default function Slide{i}() {{\n  return (\n    <Slide layout=\"title-content\" key=\"s{i}\">\n      <Title>Slide {i} {word}</Title>\n      <Shape key=\"a\" geometry=\"rect\" frame={{{{ x: \"2cm\", y: \"12cm\", width: \"8cm\", height: \"3cm\" }}}}>\n        <P><R>Box {i}</R></P>\n      </Shape>\n{extra}    </Slide>\n  );\n}}\n"
+    )
+}
+
+/// A deck of `SLIDES` slides, slide `i`'s module made by `module(i)`, the deck module placing
+/// each slide's call as `place(i)` inside `wrap` (`{}` standing for the calls).
+fn deck(module: impl Fn(usize) -> String, place: impl Fn(usize) -> String, wrap: &str) -> Files {
+    let mut files = base();
+    let mut imports = String::new();
+    let mut calls = String::new();
+    for i in 0..SLIDES {
+        imports.push_str(&format!("import Slide{i} from \"./slides/s{i}\";\n"));
+        calls.push_str(&format!("    {}\n", place(i)));
+        files.insert(format!("slides/s{i}.tsx"), module(i).into_bytes());
+    }
+    let body = wrap.replace("{}", &calls);
+    let entry = format!(
+        "import {{ Presentation, Section }} from \"@typeslides/components\";\n\
+         import {{ CorporateMaster }} from \"./masters/corporate\";\n{imports}\n\
+         export default (\n  <Presentation slideSize={{{{ width: \"33.867cm\", height: \"19.05cm\" }}}}>\n    <CorporateMaster />\n{body}  </Presentation>\n);\n"
+    );
+    files.insert(ENTRY.into(), entry.into_bytes());
+    files
+}
+
+/// A deck of plain slides, each called once by the deck module.
+fn plain_deck() -> Files {
+    deck(
+        |i| slide(i, "text", "", ""),
+        |i| format!("<Slide{i} />"),
+        "{}",
+    )
+}
+
+/// `files` with `from` replaced by `to` in `path`, once.
+fn edit(files: &mut Files, path: &str, from: &str, to: &str) {
+    let text = String::from_utf8(files[path].clone()).unwrap();
+    assert!(text.contains(from), "{path} has no {from:?}");
+    files.insert(path.into(), text.replacen(from, to, 1).into_bytes());
+}
+
+/// What one edit ran: evaluations on a new engine, modules run again and evaluations that put
+/// the modules' new exports in the tree in place of running their importers.
+#[derive(Debug, PartialEq, Eq)]
+struct Ran {
+    full: u64,
+    rerun: u64,
+    relinked: u64,
+}
+
+/// Builds `files` through `memo` after a change to `changed`, checks the kept evaluation and
+/// the build are the full ones, and answers what the edit ran.
+fn same(memo: &mut Memo, files: &Files, changed: &[&str]) -> Ran {
+    let before = memo.work();
+    let changed = Changed::Files(
+        changed
+            .iter()
+            .map(|p| p.to_string())
+            .collect::<BTreeSet<_>>(),
+    );
+    let built = memo.build(files, ENTRY, None, &changed);
+    let full = evaluate(files, ENTRY).expect("the deck evaluates");
+    assert!(
+        memo.evaluated() == Some(&full),
+        "the kept evaluation is the full one, provenance included"
+    );
+    assert!(
+        built.unwrap() == build(files, ENTRY, None).unwrap(),
+        "the builds differ"
+    );
+    let after = memo.work();
+    Ran {
+        full: after.full_evaluations - before.full_evaluations,
+        rerun: after.modules_rerun - before.modules_rerun,
+        relinked: after.relinked_evaluations - before.relinked_evaluations,
+    }
+}
+
+/// One module's edit that ran it alone and relinked the tree.
+const RELINKED: Ran = Ran {
+    full: 0,
+    rerun: 1,
+    relinked: 1,
+};
+
+fn built(files: &Files) -> Memo {
+    let mut memo = Memo::default();
+    memo.build(files, ENTRY, None, &Changed::All)
+        .expect("the deck builds");
+    memo
+}
+
+/// Letters typed into slides far apart, and into every slide in turn, so more slides are
+/// written anew than the index of the deck's list keeps apart from its order.
+#[test]
+fn letters_typed_into_every_slide_in_turn_relink_as_the_full_evaluation() {
+    let mut files = plain_deck();
+    let mut memo = built(&files);
+    for (n, i) in [3, 30, 3, 17, 0, SLIDES - 1].into_iter().enumerate() {
+        let path = format!("slides/s{i}.tsx");
+        files.insert(
+            path.clone(),
+            slide(i, &format!("far{n}"), "", "").into_bytes(),
+        );
+        assert_eq!(same(&mut memo, &files, &[&path]), RELINKED, "slide {i}");
+    }
+    for i in 0..SLIDES {
+        let path = format!("slides/s{i}.tsx");
+        files.insert(path.clone(), slide(i, "every", "", "").into_bytes());
+        assert_eq!(same(&mut memo, &files, &[&path]), RELINKED, "slide {i}");
+    }
+}
+
+/// A component every slide calls is made again in each slide.
+#[test]
+fn a_component_every_slide_calls_is_made_again_in_each() {
+    let mut files = deck(
+        |i| {
+            slide(
+                i,
+                "text",
+                "      <Footer />\n",
+                "import Footer from \"../parts/footer\";",
+            )
+        },
+        |i| format!("<Slide{i} />"),
+        "{}",
+    );
+    let footer = "parts/footer.tsx";
+    files.insert(
+        footer.into(),
+        b"import { P, R, Shape } from \"@typeslides/components\";\n\nexport default function Footer() {\n  return (\n    <Shape key=\"foot\" geometry=\"rect\" frame={{ x: \"2cm\", y: \"17cm\", width: \"20cm\", height: \"1cm\" }}>\n      <P><R>Footer one</R></P>\n    </Shape>\n  );\n}\n"
+            .to_vec(),
+    );
+    let mut memo = built(&files);
+    edit(&mut files, footer, "Footer one", "Footer two");
+    assert_eq!(same(&mut memo, &files, &[footer]), RELINKED);
+    // Then a letter in one slide, the footer made again in it once more.
+    let path = "slides/s20.tsx";
+    edit(&mut files, path, "Slide 20 text", "Slide 20 texts");
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+    edit(&mut files, footer, "Footer two", "Footer three");
+    assert_eq!(same(&mut memo, &files, &[footer]), RELINKED);
+}
+
+/// An element a module exports, placed as a child in every slide, stands anew in each.
+#[test]
+fn an_element_placed_in_every_slide_stands_anew_in_each() {
+    let mut files = deck(
+        |i| {
+            slide(
+                i,
+                "text",
+                "      {badge}\n",
+                "import badge from \"../parts/badge\";",
+            )
+        },
+        |i| format!("<Slide{i} />"),
+        "{}",
+    );
+    let badge = "parts/badge.tsx";
+    files.insert(
+        badge.into(),
+        b"import { P, R, Shape } from \"@typeslides/components\";\n\nexport default (\n  <Shape key=\"badge\" geometry=\"ellipse\" frame={{ x: \"28cm\", y: \"1cm\", width: \"3cm\", height: \"3cm\" }}>\n    <P><R>New</R></P>\n  </Shape>\n);\n"
+            .to_vec(),
+    );
+    let mut memo = built(&files);
+    edit(&mut files, badge, "<R>New</R>", "<R>Newer</R>");
+    let ran = same(&mut memo, &files, &[badge]);
+    assert_eq!(ran.full, 0);
+    let path = "slides/s7.tsx";
+    edit(&mut files, path, "Slide 7 text", "Slide 7 texts");
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+    edit(&mut files, badge, "<R>Newer</R>", "<R>Newest</R>");
+    assert_eq!(same(&mut memo, &files, &[badge]).full, 0);
+}
+
+/// A component called inside a component, and one whose element another component returns as
+/// its own, is made again through the elements holding it.
+#[test]
+fn a_component_inside_a_component_is_made_again_through_its_holders() {
+    let mut files = deck(
+        |i| {
+            slide(
+                i,
+                "text",
+                "      <Card />\n      <Shape key=\"w\" geometry=\"rect\" frame={{ x: \"12cm\", y: \"12cm\", width: \"8cm\", height: \"3cm\" }}>\n        <P><Wrap /></P>\n      </Shape>\n",
+                "import Card from \"../parts/card\";\nimport Wrap from \"../parts/wrap\";",
+            )
+        },
+        |i| format!("<Slide{i} />"),
+        "{}",
+    );
+    files.insert(
+        "parts/card.tsx".into(),
+        b"import { P, Shape } from \"@typeslides/components\";\nimport Inner from \"./inner\";\n\nexport default function Card() {\n  return (\n    <Shape key=\"card\" geometry=\"rect\" frame={{ x: \"22cm\", y: \"12cm\", width: \"8cm\", height: \"3cm\" }}>\n      <P><Inner /></P>\n    </Shape>\n  );\n}\n"
+            .to_vec(),
+    );
+    files.insert(
+        "parts/wrap.tsx".into(),
+        b"import Inner from \"./inner\";\n\nexport default function Wrap() {\n  return <Inner />;\n}\n"
+            .to_vec(),
+    );
+    let inner = "parts/inner.tsx";
+    files.insert(
+        inner.into(),
+        b"import { R } from \"@typeslides/components\";\n\nexport default function Inner() {\n  return <R>inner one</R>;\n}\n"
+            .to_vec(),
+    );
+    let mut memo = built(&files);
+    edit(&mut files, inner, "inner one", "inner two");
+    assert_eq!(same(&mut memo, &files, &[inner]).full, 0);
+    let path = "slides/s12.tsx";
+    edit(&mut files, path, "Slide 12 text", "Slide 12 texts");
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+    edit(&mut files, inner, "inner two", "inner three");
+    assert_eq!(same(&mut memo, &files, &[inner]).full, 0);
+}
+
+/// A slide called with new props by the deck module, then edited: the call the slide's
+/// function made with the props before stands in no tree.
+#[test]
+fn a_slide_called_with_new_props_and_then_edited() {
+    let mut files = deck(
+        |i| {
+            format!(
+                "import {{ Slide, Title }} from \"@typeslides/components\";\n\n\
+                 export default function Slide{i}(props) {{\n  return (\n    <Slide layout=\"title-content\" key=\"s{i}\">\n      <Title>Slide {i} part {{props.part}} text</Title>\n    </Slide>\n  );\n}}\n"
+            )
+        },
+        |i| format!("<Slide{i} part={{1}} />"),
+        "{}",
+    );
+    let mut memo = built(&files);
+    edit(
+        &mut files,
+        ENTRY,
+        "<Slide9 part={1} />",
+        "<Slide9 part={2} />",
+    );
+    assert_eq!(same(&mut memo, &files, &[ENTRY]).full, 0);
+    let path = "slides/s9.tsx";
+    edit(&mut files, path, " text</Title>", " texts</Title>");
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+    edit(
+        &mut files,
+        ENTRY,
+        "<Slide9 part={2} />",
+        "<Slide9 part={1} />",
+    );
+    assert_eq!(same(&mut memo, &files, &[ENTRY]).full, 0);
+    edit(&mut files, path, " texts</Title>", " text</Title>");
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+}
+
+/// Slides in a section of their own, and slides the deck module places by a list it maps.
+#[test]
+fn slides_in_a_section_and_in_a_mapped_list() {
+    let mut files = deck(
+        |i| slide(i, "text", "", ""),
+        |i| format!("<Slide{i} />"),
+        "    <Section name=\"All\">\n{}    </Section>\n",
+    );
+    let mut memo = built(&files);
+    for (n, i) in [5, 33, 5].into_iter().enumerate() {
+        let path = format!("slides/s{i}.tsx");
+        files.insert(
+            path.clone(),
+            slide(i, &format!("in{n}"), "", "").into_bytes(),
+        );
+        assert_eq!(same(&mut memo, &files, &[&path]), RELINKED, "slide {i}");
+    }
+
+    let mut files = deck(|i| slide(i, "text", "", ""), |_| String::new(), "{}");
+    let list = (0..SLIDES)
+        .map(|i| format!("Slide{i}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    edit(
+        &mut files,
+        ENTRY,
+        "    <CorporateMaster />\n",
+        &format!("    <CorporateMaster />\n    {{[{list}].map((S) => <S />)}}\n"),
+    );
+    let mut memo = built(&files);
+    for (n, i) in [2, 38, 2].into_iter().enumerate() {
+        let path = format!("slides/s{i}.tsx");
+        files.insert(
+            path.clone(),
+            slide(i, &format!("mapped{n}"), "", "").into_bytes(),
+        );
+        assert_eq!(same(&mut memo, &files, &[&path]).full, 0, "slide {i}");
+    }
+}
+
+/// A slide whose function returns a copy its own code made of the element it built: the copy
+/// carries no mark, so the edit runs the deck module again.
+#[test]
+fn a_copy_the_decks_code_made_runs_the_deck_module_again() {
+    let mut files = plain_deck();
+    let path = "slides/s11.tsx";
+    edit(
+        &mut files,
+        path,
+        "  return (\n    <Slide",
+        "  const made = (\n    <Slide",
+    );
+    edit(
+        &mut files,
+        path,
+        "    </Slide>\n  );\n}",
+        "    </Slide>\n  );\n  return { ...made };\n}",
+    );
+    let mut memo = built(&files);
+    edit(&mut files, path, "Slide 11 text", "Slide 11 texts");
+    assert_eq!(same(&mut memo, &files, &[path]).full, 0);
+    let other = "slides/s25.tsx";
+    edit(&mut files, other, "Slide 25 text", "Slide 25 texts");
+    assert_eq!(same(&mut memo, &files, &[other]).full, 0);
+}
+
+/// The deck module edited, then a letter in a slide the deck module's new evaluation kept,
+/// then the letter taken back and taken back again.
+#[test]
+fn the_deck_module_edited_between_letters_and_a_letter_taken_back() {
+    let mut files = plain_deck();
+    let mut memo = built(&files);
+    let path = "slides/s14.tsx";
+    edit(&mut files, path, "Slide 14 text", "Slide 14 texts");
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+    edit(
+        &mut files,
+        ENTRY,
+        "height: \"19.05cm\" }}>",
+        "height: \"19.05cm\" }} tags={{ owner: \"finance\" }}>",
+    );
+    assert_eq!(same(&mut memo, &files, &[ENTRY]).full, 0);
+    edit(&mut files, path, "Slide 14 texts", "Slide 14 textss");
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+    edit(&mut files, path, "Slide 14 textss", "Slide 14 texts");
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+    edit(&mut files, path, "Slide 14 texts", "Slide 14 textss");
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+    let far = "slides/s36.tsx";
+    edit(&mut files, far, "Slide 36 text", "Slide 36 texts");
+    assert_eq!(same(&mut memo, &files, &[far]), RELINKED);
+}

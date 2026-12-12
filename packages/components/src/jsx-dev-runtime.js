@@ -114,6 +114,17 @@ let walked = 0;
 let starting = false;
 // While calls are made again, the functions of the modules run again by the ones they replace.
 let swapping = null;
+// The function each function a relink replaced was replaced by. A module not run again since
+// still calls the function it imported then, which stands for the one its module exports now.
+const replacedBy = new WeakMap();
+
+// The function `type` stands for now: itself, or the last of the functions that replaced it.
+function current(type) {
+  while (replacedBy.has(type)) {
+    type = replacedBy.get(type);
+  }
+  return type;
+}
 
 // Starts an evaluation: the elements kept from the one before it stay, older ones go, once
 // the evaluation makes an element. One that runs no module makes none and keeps every one.
@@ -416,8 +427,8 @@ export function jsxDEV(type, props, key, isStaticChildren, source) {
 // running now: the one kept where it was made before, else made.
 function element(type, own, key, at, fresh = false) {
   start();
-  if (swapping !== null && swapping.has(type)) {
-    type = swapping.get(type);
+  if (typeof type === "function") {
+    type = current(type);
   }
   const k =
     typeof type === "function" || typeof type === "string"
@@ -652,6 +663,9 @@ globalThis.__tcRelink = function relink(olds, news, values, root, generation) {
     return false;
   };
   const replaced = [];
+  for (const [was, now] of swap) {
+    replacedBy.set(was, now);
+  }
   swapping = swap;
   try {
     const tree = patch(root);
