@@ -1057,14 +1057,15 @@ PowerPoint 16.114에서 빈 슬라이드 두 장을 「슬라이드 쇼 녹화�
 
 ### 쓰기
 
-`typeslides_doc::narration_edit`는 녹음 파일(`.m4a`), 녹음한 시간, 주 시퀀스의 클릭 시각을 받아 슬라이드 하나에
+`typeslides_doc::narration_edit`는 녹음 파일(`.m4a` 또는 `.wav`, `NarrationAudio`), 녹음한 시간, 주 시퀀스의 클릭 시각을 받아 슬라이드 하나에
 내레이션을 쓰거나 바꾸거나 지우는 원문 패치와 파일을 돌려준다. 가져온 덱의 기본 컴포넌트 형식(`typeslides import --literal`,
 보기 세션이 PPTX를 여는 형식)에서 그 슬라이드 요소의 `timing`, `transition`, `cSld` prop과 `Picture` 자식을 고치고,
 「PowerPoint 녹음의 저장 형태」를 그대로 쓴다.
 
 - 그림: 키 `narration-<슬라이드 키>`, 도형 번호는 그 슬라이드에서 가장 큰 번호 다음, 위치는 슬라이드 크기(`p:sldSz`)의
   오른쪽 아래에서 215900 EMU 안쪽, 한 변 812800 EMU다. `a:audioFile`과 `p14:media`가 녹음 파일
-  `media/narration/<슬라이드 키>.m4a`를, 그림이 아이콘 `media/narration/icon.png`를 가리킨다.
+  `media/narration/<슬라이드 키>.m4a`(WAV 녹음은 `.wav`)를, 그림이 아이콘 `media/narration/icon.png`를 가리킨다.
+  PowerPoint 16.114는 WAV(PCM) 내레이션을 m4a와 같이 쇼에서 재생하고, 다시 저장할 때 파일을 바이트 그대로 둔다(측정).
 - 타이밍: 슬라이드 모델의 타이밍에 0단계 `playFrom(0.0)` 효과와 `p:audio isNarration="1"` 노드를 더하고, 도형 번호를
   키로 바꿔 기본 컴포넌트 형식으로 다시 쓴다. 0단계가 없으면 주 시퀀스 맨 앞에 만들고, 주 시퀀스가 없으면 만든다.
 - 시간: `transition`의 `advTm`에 녹음한 시간을 쓴다. 화면 전환이 없으면 PowerPoint의 녹음과 같이 `spd="slow"`,

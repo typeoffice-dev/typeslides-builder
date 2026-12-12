@@ -1,7 +1,7 @@
-//! Usage: narrate <in.pptx> <out.pptx> <slide> (<audio.m4a> <duration-ms> [<click-ms>,...] | --remove)
+//! Usage: narrate <in.pptx> <out.pptx> <slide> (<audio.m4a|audio.wav> <duration-ms> [<click-ms>,...] | --remove)
 //!
 //! Imports `in.pptx` in the literal form, gives slide `slide` (from 0) the narration in
-//! `audio.m4a`, recorded over `duration-ms` with the main-sequence clicks at the given times
+//! `audio.m4a` or `audio.wav` (the kind read from the name's extension), recorded over `duration-ms` with the main-sequence clicks at the given times
 //! from the slide's start, or takes its narration away, and writes the deck back into the
 //! package (`WriteBack`). Prints the parts written, added and taken out. The probe in
 //! `testing/powerpoint-probes/narration-write` opens what it writes in PowerPoint.
@@ -9,13 +9,15 @@
 use std::process::ExitCode;
 
 use typecore_package::ReadLimits;
-use typeslides_doc::{ENTRY, Narration, WriteBack, build, import_pptx, narration_edit};
+use typeslides_doc::{
+    ENTRY, Narration, NarrationAudio, WriteBack, build, import_pptx, narration_edit,
+};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     if args.len() < 5 {
         eprintln!(
-            "usage: narrate <in.pptx> <out.pptx> <slide> (<audio.m4a> <duration-ms> [<click-ms>,...] | --remove)"
+            "usage: narrate <in.pptx> <out.pptx> <slide> (<audio.m4a|audio.wav> <duration-ms> [<click-ms>,...] | --remove)"
         );
         return ExitCode::from(2);
     }
@@ -35,6 +37,11 @@ fn run(args: &[String]) -> Result<(), String> {
         None
     } else {
         let audio = std::fs::read(&args[4]).map_err(|e| format!("{}: {e}", args[4]))?;
+        let format = match args[4].rsplit('.').next() {
+            Some("m4a") => NarrationAudio::M4a,
+            Some("wav") => NarrationAudio::Wav,
+            _ => return Err(format!("{}: not an .m4a or .wav file", args[4])),
+        };
         let duration_ms = args
             .get(5)
             .ok_or("duration-ms missing")?
@@ -49,6 +56,7 @@ fn run(args: &[String]) -> Result<(), String> {
         };
         Some(Narration {
             audio,
+            format,
             duration_ms,
             clicks_ms,
         })
