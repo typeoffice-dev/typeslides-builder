@@ -374,8 +374,8 @@ pub(super) struct Slides<'m> {
     comment_index: CommentIndex,
     /// The tally of the slides so far and of the last build's slides not met yet.
     tally: SlideTally,
-    /// The layouts of this build whose content or whose master's own parts differ from the
-    /// last build's, or which the last build did not have: a slide on one is checked again.
+    /// The layouts of this build whose content differs from the last build's, or which the
+    /// last build did not have: a slide on one is checked again.
     fresh_layouts: HashSet<String>,
     /// The slides taken where they stand so far.
     stood: usize,
@@ -551,7 +551,7 @@ impl<'m> Slides<'m> {
     /// What the checks may take for slide `index` of this build, which follows layout
     /// `layout` among this build's `layouts`: the kept checks of a slide taken from the last
     /// build, with whether its layout findings still hold (the deck's layout ids are the last
-    /// build's, and neither the slide's layout nor that layout's master changed).
+    /// build's and the slide's layout did not change).
     pub(super) fn checks(
         &self,
         index: usize,
@@ -1088,23 +1088,16 @@ impl KeptMaster {
 }
 
 /// The layouts of `master`, built again, whose checks of a slide do not hold from the last
-/// build: every one when the last build had no master at its place or that master's own parts
-/// (its part, theme and their relationships) differ, else those whose content differs or which
-/// the last build's master did not have.
+/// build: those whose content differs from the last build's master at its place, or which that
+/// master did not have; every one when the last build had no master there. A slide's layout
+/// findings read its layout's placeholders and the deck's layout ids alone (a slide's
+/// placeholder pairs with its layout's, `Scope::unpaired_placeholders`), so the master's own
+/// part, theme and relationships do not reach them.
 fn fresh_layouts<'m>(
     previous: Option<&'m Master>,
     master: &'m Master,
 ) -> impl Iterator<Item = String> + 'm {
-    let same_master = previous.filter(|p| {
-        p.key == master.key
-            && p.master == master.master
-            && p.rels == master.rels
-            && p.theme == master.theme
-            && p.theme_rels == master.theme_rels
-    });
-    let previous_layouts = same_master
-        .map(|p| p.layouts.as_slice())
-        .unwrap_or_default();
+    let previous_layouts = previous.map(|p| p.layouts.as_slice()).unwrap_or_default();
     master
         .layouts
         .iter()
