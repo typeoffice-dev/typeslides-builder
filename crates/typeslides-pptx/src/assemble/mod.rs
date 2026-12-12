@@ -86,7 +86,8 @@ fn file_content_type(extension: &str) -> Option<&'static str> {
         "wmv" => "video/x-ms-wmv",
         "mp3" => "audio/mpeg",
         "m4a" => "audio/mp4",
-        "wav" => "audio/wav",
+        // The type PowerPoint 16.114 writes for a WAVE file when it saves a deck (measured).
+        "wav" => "audio/x-wav",
         // A media caption track, MS-PPTX 2.1.3.
         "vtt" => "text/vtt",
         "xlsx" => content_type::XLSX,
