@@ -321,6 +321,31 @@ fn a_search_does_not_run_across_a_line_break_or_a_paragraphs_end() {
     assert_eq!(text.search("gamma").len(), 1);
 }
 
+/// A field's words are not searched: PowerPoint 16.114 finds neither 「1」 nor 「world 1」 where a
+/// slide number field draws the 1 after 「world 」, and finds 「world」.
+#[test]
+fn a_search_does_not_find_a_fields_words() {
+    let field = r#"</a:t></a:r><a:fld id="{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}" type="slidenum"><a:rPr lang="en-US" sz="1800"/><a:t>1</a:t></a:fld><a:r><a:rPr lang="en-US" sz="1800"/><a:t>"#;
+    let d = drawn(text_shape(
+        2,
+        (0, 0, 400, 200),
+        "",
+        &format!("world {field} end"),
+    ));
+    let text = SlideText::new(&d.list, &d.text);
+    let shown: String = text
+        .char_boxes()
+        .iter()
+        .filter(|c| c.char.field)
+        .map(|c| c.char.text)
+        .collect();
+    assert!(!shown.is_empty(), "the field draws its words");
+    assert!(text.search(&shown).is_empty(), "{:?}", text.search(&shown));
+    assert!(text.search(&format!("world {shown}")).is_empty());
+    assert_eq!(text.search("world").len(), 1);
+    assert_eq!(text.search("end").len(), 1);
+}
+
 #[test]
 fn a_search_finds_a_tables_words_by_cell_and_excerpts_every_hit() {
     let table = frame_at(
