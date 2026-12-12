@@ -1363,3 +1363,140 @@ fn a_pattern_design_swap_and_an_edit_of_its_content_build_the_slide_of_the_call_
         (1, slides - 1, 0)
     );
 }
+
+/// The quarterly deck with a second master, `masters/second.tsx` (its own theme and the slide
+/// layouts `second-content` and `second-blank`), after the first, and a slide on each of its
+/// layouts, `slides/extra.tsx` and `slides/other.tsx`, after the summary.
+fn with_second_master() -> Files {
+    let mut files = with_slide(&quarterly(), "    </Section>\n    <CustomShow", "");
+    edit(
+        &mut files,
+        "slides/extra.tsx",
+        "layout=\"title-content\"",
+        "layout=\"second-content\"",
+    );
+    files.insert(
+        "slides/other.tsx".into(),
+        br#"import { Slide } from "@typeslides/components";
+
+export default function Other() {
+  return <Slide layout="second-blank" key="other" />;
+}
+"#
+        .to_vec(),
+    );
+    edit(
+        &mut files,
+        "deck.tsx",
+        "import Extra from \"./slides/extra\";",
+        "import Extra from \"./slides/extra\";\nimport Other from \"./slides/other\";",
+    );
+    edit(
+        &mut files,
+        "deck.tsx",
+        "<Extra />",
+        "<Extra />\n      <Other />",
+    );
+    files.insert(
+        "masters/second.tsx".into(),
+        br#"import { Layout, Master, Shape, Theme } from "@typeslides/components";
+import { corporateTheme } from "../theme";
+
+export function SecondMaster() {
+  return (
+    <Master id="second">
+      <Theme {...corporateTheme} />
+      <Shape key="logo" frame={{ x: "1cm", y: "1cm", width: "2cm", height: "1cm" }} />
+      <Layout id="second-content" name="B" type="titleOnly">
+        <Shape key="title" placeholder={{ type: "title" }} />
+      </Layout>
+      <Layout id="second-blank" name="C" type="blank" />
+    </Master>
+  );
+}
+"#
+        .to_vec(),
+    );
+    edit(
+        &mut files,
+        "deck.tsx",
+        "import { CorporateMaster } from \"./masters/corporate\";",
+        "import { CorporateMaster } from \"./masters/corporate\";\nimport { SecondMaster } from \"./masters/second\";",
+    );
+    edit(
+        &mut files,
+        "deck.tsx",
+        "    <CorporateMaster />\n",
+        "    <CorporateMaster />\n    <SecondMaster />\n",
+    );
+    files
+}
+
+#[test]
+fn a_layout_or_master_edit_checks_again_only_the_slides_on_that_layout_or_master() {
+    let fonts = common::app_fonts();
+    let mut files = with_second_master();
+    let (mut memo, slides) = first(&files, &fonts);
+    // The quarterly deck's seven slides on the first master's layout, one on each of the
+    // second master's layouts.
+    assert_eq!(slides, 9);
+    // One layout of the second master: its slide alone is checked again.
+    edit(
+        &mut files,
+        "masters/second.tsx",
+        r#"<Layout id="second-content" name="B" type="titleOnly">"#,
+        r#"<Layout id="second-content" name="B2" type="titleOnly">"#,
+    );
+    let did = step(&mut memo, &files, &fonts, &changed(&["masters/second.tsx"]));
+    assert_eq!((did.masters_built, did.checks_reused), (1, 8));
+    // The second master's own shape: the slides on both its layouts are checked again.
+    edit(
+        &mut files,
+        "masters/second.tsx",
+        r#"x: "1cm""#,
+        r#"x: "2cm""#,
+    );
+    let did = step(&mut memo, &files, &fonts, &changed(&["masters/second.tsx"]));
+    assert_eq!((did.masters_built, did.checks_reused), (1, 7));
+    // The first master's own shape: the slides on its layout are checked again, the second
+    // master's are not.
+    edit(
+        &mut files,
+        "masters/corporate.tsx",
+        r#"<Shape key="date" placeholder={{ type: "dt", idx: 10 }}
+             frame={{ x: "1.27cm""#,
+        r#"<Shape key="date" placeholder={{ type: "dt", idx: 10 }}
+             frame={{ x: "1.5cm""#,
+    );
+    let did = step(
+        &mut memo,
+        &files,
+        &fonts,
+        &changed(&["masters/corporate.tsx"]),
+    );
+    assert_eq!((did.masters_built, did.checks_reused), (1, 2));
+    // The first master's layout loses a placeholder: the slides on it are checked again.
+    edit(
+        &mut files,
+        "masters/corporate.tsx",
+        "        <Shape key=\"date\" placeholder={{ type: \"dt\", idx: 10 }} />\n",
+        "",
+    );
+    let did = step(
+        &mut memo,
+        &files,
+        &fonts,
+        &changed(&["masters/corporate.tsx"]),
+    );
+    assert_eq!((did.masters_built, did.checks_reused), (1, 2));
+    // A layout id the slides could name is added: every slide is checked again.
+    edit(
+        &mut files,
+        "masters/second.tsx",
+        r#"<Layout id="second-blank" name="C" type="blank" />"#,
+        r#"<Layout id="second-blank" name="C" type="blank" />
+      <Layout id="third" name="D" type="blank" />"#,
+    );
+    let did = step(&mut memo, &files, &fonts, &changed(&["masters/second.tsx"]));
+    assert_eq!((did.masters_built, did.checks_reused), (1, 0));
+}

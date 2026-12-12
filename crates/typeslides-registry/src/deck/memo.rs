@@ -49,7 +49,7 @@
 //! ones, at most [`BAKE_BUDGET`] beside the one used last ([`Bakes`]).
 
 use std::borrow::Cow;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use typecore_model::relationship::ProductTarget;
@@ -73,6 +73,8 @@ pub struct SlideMemo {
     slides: Vec<Option<Kept>>,
     /// Each master of the last build by index.
     masters: Vec<Option<KeptMaster>>,
+    /// The layout ids of the last build's masters, in order.
+    layouts: Vec<String>,
     /// The expansions of the last build's slides and of the other grandchildren of its root.
     expansions: Expansions,
     /// What the walks over the written tree found under each grandchild of the last build's
@@ -372,8 +374,9 @@ pub(super) struct Slides<'m> {
     comment_index: CommentIndex,
     /// The tally of the slides so far and of the last build's slides not met yet.
     tally: SlideTally,
-    /// Whether every master of this build was taken from the last, as many as it had.
-    masters_taken: bool,
+    /// The layouts of this build whose content or whose master's own parts differ from the
+    /// last build's, or which the last build did not have: a slide on one is checked again.
+    fresh_layouts: HashSet<String>,
     /// The slides taken where they stand so far.
     stood: usize,
 }
@@ -405,7 +408,6 @@ impl<'m> Slides<'m> {
                 SlideTally::default(),
             )
         };
-        let masters_taken = !previous_masters.is_empty();
         let count = previous.len();
         Slides {
             memo,
@@ -417,7 +419,7 @@ impl<'m> Slides<'m> {
             comment_index,
             tally,
             previous_masters,
-            masters_taken,
+            fresh_layouts: HashSet::new(),
             stood: 0,
         }
     }
@@ -546,14 +548,27 @@ impl<'m> Slides<'m> {
         &mut self.memo.written
     }
 
-    /// What the checks may take for slide `index` of this build: the kept checks of a slide
-    /// taken from the last build, with whether its layout findings still hold (every master
-    /// was taken).
-    pub(super) fn checks(&self, index: usize) -> Option<(&Checks, bool)> {
+    /// What the checks may take for slide `index` of this build, which follows layout
+    /// `layout` among this build's `layouts`: the kept checks of a slide taken from the last
+    /// build, with whether its layout findings still hold (the deck's layout ids are the last
+    /// build's, and neither the slide's layout nor that layout's master changed).
+    pub(super) fn checks(
+        &self,
+        index: usize,
+        layout: &str,
+        layouts: &[&str],
+    ) -> Option<(&Checks, bool)> {
         let kept = self.kept.get(index)?.as_ref()?;
         self.taken.get(index).copied().flatten()?;
-        let previous_masters = self.previous_masters.len();
-        let layouts_hold = self.masters_taken && self.masters.len() == previous_masters;
+        let layouts_hold = !self.previous_masters.is_empty()
+            && self.masters.len() == self.previous_masters.len()
+            && self
+                .memo
+                .layouts
+                .iter()
+                .map(String::as_str)
+                .eq(layouts.iter().copied())
+            && !self.fresh_layouts.contains(layout);
         Some((kept.checks.as_ref()?, layouts_hold))
     }
 
@@ -577,6 +592,12 @@ impl<'m> Slides<'m> {
             self.tally.remove(&kept.slide);
         }
         self.memo.slides = self.kept;
+        self.memo.layouts = self
+            .masters
+            .iter()
+            .flatten()
+            .flat_map(|m| m.master.layouts.iter().map(|l| l.key.clone()))
+            .collect();
         self.memo.masters = self.masters;
         self.memo.taken = self.taken;
         self.memo.comment_index = self.comment_index.clone();
@@ -680,16 +701,18 @@ impl Builder<'_> {
     ) -> Master {
         let at = self.lengths();
         let before: Vec<String> = self.layout_roots.keys().cloned().collect();
-        if let Some(mut kept) = slides
+        let mut previous = slides
             .previous_masters
             .get_mut(index)
-            .and_then(Option::take)
-            && kept.before == before
-            && kept.out.from == at.counts
-            && let Some(moves) = slides.moves(&kept.node, node)
-            && self.same_inputs(&kept.inputs, moves.as_ref())
-            && (moves.is_none() || kept.moved(&moves, node))
-        {
+            .and_then(Option::take);
+        if let Some(kept) = previous.take_if(|kept| {
+            kept.before == before
+                && kept.out.from == at.counts
+                && slides.moves(&kept.node, node).is_some_and(|moves| {
+                    self.same_inputs(&kept.inputs, moves.as_ref())
+                        && (moves.is_none() || kept.moved(&moves, node))
+                })
+        }) {
             self.replay(&kept.out);
             for (key, root) in &kept.roots {
                 self.layout_roots.insert(key.clone(), root.clone());
@@ -702,10 +725,13 @@ impl Builder<'_> {
             slides.memo.masters_reused += 1;
             return master;
         }
-        slides.masters_taken = false;
         self.positions_read = false;
         let master = self.master(node, index);
         slides.memo.masters_built += 1;
+        slides.fresh_layouts.extend(fresh_layouts(
+            previous.as_ref().map(|kept| &kept.master),
+            &master,
+        ));
         let out = self.output(node, &at);
         let inputs = self.inputs(node, &at, self.positions_read);
         let roots = master
@@ -1059,6 +1085,31 @@ impl KeptMaster {
         self.node = node.clone();
         true
     }
+}
+
+/// The layouts of `master`, built again, whose checks of a slide do not hold from the last
+/// build: every one when the last build had no master at its place or that master's own parts
+/// (its part, theme and their relationships) differ, else those whose content differs or which
+/// the last build's master did not have.
+fn fresh_layouts<'m>(
+    previous: Option<&'m Master>,
+    master: &'m Master,
+) -> impl Iterator<Item = String> + 'm {
+    let same_master = previous.filter(|p| {
+        p.key == master.key
+            && p.master == master.master
+            && p.rels == master.rels
+            && p.theme == master.theme
+            && p.theme_rels == master.theme_rels
+    });
+    let previous_layouts = same_master
+        .map(|p| p.layouts.as_slice())
+        .unwrap_or_default();
+    master
+        .layouts
+        .iter()
+        .filter(move |layout| !previous_layouts.contains(layout))
+        .map(|layout| layout.key.clone())
 }
 
 /// The modules `node` and the nodes under it were written in.
