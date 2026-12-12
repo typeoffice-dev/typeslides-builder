@@ -14,7 +14,7 @@ use typecore_ooxml::write_fragment;
 use typecore_package::ReadLimits;
 use typeslides_doc::{
     DeckModel, ENTRY, Narration, NarrationAudio, NarrationEdit, WriteBack, build, export_pptx,
-    import_pptx, narration_edit,
+    has_narration, import_pptx, narration_edit,
 };
 use typeslides_playback::{Input, Position, ShowPlan, SlideSummary};
 use typeslides_pptx::{Merge, MergeError};
@@ -587,6 +587,7 @@ fn a_wav_narration_is_kept_as_a_wav_file_the_deck_writes() {
         duration_ms: 5000,
         clicks_ms: vec![1500],
     };
+    assert!(!has_narration(&built, 0), "no narration before");
     let edit = narration_edit(&built, &files, 0, Some(&narration)).unwrap();
     let recordings: Vec<&str> = edit
         .files
@@ -596,8 +597,10 @@ fn a_wav_narration_is_kept_as_a_wav_file_the_deck_writes() {
         .collect();
     assert_eq!(recordings.len(), 1);
     assert!(recordings[0].ends_with(".wav"), "{recordings:?}");
-    let narrated = narrated(&files, &edit);
-    let bytes = export_pptx(&narrated, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let narrated_files = narrated(&files, &edit);
+    let after = build(&narrated_files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(has_narration(&after, 0), "the slide plays a narration");
+    let bytes = export_pptx(&narrated_files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     let types = String::from_utf8(entry(&bytes, "[Content_Types].xml").unwrap()).unwrap();
     assert!(
         types.contains(r#"Extension="wav" ContentType="audio/x-wav""#),

@@ -300,6 +300,19 @@ fn shape_ids(slide: &p::Slide) -> BTreeSet<u64> {
 
 /// The shape the slide's narration audio node plays: the first `p:audio` with
 /// `isNarration` under the timing root.
+/// Whether slide `slide` of `built` plays a narration: an audio node marked as one
+/// (`isNarration`) under its timing's root.
+#[must_use]
+pub fn has_narration(built: &Built, slide: usize) -> bool {
+    DeckModel::of(built)
+        .deck
+        .slides
+        .get(slide)
+        .and_then(|s| s.slide.timing.as_deref())
+        .and_then(narration_target)
+        .is_some()
+}
+
 fn narration_target(timing: &p::SlideTiming) -> Option<String> {
     root_children(timing)?.iter().find_map(|c| match c {
         p::TimeNodeListChoiceChoice::Audio(a) if a.is_narration == Some(true) => media_spid(a),
