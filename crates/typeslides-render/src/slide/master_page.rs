@@ -882,4 +882,47 @@ mod tests {
                 .is_none()
         );
     }
+
+    #[test]
+    fn the_words_being_typed_in_a_layouts_title_are_drawn_alone_on_its_page() {
+        let body = r#"<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US" sz="1800"><a:latin typeface="Calibri"/></a:endParaRPr></a:p></p:txBody></p:sp>"#;
+        let deck = Fixture {
+            master: rect_shape(2, (40, 20, 880, 120), TITLE, "").replace("</p:sp>", body)
+                + &rect_shape(3, (0, 500, 960, 40), "", ""),
+            layout: rect_shape(2, (40, 40, 880, 100), TITLE, "").replace("</p:sp>", body),
+            ..Fixture::default()
+        }
+        .deck();
+        let mut resolver = BufferFontResolver::new();
+        resolver.insert("Calibri", face("Carlito-Regular.ttf"));
+        let mapping = FontMapping::new();
+        let options = RenderOptions {
+            text: Some(TextFonts {
+                resolver: &resolver,
+                mapping: &mapping,
+                platform: CjkPlatform::Other,
+            }),
+            text_geometry: true,
+            ..RenderOptions::default()
+        };
+        let edits = [Composed {
+            range: TextSpan {
+                start: TextPos::new(0, 0),
+                end: TextPos::new(0, 0),
+            },
+            text: "CD",
+        }];
+        let composing = Composing {
+            key: "layout/0",
+            cell: None,
+            edits: &edits,
+            refit: false,
+        };
+        let drawn = render_master_composing(&deck, MasterPage::Layout(0, 0), &composing, &options)
+            .expect("a drawing")
+            .expect("the layout's title");
+        // The layout's own title alone: not the master's band drawn under it on the page.
+        assert_eq!(keys(&drawn), ["layout/0"]);
+        assert_eq!(recorded(&drawn, "layout/0").as_deref(), Some("CD"));
+    }
 }
