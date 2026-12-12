@@ -494,6 +494,20 @@ export declare const Narration: S.Component<{
    */
   clicks?: number[];
   /**
+   * The recording's length.
+   * Unit: seconds.
+   */
+  length?: number | string;
+  /**
+   * Time left unplayed at the start and end.
+   * Unit: seconds.
+   */
+  trim?: { start?: number | string; end?: number | string };
+  /** Recorded show events: kind, at, target (key or id), a trigger's event, a seek's to. */
+  events?: ({ kind: "trigger" | "play" | "stop" | "pause" | "resume" | "seek" | "null"; at: number | string; target: string | number; event?: string; to?: number | string })[];
+  /** Recorded laser traces, each a list of points. */
+  laser?: (({ at: number | string; x: S.Length; y: S.Length })[])[];
+  /**
    * The recording's volume, from 0 to 1.
    * Range: 0 to 1. Default: `0.8`.
    */

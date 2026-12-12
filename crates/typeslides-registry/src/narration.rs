@@ -170,17 +170,21 @@ pub fn free_node_ids(timing: &p::SlideTiming, count: usize) -> Result<VecDeque<u
 /// `timing` with the narration of the shape `spid` added, played at `volume` (100000 is the
 /// file's own) and muted where `muted`: a `playFrom(0.0)` effect after the
 /// previous one in step 0 of the main sequence, which it makes when the slide has none, and
-/// the narration audio node under the root.
+/// the narration audio node under the root. The play command lasts `length`, the recording's
+/// length as an `ST_UniversalTimeOffset`, or 1 ms where it is not known, as PowerPoint for Mac's
+/// recording writes it.
 pub fn add_narration(
     timing: &mut p::SlideTiming,
     spid: &str,
     volume: i64,
     muted: bool,
+    length: Option<&str>,
 ) -> Result<(), String> {
     // The identifiers the nodes written below take: a root, a sequence, a group, an effect, a
     // command, a step and the audio.
     let mut free = free_node_ids(timing, 7)?;
     let mut id = || free.pop_front().unwrap_or_default();
+    let length = length.unwrap_or("1");
     if root_ctn(timing).is_none() {
         let root = format!(
             r#"<p:timing {NAMESPACES}><p:tnLst><p:par><p:cTn id="{}" dur="indefinite" restart="never" nodeType="tmRoot"/></p:par></p:tnLst></p:timing>"#,
@@ -204,7 +208,7 @@ pub fn add_narration(
     }
     let (group, effect, command) = (id(), id(), id());
     let effect_par = format!(
-        r#"<p:par {NAMESPACES}><p:cTn id="{group}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="{effect}" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="afterEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{command}" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>"#
+        r#"<p:par {NAMESPACES}><p:cTn id="{group}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="{effect}" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="afterEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{command}" dur="{length}" fill="hold"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>"#
     );
     let effect_par: p::TLTimeNodeParallel =
         read_fragment(effect_par.as_bytes()).map_err(|e| e.0)?;
@@ -283,17 +287,48 @@ pub fn is_step_zero(c: &p::TimeNodeListChoiceChoice) -> bool {
         })
 }
 
+/// The time a narration leaves unplayed at its recording's start and end, each an
+/// `ST_UniversalTimeOffset` (`p14:trim`, [MS-PPTX] 2.3.3.18).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Trim {
+    pub start: Option<String>,
+    pub end: Option<String>,
+}
+
 /// The narration's picture: a square in the slide's lower right corner whose audio file and
-/// media both name the recording (`rIdAudio`, `rIdMedia`), drawn as the icon (`rIdIcon`).
-/// With `id` it is numbered and named 「Audio」 and that number; without, the deck numbers it.
-pub fn picture_xml(id: Option<i64>, slide_cx: i64, slide_cy: i64) -> String {
+/// media both name the recording (`rIdAudio`, `rIdMedia`), drawn as the icon (`rIdIcon`), the
+/// media trimmed by `trim`. With `id` it is numbered and named 「Audio」 and that number;
+/// without, the deck numbers it.
+pub fn picture_xml(id: Option<i64>, slide_cx: i64, slide_cy: i64, trim: Option<&Trim>) -> String {
     let x = slide_cx - ICON_MARGIN - ICON_SIDE;
     let y = slide_cy - ICON_MARGIN - ICON_SIDE;
+    let media = match trim {
+        Some(t) if t.start.is_some() || t.end.is_some() => {
+            let attr = |name: &str, v: &Option<String>| {
+                v.as_ref()
+                    .map(|v| format!(r#" {name}="{}""#, xml_escaped(v)))
+                    .unwrap_or_default()
+            };
+            format!(
+                r#"<p14:media r:embed="rIdMedia"><p14:trim{}{}/></p14:media>"#,
+                attr("st", &t.start),
+                attr("end", &t.end)
+            )
+        }
+        _ => r#"<p14:media r:embed="rIdMedia"/>"#.to_string(),
+    };
     let numbered = match id {
         Some(id) => format!(r#"id="{id}" name="Audio {id}""#),
         None => r#"name="Audio""#.to_string(),
     };
     format!(
-        r#"<p:pic {NAMESPACES}><p:nvPicPr><p:cNvPr {numbered}><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><a:audioFile r:link="rIdAudio"/><p:extLst><p:ext uri="{MEDIA_EXTENSION}"><p14:media r:embed="rIdMedia"/></p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="rIdIcon"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{ICON_SIDE}" cy="{ICON_SIDE}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#
+        r#"<p:pic {NAMESPACES}><p:nvPicPr><p:cNvPr {numbered}><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><a:audioFile r:link="rIdAudio"/><p:extLst><p:ext uri="{MEDIA_EXTENSION}">{media}</p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="rIdIcon"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{ICON_SIDE}" cy="{ICON_SIDE}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#
     )
+}
+
+/// `s` with the characters an XML attribute cannot hold as written escaped.
+fn xml_escaped(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('"', "&quot;")
 }

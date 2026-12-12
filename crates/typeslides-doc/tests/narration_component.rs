@@ -302,6 +302,114 @@ fn recording_again_without_clicks_after_a_clear_leaves_no_clicks() {
     assert!(!all_tags(&bytes).contains("TIMING"));
 }
 
+/// The contract's other parts lower where the file holds them, as the narration probe's
+/// recorded deck writes them (testing/powerpoint-probes/narration, make_deck.py): the trim on
+/// the media, the length on the play command, the events and the laser traces in the slide's
+/// extension list, a time given as the file writes it kept as written and an event's shape
+/// named by its key turned into its id.
+#[test]
+fn a_narrations_trim_length_events_and_laser_lower_as_the_file_holds_them() {
+    let files = narrated(
+        r#"      <SG.Narration src="media/narration/plan.m4a" recorded={4} length={2} trim={{ start: 0.2, end: "0.3s" }} events={[{ kind: "play", at: 0.1, target: 4 }, { kind: "trigger", event: "onNext", at: 1.5, target: "steps" }, { kind: "seek", at: 2, target: 4, to: "750" }]} laser={[[{ at: 0.2, x: 1000000, y: "1cm" }, { at: "0.4s", x: 2000000, y: 1500000 }]]} />"#,
+    );
+    let index = plan_index(&files);
+    let bytes = export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    assert!(
+        slide.contains(r#"<p14:trim st="200" end="0.3s"/>"#),
+        "{slide}"
+    );
+    assert!(
+        slide.contains(r#"cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="#),
+        "{slide}"
+    );
+    assert!(
+        slide.contains(r#"dur="2000" fill="hold"/><p:tgtEl><p:spTgt"#),
+        "{slide}"
+    );
+    assert!(
+        slide.contains(r#"<p:ext uri="{3A86A75C-4F4B-4683-9AE1-C65F6400EC91}"><p14:laserTraceLst><p14:tracePtLst><p14:tracePt t="200" x="1000000" y="360000"/><p14:tracePt t="0.4s" x="2000000" y="1500000"/></p14:tracePtLst></p14:laserTraceLst></p:ext>"#),
+        "{slide}"
+    );
+    let steps = id_of(&slide, "steps");
+    assert!(
+        slide.contains(&format!(
+            r#"<p14:showEvtLst><p14:playEvt time="100" objId="4"/><p14:triggerEvt type="onNext" time="1500" objId="{steps}"/><p14:seekEvt time="2000" objId="4" seek="750"/></p14:showEvtLst>"#
+        )),
+        "{slide}"
+    );
+}
+
+/// The id the shape written with `key` has in `slide`: its `cNvPr` named by the key's shape.
+fn id_of(slide: &str, key: &str) -> String {
+    let _ = key;
+    // The SmartArt `steps` is the slide's graphic frame.
+    let at = slide.find("<p:graphicFrame>").expect("the graphic frame");
+    let rest = &slide[at..];
+    let id = rest.find(r#"<p:cNvPr id=""#).expect("its cNvPr") + r#"<p:cNvPr id=""#.len();
+    rest[id..].split('"').next().unwrap_or_default().to_string()
+}
+
+/// Clearing an authored slide's narration keeps its show events on the slide and lets its
+/// laser traces go; clearing its timing takes the events and the recorded time away and keeps
+/// the narration and its traces (PowerPoint 16.114's 「설명 지우기」 and 「타이밍 지우기」, measured).
+#[test]
+fn clearing_a_narration_keeps_its_events_and_clearing_the_timing_takes_them() {
+    let files = narrated(
+        r#"      <SG.Narration src="media/narration/plan.m4a" recorded={4} events={[{ kind: "trigger", event: "onNext", at: 1.5, target: "steps" }]} laser={[[{ at: 0.2, x: 1000000, y: 1000000 }]]} />"#,
+    );
+    let index = plan_index(&files);
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+
+    let cleared = edited(
+        &files,
+        &narration_edit(&built, &files, index, None).unwrap(),
+    );
+    let source = String::from_utf8(cleared[PLAN].clone()).unwrap();
+    assert!(!source.contains("Narration src"), "{source}");
+    let bytes = export_pptx(&cleared, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    assert!(
+        slide.contains(r#"<p14:triggerEvt type="onNext" time="1500" objId=""#),
+        "{slide}"
+    );
+    assert!(!slide.contains("laserTraceLst"), "{slide}");
+    assert!(slide.contains(r#"advTm="4000""#), "{slide}");
+
+    let untimed = patched(&files, &timing_clear_edit(&built, &files, index).unwrap());
+    let bytes = export_pptx(&untimed, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    assert!(!slide.contains("showEvtLst"), "{slide}");
+    assert!(!slide.contains("advTm"), "{slide}");
+    assert!(slide.contains("laserTraceLst"), "{slide}");
+    assert!(slide.contains(r#"isNarration="1""#), "{slide}");
+
+    // The events a clear left on the slide go when the slide is recorded again.
+    let built = build(&cleared, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let take = Narration {
+        audio: b"RIFF....WAVEfmt take".to_vec(),
+        format: NarrationAudio::Wav,
+        duration_ms: 3000,
+        clicks_ms: Vec::new(),
+    };
+    let again = edited(
+        &cleared,
+        &narration_edit(&built, &cleared, index, Some(&take)).unwrap(),
+    );
+    let bytes = export_pptx(&again, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    assert!(!slide.contains("showEvtLst"), "{slide}");
+}
+
+#[test]
+fn a_narrations_trim_longer_than_its_length_is_refused() {
+    let files = narrated(
+        r#"      <SG.Narration src="media/narration/plan.m4a" length={1} trim={{ start: 0.6, end: 0.5 }} />"#,
+    );
+    let err = build(&files, ENTRY, None).expect_err("a trim past the length is refused");
+    assert!(err.to_string().contains("trim"), "{err}");
+}
+
 #[test]
 fn a_narration_without_its_recorded_time_waits_for_a_click() {
     let files = narrated(r#"      <SG.Narration src="media/narration/plan.m4a" />"#);

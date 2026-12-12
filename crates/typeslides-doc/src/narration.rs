@@ -32,8 +32,9 @@ use typeslides_registry::{Registry, presentation_package};
 
 use crate::DeckModel;
 use crate::timings::{
-    children, is_narration, js, removal, remove_prop, set_advance, set_prop, set_timing_tag,
-    slide_element, timing_value,
+    EVENTS_EXTENSION, LASER_EXTENSION, add_extension, children, is_narration, js, removal,
+    remove_extension, remove_prop, set_advance, set_prop, set_timing_tag, slide_element,
+    timing_value,
 };
 
 /// The kind of file a narration's recording is.
@@ -163,12 +164,12 @@ pub fn narration_edit(
             let id = next_free(&shape_ids(&model.slide), 1, UNSIGNED_INT_MAX)
                 .ok_or_else(|| fail(String::from("the slide holds every shape number")))?;
             let t = timing.get_or_insert_with(p::SlideTiming::default);
-            add_narration(t, &id.to_string(), VOLUME, false).map_err(fail)?;
+            add_narration(t, &id.to_string(), VOLUME, false, None).map_err(fail)?;
             edit.files.push((audio_path.clone(), n.audio.clone()));
             edit.files
                 .push((ICON.to_string(), icon_png().map_err(fail)?));
             let (cx, cy) = slide_size(&deck_model.deck.presentation);
-            let picture = picture_xml(Some(i64::try_from(id).unwrap_or(i64::MAX)), cx, cy);
+            let picture = picture_xml(Some(i64::try_from(id).unwrap_or(i64::MAX)), cx, cy, None);
             let (mut node, _) = Registry::shared()
                 .node_from_xml("p:CT_Picture", &picture, &picture_targets(&audio_path))
                 .map_err(fail)?;
@@ -203,6 +204,19 @@ pub fn narration_edit(
                 &js(&n.duration_ms.to_string()),
                 RECORDED,
             ));
+            // A new recording holds no laser trace and no show event.
+            patches.extend(remove_extension(
+                &source.file,
+                &text,
+                &element,
+                LASER_EXTENSION,
+            ));
+            patches.extend(remove_extension(
+                &source.file,
+                &text,
+                &element,
+                EVENTS_EXTENSION,
+            ));
             // A recording with no click writes no tag (measured), and takes away the one the
             // slide had.
             let tag = (!n.clicks_ms.is_empty()).then(|| timing_value(&n.clicks_ms));
@@ -216,6 +230,14 @@ pub fn narration_edit(
         None => {
             if let Some(k) = &old_key {
                 patches.extend(remove_child(&source.file, &text, &element, k));
+                // The laser traces go with the narration; the show events stay (PowerPoint
+                // 16.114's 「현재 슬라이드의 설명 지우기」, measured).
+                patches.extend(remove_extension(
+                    &source.file,
+                    &text,
+                    &element,
+                    LASER_EXTENSION,
+                ));
             }
             if let Some(t) = &timing {
                 let keys: BTreeMap<String, String> = shapes
@@ -299,6 +321,15 @@ fn authored_edit(
                     Some(&timing_value(&clicks)),
                 ));
             }
+            // The show events stay on the slide and the laser traces go, as the narration's
+            // clear does in PowerPoint 16.114 (measured).
+            if let Some(events) = child.value_at(&["events"]) {
+                let item = events_tsx(text, events)
+                    .map_err(|m| fail(format!("a Narration's events {m}")))?;
+                if let Some(item) = item {
+                    patches.push(add_extension(path, element, &item));
+                }
+            }
         }
     }
     if let Some(n) = narration {
@@ -313,9 +344,10 @@ fn authored_edit(
             tsx.push_str(&format!(" clicks={{[{}]}}", clicks.join(", ")));
         }
         tsx.push_str(" />");
-        // The child's clicks are the slide's: a tag left on the slide by a narration cleared
-        // before goes.
+        // The child's clicks and events are the slide's: a tag or events left on the slide by a
+        // narration cleared before go.
         patches.extend(set_timing_tag(path, text, element, None));
+        patches.extend(remove_extension(path, text, element, EVENTS_EXTENSION));
         patches.push(
             insert_child(path, text, element.range.start, None, &tsx).map_err(|e| fail(e.0))?,
         );
@@ -330,6 +362,71 @@ fn authored_edit(
     patches.sort_by(|a, b| a.file.cmp(&b.file).then(b.range.start.cmp(&a.range.start)));
     edit.patches = patches;
     Ok(edit)
+}
+
+/// The slide's extension entry, as TSX, holding the show events a `Narration` states in
+/// `events` (its literal list in `text`); `None` for an empty list.
+fn events_tsx(text: &str, events: &Value) -> Result<Option<String>, String> {
+    let Value::Array { items, .. } = events else {
+        return Err(String::from("are not a list"));
+    };
+    if items.is_empty() {
+        return Ok(None);
+    }
+    let mut records = Vec::new();
+    for item in items {
+        let Value::Object { entries, .. } = item else {
+            return Err(String::from("hold something other than objects"));
+        };
+        let get = |name: &str| entries.iter().find(|(k, _)| k == name).map(|(_, v)| v);
+        let literal = |name: &str| match get(name) {
+            Some(Value::Literal(l)) => Some(l.value.clone()),
+            _ => None,
+        };
+        let time = |name: &str| match literal(name) {
+            Some(Literal::Number(n)) if n >= 0.0 => {
+                // Whole milliseconds, as a new value is written.
+                #[allow(clippy::cast_possible_truncation)]
+                let ms = (n * 1000.0).round() as i64;
+                Ok(js(&ms.to_string()))
+            }
+            Some(Literal::String(s)) => Ok(js(&s)),
+            _ => Err(format!("state {name} as seconds or as a file writes it")),
+        };
+        let element = match literal("kind") {
+            Some(Literal::String(k)) => match k.as_str() {
+                "trigger" => "triggerEvt",
+                "play" => "playEvt",
+                "stop" => "stopEvt",
+                "pause" => "pauseEvt",
+                "resume" => "resumeEvt",
+                "seek" => "seekEvt",
+                "null" => "nullEvt",
+                _ => return Err(format!("name the kind {k:?}")),
+            },
+            _ => return Err(String::from("name their kind")),
+        };
+        let target = match get("target") {
+            Some(v) => text[v.range()].to_string(),
+            None => return Err(String::from("name their shape")),
+        };
+        let mut fields = vec![format!("objId: {target}"), format!("time: {}", time("at")?)];
+        if element == "triggerEvt" {
+            match literal("event") {
+                Some(Literal::String(e)) => fields.push(format!("type: {}", js(&e))),
+                _ => return Err(String::from("of a trigger name its event")),
+            }
+        }
+        if element == "seekEvt" {
+            fields.push(format!("seek: {}", time("to")?));
+        }
+        records.push(format!("{{ {element}: {{ {} }} }}", fields.join(", ")));
+    }
+    Ok(Some(format!(
+        "{{ showEvtLst: {{ choice: [{}] }}, uri: {} }}",
+        records.join(", "),
+        js(EVENTS_EXTENSION)
+    )))
 }
 
 /// The milliseconds of a seconds literal `value` in `text`; `None` for no value.

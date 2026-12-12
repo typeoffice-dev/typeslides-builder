@@ -7741,9 +7741,114 @@
               },
               "type": "array"
             },
+            "events": {
+              "description": "Recorded show events: kind, at, target (key or id), a trigger's event, a seek's to.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "at": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "event": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "trigger",
+                      "play",
+                      "stop",
+                      "pause",
+                      "resume",
+                      "seek",
+                      "null"
+                    ],
+                    "type": "string"
+                  },
+                  "target": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "to": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "at",
+                  "target"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
             "icon": {
               "description": "The picture the editing view shows for the recording, in the deck's files.",
               "type": "string"
+            },
+            "laser": {
+              "description": "Recorded laser traces, each a list of points.",
+              "items": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "x": {
+                      "$ref": "#/$defs/Length"
+                    },
+                    "y": {
+                      "$ref": "#/$defs/Length"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "x",
+                    "y"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "length": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "The recording's length."
             },
             "muted": {
               "description": "Whether the recording plays muted.",
@@ -7756,6 +7861,33 @@
             "src": {
               "description": "The recording: an .m4a holding AAC or a .wav holding PCM samples, in the deck's files.",
               "type": "string"
+            },
+            "trim": {
+              "additionalProperties": false,
+              "description": "Time left unplayed at the start and end.",
+              "properties": {
+                "end": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "start": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "type": "object"
             },
             "volume": {
               "description": "The recording's volume, from 0 to 1.",

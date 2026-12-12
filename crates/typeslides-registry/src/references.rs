@@ -30,7 +30,8 @@ pub const PRESENTATION_REL_ATTRIBUTES: &[(&str, &str, RelKind)] = &[
 ];
 
 /// Attributes of PresentationML elements that name a shape of the same part: an animation's
-/// target or build entry, a control, an OLE object and a media bookmark.
+/// target or build entry, a control, an OLE object, a media bookmark and a recorded show
+/// event's object ([MS-PPTX] 2.3.3.16, 2.3.3.17, 2.3.3.19, 2.3.3.31).
 pub const PRESENTATION_SHAPE_REFERENCES: &[(&str, &str)] = &[
     ("p:CT_TLShapeTargetElement", "spid"),
     ("p:CT_TLSubShapeId", "spid"),
@@ -41,6 +42,10 @@ pub const PRESENTATION_SHAPE_REFERENCES: &[(&str, &str)] = &[
     ("p:CT_Control", "spid"),
     ("p:CT_OleObject", "spid"),
     ("p14:CT_MediaBookmarkTarget", "spid"),
+    ("p14:CT_TriggerEventRecord", "objId"),
+    ("p14:CT_MediaPlaybackEventRecord", "objId"),
+    ("p14:CT_MediaSeekEventRecord", "objId"),
+    ("p14:CT_NullEventRecord", "objId"),
 ];
 
 /// Attributes the package writer sets, each naming the part a list entry stands for: a deck

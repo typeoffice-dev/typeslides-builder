@@ -17099,7 +17099,7 @@ export interface MediaPlaybackEventRecordProps<U extends UnitMode = "authored"> 
   /** `p14:CT_MediaPlaybackEventRecord@time` */
   time: string;
   /** `p14:CT_MediaPlaybackEventRecord@objId` */
-  objId: number;
+  objId: number | string;
   children?: never;
 }
 
@@ -17108,7 +17108,7 @@ export interface MediaSeekEventRecordProps<U extends UnitMode = "authored"> {
   /** `p14:CT_MediaSeekEventRecord@time` */
   time: string;
   /** `p14:CT_MediaSeekEventRecord@objId` */
-  objId: number;
+  objId: number | string;
   /** `p14:CT_MediaSeekEventRecord@seek` */
   seek: string;
   children?: never;
@@ -17128,7 +17128,7 @@ export interface NullEventRecordProps<U extends UnitMode = "authored"> {
   /** `p14:CT_NullEventRecord@time` */
   time: string;
   /** `p14:CT_NullEventRecord@objId` */
-  objId: number;
+  objId: number | string;
   children?: never;
 }
 
@@ -17264,7 +17264,7 @@ export interface TriggerEventRecordProps<U extends UnitMode = "authored"> {
   /** `p14:CT_TriggerEventRecord@time` */
   time: string;
   /** `p14:CT_TriggerEventRecord@objId` */
-  objId: number;
+  objId: number | string;
   children?: never;
 }
 

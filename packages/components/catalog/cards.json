@@ -22055,6 +22055,28 @@
           "unit": "seconds"
         },
         {
+          "description": "The recording's length.",
+          "name": "length",
+          "type": "number | string",
+          "unit": "seconds"
+        },
+        {
+          "description": "Time left unplayed at the start and end.",
+          "name": "trim",
+          "type": "{ start?: number | string; end?: number | string }",
+          "unit": "seconds"
+        },
+        {
+          "description": "Recorded show events: kind, at, target (key or id), a trigger's event, a seek's to.",
+          "name": "events",
+          "type": "({ kind: \"trigger\" | \"play\" | \"stop\" | \"pause\" | \"resume\" | \"seek\" | \"null\"; at: number | string; target: string | number; event?: string; to?: number | string })[]"
+        },
+        {
+          "description": "Recorded laser traces, each a list of points.",
+          "name": "laser",
+          "type": "(({ at: number | string; x: Length; y: Length })[])[]"
+        },
+        {
           "default": 0.8,
           "description": "The recording's volume, from 0 to 1.",
           "name": "volume",
