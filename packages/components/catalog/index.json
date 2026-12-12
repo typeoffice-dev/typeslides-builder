@@ -251,6 +251,11 @@
   },
   {
     "category": "media",
+    "name": "Narration",
+    "summary": "A slide's recorded narration."
+  },
+  {
+    "category": "media",
     "name": "OleObject",
     "summary": "An embedded file another application opens (a workbook, a document), shown in a graphic frame as its preview picture."
   },

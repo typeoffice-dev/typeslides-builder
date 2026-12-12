@@ -475,6 +475,43 @@ export declare const Master: S.Component<Omit<S.SlideMasterProps, "cSld" | "clrM
 } & S.LayoutContainerProps>;
 
 /**
+ * A slide's recorded narration.
+ *
+ * Use when: The presenter's voice was recorded over a slide, as a slide show recording makes it.
+ * Instead: `Picture` for a sound placed on the slide.
+ */
+export declare const Narration: S.Component<{
+  /** The recording: an .m4a holding AAC or a .wav holding PCM samples, in the deck's files. */
+  src: string;
+  /**
+   * How long the slide was shown while recording: the slide moves on after it.
+   * Unit: seconds. Range: at least 0.
+   */
+  recorded: number;
+  /**
+   * When each click of the main sequence was made while recording, from the slide's start, in order.
+   * Unit: seconds.
+   */
+  clicks?: number[];
+  /**
+   * The recording's volume, from 0 to 1.
+   * Range: 0 to 1. Default: `0.8`.
+   */
+  volume?: number;
+  /**
+   * Whether the recording plays muted.
+   * Default: `false`.
+   */
+  muted?: boolean;
+  /**
+   * The picture the editing view shows for the recording, in the deck's files.
+   * Default: `"media/narration/icon.png"`.
+   */
+  icon?: string;
+  children?: never;
+}>;
+
+/**
  * A slide's notes page: its paragraphs go into the body placeholder.
  *
  * Use when: The speaker notes of a slide.

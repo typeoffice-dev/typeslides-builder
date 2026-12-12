@@ -438,6 +438,11 @@ pub(crate) const RECORDS: &[Record] = &[
                 &[Accept::Component("SlideTiming")],
                 "The slide's timing, written by Animate or as schema props.",
             ),
+            one(
+                "narration",
+                &[Accept::Component("Narration")],
+                "The slide's recorded narration.",
+            ),
             many("comments", &[Accept::Component("Comment")], "Comments."),
             many(
                 "legacyComments",
@@ -475,7 +480,7 @@ pub(crate) const RECORDS: &[Record] = &[
             ],
         },
         LayoutProps::Container,
-        &["Layout", "Title", "Notes", "Animate"],
+        &["Layout", "Title", "Notes", "Animate", "Narration"],
     ),
     structure(
         "Box",

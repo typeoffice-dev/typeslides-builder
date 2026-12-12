@@ -293,14 +293,15 @@ fn needs_alt_text(item: &Item<'_>) -> Option<&'static str> {
 }
 
 /// `alt-text-missing`: a picture, chart, graphic frame, media, OLE object or shape with no
-/// text that has neither alt text nor a decorative mark. An element a library component
+/// text that has neither alt text nor a decorative mark; the picture a narration plays, which
+/// the show never draws, is none of them. An element a library component
 /// expanded to is reported only when the component takes an alt text prop.
 fn alt_text(slide: &Slide<'_>, calls: &SlideCalls, raw: &mut Vec<Raw>) {
     for item in &slide.items {
         let Some(kind) = needs_alt_text(item) else {
             continue;
         };
-        if item.has_descr || item.background {
+        if item.has_descr || item.background || item.narration {
             continue;
         }
         if !author_can_describe(item, calls) {

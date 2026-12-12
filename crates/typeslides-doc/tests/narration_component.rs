@@ -1,0 +1,190 @@
+//! A slide's `Narration` written by its author lowers into the form PowerPoint for Mac saves a
+//! recorded narration (`docs/design/playback.md` 「PowerPoint 녹음의 저장 형태」): the picture
+//! in the lower right corner playing the recording, a step-0 `playFrom(0.0)` and a narration
+//! audio node, the recorded time as the transition's `advTm`, the clicks as the `TIMING` tag.
+
+mod common;
+
+use std::io::{Cursor, Read};
+
+use common::plan_deck::{PLAN, quarterly, with_plan};
+use typecore_doc::Files;
+use typeslides_doc::{
+    DeckModel, ENTRY, Narration, NarrationAudio, NarrationEdit, build, export_pptx, has_narration,
+    narration_edit,
+};
+
+fn entry(bytes: &[u8], name: &str) -> String {
+    let mut z = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    let mut f = z.by_name(name).unwrap();
+    let mut s = String::new();
+    f.read_to_string(&mut s).unwrap();
+    s
+}
+
+/// The quarterly deck with the plan slide narrated by `narration`, its files beside it.
+fn narrated(narration: &str) -> Files {
+    let mut files = with_plan("", narration);
+    files.insert(
+        "media/narration/plan.m4a".into(),
+        b"....ftypM4A take".to_vec(),
+    );
+    files.insert(
+        "media/narration/icon.png".into(),
+        include_bytes!("../../../testing/decks/quarterly/img/logo.png").to_vec(),
+    );
+    files
+}
+
+/// The place of the plan slide among the deck's slides.
+fn plan_index(files: &Files) -> usize {
+    let built = build(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    DeckModel::of(&built)
+        .deck
+        .slides
+        .iter()
+        .position(|s| s.key.contains("plan"))
+        .expect("the plan slide")
+}
+
+#[test]
+fn an_authored_narration_writes_the_form_powerpoint_saves() {
+    let files = narrated(
+        r#"      <SG.Narration src="media/narration/plan.m4a" recorded={4.2} clicks={[1.5, 3.1]} />"#,
+    );
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let index = plan_index(&files);
+    assert!(has_narration(&built, index), "the slide plays a narration");
+    let bytes = export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    assert!(slide.contains(r#"isNarration="1""#), "{slide}");
+    assert!(slide.contains(r#"cmd="playFrom(0.0)""#), "{slide}");
+    assert!(slide.contains(r#"advTm="4200""#), "{slide}");
+    assert!(slide.contains(r#"showWhenStopped="0""#), "{slide}");
+    assert!(slide.contains("<a:audioFile"), "{slide}");
+    // An 812800 EMU square 215900 in from the slide's right and bottom edges.
+    let presentation = entry(&bytes, "ppt/presentation.xml");
+    let size = |name: &str| -> i64 {
+        let at = presentation.find("<p:sldSz").unwrap();
+        presentation[at..]
+            .split(&format!("{name}=\""))
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
+            .and_then(|v| v.parse().ok())
+            .unwrap()
+    };
+    let (x, y) = (size("cx") - 1_028_700, size("cy") - 1_028_700);
+    assert!(
+        slide.contains(&format!(r#"<a:off x="{x}" y="{y}"/>"#)),
+        "{slide}"
+    );
+    let rels = entry(
+        &bytes,
+        &format!("ppt/slides/_rels/slide{}.xml.rels", index + 1),
+    );
+    let tag_rel = rels
+        .split("<Relationship ")
+        .find(|r| r.contains("/tags\""))
+        .unwrap_or_else(|| panic!("no tags relationship: {rels}"));
+    let target = tag_rel
+        .split("Target=\"../")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+    let tags = entry(&bytes, &format!("ppt/{target}"));
+    assert!(tags.contains(r#"name="TIMING" val="|1.5|1.6""#), "{tags}");
+}
+
+#[test]
+fn a_narration_plays_beside_the_slides_effects_and_its_transition() {
+    let plan = String::from_utf8(narrated("")[PLAN].clone()).unwrap();
+    let has_transition = plan.contains("transition=");
+    let files = narrated(r#"      <SG.Narration src="media/narration/plan.m4a" recorded={6} />"#);
+    let index = plan_index(&files);
+    let bytes = export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    assert!(slide.contains(r#"advTm="6000""#), "{slide}");
+    assert_eq!(
+        slide.matches("nodeType=\"mainSeq\"").count(),
+        1,
+        "one main sequence: {slide}"
+    );
+    if !has_transition {
+        assert!(
+            slide.contains(r#"spd="slow""#),
+            "a recorded slide's transition: {slide}"
+        );
+    }
+}
+
+#[test]
+fn a_narration_without_its_recording_says_so() {
+    let files = with_plan("", r#"      <SG.Narration recorded={2} />"#);
+    let err = build(&files, ENTRY, None).expect_err("a narration with no recording is refused");
+    let said = format!("{err} {:?}", err.diagnostics());
+    assert!(said.contains("src"), "{said}");
+}
+
+/// `files` with a narration edit applied.
+fn edited(files: &Files, edit: &NarrationEdit) -> Files {
+    let mut out = files.clone();
+    for p in &edit.patches {
+        let mut text = String::from_utf8(out[&p.file].clone()).unwrap();
+        text.replace_range(p.range.clone(), &p.text);
+        out.insert(p.file.clone(), text.into_bytes());
+    }
+    for (path, bytes) in &edit.files {
+        out.insert(path.clone(), bytes.clone());
+    }
+    out
+}
+
+#[test]
+fn recording_an_authored_slide_writes_its_narration_and_clearing_takes_it_out() {
+    let files = quarterly();
+    let index = plan_index(&files);
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let take = Narration {
+        audio: b"RIFF....WAVEfmt take".to_vec(),
+        format: NarrationAudio::Wav,
+        duration_ms: 4200,
+        clicks_ms: vec![1500, 3100],
+    };
+    let edit = narration_edit(&built, &files, index, Some(&take)).unwrap_or_else(|e| panic!("{e}"));
+    let recorded = edited(&files, &edit);
+    let source = String::from_utf8(recorded[PLAN].clone()).unwrap();
+    assert!(
+        source.contains(
+            r#"<Narration src="media/narration/plan.wav" recorded={4.2} clicks={[1.5, 3.1]} />"#
+        ),
+        "{source}"
+    );
+    let built = build(&recorded, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(has_narration(&built, index));
+    let bytes = export_pptx(&recorded, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    assert!(slide.contains(r#"advTm="4200""#), "{slide}");
+    // Recording again replaces the narration; clearing takes it out and builds as before.
+    let again = narration_edit(&built, &recorded, index, Some(&take)).unwrap();
+    let twice = edited(&recorded, &again);
+    let source = String::from_utf8(twice[PLAN].clone()).unwrap();
+    assert_eq!(source.matches("<Narration ").count(), 1, "{source}");
+    let cleared = edited(
+        &recorded,
+        &narration_edit(&built, &recorded, index, None).unwrap(),
+    );
+    let cleared = String::from_utf8(cleared[PLAN].clone()).unwrap();
+    assert!(!cleared.contains("<Narration"), "{cleared}");
+    let built = build(
+        &edited(
+            &recorded,
+            &narration_edit(&built, &recorded, index, None).unwrap(),
+        ),
+        ENTRY,
+        None,
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert!(!has_narration(&built, index));
+}

@@ -965,8 +965,13 @@ PowerPoint 등)가 쓴 덱에서 읽고 재생한다.
 
 기록과 레이저 점의 시각은 화면 전환을 뺀 슬라이드 시작에서 잰다(2.3.3.9, 2.3.3.16, 2.3.3.31).
 
-원문은 `Narration` 컴포넌트이고 그 슬라이드의 자식이다. prop은 파일, 파일 길이, 자르기, 음량, 음소거, 녹음한 시간, 기록한
-클릭 시간, 가져온 덱의 사건 기록과 레이저 궤적이다. 편집기의 녹음은 PowerPoint for Mac과 같이 `advTm`과 `TIMING` 태그를
+원문은 `Narration` 컴포넌트이고 그 슬라이드의 자식(슬롯 `narration`, 하나)이다. prop은 녹음 파일(`src`), 녹음한
+시간(`recorded`, 초), 기록한 클릭 시각(`clicks`, 슬라이드 시작에서 잰 초의 목록), 음량(`volume`, 0–1, 기본 0.8), 음소거(`muted`),
+편집 화면의 아이콘 그림(`icon`, 기본 `media/narration/icon.png`)이다. 덱 조립이 이것을 「PowerPoint 녹음의 저장 형태」로
+내린다. 그림은 슬라이드 크기에서 자리를 정하고, 재생 효과와 오디오 노드는 슬라이드의 타이밍(`Animate`가 쓴 것 포함)에 더하고,
+`advTm`은 `transition` prop에(없으면 녹음한 전환으로), 클릭은 `tags` prop이나 슬라이드의 태그 목록에 쓴다. 자르기, 파일 길이,
+사건 기록, 레이저 궤적은 저작 prop으로 받지 않는다. 이것이 든 가져온 덱의 내레이션은 기본 컴포넌트 형식(그림과 `timing`)
+그대로 남는다. 접근성 검사는 내레이션의 그림을 대체 텍스트가 필요한 그림으로 보지 않는다(쇼에서 그리지 않는다). 편집기의 녹음은 PowerPoint for Mac과 같이 `advTm`과 `TIMING` 태그를
 쓰고 사건 기록과 레이저 궤적은 만들지 않는다. 녹음 파일은 모노 48 kHz의 AAC를 담은 MP4 오디오(`.m4a`, `audio/mp4`)나 16비트 PCM WAV(`.wav`,
 `audio/x-wav`)이고 덱 폴더의 `media/narration/`에 슬라이드 키를 이름으로 둔다. PowerPoint 16.114는 WAV 내레이션도
 쇼에서 재생하고, 저장할 때 파일을 바이트 그대로 둔다(측정). macOS 데스크톱은 마이크 샘플을 WAV로 쓴 뒤 운영 체제의
@@ -1059,7 +1064,8 @@ PowerPoint 16.114에서 빈 슬라이드 두 장을 「슬라이드 쇼 녹화�
 ### 쓰기
 
 `typeslides_doc::narration_edit`는 녹음 파일(`.m4a` 또는 `.wav`, `NarrationAudio`), 녹음한 시간, 주 시퀀스의 클릭 시각을 받아 슬라이드 하나에
-내레이션을 쓰거나 바꾸거나 지우는 원문 패치와 파일을 돌려준다. 가져온 덱의 기본 컴포넌트 형식(`typeslides import --literal`,
+내레이션을 쓰거나 바꾸거나 지우는 원문 패치와 파일을 돌려준다. 저자가 쓴 슬라이드(가져온 덱 표지가 없는 모듈)에는 `Narration`
+자식을 쓰거나 바꾸거나 지우고 컴포넌트를 가져온다. 가져온 덱의 기본 컴포넌트 형식(`typeslides import --literal`,
 보기 세션이 PPTX를 여는 형식)에서 그 슬라이드 요소의 `timing`, `transition`, `cSld` prop과 `Picture` 자식을 고치고,
 「PowerPoint 녹음의 저장 형태」를 그대로 쓴다.
 

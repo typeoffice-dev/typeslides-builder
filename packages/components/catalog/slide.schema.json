@@ -509,6 +509,9 @@
                 "$ref": "#/$defs/MetricHighlight"
               },
               {
+                "$ref": "#/$defs/Narration"
+              },
+              {
                 "$ref": "#/$defs/Notes"
               },
               {
@@ -1106,6 +1109,9 @@
               },
               {
                 "$ref": "#/$defs/MetricHighlight"
+              },
+              {
+                "$ref": "#/$defs/Narration"
               },
               {
                 "$ref": "#/$defs/Notes"
@@ -7716,6 +7722,59 @@
       ],
       "type": "object"
     },
+    "Narration": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "Narration"
+        },
+        "key": {
+          "type": "string"
+        },
+        "props": {
+          "additionalProperties": false,
+          "properties": {
+            "clicks": {
+              "description": "When each click of the main sequence was made while recording, from the slide's start, in order.",
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "icon": {
+              "description": "The picture the editing view shows for the recording, in the deck's files.",
+              "type": "string"
+            },
+            "muted": {
+              "description": "Whether the recording plays muted.",
+              "type": "boolean"
+            },
+            "recorded": {
+              "description": "How long the slide was shown while recording: the slide moves on after it.",
+              "type": "number"
+            },
+            "src": {
+              "description": "The recording: an .m4a holding AAC or a .wav holding PCM samples, in the deck's files.",
+              "type": "string"
+            },
+            "volume": {
+              "description": "The recording's volume, from 0 to 1.",
+              "type": "number"
+            }
+          },
+          "required": [
+            "src",
+            "recorded"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "component",
+        "props"
+      ],
+      "type": "object"
+    },
     "Notes": {
       "additionalProperties": false,
       "properties": {
@@ -14224,6 +14283,9 @@
           },
           {
             "$ref": "#/$defs/MetricHighlight"
+          },
+          {
+            "$ref": "#/$defs/Narration"
           },
           {
             "$ref": "#/$defs/Notes"

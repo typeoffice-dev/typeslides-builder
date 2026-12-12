@@ -62,6 +62,7 @@ mod corrected;
 mod graphics;
 mod index;
 mod memo;
+mod narration;
 mod notes_master;
 pub use notes_master::default_notes_master_of;
 mod ole;
@@ -289,6 +290,8 @@ struct Builder<'r> {
     /// Whether the written-tree memo found the lint profiles and the numbers index as the
     /// build before left them, so a kept part's profiles and numbers answer as they did.
     settled: bool,
+    /// The presentation's slide size in EMU, which a narration's picture is placed by.
+    slide_size: (i64, i64),
 }
 
 /// The slide-root container props a part's own props state, taken out of them.

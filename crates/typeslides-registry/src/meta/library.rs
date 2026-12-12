@@ -183,6 +183,44 @@ const DIRECTED_EFFECT_PROPS: &[PropMeta] = &[
     ),
 ];
 
+/// A narration's props (`docs/design/playback.md` 「내레이션」): the recording and what was
+/// recorded with it.
+const NARRATION_PROPS: &[PropMeta] = &[
+    required(
+        "src",
+        STRING,
+        "The recording: an .m4a holding AAC or a .wav holding PCM samples, in the deck's files.",
+    ),
+    required(
+        "recorded",
+        NUMBER,
+        "How long the slide was shown while recording: the slide moves on after it.",
+    )
+    .unit(Unit::Seconds)
+    .range(Some(0.0), None),
+    optional(
+        "clicks",
+        TsType::Array(&NUMBER),
+        "When each click of the main sequence was made while recording, from the slide's start, in order.",
+    )
+    .unit(Unit::Seconds),
+    optional(
+        "volume",
+        NUMBER,
+        "The recording's volume, from 0 to 1.",
+    )
+    .range(Some(0.0), Some(1.0))
+    .default("0.8"),
+    optional("muted", TsType::Name("boolean"), "Whether the recording plays muted.")
+        .default("false"),
+    optional(
+        "icon",
+        STRING,
+        "The picture the editing view shows for the recording, in the deck's files.",
+    )
+    .default("\"media/narration/icon.png\""),
+];
+
 const KEPT_PROPS: &[PropMeta] = &[
     required(
         "effect",
@@ -1008,6 +1046,23 @@ pub(crate) const RECORDS: &[Record] = &[
         expands_to: Some("SlideTiming"),
         fixes: &[],
         related: &["Appear", "Fade", "FlyIn", "Slide"],
+    },
+    Record {
+        name: "Narration",
+        tier: Tier::Authoring,
+        category: Category::Media,
+        area: None,
+        summary: "A slide's recorded narration.",
+        guidance: Some(Guidance {
+            use_when: "The presenter's voice was recorded over a slide, as a slide show recording makes it.",
+            instead: &[("a sound placed on the slide", "Picture")],
+        }),
+        children: ChildRule::None,
+        props: PropSource::Declared(NARRATION_PROPS),
+        layout: LayoutProps::None,
+        expands_to: None,
+        fixes: &[],
+        related: &["Slide", "Animate"],
     },
     effect("Appear", "The target appears at once.", EFFECT_PROPS),
     effect("Fade", "The target fades in.", EFFECT_PROPS),
