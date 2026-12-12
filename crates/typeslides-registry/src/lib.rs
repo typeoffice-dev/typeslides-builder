@@ -37,6 +37,7 @@ mod library;
 mod lint;
 pub mod meta;
 mod morph;
+pub mod narration;
 #[cfg(feature = "package")]
 pub mod package;
 pub mod plan;
@@ -170,6 +171,7 @@ pub const RESERVED_NAMES: &[&str] = &[
     "TaperedStack",
     "HubSpoke",
     "Animate",
+    "Narration",
     "Variant",
     "Appear",
     "Fade",

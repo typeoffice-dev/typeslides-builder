@@ -208,6 +208,7 @@ impl Builder<'_> {
         let mut comment_sites = Vec::new();
         let mut legacy_sites = Vec::new();
         let mut timing = None;
+        let mut narration = None;
         let mut theme_override = None;
         let mut shapes = Vec::new();
         let timing_component = self.registry.component_name("p:CT_SlideTiming");
@@ -218,6 +219,7 @@ impl Builder<'_> {
                     theme_override = Some(self.theme_override(n));
                 }
                 ("timing", Child::Node(n)) => timing = Some(Node::clone(n)),
+                ("narration", Child::Node(n)) => narration = Some(Node::clone(n)),
                 ("comments", Child::Node(n)) => {
                     let index = comments.len();
                     comments.push(self.comment(n, &key, index));
@@ -245,6 +247,9 @@ impl Builder<'_> {
                 (_, other) => shapes.push(other.clone()),
             }
         }
+        let narrated = narration
+            .as_ref()
+            .and_then(|n| self.narration(n, &key, &mut props, &mut shapes));
         let mut root = self.layout_roots.get(&layout).cloned().unwrap_or_default();
         root.extend(take_root_props(&mut props));
         let id = PartId::new(SLIDE, &key);
@@ -259,6 +264,12 @@ impl Builder<'_> {
             e.message = format!("slide {key:?}: {}", e.message);
             self.writer.report(e);
         }
+        let timing = match (&narration, &narrated) {
+            (Some(n), Some(narrated)) => {
+                self.narration_timing(n, timing, narrated, &timing_component)
+            }
+            _ => timing,
+        };
         if let Some(timing) = timing {
             tree.children.push(Child::from(timing));
         }

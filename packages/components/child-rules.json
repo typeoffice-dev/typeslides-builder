@@ -9148,6 +9148,11 @@
     "schemaType": "dgm:CT_Name",
     "text": false
   },
+  "Narration": {
+    "components": [],
+    "rule": "none",
+    "text": false
+  },
   "Nary": {
     "components": [
       "AlternateContent",
@@ -14510,6 +14515,7 @@
       "LegacyComment",
       "LineChart",
       "MetricHighlight",
+      "Narration",
       "Notes",
       "NumberBadge",
       "NumberedBadge",
@@ -14586,6 +14592,15 @@
         "max": 1,
         "min": 0,
         "name": "timing"
+      },
+      {
+        "accept": [
+          "Narration"
+        ],
+        "description": "The slide's recorded narration.",
+        "max": 1,
+        "min": 0,
+        "name": "narration"
       },
       {
         "accept": [

@@ -669,6 +669,7 @@ export const REGISTERED = new Set([
   "MultiLvlStrRefExtension",
   "MultiLvlStrRefExtensionList",
   "Name",
+  "Narration",
   "Nary",
   "NaryPr",
   "NoFillProperties",

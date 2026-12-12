@@ -11,6 +11,7 @@ export const FlyIn = "FlyIn";
 export const Footer = "Footer";
 export const Footnote = "Footnote";
 export const Footnotes = "Footnotes";
+export const Narration = "Narration";
 export const Placeholder = "Placeholder";
 export const SlideNumber = "SlideNumber";
 export const SlideRef = "SlideRef";

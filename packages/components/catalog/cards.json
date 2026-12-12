@@ -22012,6 +22012,82 @@
     "tier": "primitive"
   },
   {
+    "category": "media",
+    "children": {
+      "rule": "none"
+    },
+    "entry": "@typeslides/components",
+    "examples": [
+      "catalog/examples/Narration.tsx"
+    ],
+    "guidance": {
+      "instead": [
+        {
+          "component": "Picture",
+          "when": "a sound placed on the slide"
+        }
+      ],
+      "use": "The presenter's voice was recorded over a slide, as a slide show recording makes it."
+    },
+    "name": "Narration",
+    "props": {
+      "props": [
+        {
+          "description": "The recording: an .m4a holding AAC or a .wav holding PCM samples, in the deck's files.",
+          "group": "required",
+          "name": "src",
+          "type": "string"
+        },
+        {
+          "description": "How long the slide was shown while recording: the slide moves on after it.",
+          "group": "required",
+          "name": "recorded",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "description": "When each click of the main sequence was made while recording, from the slide's start, in order.",
+          "name": "clicks",
+          "type": "number[]",
+          "unit": "seconds"
+        },
+        {
+          "default": 0.8,
+          "description": "The recording's volume, from 0 to 1.",
+          "name": "volume",
+          "range": {
+            "max": 1.0,
+            "min": 0.0
+          },
+          "type": "number"
+        },
+        {
+          "default": false,
+          "description": "Whether the recording plays muted.",
+          "name": "muted",
+          "type": "boolean"
+        },
+        {
+          "default": "media/narration/icon.png",
+          "description": "The picture the editing view shows for the recording, in the deck's files.",
+          "name": "icon",
+          "type": "string"
+        }
+      ],
+      "source": "declared"
+    },
+    "related": [
+      "Slide",
+      "Animate"
+    ],
+    "summary": "A slide's recorded narration.",
+    "tier": "authoring"
+  },
+  {
     "area": "math",
     "category": "text",
     "children": {
@@ -34634,6 +34710,14 @@
         },
         {
           "accept": [
+            "Narration"
+          ],
+          "description": "The slide's recorded narration.",
+          "max": 1,
+          "name": "narration"
+        },
+        {
+          "accept": [
             "Comment"
           ],
           "description": "Comments.",
@@ -34712,7 +34796,8 @@
       "Layout",
       "Title",
       "Notes",
-      "Animate"
+      "Animate",
+      "Narration"
     ],
     "summary": "A slide: the layout it follows, its shapes, its effects, its notes and its comments.",
     "tier": "authoring"
