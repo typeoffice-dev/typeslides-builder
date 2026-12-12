@@ -5,7 +5,7 @@ use typecore_package::DrawingRoot;
 
 /// The bytes of the deck's file at `path`, which `part` refers to, read again where the
 /// store released them.
-fn asset(deck: &Deck, path: &str, part: &str) -> Result<Arc<[u8]>, AssembleError> {
+pub(super) fn asset(deck: &Deck, path: &str, part: &str) -> Result<Arc<[u8]>, AssembleError> {
     deck.assets.load(path).map_err(|e| match e {
         AssetError::Unknown(_) => AssembleError::DanglingTarget {
             part: part.to_string(),
