@@ -153,7 +153,7 @@ fn shows_background(element: &p::GroupShapeChoiceChoice) -> bool {
 }
 
 /// The item keyed `key` among `items` and the groups inside them.
-fn keyed(items: Vec<Item>, key: &str) -> Option<Item> {
+pub(super) fn keyed(items: Vec<Item>, key: &str) -> Option<Item> {
     for item in items {
         let Item::Group(group) = item else {
             continue;

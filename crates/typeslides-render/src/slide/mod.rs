@@ -28,7 +28,8 @@ pub use insert_marks::{InsertButton, InsertSizes, insert_buttons};
 pub use layout_icons::{InsertGlyph, insert_glyph};
 pub use master_page::{
     InsertOffer, MasterPage, PagePlaceholder, master_page_count, master_page_key,
-    master_page_of_slide, master_page_placeholders, master_pages, render_master_page,
+    master_page_of_slide, master_page_placeholders, master_pages, render_master_composing,
+    render_master_page,
 };
 pub use typecore_render::element_style::{
     Composing, ElementStyle, FormatPart, Recolour, TextAt, TextFormat,
