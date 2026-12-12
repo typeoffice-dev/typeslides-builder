@@ -801,12 +801,12 @@ fn a_master_key_is_checked_again_whichever_master_the_memo_takes() {
 }
 
 #[test]
-fn a_master_or_layout_edit_builds_the_master_and_checks_every_slide_again() {
+fn a_master_or_layout_edit_builds_the_master_and_checks_the_slides_whose_layout_changed() {
     let fonts = common::app_fonts();
     let mut files = quarterly();
     let (mut memo, slides) = first(&files, &fonts);
-    // The master's own shape: the slides take their parts, and every slide is checked
-    // against the master again.
+    // The master's own shape: the slides take their parts, and their checks, since no
+    // slide's layout changed.
     edit(
         &mut files,
         "masters/corporate.tsx",
@@ -832,7 +832,7 @@ fn a_master_or_layout_edit_builds_the_master_and_checks_every_slide_again() {
             expanded: 1,
             expansions_reused: GRANDCHILDREN - 1,
             expansions_moved: 0,
-            checks_reused: 0,
+            checks_reused: slides,
         }
     );
     // The layout loses the date placeholder the summary slide's DateTime pairs with.
@@ -1449,7 +1449,7 @@ fn a_layout_or_master_edit_checks_again_only_the_slides_on_that_layout_or_master
     );
     let did = step(&mut memo, &files, &fonts, &changed(&["masters/second.tsx"]));
     assert_eq!((did.masters_built, did.checks_reused), (1, 8));
-    // The second master's own shape: the slides on both its layouts are checked again.
+    // The second master's own shape: no slide's layout changed, every slide keeps its checks.
     edit(
         &mut files,
         "masters/second.tsx",
@@ -1457,9 +1457,9 @@ fn a_layout_or_master_edit_checks_again_only_the_slides_on_that_layout_or_master
         r#"x: "2cm""#,
     );
     let did = step(&mut memo, &files, &fonts, &changed(&["masters/second.tsx"]));
-    assert_eq!((did.masters_built, did.checks_reused), (1, 7));
-    // The first master's own shape: the slides on its layout are checked again, the second
-    // master's are not.
+    assert_eq!((did.masters_built, did.checks_reused), (1, 9));
+    // The first master's own placeholder: its layout is written as before, every slide keeps
+    // its checks.
     edit(
         &mut files,
         "masters/corporate.tsx",
@@ -1474,7 +1474,7 @@ fn a_layout_or_master_edit_checks_again_only_the_slides_on_that_layout_or_master
         &fonts,
         &changed(&["masters/corporate.tsx"]),
     );
-    assert_eq!((did.masters_built, did.checks_reused), (1, 2));
+    assert_eq!((did.masters_built, did.checks_reused), (1, 9));
     // The first master's layout loses a placeholder: the slides on it are checked again.
     edit(
         &mut files,
