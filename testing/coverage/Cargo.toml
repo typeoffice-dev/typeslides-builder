@@ -9,15 +9,15 @@ description = "Dumps the model's schema binding tables for the coverage join"
 [workspace]
 
 [dependencies]
-typecore-model = { git = "https://github.com/typeoffice-dev/typecore", rev = "7608840358ec7f1aaa5d9c18d373b6aeeee8195c" }
+typecore-model = { git = "https://github.com/typeoffice-dev/typecore", rev = "0428624654b5fccbc067eee816e9d44218dc3485" }
 typeslides-model = { path = "../../crates/typeslides-model" }
-typecore-ooxml = { git = "https://github.com/typeoffice-dev/typecore", rev = "7608840358ec7f1aaa5d9c18d373b6aeeee8195c" }
+typecore-ooxml = { git = "https://github.com/typeoffice-dev/typecore", rev = "0428624654b5fccbc067eee816e9d44218dc3485" }
 typeslides-registry = { path = "../../crates/typeslides-registry" }
 
 # The same patched kurbo and ttf-parser the builder workspace builds.
 [patch.crates-io]
-kurbo = { git = "https://github.com/typeoffice-dev/typecore", rev = "7608840358ec7f1aaa5d9c18d373b6aeeee8195c" }
-ttf-parser = { git = "https://github.com/typeoffice-dev/typecore", rev = "7608840358ec7f1aaa5d9c18d373b6aeeee8195c" }
+kurbo = { git = "https://github.com/typeoffice-dev/typecore", rev = "0428624654b5fccbc067eee816e9d44218dc3485" }
+ttf-parser = { git = "https://github.com/typeoffice-dev/typecore", rev = "0428624654b5fccbc067eee816e9d44218dc3485" }
 
 [lints.rust]
 unsafe_code = "forbid"
