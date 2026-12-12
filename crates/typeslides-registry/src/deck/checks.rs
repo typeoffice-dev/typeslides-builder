@@ -44,7 +44,9 @@ impl Builder<'_> {
                     .at(*node),
                 );
             }
-            let taken = kept.as_deref().and_then(|k| k.checks(i));
+            let taken = kept
+                .as_deref()
+                .and_then(|k| k.checks(i, &slide.layout, &layouts));
             let (layout, reused_layout) = match taken {
                 Some((checks, true)) => (checks.layout.clone(), true),
                 _ => (self.layout_findings(deck, i, slide, node, &layouts), false),
