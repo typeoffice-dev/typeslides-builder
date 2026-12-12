@@ -191,10 +191,10 @@ const NARRATION_PROPS: &[PropMeta] = &[
         STRING,
         "The recording: an .m4a holding AAC or a .wav holding PCM samples, in the deck's files.",
     ),
-    required(
+    optional(
         "recorded",
         NUMBER,
-        "How long the slide was shown while recording: the slide moves on after it.",
+        "How long the slide was shown while recording: the slide moves on after it; without it the slide waits for a click.",
     )
     .unit(Unit::Seconds)
     .range(Some(0.0), None),

@@ -182,7 +182,7 @@
 - PieChart: { categories: (string | number)[]; series: ChartSeries[]; title?: string; frame?: Frame; name?: string; descr?: string; legend?: ChartLegend; dataLabels?: boolean; doughnut?: boolean; holeSize?: number; design?: "basic"; graphicFrame?: Residue<GraphicFrameProps>; shape?: Residue<CChartSpaceProps> } +item
 - RadarChart: { categories: (string | number)[]; series: ChartSeries[]; title?: string; frame?: Frame; name?: string; descr?: string; legend?: ChartLegend; dataLabels?: boolean; filled?: boolean; markers?: boolean; design?: "basic"; graphicFrame?: Residue<GraphicFrameProps>; shape?: Residue<CChartSpaceProps> } +item
 - ScatterChart: { categories: (string | number)[]; series: ChartSeries[]; title?: string; frame?: Frame; name?: string; descr?: string; legend?: ChartLegend; dataLabels?: boolean; markers?: boolean; lines?: boolean; smooth?: boolean; design?: "basic"; graphicFrame?: Residue<GraphicFrameProps>; shape?: Residue<CChartSpaceProps> } +item
-- Narration: { src: string; recorded: number; clicks?: number[]; volume?: number; muted?: boolean; icon?: string }
+- Narration: { src: string; recorded?: number; clicks?: number[]; volume?: number; muted?: boolean; icon?: string }
 - OleObject: the schema props of `p:CT_OleObject`
 - Callout: { fill?: Fill; line?: Line; frame?: Frame; name?: string; design?: "basic"; tailSide?: Side; tailOffset?: number; rounded?: boolean; shape?: Residue<ShapeProps> } +item
 - Connector: the schema props of `p:CT_Connector` +item

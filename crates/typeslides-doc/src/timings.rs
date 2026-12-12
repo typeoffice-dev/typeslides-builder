@@ -95,6 +95,81 @@ pub fn timings_edit(
     Ok(patches)
 }
 
+/// The entries a transition a recording or a rehearsal writes holds when it has no effect: the
+/// time, the speed and the duration.
+const BARE_TRANSITION: [&str; 3] = ["advTm", "spd", "dur"];
+
+/// The patches that clear the recorded time of slide `slide` of `built` in `files`, as
+/// 「현재 슬라이드의 타이밍 지우기」 does in PowerPoint 16.114 (measured): the transition's
+/// `advTm` goes, and a transition left with no effect (a speed and a duration alone, the form
+/// a recording writes) goes with it; an authored `Narration`'s `recorded` goes too. The
+/// `TIMING` tag and the narration stay. The patches run from the file's end back.
+pub fn timing_clear_edit(
+    built: &Built,
+    files: &dyn DocumentFiles,
+    slide: usize,
+) -> Result<Vec<Patch>, NarrationError> {
+    let (source, text, element) = slide_element(built, files, slide)?;
+    let path = &source.file;
+    let mut patches = clear_advance(path, &text, &element);
+    patches.extend(
+        children(path, &text, &element)
+            .iter()
+            .filter(|c| is_narration(&c.name))
+            .filter_map(|c| remove_prop(path, &text, c, "recorded")),
+    );
+    patches.sort_by_key(|p| Reverse(p.range.start));
+    Ok(patches)
+}
+
+/// Whether an element named `name` calls `Narration`, by its name or through a namespace
+/// import (`SG.Narration`); the name is reserved, so no other component takes it.
+pub(crate) fn is_narration(name: &str) -> bool {
+    name.rsplit('.').next() == Some("Narration")
+}
+
+/// Whether the transition object `value` holds no effect, only what [`BARE_TRANSITION`] names.
+fn bare(value: Option<&Value>) -> bool {
+    matches!(value, Some(Value::Object { entries, .. })
+        if entries.iter().all(|(k, _)| BARE_TRANSITION.contains(&k.as_str())))
+}
+
+/// The patches that take `advTm` off the slide's transition: off the `transition` prop, or off
+/// both transitions of the alternate content one stands in; a transition left bare goes whole.
+fn clear_advance(path: &str, text: &str, element: &ElementRanges) -> Vec<Patch> {
+    if let Some(value) = element.value_at(&["transition"]) {
+        if bare(Some(value)) {
+            return remove_prop(path, text, element, "transition")
+                .into_iter()
+                .collect();
+        }
+        return set_entry(path, text, element, "transition", &[], "advTm", None, "");
+    }
+    let mut patches = Vec::new();
+    for alternate in children(path, text, element)
+        .into_iter()
+        .filter(|c| c.name == "AlternateContent")
+    {
+        let branches: Vec<ElementRanges> = children(path, text, &alternate)
+            .into_iter()
+            .filter(|c| c.attribute("transition").is_some())
+            .collect();
+        if branches.is_empty() {
+            continue;
+        }
+        if branches.iter().all(|c| bare(c.value_at(&["transition"]))) {
+            patches.push(removal(path, text, &alternate.range));
+        } else {
+            patches.extend(
+                branches
+                    .iter()
+                    .flat_map(|c| set_entry(path, text, c, "transition", &[], "advTm", None, "")),
+            );
+        }
+    }
+    patches
+}
+
 /// The `TIMING` tag value of clicks made at `clicks_ms` from the slide's start: each click's
 /// seconds since the one before, the first since the slide's start.
 pub(crate) fn timing_value(clicks_ms: &[u32]) -> String {
@@ -166,6 +241,24 @@ pub(crate) fn set_advance(
         Some(value),
         fresh,
     )
+}
+
+/// The patch that takes out the child at `range`, its line too where it stands alone on one.
+pub(crate) fn removal(path: &str, text: &str, range: &Range<usize>) -> Patch {
+    let start = text[..range.start]
+        .rfind('\n')
+        .map_or(range.start, |n| n + 1);
+    let start = if text[start..range.start].trim().is_empty() {
+        start
+    } else {
+        range.start
+    };
+    let end = if text[range.end..].starts_with('\n') {
+        range.end + 1
+    } else {
+        range.end
+    };
+    Patch::new(path, start..end, "")
 }
 
 /// The child elements of `element`.

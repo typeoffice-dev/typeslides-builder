@@ -7750,7 +7750,7 @@
               "type": "boolean"
             },
             "recorded": {
-              "description": "How long the slide was shown while recording: the slide moves on after it.",
+              "description": "How long the slide was shown while recording: the slide moves on after it; without it the slide waits for a click.",
               "type": "number"
             },
             "src": {
@@ -7763,8 +7763,7 @@
             }
           },
           "required": [
-            "src",
-            "recorded"
+            "src"
           ],
           "type": "object"
         }

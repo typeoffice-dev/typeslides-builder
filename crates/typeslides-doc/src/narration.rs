@@ -8,11 +8,11 @@
 //! `Picture` child. The timing is read from the slide as built, changed in the model's own
 //! types and printed back with the shapes it targets named by their keys; the other props
 //! are changed in place. Replacing a narration removes the slide's narration first, so the
-//! slide holds one; removing it leaves `advTm`, which is a time, as it is.
+//! slide holds one; removing it leaves `advTm` and the `TIMING` tag, which are times, as they are
+//! (PowerPoint 16.114's 「현재 슬라이드의 설명 지우기」 keeps both, measured).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::ops::Range;
 
 use typecore_author::edit::{Patch, import_name, insert_child};
 use typecore_author::{ChildPart, ElementRanges, Literal, Value};
@@ -32,7 +32,8 @@ use typeslides_registry::{Registry, presentation_package};
 
 use crate::DeckModel;
 use crate::timings::{
-    children, js, remove_prop, set_advance, set_prop, set_timing_tag, slide_element, timing_value,
+    children, is_narration, js, removal, remove_prop, set_advance, set_prop, set_timing_tag,
+    slide_element, timing_value,
 };
 
 /// The kind of file a narration's recording is.
@@ -229,7 +230,6 @@ pub fn narration_edit(
                     ));
                 }
             }
-            patches.extend(set_timing_tag(&source.file, &text, &element, None));
         }
     }
     // Each file's patches from its end back.
@@ -258,11 +258,46 @@ fn authored_edit(
         .key
         .clone();
     let mut edit = NarrationEdit::default();
-    let mut patches: Vec<Patch> = children(path, text, element)
+    let old: Vec<ElementRanges> = children(path, text, element)
         .into_iter()
-        .filter(|c| c.name == "Narration")
-        .map(|c| removal(path, text, &c.range))
+        .filter(|c| is_narration(&c.name))
         .collect();
+    let mut patches: Vec<Patch> = old.iter().map(|c| removal(path, text, &c.range)).collect();
+    if narration.is_none() {
+        // The recorded time and clicks stay on the slide, as its transition's `advTm` and its
+        // `TIMING` tag, as the narration had them lowered.
+        if let Some(child) = old.first() {
+            let recorded = recorded_ms(text, child.value_at(&["recorded"]))
+                .map_err(|m| fail(format!("a Narration's recorded time {m}")))?;
+            let clicks = match child.value_at(&["clicks"]) {
+                Some(Value::Array { items, .. }) => items
+                    .iter()
+                    .map(|v| recorded_ms(text, Some(v)))
+                    .collect::<Result<Option<Vec<u32>>, String>>()
+                    .map_err(|m| fail(format!("a Narration's click time {m}")))?
+                    .unwrap_or_default(),
+                None => Vec::new(),
+                Some(_) => return Err(fail(String::from("a Narration's clicks are not a list"))),
+            };
+            if let Some(ms) = recorded {
+                patches.extend(set_advance(
+                    path,
+                    text,
+                    element,
+                    &js(&ms.to_string()),
+                    RECORDED,
+                ));
+            }
+            if !clicks.is_empty() {
+                patches.extend(set_timing_tag(
+                    path,
+                    text,
+                    element,
+                    Some(&timing_value(&clicks)),
+                ));
+            }
+        }
+    }
     if let Some(n) = narration {
         let audio_path = format!("{NARRATION_FOLDER}/{slide_key}.{}", n.format.extension());
         let clicks: Vec<String> = n.clicks_ms.iter().map(|c| seconds(*c)).collect();
@@ -291,6 +326,26 @@ fn authored_edit(
     Ok(edit)
 }
 
+/// The milliseconds of a seconds literal `value` in `text`; `None` for no value.
+fn recorded_ms(text: &str, value: Option<&Value>) -> Result<Option<u32>, String> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    let Value::Literal(literal) = value else {
+        return Err(String::from("is not a number"));
+    };
+    let written = &text[literal.range.clone()];
+    let seconds: f64 = written
+        .trim()
+        .parse()
+        .map_err(|_| format!("{written:?} is not a number"))?;
+    if !(0.0..=f64::from(u32::MAX) / 1000.0).contains(&seconds) {
+        return Err(format!("{written:?} is out of range"));
+    }
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    Ok(Some((seconds * 1000.0).round() as u32))
+}
+
 /// The components module an authored slide imports `Narration` from.
 const COMPONENTS: &str = presentation_package!();
 
@@ -303,24 +358,6 @@ fn seconds(ms: u32) -> String {
     }
     let fraction = format!("{rest:03}");
     format!("{whole}.{}", fraction.trim_end_matches('0'))
-}
-
-/// The patch that takes out the child at `range`, its line too where it stands alone on one.
-fn removal(path: &str, text: &str, range: &Range<usize>) -> Patch {
-    let start = text[..range.start]
-        .rfind('\n')
-        .map_or(range.start, |n| n + 1);
-    let start = if text[start..range.start].trim().is_empty() {
-        start
-    } else {
-        range.start
-    };
-    let end = if text[range.end..].starts_with('\n') {
-        range.end + 1
-    } else {
-        range.end
-    };
-    Patch::new(path, start..end, "")
 }
 
 /// The keys and shape identifiers of the shapes the slide element's children write, groups'

@@ -8,10 +8,11 @@ mod common;
 use std::io::{Cursor, Read};
 
 use common::plan_deck::{PLAN, quarterly, with_plan};
+use typecore_author::edit::Patch;
 use typecore_doc::Files;
 use typeslides_doc::{
     DeckModel, ENTRY, Narration, NarrationAudio, NarrationEdit, build, export_pptx, has_narration,
-    narration_edit,
+    narration_edit, timing_clear_edit,
 };
 
 fn entry(bytes: &[u8], name: &str) -> String {
@@ -177,14 +178,114 @@ fn recording_an_authored_slide_writes_its_narration_and_clearing_takes_it_out() 
     );
     let cleared = String::from_utf8(cleared[PLAN].clone()).unwrap();
     assert!(!cleared.contains("<Narration"), "{cleared}");
-    let built = build(
-        &edited(
-            &recorded,
-            &narration_edit(&built, &recorded, index, None).unwrap(),
-        ),
-        ENTRY,
-        None,
-    )
-    .unwrap_or_else(|e| panic!("{e}"));
+    let cleared = edited(
+        &recorded,
+        &narration_edit(&built, &recorded, index, None).unwrap(),
+    );
+    let built = build(&cleared, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     assert!(!has_narration(&built, index));
+    // The recorded time and clicks stay, as PowerPoint's 「현재 슬라이드의 설명 지우기」 leaves them.
+    let bytes = export_pptx(&cleared, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    assert!(slide.contains(r#"advTm="4200""#), "{slide}");
+    assert!(!slide.contains("isNarration"), "{slide}");
+    let tags = all_tags(&bytes);
+    assert!(tags.contains(r#"name="TIMING" val="|1.5|1.6""#), "{tags}");
+}
+
+/// Every tags part of the package `bytes`, one after another.
+fn all_tags(bytes: &[u8]) -> String {
+    let mut z = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    let names: Vec<String> = z
+        .file_names()
+        .filter_map(Result::ok)
+        .map(|n| n.into_owned())
+        .filter(|n| n.starts_with("ppt/tags/"))
+        .collect();
+    names
+        .iter()
+        .map(|n| {
+            let mut s = String::new();
+            z.by_name(n).unwrap().read_to_string(&mut s).unwrap();
+            s
+        })
+        .collect()
+}
+
+/// `files` with `patches` applied, each file's from its end back.
+fn patched(files: &Files, patches: &[Patch]) -> Files {
+    edited(
+        files,
+        &NarrationEdit {
+            patches: patches.to_vec(),
+            files: Vec::new(),
+        },
+    )
+}
+
+#[test]
+fn clearing_an_authored_narrated_slides_timing_keeps_its_narration_and_clicks() {
+    let files = narrated(
+        r#"      <SG.Narration src="media/narration/plan.m4a" recorded={4.2} clicks={[1.5, 3.1]} />"#,
+    );
+    let index = plan_index(&files);
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let patches = timing_clear_edit(&built, &files, index).unwrap_or_else(|e| panic!("{e}"));
+    let cleared = patched(&files, &patches);
+    let source = String::from_utf8(cleared[PLAN].clone()).unwrap();
+    assert!(!source.contains("recorded="), "{source}");
+    let bytes = export_pptx(&cleared, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    assert!(!slide.contains("advTm"), "{slide}");
+    assert!(slide.contains(r#"isNarration="1""#), "{slide}");
+    assert!(all_tags(&bytes).contains(r#"val="|1.5|1.6""#));
+}
+
+/// The quarterly deck with the plan slide's transition written as `transition`.
+fn with_transition(transition: &str) -> Files {
+    let mut files = with_plan("", "");
+    let plan = String::from_utf8(files[PLAN].clone()).unwrap();
+    let plan = plan.replace(
+        r#"key="plan">"#,
+        &format!(r#"key="plan" transition={{{transition}}}>"#),
+    );
+    files.insert(PLAN.into(), plan.into_bytes());
+    files
+}
+
+#[test]
+fn clearing_a_slides_timing_takes_a_bare_transition_whole_and_an_effects_time_alone() {
+    // A recorded transition holds no effect: it goes whole, as PowerPoint 16.114 drops it.
+    let files = with_transition(r#"{ advTm: "5000", dur: "2000", spd: "slow" }"#);
+    let index = plan_index(&files);
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let cleared = patched(&files, &timing_clear_edit(&built, &files, index).unwrap());
+    let source = String::from_utf8(cleared[PLAN].clone()).unwrap();
+    assert!(
+        source.contains(r#"<Slide layout="title-content" key="plan">"#),
+        "{source}"
+    );
+    // A fade keeps its effect and speed and loses its time.
+    let files = with_transition(r#"{ advTm: "5000", fade: true, spd: "med" }"#);
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let cleared = patched(&files, &timing_clear_edit(&built, &files, index).unwrap());
+    let source = String::from_utf8(cleared[PLAN].clone()).unwrap();
+    assert!(
+        source.contains(r#"transition={{ fade: true, spd: "med" }}"#),
+        "{source}"
+    );
+    let bytes = export_pptx(&cleared, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    assert!(!slide.contains("advTm"), "{slide}");
+    assert!(slide.contains("<p:fade"), "{slide}");
+}
+
+#[test]
+fn a_narration_without_its_recorded_time_waits_for_a_click() {
+    let files = narrated(r#"      <SG.Narration src="media/narration/plan.m4a" />"#);
+    let index = plan_index(&files);
+    let bytes = export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    assert!(slide.contains(r#"isNarration="1""#), "{slide}");
+    assert!(!slide.contains("advTm"), "{slide}");
 }

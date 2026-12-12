@@ -54,13 +54,21 @@ impl Builder<'_> {
             Some(Prop::Number(n)) if *n >= 0.0 => Some(*n),
             _ => None,
         };
-        let Some(recorded) = seconds(node.props.get("recorded")) else {
-            self.finding(
-                Code::RequiredMissing,
-                node,
-                format!("slide {slide_key:?}: a Narration states its recorded time in seconds"),
-            );
-            return None;
+        let recorded = match node.props.get("recorded") {
+            None | Some(Prop::Null) => None,
+            p => {
+                match seconds(p) {
+                    Some(s) => Some(s),
+                    None => {
+                        self.finding(
+                        Code::ValueInvalid,
+                        node,
+                        format!("slide {slide_key:?}: a Narration states its recorded time in seconds"),
+                    );
+                        return None;
+                    }
+                }
+            }
         };
         let clicks: Vec<f64> = match node.props.get("clicks") {
             None | Some(Prop::Null) => Vec::new(),
@@ -138,7 +146,9 @@ impl Builder<'_> {
         picture.source = node.source.clone();
         picture.path = node.path.clone();
         shapes.push(Child::from(picture));
-        write_advance(props, recorded);
+        if let Some(recorded) = recorded {
+            write_advance(props, recorded);
+        }
         write_clicks(props, &clicks);
         // Rounded to PowerPoint's whole thousandths of the file's volume; within 0 and 100000.
         #[allow(clippy::cast_possible_truncation)]

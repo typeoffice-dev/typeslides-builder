@@ -22039,8 +22039,7 @@
           "type": "string"
         },
         {
-          "description": "How long the slide was shown while recording: the slide moves on after it.",
-          "group": "required",
+          "description": "How long the slide was shown while recording: the slide moves on after it; without it the slide waits for a click.",
           "name": "recorded",
           "range": {
             "max": null,
