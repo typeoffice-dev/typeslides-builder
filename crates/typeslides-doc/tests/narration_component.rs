@@ -281,6 +281,28 @@ fn clearing_a_slides_timing_takes_a_bare_transition_whole_and_an_effects_time_al
 }
 
 #[test]
+fn recording_again_without_clicks_after_a_clear_leaves_no_clicks() {
+    let files = quarterly();
+    let index = plan_index(&files);
+    let take = |clicks_ms: Vec<u32>| Narration {
+        audio: b"RIFF....WAVEfmt take".to_vec(),
+        format: NarrationAudio::Wav,
+        duration_ms: 4200,
+        clicks_ms,
+    };
+    let mut at = files;
+    for narration in [Some(take(vec![1500, 3100])), None, Some(take(Vec::new()))] {
+        let built = build(&at, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+        let edit = narration_edit(&built, &at, index, narration.as_ref()).unwrap();
+        at = edited(&at, &edit);
+    }
+    let source = String::from_utf8(at[PLAN].clone()).unwrap();
+    assert!(!source.contains("TIMING"), "{source}");
+    let bytes = export_pptx(&at, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(!all_tags(&bytes).contains("TIMING"));
+}
+
+#[test]
 fn a_narration_without_its_recorded_time_waits_for_a_click() {
     let files = narrated(r#"      <SG.Narration src="media/narration/plan.m4a" />"#);
     let index = plan_index(&files);

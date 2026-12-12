@@ -203,11 +203,14 @@ pub fn narration_edit(
                 &js(&n.duration_ms.to_string()),
                 RECORDED,
             ));
+            // A recording with no click writes no tag (measured), and takes away the one the
+            // slide had.
+            let tag = (!n.clicks_ms.is_empty()).then(|| timing_value(&n.clicks_ms));
             patches.extend(set_timing_tag(
                 &source.file,
                 &text,
                 &element,
-                Some(&timing_value(&n.clicks_ms)),
+                tag.as_deref(),
             ));
         }
         None => {
@@ -310,6 +313,9 @@ fn authored_edit(
             tsx.push_str(&format!(" clicks={{[{}]}}", clicks.join(", ")));
         }
         tsx.push_str(" />");
+        // The child's clicks are the slide's: a tag left on the slide by a narration cleared
+        // before goes.
+        patches.extend(set_timing_tag(path, text, element, None));
         patches.push(
             insert_child(path, text, element.range.start, None, &tsx).map_err(|e| fail(e.0))?,
         );
