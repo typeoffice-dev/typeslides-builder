@@ -2,6 +2,7 @@
 //! and the text page (SlideGlance 1's `notes_page.rs` tests and
 //! `tests/notes.rs`, their SVG assertions rewritten on items).
 
+mod master;
 mod page;
 mod pane;
 mod text;

@@ -7,7 +7,7 @@
 //! ([`render_notes_pane`]) with its body as edits not built yet leave it
 //! ([`render_notes_pane_composing`]).
 
-mod page;
+pub(crate) mod page;
 mod pane;
 mod split;
 mod text;
