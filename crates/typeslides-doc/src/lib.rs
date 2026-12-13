@@ -81,7 +81,7 @@ pub use locator::{
 pub use memo::{Memo, Slides};
 pub use narration::{
     NARRATION_FOLDER, Narration, NarrationAudio, NarrationEdit, NarrationError, has_narration,
-    narration_edit,
+    narration_edit, recording_clear_edit,
 };
 pub use placed::{DESCRIBED_WORDS, KeptPlaces, place_diagnostics, slide_nodes};
 pub use plan::{

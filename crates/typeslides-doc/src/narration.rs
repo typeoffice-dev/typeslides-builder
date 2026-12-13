@@ -30,9 +30,9 @@ use typeslides_registry::{Registry, presentation_package};
 
 use crate::DeckModel;
 use crate::timings::{
-    EVENTS_EXTENSION, LASER_EXTENSION, add_extension, children, is_narration, js, removal,
-    remove_extension, remove_prop, set_advance, set_prop, set_timing_tag, slide_element,
-    timing_value,
+    EVENTS_EXTENSION, LASER_EXTENSION, add_extension, children, clear_advance, is_narration, js,
+    removal, remove_extension, remove_extensions, remove_prop, set_advance, set_prop,
+    set_timing_tag, slide_element, timing_value,
 };
 
 /// The kind of file a narration's recording is.
@@ -118,6 +118,18 @@ pub const NARRATION_FOLDER: &str = "media/narration";
 /// A recorded slide with no transition takes PowerPoint's recorded one: `p14:dur` 2000, slow.
 const RECORDED: &str = "{ advTm: \"\", dur: \"2000\", spd: \"slow\" }";
 
+/// What taking a slide's narration away takes with it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Clear {
+    /// The narration and its laser traces; the recorded time, clicks and show events stay
+    /// (PowerPoint 16.114's 「현재 슬라이드의 설명 지우기」, measured).
+    Narration,
+    /// The narration, its laser traces, the show events and the recorded time with a transition
+    /// left bare; the clicks' `TIMING` tag stays (the recording view's clear in PowerPoint
+    /// 16.114, measured).
+    Recording,
+}
+
 /// The patches and files that give slide `slide` of `built` the narration `narration`, or
 /// take its narration away (`None`), in `files`, the sources `built` was built from.
 pub fn narration_edit(
@@ -126,10 +138,39 @@ pub fn narration_edit(
     slide: usize,
     narration: Option<&Narration>,
 ) -> Result<NarrationEdit, NarrationError> {
+    edit(built, files, slide, narration, Clear::Narration)
+}
+
+/// The patches that clear slide `slide` of `built` as the recording view's clear does: its
+/// narration, its laser traces, its show events and its recorded time go, with a transition
+/// left bare; the `TIMING` tag of its clicks stays (PowerPoint 16.114, measured).
+pub fn recording_clear_edit(
+    built: &Built,
+    files: &dyn DocumentFiles,
+    slide: usize,
+) -> Result<Vec<Patch>, NarrationError> {
+    Ok(edit(built, files, slide, None, Clear::Recording)?.patches)
+}
+
+fn edit(
+    built: &Built,
+    files: &dyn DocumentFiles,
+    slide: usize,
+    narration: Option<&Narration>,
+    clear: Clear,
+) -> Result<NarrationEdit, NarrationError> {
     let (source, text, element) = slide_element(built, files, slide)?;
     let fail = |message: String| NarrationError::Source { slide, message };
     if !is_marked(&text) {
-        return authored_edit(built, slide, &source.file, &text, &element, narration);
+        return authored_edit(
+            built,
+            slide,
+            &source.file,
+            &text,
+            &element,
+            narration,
+            clear,
+        );
     }
     let model = DeckModel::of(built)
         .deck
@@ -213,15 +254,16 @@ pub fn narration_edit(
                 &element,
                 EVENTS_EXTENSION,
             ));
-            // A recording with no click writes no tag (measured), and takes away the one the
-            // slide had.
-            let tag = (!n.clicks_ms.is_empty()).then(|| timing_value(&n.clicks_ms));
-            patches.extend(set_timing_tag(
-                &source.file,
-                &text,
-                &element,
-                tag.as_deref(),
-            ));
+            // A recording with no click writes no tag and leaves the one the slide had
+            // (PowerPoint 16.114, measured).
+            if !n.clicks_ms.is_empty() {
+                patches.extend(set_timing_tag(
+                    &source.file,
+                    &text,
+                    &element,
+                    Some(&timing_value(&n.clicks_ms)),
+                ));
+            }
         }
         None => {
             if let Some(k) = &old_key {
@@ -236,15 +278,26 @@ pub fn narration_edit(
                     .iter()
                     .map(|c| removal(&source.file, &text, &c.range)),
             );
-            if old_key.is_some() || !old_children.is_empty() {
-                // The laser traces go with the narration; the show events stay (PowerPoint
-                // 16.114's 「현재 슬라이드의 설명 지우기」, measured).
-                patches.extend(remove_extension(
-                    &source.file,
-                    &text,
-                    &element,
-                    LASER_EXTENSION,
-                ));
+            match clear {
+                // The laser traces go with the narration; the show events stay.
+                Clear::Narration if old_key.is_some() || !old_children.is_empty() => {
+                    patches.extend(remove_extension(
+                        &source.file,
+                        &text,
+                        &element,
+                        LASER_EXTENSION,
+                    ));
+                }
+                Clear::Narration => {}
+                Clear::Recording => {
+                    patches.extend(remove_extensions(
+                        &source.file,
+                        &text,
+                        &element,
+                        &[LASER_EXTENSION, EVENTS_EXTENSION],
+                    ));
+                    patches.extend(clear_advance(&source.file, &text, &element));
+                }
             }
         }
     }
@@ -264,6 +317,7 @@ fn authored_edit(
     text: &str,
     element: &ElementRanges,
     narration: Option<&Narration>,
+    clear: Clear,
 ) -> Result<NarrationEdit, NarrationError> {
     let fail = |message: String| NarrationError::Source { slide, message };
     let slide_key = DeckModel::of(built)
@@ -295,7 +349,7 @@ fn authored_edit(
                 None => Vec::new(),
                 Some(_) => return Err(fail(String::from("a Narration's clicks are not a list"))),
             };
-            if let Some(ms) = recorded {
+            if let (Some(ms), Clear::Narration) = (recorded, clear) {
                 patches.extend(set_advance(
                     path,
                     text,
@@ -314,13 +368,24 @@ fn authored_edit(
             }
             // The show events stay on the slide and the laser traces go, as the narration's
             // clear does in PowerPoint 16.114 (measured).
-            if let Some(events) = child.value_at(&["events"]) {
+            if let (Some(events), Clear::Narration) = (child.value_at(&["events"]), clear) {
                 let item = events_tsx(text, events)
                     .map_err(|m| fail(format!("a Narration's events {m}")))?;
                 if let Some(item) = item {
                     patches.push(add_extension(path, element, &item));
                 }
             }
+        }
+        if clear == Clear::Recording {
+            // The recording view's clear takes what the slide holds of the recording beside
+            // its narration: the show events, the laser traces and the recorded time.
+            patches.extend(remove_extensions(
+                path,
+                text,
+                element,
+                &[LASER_EXTENSION, EVENTS_EXTENSION],
+            ));
+            patches.extend(clear_advance(path, text, element));
         }
     }
     if let Some(n) = narration {
@@ -335,9 +400,12 @@ fn authored_edit(
             tsx.push_str(&format!(" clicks={{[{}]}}", clicks.join(", ")));
         }
         tsx.push_str(" />");
-        // The child's clicks and events are the slide's: a tag or events left on the slide by a
-        // narration cleared before go.
-        patches.extend(set_timing_tag(path, text, element, None));
+        // The child's clicks and events are the slide's: a tag left on the slide by a narration
+        // cleared before goes when the new recording has clicks (a recording with none leaves
+        // it, PowerPoint 16.114, measured), and its events go.
+        if !n.clicks_ms.is_empty() {
+            patches.extend(set_timing_tag(path, text, element, None));
+        }
         patches.extend(remove_extension(path, text, element, EVENTS_EXTENSION));
         patches.push(
             insert_child(path, text, element.range.start, None, &tsx).map_err(|e| fail(e.0))?,

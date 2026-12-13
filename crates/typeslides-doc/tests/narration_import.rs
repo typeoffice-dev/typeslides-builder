@@ -13,7 +13,7 @@ use narrated::{narrated, two_click_deck};
 use typecore_doc::Files;
 use typeslides_doc::{
     ENTRY, Narration, NarrationAudio, build, export_pptx, has_narration, import_pptx,
-    narration_edit, timing_clear_edit,
+    narration_edit, recording_clear_edit, timing_clear_edit,
 };
 
 fn narration() -> Narration {
@@ -139,4 +139,50 @@ fn an_imported_slide_recorded_on_loses_its_time_and_keeps_its_narration() {
     let slide = parts(&export(&untimed))["ppt/slides/slide1.xml"].clone();
     let slide = String::from_utf8(slide).unwrap();
     assert!(!slide.contains("advTm"), "{slide}");
+}
+
+#[test]
+fn the_recording_views_clear_on_an_imported_slide_keeps_only_the_clicks() {
+    let files = recorded(
+        &import_pptx(&two_click_deck()).unwrap().files,
+        Some(&narration()),
+    );
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let cleared = narrated(
+        &files,
+        &typeslides_doc::NarrationEdit {
+            patches: recording_clear_edit(&built, &files, 0).unwrap(),
+            files: Vec::new(),
+        },
+    );
+    let built = build(&cleared, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(!has_narration(&built, 0));
+    let package = parts(&export(&cleared));
+    let slide = String::from_utf8(package["ppt/slides/slide1.xml"].clone()).unwrap();
+    assert!(!slide.contains("advTm"), "{slide}");
+    assert!(!slide.contains("<p:transition"), "{slide}");
+    let tags: String = package
+        .iter()
+        .filter(|(n, _)| n.starts_with("ppt/tags/"))
+        .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
+        .collect();
+    assert!(tags.contains("|1.5|1.6"), "{tags}");
+}
+
+#[test]
+fn an_imported_slide_recorded_again_with_no_click_keeps_its_clicks() {
+    let once = recorded(
+        &import_pptx(&two_click_deck()).unwrap().files,
+        Some(&narration()),
+    );
+    let mut silent = narration();
+    silent.clicks_ms.clear();
+    let twice = recorded(&once, Some(&silent));
+    let package = parts(&export(&twice));
+    let tags: String = package
+        .iter()
+        .filter(|(n, _)| n.starts_with("ppt/tags/"))
+        .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
+        .collect();
+    assert!(tags.contains("|1.5|1.6"), "{tags}");
 }

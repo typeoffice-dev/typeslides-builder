@@ -12,7 +12,7 @@ use typecore_author::edit::Patch;
 use typecore_doc::Files;
 use typeslides_doc::{
     DeckModel, ENTRY, Narration, NarrationAudio, NarrationEdit, build, export_pptx, has_narration,
-    narration_edit, timing_clear_edit,
+    narration_edit, recording_clear_edit, timing_clear_edit,
 };
 
 fn entry(bytes: &[u8], name: &str) -> String {
@@ -280,8 +280,10 @@ fn clearing_a_slides_timing_takes_a_bare_transition_whole_and_an_effects_time_al
     assert!(slide.contains("<p:fade"), "{slide}");
 }
 
+/// A recording with no click leaves the clicks the slide holds, as PowerPoint 16.114 keeps a
+/// slide's `TIMING` tag through a take with none (measured).
 #[test]
-fn recording_again_without_clicks_after_a_clear_leaves_no_clicks() {
+fn recording_again_without_clicks_after_a_clear_keeps_the_clicks_the_slide_holds() {
     let files = quarterly();
     let index = plan_index(&files);
     let take = |clicks_ms: Vec<u32>| Narration {
@@ -297,9 +299,49 @@ fn recording_again_without_clicks_after_a_clear_leaves_no_clicks() {
         at = edited(&at, &edit);
     }
     let source = String::from_utf8(at[PLAN].clone()).unwrap();
-    assert!(!source.contains("TIMING"), "{source}");
+    assert_eq!(source.matches("TIMING").count(), 1, "{source}");
     let bytes = export_pptx(&at, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
-    assert!(!all_tags(&bytes).contains("TIMING"));
+    assert!(
+        all_tags(&bytes).contains("|1.5|1.6"),
+        "{}",
+        all_tags(&bytes)
+    );
+}
+
+/// The recording view's clear takes the narration, its show events and its recorded time; the
+/// clicks stay as the slide's `TIMING` tag (PowerPoint 16.114, measured).
+#[test]
+fn the_recording_views_clear_keeps_only_the_clicks() {
+    let files = quarterly();
+    let index = plan_index(&files);
+    let take = Narration {
+        audio: b"RIFF....WAVEfmt take".to_vec(),
+        format: NarrationAudio::Wav,
+        duration_ms: 4200,
+        clicks_ms: vec![1500, 3100],
+    };
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let recorded = edited(
+        &files,
+        &narration_edit(&built, &files, index, Some(&take)).unwrap(),
+    );
+    let built = build(&recorded, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let cleared = edited(
+        &recorded,
+        &NarrationEdit {
+            patches: recording_clear_edit(&built, &recorded, index).unwrap(),
+            files: Vec::new(),
+        },
+    );
+    let source = String::from_utf8(cleared[PLAN].clone()).unwrap();
+    assert!(!source.contains("<Narration"), "{source}");
+    assert!(!source.contains("advTm"), "{source}");
+    let bytes = export_pptx(&cleared, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        all_tags(&bytes).contains("|1.5|1.6"),
+        "{}",
+        all_tags(&bytes)
+    );
 }
 
 /// The contract's other parts lower where the file holds them, as the narration probe's

@@ -137,29 +137,44 @@ pub(crate) fn remove_extension(
     element: &ElementRanges,
     uri: &str,
 ) -> Vec<Patch> {
-    let Some(Value::Array { items, .. }) = element.value_at(&["extLst", "ext"]) else {
+    remove_extensions(path, text, element, &[uri])
+}
+
+/// The patch that takes the slide's extensions `uris` out of its `extLst` prop: its `ext` list
+/// written again without them, or the whole prop where they are all it holds.
+pub(crate) fn remove_extensions(
+    path: &str,
+    text: &str,
+    element: &ElementRanges,
+    uris: &[&str],
+) -> Vec<Patch> {
+    let Some(Value::Array { items, range }) = element.value_at(&["extLst", "ext"]) else {
         return Vec::new();
     };
-    let is_it = |v: &Value| {
+    let is_gone = |v: &Value| {
         matches!(v, Value::Object { entries, .. } if entries.iter().any(|(k, e)| k == "uri"
-            && matches!(e, Value::Literal(l) if l.value == Literal::String(uri.to_string()))))
+            && matches!(e, Value::Literal(l)
+                if matches!(&l.value, Literal::String(u) if uris.contains(&u.as_str())))))
     };
-    let Some(at) = items.iter().position(is_it) else {
+    if !items.iter().any(is_gone) {
         return Vec::new();
-    };
+    }
+    let kept: Vec<&str> = items
+        .iter()
+        .filter(|v| !is_gone(v))
+        .map(|v| &text[v.range()])
+        .collect();
     let only_ext = matches!(element.value_at(&["extLst"]), Some(Value::Object { entries, .. }) if entries.len() == 1);
-    if items.len() == 1 && only_ext {
+    if kept.is_empty() && only_ext {
         return remove_prop(path, text, element, "extLst")
             .into_iter()
             .collect();
     }
-    let range = items[at].range();
-    let (start, end) = match (at.checked_sub(1).map(|i| &items[i]), items.get(at + 1)) {
-        (_, Some(next)) => (range.start, next.range().start),
-        (Some(before), None) => (before.range().end, range.end),
-        (None, None) => (range.start, range.end),
-    };
-    vec![Patch::new(path, start..end, "")]
+    vec![Patch::new(
+        path,
+        range.clone(),
+        format!("[{}]", kept.join(", ")),
+    )]
 }
 
 /// The patch that adds `item`, an entry of the slide's extension list written as TSX, to its
@@ -188,7 +203,7 @@ fn bare(value: Option<&Value>) -> bool {
 
 /// The patches that take `advTm` off the slide's transition: off the `transition` prop, or off
 /// both transitions of the alternate content one stands in; a transition left bare goes whole.
-fn clear_advance(path: &str, text: &str, element: &ElementRanges) -> Vec<Patch> {
+pub(crate) fn clear_advance(path: &str, text: &str, element: &ElementRanges) -> Vec<Patch> {
     if let Some(value) = element.value_at(&["transition"]) {
         if bare(Some(value)) {
             return remove_prop(path, text, element, "transition")
