@@ -250,12 +250,33 @@ impl Builder<'_> {
         let narrated = narration
             .as_ref()
             .and_then(|n| self.narration(n, &key, &mut props, &mut shapes));
+        // A slide that writes its timing as its schema prop (an imported slide) has its
+        // narration's nodes added to that timing, which is otherwise written as it stands.
+        let mut timing_prop = false;
+        if narrated.is_some()
+            && timing.is_none()
+            && let Some(Prop::Object(mut t)) = props.remove("timing")
+        {
+            // The timing is read on its own, before the slide's shapes are written: the shapes
+            // it names by key are named by the IDs they declare.
+            let mut ids = BTreeMap::new();
+            declared_ids(&shapes, &mut ids);
+            for value in t.values_mut() {
+                with_shape_ids(value, &ids);
+            }
+            let mut written = Node::new(timing_component.clone());
+            written.props = t;
+            written.source = node.source.clone();
+            written.path = node.path.clone();
+            timing = Some(written);
+            timing_prop = true;
+        }
         let mut root = self.layout_roots.get(&layout).cloned().unwrap_or_default();
         root.extend(take_root_props(&mut props));
         let id = PartId::new(SLIDE, &key);
         let shapes = self.laid_out(PartRef::Slide(index), &id, node, &root, shapes);
         let mut tree = self.with_shape_tree("p:CT_Slide", node, props, shapes.clone());
-        if let Some(t) = timing.as_mut() {
+        if let Some(t) = timing.as_mut().filter(|_| !timing_prop) {
             builds::add_build_list(self.registry, t, &shapes);
         }
         let (timing, errors) =
@@ -301,5 +322,55 @@ impl Builder<'_> {
             },
             comment_sites.into(),
         )
+    }
+}
+
+/// The shape ID each keyed shape of `shapes` and of their groups declares (`cNvPr@id`), by its
+/// key, as an imported slide writes both.
+fn declared_ids(shapes: &[Child], out: &mut BTreeMap<String, String>) {
+    for child in shapes {
+        let Child::Node(n) = child else {
+            continue;
+        };
+        if let Some(key) = &n.key
+            && let Some(id) = n.props.values().find_map(|v| match v {
+                Prop::Object(nv) => match nv.get("cNvPr") {
+                    Some(Prop::Object(c)) => match c.get("id") {
+                        Some(Prop::Number(id)) => Some(id.to_string()),
+                        Some(Prop::String(id)) => Some(id.clone()),
+                        _ => None,
+                    },
+                    _ => None,
+                },
+                _ => None,
+            })
+        {
+            out.insert(key.clone(), id);
+        }
+        declared_ids(&n.children, out);
+    }
+}
+
+/// `value` with each shape it names by key (`spid`) named by the ID in `ids` instead.
+fn with_shape_ids(value: &mut Prop, ids: &BTreeMap<String, String>) {
+    match value {
+        Prop::Object(entries) => {
+            for (name, v) in entries.iter_mut() {
+                match v {
+                    Prop::String(key) if name == "spid" => {
+                        if let Some(id) = ids.get(key.as_str()) {
+                            *key = id.clone();
+                        }
+                    }
+                    other => with_shape_ids(other, ids),
+                }
+            }
+        }
+        Prop::List(items) => {
+            for item in items {
+                with_shape_ids(item, ids);
+            }
+        }
+        _ => {}
     }
 }

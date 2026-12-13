@@ -970,7 +970,8 @@ PowerPoint 등)가 쓴 덱에서 읽고 재생한다.
 편집 화면의 아이콘 그림(`icon`, 기본 `media/narration/icon.png`), 녹음 파일의 길이(`length`), 자르기(`trim`의 `start`, `end`),
 사건 기록(`events`), 레이저 궤적(`laser`)이다. 시각을 담는 prop은 초(수)나 파일의 `ST_UniversalTimeOffset` 표기(문자열)를
 받는다. 수는 단위 없는 ms 정수로 쓰고, 문자열은 읽은 표기 그대로 쓴다. `length`는 재생 명령(`playFrom`)의 `dur`이고,
-없으면 PowerPoint for Mac의 녹음처럼 1 ms다. `trim`은 그림의 `p14:media` 아래 `p14:trim`이다. `events`의 기록은 종류(`kind`:
+없으면 PowerPoint for Mac의 녹음처럼 1 ms다. 「소리」의 재생 명령도 `dur`에 파일 길이를 쓰고, PowerPoint 16.114는 내레이션의
+`dur`(2000)를 다시 저장할 때 그대로 둔다(측정). `trim`은 그림의 `p14:media` 아래 `p14:trim`이다. `events`의 기록은 종류(`kind`:
 `trigger`, `play`, `stop`, `pause`, `resume`, `seek`, `null`), 시각(`at`), 대상(`target`: 도형의 키나 파일이 쓴 id), 트리거의
 사건(`event`), 위치 이동의 위치(`to`)이고 슬라이드 확장 목록의 `p14:showEvtLst`가 된다. `laser`는 궤적마다 점(`at`, `x`, `y`,
 `x`와 `y`는 길이)의 목록이고 `p14:laserTraceLst`가 된다. 사건 기록의 `objId`는 같은 슬라이드의 도형을 가리키는 참조라
@@ -1079,15 +1080,14 @@ PowerPoint 16.114에서 빈 슬라이드 두 장을 「슬라이드 쇼 녹화�
 `recorded`와 `events`도 뺀다. `TIMING` 태그, 내레이션, 레이저 궤적은 남는다. 슬라이드를 다시 녹음하면 그 슬라이드의
 사건 기록과 레이저 궤적은 지운다. 두 지우기는 PowerPoint 16.114의 「현재 슬라이드의 설명 지우기」, 「현재 슬라이드의
 타이밍 지우기」에서 측정한 결과와 같다. 가져온 덱의 기본 컴포넌트 형식(`typeslides import --literal`,
-보기 세션이 PPTX를 여는 형식)에서 그 슬라이드 요소의 `timing`, `transition`, `cSld` prop과 `Picture` 자식을 고치고,
-「PowerPoint 녹음의 저장 형태」를 그대로 쓴다.
+보기 세션이 PPTX를 여는 형식)에서는 녹음을 `Narration` 자식 하나로 쓴다. 그 슬라이드에 있던 내레이션(그림, 재생 효과,
+오디오 노드, 또는 앞서 쓴 `Narration`)은 지우고, 시간과 클릭은 기본 형식이 두는 자리에 한 번만 쓴다.
 
-- 그림: 키 `narration-<슬라이드 키>`, 도형 번호는 그 슬라이드에서 가장 큰 번호 다음, 위치는 슬라이드 크기(`p:sldSz`)의
-  오른쪽 아래에서 215900 EMU 안쪽, 한 변 812800 EMU다. `a:audioFile`과 `p14:media`가 녹음 파일
-  `media/narration/<슬라이드 키>.m4a`(WAV 녹음은 `.wav`)를, 그림이 아이콘 `media/narration/icon.png`를 가리킨다.
+- 그림과 타이밍: `<Narration src>`가 위 「원문」대로 그림을 내리고, 재생 효과와 오디오 노드를 슬라이드 요소의 `timing`
+  prop에 더한다. 그 타이밍이 키로 가리키는 도형은 그 도형이 선언한 번호(`cNvPr@id`)로 읽는다. 내레이션을 기본 형식으로
+  쓴 슬라이드를 가져와 같은 녹음을 다시 쓰면 패키지의 모든 파트가 바이트까지 같다(시험으로 확인).
+- 녹음 파일은 `media/narration/<슬라이드 키>.m4a`(WAV 녹음은 `.wav`), 아이콘은 `media/narration/icon.png`다.
   PowerPoint 16.114는 WAV(PCM) 내레이션을 m4a와 같이 쇼에서 재생하고, 다시 저장할 때 파일을 바이트 그대로 둔다(측정).
-- 타이밍: 슬라이드 모델의 타이밍에 0단계 `playFrom(0.0)` 효과와 `p:audio isNarration="1"` 노드를 더하고, 도형 번호를
-  키로 바꿔 기본 컴포넌트 형식으로 다시 쓴다. 0단계가 없으면 주 시퀀스 맨 앞에 만들고, 주 시퀀스가 없으면 만든다.
 - 시간: `transition`의 `advTm`에 녹음한 시간을 쓴다. 화면 전환이 없으면 PowerPoint의 녹음과 같이 `spd="slow"`,
   `p14:dur="2000"`인 전환을 쓰고, 그 형태가 대체 콘텐츠로 남아 있으면 선택과 대체의 두 전환에 쓴다.
 - 클릭: `cSld.custDataLst.tags`의 `TIMING`에 앞 클릭에서 지난 초를 쓴다(「기록한 클릭 시간」).
