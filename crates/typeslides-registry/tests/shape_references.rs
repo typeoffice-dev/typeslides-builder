@@ -43,6 +43,16 @@ const NOT_REFERENCES: &[(&str, &str, &str)] = &[
     ),
 ];
 
+/// The fields the schemas type as an unsigned integer that [MS-PPTX] defines as the identifier
+/// of a shape of the same slide: the object a recorded show event is for (`objId`; 2.3.3.16,
+/// 2.3.3.17, 2.3.3.19, 2.3.3.31).
+const DEFINED_REFERENCES: &[(&str, &str)] = &[
+    ("p14:CT_TriggerEventRecord", "objId"),
+    ("p14:CT_MediaPlaybackEventRecord", "objId"),
+    ("p14:CT_MediaSeekEventRecord", "objId"),
+    ("p14:CT_NullEventRecord", "objId"),
+];
+
 /// Every shape reference field of the presentation registry, by `(type, attribute)`.
 fn shape_references() -> Vec<(&'static str, &'static str)> {
     Registry::new(&PRESENTATION_COMPONENTS)
@@ -265,6 +275,7 @@ fn every_entry_of_the_table_and_of_the_marked_list_is_a_schema_field() {
         .copied()
         .chain(NOT_REFERENCES.iter().map(|(ct, attr, _)| (*ct, *attr)))
         .filter(|(ct, attr)| !fields.contains(&(ct.to_string(), attr.to_string())))
+        .filter(|field| !DEFINED_REFERENCES.contains(field))
         .map(|(ct, attr)| format!("{ct}@{attr}"))
         .collect();
     assert!(
@@ -328,5 +339,18 @@ fn every_reference_field_reads_text_that_is_no_number_as_a_key() {
                 "{ct}@{attr} {literal:?}"
             );
         }
+    }
+}
+
+#[test]
+fn the_fields_the_format_defines_as_shape_ids_are_in_the_table_and_typed_otherwise() {
+    let fields = schema_fields();
+    let table = shape_references();
+    for field in DEFINED_REFERENCES {
+        assert!(table.contains(field), "{field:?} is not in the table");
+        assert!(
+            !fields.contains(&(field.0.to_string(), field.1.to_string())),
+            "{field:?} is typed as a shape id: it belongs in the table alone"
+        );
     }
 }
