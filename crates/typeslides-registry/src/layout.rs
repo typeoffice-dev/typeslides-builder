@@ -7,8 +7,15 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PartRef {
     Master(usize),
-    Layout { master: usize, layout: usize },
+    Layout {
+        master: usize,
+        layout: usize,
+    },
     Slide(usize),
+    /// The deck's notes master, which every notes page inherits from.
+    NotesMaster,
+    /// The deck's handout master.
+    HandoutMaster,
 }
 
 /// The placeholder of a slide's layout a `Box` takes the frame of (`area`), by its type and

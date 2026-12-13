@@ -137,6 +137,8 @@ pub enum ResolveError {
     NoNotes(usize),
     /// The deck has no notes master.
     NoNotesMaster,
+    /// The deck has no handout master.
+    NoHandoutMaster,
 }
 
 impl fmt::Display for ResolveError {
@@ -155,6 +157,7 @@ impl fmt::Display for ResolveError {
             }
             ResolveError::NoNotes(i) => write!(f, "slide {i} has no notes page"),
             ResolveError::NoNotesMaster => f.write_str("the deck has no notes master"),
+            ResolveError::NoHandoutMaster => f.write_str("the deck has no handout master"),
         }
     }
 }

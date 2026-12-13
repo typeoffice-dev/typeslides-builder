@@ -110,6 +110,8 @@ fn applied_at(deck: &Deck, (part, location): &(PartRef, Vec<usize>)) -> Option<S
         PartRef::Slide(s) => Scope::slide(deck, s),
         PartRef::Layout { master, layout } => Scope::layout(deck, master, layout),
         PartRef::Master(m) => Scope::master(deck, m),
+        PartRef::NotesMaster => Scope::notes_master(deck),
+        PartRef::HandoutMaster => Scope::handout_master(deck),
     }
     .ok()?;
     applied_text(&scope, shape)

@@ -2,7 +2,7 @@
 //! master) and the part it draws on (a slide or a notes page).
 
 use super::{MasterTextStyle, ResolveError, Scope};
-use crate::deck::{Deck, Master, Notes, NotesMaster, Slide};
+use crate::deck::{Deck, HandoutMaster, Master, Notes, NotesMaster, Slide};
 use crate::schema::p;
 use typecore_model::relationship::Relationship;
 use typecore_model::schema::a;
@@ -11,12 +11,16 @@ use typecore_model::schema::a;
 /// names the part.
 pub const NOTES_MASTER_KEY: &str = "notesMaster";
 
+/// The key the handout master's values are told apart by.
+pub const HANDOUT_MASTER_KEY: &str = "handoutMaster";
+
 /// The master a scope inherits from: a slide master, or the notes master a notes page
 /// inherits from.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum MasterPart<'a> {
     Slide(&'a Master),
     Notes(&'a NotesMaster),
+    Handout(&'a HandoutMaster),
 }
 
 impl<'a> MasterPart<'a> {
@@ -29,6 +33,7 @@ impl<'a> MasterPart<'a> {
         match self {
             MasterPart::Slide(m) => &m.key,
             MasterPart::Notes(_) => NOTES_MASTER_KEY,
+            MasterPart::Handout(_) => HANDOUT_MASTER_KEY,
         }
     }
 
@@ -36,6 +41,7 @@ impl<'a> MasterPart<'a> {
         match self {
             MasterPart::Slide(m) => m.master.c_sld.as_deref(),
             MasterPart::Notes(m) => m.master.c_sld.as_deref(),
+            MasterPart::Handout(m) => m.master.c_sld.as_deref(),
         }
     }
 
@@ -43,6 +49,7 @@ impl<'a> MasterPart<'a> {
         match self {
             MasterPart::Slide(m) => m.master.clr_map.as_deref(),
             MasterPart::Notes(m) => m.master.clr_map.as_deref(),
+            MasterPart::Handout(m) => m.master.clr_map.as_deref(),
         }
     }
 
@@ -50,6 +57,7 @@ impl<'a> MasterPart<'a> {
         match self {
             MasterPart::Slide(m) => &m.theme,
             MasterPart::Notes(m) => &m.theme,
+            MasterPart::Handout(m) => &m.theme,
         }
     }
 
@@ -57,6 +65,7 @@ impl<'a> MasterPart<'a> {
         match self {
             MasterPart::Slide(m) => &m.rels,
             MasterPart::Notes(m) => &m.rels,
+            MasterPart::Handout(m) => &m.rels,
         }
     }
 
@@ -74,6 +83,8 @@ impl<'a> MasterPart<'a> {
                 }
             }
             MasterPart::Notes(m) => m.master.notes_style.as_deref(),
+            // A handout master states no text style: its words take the presentation's.
+            MasterPart::Handout(_) => None,
         }
     }
 }
@@ -167,6 +178,20 @@ impl<'a> Scope<'a> {
             .as_ref()
             .ok_or(ResolveError::NoNotesMaster)?;
         Ok(Self::notes_master_of(deck, master))
+    }
+
+    /// The handout master, which inherits only the presentation's text style.
+    pub fn handout_master(deck: &'a Deck) -> Result<Self, ResolveError> {
+        let master = deck
+            .handout_master
+            .as_ref()
+            .ok_or(ResolveError::NoHandoutMaster)?;
+        Ok(Scope {
+            deck,
+            master: MasterPart::Handout(master),
+            layout: None,
+            slide: None,
+        })
     }
 
     /// `master` in place of the deck's notes master.

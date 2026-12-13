@@ -259,7 +259,10 @@ pub(crate) async fn lay_out_reusing(
         yield_now().await;
         let slide = match part_ref {
             PartRef::Slide(s) => Some(s),
-            PartRef::Master(_) | PartRef::Layout { .. } => None,
+            PartRef::Master(_)
+            | PartRef::Layout { .. }
+            | PartRef::NotesMaster
+            | PartRef::HandoutMaster => None,
         };
         if let Some(s) = slide {
             // Masters and layouts come first in the plan, so they are laid out by now.

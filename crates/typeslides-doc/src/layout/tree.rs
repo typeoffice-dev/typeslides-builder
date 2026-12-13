@@ -20,6 +20,8 @@ pub(crate) fn tree_of(deck: &Deck, part: PartRef) -> Option<&p::GroupShape> {
             .c_sld
             .as_deref(),
         PartRef::Slide(s) => deck.slides.get(s)?.slide.c_sld.as_deref(),
+        PartRef::NotesMaster => deck.notes_master.as_ref()?.master.c_sld.as_deref(),
+        PartRef::HandoutMaster => deck.handout_master.as_ref()?.master.c_sld.as_deref(),
     };
     c_sld?.sp_tree.as_deref()
 }
@@ -39,6 +41,8 @@ pub(super) fn tree_of_mut(deck: &mut Deck, part: PartRef) -> Option<&mut p::Grou
             .slide
             .c_sld
             .as_deref_mut(),
+        PartRef::NotesMaster => deck.notes_master.as_mut()?.master.c_sld.as_deref_mut(),
+        PartRef::HandoutMaster => deck.handout_master.as_mut()?.master.c_sld.as_deref_mut(),
     };
     c_sld?.sp_tree.as_deref_mut()
 }

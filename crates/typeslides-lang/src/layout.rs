@@ -391,6 +391,8 @@ fn part_name(built: &Built, part: &PartRef) -> PartName {
                 .map(|l| l.key.clone()),
         ),
         PartRef::Slide(s) => ("slide", deck.slides.get(s).map(|s| s.key.clone())),
+        PartRef::NotesMaster => ("notesMaster", None),
+        PartRef::HandoutMaster => ("handoutMaster", None),
     };
     PartName {
         kind: kind.to_string(),

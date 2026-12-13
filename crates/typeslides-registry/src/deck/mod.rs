@@ -476,6 +476,8 @@ impl Builder<'_> {
             PartRef::Master(_) => "p:CT_SlideMaster",
             PartRef::Layout { .. } => "p:CT_SlideLayout",
             PartRef::Slide(_) => "p:CT_Slide",
+            PartRef::NotesMaster => "p:CT_NotesMaster",
+            PartRef::HandoutMaster => "p:CT_HandoutMaster",
         };
         let own = |n: &Node| self.part_own(ct, n);
         let root_source = node.source.clone();

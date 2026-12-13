@@ -437,6 +437,8 @@ pub(crate) fn scope_of(deck: &Deck, part: PartRef) -> Result<Scope<'_>, LayoutFa
         PartRef::Master(m) => Scope::master(deck, m),
         PartRef::Layout { master, layout } => Scope::layout(deck, master, layout),
         PartRef::Slide(s) => Scope::slide(deck, s),
+        PartRef::NotesMaster => Scope::notes_master(deck),
+        PartRef::HandoutMaster => Scope::handout_master(deck),
     }
     .map_err(LayoutFailure::Resolve)
 }
