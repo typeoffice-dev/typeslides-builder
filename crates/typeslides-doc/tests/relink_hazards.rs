@@ -38,10 +38,20 @@ fn slide(i: usize, word: &str, extra: &str, imports: &str) -> String {
 /// A deck of `SLIDES` slides, slide `i`'s module made by `module(i)`, the deck module placing
 /// each slide's call as `place(i)` inside `wrap` (`{}` standing for the calls).
 fn deck(module: impl Fn(usize) -> String, place: impl Fn(usize) -> String, wrap: &str) -> Files {
+    deck_of(SLIDES, module, place, wrap)
+}
+
+/// [`deck`] with `count` slides.
+fn deck_of(
+    count: usize,
+    module: impl Fn(usize) -> String,
+    place: impl Fn(usize) -> String,
+    wrap: &str,
+) -> Files {
     let mut files = base();
     let mut imports = String::new();
     let mut calls = String::new();
-    for i in 0..SLIDES {
+    for i in 0..count {
         imports.push_str(&format!("import Slide{i} from \"./slides/s{i}\";\n"));
         calls.push_str(&format!("    {}\n", place(i)));
         files.insert(format!("slides/s{i}.tsx"), module(i).into_bytes());
@@ -377,4 +387,38 @@ fn the_deck_module_edited_between_letters_and_a_letter_taken_back() {
     let far = "slides/s36.tsx";
     edit(&mut files, far, "Slide 36 text", "Slide 36 texts");
     assert_eq!(same(&mut memo, &files, &[far]), RELINKED);
+}
+
+/// One letter looks at as many entries of the deck's lists in a deck ten times larger: the
+/// root's list finds the slide written anew by its index, at the first letter after the deck
+/// is built and at every letter after, in a deck whose slides stand in a section too.
+#[test]
+fn one_letter_looks_at_as_many_entries_in_a_deck_ten_times_larger() {
+    let scanned = |count: usize, wrap: &str| -> Vec<u64> {
+        let mut files = deck_of(
+            count,
+            |i| slide(i, "text", "", ""),
+            |i| format!("<Slide{i} />"),
+            wrap,
+        );
+        let mut memo = built(&files);
+        let mut out = Vec::new();
+        for (n, i) in [count / 2, count / 2, 3, count - 2, count / 2]
+            .into_iter()
+            .enumerate()
+        {
+            let path = format!("slides/s{i}.tsx");
+            files.insert(
+                path.clone(),
+                slide(i, &format!("letter{n}"), "", "").into_bytes(),
+            );
+            let before = memo.work().entries_scanned;
+            assert_eq!(same(&mut memo, &files, &[&path]), RELINKED, "slide {i}");
+            out.push(memo.work().entries_scanned - before);
+        }
+        out
+    };
+    for wrap in ["{}", "    <Section name=\"All\">\n{}    </Section>\n"] {
+        assert_eq!(scanned(50, wrap), scanned(500, wrap), "{wrap}");
+    }
 }

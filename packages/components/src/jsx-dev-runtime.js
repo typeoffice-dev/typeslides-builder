@@ -112,6 +112,19 @@ let walked = 0;
 // Entries of lists of children a relink looked at, which the host reads as work.
 let scanned = 0;
 
+// A list of children at least this long is indexed by the marks its elements hold, so a relink
+// looks at the entries that may hold a mark it seeks and passes over the others unread.
+const INDEXED = 32;
+// The index of each long list of children, `{ at, low, high, rest, plain }`: `at[j]`, in
+// order, the place of an element whose marks lie between `low[j]` and `high[j]`, each range
+// above the one before it, so the one entry of them holding a mark is found by halving;
+// `rest`, in order, the places of the other entries a relink looks at every time (a nested
+// list, an element no runtime call made, one whose range breaks the order); `plain`, whether
+// the host reads the list entry for entry (`plain`).
+const indexes = new WeakMap();
+// The entries a relink put anew in each list it copied, `[place, was, now]` in order.
+const putIn = new WeakMap();
+
 // Whether the next element made starts an evaluation.
 let starting = false;
 // While calls are made again, the functions of the modules run again by the ones they replace.
@@ -413,11 +426,66 @@ function lowestIn(value) {
 // itself and the copy it was made from included: an element made outside that range is none of
 // them.
 function lowered(out) {
-  let low = Math.min(out.$$tcMemo, lowestIn(out.props?.children));
+  const children = out.props?.children;
+  let low = Math.min(out.$$tcMemo, lowestIn(children));
   if (out.$$tcFrom !== undefined) {
     low = Math.min(low, out.$$tcFrom.$$tcLow ?? 0);
   }
   Object.defineProperty(out, "$$tcLow", { value: low, enumerable: false, configurable: true });
+  if (Array.isArray(children) && children.length >= INDEXED && !indexes.has(children)) {
+    indexes.set(children, indexed(children));
+  }
+}
+
+// Whether `v`, an entry of a list of children, is one the host reads as an entry of the list
+// itself: an element, a text or a number.
+function readAsEntry(v) {
+  return typeof v === "object"
+    ? v !== null && !Array.isArray(v) && v.$$tc !== "error"
+    : typeof v === "string" || typeof v === "number";
+}
+
+// The index of `list`, a list of children (`indexes`).
+function indexed(list) {
+  const n = list.length;
+  if (swapping !== null) {
+    scanned += n;
+  }
+  // The least mark the next element after each place may hold, so an element whose range
+  // reaches past the next one's is left to `rest` and does not push the elements after it
+  // there.
+  const after = new Array(n + 1);
+  after[n] = Infinity;
+  for (let i = n - 1; i >= 0; i--) {
+    const v = list[i];
+    const low = v !== null && typeof v === "object" && v.$$tc === "element" ? v.$$tcLow : undefined;
+    after[i] = low === undefined ? after[i + 1] : low;
+  }
+  const at = [];
+  const low = [];
+  const high = [];
+  const rest = [];
+  let plainList = true;
+  let last = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const v = list[i];
+    plainList &&= readAsEntry(v);
+    if (Array.isArray(v)) {
+      rest.push(i);
+    } else if (v !== null && typeof v === "object" && v.$$tc === "element") {
+      const memo = v.$$tcMemo;
+      const least = v.$$tcLow;
+      if (memo !== undefined && least !== undefined && least > last && memo < after[i + 1]) {
+        at.push(i);
+        low.push(least);
+        high.push(memo);
+        last = memo;
+      } else {
+        rest.push(i);
+      }
+    }
+  }
+  return { at, low, high, rest, plain: plainList };
 }
 
 export function jsxDEV(type, props, key, isStaticChildren, source) {
@@ -574,6 +642,83 @@ globalThis.__tcRelink = function relink(olds, news, values, root, generation) {
     }
     return lo === marks.length || marks[lo] > memo;
   };
+  // The places of `index`'s list a relink looks at, in order: the entries of `rest` and the
+  // element whose range holds each mark, found by halving; `undefined` for every place, when
+  // the marks are so many that halving for each costs more than reading every entry.
+  const sought = (index) => {
+    const n = index.at.length;
+    if (marks.length * Math.log2(n + 2) >= n) {
+      return undefined;
+    }
+    const places = index.rest.slice();
+    let from = 0;
+    for (const m of marks) {
+      let lo = from;
+      let hi = n;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (index.high[mid] < m) {
+          lo = mid + 1;
+        } else {
+          hi = mid;
+        }
+      }
+      from = lo;
+      if (lo < n && index.low[lo] <= m) {
+        places.push(index.at[lo]);
+      }
+    }
+    places.sort((a, b) => a - b);
+    return places.filter((p, i) => i === 0 || places[i - 1] !== p);
+  };
+  // The copy of `value`, an element some of whose children a relink made anew, holding
+  // `children` in their place: marked as made and as holding no mark below the least of
+  // `value`'s and the new children's, with which of the children the host reads stand anew
+  // by their place among them (`$$tcChanges`). A list the host reads entry for entry, each
+  // entry put anew an element in place of an element, gives the places it was put at; any
+  // other is compared entry for entry.
+  const copied = (value, children) => {
+    const was = value.props.children;
+    const out = { ...value, props: { ...value.props, children } };
+    Object.defineProperty(out, "$$tcMemo", { value: nextMemo++, enumerable: false });
+    const put = Array.isArray(children) ? putIn.get(children) : [[0, was, children]];
+    const direct =
+      put !== undefined &&
+      put.every(([, w, p]) => isElement(w) && isElement(p)) &&
+      (!Array.isArray(was) || (indexes.get(was)?.plain ?? plain(was) !== undefined));
+    let changes;
+    if (direct) {
+      let low = value.$$tcLow ?? 0;
+      changes = [];
+      for (const [i, w, p] of put) {
+        changes.push([i, p]);
+        replaced.push(w.$$tcMemo);
+        low = Math.min(low, p.$$tcLow ?? 0);
+      }
+      Object.defineProperty(out, "$$tcLow", { value: low, enumerable: false, configurable: true });
+    } else {
+      lowered(out);
+      const before = plain(was) ?? leaves(was, []);
+      const now = plain(children) ?? leaves(children, []);
+      if (before.length !== now.length) {
+        throw refused;
+      }
+      changes = [];
+      for (let i = 0; i < before.length; i++) {
+        scanned += 1;
+        if (before[i] !== now[i]) {
+          if (typeof before[i] !== "object" || typeof now[i] !== "object") {
+            throw refused;
+          }
+          changes.push([i, now[i]]);
+          replaced.push(before[i].$$tcMemo);
+        }
+      }
+    }
+    Object.defineProperty(out, "$$tcChanges", { value: changes, enumerable: false });
+    replaced.push(value.$$tcMemo);
+    return out;
+  };
   const done = new Map();
   // The exported elements the tree held, each put anew where it stood.
   const standing = new Set();
@@ -583,20 +728,47 @@ globalThis.__tcRelink = function relink(olds, news, values, root, generation) {
       return stand.get(value);
     }
     if (Array.isArray(value)) {
+      let index = undefined;
+      if (value.length >= INDEXED) {
+        index = indexes.get(value);
+        if (index === undefined) {
+          index = indexed(value);
+          indexes.set(value, index);
+        }
+      }
+      const places = index === undefined ? undefined : sought(index);
       let out = value;
-      for (let i = 0; i < value.length; i++) {
+      let put = null;
+      const look = (i) => {
         scanned += 1;
         const v = value[i];
         // An element made before the first swapped call holds none of them.
         if (v !== null && typeof v === "object" && !Array.isArray(v) && holdsNone(v)) {
-          continue;
+          return;
         }
         const p = patch(v);
-        if (p !== value[i]) {
+        if (p !== v) {
           if (out === value) {
             out = value.slice();
+            put = [];
           }
           out[i] = p;
+          put.push([i, v, p]);
+        }
+      };
+      if (places === undefined) {
+        for (let i = 0; i < value.length; i++) {
+          look(i);
+        }
+      } else {
+        for (const i of places) {
+          look(i);
+        }
+      }
+      if (out !== value) {
+        putIn.set(out, put);
+        if (index !== undefined) {
+          carry(index, out, put);
         }
       }
       return out;
@@ -633,28 +805,7 @@ globalThis.__tcRelink = function relink(olds, news, values, root, generation) {
     } else if (value.props && value.props.children !== undefined) {
       const children = patch(value.props.children);
       if (children !== value.props.children) {
-        out = { ...value, props: { ...value.props, children } };
-        Object.defineProperty(out, "$$tcMemo", { value: nextMemo++, enumerable: false });
-        lowered(out);
-        // Which of its children the host reads stand anew, by their place among them.
-        const was = plain(value.props.children) ?? leaves(value.props.children, []);
-        const now = children === value.props.children ? was : plain(children) ?? leaves(children, []);
-        if (was.length !== now.length) {
-          throw refused;
-        }
-        const changes = [];
-        for (let i = 0; i < was.length; i++) {
-          scanned += 1;
-          if (was[i] !== now[i]) {
-            if (typeof was[i] !== "object" || typeof now[i] !== "object") {
-              throw refused;
-            }
-            changes.push([i, now[i]]);
-            replaced.push(was[i].$$tcMemo);
-          }
-        }
-        Object.defineProperty(out, "$$tcChanges", { value: changes, enumerable: false });
-        replaced.push(value.$$tcMemo);
+        out = copied(value, children);
         if (call) {
           Object.defineProperty(out, "$$tcCall", { value: call, enumerable: false });
           keep(call.type, call.k, out);
@@ -702,6 +853,30 @@ globalThis.__tcRelink = function relink(olds, news, values, root, generation) {
 
 // Thrown where a tree cannot have its calls made again.
 const refused = {};
+
+// Gives `out`, a copy of a long list indexed by `index` with the entries `put` put anew, the
+// index of the list it copies, the places put anew among those looked at every time. A copy
+// whose entries looked at every time pass a quarter of it keeps no index, and the relink that
+// reaches it indexes it again.
+function carry(index, out, put) {
+  const rest = index.rest.slice();
+  for (const [i] of put) {
+    if (!rest.includes(i)) {
+      rest.push(i);
+    }
+  }
+  if (rest.length > Math.max(INDEXED, out.length >> 2)) {
+    return;
+  }
+  rest.sort((a, b) => a - b);
+  indexes.set(out, {
+    at: index.at,
+    low: index.low,
+    high: index.high,
+    rest,
+    plain: index.plain && put.every(([, , p]) => readAsEntry(p)),
+  });
+}
 
 // `value` when it is a list the host reads entry for entry: each entry an element, a text or
 // a number; `undefined` for any other.
