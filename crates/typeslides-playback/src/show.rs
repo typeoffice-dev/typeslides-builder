@@ -282,6 +282,14 @@ impl ShowPlan {
         }
     }
 
+    /// Whether the show moves on the slides' recorded times (`advTm` and the recorded clicks)
+    /// and plays what was recorded with them: the show settings use them (`useTimings`) and
+    /// nothing set them aside ([`ShowPlan::set_timings_ignored`]).
+    #[must_use]
+    pub fn uses_timings(&self) -> bool {
+        self.use_timings
+    }
+
     /// Notes that the show stands on slide `slide`: a hidden one it reached by a jump is one
     /// the show steps back through from then on.
     pub fn mark_seen(&mut self, slide: usize) {

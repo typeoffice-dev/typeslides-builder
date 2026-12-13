@@ -291,12 +291,16 @@ fn a_rehearsal_leaves_the_recorded_times_aside_and_a_show_after_it_follows_them(
     // `advTm` and `TIMING` stayed on its first step 21 s in).
     let d = tagged("|1.5|2", 2, CUT);
     let mut plan = ShowPlan::new(&d);
+    assert!(plan.uses_timings());
     plan.set_timings_ignored(&d, true);
+    assert!(!plan.uses_timings());
     let start = plan.start();
     assert_eq!(step_of(&after(&plan, &start, 7000)), (0, 7000));
     // A setting read again keeps the times aside.
     plan.set_hidden_shown(&d, true);
+    assert!(!plan.uses_timings());
     assert_eq!(step_of(&after(&plan, &start, 7000)), (0, 7000));
     plan.set_timings_ignored(&d, false);
+    assert!(plan.uses_timings());
     assert_eq!(step_of(&after(&plan, &start, 1500)), (1, 0));
 }
