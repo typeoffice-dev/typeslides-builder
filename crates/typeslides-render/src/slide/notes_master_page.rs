@@ -6,8 +6,6 @@
 //! ([`render_notes_master_composing`]); nothing of the slides is read, so its cost does not grow
 //! with the deck.
 
-use std::mem;
-
 use typecore_draw::DisplayList;
 use typecore_render::element_style::{Composing, ElementStyle};
 use typecore_render::error::RenderError;
@@ -74,13 +72,14 @@ pub fn render_notes_master_page(
                 continue;
             }
             match prompted.iter().find(|(place, _)| *place == at) {
-                // A prompt is no word of the placeholder: none of its letters is recorded.
-                Some((_, prompt)) => {
-                    let records_text = mem::replace(&mut r.records_text, false);
-                    let drawn = tree::draw_child(&mut r, &walker, &part, &place, prompt, &key);
-                    r.records_text = records_text;
-                    items.extend(drawn?);
-                }
+                Some((_, prompt)) => items.extend(prompts::draw_prompted(
+                    &mut r,
+                    &walker,
+                    &part,
+                    &place,
+                    (child, prompt),
+                    &key,
+                )?),
                 None => items.extend(tree::draw_child(
                     &mut r, &walker, &part, &place, child, &key,
                 )?),

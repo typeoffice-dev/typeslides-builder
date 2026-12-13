@@ -51,6 +51,12 @@ fn the_notes_masters_page_draws_its_own_shapes_as_the_pages_elements() {
             "notesMaster/3"
         ]
     );
+    assert_eq!(
+        drawn.elements.len(),
+        4,
+        "{:?}",
+        drawn.elements.iter().map(|e| &e.key).collect::<Vec<_>>()
+    );
     assert!(
         drawn.elements.iter().all(|e| e.own_part),
         "every element is the page's own"
@@ -80,14 +86,19 @@ fn the_notes_masters_empty_body_shows_its_prompt_and_types_the_words_alone() {
     let fonts = Fonts::new();
     let options = RenderOptions {
         ui_language: UiLanguage::Korean,
+        text_geometry: true,
         ..fonts.options()
     };
     let page = render_notes_master_page(&deck, &options).expect("a page");
     assert_eq!(words_of(&page, "notesMaster/2"), "텍스트를 입력하십시오.");
-    assert!(
-        page.text.iter().all(|t| t.key != "notesMaster/2"),
-        "a prompt records no words"
-    );
+    // The body's own empty words are recorded, where the caret stands; none of the prompt's.
+    let body: Vec<_> = page
+        .text
+        .iter()
+        .filter(|t| t.key == "notesMaster/2")
+        .collect();
+    assert_eq!(body.len(), 1);
+    assert!(body[0].boxes.is_empty(), "a prompt records no words");
 
     let edits = [Composed {
         range: TextSpan {
