@@ -3,31 +3,29 @@
 //! recording, a step-0 effect that plays it from the start, a narration audio node, the time
 //! the slide was shown as `advTm`, and the recorded click times as the slide's `TIMING` tag.
 //!
-//! The edit is made where the slide's element is written, in the literal form an imported
-//! deck is written in: the `timing`, `transition` and `cSld` props of the slide element and a
-//! `Picture` child. The timing is read from the slide as built, changed in the model's own
-//! types and printed back with the shapes it targets named by their keys; the other props
-//! are changed in place. Replacing a narration removes the slide's narration first, so the
-//! slide holds one; removing it leaves `advTm` and the `TIMING` tag, which are times, as they are
-//! (PowerPoint 16.114's 「현재 슬라이드의 설명 지우기」 keeps both, measured).
+//! The edit is made where the slide's element is written. A recording is written as one
+//! `Narration` child, which the deck lowers to the picture, the effect that plays it and its
+//! audio node; on a slide in the literal form an imported deck is written in, the recorded time
+//! and clicks stay where that form keeps them, the transition's `advTm` and the `TIMING` tag, and
+//! a narration written in that form (a `Picture` child and its timing nodes) is taken out first.
+//! Its timing is read from the slide as built, changed in the model's own types and printed back
+//! with the shapes it targets named by their keys. The slide holds one narration; removing it
+//! leaves `advTm` and the `TIMING` tag, which are times, as they are (PowerPoint 16.114's
+//! 「현재 슬라이드의 설명 지우기」 keeps both, measured).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt;
 
 use typecore_author::edit::{Patch, import_name, insert_child};
 use typecore_author::{ChildPart, ElementRanges, Literal, Value};
 use typecore_doc::Built;
 use typecore_model::assets::DocumentFiles;
-use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
 use typecore_ooxml::write_fragment;
 use typecore_registry::Prop;
 use typecore_registry::profile::is_marked;
-use typeslides_author::edit::CONTENT_PART_MODULE;
-use typeslides_author::{print_element, print_value};
+use typeslides_author::print_value;
 use typeslides_model::schema::p;
-use typeslides_registry::narration::{
-    ICON, VOLUME, add_narration, is_empty, narration_target, picture_xml, remove_narration,
-};
+use typeslides_registry::narration::{ICON, is_empty, narration_target, remove_narration};
 use typeslides_registry::{Registry, presentation_package};
 
 use crate::DeckModel;
@@ -154,49 +152,47 @@ pub fn narration_edit(
         remove_narration(t, id);
     }
 
+    // A narration this edit wrote before, as a `Narration` child.
+    let old_children: Vec<ElementRanges> = children(&source.file, &text, &element)
+        .into_iter()
+        .filter(|c| is_narration(&c.name))
+        .collect();
+
     let mut edit = NarrationEdit::default();
     let mut patches: Vec<Patch> = Vec::new();
-    let key = format!("narration-{slide_key}");
-    let deck_model = DeckModel::of(built);
     match narration {
         Some(n) => {
+            // The recording is written as one `Narration` child, which lowers to the picture,
+            // the effect that plays it and the narration node; the slide's literal timing keeps
+            // its other effects. The recorded time and clicks stay where the literal form keeps
+            // them, the transition and the `TIMING` tag, each written once.
             let audio_path = format!("{NARRATION_FOLDER}/{slide_key}.{}", n.format.extension());
-            let id = next_free(&shape_ids(&model.slide), 1, UNSIGNED_INT_MAX)
-                .ok_or_else(|| fail(String::from("the slide holds every shape number")))?;
-            let t = timing.get_or_insert_with(p::SlideTiming::default);
-            add_narration(t, &id.to_string(), VOLUME, false, None).map_err(fail)?;
             edit.files.push((audio_path.clone(), n.audio.clone()));
             edit.files
                 .push((ICON.to_string(), icon_png().map_err(fail)?));
-            let (cx, cy) = slide_size(&deck_model.deck.presentation);
-            let picture = picture_xml(Some(i64::try_from(id).unwrap_or(i64::MAX)), cx, cy, None);
-            let (mut node, _) = Registry::shared()
-                .node_from_xml("p:CT_Picture", &picture, &picture_targets(&audio_path))
-                .map_err(fail)?;
-            node.key = Some(key.clone());
-            let tsx = print_element(&node);
             if let Some(k) = &old_key {
                 patches.extend(remove_child(&source.file, &text, &element, k));
+                patches.extend(
+                    literal_timing(&source.file, &text, &element, timing.as_ref(), &shapes)
+                        .map_err(fail)?,
+                );
             }
-            let at = element.range.start;
-            patches.push(insert_child(&source.file, &text, at, None, &tsx).map_err(|e| fail(e.0))?);
             patches.extend(
-                import_name(&source.file, &text, "Picture", CONTENT_PART_MODULE, &|s| {
-                    s == CONTENT_PART_MODULE
+                old_children
+                    .iter()
+                    .map(|c| removal(&source.file, &text, &c.range)),
+            );
+            let tsx = format!("<Narration src={} />", js(&audio_path));
+            patches.push(
+                insert_child(&source.file, &text, element.range.start, None, &tsx)
+                    .map_err(|e| fail(e.0))?,
+            );
+            patches.extend(
+                import_name(&source.file, &text, "Narration", COMPONENTS, &|s| {
+                    s == COMPONENTS
                 })
                 .map_err(|e| fail(e.0))?,
             );
-            let mut keys: BTreeMap<String, String> = shapes
-                .iter()
-                .map(|(k, i)| (i.to_string(), k.clone()))
-                .collect();
-            keys.insert(id.to_string(), key.clone());
-            patches.push(set_prop(
-                &source.file,
-                &element,
-                "timing",
-                &timing_tsx(t, &keys).map_err(fail)?,
-            ));
             patches.extend(set_advance(
                 &source.file,
                 &text,
@@ -230,6 +226,17 @@ pub fn narration_edit(
         None => {
             if let Some(k) = &old_key {
                 patches.extend(remove_child(&source.file, &text, &element, k));
+                patches.extend(
+                    literal_timing(&source.file, &text, &element, timing.as_ref(), &shapes)
+                        .map_err(fail)?,
+                );
+            }
+            patches.extend(
+                old_children
+                    .iter()
+                    .map(|c| removal(&source.file, &text, &c.range)),
+            );
+            if old_key.is_some() || !old_children.is_empty() {
                 // The laser traces go with the narration; the show events stay (PowerPoint
                 // 16.114's 「현재 슬라이드의 설명 지우기」, measured).
                 patches.extend(remove_extension(
@@ -238,22 +245,6 @@ pub fn narration_edit(
                     &element,
                     LASER_EXTENSION,
                 ));
-            }
-            if let Some(t) = &timing {
-                let keys: BTreeMap<String, String> = shapes
-                    .iter()
-                    .map(|(k, i)| (i.to_string(), k.clone()))
-                    .collect();
-                if old_key.is_some() && is_empty(t) && t.bld_lst.is_none() {
-                    patches.extend(remove_prop(&source.file, &text, &element, "timing"));
-                } else if old_key.is_some() {
-                    patches.push(set_prop(
-                        &source.file,
-                        &element,
-                        "timing",
-                        &timing_tsx(t, &keys).map_err(fail)?,
-                    ));
-                }
             }
         }
     }
@@ -362,6 +353,35 @@ fn authored_edit(
     patches.sort_by(|a, b| a.file.cmp(&b.file).then(b.range.start.cmp(&a.range.start)));
     edit.patches = patches;
     Ok(edit)
+}
+
+/// The patches that write the slide's literal `timing` once its narration's node has gone
+/// from it: the prop without the node, or no prop where nothing else stays.
+fn literal_timing(
+    path: &str,
+    text: &str,
+    element: &ElementRanges,
+    timing: Option<&p::SlideTiming>,
+    shapes: &[(String, i64)],
+) -> Result<Vec<Patch>, String> {
+    let Some(t) = timing else {
+        return Ok(Vec::new());
+    };
+    if is_empty(t) && t.bld_lst.is_none() {
+        return Ok(remove_prop(path, text, element, "timing")
+            .into_iter()
+            .collect());
+    }
+    let keys: BTreeMap<String, String> = shapes
+        .iter()
+        .map(|(k, i)| (i.to_string(), k.clone()))
+        .collect();
+    Ok(vec![set_prop(
+        path,
+        element,
+        "timing",
+        &timing_tsx(t, &keys)?,
+    )])
 }
 
 /// The slide's extension entry, as TSX, holding the show events a `Narration` states in
@@ -503,20 +523,6 @@ fn shape_keys(path: &str, text: &str, element: &ElementRanges) -> Vec<(String, i
     out
 }
 
-/// The shape identifiers (`cNvPr@id`) the slide as built holds, every shape counted whether or
-/// not its source names a key or an identifier.
-fn shape_ids(slide: &p::Slide) -> BTreeSet<u64> {
-    let xml = write_fragment(slide, "p:sld");
-    xml.match_indices(":cNvPr ")
-        .filter_map(|(at, _)| {
-            let tag = &xml[at..xml[at..].find('>').map_or(xml.len(), |e| at + e)];
-            let start = tag.find(" id=\"")? + 5;
-            let end = tag[start..].find('"')? + start;
-            tag[start..end].parse::<u64>().ok()
-        })
-        .collect()
-}
-
 /// Whether slide `slide` of `built` plays a narration: an audio node marked as one
 /// (`isNarration`) under its timing's root.
 #[must_use]
@@ -572,24 +578,6 @@ fn remove_child(path: &str, text: &str, element: &ElementRanges, key: &str) -> V
         .map(|r| removal(path, text, &r))
         .into_iter()
         .collect()
-}
-
-/// The slide's size in EMU, PowerPoint's default 16:9 when the presentation states none.
-fn slide_size(presentation: &p::Presentation) -> (i64, i64) {
-    presentation
-        .sld_sz
-        .as_deref()
-        .and_then(|s| Some((s.cx?.0, s.cy?.0)))
-        .unwrap_or((12_192_000, 6_858_000))
-}
-
-/// The deck paths the picture's relationships name: the literal form names files by path.
-fn picture_targets(audio: &str) -> BTreeMap<String, Prop> {
-    BTreeMap::from([
-        ("rIdAudio".to_string(), Prop::String(audio.to_string())),
-        ("rIdMedia".to_string(), Prop::String(audio.to_string())),
-        ("rIdIcon".to_string(), Prop::String(ICON.to_string())),
-    ])
 }
 
 /// The narration's icon: a 64 × 64 speaker, grey on transparent, as a PNG.
