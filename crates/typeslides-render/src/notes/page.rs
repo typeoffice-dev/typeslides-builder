@@ -282,7 +282,7 @@ pub(super) fn draw_notes(
 
 /// The notes master `deck`'s notes pages are drawn under: its own, or PowerPoint's default one
 /// for a deck with none, as PowerPoint shows them.
-pub(super) fn notes_master(deck: &Deck) -> Result<Cow<'_, NotesMaster>, RenderError> {
+pub(crate) fn notes_master(deck: &Deck) -> Result<Cow<'_, NotesMaster>, RenderError> {
     match &deck.notes_master {
         Some(master) => Ok(Cow::Borrowed(master)),
         None => default_notes_master_of(deck)

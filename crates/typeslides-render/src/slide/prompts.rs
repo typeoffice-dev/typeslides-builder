@@ -1,6 +1,6 @@
-//! The text a placeholder holding none shows on the page of a slide master or a slide layout,
-//! in the language of the application (`RenderOptions::ui_language`). The Korean texts are
-//! PowerPoint 16.114's, measured on its slide master view.
+//! The text a placeholder holding none shows on the page of a slide master, a slide layout or
+//! the notes master, in the language of the application (`RenderOptions::ui_language`). The
+//! Korean texts are PowerPoint 16.114's, measured on its slide master view and its notes pages.
 //!
 //! The texts are resources, Fluent-syntax files per language under `strings/<tag>/`, each keyed
 //! `placeholder-<kind>`.
@@ -16,15 +16,26 @@ static CATALOG: Catalog = Catalog::new(
     &[include_str!("../../strings/ko/placeholder.ftl")],
 );
 
-/// The key of the prompt a placeholder of type `kind` shows (none: a content placeholder);
-/// `None` for a type that shows no text of its own: a chart, a table, a picture, clip art, a
-/// diagram, a media clip, a slide image or a header.
-fn key(kind: Option<&p::PlaceholderType>) -> Option<&'static str> {
+/// The page a placeholder's prompt is shown on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum PromptPage {
+    /// The page of a slide master or of a slide layout.
+    Template,
+    /// The page of the notes master, whose body and header prompt as a notes page's do.
+    NotesMaster,
+}
+
+/// The key of the prompt a placeholder of type `kind` (none: a content placeholder) shows on
+/// `page`; `None` for a type that shows no text of its own: a chart, a table, a picture, clip
+/// art, a diagram, a media clip, a slide image, and a header on a template's page.
+fn key(kind: Option<&p::PlaceholderType>, page: PromptPage) -> Option<&'static str> {
     use p::PlaceholderType as T;
     Some(match kind {
         Some(T::Title | T::CtrTitle) => "placeholder-title",
         Some(T::SubTitle) => "placeholder-subtitle",
+        Some(T::Body) if page == PromptPage::NotesMaster => "placeholder-notes-body",
         Some(T::Body) => "placeholder-body",
+        Some(T::Hdr) if page == PromptPage::NotesMaster => "placeholder-header",
         None | Some(T::Obj) => "placeholder-object",
         Some(T::Dt) => "placeholder-date",
         Some(T::Ftr) => "placeholder-footer",
@@ -67,9 +78,10 @@ fn holding(shape: &p::Shape, text: &str) -> p::Shape {
 }
 
 /// The placeholders of `tree` that hold no text, each by its place in the tree, holding the
-/// prompt of its type in `language` in place of its words.
+/// prompt of its type on `page` in `language` in place of its words.
 pub(super) fn prompted(
     tree: &p::GroupShape,
+    page: PromptPage,
     language: UiLanguage,
 ) -> Vec<(usize, p::GroupShapeChoiceChoice)> {
     tree.choice
@@ -83,7 +95,7 @@ pub(super) fn prompted(
             if !holds_no_text(shape) {
                 return None;
             }
-            let text = CATALOG.text(language, key(placeholder.type_.as_ref())?)?;
+            let text = CATALOG.text(language, key(placeholder.type_.as_ref(), page)?)?;
             Some((
                 at,
                 p::GroupShapeChoiceChoice::Sp(Box::new(holding(shape, text))),
@@ -151,7 +163,7 @@ mod tests {
         ];
         for language in UiLanguage::ALL {
             for kind in &kinds {
-                let key = key(kind.as_ref()).expect("a prompt");
+                let key = key(kind.as_ref(), PromptPage::Template).expect("a prompt");
                 assert!(
                     CATALOG.text(language, key).is_some_and(|t| !t.is_empty()),
                     "{} holds no {key}",
@@ -179,7 +191,7 @@ mod tests {
             .concat(),
         );
         assert_eq!(
-            words(&prompted(&tree, UiLanguage::Korean)),
+            words(&prompted(&tree, PromptPage::Template, UiLanguage::Korean)),
             [
                 (0, "제목을 추가하려면 클릭하십시오.".to_owned()),
                 (2, "개체".to_owned()),
@@ -187,7 +199,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            words(&prompted(&tree, UiLanguage::English)),
+            words(&prompted(&tree, PromptPage::Template, UiLanguage::English)),
             [
                 (0, "Click to add title".to_owned()),
                 (2, "Object".to_owned()),
@@ -211,7 +223,7 @@ mod tests {
             ]
             .concat(),
         );
-        assert!(prompted(&tree, UiLanguage::Korean).is_empty());
+        assert!(prompted(&tree, PromptPage::Template, UiLanguage::Korean).is_empty());
     }
 
     #[test]
@@ -220,7 +232,7 @@ mod tests {
             r#"<p:ph type="title"/>"#,
             r#"<p:txBody><a:bodyPr/><a:p><a:endParaRPr sz="4000"/></a:p><a:p/></p:txBody>"#,
         ));
-        let prompted = prompted(&tree, UiLanguage::English);
+        let prompted = prompted(&tree, PromptPage::Template, UiLanguage::English);
         let p::GroupShapeChoiceChoice::Sp(shape) = &prompted[0].1 else {
             panic!("a shape");
         };
@@ -231,5 +243,38 @@ mod tests {
         };
         assert_eq!(run.r_pr, body.p[0].end_para_r_pr);
         assert!(run.r_pr.is_some());
+    }
+
+    #[test]
+    fn the_notes_masters_body_and_header_prompt_as_a_notes_page_does() {
+        const EMPTY: &str = "<p:txBody><a:bodyPr/><a:p/></p:txBody>";
+        let tree = tree(
+            &[
+                placeholder(r#"<p:ph type="hdr" sz="quarter"/>"#, EMPTY),
+                placeholder(r#"<p:ph type="sldImg" idx="2"/>"#, ""),
+                placeholder(r#"<p:ph type="body" idx="3"/>"#, EMPTY),
+                placeholder(r#"<p:ph type="ftr" idx="4"/>"#, EMPTY),
+            ]
+            .concat(),
+        );
+        assert_eq!(
+            words(&prompted(
+                &tree,
+                PromptPage::NotesMaster,
+                UiLanguage::Korean
+            )),
+            [
+                (0, "머리글".to_owned()),
+                (2, "텍스트를 입력하십시오.".to_owned()),
+                (3, "바닥글".to_owned()),
+            ]
+        );
+        assert_eq!(
+            words(&prompted(&tree, PromptPage::Template, UiLanguage::Korean)),
+            [
+                (2, "텍스트를 입력하십시오".to_owned()),
+                (3, "바닥글".to_owned())
+            ]
+        );
     }
 }

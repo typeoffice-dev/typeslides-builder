@@ -19,6 +19,7 @@ pub(crate) mod fields;
 mod insert_marks;
 mod layout_icons;
 mod master_page;
+mod notes_master_page;
 mod prompts;
 pub(crate) mod tree;
 pub(crate) mod walker;
@@ -31,6 +32,7 @@ pub use master_page::{
     master_page_of_slide, master_page_placeholders, master_pages, render_master_composing,
     render_master_page,
 };
+pub use notes_master_page::{render_notes_master_composing, render_notes_master_page};
 pub use typecore_render::element_style::{
     Composing, ElementStyle, FormatPart, Recolour, TextAt, TextFormat,
 };

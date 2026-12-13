@@ -31,6 +31,7 @@ use typeslides_model::schema::p;
 
 use super::element::keyed;
 use super::fields::template_fields;
+use super::prompts::PromptPage;
 use super::walker::Walker;
 use super::{
     RenderOptions, Rendered, SlidePart, background, deck_renderer, prompts, slide_size, tree,
@@ -242,7 +243,9 @@ fn draw(
     } else {
         None
     };
-    let prompted = own_tree.map_or_else(Vec::new, |t| prompts::prompted(t, options.ui_language));
+    let prompted = own_tree.map_or_else(Vec::new, |t| {
+        prompts::prompted(t, PromptPage::Template, options.ui_language)
+    });
 
     let resources = DeckResources(deck);
     let mut frame_shapes = FrameDrawings::default();
