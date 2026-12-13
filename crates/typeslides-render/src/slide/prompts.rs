@@ -5,11 +5,18 @@
 //! The texts are resources, Fluent-syntax files per language under `strings/<tag>/`, each keyed
 //! `placeholder-<kind>`.
 
+use std::mem;
+
+use typecore_draw::Item;
 use typecore_model::language::Catalog;
 use typecore_model::schema::a;
+use typecore_render::error::RenderError;
 use typecore_render::ui_language::UiLanguage;
 use typeslides_model::resolve::Placed;
 use typeslides_model::schema::p;
+
+use super::walker::Walker;
+use super::{Place, Renderer, SlidePart, tree};
 
 static CATALOG: Catalog = Catalog::new(
     &[include_str!("../../strings/en/placeholder.ftl")],
@@ -102,6 +109,31 @@ pub(super) fn prompted(
             ))
         })
         .collect()
+}
+
+/// The placeholder `child` of a page, keyed `key`, drawn showing `prompt` in place of its words.
+/// None of the prompt's letters is recorded as the placeholder's: its own empty body is laid
+/// out and recorded alone, undrawn, so edit mode puts the caret where the first letter typed
+/// goes, and typing replaces the prompt with the letter.
+pub(super) fn draw_prompted<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    (child, prompt): (&'a p::GroupShapeChoiceChoice, &'a p::GroupShapeChoiceChoice),
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    let records_text = mem::replace(&mut r.records_text, false);
+    let drawn = tree::draw_child(r, walker, part, place, prompt, key);
+    r.records_text = records_text;
+    let drawn = drawn?;
+    if records_text && drawn.is_some() {
+        let records_elements = mem::replace(&mut r.records_elements, false);
+        let body = tree::draw_child(r, walker, part, place, child, key);
+        r.records_elements = records_elements;
+        body?;
+    }
+    Ok(drawn)
 }
 
 #[cfg(test)]

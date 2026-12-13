@@ -292,13 +292,14 @@ fn draw(
                 continue;
             }
             match prompted.iter().find(|(place, _)| *place == at) {
-                // A prompt is no word of the placeholder: none of its letters is recorded.
-                Some((_, prompt)) => {
-                    let records_text = std::mem::replace(&mut r.records_text, false);
-                    let drawn = tree::draw_child(&mut r, &walker, &part, &place, prompt, &key);
-                    r.records_text = records_text;
-                    items.extend(drawn?);
-                }
+                Some((_, prompt)) => items.extend(prompts::draw_prompted(
+                    &mut r,
+                    &walker,
+                    &part,
+                    &place,
+                    (child, prompt),
+                    &key,
+                )?),
                 None => {
                     items.extend(tree::draw_child(
                         &mut r, &walker, &part, &place, child, &key,
@@ -810,9 +811,10 @@ mod tests {
         };
         let drawn = render_master_page(&deck, MasterPage::Master(0), &options).expect("a page");
         assert!(drawn.not_drawn.is_empty(), "{:?}", drawn.not_drawn);
-        // The prompt is drawn in the title's group, and none of its letters is the title's.
+        // The prompt is drawn in the title's group, and none of its letters is the title's: the
+        // title's own empty body is recorded, where the caret stands.
         assert!(glyph_runs(&drawn, "master/0") > 0);
-        assert_eq!(recorded(&drawn, "master/0"), None);
+        assert_eq!(recorded(&drawn, "master/0").as_deref(), Some(""));
         // The field prints the mark, whatever number the file kept.
         assert_eq!(
             recorded(&drawn, "master/1").as_deref(),
