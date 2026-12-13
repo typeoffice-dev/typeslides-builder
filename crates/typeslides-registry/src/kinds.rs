@@ -14,6 +14,14 @@ pub const SLIDE: PartKind = PartKind("slide");
 pub const LAYOUT: PartKind = PartKind("layout");
 /// A slide master.
 pub const MASTER: PartKind = PartKind("master");
+/// The notes master, one a deck: its unit key is [`NOTES_MASTER_KEY`].
+pub const NOTES_MASTER: PartKind = PartKind("notesMaster");
+/// The handout master, one a deck: its unit key is [`HANDOUT_MASTER_KEY`].
+pub const HANDOUT_MASTER: PartKind = PartKind("handoutMaster");
+/// The unit key of the deck's notes master.
+pub const NOTES_MASTER_KEY: &str = "notesMaster";
+/// The unit key of the deck's handout master.
+pub const HANDOUT_MASTER_KEY: &str = "handoutMaster";
 
 /// The unit key of the layout keyed `layout` of the master keyed `master`:
 /// `<byte length of master>:<master>/<layout>`.

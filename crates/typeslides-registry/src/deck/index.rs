@@ -12,17 +12,29 @@ use std::sync::Arc;
 
 use typeslides_model::deck::{Deck, Master};
 
-use crate::kinds::{LAYOUT, MASTER, SLIDE, layout_id, layout_key};
+use crate::kinds::{
+    HANDOUT_MASTER, HANDOUT_MASTER_KEY, LAYOUT, MASTER, NOTES_MASTER, NOTES_MASTER_KEY, SLIDE,
+    layout_id, layout_key,
+};
 use crate::layout::PartRef;
 use typecore_registry::node::Source;
 use typecore_registry::part::PartId;
 use typecore_registry::sites::{ShapeSite, Sites};
 
 /// The build unit at `part` of `deck`: a slide by its key, a master by its key, a slide layout
-/// by its master's key and its own ([`layout_id`]). `None` for a part `deck` lacks.
+/// by its master's key and its own ([`layout_id`]), the notes master and the handout master by
+/// their one key each. `None` for a part `deck` lacks.
 #[must_use]
 pub fn part_id(deck: &Deck, part: PartRef) -> Option<PartId> {
     match part {
+        PartRef::NotesMaster => deck
+            .notes_master
+            .as_ref()
+            .map(|_| PartId::new(NOTES_MASTER, NOTES_MASTER_KEY)),
+        PartRef::HandoutMaster => deck
+            .handout_master
+            .as_ref()
+            .map(|_| PartId::new(HANDOUT_MASTER, HANDOUT_MASTER_KEY)),
         PartRef::Slide(s) => Some(PartId::new(SLIDE, &deck.slides.get(s)?.key)),
         PartRef::Master(m) => Some(PartId::new(MASTER, &deck.masters.get(m)?.key)),
         PartRef::Layout { master, layout } => {
@@ -50,6 +62,16 @@ pub fn part_at(sites: &Sites, deck: &Deck, id: &PartId) -> Option<PartRef> {
                 .position(|l| layout_key(&m.key, &l.key) == *id.key)
                 .map(|layout| PartRef::Layout { master, layout })
         }),
+        NOTES_MASTER => deck
+            .notes_master
+            .as_ref()
+            .and(Some(PartRef::NotesMaster))
+            .filter(|_| *id.key == *NOTES_MASTER_KEY),
+        HANDOUT_MASTER => deck
+            .handout_master
+            .as_ref()
+            .and(Some(PartRef::HandoutMaster))
+            .filter(|_| *id.key == *HANDOUT_MASTER_KEY),
         _ => None,
     }
 }
@@ -64,6 +86,8 @@ pub fn part_sites<'s>(sites: &'s Sites, deck: &Deck, part: PartRef) -> &'s [Shap
             .masters
             .get(m)
             .map_or(&[], |master| sites.run(MASTER, &master.key)),
+        PartRef::NotesMaster => sites.run(NOTES_MASTER, NOTES_MASTER_KEY),
+        PartRef::HandoutMaster => sites.run(HANDOUT_MASTER, HANDOUT_MASTER_KEY),
     }
 }
 
@@ -82,6 +106,8 @@ pub fn shape_at<'s>(
             let key = layout_of(deck, master, layout)?;
             sites.shape_at(LAYOUT, &key, location)
         }
+        PartRef::NotesMaster => sites.shape_at(NOTES_MASTER, NOTES_MASTER_KEY, location),
+        PartRef::HandoutMaster => sites.shape_at(HANDOUT_MASTER, HANDOUT_MASTER_KEY, location),
     }
 }
 
@@ -97,6 +123,8 @@ pub fn written_at(sites: &Sites, deck: &Deck, part: PartRef, source: &Source) ->
         PartRef::Layout { master, layout } => {
             layout_of(deck, master, layout).map_or(0, |key| sites.written_at(LAYOUT, &key, source))
         }
+        PartRef::NotesMaster => sites.written_at(NOTES_MASTER, NOTES_MASTER_KEY, source),
+        PartRef::HandoutMaster => sites.written_at(HANDOUT_MASTER, HANDOUT_MASTER_KEY, source),
     }
 }
 
@@ -119,11 +147,18 @@ pub fn written_through(
         PartRef::Layout { master, layout } => layout_of(deck, master, layout).map_or(0, |key| {
             sites.written_through(LAYOUT, &key, source, call_stack)
         }),
+        PartRef::NotesMaster => {
+            sites.written_through(NOTES_MASTER, NOTES_MASTER_KEY, source, call_stack)
+        }
+        PartRef::HandoutMaster => {
+            sites.written_through(HANDOUT_MASTER, HANDOUT_MASTER_KEY, source, call_stack)
+        }
     }
 }
 
 /// Every shape site of `sites` with the part of `deck` it stands in, in the order the build
-/// wrote them: each master's run (its layouts' and its own), then each slide's. Each master's
+/// wrote them: each master's run (its layouts' and its own), the notes master's and the
+/// handout master's, then each slide's. Each master's
 /// layout keys are made once.
 pub fn sited_parts<'s>(
     sites: &'s Sites,
@@ -160,7 +195,13 @@ pub fn sited_parts<'s>(
         .iter()
         .enumerate()
         .flat_map(|(s, run)| run.iter().map(move |site| (PartRef::Slide(s), site)));
-    masters.chain(slides)
+    let page_masters = [
+        (PartRef::NotesMaster, NOTES_MASTER, NOTES_MASTER_KEY),
+        (PartRef::HandoutMaster, HANDOUT_MASTER, HANDOUT_MASTER_KEY),
+    ]
+    .into_iter()
+    .flat_map(move |(part, kind, key)| sites.run(kind, key).iter().map(move |site| (part, site)));
+    masters.chain(page_masters).chain(slides)
 }
 
 /// The unit key of the slide layout `layout` of the master `master` of `deck`.

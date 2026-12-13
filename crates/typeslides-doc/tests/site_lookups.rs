@@ -63,6 +63,12 @@ fn lookups_answer_as_a_walk(built: &Built, what: &str) {
         }
         outside += run.map_or(0, |_| 1 + master.layouts.len());
     }
+    // The notes master's and the handout master's runs, one entry each when they hold a shape.
+    let page_masters: Vec<PartRef> = [PartRef::NotesMaster, PartRef::HandoutMaster]
+        .into_iter()
+        .filter(|part| part_id(deck, *part).is_some_and(|id| sites.parts.outside.contains_key(&id)))
+        .collect();
+    outside += page_masters.len();
     assert_eq!(
         sites.parts.outside.len(),
         outside,
@@ -73,7 +79,8 @@ fn lookups_answer_as_a_walk(built: &Built, what: &str) {
         .chain((0..deck.masters.len()).map(PartRef::Master))
         .chain(deck.masters.iter().enumerate().flat_map(|(master, m)| {
             (0..m.layouts.len()).map(move |layout| PartRef::Layout { master, layout })
-        }));
+        }))
+        .chain(page_masters);
     for part in parts {
         let id = part_id(deck, part).expect("every part of the build has a unit");
         assert_eq!(part_at(sites, deck, &id), Some(part), "{what}: {id:?}");
@@ -229,6 +236,48 @@ fn the_lookups_answer_as_a_walk_over_every_site() {
     ))
     .expect("the preview builds");
     lookups_answer_as_a_walk(&shown, "a preview");
+}
+
+#[test]
+fn the_notes_and_handout_masters_shapes_are_found_by_their_parts() {
+    let fonts = common::app_fonts();
+    let mut files = synthetic(2);
+    let deck = String::from_utf8(files[ENTRY].clone()).unwrap();
+    let pages = r#"    <NotesMaster>
+      <Shape key="note-mark" geometry="rect" frame={{ x: "1cm", y: "1cm", width: "2cm", height: "1cm" }}>
+        <P>Notes mark</P>
+      </Shape>
+    </NotesMaster>
+    <HandoutMaster>
+      <Shape key="hand-mark" geometry="rect" frame={{ x: "1cm", y: "1cm", width: "2cm", height: "1cm" }}>
+        <P>Handout mark</P>
+      </Shape>
+    </HandoutMaster>
+"#;
+    let deck = deck
+        .replace(
+            "import { Presentation }",
+            "import { HandoutMaster, NotesMaster, P, Presentation, Shape }",
+        )
+        .replace(
+            "    <CorporateMaster />\n",
+            &format!("    <CorporateMaster />\n{pages}"),
+        );
+    files.insert(ENTRY.into(), deck.into_bytes());
+    let built = build(&files, ENTRY, Some(&fonts)).expect("the deck builds");
+    lookups_answer_as_a_walk(&built, "notes and handout masters");
+    let deck_model = DeckModel::of(&built);
+    for part in [PartRef::NotesMaster, PartRef::HandoutMaster] {
+        let id = part_id(&deck_model.deck, part).expect("the page master's unit");
+        assert_eq!(part_at(&built.sites, &deck_model.deck, &id), Some(part));
+        let site = shape_at(&built.sites, &deck_model.deck, part, &[0]).expect("its shape's site");
+        assert_eq!(site.part, id);
+        assert_eq!(site.component, "Shape");
+        assert!(
+            site.site.source.is_some(),
+            "{part:?}: written in the deck module"
+        );
+    }
 }
 
 /// A synthetic deck of `count` slides, each in its own module.

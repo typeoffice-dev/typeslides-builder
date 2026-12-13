@@ -204,7 +204,8 @@ pub(super) fn shape_segment(key: Option<&str>, location: &[usize]) -> String {
     }
 }
 
-/// The path of a part the sites name: `master:<key>`, `layout:<key>` or `slide:<key>`.
+/// The path of a part the sites name: `master:<key>`, `layout:<key>`, `slide:<key>`,
+/// `notesMaster` or `handoutMaster`.
 pub(super) fn site_part_path(deck: &Deck, part: PartRef) -> Option<String> {
     Some(match part {
         PartRef::Master(m) => format!("master:{}", deck.masters.get(m)?.key),
@@ -215,6 +216,14 @@ pub(super) fn site_part_path(deck: &Deck, part: PartRef) -> Option<String> {
             )
         }
         PartRef::Slide(s) => format!("slide:{}", deck.slides.get(s)?.key),
+        PartRef::NotesMaster => {
+            deck.notes_master.as_ref()?;
+            "notesMaster".to_owned()
+        }
+        PartRef::HandoutMaster => {
+            deck.handout_master.as_ref()?;
+            "handoutMaster".to_owned()
+        }
     })
 }
 

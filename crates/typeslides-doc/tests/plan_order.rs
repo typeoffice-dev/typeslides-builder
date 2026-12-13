@@ -96,6 +96,9 @@ fn plans(built: &Built) -> Vec<(PartRef, String)> {
                 PartRef::Layout { master, layout } => {
                     deck_model.deck.masters[master].layouts[layout].key.clone()
                 }
+                PartRef::NotesMaster | PartRef::HandoutMaster => {
+                    unreachable!("the build lays out no notes or handout master")
+                }
             };
             (part, key)
         })

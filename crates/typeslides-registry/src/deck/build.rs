@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use super::index::Outside;
 use super::*;
 use crate::deck_components::DeckComponents;
-use crate::kinds::SLIDE;
+use crate::kinds::{HANDOUT_MASTER, HANDOUT_MASTER_KEY, NOTES_MASTER, NOTES_MASTER_KEY, SLIDE};
 use crate::kits;
 use crate::library::pins::{self, Pins};
 use crate::tags;
@@ -208,6 +208,8 @@ async fn build(
     let mut imported_legacy_authors = Vec::new();
     let mut master_keys = BTreeSet::new();
     let mut master_runs = Vec::new();
+    // The runs of the notes master's and the handout master's shapes, by their parts.
+    let mut page_master_runs = Vec::new();
     let slotted = b.slotted("Presentation", root);
     // Comment authors written as the authors parts, as an imported deck writes them: read
     // before any slide, whose comments name their authors against the list.
@@ -235,8 +237,18 @@ async fn build(
                 master_runs.push(b.sites.shapes.since(at));
                 deck.masters.push(master);
             }
-            "notesMaster" => notes_master = Some(b.notes_master(n)),
-            "handoutMaster" => deck.handout_master = Some(b.handout_master(n)),
+            "notesMaster" => {
+                let at = b.sites.shapes.mark();
+                notes_master = Some(b.notes_master(n));
+                let id = PartId::new(NOTES_MASTER, NOTES_MASTER_KEY);
+                page_master_runs.push((id, b.sites.shapes.since(at)));
+            }
+            "handoutMaster" => {
+                let at = b.sites.shapes.mark();
+                deck.handout_master = Some(b.handout_master(n));
+                let id = PartId::new(HANDOUT_MASTER, HANDOUT_MASTER_KEY);
+                page_master_runs.push((id, b.sites.shapes.since(at)));
+            }
             "presentationProperties" => {
                 deck.presentation_properties =
                     Some(b.settings(n, "p:CT_PresentationProperties", "p:presentationPr"));
@@ -301,7 +313,19 @@ async fn build(
         master_runs,
         slides.as_ref().and_then(|s| s.outside()),
     );
-    b.sites.parts.outside = Arc::clone(outside.parts());
+    b.sites.parts.outside = match page_master_runs.is_empty() {
+        true => Arc::clone(outside.parts()),
+        // The page masters' runs join the masters' parts, one entry each.
+        false => {
+            let mut parts = (**outside.parts()).clone();
+            parts.extend(
+                page_master_runs
+                    .into_iter()
+                    .filter(|(_, run)| !run.is_empty()),
+            );
+            Arc::new(parts)
+        }
+    };
     if let Some(slides) = slides.as_mut() {
         slides.keep_outside(outside);
     }

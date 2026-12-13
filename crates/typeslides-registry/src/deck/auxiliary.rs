@@ -1,6 +1,7 @@
 //! Notes, the handout master, settings and preserved parts.
 
 use super::*;
+use crate::kinds::{HANDOUT_MASTER, HANDOUT_MASTER_KEY, NOTES_MASTER, NOTES_MASTER_KEY};
 use crate::library::drawn::filled_placeholder;
 
 impl Builder<'_> {
@@ -84,6 +85,11 @@ impl Builder<'_> {
                 (_, other) => shapes.push(other.clone()),
             }
         }
+        self.record_page_master_sites(
+            "p:CT_NotesMaster",
+            &PartId::new(NOTES_MASTER, NOTES_MASTER_KEY),
+            &shapes,
+        );
         let tree = self.with_shape_tree("p:CT_NotesMaster", node, props, shapes);
         let (master, rels) = self.part("p:CT_NotesMaster", "p:notesMaster", &tree, "notesMaster");
         let (theme, theme_rels) = theme.unwrap_or_default();
@@ -110,6 +116,11 @@ impl Builder<'_> {
                 (_, other) => shapes.push(other.clone()),
             }
         }
+        self.record_page_master_sites(
+            "p:CT_HandoutMaster",
+            &PartId::new(HANDOUT_MASTER, HANDOUT_MASTER_KEY),
+            &shapes,
+        );
         let tree = self.with_shape_tree("p:CT_HandoutMaster", node, props, shapes);
         let (master, rels) = self.part(
             "p:CT_HandoutMaster",
@@ -124,6 +135,18 @@ impl Builder<'_> {
             theme,
             theme_rels,
         }
+    }
+
+    /// Records where each shape of a notes master or a handout master (`ct`), the part `id`,
+    /// was written: the children among `shapes` that are not a field of the part itself, in the
+    /// order the shape tree holds them.
+    fn record_page_master_sites(&mut self, ct: &str, id: &PartId, shapes: &[Child]) {
+        let shapes: Vec<Child> = shapes
+            .iter()
+            .filter(|c| !matches!(c, Child::Node(n) if self.part_own(ct, n)))
+            .cloned()
+            .collect();
+        self.record_sites(id, &[], &shapes);
     }
 
     /// A part the deck holds without relationships of its own: the presentation and view
