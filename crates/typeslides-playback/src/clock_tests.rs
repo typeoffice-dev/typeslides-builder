@@ -827,3 +827,34 @@ fn a_second_effect_sound_plays_beside_the_first() {
         .collect();
     assert_eq!(started.len(), 2, "both sound, none stopped: {started:?}");
 }
+
+#[test]
+fn a_recorded_seek_moves_the_media_playing() {
+    let d = media_deck(
+        &video(4, "", ""),
+        "",
+        &timing(&[call(10, 4, "playFrom(0.0)", 6000, "clickEffect")], ""),
+    );
+    let tl = SlideTimeline::read(&d, 0).expect("reads");
+    let mut calls = tl.media_calls();
+    calls.push(TimedCall {
+        place: CallPlace::Step(1),
+        at: 100.0,
+        spid: "4".into(),
+        call: MediaCall::Seek(500.0),
+        length: None,
+    });
+    let mut clock = MediaClock::new(false);
+    clock.enter(0, SlideSound::read(&d, 0), calls, 10_000);
+    clock.step(0, 10_000);
+    clock.step(1, 10_000);
+    clock.advance(10_000);
+    let seeks: Vec<f64> = player(&clock.advance(10_100))
+        .into_iter()
+        .filter_map(|c| match c {
+            PlayerCommand::Seek { to, .. } => Some(*to),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(seeks, vec![500.0]);
+}
