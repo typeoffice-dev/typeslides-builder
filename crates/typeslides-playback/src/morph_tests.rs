@@ -354,3 +354,27 @@ fn a_picture_element_carries_the_deck_path_of_its_image() {
     assert_eq!(elements[0].kind, Kind::Picture);
     assert_eq!(elements[0].image.as_deref(), Some("ppt/media/red.png"));
 }
+
+#[test]
+fn crossing_pairs_stack_as_on_the_outgoing_slide_until_half_way() {
+    // PowerPoint 16.114's movie: of two pictures that swap places, the one drawn above on the
+    // outgoing slide covers the other where they cross until progress 0.5, and the one above on
+    // the incoming slide after (testing/powerpoint-probes/morph-content, pictures.py).
+    let before = shape(2, "!!a", (100, 200, 200, 200), 0, "rect", "FF0000")
+        + &shape(3, "!!b", (600, 200, 200, 200), 0, "rect", "0000FF");
+    let after = shape(4, "!!b", (100, 200, 200, 200), 0, "rect", "0000FF")
+        + &shape(5, "!!a", (600, 200, 200, 200), 0, "rect", "FF0000");
+    // At 300 ms the morph has gone 0.44 of the way, at 380 ms 0.58: both boxes cover x 450.
+    let (early, w, _) = morphed(&before, &after, 300);
+    assert_eq!(
+        at(&early, w, 450.0, 300.0),
+        [0, 0, 255],
+        "the outgoing slide's upper box"
+    );
+    let (late, w, _) = morphed(&before, &after, 380);
+    assert_eq!(
+        at(&late, w, 450.0, 300.0),
+        [255, 0, 0],
+        "the incoming slide's upper box"
+    );
+}

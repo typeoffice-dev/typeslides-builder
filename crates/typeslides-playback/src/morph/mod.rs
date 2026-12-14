@@ -133,7 +133,23 @@ pub(crate) fn morph(
     let mut budget = outline::MOST_POINTS;
     let into_only: BTreeSet<usize> = pairing.into_only.iter().copied().collect();
     let pair_of: BTreeMap<usize, usize> = pairing.pairs.iter().map(|&(i, j)| (j, i)).collect();
-    for (j, b) in into_elements.iter().enumerate() {
+    // Paired elements stack as on the outgoing slide until the morph is half done and as on the
+    // incoming slide after: of two pictures that swap places, the one above on the outgoing
+    // slide covers the other where they cross until progress 0.5 (PowerPoint 16.114's movie,
+    // measured between 0.485 and 0.529).
+    let order: Vec<usize> = if q < 0.5 {
+        let mut by_outgoing: Vec<(usize, usize)> = pairing.pairs.clone();
+        by_outgoing.sort_unstable();
+        by_outgoing
+            .into_iter()
+            .map(|(_, j)| j)
+            .chain(pairing.into_only.iter().copied())
+            .collect()
+    } else {
+        (0..into_elements.len()).collect()
+    };
+    for j in order {
+        let b = &into_elements[j];
         let Some(found_b) = b_found.get(&b.key) else {
             continue;
         };
