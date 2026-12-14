@@ -28,6 +28,7 @@ mod memo;
 mod narration;
 mod placed;
 mod plan;
+mod recorded_ink;
 mod review;
 mod same;
 mod slide_stub;
@@ -87,6 +88,7 @@ pub use placed::{DESCRIBED_WORDS, KeptPlaces, place_diagnostics, slide_nodes};
 pub use plan::{
     PLAN, PlanCheck, PlanMemo, body_text, check_plan, compare_plan, read_plan, slide_title,
 };
+pub use recorded_ink::{RecordedStroke, ink_actions, ink_frame};
 pub use review::{
     Autofit, Capacity, Composition, Convention, EXCERPT_CHARS, ElementKind, ElementRecord, EmuBox,
     Fingerprint, FingerprintRun, FontUse, Inventory, InventoryCache, MEASURES, MEASURES_MAX_BYTES,

@@ -152,6 +152,7 @@ fn recording_an_authored_slide_writes_its_narration_and_clearing_takes_it_out() 
         format: NarrationAudio::Wav,
         duration_ms: 4200,
         clicks_ms: vec![1500, 3100],
+        ink: Vec::new(),
     };
     let edit = narration_edit(&built, &files, index, Some(&take)).unwrap_or_else(|e| panic!("{e}"));
     let recorded = edited(&files, &edit);
@@ -291,6 +292,7 @@ fn recording_again_without_clicks_after_a_clear_keeps_the_clicks_the_slide_holds
         format: NarrationAudio::Wav,
         duration_ms: 4200,
         clicks_ms,
+        ink: Vec::new(),
     };
     let mut at = files;
     for narration in [Some(take(vec![1500, 3100])), None, Some(take(Vec::new()))] {
@@ -319,6 +321,7 @@ fn the_recording_views_clear_keeps_only_the_clicks() {
         format: NarrationAudio::Wav,
         duration_ms: 4200,
         clicks_ms: vec![1500, 3100],
+        ink: Vec::new(),
     };
     let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     let recorded = edited(
@@ -433,6 +436,7 @@ fn clearing_a_narration_keeps_its_events_and_clearing_the_timing_takes_them() {
         format: NarrationAudio::Wav,
         duration_ms: 3000,
         clicks_ms: Vec::new(),
+        ink: Vec::new(),
     };
     let again = edited(
         &cleared,
@@ -531,4 +535,50 @@ fn a_narrations_ink_lowers_as_the_content_part_powerpoint_saves() {
     let deck = &DeckModel::of(&built).deck;
     let ink = typeslides_playback::RecordedInk::of(deck, index);
     assert_eq!(ink.next_change(0), Some(1200));
+}
+
+/// A recording with strokes writes them on an authored slide as the narration's `ink`: the ink
+/// action file beside the recording and the box around the strokes, which the deck lowers to the
+/// content part a show holds back until the stroke's time.
+#[test]
+fn a_recording_with_strokes_writes_them_as_the_narrations_ink() {
+    use typecore_model::ink::{InkBrush, InkPoint, InkTrace};
+    use typeslides_doc::RecordedStroke;
+    let files = quarterly();
+    let index = plan_index(&files);
+    let point = |x: f64, y: f64| InkPoint {
+        x,
+        y,
+        pressure: None,
+    };
+    let take = Narration {
+        audio: b"RIFF....WAVEfmt take".to_vec(),
+        format: NarrationAudio::Wav,
+        duration_ms: 4200,
+        clicks_ms: Vec::new(),
+        ink: vec![RecordedStroke {
+            at_ms: 1800,
+            trace: InkTrace {
+                points: vec![point(360_000.0, 360_000.0), point(1_080_000.0, 720_000.0)],
+                at: None,
+                brush: InkBrush::default(),
+            },
+        }],
+    };
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let written = edited(
+        &files,
+        &narration_edit(&built, &files, index, Some(&take)).unwrap(),
+    );
+    let module = String::from_utf8(written[PLAN].clone()).unwrap();
+    assert!(
+        module.contains(r#"ink={{ src: "media/narration/plan-ink.xml", frame: { x: 360000, y: 360000, width: 720000, height: 360000 } }}"#),
+        "{module}"
+    );
+    let file = String::from_utf8(written["media/narration/plan-ink.xml"].clone()).unwrap();
+    assert!(file.contains(r#"startTime="1800""#), "{file}");
+    let built = build(&written, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let deck = &DeckModel::of(&built).deck;
+    let ink = typeslides_playback::RecordedInk::of(deck, index);
+    assert_eq!(ink.next_change(0), Some(1800));
 }

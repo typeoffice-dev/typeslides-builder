@@ -22,6 +22,7 @@ fn narration() -> Narration {
         format: NarrationAudio::M4a,
         duration_ms: 5000,
         clicks_ms: vec![1500, 3100],
+        ink: Vec::new(),
     }
 }
 
