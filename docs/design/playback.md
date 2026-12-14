@@ -960,7 +960,7 @@ PowerPoint 등)가 쓴 덱에서 읽고 재생한다.
 | 기록한 클릭 시간 | 슬라이드의 `p:cSld/p:custDataLst/p:tags`가 가리키는 태그 목록 파트의 `<p:tag name="TIMING" val="|3.1|3"/>` | 주 시퀀스의 클릭마다 앞 클릭(첫 값은 슬라이드 시작)에서 지난 초. 읽기와 재생은 「기록한 클릭 시간」이 정한다 |
 | 사건 기록 | 슬라이드 확장 `{E180D4A7-C9FB-4DFB-919C-405C955672EB}`의 `p14:showEvtLst`(2.3.1.26, 2.3.3.28) | 클릭과 트리거(`p14:triggerEvt`, 2.3.3.31), 미디어 재생 · 정지 · 일시 정지 · 재개(`p14:playEvt`, `p14:stopEvt`, `p14:pauseEvt`, `p14:resumeEvt`, 2.3.3.16), 위치 이동(`p14:seekEvt`, 2.3.3.17), 뜻을 정하지 않은 기록(`p14:nullEvt`, 2.3.3.19). 기록마다 시각과 대상(`objId`)이 있다 |
 | 레이저 궤적 | 슬라이드 확장 `{3A86A75C-4F4B-4683-9AE1-C65F6400EC91}`의 `p14:laserTraceLst`(2.3.1.17, 2.3.3.7–9), 쇼 설정의 `p14:laserClr`(2.3.1.16) | 궤적마다 점(`t`, `x`, `y`)의 목록. 첫 점에서 나타나 마지막 점에서 사라진다 |
-| 잉크 | `p:contentPart`와 `inkAction` 동작([MS-ODRAWXML] 2.21, 동작마다 `startTime`) | 녹음하며 그린 획 |
+| 잉크 | `p:contentPart`와 `inkAction` 관계의 `iact:actions`(동작마다 `startTime`) | 녹음하며 그린 획(「녹음한 잉크」) |
 | 쇼 설정 | `p:showPr`(19.2.1.30)의 `showNarration`(기본 꺼짐), `useTimings`(기본 켜짐) | 「쇼 설정」 |
 
 기록과 레이저 점의 시각은 화면 전환을 뺀 슬라이드 시작에서 잰다(2.3.3.9, 2.3.3.16, 2.3.3.31).
@@ -1009,6 +1009,45 @@ PowerPoint 16.114에서 빈 슬라이드 두 장을 「슬라이드 쇼 녹화�
 
 이 절과 「소리」의 규칙은 측정으로 정했다.
 
+### 녹음한 잉크
+
+녹음하는 동안 쇼의 펜과 형광펜으로 그린 획은 그린 시각과 함께 슬라이드에 남는다. PowerPoint 16.114에서 녹음 중 펜으로
+한 획을 그리고 저장한 덱은 그 슬라이드에 다음을 담았다(측정).
+
+- 관계: 슬라이드에서 `http://schemas.microsoft.com/office/2011/relationships/inkAction` 관계로 `ppt/ink/inkActionN.xml`
+  (내용 형식 `application/vnd.ms-office.inkAction+xml`)을 가리킨다.
+- 도형: `mc:AlternateContent`의 `mc:Choice Requires="p14 iact"`(`iact`는
+  `http://schemas.microsoft.com/office/powerpoint/2014/inkAction`) 안에 `p:contentPart`(`p14:bwMode="auto"`, `r:id`가 위
+  관계)가 있다. `p14:nvContentPartPr`의 `cNvPr`는 「잉크 n」이라는 이름을 갖고, `p14:nvPr`의 확장
+  `{42D2F446-02D8-4167-A562-619A0277C38B}`에 `p15:isNarration val="1"`이 있다. 자리는 `p14:xfrm`이고 획을 둘러싼 상자다.
+  대체 콘텐츠는 PNG 그림이다.
+- 타이밍: 주 시퀀스의 0단계(`delay="indefinite"`와 `onBegin`)에 `presetClass="entr"` · `presetID="59"` ·
+  `nodeType="withEffect"` 효과 하나가 그 콘텐츠 파트에 `style.visibility`를 `visible`로 두는 `p:set`과 `playFrom(0.0)`
+  명령을 담는다. 잉크를 미디어처럼 슬라이드 시작부터 재생하는 구조다.
+- 잉크 동작 파일: 루트 `iact:actions`(`lengthUnit="cm"`, `timeUnit="ms"`) 안에 InkML 정의(채널 `X` · `Y`는 1 cm에
+  1000인 정수, `F`는 압력, `T`는 점의 시각; 컨텍스트의 `timestamp`; 붓)와 동작 목록이 있다. 획 하나는
+  `iact:action type="add" startTime="2643"`이고, 그 안의 `iact:actionData`가 `inkml:trace` 하나를 담는다.
+  `startTime`은 화면 전환을 뺀 슬라이드 시작에서 잰 ms이고, 획의 점마다 `T`가 그 점의 시각을 더한다.
+
+원문은 두 형식이다.
+
+- 가져온 덱의 기본 컴포넌트 형식: 콘텐츠 파트는 원시 요소 `ContentPart`이고, 그 `rId`가 잉크 동작 파일의 덱 경로 앞에
+  `inkAction:`을 붙여 관계의 종류를 적는다(`rId="inkAction:ppt/ink/inkAction1.xml"`). InkML 파일을 `inkXml` 관계로
+  가리키는 `inkXml:`과 같은 규칙이다. 파일은 바이트 그대로 덱에 두고, 타이밍은 슬라이드의 `timing`에 그대로 남는다.
+  이 형식으로 가져와 다시 쓴 패키지는 모든 파트가 바이트까지 같다.
+- 저자 형식: `Narration`의 prop `ink`가 잉크 동작 파일의 덱 경로(`media/narration/<슬라이드 키>-ink.xml`)이고,
+  `inkFrame`이 그 상자(`x`, `y`, `width`, `height`, 길이)다. 쓰기 단계는 위 측정 형태로 내린다: 콘텐츠 파트를 슬라이드 도형
+  트리 끝에, 재생 효과를 내레이션의 재생 효과 옆 0단계에, 관계와 파일을 패키지에 쓴다. 대체 그림은 쓰지 않는다(「잉크
+  저장」의 콘텐츠 파트와 같다).
+
+읽기는 잉크 동작 파일의 `add` 동작마다 획 하나와 그 시작 시각을 만든다. 편집 화면과 시간을 쓰지 않는 쇼는 모든 획을
+그리고, 녹음한 시간으로 재생하는 쇼는 획을 `startTime`까지 그리지 않다가 그 뒤 점의 `T`대로 그어 간다(PowerPoint
+16.114에서 측정: 녹음 화면의 「재생 시작」은 0초와 2.2초에 획이 없고 4.9초에 획 전체가 있었다). 다른 종류의 동작은 읽지
+않은 기록으로 보고한다.
+
+편집기의 녹음은 녹음 화면에서 펜과 형광펜으로 그린 획을 슬라이드마다 그린 시각과 함께 모아, 녹음을 쓸 때 위 저자 형식으로
+쓴다.
+
 ### 읽기
 
 - 표지는 둘 중 하나만 있어도 내레이션이다. PowerPoint 16.114의 녹음은 노드 표지만 썼다(「PowerPoint 녹음의
@@ -1028,7 +1067,7 @@ PowerPoint 16.114에서 빈 슬라이드 두 장을 「슬라이드 쇼 녹화�
 - `useTimings`가 켜진 쇼에서 클릭 기록은 그 시각의 클릭 입력으로, 미디어 기록은 그 시각의 미디어 명령으로 재생한다.
   PowerPoint 16.114가 내보낸 동영상은 500 ms에 기록한 클릭을 그 시각에 재생했고, 기록이 없는 클릭 단계처럼 슬라이드
   시간에 나눠 배치하지 않았다.
-- 레이저 점은 시각 순서대로 보간해 그리고, 잉크 동작은 `startTime` 순서대로 나타나게 그린다.
+- 레이저 점은 시각 순서대로 보간해 그리고, 잉크 동작은 `startTime`부터 점의 시각대로 그린다(「녹음한 잉크」).
 - 카메라 내레이션은 재생하는 동안 그리고, `showWhenStopped`가 꺼져 있으면 끝난 뒤 그리지 않는다.
 - 루트 아래 미디어 노드의 `p:cMediaNode`가 `showWhenStopped="0"`이면 쇼는 그 미디어 개체를 재생하지 않는 동안 그리지
   않는다(19.5.7). 녹음한 내레이션의 그림이 그렇다. PowerPoint 16.114의 동영상 내보내기는 내레이션이 재생되는 동안에도
@@ -1112,7 +1151,7 @@ PowerPoint 16.114 for Mac은 이렇게 쓴 덱을 복구 없이 열고 다시 �
 | `p14:nullEvt` | V20 | 재생하지 않고 보고한다. 스펙이 뜻을 정하지 않은 기록이다 |
 | 슬라이드 태그 `TIMING`(태그 목록 파트의 `p:tag`) | V18d | `useTimings`가 켜진 쇼에서 기록한 시각에 클릭 단계를 시작한다(「기록한 클릭 시간」) |
 | `p14:laserTraceLst`, `p14:tracePtLst`, `p14:tracePt`, `p14:laserClr` | V20 | 레이저 점을 시각 순서대로 보간해 그린다 |
-| 잉크 동작(`p:contentPart`의 `inkAction` `actions`) | V20 | 획을 `startTime` 순서대로 나타나게 그린다 |
+| 잉크 동작(`p:contentPart`가 `inkAction` 관계로 가리키는 `iact:actions`) | V20 | 녹음한 시간으로 재생하는 쇼에서 획을 `startTime`부터 점의 `T`대로 그린다(「녹음한 잉크」) |
 
 ## 시간은 입력이다
 
