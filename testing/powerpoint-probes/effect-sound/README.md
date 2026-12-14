@@ -32,3 +32,15 @@ PowerPoint 16.114 (build 16.114.26101123).
   (its visibility set is at 499 ms), for the file's length once.
 - The `import sound file` on the third slide's first effect was replaced by the stop setting of
   the effect added after it: the saved slide holds one effect with the stop command.
+
+## Stopping
+
+`make_deck.py` writes `stops.pptx` (README of the deck in its docstring): two effect sounds that
+overlap, 「이전 소리 중지」 after them, a transition sound with a stop, and a long sound across
+a slide change. Read the movie (`../playback/run.sh`) per 100 ms window by tone and background.
+
+PowerPoint 16.114: the 440 Hz sound at 0 s and the 660 Hz sound at 1 s sound together, and the
+stop at 2 s ends both. The movie export plays no transition sound, and it holds a slide until
+its effect sounds end (the 8 s sound kept its slide 8 s, past `advTm="2000"`), so whether a stop
+ends a transition or hyperlink sound, and whether an effect sound goes on into the next slide,
+is not read from the movie.

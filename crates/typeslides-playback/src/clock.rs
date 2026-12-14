@@ -27,9 +27,11 @@ pub enum MediaCall {
     Resume,
     Stop,
     /// An effect's sound (`p:sndTgt`): the slide's sound file whose relationship the call's
-    /// `spid` names plays once, and the sound playing before it stops.
+    /// `spid` names plays once, beside the sounds already playing (PowerPoint 16.114's movie,
+    /// measured: a second effect sound a second later sounds with the first).
     Sound,
-    /// 「이전 소리 중지」 (`p:cmd type="evt" cmd="onstopaudio"`): the sounds playing stop.
+    /// 「이전 소리 중지」 (`p:cmd type="evt" cmd="onstopaudio"`): the sounds playing stop, every
+    /// effect sound among them (measured as for [`MediaCall::Sound`]).
     StopSounds,
 }
 
@@ -683,7 +685,6 @@ impl MediaClock {
                     .as_ref()
                     .and_then(|(_, sound, _)| sound.effect_sounds.get(&call.spid).cloned());
                 if let Some(effect) = effect {
-                    self.stop_sounds();
                     let id = PlayerId::Effect {
                         slide,
                         sound: call.spid.clone(),
