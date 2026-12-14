@@ -405,7 +405,7 @@ fn text_box<'p>(
     if let Some(geometry) = drawn.geometry {
         // The words' group is the element's own, placed by `at` and the
         // body's frame: inside it the boxes stand as they are.
-        r.record_text(key, None, Affine::IDENTITY, geometry);
+        r.record_text(key, None, Affine::IDENTITY, geometry, true);
     }
     let Some(item) = drawn.item else {
         return Ok(None);

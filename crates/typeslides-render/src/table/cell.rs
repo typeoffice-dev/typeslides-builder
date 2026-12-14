@@ -184,6 +184,7 @@ impl<'a> Cell<'_, 'a> {
                 Some((placed.row, placed.column)),
                 transform,
                 geometry,
+                part.is_slide,
             );
         }
         Ok(drawn.item.map_or_else(Vec::new, |item| {
