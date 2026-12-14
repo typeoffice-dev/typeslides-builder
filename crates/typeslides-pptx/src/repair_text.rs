@@ -31,6 +31,9 @@ pub(crate) trait RepairText {
     /// The theme PowerPoint gives a master it makes again, as a part's text: its default theme
     /// with the name and the two Latin faces of the language (the rest is the same in both).
     fn default_theme(self) -> String;
+
+    /// The default theme of [`RepairText::default_theme`] named `name`.
+    fn theme_named(self, name: &str) -> String;
 }
 
 impl RepairText for RepairLanguage {
@@ -47,8 +50,12 @@ impl RepairText for RepairLanguage {
     }
 
     fn default_theme(self) -> String {
+        self.theme_named(self.text("theme-name"))
+    }
+
+    fn theme_named(self, name: &str) -> String {
         include_str!("../strings/default-theme.xml")
-            .replace("{theme-name}", self.text("theme-name"))
+            .replace("{theme-name}", name)
             .replace("{theme-major-font}", self.text("theme-major-font"))
             .replace("{theme-minor-font}", self.text("theme-minor-font"))
     }
