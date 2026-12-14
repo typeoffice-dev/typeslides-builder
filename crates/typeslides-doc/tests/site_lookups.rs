@@ -7,6 +7,7 @@
 mod common;
 
 use std::collections::BTreeSet;
+use std::iter;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -565,4 +566,53 @@ fn the_order_of_the_slides_is_shared_while_they_stand_where_they_stood() {
     ));
     assert!(built.sites.parts.table.order.shares(&order));
     assert!(built.parts.order().shares(&order));
+}
+
+#[test]
+fn every_master_and_layout_has_its_own_element_site_on_full_and_kept_builds() {
+    let fonts = common::app_fonts();
+    let mut files = folder("../../testing/decks/quarterly");
+    let mut memo = Memo::default();
+    memo.build(&files, ENTRY, Some(&fonts), &Changed::All)
+        .expect("the deck builds");
+    let check = |built: &Built, what: &str| {
+        let deck = &DeckModel::of(built).deck;
+        assert!(!deck.masters.is_empty());
+        for master in &deck.masters {
+            let ids = iter::once(PartId::new(MASTER, &master.key)).chain(
+                master
+                    .layouts
+                    .iter()
+                    .map(|l| layout_id(&master.key, &l.key)),
+            );
+            for id in ids {
+                let site = built
+                    .sites
+                    .root(id.kind, &id.key)
+                    .unwrap_or_else(|| panic!("{what}: no site for {id:?}"));
+                let element = site.element.as_ref().expect("the element");
+                let tag = if id.kind == MASTER {
+                    "Master"
+                } else {
+                    "Layout"
+                };
+                assert_eq!(element.component, tag, "{what}: {id:?}");
+                assert!(site.source.is_some(), "{what}: {id:?} has its source");
+            }
+        }
+        assert_eq!(
+            built.sites.roots.len(),
+            deck.masters
+                .iter()
+                .map(|m| 1 + m.layouts.len())
+                .sum::<usize>(),
+            "{what}: one site a master and a layout"
+        );
+    };
+    let full = build(&files, ENTRY, Some(&fonts)).expect("the deck builds");
+    check(&full, "full build");
+    edit(&mut files, "slides/results.tsx", "증가</P>", "늘었다</P>");
+    // The masters are kept from the build before: their sites are kept with them.
+    let kept = memo_build(&mut memo, &files, &fonts, &["slides/results.tsx"]);
+    check(&kept, "a slide's text edited");
 }

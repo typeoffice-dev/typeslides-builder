@@ -232,7 +232,11 @@ async fn build(
                 let at = b.sites.shapes.mark();
                 let master = match slides.as_mut() {
                     Some(slides) => b.master_memoized(n, index, slides),
-                    None => b.master(n, index),
+                    None => {
+                        let master = b.master(n, index);
+                        b.record_roots(n, &master);
+                        master
+                    }
                 };
                 master_runs.push(b.sites.shapes.since(at));
                 deck.masters.push(master);
