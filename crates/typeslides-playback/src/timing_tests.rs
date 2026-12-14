@@ -259,24 +259,23 @@ fn recorded_next_clicks_of_an_event_list_start_their_steps_at_their_times() {
 }
 
 #[test]
-fn an_event_list_wins_over_a_timing_tag_and_its_other_records_are_reported() {
+fn an_event_list_wins_over_a_timing_tag_and_its_records_it_does_not_play_are_reported() {
     let mut d = tagged("|1.5|2", 2, CUT);
     let slide = Arc::make_mut(&mut d.slides[0]);
-    let xml = r#"<p14:triggerEvt type="onNext" time="700" objId="2"/><p14:triggerEvt type="onClick" time="900" objId="3"/><p14:playEvt time="1000" objId="4"/>"#;
+    let xml = r#"<p14:triggerEvt type="onNext" time="700" objId="2"/><p14:triggerEvt type="onClick" time="900" objId="3"/><p14:triggerEvt type="onPrev" time="950" objId="2"/><p14:playEvt time="1000" objId="4"/>"#;
     let events = evented(xml, 2);
     slide.slide.ext_lst = events.slides[0].slide.ext_lst.clone();
     let plan = ShowPlan::new(&d);
     let summary = plan.slide(0).expect("a slide");
     assert_eq!(summary.recorded, vec![700]);
+    assert_eq!(summary.recorded_triggers, vec![(900, "3".to_owned())]);
     let reported: Vec<&str> = summary.unplayed.iter().map(|u| u.what).collect();
     assert!(
         reported.iter().any(|w| w.contains("TIMING")),
         "{reported:?}"
     );
     assert!(
-        reported
-            .iter()
-            .any(|w| w.contains("other than the next click")),
+        reported.iter().any(|w| w.contains("other than a click")),
         "{reported:?}"
     );
     assert!(

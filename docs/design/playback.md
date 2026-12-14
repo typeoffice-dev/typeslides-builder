@@ -296,7 +296,10 @@ PowerPoint 16.114에서 잰 예행 연습의 시간 규칙은 다음과 같고, 
 - 사건 기록(`p14:showEvtLst`)의 다음 클릭 기록(`p14:triggerEvt type="onNext"`)도 같은 규칙으로 재생한다. 시각은
   `ST_UniversalTimeOffset`이고 단위가 없으면 ms다. PowerPoint 16.114의 동영상은 500 ms에 기록한 클릭을 단위가 있든
   없든 그 시각에 재생했다(`testing/powerpoint-probes/narration`). 시각만 표시하는 `p14:nullEvt`는 아무것도
-  시작하지 않는다. 도형 클릭과 이전 슬라이드 기록, 미디어 기록(V20)은 보고한다.
+  시작하지 않는다. 도형 클릭 기록(`type="onClick"`, 대상 `objId`)은 그 시각에 그 도형의 트리거 시퀀스를 시작한다.
+  PowerPoint 16.114의 동영상은 1000 ms에 기록한 트리거 도형 클릭으로 그 시퀀스의 상자를 1.0 s에 보였다
+  (`testing/powerpoint-probes/recorded-triggers`). 뷰어는 쇼의 시간이 기록 시각을 지나는 프레임에 그 클릭을
+  재생하고, 시퀀스는 기록 시각에 시작한 것으로 센다. 이전 슬라이드 기록과 미디어 기록(V20)은 보고한다.
 - 사건 기록과 태그가 함께 있는 슬라이드는 사건 기록의 클릭을 재생하고 그 사실을 보고한다. 두 기록을 함께 쓴 덱은
   재지 않았다.
 

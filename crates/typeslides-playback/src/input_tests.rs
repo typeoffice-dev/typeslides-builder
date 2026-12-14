@@ -134,3 +134,40 @@ fn a_stop_audio_event_starts_the_sequence_waiting_for_it() {
     };
     assert!(plan.fire(0, &[], &fired).is_some());
 }
+
+#[test]
+fn a_recorded_click_on_a_trigger_shape_starts_its_sequence_at_its_time() {
+    // PowerPoint 16.114's movie showed the box of a trigger sequence 1 s into the slide for a
+    // click on its shape recorded at 1000 ms (testing/powerpoint-probes/recorded-triggers).
+    let records = r#"<p:extLst><p:ext uri="{E180D4A7-C9FB-4DFB-919C-405C955672EB}"><p14:showEvtLst xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main"><p14:triggerEvt type="onClick" time="1000" objId="2"/><p14:nullEvt time="3000" objId="2"/></p14:showEvtLst></p:ext></p:extLst></p:sld>"#;
+    let xml = triggered(&on_shape("onClick", 2)).replacen("</p:sld>", records, 1);
+    let d = deck(&[xml]);
+    let mut plan = ShowPlan::new(&d);
+    let summary = plan.slide(0).expect("a slide");
+    assert_eq!(summary.recorded_triggers, vec![(1000, "2".to_owned())]);
+    assert!(summary.unplayed.is_empty(), "{:?}", summary.unplayed);
+    assert!(plan.recorded_triggers(0, 0, 999).is_empty());
+    let due = plan.recorded_triggers(0, 999, 1000);
+    assert_eq!(due, vec![(1000, Fired::click("2"))]);
+    assert!(
+        plan.fire(0, &[], &due[0].1).is_some(),
+        "the click starts the sequence"
+    );
+    let tl = SlideTimeline::read(&d, 0).expect("reads");
+    let at = crate::Position::Step {
+        slide: 0,
+        step: 0,
+        t: 400,
+        shown: 400,
+    };
+    assert_eq!(
+        plan.wake(&at, &tl),
+        crate::NextChange::At(1000),
+        "the show wakes for the recorded click"
+    );
+    plan.set_timings_ignored(&d, true);
+    assert!(
+        plan.recorded_triggers(0, 999, 1000).is_empty(),
+        "times left aside"
+    );
+}
