@@ -620,6 +620,13 @@ pub fn inserted_theme_name(language: RepairLanguage) -> &'static str {
     language.text("inserted-theme-name")
 }
 
+/// The name 「레이아웃 삽입」 gives the layout it adds, in `language` (「사용자 지정 레이아웃」,
+/// PowerPoint 16.114, measured; English 「Custom Layout」 as shapecrawler/032.pptx holds it).
+#[must_use]
+pub fn inserted_layout_name(language: RepairLanguage) -> &'static str {
+    language.text("inserted-layout-name")
+}
+
 /// A presentation package holding no slide and one master: the master 「슬라이드 마스터 삽입」
 /// adds, with its eleven layouts and the default theme named `theme_name`, fitted to a slide of
 /// `size` (width and height in EMU), its prompts and names in `language`, its date placeholder

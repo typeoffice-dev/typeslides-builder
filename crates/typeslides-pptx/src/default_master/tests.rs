@@ -304,4 +304,17 @@ fn the_english_names_are_the_ones_an_english_powerpoint_writes() {
     let design = corpus("package-files/binary/powerpoint/slide_master.pptx");
     assert!(part(&design, "ppt/theme/theme1.xml").contains("name=\"Custom Design\""));
     assert_eq!(inserted_theme_name(Language::English), "Custom Design");
+    // shapecrawler/032.pptx, saved by an English PowerPoint, names its inserted layouts so.
+    let custom = corpus("corpus/decks/shapecrawler/032.pptx");
+    assert!(
+        custom
+            .iter()
+            .any(|(n, x)| n.starts_with("ppt/slideLayouts/")
+                && x.contains("<p:cSld name=\"Custom Layout\""))
+    );
+    assert_eq!(inserted_layout_name(Language::English), "Custom Layout");
+    assert_eq!(
+        inserted_layout_name(Language::Korean),
+        "사용자 지정 레이아웃"
+    );
 }

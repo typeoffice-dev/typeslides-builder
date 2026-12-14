@@ -9,7 +9,7 @@ use typecore_model::language::Language;
 use typecore_package::RepairDate;
 use typecore_registry::{Child, Node};
 use typeslides_pptx::default_master_package;
-pub use typeslides_pptx::inserted_theme_name;
+pub use typeslides_pptx::{inserted_layout_name, inserted_theme_name};
 
 use super::{ImportOptions, import_tree};
 

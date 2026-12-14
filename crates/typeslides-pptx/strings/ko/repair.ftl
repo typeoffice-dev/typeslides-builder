@@ -21,6 +21,7 @@ theme-minor-font = 맑은 고딕
 end-attributes = lang="ko-KR" altLang="en-US"
 date-format = {yyyy}. {M}. {d}.
 inserted-theme-name = 디자인 사용자 지정
+inserted-layout-name = 사용자 지정 레이아웃
 subtitle-prompt = 클릭하여 마스터 부제목 스타일 편집
 placeholder-subtitle = 부제목
 placeholder-content = 내용 개체 틀
