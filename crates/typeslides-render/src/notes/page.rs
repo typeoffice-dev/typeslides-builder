@@ -249,7 +249,8 @@ pub(super) fn draw_notes(
             None => {
                 // A slide with no notes page: the master's slide image and
                 // slide number.
-                let part = master_part.with_rels(master_part.rels);
+                // The master's placeholders are drawn as the page's own: the page has none.
+                let part = SlidePart::new(master_scope, NOTES_MASTER_KEY, &master.rels, true);
                 if let Some(tree) = master_tree {
                     let place = top_place(tree);
                     for (i, child) in tree.choice.iter().enumerate() {

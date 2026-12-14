@@ -171,14 +171,6 @@ impl<'a> SlidePart<'a> {
     pub(crate) fn of(part: Part<'a>, scope: Scope<'a>) -> Self {
         SlidePart { part, scope }
     }
-
-    /// This part with its pictures and links found in `rels` ([`Part::with_rels`]).
-    pub(crate) fn with_rels(&self, rels: &'a [Relationship]) -> Self {
-        SlidePart {
-            part: self.part.with_rels(rels),
-            scope: self.scope,
-        }
-    }
 }
 
 impl<'a> Deref for SlidePart<'a> {
