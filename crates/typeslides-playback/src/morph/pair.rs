@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
+use typecore_model::relationship::RelTarget;
 use typecore_model::schema::a;
 use typecore_ooxml::Value;
 use typeslides_model::deck::Deck;
@@ -23,6 +24,8 @@ pub(crate) struct Element {
     pub geometry: Option<String>,
     /// The text of its body, paragraphs joined by a line feed; empty for none.
     pub text: String,
+    /// A picture's image: the deck path of the file its `a:blip@r:embed` names.
+    pub image: Option<String>,
     pub rest: Rest,
 }
 
@@ -60,6 +63,7 @@ pub(crate) fn elements(
         .enumerate()
         .filter_map(|(i, child)| {
             let mut geometry = None;
+            let mut image = None;
             let (c_nv_pr, kind, text) = match child {
                 p::GroupShapeChoiceChoice::Sp(s) => {
                     geometry = Some(geometry_of(s.sp_pr.as_deref()));
@@ -69,11 +73,23 @@ pub(crate) fn elements(
                         text_of(s.tx_body.as_deref()),
                     )
                 }
-                p::GroupShapeChoiceChoice::Pic(s) => (
-                    s.nv_pic_pr.as_deref().and_then(|n| n.c_nv_pr.as_deref()),
-                    Kind::Picture,
-                    String::new(),
-                ),
+                p::GroupShapeChoiceChoice::Pic(s) => {
+                    image = s
+                        .blip_fill
+                        .as_deref()
+                        .and_then(|f| f.blip.as_deref())
+                        .and_then(|b| b.r_embed.as_deref())
+                        .and_then(|id| slide.rels.iter().find(|r| r.id == id))
+                        .and_then(|r| match &r.target {
+                            RelTarget::Asset(path) => Some(path.clone()),
+                            _ => None,
+                        });
+                    (
+                        s.nv_pic_pr.as_deref().and_then(|n| n.c_nv_pr.as_deref()),
+                        Kind::Picture,
+                        String::new(),
+                    )
+                }
                 p::GroupShapeChoiceChoice::CxnSp(s) => (
                     s.nv_cxn_sp_pr.as_deref().and_then(|n| n.c_nv_pr.as_deref()),
                     Kind::Connector,
@@ -102,6 +118,7 @@ pub(crate) fn elements(
                 kind,
                 geometry,
                 text,
+                image,
                 rest: target.rest,
             })
         })
@@ -152,7 +169,8 @@ const MORPH_NAME: &str = "!!";
 /// what the earlier ones left:
 /// 1. the same name beginning with `!!`, whatever else differs;
 /// 2. the same name;
-/// 3. the same kind and geometry and the same text, not empty;
+/// 3. the same kind and geometry and the same text, not empty; two pictures of the same image
+///    file (PowerPoint 16.114's movie: a red and a blue picture that swap places cross over);
 /// 4. the same kind and geometry: the pair of the closest colour first (`colours`, each
 ///    element's first solid colour, index for index), then the closest centres. A white and a
 ///    black box crossing each other's places pair by colour; two white boxes pair by place.
@@ -170,9 +188,10 @@ pub(crate) fn pairs(
     let keys: [Key; 3] = [
         |e| e.name.starts_with(MORPH_NAME).then(|| e.name.clone()),
         |e| (!e.name.is_empty()).then(|| e.name.clone()),
-        |e| {
-            (!e.text.is_empty())
-                .then(|| format!("{:?}\u{0}{:?}\u{0}{}", e.kind, e.geometry, e.text))
+        |e| match &e.image {
+            Some(image) => Some(format!("{:?}\u{0}image\u{0}{image}", e.kind)),
+            None => (!e.text.is_empty())
+                .then(|| format!("{:?}\u{0}{:?}\u{0}{}", e.kind, e.geometry, e.text)),
         },
     ];
     for key in keys {

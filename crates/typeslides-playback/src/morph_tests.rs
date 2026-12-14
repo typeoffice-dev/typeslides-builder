@@ -128,6 +128,7 @@ fn element(name: &str, geometry: &str, cx: f64) -> Element {
         kind: Kind::Shape,
         geometry: Some(geometry.to_owned()),
         text: String::new(),
+        image: None,
         rest: Rest {
             cx,
             cy: 0.0,
@@ -167,6 +168,27 @@ fn unnamed_shapes_pair_by_colour_then_by_place_and_only_with_their_geometry() {
         (&[WHITE], &[WHITE]),
     );
     assert_eq!(p.pairs, vec![(0, 0)]);
+}
+
+#[test]
+fn two_pictures_that_swap_places_pair_by_their_image() {
+    // A red and a blue picture swap places (PowerPoint 16.114's movie: they cross over).
+    let picture = |name: &str, image: &str, cx: f64| Element {
+        kind: Kind::Picture,
+        geometry: None,
+        image: Some(image.to_owned()),
+        ..element(name, "rect", cx)
+    };
+    let from = [
+        picture("Picture 2", "ppt/media/red.png", 100.0),
+        picture("Picture 3", "ppt/media/blue.png", 700.0),
+    ];
+    let into = [
+        picture("Picture 4", "ppt/media/blue.png", 100.0),
+        picture("Picture 5", "ppt/media/red.png", 700.0),
+    ];
+    let p = pairs(&from, &into, (&[None, None], &[None, None]));
+    assert_eq!(p.pairs, vec![(1, 0), (0, 1)], "by image, not by place");
 }
 
 #[test]
@@ -311,4 +333,24 @@ fn a_morph_by_word_moves_each_matched_word_from_its_place_to_the_others() {
     };
     assert!(holds(&played.frame.list, &format!("{FROM}{}", key(0, 0))));
     assert!(holds(&played.frame.list, &format!("{FROM}{}", key(0, 1))));
+}
+
+#[test]
+fn a_picture_element_carries_the_deck_path_of_its_image() {
+    use typecore_model::relationship::{RelKind, RelTarget, Relationship};
+    use typeslides_model::deck::Slide;
+    let pic = r#"<p:pic><p:nvPicPr><p:cNvPr id="4" name="Picture 4"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdR"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1270000" cy="1270000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#;
+    let mut d = deck(&[slide_xml(pic, "FFFFFF", "", "")]);
+    let mut slide = Slide::clone(&d.slides[0]);
+    slide.rels.push(Relationship {
+        id: "rIdR".into(),
+        kind: RelKind::Image,
+        target: RelTarget::Asset("ppt/media/red.png".into()),
+    });
+    d.slides[0] = slide.shared();
+    let targets = crate::targets::targets(&d, 0);
+    let elements = crate::morph::pair::elements(&d, 0, &targets);
+    assert_eq!(elements.len(), 1);
+    assert_eq!(elements[0].kind, Kind::Picture);
+    assert_eq!(elements[0].image.as_deref(), Some("ppt/media/red.png"));
 }
