@@ -78,6 +78,12 @@ pub const REQUIRED_ONLY_NAMESPACES: &[(&str, &str)] = &[
         "cx2",
         "http://schemas.microsoft.com/office/drawing/2015/10/21/chartex",
     ),
+    // A recording's ink content part (`p:contentPart` related to an ink action file,
+    // playback.md 「녹음한 잉크」).
+    (
+        "iact",
+        "http://schemas.microsoft.com/office/powerpoint/2014/inkAction",
+    ),
 ];
 
 /// The URIs of [`REQUIRED_ONLY_NAMESPACES`].
