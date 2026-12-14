@@ -372,8 +372,9 @@ PowerPoint도 클릭 한 번에 앞 단계를 끝 값으로 만들고 다음 단
   밑줄과 글자 크기를 바꾸면 줄을 다시 맞췄다(`testing/vrt/cases/playback-colours`). 글자 색과 서식은 단어와 글자
   단위로도 바꾼다. 단위의 서식은 그 단위의 문자(글자는 뒤의 공백까지)를 런에서 떼어 그 서식으로 바꾼 뒤 본문을
   다시 배치해 그린다. PowerPoint 16.114도 문자별 굵게 표시, 밑줄, 색이 바뀌며 커지기에서 글자마다 줄을 다시
-  맞췄고, 밑줄은 두 글자 사이의 공백에도 그었다(`testing/vrt/cases/playback-iterated`). 단어나 글자 범위의
-  채우기와 선 변화는 그리지 않고 보고한다. 다시 그리는 요소가 배경을 비쳐 보이는 도형(`useBgFill`)을 담을
+  맞췄고, 밑줄은 두 글자 사이의 공백에도 그었다(`testing/vrt/cases/playback-iterated`). 문단, 단어, 글자 범위의
+  채우기와 선 변화(`fillcolor`, `stroke.color`)는 아무것도 바꾸지 않는다. PowerPoint 16.114에서도 문단 하나를
+  대상으로 한 두 변화는 도형의 채우기, 윤곽선, 글자 어느 것도 바꾸지 않았다(`testing/powerpoint-probes/text-range-colour`). 다시 그리는 요소가 배경을 비쳐 보이는 도형(`useBgFill`)을 담을
   때만 슬라이드 배경을 읽는다. `play`는 다시 그리지
   않으므로 이 변화를 보고하고, `play_redrawn`이 덱과 그리기 선택을 아는 `Redraw`로 다시 그린다.
 - 텍스트 범위: 렌더에 텍스트 범위 분할 선택(`RenderOptions::text_ranges`)을 주면 도형 본문의 줄을 문단마다

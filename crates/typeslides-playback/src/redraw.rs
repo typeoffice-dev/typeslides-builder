@@ -23,7 +23,7 @@ use crate::colour::{ColourStep, colour};
 use crate::error::{PlaybackError, Skipped};
 use crate::state::{SlideState, Style};
 use crate::targets::Target;
-use crate::timeline::{TextRange, Timeline, UnitTarget, Unplayed};
+use crate::timeline::{TextRange, Timeline, UnitTarget};
 use typecore_render::merge::{absorb, replaced};
 
 /// What draws an element of a slide again in another style: the slide's deck, fonts and
@@ -93,12 +93,12 @@ impl Part {
     }
 }
 
-/// What `redrawn` gives: the list drawn again (none when nothing changes), what is approximated and
-/// the elements left out.
-pub(crate) type Redrawn = (Option<DisplayList>, Vec<Unplayed>, Vec<Skipped>);
+/// What `redrawn` gives: the list drawn again (none when nothing changes) and the elements left
+/// out.
+pub(crate) type Redrawn = (Option<DisplayList>, Vec<Skipped>);
 
 /// `list` (the slide at rest's, with `faces`) with each element whose colours or text format
-/// `state` changes drawn again by `redraw`; what is approximated is added to `approximated`.
+/// `state` changes drawn again by `redraw`.
 pub(crate) fn redrawn(
     list: &DisplayList,
     faces: &mut Vec<Arc<FontFace>>,
@@ -107,7 +107,6 @@ pub(crate) fn redrawn(
     state: &SlideState,
     redraw: &dyn Redraw,
 ) -> Result<Redrawn, PlaybackError> {
-    let mut approximated = Vec::new();
     let mut skipped = Vec::new();
     let mut elements: BTreeMap<String, Styled<'_>> = BTreeMap::new();
     for (id, shape) in &state.shapes {
@@ -127,13 +126,10 @@ pub(crate) fn redrawn(
         match part {
             None => styled.own = Some(&shape.style),
             Some(part) => {
+                // A fill or line change on part of a shape's text changes nothing: PowerPoint
+                // 16.114 paints neither the shape nor the letters for it (measured with
+                // testing/powerpoint-probes/text-range-colour).
                 let s = &shape.style;
-                if !s.fill.is_empty() || !s.line.is_empty() {
-                    approximated.push(Unplayed {
-                        target: Some(id.clone()),
-                        what: "a fill or line change on part of a shape's text, not drawn",
-                    });
-                }
                 if s.formats_text() {
                     let format = TextFormat {
                         bold: s.bold,
@@ -159,7 +155,7 @@ pub(crate) fn redrawn(
         }
     }
     if elements.is_empty() {
-        return Ok((None, approximated, skipped));
+        return Ok((None, skipped));
     }
     let mut out = list.clone();
     let mut drawn: BTreeMap<String, Vec<Item>> = BTreeMap::new();
@@ -221,7 +217,7 @@ pub(crate) fn redrawn(
         }
     }
     out.items = replaced(mem::take(&mut out.items), &mut drawn);
-    Ok((Some(out), approximated, skipped))
+    Ok((Some(out), skipped))
 }
 
 /// The paragraphs and characters `part` (the part of a shape's text the target `id` names)

@@ -684,7 +684,7 @@ fn played(
     let styled = state.shapes.values().any(|s| !s.style.is_rest());
     let restyled = match redraw {
         Some(redraw) if styled => {
-            let (list, approximated, skipped_redraw) = redraw::redrawn(
+            let (list, skipped_redraw) = redraw::redrawn(
                 &rest.list,
                 &mut faces,
                 &timeline.timeline,
@@ -692,7 +692,6 @@ fn played(
                 &state,
                 redraw,
             )?;
-            state.approximated.extend(approximated);
             skipped.extend(skipped_redraw);
             list
         }
