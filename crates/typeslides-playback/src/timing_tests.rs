@@ -279,9 +279,10 @@ fn an_event_list_wins_over_a_timing_tag_and_its_records_it_does_not_play_are_rep
         "{reported:?}"
     );
     assert!(
-        reported.iter().any(|w| w.contains("media event")),
-        "{reported:?}"
+        !reported.iter().any(|w| w.contains("media event")),
+        "a recorded media event is played: {reported:?}"
     );
+    assert_eq!(summary.recorded_media.len(), 1);
 }
 
 #[test]
@@ -302,4 +303,36 @@ fn a_rehearsal_leaves_the_recorded_times_aside_and_a_show_after_it_follows_them(
     plan.set_timings_ignored(&d, false);
     assert!(plan.uses_timings());
     assert_eq!(step_of(&after(&plan, &start, 1500)), (1, 0));
+}
+
+#[test]
+fn recorded_media_events_play_in_the_step_their_time_falls_in() {
+    // PowerPoint 16.114's movie played a sound recorded as played at 1000 ms, paused at 2000,
+    // resumed at 2500 and stopped at 3500 at those times
+    // (testing/powerpoint-probes/recorded-triggers, media.py).
+    use crate::{CallPlace, MediaCall};
+    let d = evented(
+        r#"<p14:stopEvt time="300" objId="4"/><p14:triggerEvt type="onNext" time="700" objId="2"/><p14:playEvt time="1000" objId="4"/><p14:seekEvt time="1200" objId="4" seek="500"/><p14:pauseEvt time="2000" objId="4"/><p14:resumeEvt time="2500" objId="4"/>"#,
+        1,
+    );
+    let mut plan = ShowPlan::new(&d);
+    let summary = plan.slide(0).expect("a slide");
+    assert!(summary.unplayed.is_empty(), "{:?}", summary.unplayed);
+    let calls: Vec<(CallPlace, f64, &str, MediaCall)> = plan
+        .recorded_media(0)
+        .iter()
+        .map(|c| (c.place, c.at, c.spid.as_str(), c.call))
+        .collect();
+    assert_eq!(
+        calls,
+        vec![
+            (CallPlace::Step(0), 300.0, "4", MediaCall::Stop),
+            (CallPlace::Step(1), 300.0, "4", MediaCall::PlayFrom(0.0)),
+            (CallPlace::Step(1), 500.0, "4", MediaCall::Seek(500.0)),
+            (CallPlace::Step(1), 1300.0, "4", MediaCall::Pause),
+            (CallPlace::Step(1), 1800.0, "4", MediaCall::Resume),
+        ]
+    );
+    plan.set_timings_ignored(&d, true);
+    assert!(plan.recorded_media(0).is_empty(), "times left aside");
 }

@@ -11,6 +11,7 @@ use typeslides_model::deck::{Deck, SLIDE_RELATIONSHIP, Slide, TAGS_RELATIONSHIP}
 use typeslides_model::schema::p;
 use typeslides_render::CUSTOM_SHOW;
 
+use crate::clock::{CallPlace, MediaCall, TimedCall};
 use crate::input::{Fired, TriggerEvent};
 use crate::laser::time_offset;
 use crate::settings::ShowSetup;
@@ -62,6 +63,10 @@ pub struct SlideSummary {
     /// list): when, in ms after its transition ended, and on which shape (`p:cNvPr@id`), in time
     /// order. Each starts that shape's trigger sequence at its time when the show uses timings.
     pub recorded_triggers: Vec<(u32, String)>,
+    /// The recorded media events of the slide's event list (`p14:playEvt`, `p14:pauseEvt`,
+    /// `p14:resumeEvt`, `p14:stopEvt`, `p14:seekEvt`) as media calls, each placed in the click
+    /// step the recorded clicks have started by its time and timed from that step's start.
+    pub recorded_media: Vec<TimedCall>,
     /// What of the slide's show the plan reads and does not play.
     pub unplayed: Vec<Unplayed>,
 }
@@ -83,14 +88,17 @@ impl SlideSummary {
             Err(what) => (Vec::new(), vec![Unplayed { target: None, what }]),
         };
         let mut recorded_triggers = Vec::new();
+        let mut media = Vec::new();
         if let Some(Recorded {
             clicks,
             triggers,
+            media: calls,
             unplayed: left,
         }) = event_clicks(slide)
         {
             unplayed.extend(left);
             recorded_triggers = triggers;
+            media = calls;
             if !clicks.is_empty() {
                 if !recorded.is_empty() {
                     unplayed.push(Unplayed {
@@ -122,6 +130,7 @@ impl SlideSummary {
                 .iter()
                 .map(|t| t.clicks.iter().map(|c| c.end.map(ms)).collect())
                 .collect(),
+            recorded_media: placed(&media, &recorded),
             recorded,
             recorded_triggers,
             unplayed,
@@ -722,6 +731,16 @@ impl ShowPlan {
         }
     }
 
+    /// The recorded media events of slide `slide` as media calls of its click steps; none when the
+    /// show leaves the recorded times aside.
+    #[must_use]
+    pub fn recorded_media(&self, slide: usize) -> &[TimedCall] {
+        match (self.use_timings, self.slides.get(slide)) {
+            (true, Some(s)) => &s.recorded_media,
+            _ => &[],
+        }
+    }
+
     /// The recorded clicks on trigger shapes of slide `slide` whose time falls after `from` and no
     /// later than `to` ms after its transition ended, as clicks ([`Fired::click`]) with their
     /// times; none when the show leaves the recorded times aside.
@@ -878,7 +897,29 @@ struct Recorded {
     clicks: Vec<u32>,
     /// The clicks on trigger shapes: time and `p:cNvPr@id`, in time order.
     triggers: Vec<(u32, String)>,
+    /// The media events: time, the media object's `p:cNvPr@id` and the call, in time order.
+    media: Vec<(u32, String, MediaCall)>,
     unplayed: Vec<Unplayed>,
+}
+
+/// The recorded media events `media` as media calls of the click steps the recorded clicks
+/// `clicks` start: an event at `t` falls in the step of the last click recorded at or before
+/// `t`, timed from that click.
+fn placed(media: &[(u32, String, MediaCall)], clicks: &[u32]) -> Vec<TimedCall> {
+    media
+        .iter()
+        .map(|(at, spid, call)| {
+            let step = clicks.iter().filter(|c| **c <= *at).count();
+            let from = if step == 0 { 0 } else { clicks[step - 1] };
+            TimedCall {
+                place: CallPlace::Step(step),
+                at: f64::from(at - from),
+                spid: spid.clone(),
+                call: *call,
+                length: None,
+            }
+        })
+        .collect()
 }
 
 /// What a slide's recorded event list (`p14:showEvtLst` in its extension list, [MS-PPTX]
@@ -900,6 +941,7 @@ fn event_clicks(slide: &Slide) -> Option<Recorded> {
         .find_map(|e| e.show_evt_lst.as_deref())?;
     let mut clicks = Vec::new();
     let mut triggers = Vec::new();
+    let mut media = Vec::new();
     let mut unplayed = Vec::new();
     let mut report = |what: &'static str| {
         let u = Unplayed { target: None, what };
@@ -913,11 +955,11 @@ fn event_clicks(slide: &Slide) -> Option<Recorded> {
                 let at = t.time.as_deref().and_then(time_offset);
                 match (&t.type_, at) {
                     (Some(p::TLTriggerEvent::OnNext), Some(at)) => {
-                        clicks.push(at.round().clamp(0.0, f64::from(u32::MAX)) as u32);
+                        clicks.push(ms_of(at));
                     }
                     (Some(p::TLTriggerEvent::OnClick), Some(at)) if t.obj_id.is_some() => {
                         let shape = t.obj_id.map(|id| id.to_string()).unwrap_or_default();
-                        triggers.push((at.round().clamp(0.0, f64::from(u32::MAX)) as u32, shape));
+                        triggers.push((ms_of(at), shape));
                     }
                     (Some(p::TLTriggerEvent::OnNext | p::TLTriggerEvent::OnClick), _) => {
                         report("a recorded click whose time or shape does not read");
@@ -926,18 +968,43 @@ fn event_clicks(slide: &Slide) -> Option<Recorded> {
                 }
             }
             E::NullEvt(_) => {}
-            E::PlayEvt(_) | E::StopEvt(_) | E::PauseEvt(_) | E::ResumeEvt(_) | E::SeekEvt(_) => {
-                report("a recorded media event (plan 04 V20)");
+            E::PlayEvt(r) | E::StopEvt(r) | E::PauseEvt(r) | E::ResumeEvt(r) => {
+                let call = match record {
+                    E::PlayEvt(_) => MediaCall::PlayFrom(0.0),
+                    E::StopEvt(_) => MediaCall::Stop,
+                    E::PauseEvt(_) => MediaCall::Pause,
+                    _ => MediaCall::Resume,
+                };
+                match (r.time.as_deref().and_then(time_offset), r.obj_id) {
+                    (Some(at), Some(id)) => media.push((ms_of(at), id.to_string(), call)),
+                    _ => report("a recorded media event whose time or object does not read"),
+                }
+            }
+            E::SeekEvt(r) => {
+                let to = r.seek.as_deref().and_then(time_offset);
+                match (r.time.as_deref().and_then(time_offset), r.obj_id, to) {
+                    (Some(at), Some(id), Some(to)) => {
+                        media.push((ms_of(at), id.to_string(), MediaCall::Seek(to)));
+                    }
+                    _ => report("a recorded media event whose time or object does not read"),
+                }
             }
         }
     }
     clicks.sort_unstable();
     triggers.sort_by_key(|(at, _)| *at);
+    media.sort_by_key(|(at, _, _)| *at);
     Some(Recorded {
         clicks,
         triggers,
+        media,
         unplayed,
     })
+}
+
+/// A recorded time in whole ms, within `u32`.
+fn ms_of(at: f64) -> u32 {
+    at.round().clamp(0.0, f64::from(u32::MAX)) as u32
 }
 
 /// The click times a `TIMING` value (`|3.1|3`: seconds since the slide's start, then since the

@@ -30,6 +30,8 @@ pub enum MediaCall {
     /// `spid` names plays once, beside the sounds already playing (PowerPoint 16.114's movie,
     /// measured: a second effect sound a second later sounds with the first).
     Sound,
+    /// A recorded seek (`p14:seekEvt`): the media playing goes to this point of its file, in ms.
+    Seek(f64),
     /// 「이전 소리 중지」 (`p:cmd type="evt" cmd="onstopaudio"`): the sounds playing stop, every
     /// effect sound among them (measured as for [`MediaCall::Sound`]).
     StopSounds,
@@ -712,7 +714,8 @@ impl MediaClock {
             (MediaCall::Resume, Some(_)) => self.set_paused(&id, false, at),
             (MediaCall::Stop, Some(_)) => self.stop(&id, at, true),
             (MediaCall::Pause | MediaCall::Resume | MediaCall::Stop, None) => {}
-            (MediaCall::Sound | MediaCall::StopSounds, _) => {}
+            (MediaCall::Seek(to), Some(_)) => self.seek(&id, to, at),
+            (MediaCall::Seek(_), None) | (MediaCall::Sound | MediaCall::StopSounds, _) => {}
         }
     }
 
