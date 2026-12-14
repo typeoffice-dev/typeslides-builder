@@ -720,13 +720,18 @@ fn a_file_repeating_without_end_loops_in_the_player_and_a_trimmed_span_repeats_b
 /// PowerPoint 16.114 writes an effect's sound (`p:audio` aimed at `p:sndTgt` in the effect's
 /// `p:subTnLst`), or, with `stop`, stops the sound playing (「이전 소리 중지」).
 fn sounding(id: u32, stop: bool) -> String {
+    sounding_with(id, stop, "rIdS")
+}
+
+/// [`sounding`] with the sound `rel`.
+fn sounding_with(id: u32, stop: bool, rel: &str) -> String {
     let after = if stop {
         format!(
             r#"<p:cmd type="evt" cmd="onstopaudio"><p:cBhvr><p:cTn display="0" masterRel="sameClick"><p:stCondLst><p:cond evt="begin" delay="0"><p:tn val="{id}"/></p:cond></p:stCondLst></p:cTn><p:tgtEl><p:sldTgt/></p:tgtEl></p:cBhvr></p:cmd>"#
         )
     } else {
         format!(
-            r#"<p:audio><p:cMediaNode><p:cTn display="0" masterRel="sameClick"><p:stCondLst><p:cond evt="begin" delay="0"><p:tn val="{id}"/></p:cond></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:sndTgt r:embed="rIdS" name="tone.wav"/></p:tgtEl></p:cMediaNode></p:audio>"#
+            r#"<p:audio><p:cMediaNode><p:cTn display="0" masterRel="sameClick"><p:stCondLst><p:cond evt="begin" delay="0"><p:tn val="{id}"/></p:cond></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:sndTgt r:embed="{rel}" name="tone.wav"/></p:tgtEl></p:cMediaNode></p:audio>"#
         )
     };
     format!(
@@ -794,4 +799,31 @@ fn an_effects_sound_plays_from_the_effects_start_and_a_later_effect_stops_it() {
         vec![&PlayerCommand::Stop { id: sound }],
         "「이전 소리 중지」 stops it"
     );
+}
+
+#[test]
+fn a_second_effect_sound_plays_beside_the_first() {
+    let both = format!(
+        "{}{}",
+        sounding(10, false),
+        sounding_with(20, false, "rIdS2")
+    );
+    let mut d = media_deck(&video(4, "", ""), "", &timing(&[both], ""));
+    let mut slide = Slide::clone(&d.slides[0]);
+    slide.rels.push(Relationship {
+        id: "rIdS2".into(),
+        kind: RelKind::Audio,
+        target: RelTarget::Asset("ppt/media/audio2.wav".into()),
+    });
+    d.slides[0] = slide.shared();
+    let mut clock = clock_on(&d, 10_000);
+    let events = clock.advance(10_200);
+    let started: Vec<&PlayerId> = player(&events)
+        .into_iter()
+        .map(|c| match c {
+            PlayerCommand::Start { id, .. } => id,
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(started.len(), 2, "both sound, none stopped: {started:?}");
 }
