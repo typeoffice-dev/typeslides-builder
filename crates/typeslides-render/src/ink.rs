@@ -59,7 +59,7 @@ use typecore_draw::{
 use typecore_model::ink::{InkEffect, InkPoint, InkRasterOp, InkTip, InkTrace, read_inkml};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_ooxml::value::Emu;
-use typeslides_model::deck::Deck;
+use typeslides_model::deck::{Deck, INK_ACTION_RELATIONSHIP};
 use typeslides_model::schema::p;
 
 use crate::slide::walker::Walker;
@@ -233,7 +233,9 @@ pub(crate) fn draw<'a>(
         .r_id
         .as_deref()
         .and_then(|id| part.rels.iter().find(|rel| rel.id == id))
-        .filter(|rel| rel.kind == RelKind::Ink)
+        // A recording's strokes (an ink action file) are drawn whole as the content part's
+        // ink (playback.md 「녹음한 잉크」).
+        .filter(|rel| rel.kind == RelKind::Ink || rel.kind == INK_ACTION_RELATIONSHIP)
         .and_then(|rel| match &rel.target {
             RelTarget::Asset(path) => r.resources.file(path),
             _ => None,
