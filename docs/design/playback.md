@@ -1038,8 +1038,8 @@ PowerPoint 16.114에서 빈 슬라이드 두 장을 「슬라이드 쇼 녹화�
   `inkAction:`을 붙여 관계의 종류를 적는다(`rId="inkAction:ppt/ink/inkAction1.xml"`). InkML 파일을 `inkXml` 관계로
   가리키는 `inkXml:`과 같은 규칙이다. 파일은 바이트 그대로 덱에 두고, 타이밍은 슬라이드의 `timing`에 그대로 남는다.
   이 형식으로 가져와 다시 쓴 패키지는 모든 파트가 바이트까지 같다.
-- 저자 형식: `Narration`의 prop `ink`가 잉크 동작 파일의 덱 경로(`media/narration/<슬라이드 키>-ink.xml`)이고,
-  `inkFrame`이 그 상자(`x`, `y`, `width`, `height`, 길이)다. 쓰기 단계는 위 측정 형태로 내린다: 콘텐츠 파트를 슬라이드 도형
+- 저자 형식: `Narration`의 prop `ink`는 잉크 동작 파일의 덱 경로 `src`(`media/narration/<슬라이드 키>-ink.xml`)와
+  획을 둘러싼 상자 `frame`(`x`, `y`, `width`, `height`, 길이)이다. 쓰기 단계는 위 측정 형태로 내린다: 콘텐츠 파트를 슬라이드 도형
   트리 끝에, 재생 효과를 내레이션의 재생 효과 옆 0단계에, 관계와 파일을 패키지에 쓴다. 대체 그림은 쓰지 않는다(「잉크
   저장」의 콘텐츠 파트와 같다).
 

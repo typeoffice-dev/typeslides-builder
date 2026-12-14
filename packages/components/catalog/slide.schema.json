@@ -7735,14 +7735,14 @@
           "additionalProperties": false,
           "properties": {
             "clicks": {
-              "description": "When each click of the main sequence was made while recording, from the slide's start, in order.",
+              "description": "When each click of the main sequence was made, from the slide's start, in order.",
               "items": {
                 "type": "number"
               },
               "type": "array"
             },
             "events": {
-              "description": "Recorded show events: kind, at, target (key or id), a trigger's event, a seek's to.",
+              "description": "Recorded show events: kind, at, target (key or id), event, to.",
               "items": {
                 "additionalProperties": false,
                 "properties": {
@@ -7802,11 +7802,28 @@
               "type": "array"
             },
             "icon": {
-              "description": "The picture the editing view shows for the recording, in the deck's files.",
+              "description": "The picture the editing view shows, in the deck's files.",
               "type": "string"
             },
+            "ink": {
+              "additionalProperties": false,
+              "description": "Strokes drawn while recording: their file and box.",
+              "properties": {
+                "frame": {
+                  "$ref": "#/$defs/Frame"
+                },
+                "src": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "src",
+                "frame"
+              ],
+              "type": "object"
+            },
             "laser": {
-              "description": "Recorded laser traces, each a list of points.",
+              "description": "Recorded laser traces, lists of points.",
               "items": {
                 "items": {
                   "additionalProperties": false,
@@ -7855,11 +7872,11 @@
               "type": "boolean"
             },
             "recorded": {
-              "description": "How long the slide was shown while recording: the slide moves on after it; without it the slide waits for a click.",
+              "description": "How long the slide was shown while recording; without it the slide waits for a click.",
               "type": "number"
             },
             "src": {
-              "description": "The recording: an .m4a holding AAC or a .wav holding PCM samples, in the deck's files.",
+              "description": "The recording (.m4a with AAC or .wav with PCM) in the deck's files.",
               "type": "string"
             },
             "trim": {

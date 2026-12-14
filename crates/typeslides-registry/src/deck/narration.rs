@@ -16,7 +16,10 @@ use typecore_registry::node::{Child, Node, Prop};
 use typeslides_model::schema::p;
 
 use super::Builder;
-use crate::narration::{ICON, Trim, VOLUME, add_narration, picture_xml};
+use crate::narration::{
+    ICON, Trim, VOLUME, add_narration, add_recorded_ink, picture_xml, recorded_ink_xml,
+};
+use crate::presentation::INK_ACTION_PREFIX;
 
 /// The slide extension holding the recorded laser traces ([MS-PPTX] 2.3.1.17).
 const LASER_EXTENSION: &str = "{3A86A75C-4F4B-4683-9AE1-C65F6400EC91}";
@@ -35,6 +38,15 @@ pub(super) struct Narrated {
     muted: bool,
     /// The recording's length, the play command's duration.
     length: Option<String>,
+    /// The key of the content part holding the recording's strokes, if it has any.
+    ink: Option<String>,
+}
+
+impl Narrated {
+    /// Whether the narration has recorded strokes.
+    pub(super) fn has_ink(&self) -> bool {
+        self.ink.is_some()
+    }
 }
 
 impl Builder<'_> {
@@ -203,6 +215,44 @@ impl Builder<'_> {
                 return None;
             }
         };
+        let ink = match node.props.get("ink") {
+            None | Some(Prop::Null) => None,
+            Some(Prop::Object(ink)) => {
+                let src = match ink.get("src") {
+                    Some(Prop::String(s)) if !s.is_empty() => s.clone(),
+                    _ => {
+                        fail(self, "ink names its strokes' file in src");
+                        return None;
+                    }
+                };
+                let Some(Prop::Object(frame)) = ink.get("frame") else {
+                    fail(self, "ink states the box around its strokes in frame");
+                    return None;
+                };
+                let length = |name: &str| match frame.get(name) {
+                    Some(Prop::Number(n)) if n.fract() == 0.0 => Some(*n),
+                    Some(Prop::String(s)) => {
+                        typecore_units::authored::length_emu(s).map(f64::round)
+                    }
+                    _ => None,
+                };
+                match (length("x"), length("y"), length("width"), length("height")) {
+                    // Whole EMU, far within i64.
+                    #[allow(clippy::cast_possible_truncation)]
+                    (Some(x), Some(y), Some(w), Some(h)) if w >= 0.0 && h >= 0.0 => {
+                        Some((src, (x as i64, y as i64, w as i64, h as i64)))
+                    }
+                    _ => {
+                        fail(self, "ink's frame states x, y, width and height as lengths");
+                        return None;
+                    }
+                }
+            }
+            Some(_) => {
+                fail(self, "ink is an object of src and frame");
+                return None;
+            }
+        };
         let icon = match node.props.get("icon") {
             Some(Prop::String(s)) if !s.is_empty() => s.clone(),
             _ => ICON.to_string(),
@@ -236,6 +286,41 @@ impl Builder<'_> {
         picture.source = node.source.clone();
         picture.path = node.path.clone();
         shapes.push(Child::from(picture));
+        // The recording's strokes: the content part PowerPoint saves, inside its branch, at
+        // the end of the shape tree (playback.md 「녹음한 잉크」).
+        let ink_key = match ink {
+            Some((src, frame)) => {
+                let targets = BTreeMap::from([(
+                    "rIdInk".to_string(),
+                    Prop::String(format!("{INK_ACTION_PREFIX}{src}")),
+                )]);
+                let tree = match self.registry.node_from_xml(
+                    "p:CT_GroupShape",
+                    &recorded_ink_xml(frame),
+                    &targets,
+                ) {
+                    Ok((tree, _)) => tree,
+                    Err(e) => {
+                        fail(self, &e);
+                        return None;
+                    }
+                };
+                let ink_key = format!("{key}-ink");
+                let Some(mut part) = tree.children.into_iter().find_map(|c| match c {
+                    Child::Node(n) if n.component.ends_with("AlternateContent") => Some(n),
+                    _ => None,
+                }) else {
+                    fail(self, "ink could not be written");
+                    return None;
+                };
+                mark_ink(&mut part, &ink_key);
+                part.source = node.source.clone();
+                part.path = node.path.clone();
+                shapes.push(Child::Node(part));
+                Some(ink_key)
+            }
+            None => None,
+        };
         if let Some(recorded) = recorded {
             write_advance(props, recorded);
         }
@@ -262,6 +347,7 @@ impl Builder<'_> {
             volume: if volume == 80_000 { VOLUME } else { volume },
             muted,
             length,
+            ink: ink_key,
         })
     }
 
@@ -288,6 +374,12 @@ impl Builder<'_> {
             self.finding(Code::ValueInvalid, node, e);
             return timing;
         }
+        if let Some(ink) = &narrated.ink
+            && let Err(e) = add_recorded_ink(&mut model, ink)
+        {
+            self.finding(Code::ValueInvalid, node, e);
+            return timing;
+        }
         let xml = write_fragment(&model, "p:timing");
         match self
             .registry
@@ -305,6 +397,33 @@ impl Builder<'_> {
                 self.finding(Code::ValueInvalid, node, e);
                 timing
             }
+        }
+    }
+}
+
+/// Keys the content part inside the branch `node` as `key`, the target its entrance names: the
+/// branch reads its content part as a prop, which becomes its keyed `ContentPart` child, the
+/// form an imported slide writes it in.
+fn mark_ink(node: &mut Node, key: &str) {
+    for child in &mut node.children {
+        let Child::Node(choice) = child else {
+            continue;
+        };
+        let part = match choice.props.remove("contentPart") {
+            Some(Prop::List(mut items)) if items.len() == 1 => items.pop(),
+            Some(Prop::Object(o)) => Some(Prop::Object(o)),
+            Some(other) => {
+                choice.props.insert("contentPart".to_string(), other);
+                None
+            }
+            None => None,
+        };
+        if let Some(Prop::Object(props)) = part {
+            let mut part = Node::new("ContentPart".to_string());
+            part.key = Some(key.to_string());
+            part.props = props;
+            choice.children.push(Child::from(part));
+            return;
         }
     }
 }

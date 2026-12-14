@@ -461,3 +461,74 @@ fn a_narration_without_its_recorded_time_waits_for_a_click() {
     assert!(slide.contains(r#"isNarration="1""#), "{slide}");
     assert!(!slide.contains("advTm"), "{slide}");
 }
+
+/// The strokes drawn while recording lower as PowerPoint 16.114 saves them (playback.md
+/// 「녹음한 잉크」): the content part in a branch requiring `p14` and `iact`, marked as narration,
+/// related to the ink action file by the inkAction type, and shown by an entrance in the step
+/// that starts with the slide; a show reads the time its stroke starts.
+#[test]
+fn a_narrations_ink_lowers_as_the_content_part_powerpoint_saves() {
+    const ACTIONS: &[u8] = br##"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<iact:actions xmlns:iact="http://schemas.microsoft.com/office/powerpoint/2014/inkAction" lengthUnit="cm" timeUnit="ms"><inkml:definitions xmlns:inkml="http://www.w3.org/2003/InkML"><inkml:context xml:id="ctx0"><inkml:inkSource xml:id="inkSrc0"><inkml:traceFormat><inkml:channel name="X" type="integer" units="cm"/><inkml:channel name="Y" type="integer" units="cm"/></inkml:traceFormat></inkml:inkSource></inkml:context><inkml:brush xml:id="br0"><inkml:brushProperty name="width" value="0.05292" units="cm"/><inkml:brushProperty name="height" value="0.05292" units="cm"/><inkml:brushProperty name="color" value="#FF0000"/></inkml:brush></inkml:definitions><iact:action type="add" startTime="1200"><iact:property name="dataType"/><iact:actionData xml:id="d0"><inkml:trace xmlns:inkml="http://www.w3.org/2003/InkML" xml:id="stk0" contextRef="#ctx0" brushRef="#br0">1000 1000, 3000 2000</inkml:trace></iact:actionData></iact:action></iact:actions>"##;
+    let mut files = narrated(
+        r#"      <SG.Narration src="media/narration/plan.m4a" recorded={4} ink={{ src: "media/narration/plan-ink.xml", frame: { x: "1cm", y: "1cm", width: "2cm", height: "1cm" } }} />"#,
+    );
+    files.insert("media/narration/plan-ink.xml".into(), ACTIONS.to_vec());
+    let index = plan_index(&files);
+    let bytes = export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slide = entry(&bytes, &format!("ppt/slides/slide{}.xml", index + 1));
+    let rels = entry(
+        &bytes,
+        &format!("ppt/slides/_rels/slide{}.xml.rels", index + 1),
+    );
+    assert!(
+        slide.contains(r#"<mc:Choice xmlns:iact="http://schemas.microsoft.com/office/powerpoint/2014/inkAction" Requires="p14 iact"><p:contentPart p14:bwMode="auto" r:id=""#),
+        "{slide}"
+    );
+    assert!(slide.contains("<p15:isNarration"), "{slide}");
+    assert!(
+        slide.contains(
+            r#"<a:off x="360000" y="360000"/><a:ext cx="720000" cy="360000"/></p14:xfrm>"#
+        ),
+        "{slide}"
+    );
+    let id = slide
+        .split(r#"Requires="p14 iact"><p:contentPart p14:bwMode="auto" r:id=""#)
+        .nth(1)
+        .and_then(|r| r.split('"').next())
+        .expect("the part's relationship");
+    assert!(
+        rels.contains(&format!(
+            r#"Id="{id}" Type="http://schemas.microsoft.com/office/2011/relationships/inkAction""#
+        )),
+        "{rels}"
+    );
+    let part_id = slide
+        .split(r#"Requires="p14 iact">"#)
+        .nth(1)
+        .and_then(|r| r.split(r#"<p14:cNvPr id=""#).nth(1))
+        .and_then(|r| r.split('"').next())
+        .expect("the part's id");
+    assert!(
+        slide.contains(r#"presetID="59" presetClass="entr""#)
+            && slide.contains(&format!(r#"<p:spTgt spid="{part_id}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility"#)),
+        "{slide}"
+    );
+    let ink_file = rels
+        .split(&format!(r#"Id="{id}""#))
+        .nth(1)
+        .and_then(|r| r.split(r#"Target="../"#).nth(1))
+        .and_then(|r| r.split('"').next())
+        .expect("its file");
+    let mut z = zip::ZipArchive::new(Cursor::new(&bytes)).unwrap();
+    let mut kept = Vec::new();
+    z.by_name(&format!("ppt/{ink_file}"))
+        .unwrap()
+        .read_to_end(&mut kept)
+        .unwrap();
+    assert_eq!(kept, ACTIONS, "the file is written as it stands");
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let deck = &DeckModel::of(&built).deck;
+    let ink = typeslides_playback::RecordedInk::of(deck, index);
+    assert_eq!(ink.next_change(0), Some(1200));
+}
