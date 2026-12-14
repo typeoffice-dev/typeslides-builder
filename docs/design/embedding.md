@@ -314,7 +314,7 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
 | `screen`, `tool` | `"black"` · `"white"` · `null`, `"arrow"` · `"pen"` · `"pencil"` · `"highlighter"` · `"eraser"` · `"part-eraser"` · `"segment-eraser"` · `"ink-select"` · `"laser"` · `"zoom"` |
 | `grid`, `zoomed`, `digits` | 모든 슬라이드 보기가 열렸는지, 슬라이드를 확대했는지, 입력 중인 번호 글(없으면 `null`) |
 | `idle` | 포인터가 3초 동안 멈췄는지. 뷰어의 쇼가 막대와 포인터를 숨기는 때와 같고, 바깥 앱이 자기 막대를 포인터와 함께 숨기는 데 쓴다 |
-| `media` | 재생 중이거나 일시 중지한 미디어 `[{ id, kind, paused, muted }]`. `id`는 `media/<슬라이드>/<도형 id>`, `transition/<슬라이드>`, `link/<슬라이드>/<도형 id>`, `effect/<슬라이드>/<관계 id>`(효과의 소리) 중 하나다 |
+| `media` | 재생 중이거나 일시 중지한 미디어 `[{ id, kind, paused, muted }]`. `id`는 `media/<슬라이드>/<도형 id>`, `transition/<슬라이드>`, `link/<슬라이드>/<도형 id>`, `effect/<슬라이드>/<관계 id>/<번호>`(효과의 소리, 번호는 쇼에서 시작한 효과 소리의 차례) 중 하나다 |
 
 경과 시간과 재생 위치처럼 프레임마다 바뀌는 값은 상태에 넣지 않는다. 발표자 쪽 화면은 `view.presenterState()`를 그릴 때 부른다.
 `{ slide, step, steps, next, notes, elapsedMs, slideMs }`를 돌려주고, `next`는 다음 누르기에 보일 `{ slide, step }`(마지막 뒤에는 `null`),

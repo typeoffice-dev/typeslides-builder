@@ -15,6 +15,7 @@ use crate::clock::{CallPlace, MediaCall, TimedCall};
 use crate::input::{Fired, TriggerEvent};
 use crate::laser::time_offset;
 use crate::settings::ShowSetup;
+use crate::sound::sound_length;
 use crate::state::TriggerAt;
 use crate::targets::shape_text;
 use crate::timeline::{self, Unplayed};
@@ -77,11 +78,12 @@ impl SlideSummary {
     pub fn of(deck: &Deck, index: usize) -> Option<Self> {
         let slide = deck.slides.get(index)?;
         // The steps' ends do not depend on colours: the palette is not read.
-        let read = timeline::read(
+        let mut read = timeline::read(
             slide.slide.timing.as_deref(),
             &mut |spid| shape_text(deck, index, spid),
             None,
         );
+        timeline::hold_for_sounds(&mut read, &|rel| sound_length(deck, index, rel));
         let t = slide.slide.transition.as_deref();
         let (mut recorded, mut unplayed) = match recorded_clicks(deck, slide) {
             Ok(times) => (times, Vec::new()),
@@ -130,7 +132,12 @@ impl SlideSummary {
                 .iter()
                 .map(|t| t.clicks.iter().map(|c| c.end.map(ms)).collect())
                 .collect(),
-            recorded_media: placed(&media, &recorded),
+            // A click recorded past the slide's last click step starts nothing, so its media
+            // events stay in the last step.
+            recorded_media: placed(
+                &media,
+                &recorded[..recorded.len().min(read.steps.len().saturating_sub(1))],
+            ),
             recorded,
             recorded_triggers,
             unplayed,

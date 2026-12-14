@@ -40,7 +40,16 @@ overlap, 「이전 소리 중지」 after them, a transition sound with a stop, 
 a slide change. Read the movie (`../playback/run.sh`) per 100 ms window by tone and background.
 
 PowerPoint 16.114: the 440 Hz sound at 0 s and the 660 Hz sound at 1 s sound together, and the
-stop at 2 s ends both. The movie export plays no transition sound, and it holds a slide until
-its effect sounds end (the 8 s sound kept its slide 8 s, past `advTm="2000"`), so whether a stop
-ends a transition or hyperlink sound, and whether an effect sound goes on into the next slide,
-is not read from the movie.
+stop at 2 s ends both. A step with an effect sound lasts until the sound's file has played out:
+the first slide (`advTm="3000"`) moved on at 5 s, when the 4 s sound started at 1 s ended; in the
+click deck the next click came 4 s after the one whose 4 s sound it started; the 8 s sound held its
+slide 8 s past `advTm="2000"`. The movie export plays no transition sound, so whether a stop ends
+a transition or hyperlink sound is not read from it.
+
+## The same sound twice
+
+`same.py` writes one slide whose sound `ab.wav` (1 s of 440 Hz, then 3 s of 880 Hz) starts with
+box A at 0 s and again with box B at 1 s.
+
+PowerPoint 16.114: 440 Hz alone from 0 s, 440 Hz and 880 Hz together from 1.0 s, 880 Hz alone from
+2.2 s: the second start plays a copy of its own beside the first.

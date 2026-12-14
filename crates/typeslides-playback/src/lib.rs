@@ -241,6 +241,7 @@ impl SlideTimeline {
             &mut |spid| targets::shape_text(deck, index, spid),
             palette.as_ref(),
         );
+        timeline::hold_for_sounds(&mut timeline, &|rel| sound::sound_length(deck, index, rel));
         let mut targets = targets::targets(deck, index);
         let elements = morph::elements(deck, index, &targets);
         // A layout's and a master's own timing plays on the slide before the slide's: the

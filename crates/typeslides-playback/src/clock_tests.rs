@@ -779,6 +779,7 @@ fn an_effects_sound_plays_from_the_effects_start_and_a_later_effect_stops_it() {
     let sound = PlayerId::Effect {
         slide: 0,
         sound: "rIdS".into(),
+        play: 1,
     };
     assert_eq!(
         player(&clock.advance(10_200)),
@@ -857,4 +858,65 @@ fn a_recorded_seek_moves_the_media_playing() {
         })
         .collect();
     assert_eq!(seeks, vec![500.0]);
+}
+
+/// A mono 16-bit WAV file of `ms` of silence at 8000 samples a second.
+fn wav(ms: u32) -> Vec<u8> {
+    let data = ms * 16;
+    let mut out = Vec::new();
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&(36 + data).to_le_bytes());
+    out.extend_from_slice(b"WAVEfmt ");
+    out.extend_from_slice(&16u32.to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&8000u32.to_le_bytes());
+    out.extend_from_slice(&16_000u32.to_le_bytes());
+    out.extend_from_slice(&2u16.to_le_bytes());
+    out.extend_from_slice(&16u16.to_le_bytes());
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&data.to_le_bytes());
+    out.resize(out.len() + data as usize, 0);
+    out
+}
+
+#[test]
+fn a_step_holds_until_its_effect_sound_has_played_out() {
+    // PowerPoint 16.114's movie held a click step and a slide past its advTm until the effect
+    // sound had played (testing/powerpoint-probes/effect-sound).
+    assert_eq!(crate::sound::wav_length_ms(&wav(4000)), Some(4000.0));
+    assert_eq!(crate::sound::wav_length_ms(b"RIFF\0\0\0\0AVI "), None);
+    let mut d = media_deck(&video(4, "", ""), "", &timing(&[sounding(10, false)], ""));
+    let quiet = SlideTimeline::read(&d, 0).expect("reads").step_end(1);
+    d.assets.insert("ppt/media/audio1.wav".into(), wav(4000));
+    let tl = SlideTimeline::read(&d, 0).expect("reads");
+    assert_eq!(
+        tl.step_end(1),
+        Some(4200),
+        "the sound starts 200 ms in and plays 4 s"
+    );
+    assert!(
+        quiet < Some(4200),
+        "{quiet:?}: a sound of no known length holds nothing"
+    );
+    let plan = ShowPlan::new(&d);
+    assert_eq!(plan.slide(0).expect("a slide").step_ends[1], Some(4200));
+}
+
+#[test]
+fn the_same_effect_sound_started_twice_plays_twice() {
+    // PowerPoint 16.114's movie sounded a sound's first and later parts together when the same
+    // file started again a second after it (testing/powerpoint-probes/effect-sound, same.py).
+    let both = format!("{}{}", sounding(10, false), sounding(20, false));
+    let d = media_deck(&video(4, "", ""), "", &timing(&[both], ""));
+    let mut clock = clock_on(&d, 10_000);
+    let started: Vec<PlayerId> = player(&clock.advance(10_200))
+        .into_iter()
+        .filter_map(|c| match c {
+            PlayerCommand::Start { id, .. } => Some(id.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(started.len(), 2);
+    assert_ne!(started[0], started[1], "two players, not one started again");
 }
