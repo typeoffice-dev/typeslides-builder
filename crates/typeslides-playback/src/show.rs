@@ -58,6 +58,10 @@ pub struct SlideSummary {
     /// its transition ended: the `k`th time starts click step `k + 1` when the show uses timings.
     /// A record past the slide's last click step is not played.
     pub recorded: Vec<u32>,
+    /// The recorded clicks on trigger shapes (`p14:triggerEvt type="onClick"` of the slide's event
+    /// list): when, in ms after its transition ended, and on which shape (`p:cNvPr@id`), in time
+    /// order. Each starts that shape's trigger sequence at its time when the show uses timings.
+    pub recorded_triggers: Vec<(u32, String)>,
     /// What of the slide's show the plan reads and does not play.
     pub unplayed: Vec<Unplayed>,
 }
@@ -78,8 +82,15 @@ impl SlideSummary {
             Ok(times) => (times, Vec::new()),
             Err(what) => (Vec::new(), vec![Unplayed { target: None, what }]),
         };
-        if let Some((clicks, left)) = event_clicks(slide) {
+        let mut recorded_triggers = Vec::new();
+        if let Some(Recorded {
+            clicks,
+            triggers,
+            unplayed: left,
+        }) = event_clicks(slide)
+        {
             unplayed.extend(left);
+            recorded_triggers = triggers;
             if !clicks.is_empty() {
                 if !recorded.is_empty() {
                     unplayed.push(Unplayed {
@@ -112,6 +123,7 @@ impl SlideSummary {
                 .map(|t| t.clicks.iter().map(|c| c.end.map(ms)).collect())
                 .collect(),
             recorded,
+            recorded_triggers,
             unplayed,
         })
     }
@@ -668,6 +680,22 @@ impl ShowPlan {
                 let Some(s) = self.slides.get(slide) else {
                     return own;
                 };
+                // A recorded click on a trigger shape still to come wakes the show at its time.
+                let own = match s
+                    .recorded_triggers
+                    .iter()
+                    .find(|(at, _)| self.use_timings && *at > shown)
+                {
+                    Some((at, _)) => {
+                        let click = t.saturating_add(at - shown);
+                        match own {
+                            NextChange::At(a) => NextChange::At(a.min(click)),
+                            NextChange::Settled => NextChange::At(click),
+                            NextChange::Moving => NextChange::Moving,
+                        }
+                    }
+                    None => own,
+                };
                 if let Some(at) = s.recorded_after(step, self.use_timings) {
                     let click = t.saturating_add(at.saturating_sub(shown));
                     return match own {
@@ -692,6 +720,23 @@ impl ShowPlan {
                 }
             }
         }
+    }
+
+    /// The recorded clicks on trigger shapes of slide `slide` whose time falls after `from` and no
+    /// later than `to` ms after its transition ended, as clicks ([`Fired::click`]) with their
+    /// times; none when the show leaves the recorded times aside.
+    #[must_use]
+    pub fn recorded_triggers(&self, slide: usize, from: u32, to: u32) -> Vec<(u32, Fired)> {
+        if !self.use_timings {
+            return Vec::new();
+        }
+        self.slides.get(slide).map_or_else(Vec::new, |s| {
+            s.recorded_triggers
+                .iter()
+                .filter(|(at, _)| *at > from && *at <= to)
+                .map(|(at, spid)| (*at, Fired::click(spid)))
+                .collect()
+        })
     }
 
     /// The trigger sequences played on slide `slide` after a click on the shape `spid`, those
@@ -827,13 +872,24 @@ fn recorded_clicks(deck: &Deck, slide: &Slide) -> Result<Vec<u32>, &'static str>
     timing_tag(value).ok_or("a TIMING tag whose value is not a list of seconds")
 }
 
-/// The click times a slide's recorded event list (`p14:showEvtLst` in its extension list,
-/// [MS-PPTX] 2.3.3.16, 2.3.3.31) holds, in ms after its transition ended, in time order, with what
-/// of the list the plan does not play; `None` for a slide without one. A record of the next click
+/// What a slide's recorded event list holds that the plan plays.
+struct Recorded {
+    /// The next-click times, in ms after the transition ended, in time order.
+    clicks: Vec<u32>,
+    /// The clicks on trigger shapes: time and `p:cNvPr@id`, in time order.
+    triggers: Vec<(u32, String)>,
+    unplayed: Vec<Unplayed>,
+}
+
+/// What a slide's recorded event list (`p14:showEvtLst` in its extension list, [MS-PPTX]
+/// 2.3.3.16, 2.3.3.31) holds, times in ms after its transition ended, with what of the list the
+/// plan does not play; `None` for a slide without one. A record of the next click
 /// (`p14:triggerEvt type="onNext"`) starts the next click step at its time, as PowerPoint 16.114's
-/// movie replayed one (`testing/powerpoint-probes/narration`); a null record marks a time and
-/// starts nothing. A click on a shape, a previous-slide record and the media records are reported.
-fn event_clicks(slide: &Slide) -> Option<(Vec<u32>, Vec<Unplayed>)> {
+/// movie replayed one (`testing/powerpoint-probes/narration`), and a click on a shape
+/// (`type="onClick"`, its `objId`) starts that shape's trigger sequence at its time, as the movie
+/// replayed one 1 s into a slide (`testing/powerpoint-probes/recorded-triggers`); a null record marks a time
+/// and starts nothing. A previous-slide record and the media records are reported.
+fn event_clicks(slide: &Slide) -> Option<Recorded> {
     use typeslides_model::schema::p14::ShowEventRecordListChoiceChoice as E;
     let list = slide
         .slide
@@ -843,6 +899,7 @@ fn event_clicks(slide: &Slide) -> Option<(Vec<u32>, Vec<Unplayed>)> {
         .iter()
         .find_map(|e| e.show_evt_lst.as_deref())?;
     let mut clicks = Vec::new();
+    let mut triggers = Vec::new();
     let mut unplayed = Vec::new();
     let mut report = |what: &'static str| {
         let u = Unplayed { target: None, what };
@@ -858,13 +915,14 @@ fn event_clicks(slide: &Slide) -> Option<(Vec<u32>, Vec<Unplayed>)> {
                     (Some(p::TLTriggerEvent::OnNext), Some(at)) => {
                         clicks.push(at.round().clamp(0.0, f64::from(u32::MAX)) as u32);
                     }
-                    (Some(p::TLTriggerEvent::OnNext), None) => {
-                        report("a recorded click whose time does not read");
+                    (Some(p::TLTriggerEvent::OnClick), Some(at)) if t.obj_id.is_some() => {
+                        let shape = t.obj_id.map(|id| id.to_string()).unwrap_or_default();
+                        triggers.push((at.round().clamp(0.0, f64::from(u32::MAX)) as u32, shape));
                     }
-                    _ => report(
-                        "a recorded event other than the next click (a click on a shape, the \
-                         previous slide)",
-                    ),
+                    (Some(p::TLTriggerEvent::OnNext | p::TLTriggerEvent::OnClick), _) => {
+                        report("a recorded click whose time or shape does not read");
+                    }
+                    _ => report("a recorded event other than a click (the previous slide)"),
                 }
             }
             E::NullEvt(_) => {}
@@ -874,7 +932,12 @@ fn event_clicks(slide: &Slide) -> Option<(Vec<u32>, Vec<Unplayed>)> {
         }
     }
     clicks.sort_unstable();
-    Some((clicks, unplayed))
+    triggers.sort_by_key(|(at, _)| *at);
+    Some(Recorded {
+        clicks,
+        triggers,
+        unplayed,
+    })
 }
 
 /// The click times a `TIMING` value (`|3.1|3`: seconds since the slide's start, then since the
