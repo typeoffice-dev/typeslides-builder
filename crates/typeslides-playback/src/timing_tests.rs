@@ -336,3 +336,23 @@ fn recorded_media_events_play_in_the_step_their_time_falls_in() {
     plan.set_timings_ignored(&d, true);
     assert!(plan.recorded_media(0).is_empty(), "times left aside");
 }
+
+#[test]
+fn a_media_event_after_a_click_past_the_last_step_stays_in_the_last_step() {
+    use crate::{CallPlace, MediaCall};
+    let d = evented(
+        r#"<p14:triggerEvt type="onNext" time="700" objId="2"/><p14:triggerEvt type="onNext" time="900" objId="2"/><p14:playEvt time="1000" objId="4"/>"#,
+        1,
+    );
+    let plan = ShowPlan::new(&d);
+    let calls: Vec<(CallPlace, f64, MediaCall)> = plan
+        .recorded_media(0)
+        .iter()
+        .map(|c| (c.place, c.at, c.call))
+        .collect();
+    assert_eq!(
+        calls,
+        vec![(CallPlace::Step(1), 300.0, MediaCall::PlayFrom(0.0))],
+        "the second click starts no step: the event plays in step 1, 300 ms after the first"
+    );
+}

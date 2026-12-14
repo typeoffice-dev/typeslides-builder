@@ -102,10 +102,13 @@ pub enum PlayerId {
         slide: usize,
         spid: String,
     },
-    /// An effect's sound, by the relationship of its file.
+    /// An effect's sound, by the relationship of its file and the count of effect sounds the show
+    /// had started before it: the same file started again plays a second copy beside the first
+    /// (PowerPoint 16.114's movie, measured).
     Effect {
         slide: usize,
         sound: String,
+        play: u64,
     },
 }
 
@@ -311,6 +314,8 @@ pub struct MediaClock {
     playing: BTreeMap<PlayerId, Playing>,
     /// The effect sounds playing (transition and hyperlink sounds), with whether they repeat.
     sounds: BTreeMap<PlayerId, bool>,
+    /// How many effect sounds (`p:sndTgt`) the show has started.
+    effect_plays: u64,
     events: Vec<MediaEvent>,
 }
 
@@ -687,9 +692,11 @@ impl MediaClock {
                     .as_ref()
                     .and_then(|(_, sound, _)| sound.effect_sounds.get(&call.spid).cloned());
                 if let Some(effect) = effect {
+                    self.effect_plays += 1;
                     let id = PlayerId::Effect {
                         slide,
                         sound: call.spid.clone(),
+                        play: self.effect_plays,
                     };
                     self.start_sound(id, &effect);
                 }

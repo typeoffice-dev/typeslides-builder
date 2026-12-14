@@ -212,6 +212,30 @@ pub(crate) struct Step {
     pub end: Option<f64>,
 }
 
+/// Holds each step, and each click of a trigger sequence, until the effect sounds it plays have
+/// played their files out: PowerPoint 16.114's movie kept a slide whose effect sound played 4 s
+/// for those 4 s past its `advTm` of 3 s, and started the next click only after it
+/// (`testing/powerpoint-probes/effect-sound`). `length` answers a sound's length by its
+/// relationship; a sound of no known length holds nothing.
+pub(crate) fn hold_for_sounds(timeline: &mut Timeline, length: &dyn Fn(&str) -> Option<f64>) {
+    let steps = timeline.steps.iter_mut().chain(
+        timeline
+            .triggers
+            .iter_mut()
+            .flat_map(|t| t.clicks.iter_mut()),
+    );
+    for step in steps {
+        for b in &step.behaviours {
+            if b.action == Action::Command(MediaCall::Sound)
+                && let Some(len) = length(&b.target)
+            {
+                let end = b.timing.begin + len;
+                step.end = step.end.map(|e| e.max(end));
+            }
+        }
+    }
+}
+
 /// A trigger sequence: the events on one shape (clicks, by default) that each start a step of
 /// their own.
 #[derive(Clone, Debug, PartialEq)]
