@@ -8,8 +8,8 @@ use typecore_doc::DocError;
 use typecore_model::language::Language;
 use typecore_package::RepairDate;
 use typecore_registry::{Child, Node};
-pub use typeslides_pptx::inserted_theme_name;
 use typeslides_pptx::default_master_package;
+pub use typeslides_pptx::inserted_theme_name;
 
 use super::{ImportOptions, import_tree};
 
