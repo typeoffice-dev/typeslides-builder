@@ -392,6 +392,14 @@ pub const TAGS_RELATIONSHIP_TYPE: &str =
 pub const SMART_TAGS_RELATIONSHIP_TYPE: &str =
     "http://schemas.microsoft.com/office/2006/relationships/smartTags";
 
+/// The relationship type of a slide's reference to an ink action file: the strokes drawn while
+/// a recording was made, each with its start time (`iact:actions`).
+pub const INK_ACTION_RELATIONSHIP_TYPE: &str =
+    "http://schemas.microsoft.com/office/2011/relationships/inkAction";
+
+/// A content part's reference to an ink action file of the deck.
+pub const INK_ACTION_RELATIONSHIP: RelKind = RelKind::Product(INK_ACTION_RELATIONSHIP_TYPE);
+
 /// A reference to a slide, its target [`ProductTarget::Unit`] with the slide's key.
 pub const SLIDE_RELATIONSHIP: RelKind = RelKind::Product(SLIDE_RELATIONSHIP_TYPE);
 

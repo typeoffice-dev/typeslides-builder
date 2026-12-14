@@ -1,10 +1,12 @@
 //! A presentation's registration: its package and library, its schema rows and extensions, its
 //! structure tables, its codes, its writing rules and its reference tables.
 
+use typecore_model::relationship::RelKind;
 use typecore_registry::{
-    ElementTypeNames, NonVisualPaths, PRESENTATION_CODES, ProductComponents, ProductWriting, Units,
+    ElementTypeNames, NonVisualPaths, PRESENTATION_CODES, ProductComponents, ProductWriting,
+    StatedRelKind, Units,
 };
-use typeslides_model::deck::SLIDE_RELATIONSHIP;
+use typeslides_model::deck::{INK_ACTION_RELATIONSHIP, SLIDE_RELATIONSHIP};
 use typeslides_model::facets::PRESENTATION_FACETS;
 use typeslides_model::schema::{self, PRESENTATION_EXTENSIONS};
 
@@ -83,9 +85,21 @@ pub const PRESENTATION_COMPONENTS: ProductComponents = ProductComponents {
     rel_attributes: PRESENTATION_REL_ATTRIBUTES,
     shape_references: PRESENTATION_SHAPE_REFERENCES,
     package_writer_sets: PACKAGE_WRITER_SETS,
+    stated_rel_kinds: STATED_REL_KINDS,
     units: Some(SLIDE_UNITS),
     element_path_example: "Presentation[0]/Section[1]/Slide[\"intro\"]",
 };
+
+/// What a content part's reference states before an ink action file's path: the strokes of a
+/// recording, which PowerPoint relates by the inkAction type (playback.md 「녹음한 잉크」).
+pub const INK_ACTION_PREFIX: &str = "inkAction:";
+
+/// The relationship kinds a presentation's references state before their targets.
+const STATED_REL_KINDS: &[StatedRelKind] = &[StatedRelKind {
+    prefix: INK_ACTION_PREFIX,
+    attribute: RelKind::Ink,
+    kind: INK_ACTION_RELATIONSHIP,
+}];
 
 /// A presentation's build unit: the slide, referred to as `slide:<key>`.
 const SLIDE_UNITS: Units = Units {

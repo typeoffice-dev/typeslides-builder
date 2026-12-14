@@ -6,7 +6,10 @@ use typecore_package::DrawingRoot;
 
 use typecore_model::assets::AssetSource;
 use typecore_model::relationship::ProductTarget;
-use typeslides_model::deck::{SLIDE_RELATIONSHIP, SMART_TAGS_RELATIONSHIP, TAGS_RELATIONSHIP};
+use typeslides_model::deck::{
+    INK_ACTION_RELATIONSHIP, INK_ACTION_RELATIONSHIP_TYPE, SLIDE_RELATIONSHIP,
+    SMART_TAGS_RELATIONSHIP, TAGS_RELATIONSHIP,
+};
 
 use super::*;
 
@@ -124,6 +127,7 @@ impl<'p> Reading<'p> {
             k if k == rel::PRINTER_SETTINGS => Some(RelKind::PrinterSettings),
             k if k == rel::TRACK => Some(RelKind::Track),
             k if k == rel::SMART_TAGS => Some(SMART_TAGS_RELATIONSHIP),
+            k if k == INK_ACTION_RELATIONSHIP_TYPE => Some(INK_ACTION_RELATIONSHIP),
             _ => None,
         };
         if r.kind == rel::HYPERLINK {
