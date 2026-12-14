@@ -21,6 +21,7 @@ theme-minor-font = Aptos
 end-attributes = lang="en-US"
 date-format = {M}/{d}/{yy}
 inserted-theme-name = Custom Design
+inserted-layout-name = Custom Layout
 subtitle-prompt = Click to edit Master subtitle style
 placeholder-subtitle = Subtitle
 placeholder-content = Content Placeholder

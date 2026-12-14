@@ -51,7 +51,7 @@ pub mod xlsx;
 
 pub use assemble::{AssembleError, assemble, assemble_with, content_type, rel, rel_type};
 pub use check::{Checked, PartScan, check, check_deferred, check_with};
-pub use default_master::{default_master_package, inserted_theme_name};
+pub use default_master::{default_master_package, inserted_layout_name, inserted_theme_name};
 pub use deferred::{Deferred, read_deferred, read_deferred_unlocked};
 pub use disassemble::{DisassembleError, Disassembled, disassemble, disassemble_deferred};
 pub use ink::{
