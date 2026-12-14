@@ -565,8 +565,10 @@ impl Reader<'_> {
             N::AnimScale(b) => return self.scale(b, parent, cut, ids, out, context),
             N::AnimClr(b) => return self.colour(b, parent, cut, ids, out, context),
             N::Cmd(b) => return self.command(b, parent, cut, ids, out, context),
-            // A media node states how its media plays (`sound`); the commands play it.
-            N::Audio(_) | N::Video(_) => return,
+            // An effect's sound starts with its node; a media node aimed at a shape states how
+            // its media plays (`sound`), and the commands play it.
+            N::Audio(a) => return self.effect_sound(a, parent, ids, out),
+            N::Video(_) => return,
         };
         let Some(ctn) = ctn else {
             return;
@@ -1353,6 +1355,22 @@ impl Reader<'_> {
             (Some(p::TLCommandType::Call) | None, Some(cmd)) => MediaCall::parse(cmd),
             _ => None,
         };
+        // 「이전 소리 중지」: the event that stops the effect sounds playing, on the slide.
+        if matches!(b.type_, Some(p::TLCommandType::Evt))
+            && b.cmd
+                .as_deref()
+                .is_some_and(|c| c.trim().eq_ignore_ascii_case("onstopaudio"))
+        {
+            let conds = b
+                .c_bhvr
+                .as_deref()
+                .and_then(|c| c.c_tn.as_deref())
+                .and_then(|c| c.st_cond_lst.as_deref());
+            if let Some(begin) = begin_of(conds, parent, ids) {
+                self.sound_call(begin, String::new(), MediaCall::StopSounds, out);
+            }
+            return;
+        }
         let Some(call) = call else {
             let target = b.c_bhvr.as_deref().and_then(shape_target);
             self.unplayed(
@@ -1363,6 +1381,48 @@ impl Reader<'_> {
         };
         let at = self.behaviour(b.c_bhvr.as_deref(), parent, cut, ids, context);
         self.push(out, at, Action::Command(call));
+    }
+
+    /// An effect's sound (`p:audio` aimed at a sound of the slide, `p:sndTgt`), which PowerPoint
+    /// writes in the effect's `p:subTnLst` to start when the effect's node begins: it plays its
+    /// file once from that time (PowerPoint 16.114's movie, measured: the sound starts as the
+    /// effect starts, before the shape it brings in appears). A media node aimed at a shape
+    /// plays through the commands instead.
+    fn effect_sound(
+        &mut self,
+        audio: &p::TLMediaNodeAudio,
+        parent: f64,
+        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
+        out: &mut Vec<Behaviour>,
+    ) {
+        let Some(node) = audio.c_media_node.as_deref() else {
+            return;
+        };
+        let Some(p::TLTimeTargetElementChoiceChoice::SndTgt(sound)) =
+            node.tgt_el.as_deref().and_then(|t| t.choice.as_ref())
+        else {
+            return;
+        };
+        let Some(rel) = sound.r_embed.clone() else {
+            self.unplayed(None, "a sound (p:sndTgt) naming no relationship");
+            return;
+        };
+        let conds = node.c_tn.as_deref().and_then(|c| c.st_cond_lst.as_deref());
+        if let Some(begin) = begin_of(conds, parent, ids) {
+            self.sound_call(begin, rel, MediaCall::Sound, out);
+        }
+    }
+
+    /// A call to the slide's sounds at `begin`: `MediaCall::Sound` of the sound whose
+    /// relationship is `rel`, or `MediaCall::StopSounds`. It draws nothing and holds no step.
+    fn sound_call(&mut self, begin: f64, rel: String, call: MediaCall, out: &mut Vec<Behaviour>) {
+        self.order += 1;
+        out.push(Behaviour {
+            timing: Timing::once(begin, 1.0),
+            target: rel,
+            action: Action::Command(call),
+            order: self.order,
+        });
     }
 
     fn effect(

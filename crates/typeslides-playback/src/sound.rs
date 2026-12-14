@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use typecore_model::relationship::{RelTarget, Relationship};
+use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::a;
 use typeslides_model::deck::Deck;
 use typeslides_model::schema::{p, p14, p232};
@@ -136,6 +136,8 @@ pub struct SlideSound {
     pub hovers: BTreeMap<String, LinkFeedback>,
     /// The shapes that show the presenter's camera (`p232:cameo`), by `p:cNvPr@id`.
     pub cameos: Vec<String>,
+    /// The sound files effects play (`p:sndTgt`), by the relationship that names each.
+    pub effect_sounds: BTreeMap<String, EffectSound>,
 }
 
 /// The extension of `p:nvPr` carrying a picture's media (`p14:media`, [MS-PPTX] 2.3.1.20).
@@ -164,6 +166,19 @@ impl SlideSound {
         if let Some(timing) = slide.slide.timing.as_deref() {
             nodes(timing, &mut out.media);
         }
+        // An effect's sound names its file by a relationship of the slide's audio kind.
+        out.effect_sounds = rels
+            .iter()
+            .filter(|r| r.kind == RelKind::Audio)
+            .filter_map(|r| {
+                let sound = EffectSound {
+                    source: source(&r.id, rels)?,
+                    name: None,
+                    looped: false,
+                };
+                Some((r.id.clone(), sound))
+            })
+            .collect();
         out.transition = slide
             .slide
             .transition
