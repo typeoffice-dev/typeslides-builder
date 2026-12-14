@@ -5,6 +5,7 @@
 
 mod boxes;
 mod clip;
+mod default_master;
 mod forms;
 mod inherited;
 mod metrics;
@@ -33,6 +34,7 @@ use typeslides_pptx::{Disassembled, Package, PptxError};
 use typeslides_registry::{Registry, missing_custom_shows};
 
 pub use clip::{ImportedClip, WEB_SLIDES, import_clip};
+pub use default_master::{default_master, inserted_theme_name};
 pub(crate) use forms::form_of as element_form;
 pub(crate) use inherited::omit_in as omit_inherited_in;
 pub use metrics::ImportMetrics;

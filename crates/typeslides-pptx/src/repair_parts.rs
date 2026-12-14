@@ -4,11 +4,10 @@
 
 use crate::repair_text::{RepairLanguage, RepairText};
 use typecore_package::DECLARATION;
-use typecore_package::RepairDate;
 use typeslides_model::resolve::{body_style_levels, other_margin, title_style_levels};
 
-const NAMESPACES: &str = "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"";
-const GROUP: &str = "<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>";
+pub(crate) const NAMESPACES: &str = "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"";
+pub(crate) const GROUP: &str = "<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>";
 
 /// The `<p:sp>` of a placeholder of a layout the repair makes again: no position of its own, the
 /// prompt `text` in the paragraphs `levels` (each `(level, text)`), none for a date, footer or
@@ -42,7 +41,7 @@ fn layout_placeholder(
 }
 
 /// The five prompt paragraphs of a body placeholder, from the first level to the fifth.
-fn body_levels(language: RepairLanguage) -> Vec<(usize, &'static str)> {
+pub(crate) fn body_levels(language: RepairLanguage) -> Vec<(usize, &'static str)> {
     vec![
         (0, language.text("text-prompt")),
         (1, language.text("level-2")),
@@ -99,8 +98,9 @@ pub(crate) fn empty_layout() -> String {
     )
 }
 
-const CLR_MAP: &str = "<p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/>";
-const BACKGROUND: &str = "<p:bg><p:bgRef idx=\"1001\"><a:schemeClr val=\"bg1\"/></p:bgRef></p:bg>";
+pub(crate) const CLR_MAP: &str = "<p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/>";
+pub(crate) const BACKGROUND: &str =
+    "<p:bg><p:bgRef idx=\"1001\"><a:schemeClr val=\"bg1\"/></p:bgRef></p:bg>";
 
 /// The master with no shape PowerPoint adds beside the one it made again.
 pub(crate) fn empty_master() -> String {
@@ -112,7 +112,7 @@ pub(crate) fn empty_master() -> String {
 
 /// The default text styles of a master: PowerPoint's built-in title and body styles
 /// ([`title_style_levels`], [`body_style_levels`]) and nine other levels of 18 pt.
-fn text_styles() -> String {
+pub(crate) fn text_styles() -> String {
     let other: String = (1..=9u32)
         .map(|n| {
             let mar = other_margin(n);
@@ -125,75 +125,5 @@ fn text_styles() -> String {
         "<p:txStyles><p:titleStyle>{title}</p:titleStyle><p:bodyStyle>{body}</p:bodyStyle><p:otherStyle><a:defPPr><a:defRPr lang=\"en-US\"/></a:defPPr>{other}</p:otherStyle></p:txStyles>",
         title = title_style_levels(),
         body = body_style_levels(),
-    )
-}
-
-/// The default master PowerPoint makes of a damaged one: the title, text, date, footer and slide
-/// number placeholders in their usual places and the default text styles, listing the layouts in
-/// `layouts` (`(id, relationship id)`).
-pub(crate) fn default_master(
-    language: RepairLanguage,
-    today: Option<RepairDate>,
-    layouts: &[(u64, String)],
-) -> String {
-    let list: String = layouts
-        .iter()
-        .map(|(id, rid)| format!("<p:sldLayoutId id=\"{id}\" r:id=\"{rid}\"/>"))
-        .collect();
-    let run = language.text("run-attributes");
-    let end = language.text("end-attributes");
-    let date_text = today.map(|d| language.date_text(d)).unwrap_or_default();
-    // A footer placeholder and the two that hold a field: the date and the slide number.
-    let small = |id: usize, key: &str, kind: &str, size: &str, x: u32, w: u32, algn: &str| {
-        let idx = id - 2;
-        let name = language.text(key);
-        let text = match kind {
-            "dt" => format!(
-                "<a:fld id=\"{{3E8B5E10-0000-4000-8000-000000000{idx:03}}}\" type=\"datetimeFigureOut\"><a:rPr {run} smtClean=\"0\"/><a:t>{date_text}</a:t></a:fld><a:endParaRPr {end}/>"
-            ),
-            "sldNum" => format!(
-                "<a:fld id=\"{{3E8B5E10-0000-4000-8000-000000000{idx:03}}}\" type=\"slidenum\"><a:rPr {run} smtClean=\"0\"/><a:t>‹#›</a:t></a:fld><a:endParaRPr {end}/>"
-            ),
-            _ => format!("<a:endParaRPr {end}/>"),
-        };
-        format!(
-            "<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{name} {n}\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"{kind}\" sz=\"{size}\" idx=\"{idx}\"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x=\"{x}\" y=\"6356350\"/><a:ext cx=\"{w}\" cy=\"365125\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr vert=\"horz\" lIns=\"91440\" tIns=\"45720\" rIns=\"91440\" bIns=\"45720\" rtlCol=\"0\" anchor=\"ctr\"/><a:lstStyle><a:lvl1pPr algn=\"{algn}\"><a:defRPr sz=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"><a:tint val=\"82000\"/></a:schemeClr></a:solidFill></a:defRPr></a:lvl1pPr></a:lstStyle><a:p>{text}</a:p></p:txBody></p:sp>",
-            n = id - 1,
-        )
-    };
-    let paragraphs: String = body_levels(language)
-        .iter()
-        .map(|(level, text)| {
-            format!("<a:p><a:pPr lvl=\"{level}\"/><a:r><a:rPr {run}/><a:t>{text}</a:t></a:r></a:p>")
-        })
-        .collect();
-    format!(
-        "{DECLARATION}<p:sldMaster {NAMESPACES}><p:cSld>{BACKGROUND}<p:spTree>{GROUP}\
-<p:sp><p:nvSpPr><p:cNvPr id=\"2\" name=\"{title_name} 1\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"title\"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x=\"838200\" y=\"365125\"/><a:ext cx=\"10515600\" cy=\"1325563\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr vert=\"horz\" lIns=\"91440\" tIns=\"45720\" rIns=\"91440\" bIns=\"45720\" rtlCol=\"0\" anchor=\"ctr\"><a:normAutofit/></a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr {run}/><a:t>{title_prompt}</a:t></a:r></a:p></p:txBody></p:sp>\
-<p:sp><p:nvSpPr><p:cNvPr id=\"3\" name=\"{text_name} 2\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"body\" idx=\"1\"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x=\"838200\" y=\"1825625\"/><a:ext cx=\"10515600\" cy=\"4351338\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr vert=\"horz\" lIns=\"91440\" tIns=\"45720\" rIns=\"91440\" bIns=\"45720\" rtlCol=\"0\"><a:normAutofit/></a:bodyPr><a:lstStyle/>{paragraphs}</p:txBody></p:sp>\
-{date}{footer}{number}</p:spTree></p:cSld>{CLR_MAP}<p:sldLayoutIdLst>{list}</p:sldLayoutIdLst>{styles}</p:sldMaster>",
-        title_name = language.text("placeholder-title"),
-        text_name = language.text("placeholder-text"),
-        title_prompt = language.text("title-prompt"),
-        date = small(4, "placeholder-date", "dt", "half", 838_200, 2_743_200, "l"),
-        footer = small(
-            5,
-            "placeholder-footer",
-            "ftr",
-            "quarter",
-            4_038_600,
-            4_114_800,
-            "ctr"
-        ),
-        number = small(
-            6,
-            "placeholder-number",
-            "sldNum",
-            "quarter",
-            8_610_600,
-            2_743_200,
-            "r"
-        ),
-        styles = text_styles(),
     )
 }

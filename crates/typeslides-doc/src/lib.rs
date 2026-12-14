@@ -65,8 +65,8 @@ pub use embed_fonts::{
 pub use hidden::{HiddenError, slides_hidden_patches};
 pub use import::{
     ImportForm, ImportMetrics, ImportOptions, ImportReport, Imported, ImportedClip, Normalisations,
-    RewriteCount, WEB_SLIDES, import_against, import_clip, import_pptx, import_pptx_deferred,
-    import_pptx_with, import_pptx_with_options,
+    RewriteCount, WEB_SLIDES, default_master, import_against, import_clip, import_pptx,
+    import_pptx_deferred, import_pptx_with, import_pptx_with_options, inserted_theme_name,
 };
 pub use ink::{INK_FOLDER, InkChange, InkEdit, InkEditError, ink_box, ink_part, slide_ink_edit};
 pub use layout::{

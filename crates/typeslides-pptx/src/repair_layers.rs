@@ -13,11 +13,12 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::assemble::content_type;
+use crate::default_master::{MasterForm, master_xml as default_master};
 use crate::disassemble::{RawRel, parse_rels, rels_name};
 use crate::ids::LAYOUT_ID_MIN;
 use crate::merge::{CONTENT_TYPES, edit_content_types, relative, write_rels};
 use crate::repair::connector_geometry_in;
-use crate::repair_parts::{default_master, empty_layout, empty_master, remade_layout};
+use crate::repair_parts::{empty_layout, empty_master, remade_layout};
 use crate::repair_text::{RepairLanguage, RepairText};
 use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
 use typecore_package::RepairDate;
@@ -192,7 +193,18 @@ pub(crate) fn repair(
                     None => done.push(String::from("no empty second slide master was added")),
                 }
             }
-            default_master(language, today, &listed).into_bytes()
+            default_master(
+                &MasterForm {
+                    language,
+                    today,
+                    size: (12_192_000, 6_858_000),
+                    preserve: false,
+                    run: "run-attributes",
+                    marked: false,
+                },
+                &listed,
+            )
+            .into_bytes()
         } else {
             master_xml.clone()
         };

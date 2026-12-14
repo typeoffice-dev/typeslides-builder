@@ -25,6 +25,9 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use crate::ids::ShapeNumbers;
+use crate::layout_table::{
+    FOOTERS, LayoutText, Placeholder, StandardLayout, at, styled, unbulleted,
+};
 use escher::{Props, blip_store, prop};
 use record::{Record, kind};
 use sheet::{HeadersFooters, Scheme, Sheet, read_sheet};
@@ -781,44 +784,6 @@ fn read_hyperlinks(doc: &Record<'_>) -> Vec<(u32, String, String)> {
     links
 }
 
-/// One of the standard layouts PowerPoint gives every master of a binary presentation: its
-/// type, name and placeholders.
-struct StandardLayout {
-    kind: &'static str,
-    name: &'static str,
-    placeholders: &'static [Placeholder],
-}
-
-/// A placeholder of a standard layout: its `p:ph` attributes, the rectangle it states on a 4:3
-/// slide of 9144000 by 6858000 EMU (scaled to the slide) or none where it takes the master's,
-/// and the text style it states over the master's.
-#[derive(Clone, Copy)]
-struct Placeholder {
-    attributes: &'static str,
-    rect: Option<[i64; 4]>,
-    text: LayoutText,
-}
-
-/// The body and list style a standard layout's placeholder states.
-#[derive(Clone, Copy)]
-enum LayoutText {
-    /// The master's, unchanged.
-    Inherited,
-    /// Vertical East Asian text, the master's style otherwise.
-    Vertical,
-    /// The first level's size in hundredths of a point, centred or not, anchored at the bottom.
-    Title { size: u32, centred: bool },
-    /// Each level's size in hundredths of a point (the fourth's for the fifth to the ninth), each
-    /// level without a bullet at its step of half an inch where `unbulleted`.
-    Levels {
-        sizes: [u32; 4],
-        unbulleted: bool,
-        centred: bool,
-        bold: bool,
-        bottom: bool,
-    },
-}
-
 impl Placeholder {
     /// The value of attribute `name` of the placeholder's `p:ph`.
     fn attribute(&self, name: &str) -> Option<&'static str> {
@@ -838,92 +803,6 @@ impl Placeholder {
         self.attribute("idx").and_then(|i| i.parse().ok())
     }
 }
-
-impl LayoutText {
-    /// The `a:bodyPr` and `a:lstStyle` elements of this style.
-    fn xml(self) -> String {
-        let level = |i: usize, attributes: &str, inner: &str| {
-            format!("<a:lvl{n}pPr{attributes}>{inner}</a:lvl{n}pPr>", n = i + 1)
-        };
-        match self {
-            LayoutText::Inherited => "<a:bodyPr/><a:lstStyle/>".into(),
-            LayoutText::Vertical => "<a:bodyPr vert=\"eaVert\"/><a:lstStyle/>".into(),
-            LayoutText::Title { size, centred } => format!(
-                "<a:bodyPr anchor=\"b\"/><a:lstStyle>{}</a:lstStyle>",
-                level(
-                    0,
-                    if centred { " algn=\"ctr\"" } else { "" },
-                    &format!("<a:defRPr sz=\"{size}\"/>")
-                )
-            ),
-            LayoutText::Levels {
-                sizes,
-                unbulleted,
-                centred,
-                bold,
-                bottom,
-            } => {
-                let mut out = String::from(if bottom {
-                    "<a:bodyPr anchor=\"b\"/><a:lstStyle>"
-                } else {
-                    "<a:bodyPr/><a:lstStyle>"
-                });
-                for i in 0..9 {
-                    let mut attributes = String::new();
-                    let mut inner = String::new();
-                    if unbulleted {
-                        let _ = write!(attributes, " marL=\"{}\" indent=\"0\"", i * 457_200);
-                        inner.push_str("<a:buNone/>");
-                    }
-                    if centred {
-                        attributes.push_str(" algn=\"ctr\"");
-                    }
-                    let _ = write!(
-                        inner,
-                        "<a:defRPr sz=\"{}\"{}/>",
-                        sizes[i.min(3)],
-                        if bold { " b=\"1\"" } else { "" }
-                    );
-                    out.push_str(&level(i, &attributes, &inner));
-                }
-                out.push_str("</a:lstStyle>");
-                out
-            }
-        }
-    }
-}
-
-/// A placeholder with the master's text style.
-const fn at(attributes: &'static str, rect: Option<[i64; 4]>) -> Placeholder {
-    styled(attributes, rect, LayoutText::Inherited)
-}
-
-/// A placeholder with a text style of its own.
-const fn styled(attributes: &'static str, rect: Option<[i64; 4]>, text: LayoutText) -> Placeholder {
-    Placeholder {
-        attributes,
-        rect,
-        text,
-    }
-}
-
-/// The levels of a placeholder without bullets, each at its step of half an inch.
-const fn unbulleted(sizes: [u32; 4], bold: bool, bottom: bool) -> LayoutText {
-    LayoutText::Levels {
-        sizes,
-        unbulleted: true,
-        centred: false,
-        bold,
-        bottom,
-    }
-}
-
-/// The date, footer and slide number placeholders every standard layout holds.
-const FOOTERS: [Placeholder; 3] = [
-    at("type=\"dt\" sz=\"half\" idx=\"10\"", None),
-    at("type=\"ftr\" sz=\"quarter\" idx=\"11\"", None),
-    at("type=\"sldNum\" sz=\"quarter\" idx=\"12\"", None),
-];
 
 const STANDARD_LAYOUTS: [StandardLayout; 11] = [
     StandardLayout {
@@ -947,6 +826,7 @@ const STANDARD_LAYOUTS: [StandardLayout; 11] = [
                     centred: true,
                     bold: false,
                     bottom: false,
+                    muted: false,
                 },
             ),
             FOOTERS[0],
@@ -1069,6 +949,7 @@ const STANDARD_LAYOUTS: [StandardLayout; 11] = [
                     centred: false,
                     bold: false,
                     bottom: false,
+                    muted: false,
                 },
             ),
             styled(
