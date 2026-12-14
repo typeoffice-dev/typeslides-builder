@@ -210,7 +210,6 @@ impl Phase {
 
 impl Timing {
     /// A node starting at `begin` that plays once for `simple` ms and holds.
-    #[cfg(test)]
     #[must_use]
     pub fn once(begin: f64, simple: f64) -> Self {
         Self {

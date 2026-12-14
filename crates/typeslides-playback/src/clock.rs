@@ -26,6 +26,11 @@ pub enum MediaCall {
     Pause,
     Resume,
     Stop,
+    /// An effect's sound (`p:sndTgt`): the slide's sound file whose relationship the call's
+    /// `spid` names plays once, and the sound playing before it stops.
+    Sound,
+    /// 「이전 소리 중지」 (`p:cmd type="evt" cmd="onstopaudio"`): the sounds playing stop.
+    StopSounds,
 }
 
 impl MediaCall {
@@ -82,9 +87,22 @@ pub struct TimedCall {
 /// hyperlink sound.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PlayerId {
-    Media { slide: usize, spid: String },
-    Transition { slide: usize },
-    Link { slide: usize, spid: String },
+    Media {
+        slide: usize,
+        spid: String,
+    },
+    Transition {
+        slide: usize,
+    },
+    Link {
+        slide: usize,
+        spid: String,
+    },
+    /// An effect's sound, by the relationship of its file.
+    Effect {
+        slide: usize,
+        sound: String,
+    },
 }
 
 /// A command to the player.
@@ -658,6 +676,28 @@ impl MediaClock {
     }
 
     fn apply(&mut self, slide: usize, call: &TimedCall, at: u64) {
+        match call.call {
+            MediaCall::Sound => {
+                let effect = self
+                    .slide
+                    .as_ref()
+                    .and_then(|(_, sound, _)| sound.effect_sounds.get(&call.spid).cloned());
+                if let Some(effect) = effect {
+                    self.stop_sounds();
+                    let id = PlayerId::Effect {
+                        slide,
+                        sound: call.spid.clone(),
+                    };
+                    self.start_sound(id, &effect);
+                }
+                return;
+            }
+            MediaCall::StopSounds => {
+                self.stop_sounds();
+                return;
+            }
+            _ => {}
+        }
         let id = PlayerId::Media {
             slide,
             spid: call.spid.clone(),
@@ -671,6 +711,7 @@ impl MediaClock {
             (MediaCall::Resume, Some(_)) => self.set_paused(&id, false, at),
             (MediaCall::Stop, Some(_)) => self.stop(&id, at, true),
             (MediaCall::Pause | MediaCall::Resume | MediaCall::Stop, None) => {}
+            (MediaCall::Sound | MediaCall::StopSounds, _) => {}
         }
     }
 

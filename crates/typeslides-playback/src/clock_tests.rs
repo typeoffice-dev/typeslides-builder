@@ -715,3 +715,83 @@ fn a_file_repeating_without_end_loops_in_the_player_and_a_trimmed_span_repeats_b
     assert_eq!(looped, Some(false));
     assert!(after > 0, "the clock seeks the trimmed span's start");
 }
+
+/// A click effect `id` showing shape 4 that also plays the sound `rIdS` from its start, as
+/// PowerPoint 16.114 writes an effect's sound (`p:audio` aimed at `p:sndTgt` in the effect's
+/// `p:subTnLst`), or, with `stop`, stops the sound playing (「이전 소리 중지」).
+fn sounding(id: u32, stop: bool) -> String {
+    let after = if stop {
+        format!(
+            r#"<p:cmd type="evt" cmd="onstopaudio"><p:cBhvr><p:cTn display="0" masterRel="sameClick"><p:stCondLst><p:cond evt="begin" delay="0"><p:tn val="{id}"/></p:cond></p:stCondLst></p:cTn><p:tgtEl><p:sldTgt/></p:tgtEl></p:cBhvr></p:cmd>"#
+        )
+    } else {
+        format!(
+            r#"<p:audio><p:cMediaNode><p:cTn display="0" masterRel="sameClick"><p:stCondLst><p:cond evt="begin" delay="0"><p:tn val="{id}"/></p:cond></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:sndTgt r:embed="rIdS" name="tone.wav"/></p:tgtEl></p:cMediaNode></p:audio>"#
+        )
+    };
+    format!(
+        r#"<p:par><p:cTn id="{id}" presetID="1" presetClass="entr" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="200"/></p:stCondLst><p:childTnLst><p:set><p:cBhvr><p:cTn id="{}" dur="1" fill="hold"><p:stCondLst><p:cond delay="499"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="4"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set></p:childTnLst><p:subTnLst>{after}</p:subTnLst></p:cTn></p:par>"#,
+        id + 1
+    )
+}
+
+#[test]
+fn an_effects_sound_plays_from_the_effects_start_and_a_later_effect_stops_it() {
+    let d = media_deck(
+        &video(4, "", ""),
+        "",
+        &timing(&[sounding(10, false), sounding(20, true)], ""),
+    );
+    let tl = SlideTimeline::read(&d, 0).expect("reads");
+    assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
+    let calls: Vec<(CallPlace, f64, String, MediaCall)> = tl
+        .media_calls()
+        .into_iter()
+        .map(|c| (c.place, c.at, c.spid, c.call))
+        .collect();
+    assert_eq!(
+        calls,
+        vec![
+            (CallPlace::Step(1), 200.0, "rIdS".into(), MediaCall::Sound),
+            (
+                CallPlace::Step(2),
+                200.0,
+                String::new(),
+                MediaCall::StopSounds
+            ),
+        ],
+        "each at its effect's start, not at the 499 ms its shape appears"
+    );
+    assert_eq!(
+        SlideSound::read(&d, 0).effect_sounds["rIdS"].source,
+        MediaSource::Embedded("ppt/media/audio1.wav".into())
+    );
+    let mut clock = clock_on(&d, 10_000);
+    assert!(
+        player(&clock.advance(10_100)).is_empty(),
+        "not before 200 ms"
+    );
+    let sound = PlayerId::Effect {
+        slide: 0,
+        sound: "rIdS".into(),
+    };
+    assert_eq!(
+        player(&clock.advance(10_200)),
+        vec![&PlayerCommand::Start {
+            id: sound.clone(),
+            source: MediaSource::Embedded("ppt/media/audio1.wav".into()),
+            kind: MediaKind::Audio,
+            from: 0.0,
+            gain: 1.0,
+            looped: false,
+            full_screen: false,
+            captions: Vec::new(),
+        }]
+    );
+    clock.step(2, 11_000);
+    assert_eq!(
+        player(&clock.advance(11_200)),
+        vec![&PlayerCommand::Stop { id: sound }],
+        "「이전 소리 중지」 stops it"
+    );
+}

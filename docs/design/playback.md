@@ -864,6 +864,7 @@ PowerPoint 16.114는 두 무늬를 모두 Microsoft C 런타임의 `rand` 점화
 | 재생 명령 | 주 시퀀스나 트리거 시퀀스의 효과(`presetClass="mediacall"`) 안의 `p:cmd`(`playFrom(초)`, `togglePause`, `pause`, `stop`) | 명령이 놓인 시퀀스와 시작 조건이 재생을 시작하는 시점이다. 슬라이드와 함께 시작하는 소리는 0단계의 「이전 효과 다음에」 효과로 저장한다 |
 | 화면 전환 소리 | `p:transition`(19.3.1.50)의 `p:sndAc`(19.5.69): 시작 `p:stSnd`(19.5.76)의 `p:snd`(19.5.68)와 `loop`, 멈춤 `p:endSnd`(19.5.38) | `p:snd`는 포함한 WAV 파일만 가리킨다(`CT_EmbeddedWAVAudioFile`) |
 | 미디어 컨트롤 | `p:showPr` 확장의 `p14:showMediaCtrls`(2.3.1.27) | 쇼에서 미디어 컨트롤을 표시할지 정한다 |
+| 효과의 소리 | 효과 노드의 `p:subTnLst` 안의 `p:audio`, 그 `p:cMediaNode`의 대상 `p:sndTgt`(19.5.73, `r:embed`)와 시작 조건 `evt="begin"`의 `p:tn`(효과 노드의 id), 끝 조건 `onStopAudio`. 「이전 소리 중지」는 같은 자리의 `p:cmd type="evt" cmd="onstopaudio"`(대상 `p:sldTgt`)다 | 소리는 효과 노드가 시작할 때 파일을 한 번 재생한다. 새 효과 소리와 「이전 소리 중지」는 재생 중인 소리(화면 전환, 하이퍼링크, 효과의 소리)를 멈춘다 |
 
 원문은 `Sound` 컴포넌트다. prop은 파일, 파일 길이, 자르기, 페이드, 음량, 음소거, 반복, 걸치는 슬라이드 수, 시작(슬라이드와
 함께, 지연 후, 그 슬라이드의 클릭 단계), 책갈피, 쇼에서 숨기기이고, 쓰기 단계가 위의 PPTX 부분을 만든다. 파일 길이는
@@ -872,6 +873,9 @@ PowerPoint 16.114는 두 무늬를 모두 Microsoft C 런타임의 `rand` 점화
 ### 읽기
 
 모델은 위의 값을 모두 읽고 그대로 쓴다. 내레이션 표지가 있는 미디어 개체는 「내레이션」이 읽고 소리에서 뺀다.
+PowerPoint 16.114에서 효과에 소리를 넣고(`import sound file`) 저장하면 위의 「효과의 소리」 형태가 되고, 동영상으로
+내보내면 소리는 효과가 시작할 때 울리며 나타나기 효과의 도형은 499 ms 뒤에 나타났다
+(`testing/powerpoint-probes/effect-sound`).
 PowerPoint 16.114는 기본값인 `numSld="1"`을 지워 저장하고, 나머지 값은 적힌 대로 저장했다.
 
 PowerPoint 16.114의 「삽입 › 오디오 › 파일의 오디오」는 2초 WAV 파일을 다음 형태로 넣었다. 이름은 파일 이름이고, 아이콘은
@@ -940,6 +944,7 @@ PowerPoint 16.114의 「삽입 › 오디오 › 파일의 오디오」는 2초 
 | `p14:trim`의 `st`, `end`, `p14:fade`의 `in`, `out` | V20 | 재생 구간과 이득 곡선으로 돌려준다 |
 | `p14:bmkLst`, `p14:bmk`, `p14:bmkTgt`, `onMediaBookmark` | V20, V18e | 책갈피 시각에 그 트리거 시퀀스를 시작한다 |
 | `p:sndAc`, `p:stSnd`(`loop`), `p:endSnd`, `p:snd` | V20 | 화면 전환 시작에 소리 명령을 돌려준다 |
+| 효과의 `p:audio`와 `p:sndTgt`, `p:cmd type="evt" cmd="onstopaudio"` | G1c | 효과 노드의 시작 시각에 소리 재생과 멈춤 명령을 돌려준다(`MediaCall::Sound`, `MediaCall::StopSounds`) |
 | `p14:showMediaCtrls` | V20 | 쇼의 미디어 컨트롤 표시로 뷰어에 돌려준다 |
 
 ## 내레이션
@@ -1329,7 +1334,7 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 | `p:stCondLst`의 `p:cond`(`delay`, `evt`의 `onBegin` · `onEnd` · `begin` · `end` · `onClick`), `p:tgtEl`, `p:spTgt`, `p:tn` | 1차 | 그린다 |
 | `p:endCondLst`, `evt`의 `onNext` · `onPrev`, `p:sldTgt` | 1차 | 그린다. 끝 조건 가운데 단계 안에서 시각이 정해지는 가장 이른 조건(지연, `p:tn`의 시작과 끝)에서 컨테이너를 끝낸다. 지연만 있는 조건은 시작 조건처럼 부모의 시작에서 센다(PowerPoint 16.114는 그룹 시작 500 ms 뒤에 시작한 효과를 `delay="1300"`에서, 곧 그룹 시작 1300 ms 뒤에 멈췄다). `evt="onNext"`는 단계 내내 재생하다가 다음 단계가 시작할 때 끝낸다. 끝난 뒤는 컨테이너의 `fill`을 따른다. 다른 사건을 기다리는 끝 조건은 보고한다. 다음과 이전 조건은 주 시퀀스의 `nextAc="seek"`로 처리한다 `p:tn`의 시작과 끝, `onNext` 끝 조건은 재생 VRT 사례 `playback-trees`로도 쟀다 |
 | `p:inkTgt`, 잉크(`p:contentPart`)를 가리키는 `p:spTgt` | 1차 | 그린다. 잉크는 도형처럼 대상이 되며 자리는 `p14:xfrm`이다 |
-| `p:sndTgt`, `p14:bmkTgt` | V20(미디어)과 함께 | 재생하지 않고 대상의 종류(소리, 미디어 책갈피)를 보고한다 |
+| 동작(`p:cBhvr`)의 대상 `p:sndTgt`, `p14:bmkTgt` | V20(미디어)과 함께 | 재생하지 않고 대상의 종류(소리, 미디어 책갈피)를 보고한다. 효과의 소리(`p:audio`의 `p:sndTgt`)는 「소리」가 재생한다 |
 | `p:seq`의 `concurrent`, `nextAc`, `prevAc`, `p:prevCondLst`, `p:nextCondLst` | 1차 | 주 시퀀스를 PowerPoint가 저장하는 값(`nextAc="seek"`)으로 처리한다 |
 | `p:txEl`, `p:pRg` | 1차(문단 단위 빌드) | 그린다. 렌더의 텍스트 범위 그룹과 문단의 상자로 그리고, 범위를 나누지 않은 그림에서는 보고한다. 재생 VRT 사례 `playback-builds`가 PowerPoint의 영상 프레임과 비교한다 |
 | `p:bldLst`, `p:bldP`(`build`, `bldLvl`, `animBg`, `rev`) | 1차 | 애니메이션 창이 효과를 묶는 표지이므로 그리는 모습을 정하지 않는다. 재생은 타이밍 트리를 그린다 |
