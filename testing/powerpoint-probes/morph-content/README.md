@@ -31,3 +31,7 @@ PowerPoint 16.114 (build 16.114.26101123).
 - Groups: a group of the same name on both slides whose children, a red and a blue box named
   "Red" and "Blue", swap places inside it (`groups.py`): at 2.6 s both boxes stand where they were
   and turn purple, so the children are not paired by their names; the group morphs as one element.
+- Stacking: read per 50 ms where the two swapped pictures cross, the blue picture (above on the
+  outgoing slide) covers the red one up to 2.65 s and the red one (above on the incoming slide)
+  covers the blue one from 2.70 s, progress 0.485 and 0.529 on the morph's curve: paired elements
+  stack as on the outgoing slide until half way and as on the incoming slide after.
