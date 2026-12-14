@@ -13,6 +13,7 @@
 //! leaves `advTm` and the `TIMING` tag, which are times, as they are (PowerPoint 16.114's
 //! 「현재 슬라이드의 설명 지우기」 keeps both, measured).
 
+use crate::recorded_ink::{RecordedStroke, ink_actions, ink_frame};
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -57,7 +58,7 @@ impl NarrationAudio {
 }
 
 /// A recorded narration: the audio file and what was recorded with it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Narration {
     /// The recording's file, of the kind `format` says.
     pub audio: Vec<u8>,
@@ -67,6 +68,23 @@ pub struct Narration {
     pub duration_ms: u32,
     /// When each main-sequence click was made, in ms from the slide's start, in order.
     pub clicks_ms: Vec<u32>,
+    /// The strokes drawn while recording, each with its time (playback.md 「녹음한 잉크」).
+    pub ink: Vec<RecordedStroke>,
+}
+
+impl Narration {
+    /// The `ink` prop and the ink action file the narration of the slide `slide_key` writes,
+    /// when it has strokes.
+    fn ink_tsx(&self, slide_key: &str) -> Option<(String, (String, Vec<u8>))> {
+        let file = ink_actions(&self.ink)?;
+        let (x, y, w, h) = ink_frame(&self.ink)?;
+        let path = format!("{NARRATION_FOLDER}/{slide_key}-ink.xml");
+        let tsx = format!(
+            " ink={{{{ src: {}, frame: {{ x: {x}, y: {y}, width: {w}, height: {h} }} }}}}",
+            js(&path)
+        );
+        Some((tsx, (path, file)))
+    }
 }
 
 /// The sources and files a narration edit writes.
@@ -223,7 +241,13 @@ fn edit(
                     .iter()
                     .map(|c| removal(&source.file, &text, &c.range)),
             );
-            let tsx = format!("<Narration src={} />", js(&audio_path));
+            let ink = n.ink_tsx(&slide_key);
+            let tsx = format!(
+                "<Narration src={}{} />",
+                js(&audio_path),
+                ink.as_ref().map_or("", |(t, _)| t.as_str())
+            );
+            edit.files.extend(ink.map(|(_, file)| file));
             patches.push(
                 insert_child(&source.file, &text, element.range.start, None, &tsx)
                     .map_err(|e| fail(e.0))?,
@@ -398,6 +422,10 @@ fn authored_edit(
         );
         if !clicks.is_empty() {
             tsx.push_str(&format!(" clicks={{[{}]}}", clicks.join(", ")));
+        }
+        if let Some((ink, file)) = n.ink_tsx(&slide_key) {
+            tsx.push_str(&ink);
+            edit.files.push(file);
         }
         tsx.push_str(" />");
         // The child's clicks and events are the slide's: a tag left on the slide by a narration

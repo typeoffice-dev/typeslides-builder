@@ -357,6 +357,7 @@ fn every_corpus_deck_writes_a_narration_into_its_slide_only() {
             format: NarrationAudio::M4a,
             duration_ms: 4200,
             clicks_ms: vec![1500, 3100],
+            ink: Vec::new(),
         };
         let edit = match narration_edit(&built, &files, 0, Some(&narration)) {
             Ok(e) => e,
@@ -434,6 +435,7 @@ fn every_corpus_deck_writes_a_narration_into_its_slide_only() {
                 format: NarrationAudio::M4a,
                 duration_ms: 3000,
                 clicks_ms: vec![800],
+                ink: Vec::new(),
             }),
         )
         .map(|e| narrated(&added, &e));
@@ -484,6 +486,7 @@ fn a_narrated_slide_plays_its_recorded_clicks_and_moves_on_at_its_recorded_time(
         format: NarrationAudio::M4a,
         duration_ms: 5000,
         clicks_ms: vec![1500, 3100],
+        ink: Vec::new(),
     };
     let edit = narration_edit(&built, &files, 0, Some(&narration)).unwrap();
     let narrated = narrated(&files, &edit);
@@ -529,6 +532,7 @@ fn clearing_an_imported_narration_or_its_timing_keeps_the_other_and_the_clicks()
         format: NarrationAudio::M4a,
         duration_ms: 5000,
         clicks_ms: vec![1500, 3100],
+        ink: Vec::new(),
     };
     let edit = narration_edit(&built, &files, 0, Some(&narration)).unwrap();
     let narrated_files = narrated(&files, &edit);
@@ -573,6 +577,7 @@ fn an_imported_narrations_traces_go_with_it_and_its_events_with_the_timing() {
         format: NarrationAudio::M4a,
         duration_ms: 5000,
         clicks_ms: vec![1500],
+        ink: Vec::new(),
     };
     let edit = narration_edit(&built, &files, 0, Some(&narration)).unwrap();
     let mut recorded = narrated(&files, &edit);
@@ -621,6 +626,7 @@ fn a_wav_narration_is_kept_as_a_wav_file_the_deck_writes() {
         format: NarrationAudio::Wav,
         duration_ms: 5000,
         clicks_ms: vec![1500],
+        ink: Vec::new(),
     };
     assert!(!has_narration(&built, 0), "no narration before");
     let edit = narration_edit(&built, &files, 0, Some(&narration)).unwrap();
@@ -663,6 +669,7 @@ fn the_same_recording_on_two_slides_is_one_media_part() {
         format: NarrationAudio::Wav,
         duration_ms: 3000,
         clicks_ms: Vec::new(),
+        ink: Vec::new(),
     };
     for slide in 0..2 {
         let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));

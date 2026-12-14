@@ -81,6 +81,7 @@ fn a_narration_takes_numbers_the_types_allow_past_the_largest_the_deck_states() 
         format: NarrationAudio::M4a,
         duration_ms: 4200,
         clicks_ms: vec![1500],
+        ink: Vec::new(),
     };
     let edit = narration_edit(&built, &files, 0, Some(&narration)).expect("a narration is added");
     let mut added = files.clone();

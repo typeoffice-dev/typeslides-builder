@@ -59,6 +59,7 @@ fn run(args: &[String]) -> Result<(), String> {
             format,
             duration_ms,
             clicks_ms,
+            ink: Vec::new(),
         })
     };
     let imported = import_pptx(&original).map_err(|e| e.to_string())?;
