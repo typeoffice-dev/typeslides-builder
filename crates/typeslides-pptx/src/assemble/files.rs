@@ -1,6 +1,6 @@
 //! File parts: their order, kinds, folders and relationships.
 
-use typeslides_model::deck::SMART_TAGS_RELATIONSHIP;
+use typeslides_model::deck::{INK_ACTION_RELATIONSHIP, SMART_TAGS_RELATIONSHIP};
 
 use super::*;
 
@@ -19,6 +19,7 @@ pub(super) fn kind_content_type(kind: RelKind) -> Option<&'static str> {
         RelKind::PrinterSettings => Some(content_type::PRINTER_SETTINGS),
         RelKind::Ink | RelKind::InkXml => Some(content_type::INKML),
         SMART_TAGS_RELATIONSHIP => Some(content_type::SMART_TAGS),
+        INK_ACTION_RELATIONSHIP => Some(content_type::INK_ACTION),
         RelKind::ThemeVariant => Some(content_type::THEME_MANAGER),
         RelKind::Image
         | RelKind::HdPhoto
@@ -76,6 +77,7 @@ pub(super) fn file_place(kind: RelKind) -> (&'static str, &'static str) {
         RelKind::Track => ("ppt/media", "track"),
         RelKind::PrinterSettings => ("ppt/printerSettings", "printerSettings"),
         SMART_TAGS_RELATIONSHIP => ("ppt/smartTags", "smartTags"),
+        INK_ACTION_RELATIONSHIP => ("ppt/ink", "inkAction"),
         RelKind::ThemeVariant => ("ppt/theme", "themeManager"),
         RelKind::Hyperlink
         | RelKind::Chart

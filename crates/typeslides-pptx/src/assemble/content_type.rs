@@ -59,4 +59,6 @@ pub const THEME_MANAGER: &str = "application/vnd.openxmlformats-officedocument.t
 pub const THEME_VARIANT_MANAGER: &str = "application/vnd.ms-office.themeVariantManager+xml";
 /// An ink content part, MS-ODRAWXML 2.1.4.
 pub const INKML: &str = "application/inkml+xml";
+/// An ink action file: the strokes of a recording with their times.
+pub const INK_ACTION: &str = "application/vnd.ms-office.inkAction+xml";
 pub const XLSX: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";

@@ -120,6 +120,12 @@ impl Printer<'_> {
                     RelTarget::Asset(path) if r.kind == RelKind::InkXml => {
                         Prop::String(format!("{}{path}", rels::INK_XML_PREFIX))
                     }
+                    // A kind the product states before the file's path.
+                    RelTarget::Asset(path)
+                        if let Some(prefix) = self.registry.product().stated_rel_prefix(r.kind) =>
+                    {
+                        Prop::String(format!("{prefix}{path}"))
+                    }
                     RelTarget::Asset(path) => Prop::String(path.clone()),
                     // A link to a file of the deck reads back as the file's path.
                     RelTarget::External(address) if r.kind == RelKind::Hyperlink => {
