@@ -9,9 +9,13 @@ fn parts(bytes: &[u8]) -> Vec<(String, String)> {
     (0..zip.len())
         .map(|i| {
             let mut file = zip.by_index(i).unwrap();
-            let mut text = String::new();
-            file.read_to_string(&mut text).unwrap();
-            (file.name().unwrap().to_string(), text)
+            let mut bytes = Vec::new();
+            file.read_to_end(&mut bytes).unwrap();
+            // A deck's pictures are no text: only its XML parts are read as text.
+            (
+                file.name().unwrap().to_string(),
+                String::from_utf8_lossy(&bytes).into_owned(),
+            )
         })
         .collect()
 }
@@ -223,4 +227,81 @@ fn the_inserted_master_names_its_layouts_and_theme_in_the_language() {
     assert!(title.contains(" preserve=\"1\""));
     assert!(part(&parts, "ppt/slideLayouts/slideLayout9.xml").contains("noChangeAspect=\"1\""));
     assert_eq!(inserted_theme_name(Language::Korean), "디자인 사용자 지정");
+}
+
+/// The parts of a deck of the builder's test data, by name.
+fn corpus(path: &str) -> Vec<(String, String)> {
+    let path = format!("{}/../../testing/{path}", env!("CARGO_MANIFEST_DIR"));
+    parts(&std::fs::read(path).unwrap())
+}
+
+/// Each layout's name and its placeholders' shape names, in the layouts' order.
+fn named_layouts(parts: &[(String, String)]) -> Vec<(String, Vec<String>)> {
+    (1..=11)
+        .map(|n| {
+            let xml = part(parts, &format!("ppt/slideLayouts/slideLayout{n}.xml"));
+            let name = xml
+                .split("<p:cSld name=\"")
+                .nth(1)
+                .unwrap()
+                .split('"')
+                .next()
+                .unwrap();
+            let shapes = xml
+                .split("<p:cNvPr id=\"")
+                .skip(2)
+                .map(|s| {
+                    s.split("name=\"")
+                        .nth(1)
+                        .unwrap()
+                        .split('"')
+                        .next()
+                        .unwrap()
+                        .to_string()
+                })
+                .collect();
+            (name.to_string(), shapes)
+        })
+        .collect()
+}
+
+#[test]
+fn the_english_names_are_the_ones_an_english_powerpoint_writes() {
+    // consistency/decks/auto-numbering.pptx was saved by an English PowerPoint for Mac: its
+    // eleven layouts are the default ones, named as the English default master names them.
+    let english = parts(
+        &default_master_package(
+            Language::English,
+            None,
+            (12_192_000, 6_858_000),
+            "Custom Design",
+        )
+        .unwrap(),
+    );
+    let saved = corpus("consistency/decks/auto-numbering.pptx");
+    let ours = named_layouts(&english);
+    for (name, shapes) in named_layouts(&saved) {
+        let (_, mine) = ours
+            .iter()
+            .find(|(n, _)| *n == name)
+            .unwrap_or_else(|| panic!("no layout {name}"));
+        // Every title and body placeholder the saved layout names, the default names alike.
+        for shape in shapes
+            .iter()
+            .filter(|s| !s.contains("Date") && !s.contains("Footer") && !s.contains("Slide Number"))
+        {
+            assert!(mine.contains(shape), "{name}: {shape} not in {mine:?}");
+        }
+    }
+    let saved_title = part(&saved, "ppt/slideLayouts/slideLayout1.xml");
+    assert!(saved_title.contains("Click to edit Master subtitle style"));
+    assert!(
+        part(&english, "ppt/slideLayouts/slideLayout1.xml")
+            .contains("Click to edit Master subtitle style")
+    );
+    // package-files/binary/powerpoint/slide_master.pptx, saved by an English PowerPoint for Mac,
+    // names an inserted design's theme 「Custom Design」.
+    let design = corpus("package-files/binary/powerpoint/slide_master.pptx");
+    assert!(part(&design, "ppt/theme/theme1.xml").contains("name=\"Custom Design\""));
+    assert_eq!(inserted_theme_name(Language::English), "Custom Design");
 }
