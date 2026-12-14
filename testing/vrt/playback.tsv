@@ -96,9 +96,9 @@ playback-authoring	s5-k1-t1177.png	12	0	still frame: 12 pixels on a box edge the
 playback-authoring	s5-k1-t253.png	5442	4884	fade-out exit and spin: the spinning box's edges anti-aliased apart while it turns
 playback-authoring	s5-k1-t483.png	4521	4314	fade-out exit and spin: the spinning box's edges anti-aliased apart while it turns
 playback-authoring	s5-k1-t748.png	5284	5044	fade-out exit and spin: the spinning box's edges anti-aliased apart while it turns
-playback-authoring	s5-tr-t235.png	192264	22680	cover left: approximated (reported): the cover runs about 0.15 of its length ahead of the pull's curve the playback draws it with; PowerPoint draws no shadow (playback-transitions)
-playback-authoring	s5-tr-t500.png	988804	81680	cover left: approximated (reported): the cover runs about 0.15 of its length ahead of the pull's curve the playback draws it with; PowerPoint draws no shadow (playback-transitions)
-playback-authoring	s5-tr-t763.png	1897373	8040	cover left: approximated (reported): the cover runs about 0.15 of its length ahead of the pull's curve the playback draws it with; PowerPoint draws no shadow (playback-transitions)
+playback-authoring	s5-tr-t235.png	192264	22680	cover left: the side curve cubic-bezier(0.71, 0.21, 0.17, 1.05) over [0, 0.97] fitted to PowerPoint 16.114's movie (playback-transitions, mean error 0.012); no shadow; the difference is the edge between frames
+playback-authoring	s5-tr-t500.png	988804	81680	cover left: the side curve cubic-bezier(0.71, 0.21, 0.17, 1.05) over [0, 0.97] fitted to PowerPoint 16.114's movie (playback-transitions, mean error 0.012); no shadow; the difference is the edge between frames
+playback-authoring	s5-tr-t763.png	1897373	8040	cover left: the side curve cubic-bezier(0.71, 0.21, 0.17, 1.05) over [0, 0.97] fitted to PowerPoint 16.114's movie (playback-transitions, mean error 0.012); no shadow; the difference is the edge between frames
 playback-authoring	s6-k0-t243.png	0	0	still frame: the slide drawn within the movie's compression error
 playback-authoring	s6-k1-t1238.png	17	0	still frame: 17 pixels on a box edge the movie's chroma subsampling blurs past 5 levels
 playback-authoring	s6-k1-t248.png	2624	2182	grow, transparency and a motion path accelerated 50 % each way on its effect's p:par, eased by PowerPoint's raised cosine: box edges a pixel or two from PowerPoint's
@@ -1260,9 +1260,9 @@ playback-transitions	s8-tr-t236.png	49444	35880	cover left: the side curve cubic
 playback-transitions	s8-tr-t501.png	199759	88920	cover left: the side curve cubic-bezier(0.71, 0.21, 0.17, 1.05) over [0, 0.97] fitted to PowerPoint 16.114's movie (mean error 0.012); no shadow; the difference is the edge between frames
 playback-transitions	s8-tr-t764.png	351821	7920	cover left: the side curve cubic-bezier(0.71, 0.21, 0.17, 1.05) over [0, 0.97] fitted to PowerPoint 16.114's movie (mean error 0.012); no shadow; the difference is the edge between frames
 playback-transitions	s9-k0-t534.png	20	0	still frame: 20 scattered pixels where the movie's compression error passes 5 levels on this background
-playback-transitions	s9-tr-t248.png	328944	55981	cover to the lower right: approximated (reported): both axes keep one curve, its times not the side curve's; no shadow
-playback-transitions	s9-tr-t511.png	1617246	19540	cover to the lower right: approximated (reported): both axes keep one curve, its times not the side curve's; no shadow
-playback-transitions	s9-tr-t743.png	2014484	26653	cover to the lower right: approximated (reported): both axes keep one curve, its times not the side curve's; no shadow
+playback-transitions	s9-tr-t248.png	328944	55981	cover to the lower right: the corner curve cubic-bezier(0.54, 0.35, 0.12, 1.04) over [-0.09, 1.02] fitted to PowerPoint 16.114's movie (mean error 0.011); no shadow; the difference is the edges between frames
+playback-transitions	s9-tr-t511.png	1617246	19540	cover to the lower right: the corner curve cubic-bezier(0.54, 0.35, 0.12, 1.04) over [-0.09, 1.02] fitted to PowerPoint 16.114's movie (mean error 0.011); no shadow; the difference is the edges between frames
+playback-transitions	s9-tr-t743.png	2014484	26653	cover to the lower right: the corner curve cubic-bezier(0.54, 0.35, 0.12, 1.04) over [-0.09, 1.02] fitted to PowerPoint 16.114's movie (mean error 0.011); no shadow; the difference is the edges between frames
 playback-trees	s1-k0-t495.png	0	0	hide after the fade (p:subTnLst, masterRel sameClick): drawn within the movie's compression error
 playback-trees	s1-k1-t1572.png	0	0	hide after the fade (p:subTnLst, masterRel sameClick): drawn within the movie's compression error
 playback-trees	s1-k1-t252.png	0	0	hide after the fade (p:subTnLst, masterRel sameClick): drawn within the movie's compression error

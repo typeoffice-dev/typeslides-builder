@@ -575,13 +575,12 @@ fn quadratic(u: f64) -> f64 {
     }
 }
 
-/// The curve PowerPoint 16.114's cover and pull follow: slow to leave, fast through the
+/// The curve PowerPoint 16.114's pull towards a side follows: slow to leave, fast through the
 /// middle, the CSS timing curve `cubic-bezier(0.72, -0.05, 0.39, 1)` (fitted to the movie's
-/// pull within 6 px of 1920, its cover within 11). PowerPoint draws no shadow along the
-/// moving slide's edge: the edge is one pixel of the two slides blended
-/// (`testing/vrt/cases/playback-transitions`). A pull towards a side keeps to this curve; a
-/// cover runs about 0.15 of its length ahead of it in the movie, and a pull towards a corner
-/// keeps to it on both axes but not to its times, so both stay reported.
+/// pull within 6 px of 1920). PowerPoint draws no shadow along the moving slide's edge: the
+/// edge is one pixel of the two slides blended (`testing/vrt/cases/playback-transitions`). A
+/// pull towards a corner and every cover take curves of their own (the corner pull's fit and
+/// [`cover_curve`]).
 fn slide_in(u: f64) -> f64 {
     cubic_bezier(0.72, -0.05, 0.39, 1.0, u)
 }
