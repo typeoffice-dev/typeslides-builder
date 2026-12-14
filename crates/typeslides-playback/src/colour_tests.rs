@@ -205,6 +205,36 @@ fn a_fill_colour_change_draws_the_fill_between_its_colours() {
     );
 }
 
+/// A fill or a line colour change on one paragraph of a shape's text changes nothing and is
+/// not reported: PowerPoint 16.114 paints neither the shape nor the letters for it
+/// (`testing/powerpoint-probes/text-range-colour`).
+#[test]
+fn a_fill_or_line_change_on_a_paragraph_changes_nothing() {
+    let paragraph = r#"<p:tgtEl><p:spTgt spid="2"><p:txEl><p:pRg st="0" end="0"/></p:txEl></p:spTgt></p:tgtEl>"#;
+    for attr in ["fillcolor", "stroke.color"] {
+        let behaviour = animclr(11, attr, "rgb", r#"<p:to><a:srgbClr val="FFFF00"/></p:to>"#)
+            .replace(TARGET, paragraph);
+        let d = slide(&filled(2, "0000FF", "Alpha"), &emphasis(19, &behaviour));
+        let start = redrawn(&d, &At::step(0, 0));
+        let end = redrawn(&d, &At::step(1, 1000));
+        assert!(
+            end.approximated.is_empty(),
+            "{attr}: {:?}",
+            end.approximated
+        );
+        assert_eq!(
+            path_fills(&start.frame.list),
+            path_fills(&end.frame.list),
+            "{attr}"
+        );
+        assert_eq!(
+            glyph_fills(&start.frame.list),
+            glyph_fills(&end.frame.list),
+            "{attr}"
+        );
+    }
+}
+
 #[test]
 fn a_complementary_colour_turns_the_text_fill_and_line_by_a_third() {
     let by = r#"<p:by><p:hsl h="7200000" s="0" l="0"/></p:by>"#;
