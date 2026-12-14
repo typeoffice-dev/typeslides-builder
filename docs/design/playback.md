@@ -447,8 +447,9 @@ PowerPoint 16.114는 `p:animEffect`의 필터 대부분을 무늬로 그린다. 
   필터의 기울기 부호를 바꾸고 절편에 기울기를 더한다.
 - `slide(방향)`은 무늬를 쓰지 않는다. 도형이 그 방향에서 상자의 크기에 `w`를 더한 거리를 일정한 속도로
   움직여 들어오고, 그 방향으로 `w`만큼 넓힌 상자 안에서만 보인다. 넓힌 띠 안에서 불투명도는 바깥 끝의 0에서
-  상자 쪽의 1로 선형으로 커진다. 나가는 `slide`는 재지 않았으므로 들어오는 효과를 거꾸로 재생해 그리고
-  보고한다.
+  상자 쪽의 1로 선형으로 커진다. 나가는 `slide`는 들어오는 효과를 거꾸로 재생한
+  모습이다. 도형은 들어온 쪽으로 같은 넓힌 상자를 지나 빠져나간다(PowerPoint 16.114에서 측정,
+  `testing/powerpoint-probes/slide-filter-exit`).
 - `image` 필터는 `prLst`(`opacity: 0.5`)와 함께 써도 PowerPoint 16.114가 보이는 모습을 바꾸지 않는다. 「투명」 효과의
   불투명도는 함께 쓰는 `p:set`이 바꾼다. 다른 필터와 함께 쓴 `prLst`는 재지 않았으므로 보고한다.
 - 재생은 무늬를 값을 알파로 담은 그림으로 만들어 상자에 늘인 `mask`에 넣고, 그 그림에 선형 성분 전달
@@ -1378,7 +1379,7 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 | `p:anim`의 `valueType` | 1차 | 값의 형태를 값에서 읽으므로 쓰지 않는다 |
 | `p:animEffect`(`fade`, `wipe`, `barn`) | 1차 | 그린다. 무늬와 방향을 재생 VRT로 쟀다(「효과 필터」) |
 | `p:animEffect`(`dissolve`, `randombar`) | 1차 | 그린다. 무늬와 경계를 재생 VRT로 쟀다(「디졸브와 임의 막대」) |
-| `p:animEffect`(`box`, `circle`, `diamond`, `plus`, `wedge`, `wheel`, `strips`, `blinds`, `checkerboard`, `slide`) | 1차 | 그린다. PowerPoint의 무늬와 방향을 재생 VRT로 쟀다(「효과 필터」). 나가는 `slide`는 근사해 그리고 보고한다 |
+| `p:animEffect`(`box`, `circle`, `diamond`, `plus`, `wedge`, `wheel`, `strips`, `blinds`, `checkerboard`, `slide`) | 1차 | 그린다. PowerPoint의 무늬와 방향을 재생 VRT로 쟀다(「효과 필터」) |
 | `p:animMotion`(`path`, `origin="layout"`, `p:by`, `p:from`, `p:to`) | 1차 | 그린다. 도형은 경로를 따라 일정한 속도로 움직인다 |
 | `p:animMotion`의 `rAng`, `p:rCtr`, `origin="parent"`, `pathEditMode` | 1차 | `rAng`과 `p:rCtr`은 편집기가 경로를 돌린 기록이고 경로의 점은 이미 돌린 채로 저장되므로, 점만 따라 움직이고 보고하지 않는다. `pathEditMode`도 움직임을 바꾸지 않는다. `origin="parent"`는 도형 중심을 슬라이드 왼쪽 위에서 잰 경로의 점에 놓는다(PowerPoint 16.114 측정, `testing/vrt/cases/playback-motion`) |
 | `p:animRot`, `p:animScale` | 1차 | 그린다. PowerPoint 16.114는 `zoomContents`와 무관하게 글자를 도형과 함께 늘이므로 그 값은 읽기만 한다(`testing/vrt/cases/playback-motion`) |

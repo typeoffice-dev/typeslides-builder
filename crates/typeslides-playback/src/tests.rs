@@ -1014,6 +1014,26 @@ fn random_bars_fade_their_corners_in_powerpoints_order() {
     }
 }
 
+/// A shape leaving through the `slide` filter is drawn as PowerPoint draws it, its entrance
+/// backwards, and nothing of it is reported.
+#[test]
+fn a_slide_filter_leaving_reports_nothing() {
+    let behaviours = format!(
+        r#"<p:animEffect transition="out" filter="slide(fromBottom)"><p:cBhvr><p:cTn id="11" dur="1000"/>{}</p:cBhvr></p:animEffect>"#,
+        target(2)
+    );
+    let d = deck(&[slide_xml(
+        &rect(2, (100, 100, 400, 200), "FFFFFF"),
+        "000000",
+        "",
+        &timing(&[vec![effect(10, 12, "exit", "clickEffect", &behaviours)]]),
+    )]);
+    let tl = SlideTimeline::read(&d, 0).expect("reads");
+    assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
+    let played = play(&rest(&d, 0), &tl, &At::step(1, 500)).expect("plays");
+    assert!(played.approximated.is_empty(), "{:?}", played.approximated);
+}
+
 /// A slide whose white box, the whole slide, enters by the filter `filter` over a second.
 fn entering_by(filter: &str) -> (Frame, SlideTimeline) {
     let behaviours = format!(
