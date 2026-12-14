@@ -58,12 +58,12 @@ fn the_measured_curves_and_the_fitted_models_report_as_measured() {
         r#"<p:pull dir="rd"/>"#,
         r#"<p:cover dir="l"/>"#,
         r#"<p:comb/>"#,
+        r#"<p:blinds/>"#,
+        r#"<p:checker/>"#,
     ] {
         assert!(!black_then_white(body).2.approximated(), "{body}");
     }
-    for body in [r#"<p:blinds/>"#, r#"<p:checker/>"#, r#"<p:newsflash/>"#] {
-        assert!(black_then_white(body).2.approximated(), "{body}");
-    }
+    assert!(black_then_white(r#"<p:newsflash/>"#).2.approximated());
 }
 
 #[test]
@@ -160,13 +160,13 @@ fn the_frames_of_a_3d_transition_draw_each_slide_once() {
 }
 
 #[test]
-fn a_checker_turns_each_cell_at_its_measured_time() {
+fn a_checker_turns_each_cell_at_its_delay() {
     let checker = r#"<p:checker/>"#;
     // The bottom left cell turns among the first, the top right among the last.
     let (first, last) = ((0.5 / 7.0, 4.5 / 5.0), (6.5 / 7.0, 0.5 / 5.0));
     let early = shares(checker, 100, &[first, last]);
     assert!(early.iter().all(|s| *s < 0.02), "{early:?}");
-    let between = shares(checker, 650, &[first, last]);
+    let between = shares(checker, 600, &[first, last]);
     assert!(between[0] > 0.98 && between[1] < 0.02, "{between:?}");
     let (a, b, t) = black_then_white(checker);
     let played = transition(&a, &b, &t, 650).expect("composes");
@@ -174,6 +174,32 @@ fn a_checker_turns_each_cell_at_its_measured_time() {
         typecore_raster::render(&played.frame.list, &played.frame.faces, 0.25).expect("rasters");
     let (drawn, reused) = r.warped();
     assert!(drawn + reused > 0, "the cells are laid on warps");
+}
+
+/// The middle cell of the checker across turns edge on at `(d + PI / 8) / S` of the
+/// transition: its delay `d` is its share across, 0.5, plus 0.52 times its draw of the cells'
+/// sequence, 0.8022, so it shows the incoming slide from 568 ms of a second on.
+#[test]
+fn the_middle_checker_cell_shows_the_incoming_slide_at_its_delay() {
+    let checker = r#"<p:checker/>"#;
+    // A point on the card, a little right of the line it turns about.
+    let on_card = (0.51, 0.5);
+    let before = shares(checker, 530, &[on_card]);
+    assert!(before[0] < 0.02, "{before:?}");
+    let after = shares(checker, 610, &[on_card]);
+    assert!(after[0] > 0.5, "{after:?}");
+}
+
+/// The middle blinds slats start turning at once: by 250 ms of a second a middle slat has
+/// turned past 30 degrees and the side after its front, the incoming slide, shows.
+#[test]
+fn the_middle_blinds_slats_start_at_once() {
+    let blinds = r#"<p:blinds dir="horz"/>"#;
+    let band: Vec<(f64, f64)> = (0..16)
+        .map(|k| (0.3, (6.0 + f64::from(k) / 8.0) / 14.0))
+        .collect();
+    let early = shares(blinds, 250, &band);
+    assert!(early.iter().any(|s| *s > 0.1), "{early:?}");
 }
 
 #[test]

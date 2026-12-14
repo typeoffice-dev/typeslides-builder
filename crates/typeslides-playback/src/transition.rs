@@ -376,6 +376,8 @@ impl Transition {
                 | TransitionKind::Wheel(_)
                 | TransitionKind::WheelReverse(_)
                 | TransitionKind::Strips(_)
+                | TransitionKind::Blinds { .. }
+                | TransitionKind::Checker { .. }
                 | TransitionKind::Cut {
                     through_black: false
                 }
@@ -653,10 +655,7 @@ pub fn transition(
                 TransitionKind::NotDrawn(_) => {
                     "a transition the playback does not draw yet, drawn as a fade"
                 }
-                TransitionKind::Fitted(_)
-                | TransitionKind::Blinds { .. }
-                | TransitionKind::Checker { .. }
-                | TransitionKind::Newsflash => {
+                TransitionKind::Fitted(_) | TransitionKind::Newsflash => {
                     "a transition drawn by a model fitted to PowerPoint's frames, measured only"
                 }
                 _ => "a transition drawn with hard edges and fixed patterns",

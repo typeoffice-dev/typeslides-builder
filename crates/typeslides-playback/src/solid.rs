@@ -43,7 +43,7 @@ impl Point3 {
     }
 
     /// This point turned by `degrees` about the line through `centre` along x (positive turns
-    /// the top towards the viewer).
+    /// the top away from the viewer).
     pub(crate) fn turned_about_x(self, centre: Self, degrees: f64) -> Self {
         let (s, c) = libm::sincos(degrees.to_radians());
         let (y, z) = (self.y - centre.y, self.z - centre.z);
@@ -51,7 +51,7 @@ impl Point3 {
     }
 
     /// This point turned by `degrees` about the line through `centre` along y (positive turns
-    /// the right side away from the viewer).
+    /// the right side towards the viewer).
     pub(crate) fn turned_about_y(self, centre: Self, degrees: f64) -> Self {
         let (s, c) = libm::sincos(degrees.to_radians());
         let (x, z) = (self.x - centre.x, self.z - centre.z);
@@ -93,12 +93,6 @@ impl Camera {
         // Across then down a face in the slide's plane gives a normal towards the viewer.
         normal.x * to_eye.x + normal.y * to_eye.y + normal.z * to_eye.z > 0.0
     }
-}
-
-/// How dark a face turned so its normal leans `degrees` from the camera's axis is drawn: the
-/// light falls along that axis, so the face keeps the cosine of the lean.
-pub(crate) fn lean_shade(degrees: f64) -> f64 {
-    (1.0 - libm::cos(degrees.to_radians()).abs()).clamp(0.0, 1.0)
 }
 
 /// The cells laying `source` (a rectangle of the source picture) onto the face whose corners
@@ -177,6 +171,5 @@ mod tests {
         let big = face(&camera, r, near, (1, 1), 0.0);
         let w = big[0].to[1].x - big[0].to[0].x;
         assert!(w > 200.0, "{w}");
-        assert!(lean_shade(0.0).abs() < 1e-12 && (lean_shade(90.0) - 1.0).abs() < 1e-12);
     }
 }
