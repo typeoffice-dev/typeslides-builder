@@ -47,6 +47,7 @@ mod laser;
 mod morph;
 mod noise;
 mod path;
+mod recorded_ink;
 mod redraw;
 mod route;
 mod settings;
@@ -114,6 +115,7 @@ pub use clock::{
 pub use error::{PlaybackError, Skipped};
 pub use input::{Fired, TriggerEvent};
 pub use laser::LaserTraces;
+pub use recorded_ink::RecordedInk;
 pub use redraw::{Redraw, SlideRedraw};
 pub use route::Route;
 pub use settings::{ShowSettings, ShowSetup, ShowSlides};

@@ -12,6 +12,7 @@ use typecore_model::relationship::RelTarget;
 use typeslides_doc::{ENTRY, export_pptx, import_pptx};
 use typeslides_model::deck::INK_ACTION_RELATIONSHIP;
 use typeslides_model::schema::p;
+use typeslides_playback::{RecordedInk, SlideTimeline};
 use typeslides_pptx::{disassemble, read};
 use typeslides_render::{slide_ink_assets, slide_inks};
 
@@ -127,6 +128,20 @@ fn a_recordings_stroke_reads_as_its_content_part_and_builds_back_to_the_same_pac
     // alone and never name the recording's file.
     assert!(slide_ink_assets(&back.deck, 0).is_empty());
     assert!(slide_inks(&back.deck, 0).is_empty());
+    // A show playing the recorded times holds the part back until its stroke starts; the
+    // entrance that plays the part is no step and nothing the timeline leaves unplayed.
+    let index = tree
+        .choice
+        .iter()
+        .position(|c| matches!(c, p::GroupShapeChoiceChoice::ContentPart(_)))
+        .unwrap();
+    let ink = RecordedInk::of(&back.deck, 0);
+    assert_eq!(ink.waiting(2642), vec![index]);
+    assert!(ink.waiting(2643).is_empty());
+    assert_eq!(ink.next_change(0), Some(2643));
+    let timeline = SlideTimeline::read(&back.deck, 0).unwrap();
+    assert_eq!(timeline.steps(), 1, "no click step");
+    assert!(timeline.unplayed().is_empty(), "{:?}", timeline.unplayed());
 
     // The literal form states the relationship's kind before the file's path.
     let imported = import_pptx(&input).unwrap().files;
