@@ -7,6 +7,7 @@ pictures that only their image can pair.
 ```bash
 python3 -I fills.py <work-dir>/fills.pptx
 python3 -I pictures.py <work-dir>/pictures.pptx
+python3 -I groups.py <work-dir>/groups.pptx
 ../playback/run.sh <work-dir>/fills.pptx <work-dir>/fills.mp4
 ../playback/run.sh <work-dir>/pictures.pptx <work-dir>/pictures.mp4
 ```
@@ -27,3 +28,6 @@ PowerPoint 16.114 (build 16.114.26101123).
 - Pictures: a red and a blue picture with names of no use to the morph swap places between the
   slides; at 2.6 s the two pictures cross in the middle, so each pairs with the picture of the
   same image, not with the one in its place.
+- Groups: a group of the same name on both slides whose children, a red and a blue box named
+  "Red" and "Blue", swap places inside it (`groups.py`): at 2.6 s both boxes stand where they were
+  and turn purple, so the children are not paired by their names; the group morphs as one element.
