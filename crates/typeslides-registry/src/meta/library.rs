@@ -219,27 +219,22 @@ const NARRATION_PROPS: &[PropMeta] = &[
     required(
         "src",
         STRING,
-        "The recording: an .m4a holding AAC or a .wav holding PCM samples, in the deck's files.",
+        "The recording (.m4a with AAC or .wav with PCM) in the deck's files.",
     ),
     optional(
         "recorded",
         NUMBER,
-        "How long the slide was shown while recording: the slide moves on after it; without it the slide waits for a click.",
+        "How long the slide was shown while recording; without it the slide waits for a click.",
     )
     .unit(Unit::Seconds)
     .range(Some(0.0), None),
     optional(
         "clicks",
         TsType::Array(&NUMBER),
-        "When each click of the main sequence was made while recording, from the slide's start, in order.",
+        "When each click of the main sequence was made, from the slide's start, in order.",
     )
     .unit(Unit::Seconds),
-    optional(
-        "length",
-        TIME,
-        "The recording's length.",
-    )
-    .unit(Unit::Seconds),
+    optional("length", TIME, "The recording's length.").unit(Unit::Seconds),
     optional(
         "trim",
         TsType::Object(&[field("start", true, TIME), field("end", true, TIME)]),
@@ -249,26 +244,34 @@ const NARRATION_PROPS: &[PropMeta] = &[
     optional(
         "events",
         TsType::Array(&NARRATION_EVENT),
-        "Recorded show events: kind, at, target (key or id), a trigger's event, a seek's to.",
+        "Recorded show events: kind, at, target (key or id), event, to.",
     ),
     optional(
         "laser",
         TsType::Array(&TsType::Array(&LASER_POINT)),
-        "Recorded laser traces, each a list of points.",
+        "Recorded laser traces, lists of points.",
     ),
     optional(
-        "volume",
-        NUMBER,
-        "The recording's volume, from 0 to 1.",
+        "ink",
+        TsType::Object(&[
+            field("src", false, STRING),
+            field("frame", false, TsType::Name("Frame")),
+        ]),
+        "Strokes drawn while recording: their file and box.",
+    ),
+    optional("volume", NUMBER, "The recording's volume, from 0 to 1.")
+        .range(Some(0.0), Some(1.0))
+        .default("0.8"),
+    optional(
+        "muted",
+        TsType::Name("boolean"),
+        "Whether the recording plays muted.",
     )
-    .range(Some(0.0), Some(1.0))
-    .default("0.8"),
-    optional("muted", TsType::Name("boolean"), "Whether the recording plays muted.")
-        .default("false"),
+    .default("false"),
     optional(
         "icon",
         STRING,
-        "The picture the editing view shows for the recording, in the deck's files.",
+        "The picture the editing view shows, in the deck's files.",
     )
     .default("\"media/narration/icon.png\""),
 ];

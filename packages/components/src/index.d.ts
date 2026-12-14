@@ -481,15 +481,15 @@ export declare const Master: S.Component<Omit<S.SlideMasterProps, "cSld" | "clrM
  * Instead: `Picture` for a sound placed on the slide.
  */
 export declare const Narration: S.Component<{
-  /** The recording: an .m4a holding AAC or a .wav holding PCM samples, in the deck's files. */
+  /** The recording (.m4a with AAC or .wav with PCM) in the deck's files. */
   src: string;
   /**
-   * How long the slide was shown while recording: the slide moves on after it; without it the slide waits for a click.
+   * How long the slide was shown while recording; without it the slide waits for a click.
    * Unit: seconds. Range: at least 0.
    */
   recorded?: number;
   /**
-   * When each click of the main sequence was made while recording, from the slide's start, in order.
+   * When each click of the main sequence was made, from the slide's start, in order.
    * Unit: seconds.
    */
   clicks?: number[];
@@ -503,10 +503,12 @@ export declare const Narration: S.Component<{
    * Unit: seconds.
    */
   trim?: { start?: number | string; end?: number | string };
-  /** Recorded show events: kind, at, target (key or id), a trigger's event, a seek's to. */
+  /** Recorded show events: kind, at, target (key or id), event, to. */
   events?: ({ kind: "trigger" | "play" | "stop" | "pause" | "resume" | "seek" | "null"; at: number | string; target: string | number; event?: string; to?: number | string })[];
-  /** Recorded laser traces, each a list of points. */
+  /** Recorded laser traces, lists of points. */
   laser?: (({ at: number | string; x: S.Length; y: S.Length })[])[];
+  /** Strokes drawn while recording: their file and box. */
+  ink?: { src: string; frame: S.Frame };
   /**
    * The recording's volume, from 0 to 1.
    * Range: 0 to 1. Default: `0.8`.
@@ -518,7 +520,7 @@ export declare const Narration: S.Component<{
    */
   muted?: boolean;
   /**
-   * The picture the editing view shows for the recording, in the deck's files.
+   * The picture the editing view shows, in the deck's files.
    * Default: `"media/narration/icon.png"`.
    */
   icon?: string;

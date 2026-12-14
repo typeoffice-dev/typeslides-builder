@@ -7,7 +7,9 @@
 use std::collections::{BTreeSet, VecDeque};
 
 use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
-use typecore_ooxml::{read_fragment, write_fragment};
+use typecore_model::relationship::Relationship;
+use typecore_ooxml::{Opaque, read_fragment, write_fragment};
+use typeslides_model::deck::INK_ACTION_RELATIONSHIP;
 use typeslides_model::schema::p;
 
 /// The picture a narration is drawn as in the editing view.
@@ -261,6 +263,121 @@ pub fn add_narration(
         .push(p::TimeNodeListChoiceChoice::Audio(Box::new(audio)));
     Ok(())
 }
+
+/// `timing`, which holds the slide's narration ([`add_narration`]), with the entrance PowerPoint
+/// 16.114 writes for a recording's strokes: in the step that starts with the slide, a group that
+/// shows the content part `spid` and plays it from its start (`presetID` 59, measured on a saved
+/// recording; playback.md 「녹음한 잉크」).
+///
+/// # Errors
+///
+/// Why the nodes could not be written: no step that starts with the slide, or no identifiers
+/// left.
+pub fn add_recorded_ink(timing: &mut p::SlideTiming, spid: &str) -> Result<(), String> {
+    let mut free = free_node_ids(timing, 4)?;
+    let mut id = || free.pop_front().unwrap_or_default();
+    let (group, effect, set, command) = (id(), id(), id(), id());
+    let group = format!(
+        r#"<p:par {NAMESPACES}><p:cTn id="{group}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="{effect}" presetID="59" presetClass="entr" presetSubtype="0" fill="hold" nodeType="withEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:set><p:cBhvr><p:cTn id="{set}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{command}" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>"#
+    );
+    let group: p::TLTimeNodeParallel = read_fragment(group.as_bytes()).map_err(|e| e.0)?;
+    let root = root_ctn_mut(timing).ok_or("no timing root")?;
+    let main = root
+        .child_tn_lst
+        .as_deref_mut()
+        .and_then(|l| {
+            l.choice.iter_mut().find_map(|c| match c {
+                p::TimeNodeListChoiceChoice::Seq(s) if is_main(s) => s.c_tn.as_deref_mut(),
+                _ => None,
+            })
+        })
+        .ok_or("no main sequence")?;
+    let steps = main.child_tn_lst.as_deref_mut().ok_or("no step")?;
+    let Some(p::TimeNodeListChoiceChoice::Par(step)) =
+        steps.choice.first_mut().filter(|c| is_step_zero(c))
+    else {
+        return Err("no step that starts with the slide".to_string());
+    };
+    step.c_tn
+        .as_deref_mut()
+        .ok_or("no step")?
+        .child_tn_lst
+        .get_or_insert_with(Box::default)
+        .choice
+        .push(p::TimeNodeListChoiceChoice::Par(Box::new(group)));
+    Ok(())
+}
+
+/// The content part of a recording's strokes in the form PowerPoint 16.114 saves one, inside a
+/// shape tree: the branch requiring `p14` and `iact`, the part named 「Ink」, related to the ink
+/// action file `rIdInk` and placed at `frame` (x, y, cx, cy in EMU); [`mark_narration`] marks
+/// it as narration on the slide's model. No fallback is written, as for a show's kept ink
+/// (viewer.md 「잉크 저장」).
+#[must_use]
+pub fn recorded_ink_xml(frame: (i64, i64, i64, i64)) -> String {
+    let (x, y, cx, cy) = frame;
+    format!(
+        r#"<p:spTree {NAMESPACES}><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:iact="{INK_ACTION_NAMESPACE}" Requires="p14 iact"><p:contentPart p14:bwMode="auto" r:id="rIdInk"><p14:nvContentPartPr><p14:cNvPr name="Ink"/><p14:cNvContentPartPr/><p14:nvPr/></p14:nvContentPartPr><p14:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{cx}" cy="{cy}"/></p14:xfrm></p:contentPart></mc:Choice><mc:Fallback/></mc:AlternateContent></p:spTree>"#
+    )
+}
+
+/// Marks every content part of `slide`'s shape tree related to an ink action file as narration
+/// (`p15:isNarration` in its non-visual extension list), as PowerPoint 16.114 saves a recording's
+/// strokes; a part marked already is left as it is.
+pub fn mark_narration(slide: &mut p::Slide, rels: &[Relationship]) {
+    let Some(tree) = slide
+        .c_sld
+        .as_deref_mut()
+        .and_then(|c| c.sp_tree.as_deref_mut())
+    else {
+        return;
+    };
+    for child in &mut tree.choice {
+        let p::GroupShapeChoiceChoice::ContentPart(part) = child else {
+            continue;
+        };
+        let recorded = part
+            .r_id
+            .as_deref()
+            .and_then(|id| rels.iter().find(|r| r.id == id))
+            .is_some_and(|r| r.kind == INK_ACTION_RELATIONSHIP);
+        let Some(nv) = part
+            .nv_content_part_pr
+            .as_deref_mut()
+            .and_then(|nv| nv.nv_pr.as_deref_mut())
+            .filter(|_| recorded)
+        else {
+            continue;
+        };
+        let list = nv.ext_lst.get_or_insert_with(Box::default);
+        if list
+            .ext
+            .iter()
+            .any(|e| e.uri.as_deref() == Some(NARRATION_MARK_EXTENSION))
+        {
+            continue;
+        }
+        let mut ext = p::ApplicationNonVisualDrawingPropsExtension {
+            uri: Some(NARRATION_MARK_EXTENSION.to_string()),
+            ..Default::default()
+        };
+        ext.unknown.children.push((
+            0,
+            Opaque {
+                xml: r#"<p15:isNarration xmlns:p15="http://schemas.microsoft.com/office/powerpoint/2012/main" val="1"/>"#.to_string(),
+            },
+        ));
+        list.ext.push(ext);
+    }
+}
+
+/// The namespace a recording's strokes require (`iact`).
+pub const INK_ACTION_NAMESPACE: &str =
+    "http://schemas.microsoft.com/office/powerpoint/2014/inkAction";
+
+/// The non-visual extension that marks a shape as narration (`p15:isNarration`, [MS-PPTX]
+/// 2.4.1.2).
+pub const NARRATION_MARK_EXTENSION: &str = "{42D2F446-02D8-4167-A562-619A0277C38B}";
 
 pub fn is_main(seq: &p::TLTimeNodeSequence) -> bool {
     seq.c_tn

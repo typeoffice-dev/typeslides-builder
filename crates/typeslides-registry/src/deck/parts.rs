@@ -4,8 +4,10 @@ use std::collections::BTreeSet;
 
 use typeslides_model::timing::repaired_by_powerpoint;
 
+use super::narration::Narrated;
 use super::*;
 use crate::kinds::{MASTER, SLIDE, layout_id};
+use crate::narration::mark_narration;
 
 impl Builder<'_> {
     /// A theme part and what it refers to: pictures in its fill styles.
@@ -294,8 +296,12 @@ impl Builder<'_> {
         if let Some(timing) = timing {
             tree.children.push(Child::from(timing));
         }
-        let (slide, rels): (p::Slide, _) =
+        let (mut slide, rels): (p::Slide, _) =
             self.part("p:CT_Slide", "p:sld", &tree, &format!("slide:{key}"));
+        // A narration's strokes are marked as narration, as PowerPoint saves them.
+        if narrated.as_ref().is_some_and(Narrated::has_ink) {
+            mark_narration(&mut slide, &rels);
+        }
         if let Some(why) = slide.timing.as_deref().and_then(repaired_by_powerpoint) {
             self.writer.report(
                 Problem::new(
