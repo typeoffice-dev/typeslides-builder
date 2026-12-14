@@ -355,12 +355,6 @@ pub(crate) fn state(
                 apply(shape, *property, v, *sum, (sw, sh));
             }
             Action::Filter { filter, entering } => {
-                if filter.approximated(!*entering) {
-                    out.approximated.push(Unplayed {
-                        target: Some(b.target.clone()),
-                        what: "a slide filter leaving, drawn as its entrance run backwards",
-                    });
-                }
                 if matches!(b.timing.phase(p.t), Phase::Active(_)) {
                     shape.filters.push(ActiveFilter {
                         spec: *filter,

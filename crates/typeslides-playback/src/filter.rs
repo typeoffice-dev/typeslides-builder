@@ -153,19 +153,13 @@ impl FilterSpec {
         }
     }
 
-    /// Whether the playback draws the filter other than as PowerPoint does: no filter it
-    /// reads, each measured by the playback VRT (`testing/vrt/cases/playback-filters` and
-    /// `playback-shapes`) but a `slide` leaving, which is drawn as its entrance run backwards.
-    #[must_use]
-    pub fn approximated(self, leaving: bool) -> bool {
-        leaving && matches!(self, Self::Slide(_))
-    }
-
     /// How a box `w` by `h` shows at `progress` of the filter's run (0 at its start, 1 at its
     /// end), entering or `leaving`. PowerPoint 16.114 plays a leaving filter as its entrance
     /// backwards, and for a shaped filter with the texture's values inverted too: its edge
     /// moves the way the entrance's does, so what the entrance shows first hides first (box(in)
-    /// and wheel(4) leaving; the dissolve leaving keeps its texture).
+    /// and wheel(4) leaving; the dissolve leaving keeps its texture). A `slide` leaving moves the
+    /// shape back out the side it enters from, through the same feathered box (measured with
+    /// testing/powerpoint-probes/slide-filter-exit).
     pub(crate) fn reveal(self, w: f64, h: f64, progress: f64, leaving: bool) -> Reveal {
         let p = progress.clamp(0.0, 1.0);
         let shown = if leaving { 1.0 - p } else { p };
@@ -512,10 +506,6 @@ mod tests {
             Some(FilterSpec::Slide(Side::Left))
         );
         assert_eq!(FilterSpec::parse("image"), Some(FilterSpec::Image));
-        assert!(!FilterSpec::Fade.approximated(false));
-        assert!(!FilterSpec::Wedge.approximated(true));
-        assert!(!FilterSpec::Slide(Side::Top).approximated(false));
-        assert!(FilterSpec::Slide(Side::Top).approximated(true));
     }
 
     /// The alpha a textured reveal shows at `(x, y)` of the box, as a fraction of its size:
@@ -641,6 +631,22 @@ mod tests {
             panic!("a shift");
         };
         assert!(dy.abs() < 1e-9);
+    }
+
+    /// A `slide` leaving is its entrance run backwards: at each moment the shape stands where
+    /// the entrance has it at the mirrored moment (PowerPoint 16.114,
+    /// testing/powerpoint-probes/slide-filter-exit).
+    #[test]
+    fn a_slide_leaving_is_its_entrance_backwards() {
+        for side in [Side::Top, Side::Bottom, Side::Left, Side::Right] {
+            for p in [0.0, 0.25, 0.5, 0.75, 1.0] {
+                assert_eq!(
+                    FilterSpec::Slide(side).reveal(800.0, 420.0, p, true),
+                    FilterSpec::Slide(side).reveal(800.0, 420.0, 1.0 - p, false),
+                    "{side:?} at {p}"
+                );
+            }
+        }
     }
 
     #[test]
