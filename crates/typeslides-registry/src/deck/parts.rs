@@ -23,6 +23,23 @@ impl Builder<'_> {
         self.settings(node, "a:CT_BaseStylesOverride", "a:themeOverride")
     }
 
+    /// Records where the master `master`, built of `node`, and each of its layouts are written:
+    /// the master's element and its `Layout` children, in order.
+    pub(super) fn record_roots(&mut self, node: &Node, master: &Master) {
+        self.sites
+            .roots
+            .insert(PartId::new(MASTER, &master.key), Site::from(node));
+        let layouts = node.children.iter().filter_map(|child| match child {
+            Child::Node(n) if n.component == "Layout" => Some(n),
+            _ => None,
+        });
+        for (layout, n) in master.layouts.iter().zip(layouts) {
+            self.sites
+                .roots
+                .insert(layout_id(&master.key, &layout.key), Site::from(&**n));
+        }
+    }
+
     pub(super) fn master(&mut self, node: &Node, index: usize) -> Master {
         let key = match node.props.get("id") {
             Some(Prop::String(s)) => s.clone(),

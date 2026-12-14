@@ -720,6 +720,9 @@ impl Builder<'_> {
             if let Some((id, theme)) = &kept.theme {
                 self.sites.themes.insert(id.clone(), theme.clone());
             }
+            // Where the master and its layouts are written now: the node it is kept for may
+            // stand elsewhere than the one it was built from.
+            self.record_roots(node, &kept.master);
             let master = kept.master.clone();
             slides.masters.push(Some(kept));
             slides.memo.masters_reused += 1;
@@ -727,6 +730,7 @@ impl Builder<'_> {
         }
         self.positions_read = false;
         let master = self.master(node, index);
+        self.record_roots(node, &master);
         slides.memo.masters_built += 1;
         slides.fresh_layouts.extend(fresh_layouts(
             previous.as_ref().map(|kept| &kept.master),
