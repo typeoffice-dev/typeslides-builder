@@ -1,6 +1,5 @@
 //! A deck module transformed against the presentation's components package.
 
-use typecore_author::END_PROP;
 use typecore_registry::Code;
 use typeslides_author::transform;
 
@@ -14,10 +13,13 @@ fn jsx_becomes_development_runtime_calls_with_positions() {
     );
     assert!(js.contains("jsxDEV"), "{js}");
     assert!(
-        js.contains("slides/a.tsx"),
-        "the element's file reaches the runtime: {js}"
+        flat(&js).contains("_positionsOf(\"slides/a.tsx\",[4,16,4,49])"),
+        "the module states its file and where its element starts and ends: {js}"
     );
-    assert!(js.contains("lineNumber: 4"), "{js}");
+    assert!(
+        js.contains("_at[0]"),
+        "the element names its position: {js}"
+    );
     assert!(!js.contains(": string"), "types are stripped: {js}");
 }
 
@@ -35,11 +37,46 @@ fn a_syntax_error_is_a_syntax_diagnostic_with_its_range() {
 }
 
 #[test]
-fn every_element_carries_the_end_of_its_range() {
+fn every_element_states_the_start_and_the_end_of_its_range() {
     let source = "export default (\n  <Slide layout=\"a\">\n    <P>x</P>\n  </Slide>\n);\n";
     let js = transform("deck.tsx", source).unwrap();
-    // `<P>x</P>` ends on line 3 after column 12; the slide's closing tag on line 4 after
-    // column 11.
-    assert!(js.contains(&format!("{END_PROP}: [3, 13]")), "{js}");
-    assert!(js.contains(&format!("{END_PROP}: [4, 11]")), "{js}");
+    // The slide's closing tag ends on line 4 after column 10, `<P>x</P>` on line 3 after column 12.
+    assert!(
+        flat(&js).contains("_positionsOf(\"deck.tsx\",[2,3,4,11,3,5,3,13])"),
+        "{js}"
+    );
+    for place in ["_at[0]", "_at[1]"] {
+        assert!(js.contains(place), "{js}");
+    }
+}
+
+/// A fragment stands for its children, so it has no position, and a module that makes no element
+/// but calls what another exports states that it has none.
+#[test]
+fn a_module_without_elements_of_its_own_states_no_position() {
+    let source = "import card from \"./card\";\nexport default card(1);\n";
+    let js = transform("deck.tsx", source).unwrap();
+    assert!(flat(&js).contains("_positionsOf(\"deck.tsx\",[])"), "{js}");
+    let js = transform("deck.tsx", "export default <><P /></>;\n").unwrap();
+    assert!(
+        flat(&js).contains("_positionsOf(\"deck.tsx\",[1,18,1,23])"),
+        "{js}"
+    );
+    let js = transform("word.ts", "export const word = \"one\";\n").unwrap();
+    assert!(!js.contains("positionsOf"), "{js}");
+}
+
+/// A key written after spread props is given apart from them, as one written before is.
+#[test]
+fn a_key_after_spread_props_is_given_as_the_key() {
+    let of = |source: &str| flat(&transform("a.tsx", source).unwrap());
+    let after = of("export default (p) => <P {...p} key=\"k\" name=\"n\" />;\n");
+    assert!(after.contains("jsxDEV"), "{after}");
+    assert!(!after.contains("createElement"), "{after}");
+    assert!(after.contains("},\"k\",false,_at[0])"), "{after}");
+}
+
+/// `js` without its white space, which the printer lays long lists out with.
+fn flat(js: &str) -> String {
+    js.split_whitespace().collect()
 }

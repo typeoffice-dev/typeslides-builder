@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use typecore_script::{ModuleSources, Reuse, SUPERSEDED_FLOOR, ScriptError};
+use typeslides_author::transform;
 use typeslides_script::{Evaluator, evaluate};
 
 const RUNTIME: &str = "import { jsx } from '@typeslides/components/jsx-runtime';\n\
@@ -39,9 +40,14 @@ fn deck() -> BTreeMap<String, String> {
 /// Evaluates `modules` through `kept` and checks the answer is the full evaluation's;
 /// answers what this evaluation ran.
 fn same(kept: &mut Evaluator, modules: &BTreeMap<String, String>) -> Reuse {
+    same_of(kept, &sources(modules))
+}
+
+/// [`same`] of modules as the evaluator takes them.
+fn same_of(kept: &mut Evaluator, modules: &ModuleSources) -> Reuse {
     let before = kept.reuse();
-    let full = evaluate(sources(modules), "deck.js");
-    let answer = kept.evaluate(sources(modules), "deck.js", true);
+    let full = evaluate(modules.clone(), "deck.js");
+    let answer = kept.evaluate(modules.clone(), "deck.js", true);
     assert_eq!(answer, full, "the kept evaluation answers as the full one");
     let after = kept.reuse();
     Reuse {
@@ -145,8 +151,8 @@ fn modules_added_and_removed_answer_as_the_full_evaluation() {
     modules.remove("slides/note.js");
     assert_eq!(
         same(&mut kept, &modules),
-        kept_run(1),
-        "the module removed alone"
+        kept_run(0),
+        "the module was let go with the last import of it"
     );
     // A module no module imports changes nothing.
     modules.insert("slides/unused.js".into(), "export const x = 1;".into());
@@ -242,23 +248,22 @@ fn the_same_edit_repeated_keeps_what_it_holds_bounded() {
     const K: usize = 400;
     // A slide of about 64 KiB, so the superseded instances pass the floor every few edits.
     let long = "x".repeat(64 * 1024);
-    let mut modules = deck();
+    let edits = ["A", "B"].map(|title| {
+        let mut modules = deck();
+        modules.insert("slides/a.js".into(), slide(&format!("{title} {long}")));
+        sources(&modules)
+    });
     let mut kept = Evaluator::default();
-    same(&mut kept, &modules);
+    same(&mut kept, &deck());
     let (_, start_memory) = kept.held();
     let entries = kept.entries();
     let mut fresh = 0;
     let mut most = (0, 0);
     for k in 0..K {
-        let title = if k % 2 == 0 {
-            format!("A {long}")
-        } else {
-            format!("B {long}")
-        };
-        modules.insert("slides/a.js".into(), slide(&title));
-        let r = same(&mut kept, &modules);
+        let modules = &edits[k % 2];
+        let r = same_of(&mut kept, modules);
         fresh += r.full;
-        let live: usize = modules.values().map(String::len).sum();
+        let live: usize = modules.values().map(|source| source.len()).sum();
         let (bytes, memory) = kept.held();
         // Live modules, superseded ones up to the bound, and the last edit's.
         let bound = live
@@ -316,6 +321,8 @@ fn an_evaluation_a_new_engine_would_stop_runs_on_a_new_engine() {
         Reuse {
             elements_read: 0,
             elements_made: 0,
+            elements_walked: 0,
+            entries_scanned: 0,
             ..reuse
         },
         Reuse {
@@ -366,12 +373,17 @@ fn a_slide_written_only_as_an_element_type_runs_without_its_importer() {
     let deck = modules["deck.js"].replace("jsx(B, {})", "jsx(B, {}), jsx(A, {})");
     modules.insert("deck.js".into(), deck);
     assert_eq!(same(&mut kept, &modules), kept_run(1));
-    // An export added: the importer runs again, as linking it anew would.
-    let a = format!("{}\nexport const extra = 1;", modules["slides/a.js"]);
-    modules.insert("slides/a.js".into(), a);
+    // An export added is one no importer names; one taken out may be, so its importer runs again
+    // and says so.
+    let a = modules["slides/a.js"].clone();
+    let extra = format!("{a}\nexport const extra = 1;");
+    modules.insert("slides/a.js".into(), extra);
     let before = kept.reuse();
+    assert_eq!(same(&mut kept, &modules), kept_run(1));
+    assert_eq!(kept.reuse().relinked - before.relinked, 1);
+    modules.insert("slides/a.js".into(), a);
     assert_eq!(same(&mut kept, &modules), kept_run(2));
-    assert_eq!(kept.reuse().relinked, before.relinked);
+    assert_eq!(kept.reuse().relinked - before.relinked, 1);
 }
 
 #[test]
@@ -448,21 +460,22 @@ fn an_evaluation_tells_what_it_put_anew_in_the_tree_before_it() {
     let third = edit("slides/a.js", "'A1'", "'A2'");
     assert_eq!(third.since(&second), Some(&[0][..]));
     assert_eq!(third.since(&first), None, "the tree between was missed");
-    // An export added runs the importer again: the tree is read whole.
-    let fourth = edit(
-        "slides/a.js",
-        "export default",
-        "export const extra = 1;\nexport default",
-    );
+    // The entry run again: the tree is read whole.
+    let fourth = edit("deck.js", "jsx(B, {})", "jsx(B, {}), jsx(A, {})");
     assert_eq!(fourth.places(), None);
     let fifth = edit("slides/b.js", "'B1'", "'B2'");
     assert_eq!(fifth.since(&fourth), Some(&[1][..]));
 }
 
-/// The modules as the evaluator takes them.
+/// The modules as the evaluator takes them, transformed: each states first of all that it runs
+/// and where its elements are written. One that does not parse is handed as it is, for the
+/// engine's error.
 fn sources(modules: &BTreeMap<String, String>) -> ModuleSources {
     modules
         .iter()
-        .map(|(path, source)| (path.clone(), Arc::from(source.as_str())))
+        .map(|(path, source)| {
+            let js = transform(path, source).unwrap_or_else(|_| source.clone());
+            (path.clone(), Arc::from(js))
+        })
         .collect()
 }

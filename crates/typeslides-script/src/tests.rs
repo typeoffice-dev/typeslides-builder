@@ -148,8 +148,8 @@ fn the_runtime_collects_every_mistake_and_evaluates_on() {
 fn an_element_records_its_end_and_the_calls_it_was_built_in() {
     let deck = "import { jsxDEV } from '@typeslides/components/jsx-dev-runtime';\n\
                 import { Presentation, Slide, Shape } from '@typeslides/components';\n\
-                const at = (l, end) => ({ fileName: 'deck.tsx', lineNumber: l, columnNumber: 3 });\n\
-                const Card = () => jsxDEV(Shape, { __tcEnd: [11, 9] }, undefined, false, at(10));\n\
+                const at = (l) => ({ fileName: 'deck.tsx', lineNumber: l, columnNumber: 3 });\n\
+                const Card = () => jsxDEV(Shape, {}, undefined, false, { ...at(10), endLineNumber: 11, endColumnNumber: 9 });\n\
                 const Pair = () => jsxDEV(Card, {}, undefined, false, at(20));\n\
                 export default jsxDEV(Presentation, { children: [jsxDEV(Slide, { layout: 'a', children: [jsxDEV(Pair, {}, undefined, false, at(30))] }, undefined, false, at(2))] }, undefined, false, at(1));";
     let out = evaluate(modules(&[("deck.js", deck)]), "deck.js").unwrap();
@@ -161,7 +161,6 @@ fn an_element_records_its_end_and_the_calls_it_was_built_in() {
     };
     let at = card.source.as_ref().unwrap();
     assert_eq!((at.line, at.end_line, at.end_column), (10, 11, 9));
-    assert!(!card.props.contains_key("__tcEnd"), "{:?}", card.props);
     let calls: Vec<u32> = card.call_stack.iter().map(|s| s.line).collect();
     assert_eq!(calls, vec![20, 30], "innermost call first");
 }
@@ -322,10 +321,10 @@ fn every_module_of_the_package_is_compiled_in() {
     for module in found {
         let entry = match module.as_str() {
             "index" => "@typeslides/components".to_string(),
-            "components" | "library" | "registered" | "jsx-dev-runtime" | "data" => {
-                format!("@typeslides/components/{module}.js")
-            }
-            other => format!("@typeslides/components/{other}"),
+            "jsx-runtime" | "preserved" => format!("@typeslides/components/{module}"),
+            // What the package's own modules import by the file's name.
+            beside if !beside.contains('/') => format!("@typeslides/components/{beside}.js"),
+            primitives => format!("@typeslides/components/{primitives}"),
         };
         assert!(
             COMPONENTS.iter().any(|(name, _)| *name == entry),
