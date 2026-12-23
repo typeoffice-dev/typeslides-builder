@@ -4,9 +4,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use typecore_doc::Changed;
-use typecore_doc::Files;
-use typecore_doc::Work;
+use typecore_doc::{Changed, Files, Memo as CoreMemo, Work};
 use typeslides_doc::{ENTRY, Memo, build, evaluate, read_folder};
 
 fn deck(folder: &str) -> Files {
@@ -42,7 +40,7 @@ enum Check {
 /// Builds `files` through `memo`, checks its evaluated tree is the full evaluation's (and its
 /// build the full build's when `check` says so), and answers how many evaluations ran every
 /// module and how many modules the others ran again.
-fn same(memo: &mut Memo, files: &Files, changed: &[&str], check: Check) -> (u64, u64) {
+fn same(memo: &mut CoreMemo, files: &Files, changed: &[&str], check: Check) -> (u64, u64) {
     let before = memo.work();
     let built = memo.build(files, ENTRY, None, &told(changed));
     let full = evaluate(files, ENTRY).expect("the deck evaluates");
