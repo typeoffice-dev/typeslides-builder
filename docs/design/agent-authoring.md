@@ -301,7 +301,7 @@ prop, 열거값, 단위 문법, 테마 색 이름, 프리셋 도형 이름과 �
 | `expected_range` | 범위 기대 값(최솟값, 최댓값, 단위). `value-range`와 `layout-overflow`의 수정안 입력이고 언어 서버는 쓰지 않는다 |
 | `actual` | 실제로 쓴 값 |
 | `measured` | `layout-` 진단의 측정 근거. `Faces`(덱과 앱 글꼴로 측정)이거나 `Estimate`(글꼴 파일 없이 추정)이다. 다른 진단에는 없다 |
-| `fixes` | 수정안 목록. 수정안은 원문 편집 목록과 적용 가능성(`MachineApplicable` · `MaybeIncorrect`)이다 |
+| `fixes` | 수정안 목록. 수정안은 종류(`kind`), 그 종류의 문구에 들어갈 값(`args`), 제목(`title`), 원문 편집 목록, 적용 가능성(`MachineApplicable` · `MaybeIncorrect`)이다. 종류는 진단 코드처럼 닫힌 목록의 kebab-case 식별자이고(공유 종류와 제품이 더하는 종류), 값은 원문에 쓴 그대로의 텍스트(prop 이름, 값, 경로)다. `title`은 종류의 영어 문구에 값을 채운 파생 값이다. 앱, 언어 서버, `--ui-language`를 받는 CLI의 글자 출력은 `title`을 보이지 않고 `kind`와 `args`로 보이는 언어의 문구를 만든다 |
 
 코드마다 정적 표시 `type_expressible`을 둔다. TypeScript가 tsserver를 쓰는 편집기에서 같은 실수를 이미
 보고하는 코드가 참이다. 언어 서버는 클라이언트 설정 `typeslides.reportTypeExpressible`이 참일 때만 이
@@ -1032,7 +1032,7 @@ C 종류는 A와 B를 막지 않는다. 빌드가 실행되는 동안 서버는 
 | 설명 | 컴포넌트의 한 줄 설명과 쓰는 상황은 tsserver의 JSDoc. `typeslides lsp`는 빌드 결과를 더한다: 작성 단위의 상자, 줄 수, 넘침, 상속한 값과 그 값을 정한 파트(「크기 28pt, 슬라이드 레이아웃 『제목 및 내용』 본문에서」) | 마지막 빌드, 모델 상속 |
 | 시그니처 도움말 | props 객체 리터럴(`spPr={{ ln: { ... } }}`) 안에서 그 객체 타입의 필드와 단위. 쓰고 있는 필드를 활성 매개변수로 표시하고, 덱의 함수 컴포넌트에는 답하지 않는다 | registry 스키마 대응(`Registry::prop_fields`, `fields_at`). props 인터페이스를 쓰는 필드 목록과 같다 |
 | 진단 | 문법 진단(A), registry 진단과 배치 진단(C) | 진단 레코드 |
-| 수정안 | 진단 레코드의 `fixes`. `Diagnostic.data`에 싣고 `codeAction/resolve`에서 푼다 | 진단 레코드 |
+| 수정안 | 진단 레코드의 `fixes`. `Diagnostic.data`에 싣고 `codeAction/resolve`에서 푼다. 코드 액션의 제목은 수정안의 종류와 값으로 클라이언트의 언어에서 만든다 | 진단 레코드 |
 | 인레이 힌트 | 여는 태그 뒤에 `12.0 × 3.2 cm · 3 lines`, 세 번 쓴 작성자 컴포넌트 정의에 `×3` | 원문 위치로 찾은 배치 보고 |
 | 정의로 이동 | `layout="..."`에서 그 `<Layout>`으로, `idx={1}`에서 슬라이드 레이아웃의 그 개체 틀로, `{ scheme: "accent1" }`에서 `<Theme>`으로, 효과 `target`과 `anchor`에서 그 키의 요소로 | 덱 맥락의 원문 위치 |
 | 문서 구조 | `Presentation` → `Master` → `Layout`, `Section` → `Slide`(키) → 키나 컴포넌트로 표시한 요소 | 파일별 구조 색인, 파일과 슬라이드의 대응 |
@@ -1042,6 +1042,13 @@ C 종류는 A와 B를 막지 않는다. 빌드가 실행되는 동안 서버는 
 | 코드 렌즈 | `Slide` 위에 `render`와 `layout report` 명령 | 덱 맥락 |
 
 의미 기반 토큰 색은 제공하지 않는다. 코드 색은 tsserver가 칠하고, 계층은 완성 목록에서 보인다.
+
+서버가 직접 만드는 문구(설명의 줄, 인레이 힌트, 코드 렌즈의 제목, 완성 항목의 계층과 남은 개수, 수정안의 제목, 이름 바꾸기를
+거절한 이유)는 클라이언트의 언어로 만든다. 언어는 `initialize`의 `locale`에서 읽고, 빌더가 문구를 두지 않은 언어면 영어로 만든다.
+문구는 키로 찾는 자원이다. 서버 공통 문구는 `typecore-lsp`의 `strings/<언어>/lsp.ftl`, 프레젠테이션의 문구는 `typeslides-lsp`의
+`strings/<언어>/lsp.ftl`, 수정안 종류의 문구는 그 종류를 둔 크레이트의 `strings/<언어>/fixes.ftl`에 둔다. 제품의 훅(설명, 인레이
+힌트, 코드 렌즈, 계층 이름)은 문장 대신 메시지와 그 값(`Said`)을 돌려주고, 서버가 클라이언트의 언어로 문구를 만든다. 진단 레코드의
+`message`와 프로토콜 오류(잘못된 요청의 이유)는 영어로 남는다.
 
 **사용자 정의 요청**: 응답 JSON은 `typeslides-lang`에 정의한 serde 타입이고, CLI의 `--json` 출력과 MCP
 도구의 응답도 같은 타입이다.

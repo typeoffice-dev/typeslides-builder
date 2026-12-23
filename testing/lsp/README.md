@@ -8,6 +8,7 @@ Each folder is one case of the language server protocol check
 | --- | --- |
 | `file` | The deck path of the file the requests are about; it is opened in the server |
 | `initialization` | The client's initialization options (`reportTypeExpressible`, `inlayHints`) |
+| `locale` | The client's language (`initialize`'s `locale`), which the server makes its own words in; English without it |
 | `requests` | What is asked, in order: `completion`, `hover` and `definition` at the caret, `diagnostics` and `inlayHints` over the file, `fixes` |
 
 The caret is written `/*|*/` in the file and taken out before the file is opened. Every
