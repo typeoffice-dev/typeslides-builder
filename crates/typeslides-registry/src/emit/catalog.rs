@@ -2,6 +2,7 @@
 //! child rules, and the plan file's schema.
 
 use std::collections::BTreeMap;
+use std::mem;
 
 use serde_json::{Map, Value, json};
 use typecore_ooxml::FieldKind;
@@ -433,8 +434,9 @@ fn card(
 /// (`docs/design/agent-authoring.md`, authoring guide: a detail card of 2,100 characters).
 pub const CARD_CHARS: usize = 2100;
 
-/// A card past [`CARD_CHARS`] gives its design list to the pages that follow it, and, when
-/// it is still past, its contract.
+/// A card past [`CARD_CHARS`] gives its design list to the pages that follow it, and, while it
+/// is still past, its contract, then the entries of its advanced props, which it goes on
+/// listing by name and type.
 pub(super) fn fold_to_size(card: &mut Map<String, Value>, folded: &mut Map<String, Value>) {
     let size = |card: &Map<String, Value>| Value::Object(card.clone()).to_string().chars().count();
     if size(card) > CARD_CHARS
@@ -447,6 +449,22 @@ pub(super) fn fold_to_size(card: &mut Map<String, Value>, folded: &mut Map<Strin
         && let Some(contract) = card.remove("contract")
     {
         folded.insert("contract".into(), contract);
+    }
+    if size(card) > CARD_CHARS
+        && let Some(Value::Array(props)) = card.get_mut("props").and_then(|p| p.get_mut("props"))
+    {
+        let advanced = json!(PropGroup::Advanced.as_str());
+        for entry in props.iter_mut().filter(|p| p["group"] == advanced) {
+            let short = json!({
+                "name": entry["name"],
+                "type": entry["type"],
+                "group": entry["group"],
+            });
+            let full = mem::replace(entry, short);
+            if let Some(name) = full["name"].as_str() {
+                folded.insert(name.to_string(), full.clone());
+            }
+        }
     }
 }
 
