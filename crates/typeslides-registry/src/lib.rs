@@ -62,6 +62,7 @@ pub use emit::{
     CARD_CHARS, DrawnDesign, Field, deck_types, generated, generated_library, generated_model,
     library_catalog,
 };
+pub use library::cells as data_table;
 pub use library::pins::{self, Pin, Pins};
 pub use library::{EffectPreset, effect_presets};
 pub use meta::{PRESENTATION_RECORDS, ProductRecords, RecordsError};

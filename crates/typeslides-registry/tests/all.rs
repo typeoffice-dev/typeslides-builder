@@ -4,6 +4,7 @@
 mod typecore;
 
 mod choice_forms;
+mod data_cells;
 mod design_codes;
 mod design_names;
 mod document_components;
