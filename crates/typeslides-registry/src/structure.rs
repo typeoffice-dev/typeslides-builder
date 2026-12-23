@@ -14,6 +14,8 @@ use std::sync::Arc;
 
 use serde::Serialize;
 
+pub use crate::library::{Numbered, WrittenNumber, written_numbers};
+
 use crate::Registry;
 use typecore_model::language::{Catalog, Language};
 use typecore_registry::diagnostic::nearest;
@@ -92,11 +94,12 @@ pub struct SlideEntry {
     pub footnote_list: bool,
 }
 
-/// One footnote: the first `Footnote` of an identity, in deck order.
+/// One footnote: every `Footnote` of an identity, in deck order of the first.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct FootnoteEntry {
     /// The `id` given, `None` for a footnote named by its text.
     pub id: Option<String>,
+    /// The text of the first `Footnote` of the identity that states one, empty where none does.
     pub text: String,
     /// The key of the slide it first stands on.
     pub slide: SlideKey,
@@ -359,8 +362,13 @@ impl DeckStructure {
                 || matches!(node.props.get("show"), Some(Prop::Bool(false)));
             let mut numbers = Vec::new();
             for (id, text) in &facts.footnotes {
-                let number = match out.footnotes.iter().find(|f| f.is(id)) {
-                    Some(f) => f.number,
+                let number = match out.footnotes.iter_mut().find(|f| f.is(id)) {
+                    Some(f) => {
+                        if f.text.is_empty() {
+                            f.text.clone_from(text);
+                        }
+                        f.number
+                    }
                     None => {
                         let number = out.footnotes.len() as u32 + 1;
                         out.footnotes.push(FootnoteEntry {

@@ -4,10 +4,11 @@
 //! through its call, which notes what it read.
 
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 use super::{Call, Expanded, Scope, deep_merge, js, node, num, obj, read_structure, text};
 use crate::lint::FILLS;
-use crate::structure::{Answer, FootnoteId, StructureRead, footnote_text};
+use crate::structure::{Answer, DeckStructure, FootnoteId, StructureRead, footnote_text};
 use typecore_registry::node::{Child, Node, Prop};
 use typecore_registry::{Code, Diagnostic};
 
@@ -252,6 +253,79 @@ pub(super) fn source_list(mut call: Call<'_>) -> Expanded {
             .map(|(n, value)| footnote_line(&props, *n, value)),
     );
     text_box(call, paragraphs)
+}
+
+/// What a number a structure component writes counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Numbered {
+    /// The footnote of this number.
+    Footnote(u32),
+    /// The first slide of the section of this index.
+    Section(usize),
+}
+
+/// A number of the deck structure among the words a structure component writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrittenNumber {
+    /// The paragraph it stands in.
+    pub paragraph: usize,
+    /// Its characters there.
+    pub chars: Range<usize>,
+    /// What it counts.
+    pub of: Numbered,
+}
+
+/// The numbers among the words `call` writes where it stands on the slide `here` of a deck of
+/// `structure`, in reading order: the footnotes' of a `Footnotes` and a `SourceList`, the slide
+/// numbers of an `Agenda` that writes them. None for another component.
+pub fn written_numbers(
+    call: &Node,
+    structure: &DeckStructure,
+    here: Option<&str>,
+) -> Vec<WrittenNumber> {
+    let stated = |name: &str| call.props.get(name).filter(|p| **p != Prop::Null);
+    // A list's paragraphs stand under the `before` ones it writes over them.
+    let listed = |read: StructureRead, before: usize| match structure.answer(&read) {
+        Answer::Footnotes(notes) => notes
+            .iter()
+            .enumerate()
+            .map(|(i, (number, _))| WrittenNumber {
+                paragraph: before + i,
+                chars: 0..number.to_string().len(),
+                of: Numbered::Footnote(*number),
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    match call.component.as_str() {
+        "Footnotes" => here.map_or_else(Vec::new, |here| {
+            listed(StructureRead::FootnotesOf(here.to_string()), 0)
+        }),
+        "SourceList" => listed(
+            StructureRead::AllFootnotes,
+            usize::from(stated("title").is_some()),
+        ),
+        "Agenda" if stated("pageNumbers").is_some_and(js::truthy) => {
+            let Answer::Sections(sections) = structure.answer(&StructureRead::Sections) else {
+                return Vec::new();
+            };
+            sections
+                .iter()
+                .enumerate()
+                .filter_map(|(i, (name, first))| {
+                    // The number stands after the name and a tab.
+                    let start = name.chars().count() + 1;
+                    let number = first.as_ref()?.to_string();
+                    Some(WrittenNumber {
+                        paragraph: i,
+                        chars: start..start + number.len(),
+                        of: Numbered::Section(i),
+                    })
+                })
+                .collect()
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// The color of what stands in place of a reference to no slide.

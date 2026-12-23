@@ -17,10 +17,11 @@ use typecore_doc::DocError;
 use typecore_doc::Files;
 use typecore_doc::Work;
 use typecore_font::AppFonts;
+use typecore_registry::node::{Child, Node};
 use typeslides_doc::{
     Code, Diagnostic, ENTRY, Memo, SlidesMemo, build, evaluate, export_pptx, read_folder,
 };
-use typeslides_registry::structure::DeckStructure;
+use typeslides_registry::structure::{DeckStructure, Numbered, written_numbers};
 use typeslides_registry::{PRESENTATION_COMPONENTS, Registry};
 
 /// The contents slide: an agenda, a sentence with a footnote and a reference to the summary
@@ -74,7 +75,12 @@ fn deck() -> Files {
 
 /// The XML of each slide part of `files` exported, by part name.
 fn slides(files: &Files) -> Vec<(String, String)> {
-    let bytes = export_pptx(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    slides_in(files, None)
+}
+
+/// [`slides`], laid out and fitted with `fonts`.
+fn slides_in(files: &Files, fonts: Option<&Arc<AppFonts>>) -> Vec<(String, String)> {
+    let bytes = export_pptx(files, ENTRY, fonts).unwrap_or_else(|e| panic!("{e}"));
     let package = typeslides_pptx::read(&bytes).unwrap();
     assert!(package.findings.is_empty(), "{:?}", package.findings);
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
@@ -430,6 +436,187 @@ fn footnotes_of_one_id_or_text_share_a_number_and_the_source_list_holds_them_all
     assert!(sources[0][0].1, "the title is bold");
     assert_eq!(texts(&sources[1]), "1 2025 사업보고서");
     assert_eq!(texts(&sources[2]), "2 내부 집계");
+}
+
+/// The deck whose summary slide cites the contents slide's source with its text, and lists
+/// every source under a title.
+fn cited() -> Files {
+    let mut files = deck();
+    edit(
+        &mut files,
+        "slides/summary.tsx",
+        "<Title>요약</Title>",
+        "<Title>요약</Title>\n      <TextBox key=\"cite\" name=\"cite\" frame={{ x: \"1cm\", y: \"13cm\", width: \"10cm\", height: \"1cm\" }}>재고<Footnote>내부 집계</Footnote> 매출<Footnote id=\"filings\">2025 사업보고서</Footnote></TextBox>\n      <SourceList key=\"sources\" name=\"sources\" title=\"출처\" frame={{ x: \"12cm\", y: \"13cm\", width: \"10cm\", height: \"2cm\" }} />",
+    );
+    edit(
+        &mut files,
+        "slides/summary.tsx",
+        "import { BulletList,",
+        "import { Footnote, SourceList, TextBox, BulletList,",
+    );
+    files
+}
+
+#[test]
+fn the_text_of_an_id_is_the_first_one_its_footnotes_state() {
+    let mut files = cited();
+    // The contents slide's footnote, the first of its id, states no text.
+    edit(
+        &mut files,
+        "slides/contents.tsx",
+        "<Footnote id=\"filings\">2025 사업보고서</Footnote>",
+        "<Footnote id=\"filings\" />",
+    );
+    let notes = shape_runs(&slide_with(&files, "차례"), "notes");
+    assert_eq!(texts(&notes[0]), "1 2025 사업보고서");
+    let sources = shape_runs(&slide_with(&files, "재고"), "sources");
+    assert_eq!(texts(&sources[1]), "1 2025 사업보고서");
+    assert_eq!(texts(&sources[2]), "2 내부 집계");
+}
+
+/// Where the shape named `name` of a slide's XML stands: its top and its height, EMU.
+fn stands(xml: &str, name: &str) -> (i64, i64) {
+    let doc = roxmltree::Document::parse(xml).unwrap();
+    let shape = doc
+        .descendants()
+        .filter(|n| n.has_tag_name("sp"))
+        .find(|sp| {
+            sp.descendants()
+                .any(|n| n.has_tag_name("cNvPr") && n.attribute("name") == Some(name))
+        })
+        .unwrap_or_else(|| panic!("no shape {name:?}"));
+    let of = |tag: &str, attribute: &str| {
+        shape
+            .descendants()
+            .find(|n| n.has_tag_name(tag))
+            .and_then(|n| n.attribute(attribute))
+            .and_then(|v| v.parse().ok())
+            .unwrap_or_else(|| panic!("no {attribute} of {tag}"))
+    };
+    (of("off", "y"), of("ext", "cy"))
+}
+
+/// A `Footnotes` whose shape is fitted to its text from the bottom keeps its lower edge and
+/// grows upward by a line for each footnote.
+#[test]
+fn a_footnote_list_fitted_from_the_bottom_grows_upward() {
+    const CM: i64 = 360_000;
+    let fonts = common::app_fonts();
+    let mut files = deck();
+    edit(
+        &mut files,
+        "slides/contents.tsx",
+        "frame={{ x: \"1.27cm\", y: \"16cm\", width: \"30cm\", height: \"2cm\" }} size=\"10pt\"",
+        "frame={{ x: \"1.27cm\", y: \"17cm\", width: \"30cm\", height: \"1cm\" }} size=\"10pt\" shape={{ autofit: \"shape\", body: { anchor: \"b\" } }}",
+    );
+    let placed = |files: &Files| {
+        let xml = slides_in(files, Some(&fonts))
+            .into_iter()
+            .map(|(_, xml)| xml)
+            .find(|xml| xml.contains("차례"))
+            .expect("the contents slide");
+        stands(&xml, "notes")
+    };
+    let mut heights = Vec::new();
+    for source in ["내부 집계", "CRM 집계"] {
+        let (top, height) = placed(&files);
+        assert!((top + height - 18 * CM).abs() <= 2, "{top} {height}");
+        heights.push(height);
+        edit(
+            &mut files,
+            "slides/contents.tsx",
+            " 요약은",
+            &format!("<Footnote>{source}</Footnote> 요약은"),
+        );
+    }
+    let (top, height) = placed(&files);
+    assert!((top + height - 18 * CM).abs() <= 2, "{top} {height}");
+    heights.push(height);
+    let lines: Vec<i64> = heights.windows(2).map(|h| h[1] - h[0]).collect();
+    // A line of 10 pt text stands 10 to 20 pt under the one before.
+    for line in lines {
+        assert!((127_000..254_000).contains(&line), "{heights:?}");
+    }
+}
+
+/// The first element of `component` under `node`.
+fn first_of<'t>(node: &'t Node, component: &str) -> Option<&'t Node> {
+    if node.component == component {
+        return Some(node);
+    }
+    node.children.iter().find_map(|c| match c {
+        Child::Node(n) => first_of(n, component),
+        Child::Text(_) => None,
+    })
+}
+
+/// The numbers `written_numbers` answers are the characters the exported slides show there.
+#[test]
+fn the_numbers_a_structure_component_writes_stand_where_they_are_said_to() {
+    let files = cited();
+    let tree = evaluate(&files, ENTRY).unwrap().root;
+    let structure = DeckStructure::of(&Registry::new(&PRESENTATION_COMPONENTS), &tree);
+    let contents = slide_with(&files, "차례");
+    let summary = slide_with(&files, "재고");
+    for (component, xml, name, here, numbers) in [
+        (
+            "Agenda",
+            &contents,
+            "agenda",
+            "contents",
+            vec![
+                (0, "1", Numbered::Section(0)),
+                (1, "3", Numbered::Section(1)),
+            ],
+        ),
+        (
+            "Footnotes",
+            &contents,
+            "notes",
+            "contents",
+            vec![(0, "1", Numbered::Footnote(1))],
+        ),
+        (
+            "SourceList",
+            &summary,
+            "sources",
+            "summary",
+            vec![
+                (1, "1", Numbered::Footnote(1)),
+                (2, "2", Numbered::Footnote(2)),
+            ],
+        ),
+    ] {
+        let call = first_of(&tree, component).unwrap_or_else(|| panic!("no {component}"));
+        let shown: Vec<String> = shape_runs(xml, name).iter().map(|p| texts(p)).collect();
+        let found = written_numbers(call, &structure, Some(here));
+        let found: Vec<(usize, String, Numbered)> = found
+            .into_iter()
+            .map(|n| {
+                let chars = shown[n.paragraph].chars();
+                let text = chars.skip(n.chars.start).take(n.chars.len()).collect();
+                (n.paragraph, text, n.of)
+            })
+            .collect();
+        let expected: Vec<(usize, String, Numbered)> = numbers
+            .into_iter()
+            .map(|(p, text, of)| (p, text.to_string(), of))
+            .collect();
+        assert_eq!(found, expected, "{component}: {shown:?}");
+    }
+    // An agenda without slide numbers writes none, nor does an element of another kind.
+    let mut plain = files.clone();
+    edit(
+        &mut plain,
+        "slides/contents.tsx",
+        " numbered pageNumbers",
+        "",
+    );
+    let tree = evaluate(&plain, ENTRY).unwrap().root;
+    for component in ["Agenda", "Footnote", "SlideRef"] {
+        let call = first_of(&tree, component).unwrap_or_else(|| panic!("no {component}"));
+        assert_eq!(written_numbers(call, &structure, Some("contents")), []);
+    }
 }
 
 /// The contents and summary slides in a deck with no sections, whose root grandchildren are

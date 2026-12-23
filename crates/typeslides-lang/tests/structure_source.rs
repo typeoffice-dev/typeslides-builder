@@ -88,3 +88,20 @@ fn structure_values_are_computed_or_found_where_their_text_was_written() {
     }
     assert_eq!(source("sources", &["items", "5"]).chip, Chip::Default);
 }
+
+#[test]
+fn a_listed_text_is_found_at_the_first_footnote_of_its_id_that_states_one() {
+    let mut files = deck();
+    let contents = CONTENTS.replacen(
+        "        매출은",
+        "        재고<Footnote key=\"bare\" id=\"filings\" /> 매출은",
+        1,
+    );
+    files.insert("slides/contents.tsx".into(), contents.clone().into_bytes());
+    let tree = evaluate(&files, ENTRY).unwrap().root;
+    let notes = find(&tree, "notes").unwrap().path.to_string();
+    let path = ["items".to_string(), "0".to_string()];
+    let text = value_source(&SLIDES_LANG, &files, &tree, &notes, &path).unwrap();
+    let at = text.range.expect("the footnote's text literal");
+    assert_eq!(&contents[at], "2025 사업보고서");
+}
