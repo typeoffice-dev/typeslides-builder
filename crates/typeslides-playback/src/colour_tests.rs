@@ -9,7 +9,9 @@ use typeslides_render::{ElementStyle, RenderOptions, render_element, render_slid
 use crate::colour::{ColourBy, ColourSpace, ColourStep, colour};
 use crate::paragraph_tests::{text_box, with_fonts};
 use crate::tests::{deck, slide_xml, timing};
-use crate::{At, Frame, Played, SlideRedraw, SlideSummary, SlideTimeline, play, play_redrawn};
+use crate::{
+    At, Frame, NextChange, Played, SlideRedraw, SlideSummary, SlideTimeline, play, play_redrawn,
+};
 
 fn rgb(hex: u32) -> ResolvedColor {
     ResolvedColor {
@@ -222,6 +224,31 @@ fn a_step_that_changes_a_colour_lasts_as_long_in_the_show() {
         assert_eq!(timeline.step_end(1), Some(end), "{behaviours}");
         let summary = SlideSummary::of(&d, 0).expect("a slide");
         assert_eq!(summary.step_ends, [Some(0), Some(end)], "{behaviours}");
+    }
+}
+
+/// What the playback draws nothing of lasts all the same: the filter PowerPoint writes beside the
+/// opacity of its Transparency, and a property nothing is drawn for.
+#[test]
+fn a_step_lasts_as_long_as_what_nothing_is_drawn_of() {
+    let filter = format!(
+        r#"<p:animEffect filter="image" prLst="opacity: 0.5"><p:cBhvr><p:cTn id="11" dur="1200"/>{TARGET}</p:cBhvr></p:animEffect>"#
+    );
+    let property = format!(
+        r#"<p:anim calcmode="lin" valueType="num"><p:cBhvr><p:cTn id="11" dur="1200"/>{TARGET}<p:attrNameLst><p:attrName>style.lineheight</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:fltVal val="1"/></p:val></p:tav><p:tav tm="100000"><p:val><p:fltVal val="2"/></p:val></p:tav></p:tavLst></p:anim>"#
+    );
+    for behaviour in [filter, property] {
+        let d = slide(&filled(2, "0000FF", "Alpha"), &emphasis(9, &behaviour));
+        let timeline = SlideTimeline::read(&d, 0).expect("reads");
+        assert_eq!(timeline.step_end(1), Some(1200), "{behaviour}");
+        let summary = SlideSummary::of(&d, 0).expect("a slide");
+        assert_eq!(summary.step_ends, [Some(0), Some(1200)], "{behaviour}");
+        // Nothing moves meanwhile: a view draws no frame for it.
+        assert_eq!(
+            timeline.next_change(&At::step(1, 300)),
+            NextChange::Settled,
+            "{behaviour}"
+        );
     }
 }
 

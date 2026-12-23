@@ -203,6 +203,9 @@ pub(crate) enum Action {
     },
     /// `p:cmd type="call"`: a command to the target's media, which draws nothing itself.
     Command(MediaCall),
+    /// Nothing on the slide, for as long as the behaviour lasts: a property the playback does not
+    /// draw, or a filter PowerPoint shows the target whole through. The step lasts as long.
+    Nothing,
 }
 
 /// One behaviour of a step: its time, its target shape and what it changes.

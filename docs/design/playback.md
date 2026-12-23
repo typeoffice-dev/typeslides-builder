@@ -304,6 +304,7 @@ PowerPoint 16.114의 AppleScript `add effect`로 효과를 만들어 저장한 �
 - `p:transition@advClick`(기본 켜짐)은 클릭으로 다음 슬라이드를 시작하는지, `advTm`은 화면 전환이 끝난 뒤 몇
   ms가 지나면 다음 슬라이드를 시작하는지를 정한다. `advTm`이 있어도 슬라이드의 효과가 그보다 오래 걸리면 효과가 끝날 때
   다음 슬라이드를 시작한다. 두 규칙은 PowerPoint 16.114가 내보낸 동영상에서 측정했다(`testing/powerpoint-probes/playback`).
+  재생에서 그리지 않는 속성이나 `image` 필터를 쓰는 동작도 그 길이만큼 효과의 시간에 넣는다.
 - PowerPoint의 「예행 연습」은 기록한 시간을 각 슬라이드의 `advTm`으로 저장한다. PowerPoint 16.114 for Mac의 「슬라이드
   쇼 녹화」는 그에 더해 슬라이드마다 내레이션과 클릭 시간(`TIMING` 태그)을 저장하고, 사건 기록은 쓰지 않는다
   (「내레이션」, 「기록한 클릭 시간」). 다른 작성기가 쓴 덱의 사건 기록(`p14:showEvtLst`)은 기록마다

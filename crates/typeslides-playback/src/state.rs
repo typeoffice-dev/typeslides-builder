@@ -357,6 +357,9 @@ pub(crate) fn state(
     let (sw, sh) = size;
     for p in pending {
         let b = p.behaviour;
+        if b.action == Action::Nothing {
+            continue;
+        }
         let Some(target) = targets.get(&b.target) else {
             continue;
         };
@@ -476,7 +479,7 @@ pub(crate) fn state(
                 };
                 shape.rot += turn;
             }
-            Action::Command(_) => {}
+            Action::Command(_) | Action::Nothing => {}
             Action::Scale { from, to, by } => {
                 let axis = |f: Option<f64>, t: Option<f64>, b: Option<f64>| match (f, t, b) {
                     (_, _, Some(b)) if t.is_none() => 1.0 + (b - 1.0) * progress,
