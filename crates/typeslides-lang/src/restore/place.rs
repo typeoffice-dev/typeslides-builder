@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::iter::once;
 use std::ops::Range;
 
-use typecore_author::edit::{Patch, insert_child, written_children};
+use typecore_author::edit::{Patch, insert_child, whole_lines, written_children};
 use typecore_author::{ChildPart, offset};
 use typecore_doc::Files;
 use typecore_lang::QueryError;
@@ -28,15 +28,7 @@ pub(super) fn moved_back(slides: &Slides<'_>, here: &Node, there: &Node) -> Opti
     let home = parent_of(slides.there, there)?;
     let from = Written::of(slides.now.files, around)?;
     let to = Written::of(slides.now.files, slides.held(home)?)?;
-    let own = from.drawing(here)?;
-    let alone = nodes(around)
-        .filter(|node| from.drawing(node) == Some(own))
-        .count()
-        == 1;
-    if !alone || !from.is_element(own) {
-        return None;
-    }
-    let start = from.children[own].start;
+    let start = from.own(around, here)?.start;
     let after = before(home, there).find_map(|sibling| to.drawing(slides.held(sibling)?));
     let mut index = after.map_or(0, |after| after + 1);
     // The place is counted once the element is taken out.
@@ -48,6 +40,15 @@ pub(super) fn moved_back(slides: &Slides<'_>, here: &Node, there: &Node) -> Opti
         to: (to.jsx.file.to_string(), to.jsx.ranges.range.start),
         index,
     })
+}
+
+/// The patch that takes `node`, which stands in `around`, out of the deck now with the lines it
+/// alone stands on; none where its JSX is no child of its own.
+pub(super) fn taken_out(slides: &Slides<'_>, around: &Node, node: &Node) -> Option<Patch> {
+    let from = Written::of(slides.now.files, around)?;
+    let own = from.own(around, node)?;
+    let lines = whole_lines(from.jsx.source, own);
+    Some(Patch::new(from.jsx.file, lines, ""))
 }
 
 /// A node's JSX with the children the JSX runtime receives, by their ranges.
@@ -74,13 +75,15 @@ impl<'f> Written<'f> {
             .find_map(|start| self.children.iter().position(|c| c.contains(&start)))
     }
 
-    /// Whether the child at `index` is an element, not an expression that gives some.
-    fn is_element(&self, index: usize) -> bool {
-        self.jsx
-            .ranges
-            .parts
-            .iter()
-            .any(|part| matches!(part, ChildPart::Element(range) if *range == self.children[index]))
+    /// The JSX of `node`, one of `around`'s children, where it is a child of its own: an element
+    /// that draws no other child, not an expression that gives some.
+    fn own(&self, around: &Node, node: &Node) -> Option<&Range<usize>> {
+        let own = self.drawing(node)?;
+        let drawn = nodes(around).filter(|child| self.drawing(child) == Some(own));
+        let own = &self.children[own];
+        let mut parts = self.jsx.ranges.parts.iter();
+        let element = parts.any(|part| matches!(part, ChildPart::Element(range) if range == own));
+        (drawn.count() == 1 && element).then_some(own)
     }
 }
 
@@ -147,13 +150,63 @@ pub fn revival(
 ) -> Result<Revival, QueryError> {
     let slides = Slides::of(now, then, slide)
         .ok_or_else(|| QueryError::edit(format!("one of the builds has no slide {slide}")))?;
-    let missing = || QueryError::NoElement {
-        element: element.to_string(),
-    };
-    let asked = slides.other(element).ok_or_else(missing)?;
+    let asked = slides
+        .other(element)
+        .ok_or_else(|| no_element(element.to_string()))?;
     if slides.held(asked).is_some() {
         return Err(QueryError::edit(format!("{element} is in the deck now")));
     }
+    let Returned {
+        patches,
+        files,
+        back,
+        parent,
+        place,
+    } = returned(&slides, asked)?;
+    Ok(Revival {
+        back: PutBack {
+            edits: together(now.files, patches, None),
+            files,
+        },
+        element: back.path.to_string(),
+        parent: parent.path.to_string(),
+        place,
+    })
+}
+
+/// What writes `asked`, a node of the other build the deck no longer has and that draws no shape,
+/// into what it stood in, with the files that come back with it; none where no source writes it
+/// there.
+pub(super) fn come_back(
+    slides: &Slides<'_>,
+    asked: &Node,
+) -> Option<(Vec<Patch>, BTreeSet<String>)> {
+    let Returned { patches, files, .. } = returned(slides, asked).ok()?;
+    Some((patches, files))
+}
+
+fn no_element(element: String) -> QueryError {
+    QueryError::NoElement { element }
+}
+
+/// A node that comes back.
+struct Returned<'s> {
+    patches: Vec<Patch>,
+    /// The files that come back with it.
+    files: BTreeSet<String>,
+    /// What comes back: the node asked for, or what held it.
+    back: &'s Node,
+    /// What it comes back into.
+    parent: &'s Node,
+    /// Its index among the elements there; none for the end.
+    place: Option<usize>,
+}
+
+/// What puts `asked`, a node of the other build the deck no longer has, back after the one it
+/// followed there.
+fn returned<'s>(slides: &Slides<'s>, asked: &'s Node) -> Result<Returned<'s>, QueryError> {
+    let (now, then) = (slides.now, slides.then);
+    let missing = || no_element(asked.path.to_string());
     // What comes back, and what it stood in or was itself where the deck still has the parent.
     let (mut back, mut gone) = (asked, asked);
     let (home, parent) = loop {
@@ -203,13 +256,11 @@ pub fn revival(
     };
     let patch = insert_child(to.jsx.file, to.jsx.source, start, index, &text)
         .map_err(|e| QueryError::edit(e.to_string()))?;
-    Ok(Revival {
-        back: PutBack {
-            edits: together(now.files, once(patch).chain(imports).collect(), None),
-            files,
-        },
-        element: back.path.to_string(),
-        parent: parent.path.to_string(),
+    Ok(Returned {
+        patches: once(patch).chain(imports).collect(),
+        files,
+        back,
+        parent,
         place: index.and(place),
     })
 }

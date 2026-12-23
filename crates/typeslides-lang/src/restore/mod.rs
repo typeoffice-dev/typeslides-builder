@@ -13,6 +13,9 @@
 //! every name that JSX reads is still bound to the same or can be imported as it was, and
 //! otherwise with the JSX of what it evaluated to ([`revival`]); a slide comes back into the
 //! slide list the same way ([`slide_revival`]).
+//!
+//! Which elements of a slide two builds have otherwise, as a person tells them apart, is
+//! [`written_changes`]; what the slide has otherwise beside them is [`slide_changes`].
 
 mod deck;
 mod jsx;
@@ -20,22 +23,27 @@ mod patches;
 mod place;
 mod slides;
 mod values;
+mod written;
 
 use std::collections::BTreeSet;
 
 use typecore_author::edit::Patch;
 use typecore_doc::{Difference, Files, ValueOrigin};
 use typecore_registry::{Child, Node, Prop, SourceEdit};
-use typeslides_doc::{DeckModel, ElementDiff, EmuBox, SlideDiff, element_frame, layout_placed};
+use typeslides_doc::{
+    DeckModel, ElementDiff, ElementName, EmuBox, FieldChange, SlideDiff, element_frame,
+    layout_placed,
+};
 
 use crate::build_diff::BuildSources;
 use patches::{Move, together};
-use place::{lost, moved_back};
-use slides::{Slides, index};
+use place::{come_back, lost, moved_back, taken_out};
+use slides::{Slides, index, nodes};
 use values::{Back, Pair, plain_text};
 
 pub use deck::slide_revival;
 pub use place::{Revival, revival, slide_restore};
+pub use written::{WrittenChange, WrittenElement, written_changes};
 
 /// The source edits that put something back as another build had it, made together as one
 /// change.
@@ -52,7 +60,8 @@ pub struct PutBack {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ValueChange {
     /// The node that holds it, by its element path in the deck now: the element, or a
-    /// paragraph, run or cell written inside it.
+    /// paragraph, run or cell written inside it. One the deck no longer has is named by the
+    /// path it had, in what holds it now.
     pub node: String,
     /// The component of that node.
     pub component: String,
@@ -61,10 +70,11 @@ pub struct ValueChange {
     pub within: Option<String>,
     /// The prop's name, then the keys of objects and the indexes of lists inside its value;
     /// `children` for what stands between the node's tags, with the index of one text among
-    /// them; empty for the element itself, written as another component.
+    /// them; empty for the node itself, written as another component, or one only one of the
+    /// builds has.
     pub path: Vec<String>,
     /// The value the other build has; none where it has none. What stands between the tags is
-    /// its text, a component its name.
+    /// its text, another component its name, a node only that build has the text it holds.
     pub then: Option<Prop>,
     /// The value the deck has now; none where it has none.
     pub now: Option<Prop>,
@@ -134,30 +144,35 @@ pub fn element_changes(
         .iter()
         .filter(|changed| changed.after.element.as_deref() == Some(element))
         .collect();
-    let was = drawn.first()?.before.element.as_deref();
     let slides = Slides::of(now, then, &slide.slide)?;
+    let paired = drawn
+        .first()
+        .and_then(|changed| changed.before.element.as_deref());
+    let was = paired.or_else(|| slides.was(element));
+    // The shapes of a call that only one of the builds drew.
+    let alone = |shapes: &[ElementName], path: &str| {
+        let mut paths = shapes.iter().map(|shape| shape.element.as_deref());
+        paths.any(|of| of == Some(path))
+    };
+    let redrawn = was.is_some_and(|was| alone(&slide.added, element) || alone(&slide.removed, was));
+    if drawn.is_empty() && !redrawn {
+        return None;
+    }
     let moved = drawn.iter().find_map(|changed| changed.moved.as_ref());
     let mut values = Vec::new();
     let mut back = None;
     if let Some(here) = slides.element(element)
         && let Some(there) = was.and_then(|path| slides.other(path))
     {
-        let mut compared = Compared {
-            slides: &slides,
-            element: here,
-            changes: Vec::new(),
-        };
-        compared.node(here, there);
-        values = compared.changes;
+        values = Compared::of(&slides, here, there);
         back = moved.and_then(|_| moved_back(&slides, here, there));
     }
     let whole = put_back(now.files, &values, back.as_ref());
     let placed = placed(&slides, &slide.slide, &drawn);
-    let laid = |field: &Difference| field.path.0.starts_with("spPr/xfrm");
     let mut fields = drawn.iter().flat_map(|changed| &changed.fields);
+    let beyond = |field: &FieldChange| placed.is_none() || !of_frame(&field.difference);
     Some(ElementChanges {
-        derived: values.is_empty()
-            && fields.any(|field| placed.is_none() || !laid(&field.difference)),
+        derived: values.is_empty() && (redrawn || fields.any(beyond)),
         order: moved.map(|moved| OrderChange {
             then: moved.index_before,
             now: moved.index_after,
@@ -168,6 +183,34 @@ pub fn element_changes(
         placed,
         values,
         back: whole,
+    })
+}
+
+/// Whether `field` of a shape is one of its frame: a shape's, a group's, a table's or a chart's.
+fn of_frame(field: &Difference) -> bool {
+    let mut frames = ["spPr/xfrm", "grpSpPr/xfrm", "xfrm"].into_iter();
+    frames.any(|frame| field.path.0.starts_with(frame))
+}
+
+/// What the slide itself has otherwise in the deck `now` than in `then`, of the difference
+/// `slide` tells from `then` to `now`: its own props, and what it holds and draws no shape for,
+/// such as its notes; none where only its elements differ.
+pub fn slide_changes(
+    now: &BuildSources<'_>,
+    then: &BuildSources<'_>,
+    slide: &SlideDiff,
+) -> Option<ElementChanges> {
+    let slides = Slides::of(now, then, &slide.slide)?;
+    let values = Compared::of(&slides, slides.here, slides.there);
+    if values.is_empty() && slide.fields.is_empty() {
+        return None;
+    }
+    Some(ElementChanges {
+        derived: values.is_empty(),
+        order: None,
+        placed: None,
+        back: put_back(now.files, &values, None),
+        values,
     })
 }
 
@@ -237,6 +280,18 @@ struct Compared<'s> {
 }
 
 impl<'s> Compared<'s> {
+    /// Each value `element` of the deck now, a node of the slide `slides`, has otherwise than
+    /// `there` of the other build.
+    fn of(slides: &'s Slides<'s>, element: &'s Node, there: &'s Node) -> Vec<ValueChange> {
+        let mut compared = Compared {
+            slides,
+            element,
+            changes: Vec::new(),
+        };
+        compared.node(element, there);
+        compared.changes
+    }
+
     /// Tells the value at `path` of `node` changed, one of the prop that was and is `prop`, with
     /// what puts it back.
     fn tell(
@@ -354,14 +409,16 @@ impl<'s> Compared<'s> {
         let paired = here.len() == there.len()
             && here.iter().zip(&there).all(|((_, a), (_, b))| alike(a, b));
         if !paired {
-            // What holds other elements is not written again as a whole: they are compared as
-            // themselves.
             if here.len() == now.children.len() && there.len() == then.children.len() {
                 let text = |node: &Node| {
                     (!node.children.is_empty()).then(|| Prop::String(plain_text(node)))
                 };
                 let values = (text(now), text(then));
                 self.whole(now, vec!["children".into()], values, pair.content());
+            } else {
+                // What holds other elements is not written again as a whole: they are compared
+                // as themselves, and what stands beside them each alone.
+                self.beside(now, &here, &there);
             }
             return;
         }
@@ -377,6 +434,74 @@ impl<'s> Compared<'s> {
             }
         }
     }
+
+    /// Compares the nodes `here` and `there` that stand in `around` beside elements of the
+    /// slide: those both builds have with one another, the others each alone. A box that holds
+    /// elements comes and goes with them.
+    fn beside(
+        &mut self,
+        around: &'s Node,
+        here: &[(usize, &'s Child)],
+        there: &[(usize, &'s Child)],
+    ) {
+        fn of<'n>(children: &[(usize, &'n Child)]) -> Vec<&'n Node> {
+            let children = children.iter();
+            children
+                .filter_map(|(_, child)| match child {
+                    Child::Node(node) => Some(&**node),
+                    Child::Text(_) => None,
+                })
+                .collect()
+        }
+        let mut gone = of(there);
+        for node in of(here) {
+            let same = |other: &&Node| other.component == node.component && other.key == node.key;
+            if let Some(at) = gone.iter().position(same) {
+                self.node(node, gone.remove(at));
+            } else if !holds_one(node, &self.slides.elements) {
+                let patches = taken_out(self.slides, around, node).into_iter().collect();
+                self.alone(node, (Some(node), None), (patches, BTreeSet::new()));
+            }
+        }
+        for node in gone {
+            if !holds_one(node, &self.slides.others) {
+                let back = come_back(self.slides, node).unwrap_or_default();
+                self.alone(node, (None, Some(node)), back);
+            }
+        }
+    }
+
+    /// Tells `node`, which one of the builds alone has, with the patches that take it out or
+    /// write it again and the files that come back with it.
+    fn alone(
+        &mut self,
+        node: &Node,
+        (now, then): (Option<&Node>, Option<&Node>),
+        (patches, files): (Vec<Patch>, BTreeSet<String>),
+    ) {
+        let text = |node: Option<&Node>| node.map(|node| Prop::String(plain_text(node)));
+        let edits = together(self.slides.now.files, patches.clone(), None);
+        let stated = !edits.is_empty();
+        self.changes.push(ValueChange {
+            node: node.path.to_string(),
+            component: node.component.clone(),
+            within: None,
+            path: Vec::new(),
+            then: text(then),
+            now: text(now),
+            prop: (text(then), text(now)),
+            origin: ValueOrigin::Computed,
+            places: usize::from(stated),
+            back: stated.then_some(PutBack { edits, files }),
+            patches,
+        });
+    }
+}
+
+/// Whether `node` holds one of the slide's `elements`.
+fn holds_one(node: &Node, elements: &BTreeSet<String>) -> bool {
+    nodes(node)
+        .any(|child| elements.contains(&child.path.to_string()) || holds_one(child, elements))
 }
 
 /// What stands between the tags of `node`, with the index of each, but for the slide's

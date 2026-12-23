@@ -67,7 +67,7 @@ pub fn deck_diff_of(before: &Built, after: &BuildSources<'_>) -> DeckDiff {
 }
 
 /// The `Slide` node of the slide at `index`.
-pub(crate) fn slide_node<'t>(src: &BuildSources<'t>, index: usize) -> Option<&'t Node> {
+pub fn slide_node<'t>(src: &BuildSources<'t>, index: usize) -> Option<&'t Node> {
     let path = src
         .built
         .sites

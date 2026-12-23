@@ -81,7 +81,7 @@ pub use typecore_layout::Frame;
 
 pub use ast::{SLIDES_LANG, SlidesLang};
 pub use blocks::{Block, BlockDesign, BlockKind, SlideBlocks, blocks, blocks_in};
-pub use build_diff::{BuildSources, deck_diff_of};
+pub use build_diff::{BuildSources, deck_diff_of, slide_node};
 pub use calls::{NewCall, design_facets, new_call, sample_subject};
 pub use catalog::{
     CatalogFile, PatternHit, PatternRole, search_components, search_patterns, search_patterns_in,
@@ -159,8 +159,8 @@ pub use previews::{
 };
 pub use query_error::SlidesQueryError;
 pub use restore::{
-    ElementChanges, OrderChange, PutBack, Revival, ValueChange, element_changes, revival,
-    slide_restore, slide_revival,
+    ElementChanges, OrderChange, PutBack, Revival, ValueChange, WrittenChange, WrittenElement,
+    element_changes, revival, slide_changes, slide_restore, slide_revival, written_changes,
 };
 pub use returned::{PptxChanges, Unmappable, Unmapped, pptx_changes};
 pub use schemas::{deck_file_schemas, response_schemas};

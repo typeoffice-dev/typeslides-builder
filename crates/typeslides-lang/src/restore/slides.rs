@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use typecore_doc::Built;
 use typecore_registry::{Child, Node};
-use typeslides_doc::{DeckModel, paired_elements};
+use typeslides_doc::paired_elements;
+use typeslides_registry::kinds::SLIDE;
 
 use crate::build_diff::{BuildSources, slide_node};
 
@@ -47,6 +48,17 @@ impl<'s> Slides<'s> {
         })
     }
 
+    /// The path in the other build of the element at `path` of the deck now, where both have it.
+    pub(super) fn was(&self, path: &str) -> Option<&str> {
+        let mut pairs = self.paired.iter();
+        pairs.find_map(|(was, is)| (is == path).then_some(was.as_str()))
+    }
+
+    /// The path in the deck now of the element at `path` of the other build, where both have it.
+    pub(super) fn is(&self, path: &str) -> Option<&str> {
+        self.paired.get(path).map(String::as_str)
+    }
+
     /// The element at `path` of the deck now.
     pub(super) fn element(&self, path: &str) -> Option<&'s Node> {
         within(self.here, &|n| n.path.to_string() == path)
@@ -86,8 +98,7 @@ impl<'s> Slides<'s> {
 
 /// The position of the slide keyed `slide` in a build.
 pub(super) fn index(built: &Built, slide: &str) -> Option<usize> {
-    let slides = &DeckModel::of(built).deck.slides;
-    slides.iter().position(|s| s.key == slide)
+    built.parts.position(SLIDE, slide)
 }
 
 /// The element path of each element of the slide at `index`.

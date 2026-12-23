@@ -1,10 +1,11 @@
 //! What the lang tests share: the app font set, a validator for the JSON schema keywords
-//! the generated schemas use, and source edits applied to a deck's files.
+//! the generated schemas use, source edits applied to a deck's files, and a deck built twice.
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+pub mod two;
 #[path = "../../../typeslides-model/tests/typecore/mod.rs"]
 pub mod typecore;
 
