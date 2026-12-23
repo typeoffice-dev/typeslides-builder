@@ -461,3 +461,21 @@ fn a_default_name_is_taken_out_and_any_other_kept() {
         [Some("직사각형 3".into()), Some("직사각형 4".into())]
     );
 }
+
+#[test]
+fn an_element_is_called_by_its_kind_without_its_number() {
+    let kind = |child: &p::GroupShapeChoiceChoice, language| {
+        DefaultName::of(child).map(|name| name.kind(language))
+    };
+    let picture = p::GroupShapeChoiceChoice::Pic(Box::new(p::Picture {
+        nv_pic_pr: Some(Box::new(p::PictureNonVisual {
+            c_nv_pr: nv(4, Some("로고")),
+            ..Default::default()
+        })),
+        ..Default::default()
+    }));
+    assert_eq!(kind(&picture, Language::Korean), Some("그림"));
+    assert_eq!(kind(&picture, Language::English), Some("Picture"));
+    let rect = shape(5, None, preset("rect"));
+    assert_eq!(kind(&rect, Language::Korean), Some("직사각형"));
+}

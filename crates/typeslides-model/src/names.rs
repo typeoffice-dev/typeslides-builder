@@ -91,10 +91,14 @@ impl DefaultName {
         }
     }
 
+    /// The word in `language`: what kind of element it is.
+    pub fn kind(&self, language: Language) -> &'static str {
+        CATALOG.text(language, &self.key()).unwrap_or_default()
+    }
+
     /// The name in `language`: the word, a space and the number.
     pub fn text(&self, language: Language) -> String {
-        let word = CATALOG.text(language, &self.key()).unwrap_or_default();
-        format!("{word} {}", self.number)
+        format!("{} {}", self.kind(language), self.number)
     }
 }
 

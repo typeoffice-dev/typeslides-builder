@@ -447,21 +447,34 @@ pub fn resolve_in(
 /// group's members' texts one after another. `None` for an element that holds no text.
 #[must_use]
 pub fn element_text(deck: &Deck, slide: usize, location: &[usize]) -> Option<String> {
-    let tree = deck
-        .slides
-        .get(slide)?
-        .slide
-        .c_sld
-        .as_deref()?
-        .sp_tree
-        .as_deref()?;
-    element_text_in(tree, location)
+    element_text_in(tree_of(deck, slide)?, location)
 }
 
 /// [`element_text`] for the element at `location` of the shape tree `tree`: a slide's, a
 /// master's or a slide layout's.
 #[must_use]
 pub fn element_text_in(tree: &p::GroupShape, location: &[usize]) -> Option<String> {
+    text_of(child_at(tree, location)?)
+}
+
+/// The default name of the element at `location` of slide `slide`, whose word tells what kind
+/// of element it is ([`DefaultName::kind`]).
+#[must_use]
+pub fn element_default_name(deck: &Deck, slide: usize, location: &[usize]) -> Option<DefaultName> {
+    DefaultName::of(child_at(tree_of(deck, slide)?, location)?)
+}
+
+/// The shape tree of slide `slide`.
+fn tree_of(deck: &Deck, slide: usize) -> Option<&p::GroupShape> {
+    let slide = &deck.slides.get(slide)?.slide;
+    slide.c_sld.as_deref()?.sp_tree.as_deref()
+}
+
+/// The element at `location` of the shape tree `tree`.
+fn child_at<'t>(
+    tree: &'t p::GroupShape,
+    location: &[usize],
+) -> Option<&'t p::GroupShapeChoiceChoice> {
     let (last, groups) = location.split_last()?;
     let mut group = tree;
     for i in groups {
@@ -470,7 +483,7 @@ pub fn element_text_in(tree: &p::GroupShape, location: &[usize]) -> Option<Strin
             _ => return None,
         }
     }
-    text_of(group.choice.get(*last)?)
+    group.choice.get(*last)
 }
 
 fn text_of(child: &p::GroupShapeChoiceChoice) -> Option<String> {

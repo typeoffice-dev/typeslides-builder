@@ -8,10 +8,11 @@ use std::path::Path;
 
 use typecore_doc::Built;
 use typecore_doc::Files;
+use typecore_model::language::Language;
 use typeslides_doc::{
     DeckModel, DeckOrigin, ENTRY, ElementMatch, Locator, LocatorElement, LocatorError, LocatorWork,
-    SlideMatch, build, element_text, export_pptx, import_pptx, key_location, locate, locator_work,
-    read_folder, resolve,
+    SlideMatch, build, element_default_name, element_text, export_pptx, import_pptx, key_location,
+    locate, locator_work, read_folder, resolve,
 };
 
 const FOLDER: DeckOrigin<'static> = DeckOrigin::Folder;
@@ -261,6 +262,11 @@ fn an_elements_text_is_its_paragraphs_and_a_tables_rows_of_cells() {
         table,
         "구분\t상반기\t\n제품 A\t12\t15\n\t18\t21\n합계\t30\t36"
     );
+    let kind = |key: &str| {
+        element_default_name(&b_model.deck, s, &keyed(&b, s, key))
+            .map(|name| name.kind(Language::Korean))
+    };
+    assert_eq!(kind("table"), Some("표"));
 }
 
 #[test]
