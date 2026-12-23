@@ -525,8 +525,11 @@ async fn build_parts_stepping(
                 );
                 found.extend(linted.await);
             }
+            // An error among what the builder answers beside a deck is one it built the deck
+            // with.
+            let fails = found.iter().any(Diagnostic::is_error) || !evaluated.diagnostics.is_empty();
             found.append(&mut built.diagnostics);
-            if found.iter().any(Diagnostic::is_error) || !evaluated.diagnostics.is_empty() {
+            if fails {
                 Err(DocError::Model(found))
             } else {
                 built.diagnostics = found;

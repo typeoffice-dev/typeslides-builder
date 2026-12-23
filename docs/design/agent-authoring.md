@@ -373,7 +373,7 @@ prop 단위 수정안은 진단의 원문 위치에서 요소를 다시 읽어(`
 | `layout-unknown` | 오류 | `source` | 덱에 없는 슬라이드 레이아웃 아이디 | 덱의 슬라이드 레이아웃 아이디 중 선택 | 아니요 |
 | `placeholder-unpaired` | 경고 | `source` | 슬라이드 레이아웃에 짝이 없는 개체 틀 `type`과 `idx` | 가장 가까운 개체 틀, 제안 | 아니요 |
 | `key-duplicate` | 오류 | `source` | 한 파트에서 같은 키를 쓴 두 요소, 한 덱에서 같은 키를 쓴 두 슬라이드, 한 덱에서 같은 `key`를 쓴 두 마스터, 한 마스터에서 같은 `key`를 쓴 두 슬라이드 레이아웃. 대체 내용의 두 분기에 놓인 같은 요소는 한 요소로 본다. 슬라이드 레이아웃의 `id` 중복도 이 코드다 | 키 바꾸기, 제안 | 아니요 |
-| `reference-dangling` | 오류 | `source` | 효과 `target`, 연결선 `from` · `to`, `anchor`, `slide:` 하이퍼링크, `SlideRef`의 `to`, 키를 받는 스키마 필드가 범위에 없는 키를 가리킴. 슬라이드의 링크가 덱에 없는 사용자 지정 쇼 `id`를 가리킴 | 범위 안의 키 중 선택, 덱의 사용자 지정 쇼 `id` 중 선택 | 아니요 |
+| `reference-dangling` | 오류 | `source` | 효과 `target`, 연결선 `from` · `to`, `anchor`, `slide:` 하이퍼링크, `SlideRef`의 `to`, 키를 받는 스키마 필드가 범위에 없는 키를 가리킴. 슬라이드의 링크가 덱에 없는 사용자 지정 쇼 `id`를 가리킴. `SlideRef`의 오류는 빌드와 내보내기를 막지 않는다([deck-inputs.md](deck-inputs.md) 「덱 구조를 읽는 컴포넌트」의 진단) | 범위 안의 키 중 선택, 덱의 사용자 지정 쇼 `id` 중 선택 | 아니요 |
 | `chart-range-outside` | 경고 | `source` | 가져온 차트나 확장 차트의 수식이 파트에 포함된 통합 문서에 없는 시트나 셀 범위를 가리킴 | 없음 | 아니요 |
 | `asset-missing` | 오류 | `source` | 덱 폴더에 없는 파일 경로 | 가까운 파일 중 선택 | 아니요 |
 | `preserved-invalid` | 오류 | `source` | 보존 파일이 `preserved/manifest.json`의 기록과 다르거나 목록에 없음, 또는 보존 XML을 읽을 수 없음 | 없음 | 아니요 |
