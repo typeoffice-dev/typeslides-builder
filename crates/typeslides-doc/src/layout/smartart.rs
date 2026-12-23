@@ -14,6 +14,7 @@ use typecore_layout::smartart::{Anchor, Note, Paragraph, TextFit, TextNeed, lay_
 use typecore_model::parts::Diagram;
 use typecore_model::relationship::{RelKind, RelTarget};
 use typecore_model::schema::{a, dgm, dsp};
+use typecore_registry::steps::yield_now;
 use typecore_registry::{smartart_drawing, smartart_text_body};
 use typecore_text::EquationFace;
 use typecore_text::applied::script_fonts;
@@ -99,9 +100,10 @@ pub(super) struct Drawn {
 /// last layout from what `previous` kept of that slide, by the relationship its frame names, and keeping each
 /// slide's drawings in `kept`. The substitutions each drawing's text recorded are added to
 /// `rows` in slide order, taken or made, and the installed faces it was measured in to
-/// `installed`.
+/// `installed`. Run in steps (`typecore_registry::steps`): it yields after each drawing it
+/// makes.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn draw_reusing(
+pub(super) async fn draw_reusing(
     deck: &mut Deck,
     faces: &Faces,
     kinsoku: &Kinsoku,
@@ -166,6 +168,7 @@ pub(super) fn draw_reusing(
                         .and_then(|k| k.drawings.iter().find(|d| d.rel == rel_id))
                         .filter(|d| *d.inputs == *inputs)
                 });
+            let made = before.is_none();
             let (drawing, drawing_notes, drawing_rows, record, asked) = match before {
                 Some(d) => {
                     drawn.reused += 1;
@@ -215,6 +218,9 @@ pub(super) fn draw_reusing(
             }
             if let (Some(drawing), Some(diagram)) = (drawing, deck.diagrams.get_mut(index)) {
                 diagram.drawing = Some(drawing);
+            }
+            if made {
+                yield_now().await;
             }
         }
     }

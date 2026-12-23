@@ -58,7 +58,8 @@ pub fn build_deck_reusing(
     block_on(build(registry, root, files, profiles, Some(memo), None))
 }
 
-/// [`build_deck_reusing`] run in steps ([`typecore_registry::steps`]): it yields after each slide.
+/// [`build_deck_reusing`] run in steps ([`typecore_registry::steps`]): it yields after each
+/// slide it builds, and after each slide a stage before or after them reads anew.
 pub async fn build_deck_stepping(
     registry: &Registry,
     root: &Node,
@@ -151,8 +152,9 @@ async fn build(
     }
     // The unit rule reads library calls as written, and elsewhere only the numbers an
     // element states.
-    let (mut written, numbers) =
-        registry.written(root, profiles, slides.as_mut().map(|s| s.written()));
+    let (mut written, numbers) = registry
+        .written(root, profiles, slides.as_mut().map(|s| s.written()))
+        .await;
     b.settled = slides.as_mut().is_some_and(|s| s.written().settled);
     b.writer.findings.extend(written.units.iter().cloned());
     b.writer
@@ -185,7 +187,9 @@ async fn build(
     let (expanded, expansion_findings) = match slides.as_mut() {
         Some(slides) => {
             let (expansions, unchanged) = slides.expansions();
-            registry.expand_tree_reusing(root, expansions, unchanged, deck_components, &pins)
+            registry
+                .expand_tree_reusing(root, expansions, unchanged, deck_components, &pins)
+                .await
         }
         None => registry.expand_tree_with(root, deck_components, &pins),
     };
@@ -577,7 +581,8 @@ async fn build(
     if preview.is_none() {
         bakes.finish();
     }
-    b.check_slides(&deck, &slide_sources, profiles, slides.as_mut());
+    b.check_slides(&deck, &slide_sources, profiles, slides.as_mut())
+        .await;
     let (comment_index, tally) = match slides {
         Some(mut slides) => {
             slides.expansions().0.keep(&expanded);

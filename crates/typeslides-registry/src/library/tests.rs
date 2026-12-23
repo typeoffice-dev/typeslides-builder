@@ -9,6 +9,7 @@ use crate::PRESENTATION_COMPONENTS;
 use crate::RESERVED_NAMES;
 use crate::meta::{Category, library_records};
 use typecore_registry::node::{Source, object};
+use typecore_registry::steps::block_on;
 
 fn call(component: &str, props: Prop, children: Vec<Child>) -> Node {
     let Prop::Object(props) = props else {
@@ -1307,13 +1308,13 @@ fn an_expansion_that_read_the_palette_is_taken_again_only_while_the_palette_is_t
     };
     let mut kept = Expansions::default();
     let build = |accent2: &str, kept: &mut Expansions| {
-        let (tree, found) = registry.expand_tree_reusing(
+        let (tree, found) = block_on(registry.expand_tree_reusing(
             &themed_deck(accent2, slides()),
             kept,
             &WrittenMemo::default(),
             None,
             &Pins::default(),
-        );
+        ));
         assert!(found.is_empty(), "{found:#?}");
         kept.keep(&tree);
         tree
@@ -1406,13 +1407,13 @@ fn an_expansion_whose_call_moved_is_taken_where_the_call_stands_now() {
         deck
     };
     let build = |deck: &Node, kept: &mut Expansions| {
-        let (tree, found) = registry.expand_tree_reusing(
+        let (tree, found) = block_on(registry.expand_tree_reusing(
             deck,
             kept,
             &WrittenMemo::default(),
             None,
             &Pins::default(),
-        );
+        ));
         let full = registry.expand_tree(deck);
         assert_eq!(
             (&tree, &found),

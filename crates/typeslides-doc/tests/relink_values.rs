@@ -2,8 +2,7 @@
 //! as a child (`{slide_slide1}`). An edit to one slide module runs that module alone and puts
 //! its new value in the tree where the old one stood, so the deck module is neither parsed nor
 //! run again, and the evaluated tree and the build equal the full evaluation's and the full
-//! build. A module whose value the deck module uses otherwise is run through its importer as
-//! before.
+//! build. A module whose value the deck module uses otherwise runs with its importer.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -141,21 +140,18 @@ fn a_value_the_deck_module_uses_otherwise_runs_through_its_importer() {
 }
 
 #[test]
-fn a_slide_module_whose_export_is_no_element_runs_through_its_importer() {
+fn a_slide_module_exporting_another_value_no_module_reads_runs_alone() {
     let mut files = imported();
     let mut memo = Memo::default();
     memo.build(&files, ENTRY, None, &Changed::All).unwrap();
-    // The slide's module now exports a text next to the element: the deck module cannot use it,
-    // but the exports differ in kind, so the new value is not put in the tree.
+    // The slide's module now exports a text next to the element, which the deck module does not
+    // import: only the element is put in the tree.
     let text = String::from_utf8(files[SLIDE].clone()).unwrap();
     files.insert(
         SLIDE.into(),
         format!("{text}\nexport const note = \"n\";\n").into_bytes(),
     );
-    let (full, rerun, relinked) = same(&mut memo, &files, &[SLIDE]);
-    assert_eq!(full, 0);
-    assert!(rerun >= 1);
-    assert_eq!(relinked, 0, "an export added is the importer's to run");
+    assert_eq!(same(&mut memo, &files, &[SLIDE]), (0, 1, 1));
 }
 
 /// The deck with its second section written in a module of its own, which places the slides
@@ -183,12 +179,12 @@ fn with_section_module() -> Files {
 }
 
 #[test]
-fn a_module_placing_slides_is_changed_after_they_were_put_in_its_copy() {
+fn a_module_placing_slides_is_changed_after_they_were_put_in_its_element() {
     let mut files = with_section_module();
     let mut memo = Memo::default();
     memo.build(&files, ENTRY, None, &Changed::All).unwrap();
     let section = "sections/results.tsx";
-    // The slide module alone: its value stands in the copy of the section's element.
+    // The slide module alone: its value stands in the section's element.
     edit(
         &mut files,
         SLIDE,
@@ -196,12 +192,10 @@ fn a_module_placing_slides_is_changed_after_they_were_put_in_its_copy() {
         "t: \"분기별 매출 하나\"",
     );
     assert_eq!(same(&mut memo, &files, &[SLIDE]), (0, 1, 1));
-    // The section module is changed: the element it exported is no longer in the tree, a copy
-    // is, so the deck module runs again as it would without this change.
+    // The section module is changed: the element it exports now stands where the one before stood,
+    // the slide module's value in it.
     edit(&mut files, section, "name=\"실적\"", "name=\"실적 둘\"");
-    let (full, rerun, relinked) = same(&mut memo, &files, &[section]);
-    assert_eq!((full, relinked), (0, 0));
-    assert!(rerun >= 1);
+    assert_eq!(same(&mut memo, &files, &[section]), (0, 1, 1));
     // And the slide module's change then reaches the new element the deck holds.
     edit(
         &mut files,
@@ -209,6 +203,5 @@ fn a_module_placing_slides_is_changed_after_they_were_put_in_its_copy() {
         "t: \"분기별 매출 하나\"",
         "t: \"분기별 매출 둘\"",
     );
-    let (full, _, _) = same(&mut memo, &files, &[SLIDE]);
-    assert_eq!(full, 0);
+    assert_eq!(same(&mut memo, &files, &[SLIDE]), (0, 1, 1));
 }

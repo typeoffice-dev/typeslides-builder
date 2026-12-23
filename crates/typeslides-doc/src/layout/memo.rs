@@ -372,7 +372,8 @@ pub(crate) async fn lay_out_reusing(
         &mut installed,
         &mut info.diagram_notes,
         &mut drawn,
-    )?;
+    )
+    .await?;
     memo.drawn += drawn.drawn;
     memo.drawings_reused += drawn.reused;
     let mut seen = Vec::new();

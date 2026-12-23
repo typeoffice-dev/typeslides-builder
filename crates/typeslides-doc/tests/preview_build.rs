@@ -452,6 +452,12 @@ fn a_build_dropped_between_two_steps_leaves_the_next_builds_equal_to_the_build_a
             full.unwrap() == whole,
             "dropped after {dropped_after} steps"
         );
+        // An evaluation let go between its steps is gone on with in the engine it ran in.
+        assert_eq!(
+            memo.work().full_evaluations,
+            1,
+            "dropped after {dropped_after} steps"
+        );
         edit(
             &mut files,
             "slides/summary.tsx",

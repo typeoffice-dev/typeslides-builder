@@ -1,10 +1,8 @@
 //! Decks whose shape could mislead a relink, each edited the way a person edits it: every
 //! edit's evaluation equals the full evaluation, provenance included, and its build the full
-//! build. The decks hold more slides than a list of children needs to be indexed by the marks
-//! its elements hold, so a relink finds the calls it makes again through that index; each
-//! names what it puts at risk: a component every slide calls, an element placed in every
-//! slide, a component inside a component, a call whose props changed, slides in a section and
-//! in a list, a copy the deck's code made, the deck module edited between two letters, a
+//! build. Each names what it puts at risk: a component every slide calls, an element placed in
+//! every slide, a component inside a component, a call whose props changed, slides in a section
+//! and in a list, a copy the deck's code made, the deck module edited between two letters, a
 //! letter taken back, a component giving two slides in place of one, and a tree between two
 //! edits that no build holds.
 //!
@@ -18,7 +16,7 @@ use typecore_doc::{Changed, Files};
 use typecore_registry::{Child, Shared};
 use typeslides_doc::{ENTRY, Evaluated, Memo, build, evaluate, read_folder};
 
-/// Slides in each deck: more than a list of children needs to be indexed.
+/// Slides in each deck.
 const SLIDES: usize = 40;
 
 /// The quarterly deck's master, theme and media, without its slides and deck module.
@@ -169,8 +167,7 @@ fn built(files: &Files) -> Memo {
     memo
 }
 
-/// Letters typed into slides far apart, and into every slide in turn, so more slides are
-/// written anew than the index of the deck's list keeps apart from its order.
+/// Letters typed into slides far apart, and into every slide in turn.
 #[test]
 fn letters_typed_into_every_slide_in_turn_relink_as_the_full_evaluation() {
     let mut files = plain_deck();
@@ -551,11 +548,88 @@ fn a_letter_after_an_edit_that_builds_nothing() {
     assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
 }
 
-/// One letter looks at as many entries of the deck's lists in a deck ten times larger: the
-/// root's list finds the slide written anew by its index, at the first letter after the deck
-/// is built and at every letter after, in a deck whose slides stand in a section too.
+/// A component and the element handed to it as a child, both written anew by one edit: the
+/// component is made again around what its child gives now, however the two are nested.
 #[test]
-fn one_letter_looks_at_as_many_entries_in_a_deck_ten_times_larger() {
+fn a_component_and_what_it_holds_changed_in_one_edit() {
+    let card = |word: &str| {
+        format!(
+            "import {{ P, R, Shape }} from \"@typeslides/components\";\n\nexport default function Card(props) {{\n  return (\n    <Shape key=\"card\" geometry=\"rect\" frame={{{{ x: \"22cm\", y: \"12cm\", width: \"8cm\", height: \"3cm\" }}}}>\n      <P><R>{word}</R>{{props.children}}</P>\n    </Shape>\n  );\n}}\n"
+        )
+    };
+    let inner = |word: &str| {
+        format!(
+            "import {{ R }} from \"@typeslides/components\";\n\nexport default function Inner() {{\n  return <R>{word}</R>;\n}}\n"
+        )
+    };
+    let mut files = deck(
+        |i| {
+            slide(
+                i,
+                "text",
+                "      <Card><Inner /></Card>\n",
+                "import Card from \"../parts/card\";\nimport Inner from \"../parts/inner\";",
+            )
+        },
+        |i| format!("<Slide{i} />"),
+        "{}",
+    );
+    let paths = ["parts/card.tsx", "parts/inner.tsx"];
+    files.insert(paths[0].into(), card("card one").into_bytes());
+    files.insert(paths[1].into(), inner("inner one").into_bytes());
+    let mut memo = built(&files);
+    for word in ["two", "three"] {
+        files.insert(paths[0].into(), card(&format!("card {word}")).into_bytes());
+        files.insert(
+            paths[1].into(),
+            inner(&format!("inner {word}")).into_bytes(),
+        );
+        assert_eq!(same(&mut memo, &files, &paths).full, 0, "{word}");
+    }
+    // And each alone after both.
+    files.insert(paths[1].into(), inner("inner four").into_bytes());
+    assert_eq!(same(&mut memo, &files, &[paths[1]]).full, 0);
+    files.insert(paths[0].into(), card("card four").into_bytes());
+    assert_eq!(same(&mut memo, &files, &[paths[0]]).full, 0);
+}
+
+/// An element a slide's module makes once, outside its function, holding a component edited
+/// since: the slide's function, called again with other props, places what the component gives
+/// now.
+#[test]
+fn an_element_a_module_made_once_after_its_component_changed() {
+    let mut files = deck(
+        |i| {
+            format!(
+                "import {{ Slide, Title }} from \"@typeslides/components\";\nimport Footer from \"../parts/footer\";\n\nconst foot = <Footer />;\n\n\
+                 export default function Slide{i}(props) {{\n  return (\n    <Slide layout=\"title-content\" key=\"s{i}\">\n      <Title>Slide {i} part {{props.part}} text</Title>\n      {{foot}}\n    </Slide>\n  );\n}}\n"
+            )
+        },
+        |i| format!("<Slide{i} part={{1}} />"),
+        "{}",
+    );
+    let footer = "parts/footer.tsx";
+    files.insert(footer.into(), FOOTER.as_bytes().to_vec());
+    let mut memo = built(&files);
+    edit(&mut files, footer, "Footer one", "Footer two");
+    assert_eq!(same(&mut memo, &files, &[footer]).full, 0);
+    edit(
+        &mut files,
+        ENTRY,
+        "<Slide9 part={1} />",
+        "<Slide9 part={2} />",
+    );
+    assert_eq!(same(&mut memo, &files, &[ENTRY]).full, 0);
+    edit(&mut files, footer, "Footer two", "Footer three");
+    assert_eq!(same(&mut memo, &files, &[footer]).full, 0);
+}
+
+/// One letter follows as many links between the deck's elements in a deck ten times larger: the
+/// call made again is reached from the elements its module's component made, never through the
+/// lists that hold the slides, at the first letter after the deck is built and at every letter
+/// after, in a deck whose slides stand in a section too.
+#[test]
+fn one_letter_follows_as_many_links_in_a_deck_ten_times_larger() {
     let scanned = |count: usize, wrap: &str| -> Vec<u64> {
         let mut files = deck_of(
             count,

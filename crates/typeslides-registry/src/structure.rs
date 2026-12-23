@@ -19,6 +19,7 @@ use typecore_registry::diagnostic::nearest;
 use typecore_registry::node::{
     Child, Children, ElementPath, FastBuild, Node, PathMap, Prop, Shared, Source,
 };
+use typecore_registry::steps::yield_now;
 use typecore_registry::{Code, Diagnostic};
 
 /// A slide's key: its JSX key, or `slide<n>` from its index for a slide with none.
@@ -548,8 +549,13 @@ impl StructureMemo {
     }
 
     /// This structure updated to `root`, where `root` differs from the tree it was gathered
-    /// from only by slides that keep their place in it; `None` where it does not.
-    pub(crate) fn updated(mut self, registry: &Registry, root: &Node) -> Option<StructureMemo> {
+    /// from only by slides that keep their place in it; `None` where it does not. It yields
+    /// after each slide it reads (`typecore_registry::steps`).
+    pub(crate) async fn updated(
+        mut self,
+        registry: &Registry,
+        root: &Node,
+    ) -> Option<StructureMemo> {
         if root.component != "Presentation"
             || root.children.len() != self.children.len()
             || root.props.get("firstSlideNum") != self.first.as_ref()
@@ -568,6 +574,7 @@ impl StructureMemo {
                             let index = self.slots.get(at)?.first().copied().flatten()?;
                             let facts = slide_facts(b);
                             self.update(index, a, b, facts)?;
+                            yield_now().await;
                         }
                         Some("sections") => {
                             if a.props != b.props
@@ -584,6 +591,7 @@ impl StructureMemo {
                                     (Child::Node(x), Child::Node(y)) => {
                                         let index = (*self.slots.get(at)?.get(i)?)?;
                                         self.update(index, x, y, Facts::of(y))?;
+                                        yield_now().await;
                                     }
                                     _ => return None,
                                 }
