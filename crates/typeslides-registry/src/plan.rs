@@ -39,6 +39,20 @@ pub enum Delivery {
     Video,
 }
 
+impl Delivery {
+    /// Every way a deck is delivered: the closed list a screen that names them covers.
+    pub const ALL: &'static [Delivery] = &[Delivery::Presented, Delivery::Read, Delivery::Video];
+
+    /// The name a plan file writes.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Delivery::Presented => "presented",
+            Delivery::Read => "read",
+            Delivery::Video => "video",
+        }
+    }
+}
+
 /// How much a slide holds against the speaker notes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -46,6 +60,24 @@ pub enum ReadingMode {
     Text,
     Balanced,
     Presentation,
+}
+
+impl ReadingMode {
+    /// Every reading mode: the closed list a screen that names them covers.
+    pub const ALL: &'static [ReadingMode] = &[
+        ReadingMode::Text,
+        ReadingMode::Balanced,
+        ReadingMode::Presentation,
+    ];
+
+    /// The name a plan file writes.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ReadingMode::Text => "text",
+            ReadingMode::Balanced => "balanced",
+            ReadingMode::Presentation => "presentation",
+        }
+    }
 }
 
 /// One planned slide.
@@ -155,6 +187,20 @@ pub enum Rhythm {
     Dense,
     /// A rest of lower density.
     Breathing,
+}
+
+impl Rhythm {
+    /// Every place in the rhythm: the closed list a screen that names them covers.
+    pub const ALL: &'static [Rhythm] = &[Rhythm::Anchor, Rhythm::Dense, Rhythm::Breathing];
+
+    /// The name a plan file writes.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Rhythm::Anchor => "anchor",
+            Rhythm::Dense => "dense",
+            Rhythm::Breathing => "breathing",
+        }
+    }
 }
 
 /// The relation between a slide's contents that a slide pattern shows
@@ -272,26 +318,21 @@ mod tests {
         names
     }
 
-    #[test]
-    fn all_relations_are_every_value_a_plan_file_takes() {
-        assert_eq!(
-            sorted(Relation::ALL.iter().map(|r| r.as_str())),
-            schema_values::<Relation>()
-        );
-        for r in Relation::ALL {
-            assert_eq!(serde_json::to_value(r).unwrap(), r.as_str());
+    /// `all` is every value of `T` a plan file takes, each written as `name` says.
+    fn holds_every_value<T: JsonSchema + Serialize + Copy>(all: &[T], name: fn(T) -> &'static str) {
+        assert_eq!(sorted(all.iter().map(|v| name(*v))), schema_values::<T>());
+        for value in all {
+            assert_eq!(serde_json::to_value(value).unwrap(), name(*value));
         }
     }
 
     #[test]
-    fn all_pattern_intents_are_every_value_a_plan_file_takes_in_the_designs_order() {
-        assert_eq!(
-            sorted(PatternIntent::ALL.iter().map(|i| i.as_str())),
-            schema_values::<PatternIntent>()
-        );
-        for i in PatternIntent::ALL {
-            assert_eq!(serde_json::to_value(i).unwrap(), i.as_str());
-        }
+    fn a_closed_list_is_every_value_a_plan_file_takes() {
+        holds_every_value(Delivery::ALL, Delivery::as_str);
+        holds_every_value(ReadingMode::ALL, ReadingMode::as_str);
+        holds_every_value(Relation::ALL, Relation::as_str);
+        holds_every_value(Rhythm::ALL, Rhythm::as_str);
+        holds_every_value(PatternIntent::ALL, PatternIntent::as_str);
     }
 
     #[test]
