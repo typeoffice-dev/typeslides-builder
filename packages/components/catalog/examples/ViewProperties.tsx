@@ -10,7 +10,7 @@ export default (
     </Slide>
     <ViewProperties
       gridSpacing={{ cx: "72008emu", cy: "72008emu" }}
-      slideViewPr={{ cSldViewPr: { cViewPr: { origin: { x: 0, y: 0 }, scale: { sx: { d: 100, n: 100 }, sy: { d: 100, n: 100 } } } } }}
+      slideViewPr={{ cSldViewPr: { cViewPr: { origin: { x: "0cm", y: "0cm" }, scale: { sx: { d: 100, n: 100 }, sy: { d: 100, n: 100 } } } } }}
     />
   </Presentation>
 );
