@@ -135,7 +135,7 @@ use typeslides_model::schema::p;
 use typeslides_render::{GraphicPartBox, RenderOptions, Rendered, TextRangeBox, slide_size};
 
 pub use animated::{ANIMATION_BUDGET, ANIMATIONS_BUDGET, Animated};
-pub use axis::{AxisScale, Piece, PieceKind, Segment, ShowAxis};
+pub use axis::{AxisScale, Passed, Piece, PieceKind, Segment, ShowAxis};
 pub use between::{SlidePicture, transition_into, transition_into_as, transition_into_redrawn};
 pub use cache::{HELD, Timelines};
 pub use captions::{Cue, Cues};
