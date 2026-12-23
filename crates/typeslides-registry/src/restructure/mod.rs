@@ -6,6 +6,7 @@
 
 mod boxes;
 mod fold;
+mod narration;
 mod normalise;
 pub use normalise::SPELL_CHECK_STATE;
 mod proof;
@@ -90,6 +91,9 @@ pub enum Rewrite {
     DataTable,
     /// R8: charts as `BarChart`, `LineChart`, `PieChart` and the other chart components.
     Charts,
+    /// R15: a slide's recorded narration, its picture, time nodes, times and records, as
+    /// `Narration`.
+    Narration,
     /// R9: a slide's timing as `Animate` and its presets.
     Animate,
     /// R10: paragraph and run values a slide's text states equal to what it inherits.
@@ -114,7 +118,9 @@ pub enum Rewrite {
 }
 
 impl Rewrite {
-    /// The rewrites in the order an import runs them (`재작성`, the application order).
+    /// The rewrites in the order an import runs them (`재작성`, the application order), but for
+    /// R15: it takes values out of a slide's own props and its shape tree together, so it runs on
+    /// the slide before the others do.
     pub const ORDER: &'static [Rewrite] = &[
         Rewrite::Defaults,
         Rewrite::SpellCheck,
@@ -125,6 +131,7 @@ impl Rewrite {
         Rewrite::BulletList,
         Rewrite::DataTable,
         Rewrite::Charts,
+        Rewrite::Narration,
         Rewrite::Animate,
         Rewrite::ThemeColors,
         Rewrite::SharedStyles,
@@ -153,6 +160,7 @@ impl Rewrite {
             Rewrite::BulletList => "R6",
             Rewrite::DataTable => "R7",
             Rewrite::Charts => "R8",
+            Rewrite::Narration => "R15",
             Rewrite::Animate => "R9",
             Rewrite::Inherited => "R10",
             Rewrite::ThemeColors => "R11a",
@@ -314,7 +322,12 @@ impl Registry {
             if k == SPREAD {
                 continue;
             }
-            if k == "shape" && self.is_library(&node.component) {
+            if k == "shape"
+                && (self.is_library(&node.component)
+                    || declared
+                        .iter()
+                        .any(|p| p.name == k && matches!(p.ts, TsType::Residue(_))))
+            {
                 return true;
             }
             if declared.iter().any(|p| p.name == k) || convenience(k) {

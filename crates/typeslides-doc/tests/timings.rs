@@ -6,7 +6,8 @@ use std::path::Path;
 use typecore_author::edit::Patch;
 use typecore_doc::Files;
 use typeslides_doc::{
-    DeckModel, ENTRY, RecordedTimes, build, export_pptx, import_pptx, read_folder, timings_edit,
+    DeckModel, ENTRY, Narration, NarrationAudio, RecordedTimes, build, export_pptx, has_narration,
+    import_pptx, narration_edit, read_folder, timings_edit,
 };
 use typeslides_playback::SlideSummary;
 
@@ -74,6 +75,34 @@ fn rehearsing_again_replaces_the_times_and_a_slide_without_clicks_keeps_no_tag()
     let text = String::from_utf8(out["slides/motion.tsx"].clone()).unwrap();
     assert!(!text.contains("TIMING"), "{text}");
     assert_eq!(text.matches("advTm").count(), 1, "{text}");
+}
+
+/// A narration states the time and the clicks of its recording; those of a later rehearsal take
+/// their place, and the narration stays.
+#[test]
+fn a_rehearsal_over_a_recorded_slide_replaces_its_recorded_times() {
+    let files = quarterly();
+    let (at, _) = summary(&files, "motion");
+    let take = Narration {
+        audio: b"RIFF....WAVEfmt take".to_vec(),
+        format: NarrationAudio::Wav,
+        duration_ms: 4200,
+        clicks_ms: vec![1500, 3100],
+        ink: Vec::new(),
+    };
+    let first = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let edit = narration_edit(&first, &files, at, Some(&take)).unwrap();
+    let mut recorded = applied(&files, &edit.patches);
+    recorded.extend(edit.files);
+    let (_, before) = summary(&recorded, "motion");
+    assert_eq!(before.advance_after, Some(4200));
+    assert_eq!(before.recorded, vec![1500, 3100]);
+
+    let (out, after) = rehearsed(&recorded, "motion", &times(17205, &[8100, 11600]));
+    assert_eq!(after.advance_after, Some(17205));
+    assert_eq!(after.recorded, vec![8100, 11600]);
+    let again = build(&out, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(has_narration(&again, at));
 }
 
 #[test]

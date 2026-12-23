@@ -1,6 +1,5 @@
 //! Building a deck from a component tree.
 
-use crate::variants;
 use std::collections::BTreeSet;
 
 use super::index::Outside;
@@ -132,30 +131,8 @@ async fn build(
             Err(e) => listing_findings.push(format!("{MANIFEST}: {e}")),
         }
     }
-    let mut b = Builder {
-        registry,
-        writer,
-        charts: Vec::new(),
-        extended_charts: Vec::new(),
-        diagrams: Vec::new(),
-        imported_authors: Arc::from([]),
-        authors: Vec::new(),
-        legacy_authors: Vec::new(),
-        plan: LayoutPlan::default(),
-        plan_parts: Vec::new(),
-        layout_roots: BTreeMap::new(),
-        sites: Sites::default(),
-        author_calls: Vec::new(),
-        legacy_calls: Vec::new(),
-        positions_read: false,
-        deck_reads: DeckReads::default(),
-        settled: false,
-        slide_size: {
-            let (cx, cy) = variants::slide_size(root).unwrap_or(variants::DEFAULT_SLIDE_SIZE);
-            (cx.round() as i64, cy.round() as i64)
-        },
-        language: builds::text_language(root).map(str::to_owned),
-    };
+    let language = builds::text_language(root).map(str::to_owned);
+    let mut b = Builder::new(registry, writer, slide_size(root), language);
     let mut slides = memo.map(|m| Slides::new(m, &b.writer.preserved));
     for message in listing_findings {
         b.finding(Code::PreservedInvalid, Site::default(), message);

@@ -33,6 +33,7 @@ use crate::layout::PartRef;
 use crate::media_timing::add_media_timing;
 use crate::meta::{Accept, ChildRule, Slot};
 use crate::print::{MANIFEST, hex_sha256};
+use crate::variants;
 // The presentation's boxes module (the rules of its parts) and the core's (the walk) share a
 // name.
 use typecore_registry::boxes::{self as box_walk, BoxRules};
@@ -52,6 +53,7 @@ use typecore_registry::write::{
     ALTERNATE_CONTENT, CHOICE, FALLBACK, Writer, prop_names, variant_prop,
 };
 
+mod alone;
 mod auxiliary;
 mod build;
 mod chart_parts;
@@ -63,12 +65,13 @@ mod corrected;
 mod graphics;
 mod index;
 mod memo;
-mod narration;
+pub(crate) mod narration;
 mod ole;
 mod parts;
 pub(crate) mod resite;
 mod shapes;
 
+pub use alone::SlideAlone;
 pub use build::*;
 pub use index::{
     part_at, part_id, part_sites, shape_at, sited_parts, states_page_master, written_at,
@@ -300,6 +303,13 @@ struct Builder<'r> {
     language: Option<String>,
 }
 
+/// The size of the slides of the presentation `root` in EMU: the one it states, or the widescreen
+/// size of a presentation that states none.
+pub fn slide_size(root: &Node) -> (i64, i64) {
+    let (cx, cy) = variants::slide_size(root).unwrap_or(variants::DEFAULT_SLIDE_SIZE);
+    (cx.round() as i64, cy.round() as i64)
+}
+
 /// The slide-root container props a part's own props state, taken out of them.
 fn take_root_props(props: &mut BTreeMap<String, Prop>) -> BTreeMap<String, Prop> {
     let names: Vec<String> = props
@@ -340,6 +350,39 @@ fn slot_label(slot: &Slot) -> String {
         slot.name.to_string()
     } else {
         names.join(" or ")
+    }
+}
+
+impl<'r> Builder<'r> {
+    /// A builder that has built nothing, for a presentation whose slides are `slide_size` and that
+    /// states `language` for text that states none.
+    fn new(
+        registry: &'r Registry,
+        writer: Writer<'r>,
+        slide_size: (i64, i64),
+        language: Option<String>,
+    ) -> Self {
+        Builder {
+            registry,
+            writer,
+            charts: Vec::new(),
+            extended_charts: Vec::new(),
+            diagrams: Vec::new(),
+            imported_authors: Arc::from([]),
+            authors: Vec::new(),
+            legacy_authors: Vec::new(),
+            plan: LayoutPlan::default(),
+            plan_parts: Vec::new(),
+            layout_roots: BTreeMap::new(),
+            sites: Sites::default(),
+            author_calls: Vec::new(),
+            legacy_calls: Vec::new(),
+            positions_read: false,
+            deck_reads: DeckReads::default(),
+            settled: false,
+            slide_size,
+            language,
+        }
     }
 }
 

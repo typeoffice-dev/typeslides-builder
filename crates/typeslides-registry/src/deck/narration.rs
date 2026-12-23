@@ -1,6 +1,7 @@
 //! A slide's `Narration` lowered as PowerPoint for Mac saves a recorded narration
-//! (`docs/design/playback.md` 「내레이션」): the picture that carries the recording in the
-//! slide's lower right corner, the step-0 effect that plays it from the start and the narration
+//! (`docs/design/playback.md` 「내레이션」): the picture that carries the recording, where the call
+//! stands among the slide's shapes and in the slide's lower right corner unless it states a box,
+//! the step-0 effect that plays it from the start and the narration
 //! audio node, the recorded time as the transition's `advTm` and the recorded clicks as the
 //! slide's `TIMING` tag. The slide's own timing, transition and tags take them beside what
 //! they already hold. The contract's other parts are written where the file holds them
@@ -13,22 +14,24 @@ use std::collections::{BTreeMap, BTreeSet};
 use typecore_ooxml::write_fragment;
 use typecore_registry::diagnostic::Code;
 use typecore_registry::node::{Child, Node, Prop};
+use typecore_units::authored::length_emu;
 use typeslides_model::schema::p;
 
 use super::Builder;
+use crate::library::deep_merge;
 use crate::narration::{
-    ICON, StandIns, Trim, VOLUME, add_narration, add_recorded_ink, node_ids, numbered_in_order,
-    picture_xml, recorded_ink_xml,
+    ICON, PICTURE_NAME, Pictured, StandIns, Trim, VOLUME, add_narration, add_recorded_ink,
+    node_ids, numbered_in_order, picture_place, recorded_ink_xml,
 };
 use crate::presentation::INK_ACTION_PREFIX;
 
 /// The slide extension holding the recorded laser traces ([MS-PPTX] 2.3.1.17).
-const LASER_EXTENSION: &str = "{3A86A75C-4F4B-4683-9AE1-C65F6400EC91}";
+pub(crate) const LASER_EXTENSION: &str = "{3A86A75C-4F4B-4683-9AE1-C65F6400EC91}";
 /// The slide extension holding the recorded show events ([MS-PPTX] 2.3.1.26).
-const EVENTS_EXTENSION: &str = "{E180D4A7-C9FB-4DFB-919C-405C955672EB}";
+pub(crate) const EVENTS_EXTENSION: &str = "{E180D4A7-C9FB-4DFB-919C-405C955672EB}";
 
 /// The volume a `Narration` plays at without one: PowerPoint's recording, 80000 of 100000.
-const DEFAULT_VOLUME: f64 = 0.8;
+pub(crate) const DEFAULT_VOLUME: f64 = 0.8;
 
 /// What a slide's narration adds to its timing once the timing is made.
 pub(super) struct Narrated {
@@ -71,16 +74,17 @@ impl Narrated {
 }
 
 impl Builder<'_> {
-    /// Lowers the slide `slide_key`'s `Narration` call `node`: its picture is pushed onto
-    /// `shapes`, and the recorded time and clicks are written into the slide's `props`
-    /// (`transition`, the `TIMING` tag). `None`, with a finding, for a call that cannot be
-    /// lowered.
+    /// Lowers the slide `slide_key`'s `Narration` call `node`: its picture, and its strokes after
+    /// it, are put at `at` among `shapes`, and the recorded time and clicks are written into the
+    /// slide's `props` (`transition`, the `TIMING` tag). `None`, with a finding, for a call that
+    /// cannot be lowered.
     pub(super) fn narration(
         &mut self,
         node: &Node,
         slide_key: &str,
         props: &mut BTreeMap<String, Prop>,
         shapes: &mut Vec<Child>,
+        at: usize,
     ) -> Option<Narrated> {
         let src = match node.props.get("src") {
             Some(Prop::String(s)) if !s.is_empty() => s.clone(),
@@ -250,20 +254,9 @@ impl Builder<'_> {
                     fail(self, "ink states the box around its strokes in frame");
                     return None;
                 };
-                let length = |name: &str| match frame.get(name) {
-                    Some(Prop::Number(n)) if n.fract() == 0.0 => Some(*n),
-                    Some(Prop::String(s)) => {
-                        typecore_units::authored::length_emu(s).map(f64::round)
-                    }
-                    _ => None,
-                };
-                match (length("x"), length("y"), length("width"), length("height")) {
-                    // Whole EMU, far within i64.
-                    #[allow(clippy::cast_possible_truncation)]
-                    (Some(x), Some(y), Some(w), Some(h)) if w >= 0.0 && h >= 0.0 => {
-                        Some((src, (x as i64, y as i64, w as i64, h as i64)))
-                    }
-                    _ => {
+                match box_of(frame) {
+                    Some(frame) => Some((src, frame)),
+                    None => {
                         fail(self, "ink's frame states x, y, width and height as lengths");
                         return None;
                     }
@@ -278,23 +271,53 @@ impl Builder<'_> {
             Some(Prop::String(s)) if !s.is_empty() => s.clone(),
             _ => ICON.to_string(),
         };
+        let name = match node.props.get("name") {
+            None | Some(Prop::Null) => PICTURE_NAME.to_string(),
+            Some(Prop::String(s)) => s.clone(),
+            Some(_) => {
+                fail(self, "name is text");
+                return None;
+            }
+        };
+        let frame = match node.props.get("frame") {
+            None | Some(Prop::Null) => {
+                let (cx, cy) = self.slide_size;
+                self.deck_reads.slide_size = Some((cx, cy));
+                picture_place(cx, cy)
+            }
+            Some(p) => {
+                let stated = match p {
+                    Prop::Object(frame) => box_of(frame),
+                    _ => None,
+                };
+                let Some(stated) = stated else {
+                    fail(self, "frame states x, y, width and height as lengths");
+                    return None;
+                };
+                stated
+            }
+        };
+        let residue = match node.props.get("shape") {
+            None | Some(Prop::Null) => BTreeMap::new(),
+            Some(Prop::Object(residue)) => residue.clone(),
+            Some(_) => {
+                fail(self, "shape is an object of its picture's props");
+                return None;
+            }
+        };
         let key = node
             .key
             .clone()
             .unwrap_or_else(|| format!("narration-{slide_key}"));
-        let (cx, cy) = self.slide_size;
-        self.deck_reads.slide_size = Some((cx, cy));
-        let targets = BTreeMap::from([
-            ("rIdAudio".to_string(), Prop::String(src.clone())),
-            ("rIdMedia".to_string(), Prop::String(src)),
-            ("rIdIcon".to_string(), Prop::String(icon)),
-        ]);
-        let mut picture = match self.registry.node_from_xml(
-            "p:CT_Picture",
-            &picture_xml(None, cx, cy, trim.as_ref()),
-            &targets,
-        ) {
-            Ok((picture, _)) => picture,
+        let pictured = Pictured {
+            src: &src,
+            icon: &icon,
+            name: &name,
+            frame,
+            trim: trim.as_ref(),
+        };
+        let mut picture = match pictured.node(self.registry) {
+            Ok(picture) => picture,
             Err(e) => {
                 self.finding(
                     Code::ValueInvalid,
@@ -304,12 +327,13 @@ impl Builder<'_> {
                 return None;
             }
         };
+        picture.props = deep_merge(picture.props, residue);
         picture.key = Some(key.clone());
         picture.source = node.source.clone();
         picture.path = node.path.clone();
-        shapes.push(Child::from(picture));
-        // The recording's strokes: the content part PowerPoint saves, inside its branch, at
-        // the end of the shape tree (playback.md 「녹음한 잉크」).
+        shapes.insert(at, Child::from(picture));
+        // The recording's strokes: the content part PowerPoint saves, inside its branch, after
+        // the picture (playback.md 「녹음한 잉크」).
         let ink_key = match ink {
             Some((src, frame)) => {
                 let targets = BTreeMap::from([(
@@ -338,7 +362,7 @@ impl Builder<'_> {
                 mark_ink(&mut part, &ink_key);
                 part.source = node.source.clone();
                 part.path = node.path.clone();
-                shapes.push(Child::Node(part));
+                shapes.insert(at + 1, Child::Node(part));
                 Some(ink_key)
             }
             None => None,
@@ -550,10 +574,28 @@ fn ms_of(s: &str) -> Option<f64> {
     number.parse::<f64>().ok().map(|n| n * per_ms)
 }
 
+/// The box `frame` states as lengths: x, y, width and height in EMU.
+fn box_of(frame: &BTreeMap<String, Prop>) -> Option<(i64, i64, i64, i64)> {
+    let length = |name: &str| match frame.get(name) {
+        Some(Prop::Number(n)) if n.fract() == 0.0 => Some(*n),
+        Some(Prop::String(s)) => length_emu(s).map(f64::round),
+        _ => None,
+    };
+    let (x, y) = (length("x")?, length("y")?);
+    let (width, height) = (length("width")?, length("height")?);
+    if width < 0.0 || height < 0.0 {
+        return None;
+    }
+    // Whole EMU, far within i64.
+    #[allow(clippy::cast_possible_truncation)]
+    let stated = (x as i64, y as i64, width as i64, height as i64);
+    Some(stated)
+}
+
 /// One recorded show event as the file's record (`p14:showEvtLst`'s choice): its element by
 /// kind, `time`, `objId` (a key, which the deck turns into the shape's id, or a stated id), a
 /// trigger's `type` and a seek's `seek`.
-fn event_of(p: &Prop) -> Result<Prop, String> {
+pub(crate) fn event_of(p: &Prop) -> Result<Prop, String> {
     let Prop::Object(e) = p else {
         return Err("events are objects".to_string());
     };
@@ -607,7 +649,7 @@ fn event_of(p: &Prop) -> Result<Prop, String> {
 
 /// One laser trace as the file's list of points (`p14:tracePtLst`): each point's time and its
 /// place on the slide in EMU.
-fn trace_of(p: &Prop) -> Result<Prop, String> {
+pub(crate) fn trace_of(p: &Prop) -> Result<Prop, String> {
     let Prop::List(points) = p else {
         return Err("laser traces are lists of points".to_string());
     };
@@ -620,7 +662,7 @@ fn trace_of(p: &Prop) -> Result<Prop, String> {
         })?;
         let place = |name: &str| match pt.get(name) {
             Some(Prop::Number(n)) if n.fract() == 0.0 => Some(*n),
-            Some(Prop::String(s)) => typecore_units::authored::length_emu(s).map(f64::round),
+            Some(Prop::String(s)) => length_emu(s).map(f64::round),
             _ => None,
         };
         let (Some(x), Some(y)) = (place("x"), place("y")) else {

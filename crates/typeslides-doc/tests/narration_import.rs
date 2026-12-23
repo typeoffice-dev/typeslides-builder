@@ -5,59 +5,12 @@
 
 use crate::narrated;
 
-use std::collections::BTreeMap;
-use std::io::{Cursor, Read};
-
-use narrated::{narrated, two_click_deck};
+use narrated::{export, narrated, narration, parts, recorded, slide_module, two_click_deck};
 use typecore_doc::Files;
 use typeslides_doc::{
-    ENTRY, ImportOptions, Narration, NarrationAudio, build, export_pptx, has_narration,
-    import_pptx, import_pptx_with_options, narration_edit, recording_clear_edit, timing_clear_edit,
+    ENTRY, ImportOptions, build, has_narration, import_pptx, import_pptx_with_options,
+    recording_clear_edit, timing_clear_edit,
 };
-
-fn narration() -> Narration {
-    Narration {
-        audio: b"narration audio".to_vec(),
-        format: NarrationAudio::M4a,
-        duration_ms: 5000,
-        clicks_ms: vec![1500, 3100],
-        ink: Vec::new(),
-    }
-}
-
-/// Every part of the package `bytes`, by name.
-fn parts(bytes: &[u8]) -> BTreeMap<String, Vec<u8>> {
-    let mut z = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
-    let mut out = BTreeMap::new();
-    for i in 0..z.len() {
-        let mut f = z.by_index(i).unwrap();
-        let name = f.name().unwrap().into_owned();
-        let mut data = Vec::new();
-        f.read_to_end(&mut data).unwrap();
-        out.insert(name, data);
-    }
-    out
-}
-
-/// `files` with `narration` recorded on the first slide, or its narration cleared.
-fn recorded(files: &Files, narration: Option<&Narration>) -> Files {
-    let built = build(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
-    narrated(files, &narration_edit(&built, files, 0, narration).unwrap())
-}
-
-fn export(files: &Files) -> Vec<u8> {
-    export_pptx(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"))
-}
-
-/// The module the first slide is written in.
-fn slide_module(files: &Files) -> String {
-    files
-        .iter()
-        .filter(|(p, _)| p.ends_with(".tsx"))
-        .find(|(_, b)| String::from_utf8_lossy(b).contains("<Narration"))
-        .map(|(p, b)| String::from_utf8_lossy(b).into_owned() + "\n// " + p)
-        .unwrap_or_default()
-}
 
 #[test]
 fn a_narration_recorded_again_on_its_imported_slide_lowers_to_the_same_package() {

@@ -377,6 +377,38 @@ fn recording_again_without_clicks_after_a_clear_keeps_the_clicks_the_slide_holds
     );
 }
 
+/// The clicks of the narration a take with none replaces stay with the new one.
+#[test]
+fn recording_again_without_clicks_keeps_the_clicks_of_the_narration_it_replaces() {
+    let files = narrated(
+        r#"      <SG.Narration src="media/narration/plan.m4a" recorded={4.2} clicks={[1.5, 3.1]} />"#,
+    );
+    let index = plan_index(&files);
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let take = Narration {
+        audio: b"RIFF....WAVEfmt take".to_vec(),
+        format: NarrationAudio::Wav,
+        duration_ms: 6000,
+        clicks_ms: Vec::new(),
+        ink: Vec::new(),
+    };
+    let again = edited(
+        &files,
+        &narration_edit(&built, &files, index, Some(&take)).unwrap(),
+    );
+    let source = String::from_utf8(again[PLAN].clone()).unwrap();
+    assert!(
+        source.contains("recorded={6} clicks={[1.5, 3.1]}"),
+        "{source}"
+    );
+    let bytes = export_pptx(&again, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        all_tags(&bytes).contains("|1.5|1.6"),
+        "{}",
+        all_tags(&bytes)
+    );
+}
+
 /// The recording view's clear takes the narration, its show events and its recorded time; the
 /// clicks stay as the slide's `TIMING` tag (PowerPoint 16.114, measured).
 #[test]

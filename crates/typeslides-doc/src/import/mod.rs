@@ -363,8 +363,9 @@ fn import_read(
             // which R2 folds; the literal deck below states every path.
             let awaiting =
                 sketched_placeholders::await_inherited_paths(&registry, &baseline, &back.deck);
-            let restructured = restructure::Restructurer::new(&registry, &files, &tier, options)
-                .run(&awaiting, &mut report);
+            let restructured =
+                restructure::Restructurer::new(&registry, &awaiting, &files, &tier, options)
+                    .run(&awaiting, &mut report);
             // The literal deck is built once for every proof that compares with it.
             let literal = verdict::build_tree(&baseline, &Shared::default(), &files, options);
             // R10 reads the literal deck's model, which tells what each value is inherited

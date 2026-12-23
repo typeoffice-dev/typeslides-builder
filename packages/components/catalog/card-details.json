@@ -7001,6 +7001,53 @@
       "type": "string"
     }
   },
+  "Narration": {
+    "events": {
+      "description": "Recorded show events: kind, at, target (key or id), event, to.",
+      "group": "advanced",
+      "name": "events",
+      "type": "({ kind: \"trigger\" | \"play\" | \"stop\" | \"pause\" | \"resume\" | \"seek\" | \"null\"; at: number | string; target: string | number; event?: string; to?: number | string })[]"
+    },
+    "icon": {
+      "default": "media/narration/icon.png",
+      "description": "The picture the editing view shows, in the deck's files.",
+      "group": "advanced",
+      "name": "icon",
+      "type": "string"
+    },
+    "ink": {
+      "description": "Strokes drawn while recording: their file and box.",
+      "group": "advanced",
+      "name": "ink",
+      "type": "{ src: string; frame: Frame }"
+    },
+    "laser": {
+      "description": "Recorded laser traces, lists of points.",
+      "group": "advanced",
+      "name": "laser",
+      "type": "(({ at: number | string; x: Length; y: Length })[])[]"
+    },
+    "length": {
+      "description": "The recording's length.",
+      "group": "advanced",
+      "name": "length",
+      "type": "number | string",
+      "unit": "seconds"
+    },
+    "name": {
+      "default": "Audio",
+      "description": "The name of the picture.",
+      "group": "advanced",
+      "name": "name",
+      "type": "string"
+    },
+    "shape": {
+      "description": "Schema props merged over what the expansion writes; null deletes.",
+      "group": "advanced",
+      "name": "shape",
+      "type": "Residue<PictureProps>"
+    }
+  },
   "NumericRule": {
     "type": {
       "required": true,

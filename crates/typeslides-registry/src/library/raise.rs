@@ -118,16 +118,7 @@ impl Registry {
                 return None;
             }
             let mut call = bare;
-            // The residue is taken between the canonical forms and laid on the expansion as
-            // it is merged into: where that writes a list of one item, the residue holds
-            // the merged list whole, since a merge replaces a list.
-            let rest = match materialise(
-                &Prop::Object(self.resolved(&raw).props),
-                Prop::Object(residue(&expanded.props, &target.props)),
-            ) {
-                Prop::Object(o) => o,
-                _ => return None,
-            };
+            let rest = self.rest_of(&raw, &expanded, target);
             if !rest.is_empty() {
                 // The residue goes in `shape`, which a component without one cannot take.
                 if !declares(record, "shape") {
@@ -138,6 +129,26 @@ impl Registry {
             let back = self.normalized(&self.expand(&call).ok()?);
             (back == *target).then_some(call)
         })
+    }
+
+    /// The residue that merged over `raw`, a node an expansion writes, gives `target`; `expanded`
+    /// and `target` are normalized ([`Registry::normalized`]). It is taken between the canonical
+    /// forms and laid on the expansion as it is merged into: where that writes a list of one
+    /// item, the residue holds the merged list whole, since a merge replaces a list.
+    pub(crate) fn rest_of(
+        &self,
+        raw: &Node,
+        expanded: &Node,
+        target: &Node,
+    ) -> BTreeMap<String, Prop> {
+        match materialise(
+            &Prop::Object(self.resolved(raw).props),
+            Prop::Object(residue(&expanded.props, &target.props)),
+        ) {
+            Prop::Object(rest) => rest,
+            // An object laid on an object is an object.
+            _ => BTreeMap::new(),
+        }
     }
 
     /// Whether `target`, normalized, states every value `record` fixes.

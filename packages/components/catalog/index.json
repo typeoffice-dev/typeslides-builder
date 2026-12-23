@@ -2,7 +2,7 @@
   {
     "category": "structure",
     "name": "Box",
-    "summary": "A layout container: its children are placed by flex or grid, and it is written as a group when `group` is set, else not at all."
+    "summary": "A container that places its children by flex or grid, written as a group only when `group` is set."
   },
   {
     "category": "structure",
@@ -152,7 +152,7 @@
   {
     "category": "text",
     "name": "SlideNumber",
-    "summary": "The slide number, in the slide number placeholder: a slide number field, or the children given."
+    "summary": "The slide number, in its placeholder: a slide number field, or the children given."
   },
   {
     "category": "text",
@@ -257,7 +257,7 @@
   {
     "category": "media",
     "name": "OleObject",
-    "summary": "An embedded file another application opens (a workbook, a document), shown in a graphic frame as its preview picture."
+    "summary": "An embedded file of another application (a workbook, a document), shown as its preview picture."
   },
   {
     "category": "shape",

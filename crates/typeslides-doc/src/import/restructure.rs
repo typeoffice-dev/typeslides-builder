@@ -10,12 +10,12 @@
 
 use std::collections::BTreeMap;
 
-use typecore_registry::{Child, Node};
+use typecore_registry::{Child, Diagnostic, Node};
 use typeslides_registry::restructure::{
     Keeps, LIFTED_COMPONENTS, LiftedForms, PART_COMPONENTS, Rewrite, SHAPE_COMPONENTS,
     ShapeTreeProof,
 };
-use typeslides_registry::{Registry, text_language};
+use typeslides_registry::{Registry, SlideAlone, slide_size, text_language};
 
 use super::report::ImportReport;
 use super::{ImportForm, ImportOptions};
@@ -66,11 +66,14 @@ pub(super) struct Restructurer<'a> {
     /// The language the deck states for text that states none.
     language: Option<String>,
     ratio: f64,
+    /// The size of the presentation's slides in EMU.
+    slide_size: (i64, i64),
 }
 
 impl<'a> Restructurer<'a> {
     pub(super) fn new(
         registry: &'a Registry,
+        root: &Node,
         files: &Files,
         tier: &Tier,
         options: &ImportOptions,
@@ -94,14 +97,14 @@ impl<'a> Restructurer<'a> {
                 .filter(|r| r.keeps() <= most)
                 .collect(),
             preserved,
-            language: None,
+            language: text_language(root).map(str::to_owned),
             ratio: options.residue_ratio,
+            slide_size: slide_size(root),
         }
     }
 
     /// The deck tree `root` restructured.
-    pub(super) fn run(mut self, root: &Node, report: &mut ImportReport) -> Node {
-        self.language = text_language(root).map(str::to_owned);
+    pub(super) fn run(&self, root: &Node, report: &mut ImportReport) -> Node {
         self.tree(root, report)
     }
 
@@ -119,6 +122,14 @@ impl<'a> Restructurer<'a> {
     }
 
     fn part(&self, part: &Node, report: &mut ImportReport) -> Node {
+        // R15 takes values out of the slide's own props and its shape tree together, so it runs
+        // before the rewrites that prove each of them alone.
+        let narrated = if self.rewrites.contains(&Rewrite::Narration) {
+            self.narration(part, report)
+        } else {
+            None
+        };
+        let part = narrated.as_ref().unwrap_or(part);
         let mut out = self.part_props(part, report);
         let at = self.registry.shape_tree_entries(part);
         let entries: Vec<Child> = at.iter().map(|&i| part.children[i].clone()).collect();
@@ -140,10 +151,53 @@ impl<'a> Restructurer<'a> {
         out
     }
 
+    /// R15: the slide `part` with its recorded narration as a `Narration` call, the first form of
+    /// it that writes the slide the same; `None` for a part without one, and for a narration that
+    /// stays as it was read.
+    fn narration(&self, part: &Node, report: &mut ImportReport) -> Option<Node> {
+        if part.component != "Slide" {
+            return None;
+        }
+        let forms = self.registry.raise_narration(part, self.slide_size)?;
+        let count = report.count(Rewrite::Narration);
+        if forms.is_empty() {
+            count.keep("a form Narration does not write");
+            return None;
+        }
+        let Ok(original) = self.alone(part) else {
+            count.keep("slide does not write alone");
+            return None;
+        };
+        let raised = forms.into_iter().find(|form| {
+            self.alone(form)
+                .is_ok_and(|written| self.same_slide(&original, &written))
+        });
+        match raised {
+            Some(_) => count.applied += 1,
+            None => count.keep("P1"),
+        }
+        raised
+    }
+
+    /// What `slide` writes on its own.
+    fn alone(&self, slide: &Node) -> Result<SlideAlone, Vec<Diagnostic>> {
+        let language = self.language.as_deref();
+        self.registry
+            .slide_alone(slide, self.slide_size, language, &self.preserved)
+    }
+
+    /// P1 for a whole slide: whether two forms of it write the same part at the tier, with the
+    /// same relationships and tag lists.
+    fn same_slide(&self, original: &SlideAlone, written: &SlideAlone) -> bool {
+        written.rels == original.rels
+            && written.tags == original.tags
+            && same_part_xml(&original.xml, &written.xml, &self.tier)
+    }
+
     /// R9: a slide's timing as an `Animate` call when the call writes the timing whole,
     /// build list included; one effect `Animate` cannot write keeps the whole timing. `at`
     /// holds the indexes of the slide's shape-tree entries, which the rewrites keep in place.
-    fn timing(&self, mut slide: Node, at: &[usize], report: &mut ImportReport) -> Node {
+    fn timing(&self, slide: Node, at: &[usize], report: &mut ImportReport) -> Node {
         let Some(timing) = slide.props.get("timing").cloned() else {
             return slide;
         };
@@ -155,20 +209,29 @@ impl<'a> Restructurer<'a> {
                 .keep("effects Animate does not write");
             return slide;
         };
-        let written_with =
-            |call: &Child| r.slide_timing_xml(&entries, call, &self.preserved, language);
-        let written = written_with(&Child::from(call.clone()));
-        let original = r.timing_node(&timing).map(|t| written_with(&t));
-        if let (Ok(written), Some(Ok(original))) = (written, original)
-            && written == original
-        {
-            slide.props.remove("timing");
-            slide.children.push(Child::from(call));
+        let mut animated = slide.clone();
+        animated.props.remove("timing");
+        animated.children.push(Child::from(call.clone()));
+        let same = if holds_narration(&slide) {
+            // The narration adds its nodes to the timing of either form, so the slides compare.
+            match (self.alone(&slide), self.alone(&animated)) {
+                (Ok(original), Ok(written)) => self.same_slide(&original, &written),
+                _ => false,
+            }
+        } else {
+            let written_with =
+                |call: &Child| r.slide_timing_xml(&entries, call, &self.preserved, language);
+            let written = written_with(&Child::from(call));
+            let original = r.timing_node(&timing).map(|t| written_with(&t));
+            matches!((written, original), (Ok(w), Some(Ok(o))) if w == o)
+        };
+        if same {
             report.count(Rewrite::Animate).applied += 1;
+            animated
         } else {
             report.count(Rewrite::Animate).keep("P1");
+            slide
         }
-        slide
     }
 
     /// The part-level rewrites on a part's own props, each kept when the props it gives
@@ -342,6 +405,14 @@ impl<'a> Restructurer<'a> {
             _ => None,
         }
     }
+}
+
+/// Whether the slide `slide` states its recorded narration as a `Narration` call.
+pub(super) fn holds_narration(slide: &Node) -> bool {
+    slide
+        .children
+        .iter()
+        .any(|c| matches!(c, Child::Node(n) if n.component == "Narration"))
 }
 
 /// Every shape-tree element of `entries` in document order, a group before its children.
