@@ -1452,9 +1452,9 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 `design_ideas`, `slide_transition`, `filter`, `timeline`, `grid_dots`, `prohibited`, `music_note_2`,
 `fast_forward`, `rewind`, `flash`,
 `align_stretch_vertical`, `align_top`, `arrow_circle_up`, `arrow_exit`, `arrow_next`, `arrow_previous`,
-`auto_fit_width`, `bookmark_add`, `bookmark_off`, `branch_compare`, `document_bullet_list_clock`, `document_edit`, `document_one_page_multiple`,
-`full_screen_maximize`, `history`, `layout_column_two`, `layout_row_two`, `mail_read`, `open`, `padding_left`,
-`table_edit`, `table_link`, `text_wrap`,
+`auto_fit_width`, `bookmark_add`, `bookmark_off`, `bot`, `branch_compare`, `document_bullet_list_clock`, `document_edit`, `document_one_page_multiple`,
+`full_screen_maximize`, `history`, `layout_column_two`, `layout_row_two`, `library`, `mail_read`, `open`, `padding_left`,
+`puzzle_piece`, `record_stop`, `send`, `table_edit`, `table_link`, `text_wrap`,
 `brightness_high`, `transparency_square`, `image_arrow_counterclockwise`, `crop`, `ratio_one_to_one`, `scale_fill`, `scale_fit`,
 `wand`, `table_resize_column`, `table_resize_row`, `braces`, `braces_variable`, `calendar`, `number_symbol`,
 `text_grammar_settings`이다. 두 앱이 함께
@@ -1480,7 +1480,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 | --- | --- |
 | 도구 막대 단추 | 아이콘 20과 오른쪽 이름, 높이 28. 켜진 보기는 `#D6D6D6` 바탕 |
 | 구분선 | 도구 막대의 세로 선, 메뉴의 가로 선 |
-| 상태 표시줄 칸과 상태 표시 | 아이콘 15와 이름, 강조 상태는 강조색, 켜진 상태는 `#D6D6D6` 바탕 |
+| 상태 표시줄 칸과 상태 표시 | 아이콘 15와 이름, 강조 상태는 강조색, 경고 상태는 경고 막대의 글자색, 켜진 상태는 `#D6D6D6` 바탕 |
 | 메시지 막대 | 정보 · 경고 · 오류, 「색」의 표 |
 | 대화상자 틀 | 어두운 막 위의 상자. 머리글과 오른쪽 아래 단추 줄(주 단추가 오른쪽 끝)은 패널 색, 그 사이의 본문은 「색」의 대화상자 본문 바탕이다. 알림은 상자 전체가 대화상자 본문 바탕이다 |
 | 팝오버와 메뉴 | 흰 바탕, 테두리 `#D0D0D0`, 둥근 모서리 8, 그림자. 발표자 보기와 쇼 도구의 메뉴는 「치수」의 어두운 메뉴 |
