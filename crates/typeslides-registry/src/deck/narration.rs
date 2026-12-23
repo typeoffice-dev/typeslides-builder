@@ -8,7 +8,7 @@
 //! the play command's duration, the show's events (`p14:showEvtLst`) and the laser traces
 //! (`p14:laserTraceLst`) in the slide's extension list.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use typecore_ooxml::write_fragment;
 use typecore_registry::diagnostic::Code;
@@ -17,7 +17,8 @@ use typeslides_model::schema::p;
 
 use super::Builder;
 use crate::narration::{
-    ICON, Trim, VOLUME, add_narration, add_recorded_ink, picture_xml, recorded_ink_xml,
+    ICON, StandIns, Trim, VOLUME, add_narration, add_recorded_ink, node_ids, numbered_in_order,
+    picture_xml, recorded_ink_xml,
 };
 use crate::presentation::INK_ACTION_PREFIX;
 
@@ -46,6 +47,26 @@ impl Narrated {
     /// Whether the narration has recorded strokes.
     pub(super) fn has_ink(&self) -> bool {
         self.ink.is_some()
+    }
+
+    /// `timing` with the narration added: the effect that plays its picture, its audio node and
+    /// the entrance of its strokes, both shapes named by their numbers in `stand_ins`.
+    fn added_to(
+        &self,
+        mut timing: p::SlideTiming,
+        stand_ins: &mut StandIns,
+    ) -> Result<p::SlideTiming, String> {
+        add_narration(
+            &mut timing,
+            &stand_ins.number(&self.key),
+            self.volume,
+            self.muted,
+            self.length.as_deref(),
+        )?;
+        if let Some(ink) = &self.ink {
+            add_recorded_ink(&mut timing, &stand_ins.number(ink))?;
+        }
+        Ok(timing)
     }
 }
 
@@ -352,40 +373,46 @@ impl Builder<'_> {
     }
 
     /// `timing`, made when the slide has none, with the narration `narrated` plays added: the
-    /// step-0 effect that plays it from the start and its audio node.
+    /// step-0 effect that plays it from the start and its audio node. Its time nodes are numbered
+    /// in the order they stand; a timing `as_written` in the slide's schema prop keeps the numbers
+    /// it states, and the narration's nodes take free ones.
     pub(super) fn narration_timing(
         &mut self,
         node: &Node,
         timing: Option<Node>,
         narrated: &Narrated,
         component: &str,
+        as_written: bool,
     ) -> Option<Node> {
-        let mut model: p::SlideTiming = match &timing {
-            Some(t) => self.settings(t, "p:CT_SlideTiming", "p:timing"),
+        // The timing is read here on its own, before the slide's shapes are written: numbers stand
+        // for the shapes it names by key.
+        let mut stand_ins = StandIns::default();
+        let model: p::SlideTiming = match &timing {
+            Some(t) => {
+                let (numbered, numbers) = StandIns::numbering(t);
+                stand_ins = numbers;
+                self.settings(&numbered, "p:CT_SlideTiming", "p:timing")
+            }
             None => p::SlideTiming::default(),
         };
-        if let Err(e) = add_narration(
-            &mut model,
-            &narrated.key,
-            narrated.volume,
-            narrated.muted,
-            narrated.length.as_deref(),
-        ) {
-            self.finding(Code::ValueInvalid, node, e);
-            return timing;
-        }
-        if let Some(ink) = &narrated.ink
-            && let Err(e) = add_recorded_ink(&mut model, ink)
-        {
-            self.finding(Code::ValueInvalid, node, e);
-            return timing;
-        }
-        let xml = write_fragment(&model, "p:timing");
-        match self
-            .registry
-            .node_from_xml("p:CT_SlideTiming", &xml, &BTreeMap::new())
-        {
+        let kept = if as_written {
+            node_ids(&model)
+        } else {
+            BTreeSet::new()
+        };
+        let made = narrated
+            .added_to(model, &mut stand_ins)
+            .and_then(|made| numbered_in_order(&made, &kept))
+            .and_then(|made| {
+                self.registry.node_from_xml(
+                    "p:CT_SlideTiming",
+                    &write_fragment(&made, "p:timing"),
+                    &BTreeMap::new(),
+                )
+            });
+        match made {
             Ok((mut written, _)) => {
+                stand_ins.name(&mut written);
                 written.component = component.to_string();
                 if let Some(t) = &timing {
                     written.source = t.source.clone();
