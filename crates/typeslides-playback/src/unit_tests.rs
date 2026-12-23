@@ -366,15 +366,12 @@ fn character_ranges_count_their_letters_against_the_copies_bound() {
         "{:?}",
         tl.unplayed()
     );
-    assert_eq!(tl.timeline.units.len(), 1);
+    let units = &tl.timing.timeline.units;
+    assert_eq!(units.len(), 1);
     // The accepted range is held as one run of letters, not a list of each.
-    assert!(tl.timeline.units.values().all(|u| u.units.len() == 1));
+    assert!(units.values().all(|u| u.units.len() == 1));
     assert_eq!(
-        tl.timeline
-            .units
-            .values()
-            .map(|u| u.each().count())
-            .sum::<usize>(),
+        units.values().map(|u| u.each().count()).sum::<usize>(),
         20_000
     );
 }

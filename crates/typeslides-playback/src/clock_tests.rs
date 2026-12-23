@@ -4,11 +4,12 @@
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typeslides_model::deck::{Deck, Slide};
 
+use crate::stage_tests::Running;
 use crate::tests::{deck, effect, slide_xml};
 use crate::{
-    At, CallPlace, Cues, Fired, LONGEST_MS, MediaCall, MediaClock, MediaEvent, MediaKind,
-    MediaSource, PlayerCommand, PlayerId, ShowPlan, SlideSound, SlideTimeline, TimedCall,
-    TransitionSound, TriggerEvent,
+    At, CallPlace, Cues, Fired, Heard, LONGEST_MS, MediaCall, MediaClock, MediaCue, MediaEvent,
+    MediaKind, MediaSource, PlayerCommand, PlayerId, ShowPlan, SlideSound, SlideTimeline,
+    TimedCall, TransitionSound, TriggerEvent,
 };
 
 /// A video picture `spid` whose media is `rIdM` and whose poster is `rIdP`, with `media`
@@ -308,7 +309,7 @@ fn a_play_call_starts_at_the_trim_with_the_faded_volume_and_stops_at_the_trimmed
     assert_eq!(states[0].at, 3000.0);
     assert_eq!(states[0].span, (1000.0, Some(5000.0)));
     assert!((states[0].gain - 0.8).abs() < 1e-9);
-    // The span is 4 s: it ends at 14 s and fires onStopAudio.
+    // The span is 4 s: it ends at 14 s, and so does its media node.
     assert_eq!(
         clock.next_change(13_100),
         Some(13_140),
@@ -320,7 +321,7 @@ fn a_play_call_starts_at_the_trim_with_the_faded_volume_and_stops_at_the_trimmed
         fired(&end),
         vec![&Fired {
             spid: "4".into(),
-            event: TriggerEvent::MediaStopped
+            event: TriggerEvent::MediaEnded
         }]
     );
     assert!(clock.states(14_000).is_empty());
@@ -356,6 +357,191 @@ fn a_bookmark_fires_once_when_the_file_passes_it_and_again_after_a_repeat() {
             .any(|c| matches!(c, PlayerCommand::Seek { .. })),
         "{again:?}"
     );
+}
+
+#[test]
+fn a_media_nodes_beginning_and_end_are_told() {
+    let d = media_deck(
+        &video(4, "", ""),
+        "",
+        &timing(&[call(10, 4, "playFrom(0.0)", 2000, "clickEffect")], ""),
+    );
+    let told = |event: TriggerEvent| Fired {
+        spid: "4".into(),
+        event,
+    };
+    let mut clock = clock_on(&d, 0);
+    assert_eq!(
+        fired(&clock.advance(0)),
+        vec![&told(TriggerEvent::MediaBegan)]
+    );
+    assert!(fired(&clock.advance(1999)).is_empty());
+    assert_eq!(
+        fired(&clock.advance(2000)),
+        vec![&told(TriggerEvent::MediaEnded)]
+    );
+}
+
+#[test]
+fn a_media_node_ends_at_the_events_of_the_slide_it_names() {
+    // PowerPoint writes these three for 「재생 중지: 클릭할 때」.
+    let ends = |evts: &[&str]| {
+        let conds: String = evts
+            .iter()
+            .map(|evt| {
+                format!(r#"<p:cond evt="{evt}" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>"#)
+            })
+            .collect();
+        node(4, "", "").replace(
+            "</p:stCondLst></p:cTn>",
+            &format!("</p:stCondLst><p:endCondLst>{conds}</p:endCondLst></p:cTn>"),
+        )
+    };
+    let stops = |nodes: &str, cue: MediaCue| {
+        let clicks = [call(10, 4, "playFrom(0.0)", 9000, "clickEffect")];
+        let d = media_deck(&video(4, "", ""), "", &timing(&clicks, nodes));
+        let mut clock = clock_on(&d, 0);
+        clock.advance(0);
+        clock.cue(cue, 0, 1000);
+        let events = clock.advance(1000);
+        player(&events).contains(&&PlayerCommand::Stop { id: id("4") })
+    };
+    let on_click = ends(&["onNext", "onPrev", "onStopAudio"]);
+    assert!(stops(&on_click, MediaCue::Next));
+    assert!(stops(&on_click, MediaCue::Previous));
+    let after_slide = ends(&["onStopAudio"]);
+    assert!(!stops(&after_slide, MediaCue::Next));
+    assert!(!stops(&after_slide, MediaCue::Previous));
+    assert!(!stops("", MediaCue::Next), "a node that states no end");
+}
+
+/// A clip of 4 s played by the slide's first click, whose media node ends when an effect stops the
+/// sounds playing, and `call` 1500 ms into its step.
+fn stopped_by(call: MediaCall) -> MediaClock {
+    let conds = r#"<p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst>"#;
+    let nodes = node(4, "", "").replace("</p:stCondLst>", &format!("</p:stCondLst>{conds}"));
+    let clicks = [self::call(10, 4, "playFrom(0.0)", 4000, "clickEffect")];
+    let d = media_deck(&video(4, "", ""), "", &timing(&clicks, &nodes));
+    let mut calls = SlideTimeline::read(&d, 0).expect("reads").media_calls();
+    calls.push(TimedCall {
+        place: CallPlace::Step(1),
+        at: 1500.0,
+        spid: "4".into(),
+        call,
+        length: None,
+    });
+    let mut clock = MediaClock::new(false);
+    clock.enter(0, SlideSound::read(&d, 0), calls, 0);
+    clock.step(0, 0);
+    clock.step(1, 0);
+    clock.advance(0);
+    clock
+}
+
+#[test]
+fn a_media_a_command_stops_keeps_its_node_until_it_would_have_played_out() {
+    let ended = Fired {
+        spid: "4".into(),
+        event: TriggerEvent::MediaEnded,
+    };
+    let silent = PlayerCommand::Stop { id: id("4") };
+    for call in [MediaCall::Stop, MediaCall::StopSounds] {
+        let mut clock = stopped_by(call);
+        let events = clock.advance(1500);
+        assert_eq!(player(&events), vec![&silent], "{call:?}");
+        assert!(fired(&events).is_empty(), "{call:?}");
+        assert!(clock.states(1500).is_empty(), "{call:?}: it does not play");
+        assert_eq!(clock.next_change(1500), Some(4000), "{call:?}");
+        assert_eq!(fired(&clock.advance(4000)), vec![&ended], "{call:?}");
+        assert_eq!(clock.next_change(4000), None, "{call:?}");
+        // Played again meanwhile, it ends with that play.
+        let mut again = stopped_by(call);
+        again.advance(1500);
+        again.toggle("4", 2000);
+        assert!(fired(&again.advance(5999)).iter().all(|f| **f != ended));
+        assert_eq!(fired(&again.advance(6000)), vec![&ended], "{call:?}");
+    }
+    // A stop of the media controls, recorded, ends the node.
+    let mut clock = stopped_by(MediaCall::End);
+    let events = clock.advance(1500);
+    assert_eq!(player(&events), vec![&silent]);
+    assert_eq!(fired(&events), vec![&ended]);
+}
+
+#[test]
+fn going_back_stops_the_media_of_the_steps_taken_back_alone() {
+    let play = |id: u32, spid: u32| call(id, spid, "playFrom(0.0)", 9000, "clickEffect");
+    let clips = video(4, "", "") + &video(5, "", "");
+    let d = media_deck(&clips, "", &timing(&[play(10, 4), play(20, 5)], ""));
+    let mut clock = clock_on(&d, 0);
+    clock.cue(MediaCue::Step(2), 0, 1000);
+    clock.advance(1000);
+    assert_eq!(clock.states(1500).len(), 2);
+    clock.cue(MediaCue::Previous, 0, 2000);
+    clock.cue(MediaCue::TakenBack(2), 0, 2000);
+    assert_eq!(
+        player(&clock.advance(2000)),
+        vec![&PlayerCommand::Stop { id: id("5") }]
+    );
+    let states = clock.states(2500);
+    assert_eq!(states.len(), 1);
+    assert_eq!((&states[0].id, states[0].at), (&id("4"), 2500.0));
+    // The step played again calls its media anew.
+    clock.cue(MediaCue::Step(2), 0, 3000);
+    assert!(matches!(
+        player(&clock.advance(3000))[..],
+        [PlayerCommand::Start { from, .. }] if *from == 0.0
+    ));
+}
+
+#[test]
+fn a_step_the_show_comes_to_late_plays_its_media_from_where_it_has_come() {
+    let play = call(10, 4, "playFrom(0.0)", 9000, "clickEffect");
+    let d = media_deck(&video(4, "", ""), "", &timing(&[play], ""));
+    let come_to = |ago: u32, now: u64| {
+        let calls = SlideTimeline::read(&d, 0).expect("reads").media_calls();
+        let mut clock = MediaClock::new(false);
+        clock.enter(0, SlideSound::read(&d, 0), calls, now - u64::from(ago));
+        clock.cue(MediaCue::Stands(1), ago, now);
+        let events = clock.advance(now);
+        let starts: Vec<f64> = player(&events)
+            .into_iter()
+            .filter_map(|command| match command {
+                PlayerCommand::Start { from, .. } => Some(*from),
+                _ => None,
+            })
+            .collect();
+        let at: Vec<f64> = clock.states(now).iter().map(|state| state.at).collect();
+        (starts, at)
+    };
+    assert_eq!(come_to(2000, 5000), (vec![2000.0], vec![2000.0]));
+    // One that has played out by then starts at its end, and stops.
+    assert_eq!(come_to(9500, 10_000), (vec![9000.0], vec![]));
+}
+
+#[test]
+fn a_call_beside_the_sequences_comes_from_the_slides_start_through_its_steps() {
+    let beside = format!(
+        r#"<p:par><p:cTn id="80" fill="hold"><p:stCondLst><p:cond delay="1500"/></p:stCondLst><p:childTnLst>{}</p:childTnLst></p:cTn></p:par>"#,
+        call(82, 4, "playFrom(0.0)", 2000, "withEffect")
+    );
+    let step = effect(10, 1, "mediacall", "clickEffect", "");
+    let d = media_deck(&video(4, "", ""), "", &timing(&[step], &beside));
+    let tl = SlideTimeline::read(&d, 0).expect("reads");
+    let calls = tl.media_calls();
+    assert_eq!(
+        calls.iter().map(|c| (c.place, c.at)).collect::<Vec<_>>(),
+        vec![(CallPlace::Slide, 1500.0)]
+    );
+    let mut clock = MediaClock::new(false);
+    clock.enter(0, SlideSound::read(&d, 0), calls, 0);
+    clock.cue(MediaCue::Step(0), 0, 0);
+    clock.cue(MediaCue::Step(1), 0, 1000);
+    assert!(player(&clock.advance(1499)).is_empty());
+    assert!(matches!(
+        player(&clock.advance(1500))[..],
+        [PlayerCommand::Start { .. }]
+    ));
 }
 
 #[test]
@@ -511,12 +697,12 @@ fn a_bookmark_trigger_fired_by_the_clock_starts_its_sequence() {
     let mut clock = clock_on(&d, 0);
     clock.advance(0);
     let events = clock.advance(600);
-    let plan = ShowPlan::new(&d);
-    let started = fired(&events)
+    let mut show = Running::on(&d);
+    let heard: Vec<Heard> = fired(&events)
         .into_iter()
-        .find_map(|f| plan.fire(0, &[], f))
-        .expect("the bookmark starts the sequence");
-    assert_eq!(started.len(), 1);
+        .map(|f| show.plan.fire(&show.at, &mut show.route, f))
+        .collect();
+    assert_eq!(heard, [Heard::Taken], "the bookmark starts the sequence");
 }
 
 #[test]

@@ -9,7 +9,7 @@ use std::ops::Range;
 use typecore_draw::{Point, Rect};
 use typecore_model::schema::a;
 use typecore_text::units::{TextUnit, paragraph_chars, units};
-use typeslides_model::deck::Deck;
+use typeslides_model::deck::{Deck, Slide};
 use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
 use typeslides_render::{TextRangeBox, TextUnitPlace};
@@ -340,6 +340,8 @@ pub(crate) struct ShapeText {
 /// One paragraph's units.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct ParagraphUnits {
+    /// The list level (`a:pPr@lvl`), from 0.
+    pub level: usize,
     pub chars: usize,
     /// Each word's characters, in order.
     pub words: Vec<Range<usize>>,
@@ -362,21 +364,41 @@ impl ParagraphUnits {
     }
 }
 
-/// The text of the shape `spid` names on the slide at `index`, counted into units; `None` for
-/// a shape that is not on the slide or holds no text body.
+/// The text of the shape `spid` names on the slide at `index`, one of its own or one of its
+/// layout's or master's it draws ([`Inherited`]), counted into units; `None` for a shape that is
+/// not on the slide or holds no text body.
 pub(crate) fn shape_text(deck: &Deck, index: usize, spid: &str) -> Option<ShapeText> {
     let slide = deck.slides.get(index)?;
-    let scope = Scope::slide(deck, index).ok()?;
-    let tree = slide.slide.c_sld.as_deref()?.sp_tree.as_deref()?;
-    let shape = find_shape(tree, spid)?;
+    let (scope, c_sld, id) = match spid.split_once(':') {
+        None => (Scope::slide(deck, index).ok()?, &slide.slide.c_sld, spid),
+        Some((part, id)) => {
+            let (m, l) = made_from(deck, slide)?;
+            let master = &deck.masters[m];
+            match part {
+                LAYOUT => {
+                    let scope = Scope::layout(deck, m, l).ok()?;
+                    (scope, &master.layouts[l].layout.c_sld, id)
+                }
+                _ => (Scope::master(deck, m).ok()?, &master.master.c_sld, id),
+            }
+        }
+    };
+    let shape = find_shape(c_sld.as_deref()?.sp_tree.as_deref()?, id)?;
     let body = shape_text_body(&scope, shape).ok()??;
+    let written = shape.tx_body.as_deref().map_or(&[][..], |b| &b.p[..]);
+    let level = |index: usize| {
+        let level = written.get(index)?.p_pr.as_deref()?.lvl?;
+        usize::try_from(level).ok()
+    };
     Some(ShapeText {
         paragraphs: body
             .paragraphs
             .iter()
-            .map(|p| {
+            .enumerate()
+            .map(|(index, p)| {
                 let (text, each) = paragraph_chars(p);
                 ParagraphUnits {
+                    level: level(index).unwrap_or(0),
                     chars: text.len(),
                     words: units(&text, &each, TextUnit::Word),
                     letters: units(&text, &each, TextUnit::Letter),
@@ -439,6 +461,39 @@ pub(crate) fn unit_target(
     joined(covered)
 }
 
+/// What the slide's names for the shapes of its layout and of its master start with.
+const LAYOUT: &str = "layout";
+const MASTER: &str = "master";
+
+/// Whether the slide's name `id` for a shape names one of its own.
+pub(crate) fn drawn_by_slide(id: &str) -> bool {
+    !id.contains(':')
+}
+
+/// The master and the layout `slide` is made from, by their places in `deck`; `None` when it
+/// names no layout of the deck.
+fn made_from(deck: &Deck, slide: &Slide) -> Option<(usize, usize)> {
+    deck.masters.iter().enumerate().find_map(|(m, master)| {
+        let l = master.layouts.iter().position(|l| l.key == slide.layout)?;
+        Some((m, l))
+    })
+}
+
+/// The timings of the master and of the layout `slide` is made from.
+pub(crate) fn timings_above<'d>(
+    deck: &'d Deck,
+    slide: &Slide,
+) -> (Option<&'d p::SlideTiming>, Option<&'d p::SlideTiming>) {
+    let Some((m, l)) = made_from(deck, slide) else {
+        return (None, None);
+    };
+    let master = &deck.masters[m];
+    (
+        master.master.timing.as_deref(),
+        master.layouts[l].layout.timing.as_deref(),
+    )
+}
+
 /// What the slide at `index` shows of its layout's and its master's own shapes, for the effects
 /// their timings play on it: the shapes drawn on the slide, keyed `layout:<id>` and
 /// `master:<id>`, and for each part the slide's target each of its shape ids stands for (its own
@@ -483,13 +538,7 @@ fn slide_placeholder(slide: &p::GroupShape, ph: &p::Placeholder) -> Option<i64> 
 /// slide names no layout of the deck.
 pub(crate) fn inherited(deck: &Deck, index: usize) -> Option<Inherited> {
     let slide = deck.slides.get(index)?;
-    let (m, l) = deck.masters.iter().enumerate().find_map(|(m, master)| {
-        master
-            .layouts
-            .iter()
-            .position(|l| l.key == slide.layout)
-            .map(|l| (m, l))
-    })?;
+    let (m, l) = made_from(deck, slide)?;
     let master = &deck.masters[m];
     let layout = &master.layouts[l];
     let own_tree = slide
@@ -504,14 +553,14 @@ pub(crate) fn inherited(deck: &Deck, index: usize) -> Option<Inherited> {
     let mut out = Inherited::default();
     let parts = [
         (
-            "layout",
+            LAYOUT,
             shows_master,
             Scope::layout(deck, m, l).ok(),
             layout.layout.c_sld.as_deref(),
             &layout.key,
         ),
         (
-            "master",
+            MASTER,
             shows_master && layout.layout.show_master_sp.unwrap_or(true),
             Scope::master(deck, m).ok(),
             master.master.c_sld.as_deref(),
@@ -532,7 +581,7 @@ pub(crate) fn inherited(deck: &Deck, index: usize) -> Option<Inherited> {
                 &mut drawn,
             );
         }
-        let map = if name == "layout" {
+        let map = if name == LAYOUT {
             &mut out.layout
         } else {
             &mut out.master

@@ -8,7 +8,6 @@ use typeslides_model::schema::p;
 
 use super::iterate::MAX_COPIES;
 use super::reader::{Context, Reader};
-use super::starts::begin_of;
 use super::{Action, Behaviour, Calc, Key, Pair, Property, TextRange, UnitTarget, Value};
 use crate::clock::MediaCall;
 use crate::colour::{ColourBy, ColourSpace};
@@ -20,14 +19,13 @@ use crate::path::motion_points;
 use crate::time::{Nested, Timing};
 
 impl Reader<'_> {
-    /// A node that changes something, in a container that starts at `parent`: what it changes
-    /// goes to `out`, what of it the playback does not draw is reported. Returns when it starts
-    /// and ends, which its container counts either way; `None` for one that does not start in
-    /// its step.
+    /// A node that changes something, started at `begin` in a container that starts at `parent`:
+    /// what it changes goes to `out`, what of it the playback does not draw is reported. Returns
+    /// when it starts and ends, which its container counts either way.
     pub(super) fn behaviour(
         &mut self,
         node: &p::TimeNodeListChoiceChoice,
-        parent: f64,
+        (parent, begin): (f64, f64),
         times: &mut NodeTimes,
         out: &mut Vec<Behaviour>,
         context: &Context,
@@ -35,8 +33,7 @@ impl Reader<'_> {
         use p::TimeNodeListChoiceChoice as N;
         let c_bhvr = ends::behaviour(node)?;
         let ctn = c_bhvr.c_tn.as_deref()?;
-        let named = shape_target(c_bhvr);
-        let begin = self.begin(ctn, parent, times, named.as_deref())?;
+        let named = shape_target(c_bhvr).and_then(|spid| self.named(&spid));
         let timing = self.timing(ctn, (parent, begin), times, named.as_deref());
         let time = NodeTime {
             begin,
@@ -96,7 +93,7 @@ impl Reader<'_> {
     fn target(&mut self, c_bhvr: &p::TLCommonBehaviorData) -> Option<String> {
         let target = match c_bhvr.tgt_el.as_deref().and_then(|t| t.choice.as_ref()) {
             Some(p::TLTimeTargetElementChoiceChoice::SpTgt(sp)) => {
-                let spid = sp.spid.clone()?;
+                let spid = self.named(sp.spid.as_deref()?)?;
                 match &sp.choice {
                     None => spid,
                     Some(p::TLShapeTargetElementChoiceChoice::TxEl(text)) => {
@@ -204,7 +201,9 @@ impl Reader<'_> {
                 }
             }
             // Ink is a shape of the slide: its behaviours play on its drawing.
-            Some(p::TLTimeTargetElementChoiceChoice::InkTgt(ink)) => ink.spid.clone()?,
+            Some(p::TLTimeTargetElementChoiceChoice::InkTgt(ink)) => {
+                self.named(ink.spid.as_deref()?)?
+            }
             Some(p::TLTimeTargetElementChoiceChoice::SndTgt(_)) => {
                 // Sound plays with media (plan 06 G3, plan 04 V20).
                 self.unplayed(None, "a sound (p:sndTgt)");
@@ -335,9 +334,15 @@ impl Reader<'_> {
             self.unplayed(None, "a sound (p:sndTgt) naming no relationship");
             return;
         };
+        // The relationship is one of the part's own, and a sound of the layout or the master is
+        // not among the slide's.
+        if self.names.is_some() {
+            self.unplayed(None, "an effect's sound of the layout or the master");
+            return;
+        }
         let conds = node.c_tn.as_deref().and_then(|c| c.st_cond_lst.as_deref());
-        if let Some(begin) = begin_of(conds, parent, times) {
-            self.sound_call(begin, rel, MediaCall::Sound, out);
+        for ask in self.asks(conds, parent, times) {
+            self.sound_call(ask.at, rel.clone(), MediaCall::Sound, out);
         }
     }
 

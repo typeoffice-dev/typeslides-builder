@@ -158,8 +158,8 @@ pub enum Phase {
     /// Not started.
     Before,
     /// Playing, at this progress through its play: 0 to 1 after `accel`, `decel` and its time
-    /// filter, or below 0 for a node that had started when its container's time filter took the
-    /// time back before its start.
+    /// filter, or between -1 and 0 for a node that had started when its container's time filter
+    /// took the time back before its start.
     Active(f64),
     /// Ended, holding this progress.
     Held(f64),
@@ -209,7 +209,8 @@ enum Clock {
     Before,
     Running(f64),
     Stopped(f64),
-    /// Played back to its start by a container that reverses, which ends it there.
+    /// Played back to its start by a container that reverses, which ends it there: its value goes,
+    /// but for a node that plays more than once.
     Returned,
     Gone,
 }
@@ -359,17 +360,18 @@ impl Timing {
             Clock::Running(own) if shown.stands => Phase::Held(self.progress(own, false)),
             Clock::Running(own) => Phase::Active(self.progress(own, false)),
             Clock::Stopped(own) => Phase::Held(self.progress(own, true)),
-            Clock::Returned => Phase::Held(self.returned()),
+            Clock::Returned => self.returned().map_or(Phase::Gone, Phase::Held),
             Clock::Gone => Phase::Gone,
         }
     }
 
-    /// The progress a node played back to its start holds: that of its start, or for one that
-    /// plays more than once the end of a play.
-    fn returned(&self) -> f64 {
+    /// The progress a node played back to its start keeps: that of the end of a play for one that
+    /// plays more than once, and none for one that plays once, which gives way to what lies
+    /// beneath it (PowerPoint 16.114, `testing/powerpoint-probes/time-dials`).
+    fn returned(&self) -> Option<f64> {
         let play = self.iteration().unwrap_or(0.0);
         let again = self.active().is_none_or(|active| active > play);
-        self.progress(if again { play } else { 0.0 }, again)
+        again.then(|| self.progress(play, true))
     }
 
     /// The time the node shows its children at the time `shown`; the node's phase when it shows
@@ -404,7 +406,10 @@ impl Timing {
             });
         };
         let (part, reverse) = self.half(own, ended);
-        if self.reverse == Some(Reverse::Blank) && reverse {
+        // What a click step had changed is taken back at the turn; one whose last play ends there
+        // stands at the end of that play once the next step has settled it.
+        let settled = ended && part <= 0.0 && shown.at.is_infinite();
+        if self.reverse == Some(Reverse::Blank) && reverse && !settled {
             return Err(Phase::Gone);
         }
         let at = if ended {
@@ -478,12 +483,16 @@ impl Timing {
         ease(u, self.accel, self.decel)
     }
 
-    /// The progress `own` ms into the node's active time, which goes on below 0 before its
-    /// start unless a time filter of its own starts it; `at_end` as for [`Self::half`].
+    /// The progress `own` ms into the node's active time; `at_end` as for [`Self::half`]. Before its
+    /// start it goes on below 0, unless a time filter of its own starts it, and begins again at 0
+    /// a whole play back: PowerPoint 16.114 turned a dial from 200 to 300 degrees back to 100, and
+    /// from 200 once more (`testing/powerpoint-probes/time-dials`).
     fn progress(&self, own: f64, at_end: bool) -> f64 {
         match self.simple {
             None => 0.0,
-            Some(simple) if own < 0.0 && simple > 0.0 && self.filter.is_none() => own / simple,
+            Some(simple) if own < 0.0 && simple > 0.0 && self.filter.is_none() => {
+                own % self.iteration().unwrap_or(simple) / simple
+            }
             Some(_) => {
                 let place = self.place(own, at_end);
                 self.filter.as_ref().map_or(place, |f| f.apply(place))
@@ -628,10 +637,12 @@ impl Nested {
         self.end
     }
 
-    /// Whether the next click ends the node or a container above it.
+    /// Whether where the node stands once the step after its own has started is told by that
+    /// step's click: it ends the node or a container above it, or settles a click step that
+    /// reverses.
     #[must_use]
     pub fn lasts_until_next_click(&self) -> bool {
-        let waits = |t: &Timing| t.cut == Some(NEXT_CLICK);
+        let waits = |t: &Timing| t.cut == Some(NEXT_CLICK) || t.reverse == Some(Reverse::Blank);
         waits(&self.own) || self.above.iter().any(|t| waits(t))
     }
 
@@ -876,9 +887,9 @@ mod tests {
             },
         );
         plays(&back, 2100.0, 0.5);
-        // Played back to its start, the child stands there.
+        // Played back to its start, the child gives way to what lies beneath it.
         plays(&back, 2600.0, 0.0);
-        assert_eq!(back.phase(3100.0), Phase::Held(0.0));
+        assert_eq!(back.phase(3100.0), Phase::Gone);
         let slow = inside(
             child(),
             Timing {

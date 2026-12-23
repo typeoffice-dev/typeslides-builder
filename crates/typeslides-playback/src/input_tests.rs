@@ -1,9 +1,10 @@
 //! Trigger sequences started by inputs other than a click (`input.rs`): the pointer events
-//! (`onDblClick`, `onMouseOver`, `onMouseOut`) and the media events (`onMediaBookmark`,
-//! `onStopAudio`).
+//! (`onDblClick`, `onMouseOver`, `onMouseOut`) and a bookmark of a media (`onMediaBookmark`).
 
+use crate::stage_tests::Running;
 use crate::tests::{deck, fade, fading, two_boxes};
-use crate::{At, Fired, ShowPlan, SlideTimeline, TriggerAt, TriggerEvent};
+use crate::timing_tests::with_events;
+use crate::{At, Heard, NextChange, SlideTimeline, TriggerAt, TriggerEvent};
 
 /// A slide of two boxes whose box 3 fades in on a trigger sequence started by the condition
 /// `cond` (a whole `p:cond`).
@@ -24,6 +25,15 @@ fn on_shape(evt: &str, spid: u32) -> String {
     format!(r#"<p:cond evt="{evt}" delay="0"><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cond>"#)
 }
 
+/// The sequence just started, at its first click.
+fn started() -> Vec<TriggerAt> {
+    vec![TriggerAt {
+        sequence: 0,
+        click: 0,
+        t: 0,
+    }]
+}
+
 #[test]
 fn a_pointer_event_starts_the_sequence_waiting_for_it() {
     for (evt, event) in [
@@ -31,46 +41,30 @@ fn a_pointer_event_starts_the_sequence_waiting_for_it() {
         ("onMouseOver", TriggerEvent::PointerOver),
         ("onMouseOut", TriggerEvent::PointerOut),
     ] {
-        let d = deck(&[triggered(&on_shape(evt, 2))]);
-        let tl = SlideTimeline::read(&d, 0).expect("reads");
+        let mut show = Running::on(&deck(&[triggered(&on_shape(evt, 2))]));
+        let tl = &show.timeline;
         assert_eq!(tl.trigger_shapes(), vec!["2"], "{evt}");
         assert_eq!(tl.trigger_events(), vec![&event], "{evt}");
         assert!(tl.unplayed().is_empty(), "{evt}: {:?}", tl.unplayed());
-        let plan = ShowPlan::new(&d);
         assert_eq!(
-            plan.slide(0).expect("a slide").trigger_events,
+            show.plan.slide(0).expect("a slide").trigger_events,
             vec![event.clone()]
         );
         assert_eq!(
-            plan.click_shape(0, &[], "2"),
-            None,
+            show.press(2),
+            Heard::No,
             "{evt}: a click on the shape is the show's own"
         );
-        let other = Fired {
-            spid: "3".into(),
-            event: event.clone(),
-        };
-        assert_eq!(plan.fire(0, &[], &other), None, "{evt}: another shape");
-        let fired = Fired {
-            spid: "2".into(),
-            event: event.clone(),
-        };
-        let started = plan.fire(0, &[], &fired).expect("starts the sequence");
         assert_eq!(
-            started,
-            vec![TriggerAt {
-                sequence: 0,
-                click: 0,
-                t: 0
-            }]
+            show.fire(3, event.clone()),
+            Heard::No,
+            "{evt}: another shape"
         );
-        let at = At {
-            step: 0,
-            t: 0,
-            triggers: ShowPlan::elapse_triggers(&started, 250),
-        };
+        assert_eq!(show.fire(2, event), Heard::Taken, "{evt}");
+        assert_eq!(show.place().triggers, started());
+        show.wait(250);
         assert_eq!(
-            tl.state(&at).shapes["3"].filters,
+            show.timeline.state(&show.place()).shapes["3"].filters,
             vec![fading(0.25, false)],
             "{evt}: the sequence plays from the input's time"
         );
@@ -79,95 +73,74 @@ fn a_pointer_event_starts_the_sequence_waiting_for_it() {
 
 #[test]
 fn a_click_starts_no_pointer_sequence_and_a_pointer_event_no_click_one() {
-    let d = deck(&[triggered(&on_shape("onClick", 2))]);
-    let plan = ShowPlan::new(&d);
-    let over = Fired {
-        spid: "2".into(),
-        event: TriggerEvent::PointerOver,
-    };
-    assert_eq!(plan.fire(0, &[], &over), None);
-    assert!(plan.fire(0, &[], &Fired::click("2")).is_some());
+    let mut show = Running::on(&deck(&[triggered(&on_shape("onClick", 2))]));
+    assert_eq!(show.fire(2, TriggerEvent::PointerOver), Heard::No);
+    assert_eq!(show.press(2), Heard::Taken);
 }
 
 #[test]
 fn a_media_bookmark_starts_the_sequence_waiting_for_it() {
     let bookmark = r#"<p:cond evt="onMediaBookmark" delay="0"><p:tgtEl><p14:bmkTgt spid="2" bmkName="Bookmark 1"/></p:tgtEl></p:cond>"#;
-    let d = deck(&[triggered(bookmark)]);
-    let tl = SlideTimeline::read(&d, 0).expect("reads");
+    let mut show = Running::on(&deck(&[triggered(bookmark)]));
     let event = TriggerEvent::MediaBookmark("Bookmark 1".into());
-    assert_eq!(tl.trigger_shapes(), vec!["2"]);
-    assert_eq!(tl.trigger_events(), vec![&event]);
+    assert_eq!(show.timeline.trigger_shapes(), vec!["2"]);
+    assert_eq!(show.timeline.trigger_events(), vec![&event]);
     assert!(
-        !tl.state(&At::step(0, 0)).shapes["3"].visible,
+        !show.timeline.state(&At::step(0, 0)).shapes["3"].visible,
         "the sequence's entrance starts hidden"
     );
-    let plan = ShowPlan::new(&d);
-    let fired = Fired {
-        spid: "2".into(),
-        event,
-    };
-    assert_eq!(
-        plan.fire(0, &[], &fired),
-        Some(vec![TriggerAt {
-            sequence: 0,
-            click: 0,
-            t: 0
-        }])
-    );
-    let other = Fired {
-        spid: "2".into(),
-        event: TriggerEvent::MediaBookmark("Bookmark 2".into()),
-    };
-    assert_eq!(plan.fire(0, &[], &other), None, "another bookmark");
-    assert_eq!(plan.click_shape(0, &[], "2"), None);
+    let other = TriggerEvent::MediaBookmark("Bookmark 2".into());
+    assert_eq!(show.fire(2, other), Heard::No, "another bookmark");
+    assert_eq!(show.press(2), Heard::No);
+    assert_eq!(show.fire(2, event), Heard::Taken);
+    assert_eq!(show.place().triggers, started());
 }
 
 #[test]
-fn a_stop_audio_event_starts_the_sequence_waiting_for_it() {
-    let d = deck(&[triggered(&on_shape("onStopAudio", 2))]);
-    let tl = SlideTimeline::read(&d, 0).expect("reads");
-    assert_eq!(tl.trigger_events(), vec![&TriggerEvent::MediaStopped]);
-    let plan = ShowPlan::new(&d);
-    let fired = Fired {
-        spid: "2".into(),
-        event: TriggerEvent::MediaStopped,
-    };
-    assert!(plan.fire(0, &[], &fired).is_some());
+fn a_sequence_waiting_for_a_shape_to_fall_silent_never_starts() {
+    // PowerPoint 16.114's movie started none of either, the sound played out or stopped
+    // (testing/powerpoint-probes/time-dials); a sequence waiting for the end of its media node did
+    // start.
+    for evt in ["onStopAudio", "onEnd"] {
+        let mut show = Running::on(&deck(&[triggered(&on_shape(evt, 2))]));
+        let tl = &show.timeline;
+        assert!(tl.trigger_events().is_empty(), "{evt}");
+        assert!(tl.unplayed().is_empty(), "{evt}: {:?}", tl.unplayed());
+        assert!(
+            !tl.state(&At::step(0, 0)).shapes["3"].visible,
+            "{evt}: what it would bring in stays hidden"
+        );
+        assert_eq!(show.fire(2, TriggerEvent::MediaEnded), Heard::No, "{evt}");
+    }
 }
 
 #[test]
 fn a_recorded_click_on_a_trigger_shape_starts_its_sequence_at_its_time() {
     // PowerPoint 16.114's movie showed the box of a trigger sequence 1 s into the slide for a
     // click on its shape recorded at 1000 ms (testing/powerpoint-probes/recorded-triggers).
-    let records = r#"<p:extLst><p:ext uri="{E180D4A7-C9FB-4DFB-919C-405C955672EB}"><p14:showEvtLst xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main"><p14:triggerEvt type="onClick" time="1000" objId="2"/><p14:nullEvt time="3000" objId="2"/></p14:showEvtLst></p:ext></p:extLst></p:sld>"#;
-    let xml = triggered(&on_shape("onClick", 2)).replacen("</p:sld>", records, 1);
-    let d = deck(&[xml]);
-    let mut plan = ShowPlan::new(&d);
-    let summary = plan.slide(0).expect("a slide");
-    assert_eq!(summary.recorded_triggers, vec![(1000, "2".to_owned())]);
+    let records = r#"<p14:triggerEvt type="onClick" time="1000" objId="2"/><p14:nullEvt time="3000" objId="2"/>"#;
+    let d = deck(&[with_events(&triggered(&on_shape("onClick", 2)), records)]);
+    let mut show = Running::on(&d);
+    let summary = show.plan.slide(0).expect("a slide");
     assert!(summary.unplayed.is_empty(), "{:?}", summary.unplayed);
-    assert!(plan.recorded_triggers(0, 0, 999).is_empty());
-    let due = plan.recorded_triggers(0, 999, 1000);
-    assert_eq!(due, vec![(1000, Fired::click("2"))]);
-    assert!(
-        plan.fire(0, &[], &due[0].1).is_some(),
-        "the click starts the sequence"
-    );
-    let tl = SlideTimeline::read(&d, 0).expect("reads");
-    let at = crate::Position::Step {
-        slide: 0,
-        step: 0,
-        t: 400,
-        shown: 400,
-    };
+    show.wait(400);
     assert_eq!(
-        plan.wake(&at, &tl),
-        crate::NextChange::At(1000),
+        show.wakes(),
+        NextChange::At(1000),
         "the show wakes for the recorded click"
     );
-    plan.set_timings_ignored(&d, true);
-    assert!(
-        plan.recorded_triggers(0, 999, 1000).is_empty(),
-        "times left aside"
-    );
+    show.wait(599);
+    assert!(show.place().triggers.is_empty());
+    show.wait(1);
+    assert_eq!(show.place().triggers, started());
+    show.wait(250);
+    assert_eq!(show.place().triggers[0].t, 250, "it plays from that time");
+    let mut aside = Running::on(&d);
+    aside.plan.set_timings_ignored(&d, true);
+    aside.wait(2000);
+    assert!(aside.place().triggers.is_empty(), "times left aside");
+    let still = SlideTimeline::read(&d, 0)
+        .expect("reads")
+        .next_change(&At::step(0, 0));
+    assert_eq!(aside.wakes(), still);
 }

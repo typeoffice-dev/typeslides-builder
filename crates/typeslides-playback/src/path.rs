@@ -82,8 +82,9 @@ pub(crate) fn motion_points(path: &str) -> Option<Vec<Pair>> {
     (!points.is_empty()).then_some(points)
 }
 
-/// The point `progress` (0 to 1) of the way along `points` by length, the path's x measured
-/// in units of `width` and its y of `height`.
+/// The point `progress` (at most 1) of the way along `points` by length, the path's x measured
+/// in units of `width` and its y of `height`. Below 0, where a play is taken back before its start,
+/// the path's first stretch goes on straight.
 pub(crate) fn along(points: &[Pair], progress: f64, width: f64, height: f64) -> Pair {
     let Some(&first) = points.first() else {
         return Pair { x: 0.0, y: 0.0 };
@@ -93,7 +94,7 @@ pub(crate) fn along(points: &[Pair], progress: f64, width: f64, height: f64) -> 
     if total <= 0.0 {
         return first;
     }
-    let mut left = progress.clamp(0.0, 1.0) * total;
+    let mut left = progress.min(1.0) * total;
     for w in points.windows(2) {
         let len = piece(w[0], w[1]);
         if left <= len && len > 0.0 {
@@ -137,5 +138,12 @@ mod tests {
         let points = motion_points("M 0 0 L 1 0 L 1 1").expect("reads");
         let at = along(&points, 2.0 / 3.0, 2.0, 1.0);
         assert!((at.x - 1.0).abs() < 1e-12 && at.y.abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_play_taken_back_before_its_start_goes_on_straight() {
+        let points = motion_points("M 0 0 L 0.5 0 L 0.5 0.5").expect("reads");
+        let at = along(&points, -0.25, 1.0, 1.0);
+        assert!((at.x + 0.25).abs() < 1e-12 && at.y.abs() < 1e-12);
     }
 }

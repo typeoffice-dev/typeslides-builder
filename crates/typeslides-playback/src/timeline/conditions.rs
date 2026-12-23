@@ -1,0 +1,389 @@
+//! When the conditions of a time node start and end it (`p:stCondLst`, `p:endCondLst`;
+//! `docs/design/playback.md`, 「시간 노드의 시각」): a delay from its container's start, the start or
+//! the end of another node wherever that stands, or something that comes while the show runs.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use typeslides_model::schema::p;
+
+use super::reader::{Reader, children};
+use crate::course::Awaited;
+use crate::ends::{self, NodeTime, NodeTimes};
+use crate::input::{Fired, TriggerEvent};
+use crate::time::NEXT_CLICK;
+
+/// What of the slide's timing starts at one time of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Strand {
+    /// What plays beside the sequences, from the slide's start.
+    Slide,
+    /// A step of the main sequence.
+    Step(usize),
+    /// A click of a trigger sequence.
+    Click(usize, usize),
+}
+
+/// A node's time, or the time of a call that stops the sounds, in the strand it was read in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Stood<T> {
+    strand: Strand,
+    /// When the strand started, on the slide's clock.
+    start: Option<f64>,
+    time: T,
+}
+
+/// Where the nodes of the whole slide stand, as one reading found them: what the next reading
+/// times a node by that names one read after it.
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Standing {
+    /// By part and `p:cTn@id`, which names a node within its part.
+    nodes: BTreeMap<(usize, i64), Stood<NodeTime>>,
+    /// The effects that stop the sounds playing.
+    stops: Vec<Stood<f64>>,
+}
+
+impl Standing {
+    pub(super) fn note(&mut self, part: usize, id: i64, at: (Strand, Option<f64>), time: NodeTime) {
+        let (strand, start) = at;
+        self.nodes.insert(
+            (part, id),
+            Stood {
+                strand,
+                start,
+                time,
+            },
+        );
+    }
+
+    pub(super) fn note_stop(&mut self, (strand, start): (Strand, Option<f64>), time: f64) {
+        self.stops.push(Stood {
+            strand,
+            start,
+            time,
+        });
+    }
+}
+
+/// What a condition counts its delay from.
+enum Counted {
+    /// The start of the node's container.
+    Container,
+    /// The start of the node of this id.
+    Begin(i64),
+    /// The end of it.
+    End(i64),
+    /// An effect stopping the sounds playing.
+    SoundsStopped,
+    /// Something that comes while the show runs.
+    Comes(Awaited),
+    /// Nothing a show brings.
+    Never,
+}
+
+/// A start a node's conditions ask for, in the time of its container.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Ask {
+    /// When what it waits for comes.
+    pub came: f64,
+    /// When it starts the node.
+    pub at: f64,
+    /// Whether the tree alone gives the time.
+    pub timed: bool,
+}
+
+/// A condition's delay in ms; `None` for `indefinite` or one that does not read.
+pub(super) fn delay_of(cond: &p::TLTimeCondition) -> Option<f64> {
+    match &cond.delay {
+        Some(p::TLTime::Integer(d)) => Some(*d as f64),
+        Some(p::TLTime::TLTimeIndefinite(_) | p::TLTime::Unknown(_)) => None,
+        None => Some(0.0),
+    }
+}
+
+/// Whether the condition waits for what no show brings: `onStopAudio` or `onEnd` on a shape, which
+/// PowerPoint 16.114 raised neither for a sound that played out nor for one that was stopped
+/// (`testing/powerpoint-probes/time-dials`). What waits for a sound names its media node.
+pub(super) fn never_comes(cond: &p::TLTimeCondition) -> bool {
+    use p::TLTimeTargetElementChoiceChoice as T;
+    matches!(
+        cond.evt,
+        Some(p::TLTriggerEvent::OnStopAudio | p::TLTriggerEvent::OnEnd)
+    ) && matches!(
+        &cond.choice,
+        Some(p::TLTimeConditionChoiceChoice::TgtEl(target))
+            if matches!(target.choice, Some(T::SpTgt(_)))
+    )
+}
+
+impl Reader<'_> {
+    /// The id the playback knows the shape `spid` of the part being read by; `None` for one the
+    /// slide does not draw.
+    pub(super) fn named(&self, spid: &str) -> Option<String> {
+        match self.names {
+            Some(names) => names.get(spid).cloned(),
+            None => Some(spid.to_owned()),
+        }
+    }
+
+    fn counted(&self, cond: &p::TLTimeCondition) -> Counted {
+        use p::TLTimeConditionChoiceChoice as On;
+        use p::TLTriggerEvent as Evt;
+        let node = |tn: &p::TLTriggerTimeNodeID, event: TriggerEvent, plain: fn(i64) -> Counted| {
+            let Some(id) = tn.val else {
+                return Counted::Never;
+            };
+            match self.media.get(&id) {
+                Some(spid) => Counted::Comes(Awaited::On(Fired {
+                    spid: spid.clone(),
+                    event,
+                })),
+                None => plain(id),
+            }
+        };
+        match (cond.evt.as_ref(), cond.choice.as_ref()) {
+            (None | Some(Evt::OnBegin | Evt::Begin), None) => Counted::Container,
+            (Some(Evt::OnBegin | Evt::Begin), Some(On::Tn(tn))) => {
+                node(tn, TriggerEvent::MediaBegan, Counted::Begin)
+            }
+            (Some(Evt::OnEnd | Evt::End), Some(On::Tn(tn))) => {
+                node(tn, TriggerEvent::MediaEnded, Counted::End)
+            }
+            (Some(Evt::OnNext), _) => Counted::Comes(Awaited::Next),
+            (Some(Evt::OnPrev), _) => Counted::Comes(Awaited::Previous),
+            (Some(evt), Some(On::TgtEl(target))) => {
+                if *evt == Evt::OnStopAudio
+                    && matches!(
+                        target.choice,
+                        Some(p::TLTimeTargetElementChoiceChoice::SldTgt(_))
+                    )
+                {
+                    return Counted::SoundsStopped;
+                }
+                match self.fired_on(evt, target) {
+                    Some(fired) => Counted::Comes(Awaited::On(fired)),
+                    None => Counted::Never,
+                }
+            }
+            _ => Counted::Never,
+        }
+    }
+
+    /// The event on a shape or on its media the condition `cond` waits for; `None` for one that
+    /// waits for anything else.
+    pub(super) fn event_of(&self, cond: &p::TLTimeCondition) -> Option<Fired> {
+        match self.counted(cond) {
+            Counted::Comes(Awaited::On(fired)) => Some(fired),
+            _ => None,
+        }
+    }
+
+    /// The event `evt` on the shape or the bookmark `target` names; `None` for one that is not a
+    /// shape's or whose shape the slide does not draw.
+    fn fired_on(&self, evt: &p::TLTriggerEvent, target: &p::TLTimeTargetElement) -> Option<Fired> {
+        use p::TLTimeTargetElementChoiceChoice as T;
+        let (spid, event) = match (evt, target.choice.as_ref()?) {
+            (p::TLTriggerEvent::OnMediaBookmark, T::BmkTgt(b)) => (
+                b.spid?.to_string(),
+                TriggerEvent::MediaBookmark(b.bmk_name.clone()?),
+            ),
+            (evt, T::SpTgt(sp)) => (sp.spid.clone()?, TriggerEvent::on_shape(evt)?),
+            _ => return None,
+        };
+        Some(Fired {
+            spid: self.named(&spid)?,
+            event,
+        })
+    }
+
+    /// The times `what` came at or after `from`, in the time of the container being read.
+    fn came(&mut self, what: &Awaited, from: f64, times: &NodeTimes) -> Vec<f64> {
+        if !self.awaits.contains(what) {
+            self.awaits.insert(what.clone());
+        }
+        let Some(start) = self.start.map(|start| start + times.inside()) else {
+            return Vec::new();
+        };
+        self.events
+            .iter()
+            .filter(|came| self.until.is_none_or(|until| came.at < until) && came.what == *what)
+            .map(|came| f64::from(came.at) - start)
+            .filter(|at| *at >= from)
+            .collect()
+    }
+
+    /// How much later than the strand being read the strand `strand`, started at `start`, is;
+    /// `None` when nothing tells.
+    fn later(&self, strand: Strand, start: Option<f64>) -> Option<f64> {
+        if strand == self.strand {
+            return Some(0.0);
+        }
+        Some(start? - self.start?)
+    }
+
+    /// The time of the node `id` in the time of the container being read; `None` when it has not
+    /// started, or stands in a strand of which nothing tells when it did.
+    fn stands(&mut self, id: i64, times: &NodeTimes) -> Option<NodeTime> {
+        if let Some(time) = times.of(id) {
+            return Some(time);
+        }
+        self.missed = true;
+        let Some(stood) = self.standing.nodes.get(&(self.part, id)).copied() else {
+            self.linked |= self.holds(id);
+            return None;
+        };
+        self.linked |= stood.strand != self.strand;
+        let shift = self.later(stood.strand, stood.start)? - times.inside();
+        Some(NodeTime {
+            begin: stood.time.begin + shift,
+            end: stood.time.end.map(|e| e + shift),
+        })
+    }
+
+    /// When the node `id` starts, for a node of a container that starts at `parent`. The root,
+    /// the main sequence and a node the part does not hold start it with its container.
+    fn begin_of(&mut self, id: i64, parent: f64, times: &NodeTimes) -> Option<f64> {
+        if self.lasting.contains(&(self.part, id)) || !self.holds(id) {
+            return Some(parent);
+        }
+        self.stands(id, times).map(|time| time.begin)
+    }
+
+    /// Whether the part being read has a time node of this id.
+    fn holds(&mut self, id: i64) -> bool {
+        let (part, ids) = self
+            .ids
+            .get_or_insert_with(|| (usize::MAX, BTreeSet::new()));
+        if *part != self.part {
+            *part = self.part;
+            ids.clear();
+            let mut ahead: Vec<&p::TimeNodeListChoiceChoice> = self.roots.iter().collect();
+            while let Some(node) = ahead.pop() {
+                let Some(ctn) = ends::time_node(node) else {
+                    continue;
+                };
+                ids.extend(ctn.id);
+                ahead.extend(children(ctn));
+                if let Some(after) = ctn.sub_tn_lst.as_deref() {
+                    ahead.extend(&after.choice);
+                }
+            }
+        }
+        ids.contains(&id)
+    }
+
+    /// The starts the conditions `conds` ask for of a node whose container starts at `parent`:
+    /// the earliest the tree gives, and one for each time something they wait for came since. A
+    /// node of no conditions starts with its container.
+    pub(super) fn asks(
+        &mut self,
+        conds: Option<&p::TLTimeConditionList>,
+        parent: f64,
+        times: &NodeTimes,
+    ) -> Vec<Ask> {
+        let timed = |at: f64| Ask {
+            came: at,
+            at,
+            timed: true,
+        };
+        let Some(conds) = conds else {
+            return vec![timed(parent)];
+        };
+        let mut given: Option<f64> = None;
+        let mut asks = Vec::new();
+        for cond in &conds.cond {
+            let Some(delay) = delay_of(cond) else {
+                continue;
+            };
+            let from = match self.counted(cond) {
+                Counted::Container => Some(parent),
+                Counted::Begin(id) => self.begin_of(id, parent, times),
+                Counted::End(id) => self.stands(id, times).and_then(|node| node.end),
+                Counted::SoundsStopped => self.stopped(parent, times),
+                Counted::Comes(what) => {
+                    let came = self.came(&what, parent, times);
+                    asks.extend(came.into_iter().map(|came| Ask {
+                        came,
+                        at: came + delay,
+                        timed: false,
+                    }));
+                    None
+                }
+                Counted::Never => None,
+            };
+            if let Some(from) = from {
+                let at = from + delay;
+                given = Some(given.map_or(at, |g| g.min(at)));
+            }
+        }
+        asks.extend(given.map(timed));
+        asks
+    }
+
+    /// Whether `node` starts on something that comes while the show runs.
+    pub(super) fn node_waits(&self, node: &p::TimeNodeListChoiceChoice) -> bool {
+        ends::time_node(node)
+            .and_then(|ctn| ctn.st_cond_lst.as_deref())
+            .is_some_and(|conds| {
+                conds.cond.iter().any(|cond| {
+                    delay_of(cond).is_some() && matches!(self.counted(cond), Counted::Comes(_))
+                })
+            })
+    }
+
+    /// When the end conditions of `ctn` end the node, which starts at `begin` in a container that
+    /// starts at `parent`; [`NEXT_CLICK`] for one that waits for a click which has not come.
+    ///
+    /// A condition with a delay alone ends the node that long after its container's start, as a
+    /// delay alone starts one (PowerPoint 16.114 ended an effect starting 500 ms into its group
+    /// with `delay="1300"` at 1300 ms into the group: `testing/vrt/cases/playback-trees`); one
+    /// naming a node that long after that node's start or end; one waiting for something that
+    /// comes, that long after the first time it comes once the node has started. Of several, the
+    /// earliest ends it (`testing/powerpoint-probes/time-dials`).
+    pub(super) fn end_by(
+        &mut self,
+        ctn: &p::TLCommonTimeNodeData,
+        (parent, begin): (f64, f64),
+        times: &NodeTimes,
+    ) -> Option<f64> {
+        let conds = ctn.end_cond_lst.as_deref()?;
+        let mut end: Option<f64> = None;
+        for cond in &conds.cond {
+            let Some(delay) = delay_of(cond) else {
+                continue;
+            };
+            let from = match self.counted(cond) {
+                Counted::Container => Some(parent),
+                Counted::Begin(id) if ctn.id == Some(id) => Some(begin),
+                Counted::Begin(id) => self.stands(id, times).map(|node| node.begin),
+                Counted::End(id) => self.stands(id, times).and_then(|node| node.end),
+                Counted::SoundsStopped => self.stopped(begin, times),
+                Counted::Comes(what) => {
+                    let first = self.came(&what, begin, times).into_iter().next();
+                    first.or((what == Awaited::Next).then_some(NEXT_CLICK))
+                }
+                Counted::Never => None,
+            };
+            if let Some(from) = from {
+                let at = from + delay;
+                end = Some(end.map_or(at, |e| e.min(at)));
+            }
+        }
+        end
+    }
+
+    /// When an effect first stops the sounds playing at or after `from`, both in the time of the
+    /// container being read. PowerPoint 16.114 raised the slide's `onStopAudio` for such an
+    /// effect alone, not for a sound that had played out.
+    fn stopped(&mut self, from: f64, times: &NodeTimes) -> Option<f64> {
+        self.missed = true;
+        self.linked |= self.standing.stops.iter().any(|s| s.strand != self.strand);
+        self.standing
+            .stops
+            .iter()
+            .filter_map(|stop| {
+                Some(stop.time + self.later(stop.strand, stop.start)? - times.inside())
+            })
+            .filter(|at| *at >= from)
+            .reduce(f64::min)
+    }
+}

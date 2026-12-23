@@ -6,7 +6,8 @@
 use crate::tests::{deck, slide_xml};
 use crate::{At, SlideTimeline};
 
-const BOX: &str = r#"<p:sp><p:nvSpPr><p:cNvPr id="SPID" name="dial"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="1524000" y="2159000"/><a:ext cx="2540000" cy="508000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></p:spPr></p:sp>"#;
+/// A dial at rest, its shape id `SPID`.
+pub(crate) const BOX: &str = r#"<p:sp><p:nvSpPr><p:cNvPr id="SPID" name="dial"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="1524000" y="2159000"/><a:ext cx="2540000" cy="508000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></p:spPr></p:sp>"#;
 
 /// The attributes each level states beside its start and its `fill`.
 #[derive(Clone, Copy, Default)]
@@ -68,16 +69,29 @@ fn timeline(clicks: &str, beside: &str) -> SlideTimeline {
     SlideTimeline::read(&d, 0).expect("the slide reads")
 }
 
-/// The dial's timeline: one click step whose levels state `levels`.
-fn dial(levels: Levels<'_>) -> SlideTimeline {
-    let behaviour = turn(6, 2, (100, 1000, 500), levels.behaviour);
+/// The click step of the dial 2 whose effect plays `behaviours` inside the containers of `levels`.
+fn step_of(behaviours: &str, levels: Levels<'_>) -> String {
     let effect = format!(
         r#" presetID="8" presetClass="emph" presetSubtype="0"{} nodeType="clickEffect""#,
         levels.effect
     );
-    let effect = container("par", 5, "0", &effect, &behaviour);
+    let effect = container("par", 5, "0", &effect, behaviours);
     let group = container("par", 4, "0", levels.group, &effect);
-    timeline(&container("par", 3, "indefinite", levels.click, &group), "")
+    container("par", 3, "indefinite", levels.click, &group)
+}
+
+/// The dial's timeline: one click step whose levels state `levels`.
+fn dial(levels: Levels<'_>) -> SlideTimeline {
+    let behaviour = turn(6, 2, (100, 1000, 500), levels.behaviour);
+    timeline(&step_of(&behaviour, levels), "")
+}
+
+/// A turn of the dial 2 from `first` to `last` degrees, which starts elsewhere than the dial
+/// rests, over `ms`, starting `begin` ms into its effect.
+fn turn_between(id: u32, (first, last): (u32, u32), (ms, begin): (u32, u32)) -> String {
+    format!(
+        r#"<p:anim calcmode="lin" valueType="num"><p:cBhvr><p:cTn id="{id}" dur="{ms}" fill="hold"><p:stCondLst><p:cond delay="{begin}"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="2"/></p:tgtEl><p:attrNameLst><p:attrName>style.rotation</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:fltVal val="{first}"/></p:val></p:tav><p:tav tm="100000"><p:val><p:fltVal val="{last}"/></p:val></p:tav></p:tavLst></p:anim>"#
+    )
 }
 
 /// Asserts the angles the dial of `levels` shows, as `(ms into the step, degrees)`.
@@ -180,7 +194,16 @@ fn a_containers_speed_paces_its_childrens_starts_too() {
 /// Asserts the angles a dial of PowerPoint's movie shows, as `(ms into the step, degrees)`, each
 /// read from a frame to a tenth of a degree, the frame's time to a few ms.
 fn stands(levels: Levels<'_>, angles: &[(u32, f64)]) {
-    let tl = dial(levels);
+    stands_playing(
+        &turn(6, 2, (100, 1000, 500), levels.behaviour),
+        levels,
+        angles,
+    );
+}
+
+/// The same for a dial whose effect plays `behaviours`.
+fn stands_playing(behaviours: &str, levels: Levels<'_>, angles: &[(u32, f64)]) {
+    let tl = timeline(&step_of(behaviours, levels), "");
     for &(ms, degrees) in angles {
         let shown = angle(&tl, At::step(1, ms), "2");
         assert!(
@@ -378,6 +401,137 @@ fn a_child_a_reversal_has_taken_back_to_its_start_stands_there_until_the_next_tu
             (6000, 100.0),
         ],
     );
+}
+
+#[test]
+fn a_behaviour_taken_back_to_its_start_gives_way_to_what_lies_beneath_it() {
+    let one = turn_between(6, (40, 140), (1000, 500));
+    let two = [
+        turn_between(6, (40, 140), (500, 500)),
+        turn_between(7, (200, 300), (500, 1000)),
+    ]
+    .concat();
+    let back = r#" autoRev="1""#;
+    for levels in [
+        Levels {
+            effect: back,
+            ..Levels::default()
+        },
+        Levels {
+            group: back,
+            ..Levels::default()
+        },
+    ] {
+        // At its start it leaves the dial as it rests, not at the 40 degrees it starts from.
+        stands_playing(
+            &one,
+            levels,
+            &[
+                (400, 0.0),
+                (561, 46.1),
+                (1551, 135.1),
+                (2376, 52.4),
+                (2541, 0.0),
+                (6864, 0.0),
+            ],
+        );
+        // Of two that follow each other the first one's value shows once the second is back.
+        stands_playing(
+            &two,
+            levels,
+            &[(1881, 223.8), (2046, 130.8), (2376, 64.8), (2541, 0.0)],
+        );
+    }
+    // The second play starts as the first did, with the dial at rest.
+    let twice = Levels {
+        effect: r#" repeatCount="2000""#,
+        ..Levels::default()
+    };
+    stands_playing(
+        &one,
+        twice,
+        &[(1386, 128.7), (1551, 0.0), (1881, 0.0), (2046, 44.6)],
+    );
+    stands_playing(
+        &two,
+        twice,
+        &[(1386, 277.2), (1551, 0.0), (1881, 0.0), (2046, 49.2)],
+    );
+}
+
+#[test]
+fn a_value_a_filter_takes_back_before_its_start_goes_on_and_begins_again_a_play_back() {
+    let folded = Levels {
+        effect: r#" tmFilter="0,0; .5,1; 1,0""#,
+        ..Levels::default()
+    };
+    stands_playing(
+        &turn_between(6, (40, 140), (1000, 500)),
+        folded,
+        &[
+            (1221, 45.8),
+            (1287, 32.6),
+            (1386, 12.8),
+            (1485, -7.1),
+            (1551, 140.0),
+        ],
+    );
+    // The later of two behaviours keeps the dial, and a whole play before its start it begins again.
+    stands_playing(
+        &[
+            turn_between(6, (40, 140), (500, 500)),
+            turn_between(7, (200, 300), (500, 1000)),
+        ]
+        .concat(),
+        folded,
+        &[
+            (891, 243.6),
+            (1056, 177.6),
+            (1221, 111.6),
+            (1254, 198.4),
+            (1386, 145.6),
+            (1485, 106.0),
+            (1551, 300.0),
+        ],
+    );
+}
+
+#[test]
+fn a_click_step_that_ends_at_its_turn_stands_at_the_end_of_a_play_in_the_next_step() {
+    let next = container(
+        "par",
+        20,
+        "indefinite",
+        "",
+        &container(
+            "par",
+            21,
+            "0",
+            "",
+            &container(
+                "par",
+                22,
+                "0",
+                r#" presetID="8" presetClass="emph" presetSubtype="0" nodeType="clickEffect""#,
+                &turn(23, 3, (100, 1000, 500), ""),
+            ),
+        ),
+    );
+    let step = |click: &str| {
+        let levels = Levels {
+            click,
+            ..Levels::default()
+        };
+        let turned = turn(6, 2, (100, 1000, 500), "");
+        timeline(&[step_of(&turned, levels), next.clone()].concat(), "")
+    };
+    let halfway = step(r#" repeatCount="1500" autoRev="1""#);
+    assert_eq!(angle(&halfway, At::step(1, 9000), "2"), 0.0);
+    assert_eq!(angle(&halfway, At::step(2, 0), "2"), 100.0);
+    assert_eq!(angle(&halfway, At::step(2, 5000), "2"), 100.0);
+    // One that has gone all the way back stays there.
+    let whole = step(r#" autoRev="1""#);
+    assert_eq!(angle(&whole, At::step(2, 0), "2"), 0.0);
 }
 
 #[test]

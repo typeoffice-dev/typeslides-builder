@@ -90,6 +90,38 @@ pub struct MediaObject {
     /// A recorded narration (`p:audio@isNarration`, or `p15:isNarration` on the picture),
     /// which plays only when the show plays narrations.
     pub narration: bool,
+    /// The events of the slide that end its node.
+    pub ends: MediaEnds,
+}
+
+/// The events of the slide that end a media node (the conditions of its `p:endCondLst` on
+/// `p:sldTgt`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MediaEnds {
+    /// The show's next click (`onNext`).
+    pub next: bool,
+    /// The show going back a step (`onPrev`).
+    pub previous: bool,
+    /// An effect stopping the sounds playing (`onStopAudio`).
+    pub sounds_stopped: bool,
+}
+
+impl MediaEnds {
+    /// What ends the media node `ctn`; an `indefinite` delay after an event never comes.
+    fn of(ctn: &p::TLCommonTimeNodeData) -> Self {
+        let conds = ctn.end_cond_lst.as_deref().map_or(&[][..], |l| &l.cond[..]);
+        let on = |evt: p::TLTriggerEvent| {
+            conds.iter().any(|cond| {
+                cond.evt.as_ref() == Some(&evt)
+                    && !matches!(cond.delay, Some(p::TLTime::TLTimeIndefinite(_)))
+            })
+        };
+        Self {
+            next: on(p::TLTriggerEvent::OnNext),
+            previous: on(p::TLTriggerEvent::OnPrev),
+            sounds_stopped: on(p::TLTriggerEvent::OnStopAudio),
+        }
+    }
 }
 
 /// A sound file a transition or a hyperlink plays (`a:snd`, an embedded WAV file).
@@ -375,6 +407,7 @@ fn media_object(
         full_screen: false,
         plays: Some(1.0),
         narration: false,
+        ends: MediaEnds::default(),
     })
 }
 
@@ -471,6 +504,7 @@ fn nodes(timing: &p::SlideTiming, media: &mut BTreeMap<String, MediaObject>) {
                 Some(p::TLTime::Integer(n)) => Some((*n as f64 / 1000.0).max(0.0)),
                 _ => Some(1.0),
             };
+            object.ends = node.c_tn.as_deref().map(MediaEnds::of).unwrap_or_default();
         }
     }
 }
