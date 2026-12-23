@@ -3,16 +3,17 @@
 //! fresh and brought up to date after edits that move one side only (a line added above a
 //! component in its own module, an import retargeted in a caller, a module added and
 //! removed). One update and one query read the same at 20 slides and at 200 while the
-//! answers grow with the deck, and edits made again and again keep what it holds flat.
+//! answers grow with the deck, and edits made again and again keep what it holds flat. The
+//! importers it names are the ones a reading of every source names, for every form of import.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use typeslides_lang::SLIDES_LANG;
 
-use typecore_author::Hop;
-use typecore_author::edit::{OccurrenceKind, references};
+use typecore_author::edit::{OccurrenceKind, imported_specifiers, references};
+use typecore_author::{Hop, resolve_import};
 use typecore_doc::Changed;
-use typecore_doc::{Files, ModuleText};
+use typecore_doc::{Files, ModuleText, is_module};
 use typecore_lang::{SourceIndex, value_source};
 use typecore_registry::{Child, Node, Source};
 use typeslides_author::{called_function, literal_of};
@@ -82,6 +83,22 @@ fn oracle_binding_uses(files: &Files, file: &str, start: usize) -> usize {
                 .count()
         })
         .unwrap_or(0)
+}
+
+/// The modules whose sources import `path`, read from every module `files` hold.
+fn oracle_importers(files: &Files, path: &str) -> BTreeSet<String> {
+    let exists = |p: &str| is_module(p) && files.contains_key(p);
+    files
+        .modules()
+        .into_iter()
+        .filter(|(from, text)| {
+            imported_specifiers(from, text)
+                .expect("the module parses")
+                .iter()
+                .any(|s| resolve_import(from, s, exists).as_deref() == Some(path))
+        })
+        .map(|(from, _)| from.to_string())
+        .collect()
 }
 
 fn oracle_node_at<'n>(tree: &'n Node, path: &str) -> Option<&'n Node> {
@@ -647,4 +664,146 @@ fn a_fill_parses_each_module_once_and_one_edit_parses_the_same_at_20_slides_and_
         (large_slide, large_component)
     );
     assert_eq!((small_slide, small_component), (1, 1));
+}
+
+/// `index` names, for each module of `files`, the modules that import it and the ones it
+/// imports as a reading of every source does.
+fn same_imports(index: &mut SourceIndex, files: &Files, what: &str) {
+    let mut imports: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (path, _) in files.modules() {
+        let importers = index.importers(files, path);
+        assert_eq!(importers, oracle_importers(files, path), "{what}: {path}");
+        for from in importers {
+            imports.entry(from).or_default().insert(path.to_string());
+        }
+    }
+    for (path, _) in files.modules() {
+        assert_eq!(
+            index.imports(files, path),
+            imports.remove(path).unwrap_or_default(),
+            "{what}: {path}"
+        );
+    }
+}
+
+/// Every form of import counts, and which module an import names follows the modules the deck
+/// holds: a module added where an import looks first takes the import over, and gives it back
+/// when it is removed. No tree is read for it.
+#[test]
+fn the_importers_of_a_module_follow_the_sources_and_the_modules_held() {
+    const TONE: &str = "parts/tone.ts";
+    let mut files = synthetic(2);
+    for (path, text) in [
+        (
+            TONE,
+            "export type Tone = string;\nexport const tone = \"#123456\";\n",
+        ),
+        (
+            "forms/named.ts",
+            "import { tone } from \"../parts/tone\";\nexport const a = tone;\n",
+        ),
+        ("forms/effect.ts", "import \"../parts/tone.ts\";\n"),
+        (
+            "forms/typed.ts",
+            "import type { Tone } from \"../parts/tone\";\nexport const a: Tone = \"x\";\n",
+        ),
+        (
+            "forms/in-place.ts",
+            "export const a: import(\"../parts/tone\").Tone = \"x\";\n",
+        ),
+        (
+            "forms/listed.ts",
+            "export { tone } from \"../parts/tone\";\n",
+        ),
+        ("forms/all.ts", "export * from \"../parts/tone\";\n"),
+        (
+            "forms/late.ts",
+            "export const load = () => import(\"../parts/tone\");\n",
+        ),
+        ("forms/none.ts", "export const a = \"../parts/tone\";\n"),
+    ] {
+        files.insert(path.into(), text.as_bytes().to_vec());
+    }
+    let forms = |names: &[&str]| -> BTreeSet<String> {
+        names.iter().map(|n| format!("forms/{n}.ts")).collect()
+    };
+    let mut index = SourceIndex::new(&SLIDES_LANG);
+    let every = [
+        "all", "effect", "in-place", "late", "listed", "named", "typed",
+    ];
+    assert_eq!(index.importers(&files, TONE), forms(&every));
+    same_imports(&mut index, &files, "first");
+
+    // An import that leaves the extension out looks for `tone.tsx` before `tone.ts`.
+    files.insert(
+        "parts/tone.tsx".into(),
+        b"export const tone = \"#654321\";\n".to_vec(),
+    );
+    index.update_modules(&files, Some(&changed(&["parts/tone.tsx"]).1));
+    assert_eq!(index.importers(&files, TONE), forms(&["effect"]));
+    same_imports(&mut index, &files, "a module added");
+    files.remove("parts/tone.tsx");
+    index.update_modules(&files, Some(&changed(&["parts/tone.tsx"]).1));
+    assert_eq!(index.importers(&files, TONE), forms(&every));
+    same_imports(&mut index, &files, "the module removed");
+
+    // An import taken out, an importer removed, and one that names another module.
+    files.insert(
+        "forms/named.ts".into(),
+        b"export const a = \"#123456\";\n".to_vec(),
+    );
+    files.remove("forms/all.ts");
+    edit(&mut files, "forms/listed.ts", "parts/tone", "parts/brand");
+    index.update_modules(
+        &files,
+        Some(&changed(&["forms/named.ts", "forms/all.ts", "forms/listed.ts"]).1),
+    );
+    assert_eq!(
+        index.importers(&files, TONE),
+        forms(&["effect", "in-place", "late", "typed"])
+    );
+    same_imports(&mut index, &files, "three importers changed");
+    index.update_modules(&files, None);
+    same_imports(&mut index, &files, "read again");
+}
+
+/// The modules read for the importers of the shared binding's module: by the first question,
+/// then for a slide edited, a slide added and a slide removed.
+fn read_for_importers(count: usize) -> (u64, [u64; 3]) {
+    let mut files = synthetic(count);
+    let mut index = SourceIndex::new(&SLIDES_LANG);
+    let ask = |index: &mut SourceIndex, files: &Files, slides: usize| {
+        let before = index.work().modules_read;
+        assert_eq!(index.importers(files, "parts/brand.ts").len(), slides);
+        index.work().modules_read - before
+    };
+    let first = ask(&mut index, &files, count);
+    assert_eq!(first, files.modules().len() as u64);
+    let mut read = [0; 3];
+    let steps: [(&str, Option<String>, usize); 3] = [
+        ("slides/s1.tsx", Some(slide(1, "second")), count),
+        ("slides/more.tsx", Some(slide(count, "added")), count + 1),
+        ("slides/more.tsx", None, count),
+    ];
+    for (n, (path, text, slides)) in read.iter_mut().zip(steps) {
+        match text {
+            Some(text) => files.insert(path.into(), text.into_bytes()),
+            None => files.remove(path),
+        };
+        let before = index.work().modules_read;
+        index.update_modules(&files, Some(&changed(&[path]).1));
+        *n = index.work().modules_read - before + ask(&mut index, &files, slides);
+    }
+    (first, read)
+}
+
+#[test]
+fn an_edit_reads_the_imports_of_the_modules_it_wrote_alone() {
+    let (small, small_edits) = read_for_importers(20);
+    let (large, large_edits) = read_for_importers(200);
+    eprintln!(
+        "modules read: 20 slides {small}, then {small_edits:?}; 200 {large}, then {large_edits:?}"
+    );
+    assert!(large > small);
+    assert_eq!((small_edits, large_edits), ([1, 1, 0], [1, 1, 0]));
 }
