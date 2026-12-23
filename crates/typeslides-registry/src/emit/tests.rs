@@ -316,6 +316,47 @@ fn a_card_past_its_size_gives_its_design_list_away_before_its_contract() {
 }
 
 #[test]
+fn a_card_past_its_size_keeps_its_advanced_props_by_name_and_type() {
+    let card = |props: usize| {
+        let entry = |i: usize, group: Option<&str>| {
+            let mut entry = json!({
+                "name": format!("prop{i:02}"),
+                "type": "Percent",
+                "description": "What the prop says, in a sentence as long as one of them is.",
+            });
+            if let Some(group) = group {
+                entry["group"] = json!(group);
+            }
+            entry
+        };
+        let mut all = vec![entry(0, Some("required")), entry(1, None)];
+        all.extend((2..props).map(|i| entry(i, Some("advanced"))));
+        json!({ "name": "Big", "props": { "source": "declared", "props": all } })
+    };
+    let fold = |card: Value| {
+        let Value::Object(mut card) = card else {
+            unreachable!()
+        };
+        let mut folded = Map::new();
+        catalog::fold_to_size(&mut card, &mut folded);
+        (card, folded)
+    };
+    let (kept, folded) = fold(card(4));
+    assert!(folded.is_empty());
+    assert!(kept["props"]["props"][3]["description"].is_string());
+    let (kept, folded) = fold(card(20));
+    let props = kept["props"]["props"].as_array().expect("the props");
+    assert_eq!(props.len(), 20);
+    assert!(props[..2].iter().all(|p| p["description"].is_string()));
+    assert_eq!(
+        props[2],
+        json!({ "name": "prop02", "type": "Percent", "group": "advanced" })
+    );
+    assert_eq!(folded.len(), 18);
+    assert!(folded["prop02"]["description"].is_string());
+}
+
+#[test]
 fn every_library_card_lists_its_designs_on_the_card_or_in_the_details() {
     let registry = Registry::new(&PRESENTATION_COMPONENTS);
     let cards = generated_json(&registry, "catalog/cards.json");
