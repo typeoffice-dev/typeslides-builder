@@ -77,15 +77,13 @@ impl Reader<'_> {
             N::Cmd(b) => media_call(b).map(Action::Command),
             N::Par(_) | N::Seq(_) | N::Excl(_) | N::Audio(_) | N::Video(_) => None,
         };
-        if let Some(action) = action {
-            self.order += 1;
-            out.push(Behaviour {
-                time: Nested::new(timing),
-                target,
-                action,
-                order: self.order,
-            });
-        }
+        self.order += 1;
+        out.push(Behaviour {
+            time: Nested::new(timing),
+            target,
+            action: action.unwrap_or(Action::Nothing),
+            order: self.order,
+        });
         Some(time)
     }
 

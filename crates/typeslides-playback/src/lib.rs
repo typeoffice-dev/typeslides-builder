@@ -635,7 +635,7 @@ impl SlideTimeline {
             };
             for b in &started.step.behaviours {
                 let begin = b.time.begin();
-                if begin == NEVER {
+                if begin == NEVER || b.action == timeline::Action::Nothing {
                     continue;
                 }
                 if begin > t {
