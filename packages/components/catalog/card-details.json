@@ -1,4 +1,52 @@
 {
+  "Appear": {
+    "accel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect gathers speed; with decel at most 100%.",
+      "group": "advanced",
+      "name": "accel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "autoReverse": {
+      "default": false,
+      "description": "Whether each pass plays back again after it.",
+      "group": "advanced",
+      "name": "autoReverse",
+      "type": "boolean"
+    },
+    "decel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect slows down.",
+      "group": "advanced",
+      "name": "decel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "rewind": {
+      "default": false,
+      "description": "Whether the target goes back to its state before the effect once it has played.",
+      "group": "advanced",
+      "name": "rewind",
+      "type": "boolean"
+    },
+    "speed": {
+      "default": "100%",
+      "description": "How fast the effect plays: \"200%\" takes half its time.",
+      "group": "advanced",
+      "name": "speed",
+      "type": "Percent",
+      "unit": "percent"
+    }
+  },
   "BarChart": {
     "contract": {
       "designCount": 1,
@@ -5350,6 +5398,198 @@
     "type": {
       "type": "\"line\" | \"lineInv\" | \"triangle\" | \"rtTriangle\" | \"rect\" | \"diamond\" | \"parallelogram\" | \"trapezoid\" | \"nonIsoscelesTrapezoid\" | \"pentagon\" | \"hexagon\" | \"heptagon\" | \"octagon\" | \"decagon\" | \"dodecagon\" | \"star4\" | \"star5\" | \"star6\" | \"star7\" | \"star8\" | \"star10\" | \"star12\" | \"star16\" | \"star24\" | \"star32\" | \"roundRect\" | \"round1Rect\" | \"round2SameRect\" | \"round2DiagRect\" | \"snipRoundRect\" | \"snip1Rect\" | \"snip2SameRect\" | \"snip2DiagRect\" | \"plaque\" | \"ellipse\" | \"teardrop\" | \"homePlate\" | \"chevron\" | \"pieWedge\" | \"pie\" | \"blockArc\" | \"donut\" | \"noSmoking\" | \"rightArrow\" | \"leftArrow\" | \"upArrow\" | \"downArrow\" | \"stripedRightArrow\" | \"notchedRightArrow\" | \"bentUpArrow\" | \"leftRightArrow\" | \"upDownArrow\" | \"leftUpArrow\" | \"leftRightUpArrow\" | \"quadArrow\" | \"leftArrowCallout\" | \"rightArrowCallout\" | \"upArrowCallout\" | \"downArrowCallout\" | \"leftRightArrowCallout\" | \"upDownArrowCallout\" | \"quadArrowCallout\" | \"bentArrow\" | \"uturnArrow\" | \"circularArrow\" | \"leftCircularArrow\" | \"leftRightCircularArrow\" | \"curvedRightArrow\" | \"curvedLeftArrow\" | \"curvedUpArrow\" | \"curvedDownArrow\" | \"swooshArrow\" | \"cube\" | \"can\" | \"lightningBolt\" | \"heart\" | \"sun\" | \"moon\" | \"smileyFace\" | \"irregularSeal1\" | \"irregularSeal2\" | \"foldedCorner\" | \"bevel\" | \"frame\" | \"halfFrame\" | \"corner\" | \"diagStripe\" | \"chord\" | \"arc\" | \"leftBracket\" | \"rightBracket\" | \"leftBrace\" | \"rightBrace\" | \"bracketPair\" | \"bracePair\" | \"straightConnector1\" | \"bentConnector2\" | \"bentConnector3\" | \"bentConnector4\" | \"bentConnector5\" | \"curvedConnector2\" | \"curvedConnector3\" | \"curvedConnector4\" | \"curvedConnector5\" | \"callout1\" | \"callout2\" | \"callout3\" | \"accentCallout1\" | \"accentCallout2\" | \"accentCallout3\" | \"borderCallout1\" | \"borderCallout2\" | \"borderCallout3\" | \"accentBorderCallout1\" | \"accentBorderCallout2\" | \"accentBorderCallout3\" | \"wedgeRectCallout\" | \"wedgeRoundRectCallout\" | \"wedgeEllipseCallout\" | \"cloudCallout\" | \"cloud\" | \"ribbon\" | \"ribbon2\" | \"ellipseRibbon\" | \"ellipseRibbon2\" | \"leftRightRibbon\" | \"verticalScroll\" | \"horizontalScroll\" | \"wave\" | \"doubleWave\" | \"plus\" | \"flowChartProcess\" | \"flowChartDecision\" | \"flowChartInputOutput\" | \"flowChartPredefinedProcess\" | \"flowChartInternalStorage\" | \"flowChartDocument\" | \"flowChartMultidocument\" | \"flowChartTerminator\" | \"flowChartPreparation\" | \"flowChartManualInput\" | \"flowChartManualOperation\" | \"flowChartConnector\" | \"flowChartPunchedCard\" | \"flowChartPunchedTape\" | \"flowChartSummingJunction\" | \"flowChartOr\" | \"flowChartCollate\" | \"flowChartSort\" | \"flowChartExtract\" | \"flowChartMerge\" | \"flowChartOfflineStorage\" | \"flowChartOnlineStorage\" | \"flowChartMagneticTape\" | \"flowChartMagneticDisk\" | \"flowChartMagneticDrum\" | \"flowChartDisplay\" | \"flowChartDelay\" | \"flowChartAlternateProcess\" | \"flowChartOffpageConnector\" | \"actionButtonBlank\" | \"actionButtonHome\" | \"actionButtonHelp\" | \"actionButtonInformation\" | \"actionButtonForwardNext\" | \"actionButtonBackPrevious\" | \"actionButtonEnd\" | \"actionButtonBeginning\" | \"actionButtonReturn\" | \"actionButtonDocument\" | \"actionButtonSound\" | \"actionButtonMovie\" | \"gear6\" | \"gear9\" | \"funnel\" | \"mathPlus\" | \"mathMinus\" | \"mathMultiply\" | \"mathDivide\" | \"mathEqual\" | \"mathNotEqual\" | \"cornerTabs\" | \"squareTabs\" | \"plaqueTabs\" | \"chartX\" | \"chartStar\" | \"chartPlus\" | \"none\" | \"conn\"",
       "xml": "@type"
+    }
+  },
+  "Fade": {
+    "accel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect gathers speed; with decel at most 100%.",
+      "group": "advanced",
+      "name": "accel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "autoReverse": {
+      "default": false,
+      "description": "Whether each pass plays back again after it.",
+      "group": "advanced",
+      "name": "autoReverse",
+      "type": "boolean"
+    },
+    "decel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect slows down.",
+      "group": "advanced",
+      "name": "decel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "rewind": {
+      "default": false,
+      "description": "Whether the target goes back to its state before the effect once it has played.",
+      "group": "advanced",
+      "name": "rewind",
+      "type": "boolean"
+    },
+    "speed": {
+      "default": "100%",
+      "description": "How fast the effect plays: \"200%\" takes half its time.",
+      "group": "advanced",
+      "name": "speed",
+      "type": "Percent",
+      "unit": "percent"
+    }
+  },
+  "FadeOut": {
+    "accel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect gathers speed; with decel at most 100%.",
+      "group": "advanced",
+      "name": "accel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "autoReverse": {
+      "default": false,
+      "description": "Whether each pass plays back again after it.",
+      "group": "advanced",
+      "name": "autoReverse",
+      "type": "boolean"
+    },
+    "decel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect slows down.",
+      "group": "advanced",
+      "name": "decel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "rewind": {
+      "default": false,
+      "description": "Whether the target goes back to its state before the effect once it has played.",
+      "group": "advanced",
+      "name": "rewind",
+      "type": "boolean"
+    },
+    "speed": {
+      "default": "100%",
+      "description": "How fast the effect plays: \"200%\" takes half its time.",
+      "group": "advanced",
+      "name": "speed",
+      "type": "Percent",
+      "unit": "percent"
+    }
+  },
+  "FloatIn": {
+    "accel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect gathers speed; with decel at most 100%.",
+      "group": "advanced",
+      "name": "accel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "autoReverse": {
+      "default": false,
+      "description": "Whether each pass plays back again after it.",
+      "group": "advanced",
+      "name": "autoReverse",
+      "type": "boolean"
+    },
+    "decel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect slows down.",
+      "group": "advanced",
+      "name": "decel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "rewind": {
+      "default": false,
+      "description": "Whether the target goes back to its state before the effect once it has played.",
+      "group": "advanced",
+      "name": "rewind",
+      "type": "boolean"
+    },
+    "speed": {
+      "default": "100%",
+      "description": "How fast the effect plays: \"200%\" takes half its time.",
+      "group": "advanced",
+      "name": "speed",
+      "type": "Percent",
+      "unit": "percent"
+    }
+  },
+  "FlyIn": {
+    "accel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect gathers speed; with decel at most 100%.",
+      "group": "advanced",
+      "name": "accel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "autoReverse": {
+      "default": false,
+      "description": "Whether each pass plays back again after it.",
+      "group": "advanced",
+      "name": "autoReverse",
+      "type": "boolean"
+    },
+    "decel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect slows down.",
+      "group": "advanced",
+      "name": "decel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "rewind": {
+      "default": false,
+      "description": "Whether the target goes back to its state before the effect once it has played.",
+      "group": "advanced",
+      "name": "rewind",
+      "type": "boolean"
+    },
+    "speed": {
+      "default": "100%",
+      "description": "How fast the effect plays: \"200%\" takes half its time.",
+      "group": "advanced",
+      "name": "speed",
+      "type": "Percent",
+      "unit": "percent"
     }
   },
   "GeoDataEntityQuery": {
@@ -11864,6 +12104,54 @@
       "xml": "p:zoom"
     }
   },
+  "Split": {
+    "accel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect gathers speed; with decel at most 100%.",
+      "group": "advanced",
+      "name": "accel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "autoReverse": {
+      "default": false,
+      "description": "Whether each pass plays back again after it.",
+      "group": "advanced",
+      "name": "autoReverse",
+      "type": "boolean"
+    },
+    "decel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect slows down.",
+      "group": "advanced",
+      "name": "decel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "rewind": {
+      "default": false,
+      "description": "Whether the target goes back to its state before the effect once it has played.",
+      "group": "advanced",
+      "name": "rewind",
+      "type": "boolean"
+    },
+    "speed": {
+      "default": "100%",
+      "description": "How fast the effect plays: \"200%\" takes half its time.",
+      "group": "advanced",
+      "name": "speed",
+      "type": "Percent",
+      "unit": "percent"
+    }
+  },
   "SystemColor": {
     "val": {
       "required": true,
@@ -11914,6 +12202,102 @@
       "required": true,
       "type": "number | `${number}` | \"true\" | \"false\" | \"norm\" | \"rev\" | \"l\" | \"r\" | \"hang\" | \"std\" | \"init\" | \"none\" | \"one\" | \"branch\" | \"lvl\" | \"ctr\" | \"exact\" | \"rel\"",
       "xml": "@val"
+    }
+  },
+  "Wipe": {
+    "accel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect gathers speed; with decel at most 100%.",
+      "group": "advanced",
+      "name": "accel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "autoReverse": {
+      "default": false,
+      "description": "Whether each pass plays back again after it.",
+      "group": "advanced",
+      "name": "autoReverse",
+      "type": "boolean"
+    },
+    "decel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect slows down.",
+      "group": "advanced",
+      "name": "decel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "rewind": {
+      "default": false,
+      "description": "Whether the target goes back to its state before the effect once it has played.",
+      "group": "advanced",
+      "name": "rewind",
+      "type": "boolean"
+    },
+    "speed": {
+      "default": "100%",
+      "description": "How fast the effect plays: \"200%\" takes half its time.",
+      "group": "advanced",
+      "name": "speed",
+      "type": "Percent",
+      "unit": "percent"
+    }
+  },
+  "Zoom": {
+    "accel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect gathers speed; with decel at most 100%.",
+      "group": "advanced",
+      "name": "accel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "autoReverse": {
+      "default": false,
+      "description": "Whether each pass plays back again after it.",
+      "group": "advanced",
+      "name": "autoReverse",
+      "type": "boolean"
+    },
+    "decel": {
+      "default": "0%",
+      "description": "The share of a pass over which the effect slows down.",
+      "group": "advanced",
+      "name": "decel",
+      "range": {
+        "max": 100.0,
+        "min": 0.0
+      },
+      "type": "Percent",
+      "unit": "percent"
+    },
+    "rewind": {
+      "default": false,
+      "description": "Whether the target goes back to its state before the effect once it has played.",
+      "group": "advanced",
+      "name": "rewind",
+      "type": "boolean"
+    },
+    "speed": {
+      "default": "100%",
+      "description": "How fast the effect plays: \"200%\" takes half its time.",
+      "group": "advanced",
+      "name": "speed",
+      "type": "Percent",
+      "unit": "percent"
     }
   }
 }

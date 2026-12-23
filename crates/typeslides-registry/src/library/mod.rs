@@ -65,8 +65,9 @@ mod versions;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use animate::effects_of;
+pub(crate) use animate::sequence::{hold, triggered_sequence};
 pub use animate::{EffectPreset, effect_presets};
+pub(crate) use animate::{effects_of, number_nodes};
 use merge::layer;
 pub(crate) use merge::{deep_merge, strip_nulls};
 use palette::{Palette, Palettes};

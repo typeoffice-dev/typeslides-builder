@@ -1,0 +1,463 @@
+//! What each prop of an effect writes, and that the reader gives the call back.
+
+use std::collections::BTreeMap;
+
+use crate::{PRESENTATION_COMPONENTS, Registry};
+use typecore_registry::node::{Child, Node, Prop, object};
+
+fn registry() -> Registry {
+    Registry::new(&PRESENTATION_COMPONENTS)
+}
+
+fn n(v: f64) -> Prop {
+    Prop::Number(v)
+}
+
+fn effect(component: &str, props: &[(&str, Prop)]) -> Node {
+    let mut node = Node::new(component).prop("target", "box".into());
+    for (name, value) in props {
+        node.props.insert((*name).to_string(), value.clone());
+    }
+    node
+}
+
+fn animate(effects: Vec<Node>) -> Node {
+    let mut call = Node::new("Animate");
+    call.children = effects.into_iter().map(Child::from).collect();
+    call
+}
+
+/// The XML a slide of three shapes without text writes with the call.
+fn slide_xml(call: &Node) -> String {
+    let shapes: Vec<Child> = ["box", "button", "other"]
+        .into_iter()
+        .map(|key| {
+            Child::from(
+                Node::new("Shape")
+                    .keyed(key)
+                    .prop("geometry", "rect".into()),
+            )
+        })
+        .collect();
+    registry()
+        .slide_timing_xml(&shapes, &Child::from(call.clone()), &BTreeMap::new())
+        .unwrap_or_else(|f| panic!("{f:?}"))
+}
+
+/// The slide's `p:timing`.
+fn timing_xml(call: &Node) -> String {
+    let xml = slide_xml(call);
+    let at = xml.find("<p:timing").expect("a timing is written");
+    xml[at..].to_string()
+}
+
+/// The text between each `before` in `xml` and the quote after it.
+fn quoted<'x>(xml: &'x str, before: &str) -> Vec<&'x str> {
+    xml.match_indices(before)
+        .map(|(at, tag)| {
+            let rest = &xml[at + tag.len()..];
+            &rest[..rest.find('"').expect("a quote")]
+        })
+        .collect()
+}
+
+/// The `p:cTn` elements of effects, as their start tags.
+fn effect_tags(xml: &str) -> Vec<&str> {
+    xml.match_indices("<p:cTn ")
+        .map(|(at, _)| &xml[at..at + xml[at..].find('>').expect("a tag ends") + 1])
+        .filter(|tag| tag.contains("presetID"))
+        .collect()
+}
+
+/// The delay each group of the timing's steps states.
+fn group_delays(call: &Node) -> Vec<f64> {
+    fn pars(ctn: &Prop) -> Vec<Prop> {
+        let Prop::Object(o) = ctn else { return vec![] };
+        let Some(Prop::Object(nodes)) = o.get("childTnLst") else {
+            return vec![];
+        };
+        match nodes.get("par") {
+            Some(Prop::List(items)) => items
+                .iter()
+                .filter_map(|p| match p {
+                    Prop::Object(o) => o.get("cTn").cloned(),
+                    _ => None,
+                })
+                .collect(),
+            _ => vec![],
+        }
+    }
+    let timing = registry().expand(call).unwrap_or_else(|f| panic!("{f}"));
+    let step = |path: &[&str]| {
+        path.iter()
+            .fold(Prop::Object(timing.props.clone()), |v, k| match v {
+                Prop::Object(mut o) => o.remove(*k).unwrap_or(Prop::Null),
+                _ => Prop::Null,
+            })
+    };
+    let main = step(&["tnLst", "par", "cTn", "childTnLst", "seq", "cTn"]);
+    pars(&main)
+        .iter()
+        .flat_map(pars)
+        .map(|group| {
+            let Prop::Object(o) = &group else { panic!() };
+            match o.get("stCondLst") {
+                Some(Prop::Object(c)) => match c.get("cond") {
+                    Some(Prop::Object(c)) => match c.get("delay") {
+                        Some(Prop::Number(d)) => *d,
+                        other => panic!("{other:?}"),
+                    },
+                    other => panic!("{other:?}"),
+                },
+                other => panic!("{other:?}"),
+            }
+        })
+        .collect()
+}
+
+fn refused(props: &[(&str, Prop)]) -> String {
+    match registry().expand(&animate(vec![effect("Fade", props)])) {
+        Ok(_) => panic!("{props:?} is written"),
+        Err(f) => f.to_string(),
+    }
+}
+
+#[test]
+fn an_effect_states_how_its_pass_plays_beside_its_preset() {
+    let tag = |props: &[(&str, Prop)]| {
+        let xml = timing_xml(&animate(vec![effect("Fade", props)]));
+        let tags = effect_tags(&xml);
+        assert_eq!(tags.len(), 1, "{xml}");
+        tags[0].to_string()
+    };
+    assert_eq!(
+        tag(&[]),
+        r#"<p:cTn id="5" presetID="10" presetClass="entr" presetSubtype="0" fill="hold" nodeType="clickEffect">"#
+    );
+    for (props, stated) in [
+        (vec![("repeat", n(3.0))], r#" repeatCount="3000" "#),
+        (vec![("repeat", n(1.5))], r#" repeatCount="1500" "#),
+        (
+            vec![("repeat", "untilSlideEnd".into())],
+            r#" repeatCount="indefinite" "#,
+        ),
+        (vec![("autoReverse", Prop::Bool(true))], r#" autoRev="1" "#),
+        (vec![("rewind", Prop::Bool(true))], r#" fill="remove" "#),
+        (vec![("accel", "30%".into())], r#" accel="30000" "#),
+        (vec![("decel", "12.5%".into())], r#" decel="12500" "#),
+        (vec![("speed", "200%".into())], r#" spd="200000" "#),
+    ] {
+        let tag = tag(&props);
+        assert!(tag.contains(stated), "{props:?}: {tag}");
+    }
+}
+
+#[test]
+fn an_effect_repeats_until_the_click_that_starts_the_next_step() {
+    let xml = timing_xml(&animate(vec![effect(
+        "Fade",
+        &[("repeat", "untilNextClick".into())],
+    )]));
+    assert!(
+        xml.contains(concat!(
+            r#"<p:endCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>"#,
+            "</p:endCondLst>"
+        )),
+        "{xml}"
+    );
+}
+
+#[test]
+fn a_value_an_effect_cannot_play_is_refused() {
+    for (props, named) in [
+        (vec![("repeat", n(0.0))], "repeat"),
+        (vec![("repeat", "forever".into())], "repeat"),
+        (vec![("accel", n(30.0))], "accel"),
+        (vec![("accel", "120%".into())], "accel"),
+        (
+            vec![("accel", "60%".into()), ("decel", "50%".into())],
+            "accel and decel",
+        ),
+        (vec![("speed", "0%".into())], "speed"),
+        (vec![("rewind", "yes".into())], "rewind"),
+        (vec![("trigger", n(4.0))], "trigger"),
+    ] {
+        let message = refused(&props);
+        assert!(message.contains(named), "{props:?}: {message}");
+    }
+}
+
+#[test]
+fn a_group_starts_when_the_longest_play_of_the_one_before_it_ends() {
+    let after = |props: &[(&str, Prop)]| {
+        let delays = group_delays(&animate(vec![
+            effect("Fade", props),
+            effect("Fade", &[("start", "afterPrevious".into())]),
+        ]));
+        assert_eq!(delays.len(), 2);
+        assert_eq!(delays[0], 0.0);
+        delays[1]
+    };
+    assert_eq!(after(&[]), 500.0);
+    assert_eq!(after(&[("delay", n(0.25))]), 750.0);
+    assert_eq!(after(&[("repeat", n(3.0))]), 1500.0);
+    assert_eq!(after(&[("autoReverse", Prop::Bool(true))]), 1000.0);
+    assert_eq!(
+        after(&[
+            ("repeat", n(3.0)),
+            ("autoReverse", Prop::Bool(true)),
+            ("delay", n(0.25))
+        ]),
+        3250.0
+    );
+    assert_eq!(after(&[("speed", "200%".into())]), 250.0);
+    assert_eq!(after(&[("accel", "50%".into())]), 500.0);
+    // A shorter member of the group moves nothing.
+    let delays = group_delays(&animate(vec![
+        effect("Fade", &[("duration", n(2.0))]),
+        effect(
+            "Wipe",
+            &[("start", "withPrevious".into()), ("repeat", n(3.0))],
+        ),
+        effect("Zoom", &[("start", "afterPrevious".into())]),
+    ]));
+    assert_eq!(delays, [0.0, 2000.0]);
+}
+
+#[test]
+fn the_effects_of_a_trigger_play_in_a_sequence_a_click_on_its_shape_starts() {
+    let call = animate(vec![
+        effect("Fade", &[]),
+        effect("Zoom", &[("trigger", "button".into())]),
+        effect("Wipe", &[("start", "afterPrevious".into())]),
+        effect(
+            "FadeOut",
+            &[
+                ("trigger", "button".into()),
+                ("start", "afterPrevious".into()),
+            ],
+        ),
+        effect("Split", &[("trigger", "button".into())]),
+        effect("Appear", &[("trigger", "other".into())]),
+    ]);
+    let xml = timing_xml(&call);
+    let sequences: Vec<&str> = xml.split("<p:seq ").skip(1).collect();
+    assert_eq!(sequences.len(), 3, "{xml}");
+    let presets = |xml| quoted(xml, "presetID=\"");
+    assert_eq!(presets(sequences[0]), ["10", "22"]);
+    assert_eq!(presets(sequences[1]), ["23", "10", "16"]);
+    assert_eq!(presets(sequences[2]), ["1"]);
+    // The tree's own number comes first, then the box's and the button's.
+    let slide = slide_xml(&call);
+    let button = quoted(&slide, "<p:cNvPr id=\"")[2];
+    let click = format!(
+        r#"<p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="{button}"/></p:tgtEl></p:cond>"#
+    );
+    assert_eq!(sequences[1].matches(&click).count(), 2, "{}", sequences[1]);
+    assert!(
+        sequences[1].contains(
+            r#"restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq""#
+        ),
+        "{}",
+        sequences[1]
+    );
+    // The click on the shape plays the first step; the second waits for another click.
+    assert_eq!(sequences[1].matches(r#"delay="indefinite""#).count(), 1);
+    // The numbers run through the tree in document order.
+    let ids: Vec<u32> = quoted(&xml, "<p:cTn id=\"")
+        .iter()
+        .map(|id| id.parse().expect("a number"))
+        .collect();
+    assert_eq!(ids, (1..=ids.len() as u32).collect::<Vec<_>>());
+}
+
+/// As the import prints a timing: every field that may repeat as a list.
+fn printed(value: &Prop, key: &str) -> Prop {
+    match value {
+        Prop::Object(o) => {
+            let inner = Prop::Object(o.iter().map(|(k, v)| (k.clone(), printed(v, k))).collect());
+            match key {
+                "par" | "seq" | "cond" => Prop::List(vec![inner]),
+                _ => inner,
+            }
+        }
+        Prop::List(items) => Prop::List(items.iter().map(|i| printed(i, "")).collect()),
+        // A percent keeps its unit.
+        Prop::Number(v) if ["accel", "decel", "spd"].contains(&key) => {
+            Prop::String(format!("{}%", v / 1000.0))
+        }
+        other => other.clone(),
+    }
+}
+
+fn read_back(call: &Node) -> Node {
+    let r = registry();
+    let timing = r.expand(call).unwrap_or_else(|f| panic!("{f}"));
+    r.raise_timing(&printed(&Prop::Object(timing.props), ""))
+        .expect("the timing reads back")
+}
+
+#[test]
+fn every_prop_reads_back_from_the_timing_it_writes() {
+    for (component, props) in [
+        ("Fade", vec![("repeat", n(3.0))]),
+        ("Fade", vec![("repeat", n(0.5))]),
+        ("Zoom", vec![("repeat", "untilNextClick".into())]),
+        ("Zoom", vec![("repeat", "untilSlideEnd".into())]),
+        ("Wipe", vec![("autoReverse", Prop::Bool(true))]),
+        ("FadeOut", vec![("rewind", Prop::Bool(true))]),
+        (
+            "FlyIn",
+            vec![
+                ("from", "left".into()),
+                ("accel", "30%".into()),
+                ("decel", "12.5%".into()),
+                ("speed", "150%".into()),
+                ("duration", n(1.25)),
+                ("delay", n(0.5)),
+            ],
+        ),
+        (
+            "Split",
+            vec![
+                ("trigger", "button".into()),
+                ("repeat", n(2.0)),
+                ("rewind", Prop::Bool(true)),
+            ],
+        ),
+    ] {
+        let call = animate(vec![effect(component, &props)]);
+        assert_eq!(read_back(&call), call, "{component} {props:?}");
+    }
+    // Sequences read back one after the other: the slide's own, then each trigger's.
+    let call = animate(vec![
+        effect("Fade", &[]),
+        effect("Wipe", &[("start", "afterPrevious".into())]),
+        effect("Zoom", &[("trigger", "button".into())]),
+        effect(
+            "FadeOut",
+            &[
+                ("trigger", "button".into()),
+                ("start", "withPrevious".into()),
+            ],
+        ),
+        effect("Appear", &[("trigger", "other".into())]),
+    ]);
+    assert_eq!(read_back(&call), call);
+}
+
+#[test]
+fn an_effect_with_a_value_its_component_does_not_write_is_kept_beside_the_others() {
+    let r = registry();
+    let timing = r
+        .expand(&animate(vec![
+            effect("Fade", &[]),
+            effect("Wipe", &[("start", "withPrevious".into())]),
+        ]))
+        .expect("expands");
+    // The fade's filter gathers speed on its own node, which no prop of `Fade` states.
+    fn ease(value: &mut Prop) -> bool {
+        match value {
+            Prop::Object(o) => {
+                if o.get("filter") == Some(&Prop::String("fade".into()))
+                    && let Some(Prop::Object(behaviour)) = o.get_mut("cBhvr")
+                    && let Some(Prop::Object(ctn)) = behaviour.get_mut("cTn")
+                {
+                    ctn.insert("accel".into(), Prop::Number(50_000.0));
+                    return true;
+                }
+                o.values_mut().any(ease)
+            }
+            Prop::List(items) => items.iter_mut().any(ease),
+            _ => false,
+        }
+    }
+    let mut eased = Prop::Object(timing.props);
+    assert!(ease(&mut eased));
+    let back = r.raise_timing(&eased).expect("reads");
+    let names: Vec<&str> = back
+        .children
+        .iter()
+        .filter_map(|c| match c {
+            Child::Node(n) => Some(n.component.as_str()),
+            Child::Text(_) => None,
+        })
+        .collect();
+    assert_eq!(names, ["Kept", "Wipe"]);
+    // The call writes the slide the timing does.
+    let mut shown = Node::new(r.component_name("p:CT_SlideTiming"));
+    let Prop::Object(props) = eased else {
+        unreachable!()
+    };
+    shown.props = props;
+    let shapes = vec![Child::from(
+        Node::new("Shape")
+            .keyed("box")
+            .prop("geometry", "rect".into()),
+    )];
+    let none = BTreeMap::new();
+    // A `Kept` never carries a build group, so the comparison takes the shape's from neither.
+    let written = |call: Child| {
+        r.slide_timing_xml(&shapes, &call, &none)
+            .map(|xml| xml.replace(" grpId=\"0\"", "").replace(" grpId=\"1\"", ""))
+            .map(|xml| match xml.find("<p:bldLst>") {
+                Some(at) => xml[..at].to_string(),
+                None => xml[..xml.find("</p:timing>").expect("a timing")].to_string(),
+            })
+    };
+    let from_call = written(Child::from(back));
+    assert!(from_call.is_ok(), "{from_call:?}");
+    assert_eq!(from_call, written(Child::from(shown)));
+}
+
+#[test]
+fn a_kept_effect_plays_in_the_sequence_its_trigger_names() {
+    let kept = |trigger: Option<&str>| {
+        let node = object([(
+            "cTn",
+            object([
+                ("presetId", n(8.0)),
+                ("presetClass", "emph".into()),
+                ("fill", "hold".into()),
+                ("stCondLst", object([("cond", object([("delay", n(0.0))]))])),
+                (
+                    "childTnLst",
+                    object([(
+                        "animRot",
+                        object([
+                            ("by", n(21_600_000.0)),
+                            (
+                                "cBhvr",
+                                object([
+                                    ("cTn", object([("dur", n(2000.0)), ("fill", "hold".into())])),
+                                    (
+                                        "tgtEl",
+                                        object([("spTgt", object([("spid", "box".into())]))]),
+                                    ),
+                                    (
+                                        "attrNameLst",
+                                        object([("attrName", Prop::List(vec!["r".into()]))]),
+                                    ),
+                                ]),
+                            ),
+                        ]),
+                    )]),
+                ),
+            ]),
+        )]);
+        let mut kept = Node::new("Kept").prop("effect", node);
+        if let Some(shape) = trigger {
+            kept.props.insert("trigger".into(), shape.into());
+        }
+        kept
+    };
+    let xml = timing_xml(&animate(vec![kept(Some("button"))]));
+    assert!(xml.contains(r#"nodeType="interactiveSeq""#), "{xml}");
+    assert!(!xml.contains(r#"nodeType="mainSeq""#), "{xml}");
+    // What follows it waits for its own length.
+    let delays = group_delays(&animate(vec![
+        kept(None),
+        effect("Fade", &[("start", "afterPrevious".into())]),
+    ]));
+    assert_eq!(delays, [0.0, 2000.0]);
+}

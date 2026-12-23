@@ -1,7 +1,7 @@
 // What the generated declarations accept and refuse. Each `@ts-expect-error` line must
 // meet an error, so `tsc` fails when a declaration stops refusing what it should.
 /// <reference path="../../../testing/decks/quarterly/.typeslides/deck.d.ts" />
-import { Appear, Animate, BarChart, Connector, DataTable, Group, OleObject, P, Picture, Placeholder, R, Shape, Slide, TextBox, Title, data } from "@typeslides/components";
+import { Appear, Animate, BarChart, Connector, DataTable, Fade, Group, OleObject, P, Picture, Placeholder, R, Shape, Slide, TextBox, Title, data } from "@typeslides/components";
 import { Shape as FileShape } from "@typeslides/components/primitives/shape";
 import { TextCharacterProperties } from "@typeslides/components/primitives/text";
 import { PresetTransition } from "@typeslides/components/primitives/timing";
@@ -51,6 +51,8 @@ export const accepted = (
     <BarChart frame={frame} categories={["a"]} series={[{ name: "A", values: [1] }]} shape={{ chart: { plotArea: {} } }} />
     <Animate>
       <Appear target="title" />
+      <Fade target="card" repeat={2.5} autoReverse rewind accel="20%" decel="30%" speed="150%" />
+      <Fade target="card" trigger="title" repeat="untilNextClick" />
     </Animate>
   </Slide>
 );
@@ -77,6 +79,10 @@ export const refused = (
     <Shape fill={{ scheme: "phClr" }} />
     {/* @ts-expect-error an effect takes no children */}
     <Appear target="title">text</Appear>
+    {/* @ts-expect-error an effect repeats a number of times, until the next click or until the slide ends */}
+    <Appear target="title" repeat="forever" />
+    {/* @ts-expect-error a speed takes its unit */}
+    <Appear target="title" speed={1.5} />
     {/* @ts-expect-error a connector end names its connection site */}
     <Connector from={{ shape: "card" }} />
     {/* @ts-expect-error a correction's percent takes its unit */}
