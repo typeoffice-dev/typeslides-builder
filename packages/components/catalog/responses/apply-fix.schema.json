@@ -229,6 +229,14 @@
         "message": {
           "type": "string"
         },
+        "overflow": {
+          "description": "How much taller than its box the text is, in EMU (`layout-overflow`).",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "prop": {
           "type": [
             "string",

@@ -71,7 +71,7 @@ fn overflow(slide: &Slide<'_>, item: &Item<'_>, measured: Measured, out: &mut Fo
     let d = Diagnostic::new(
         Code::LayoutOverflow,
         format!(
-            "slide {:?}: the text takes {} lines where its box holds {}, and runs {} past its bottom",
+            "slide {:?}: the text takes {} lines where its box holds {}, and runs {} past it",
             slide.key,
             text.lines,
             text.capacity,
@@ -79,6 +79,7 @@ fn overflow(slide: &Slide<'_>, item: &Item<'_>, measured: Measured, out: &mut Fo
         ),
     )
     .actual(format!("{} lines", text.lines))
+    .overflow(text.overflow)
     .expected(["normAutofit".to_string(), format!("{fits}pt")])
     .expected_range(ExpectedRange {
         min: None,

@@ -30,7 +30,7 @@ fn a_child_a_group_refuses_lists_the_components_that_take_it() {
          ElementPath([]) }), prop: None, message: \"P cannot be a child of Group\", expected: \
          [\"Callout\", \"CenteredTitle\", \"DateTime\", \"Footer\", \"Placeholder\", \"Shape\", \
          \"SlideNumber\", \"Subtitle\", \"TextBox\", \"Title\"], expected_range: None, actual: \
-         None, measured: None, fixes: [] }]"
+         None, measured: None, overflow: None, fixes: [] }]"
     );
 }
 
@@ -44,7 +44,7 @@ fn text_a_group_refuses_lists_the_components_that_hold_text_library_ones_include
          expected: [\"Callout\", \"CenteredTitle\", \"DateTime\", \"Footer\", \"KeyMessage\", \
          \"Placeholder\", \"SlideNumber\", \"SourceNote\", \"Subtitle\", \"TakeawayBand\", \
          \"TextBox\", \"Title\"], expected_range: None, actual: Some(\"hi\"), measured: None, \
-         fixes: [] }]"
+         overflow: None, fixes: [] }]"
     );
 }
 

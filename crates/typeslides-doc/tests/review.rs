@@ -314,6 +314,14 @@ fn text_past_its_box_is_layout_overflow_measured_by_estimate() {
             .and_then(|r| r.max)
             .is_some()
     );
+    // How far it runs past is stated in EMU beside the sentence that writes it in centimetres.
+    let past = over[0].overflow.expect("how far the text runs past");
+    let cm = (past as f64 / 3600.0).round_ties_even() / 100.0;
+    assert!(
+        past > 0 && over[0].message.contains(&format!("runs {cm}cm past")),
+        "{past}: {}",
+        over[0].message
+    );
     at(over[0], &files, "key=\"long\"");
 }
 

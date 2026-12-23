@@ -301,6 +301,7 @@ prop, 열거값, 단위 문법, 테마 색 이름, 프리셋 도형 이름과 �
 | `expected_range` | 범위 기대 값(최솟값, 최댓값, 단위). `value-range`와 `layout-overflow`의 수정안 입력이고 언어 서버는 쓰지 않는다 |
 | `actual` | 실제로 쓴 값 |
 | `measured` | `layout-` 진단의 측정 근거. `Faces`(덱과 앱 글꼴로 측정)이거나 `Estimate`(글꼴 파일 없이 추정)이다. 다른 진단에는 없다 |
+| `overflow` | `layout-overflow`에서 글의 높이가 상자를 넘는 길이(EMU). 다른 진단에는 없다 |
 | `fixes` | 수정안 목록. 수정안은 종류(`kind`), 그 종류의 문구에 들어갈 값(`args`), 제목(`title`), 원문 편집 목록, 적용 가능성(`MachineApplicable` · `MaybeIncorrect`)이다. 종류는 진단 코드처럼 닫힌 목록의 kebab-case 식별자이고(공유 종류와 제품이 더하는 종류), 값은 원문에 쓴 그대로의 텍스트(prop 이름, 값, 경로)다. `title`은 종류의 영어 문구에 값을 채운 파생 값이다. 앱, 언어 서버, `--ui-language`를 받는 CLI의 글자 출력은 `title`을 보이지 않고 `kind`와 `args`로 보이는 언어의 문구를 만든다 |
 
 코드마다 정적 표시 `type_expressible`을 둔다. TypeScript가 tsserver를 쓰는 편집기에서 같은 실수를 이미
