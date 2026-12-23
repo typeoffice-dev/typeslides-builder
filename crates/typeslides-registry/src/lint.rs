@@ -23,6 +23,7 @@ use typecore_registry::node::{
     Child, ElementPath, FastBuild, Node, PathMap, PathSet, Prop, Shared, Source,
 };
 use typecore_registry::profile::{Profile, Profiles};
+use typecore_registry::steps::yield_now;
 use typecore_registry::units::{bare_reads_as, number};
 use typecore_registry::write::Writer;
 
@@ -145,6 +146,14 @@ struct KeptChild {
     convenience: Vec<Diagnostic>,
     calls: Arc<[(Source, String)]>,
     uses: Arc<[(Site, &'static str, String)]>,
+}
+
+/// The numbers stated by the elements of a child and of its grandchildren, in tree order.
+fn numbers<'w>(
+    own: &'w Written,
+    found: &'w [Written],
+) -> impl Iterator<Item = &'w (Source, Vec<f64>)> {
+    std::iter::once(own).chain(found).flat_map(|w| &w.numbers)
 }
 
 impl WrittenMemo {
@@ -387,7 +396,10 @@ impl Registry {
     /// authored module states and the library calls. A grandchild of the root equal to
     /// the one `memo` holds at its path, positions included, gives what it gave then; the
     /// others are walked and kept in `memo` for the next build.
-    pub(crate) fn written(
+    ///
+    /// Run in steps (`typecore_registry::steps`): it yields after each grandchild of the root it
+    /// walks. A walk let go between its steps leaves nothing the next one takes.
+    pub(crate) async fn written(
         &self,
         root: &Node,
         profiles: &Profiles,
@@ -400,16 +412,22 @@ impl Registry {
             index.add(&out.numbers);
             return (out, Arc::new(index));
         };
-        if memo.profiles.as_ref() != Some(profiles) {
-            memo.slots.clear();
-            memo.loose.clear();
-            memo.root = Written::default();
-            memo.index = Arc::default();
-            memo.profiles = Some(profiles.clone());
-            memo.settled = false;
-        } else {
-            memo.settled = true;
-        }
+        // The memo holds no profiles while the walk is under way: after one let go, the next
+        // starts with nothing kept.
+        let checked = match memo.profiles.take() {
+            Some(held) if held == *profiles => {
+                memo.settled = true;
+                held
+            }
+            _ => {
+                memo.slots.clear();
+                memo.loose.clear();
+                memo.root = Written::default();
+                memo.index = Arc::default();
+                memo.settled = false;
+                profiles.clone()
+            }
+        };
         let now = memo.builds + 1;
         memo.unchanged.clear();
         memo.shared.clear();
@@ -505,14 +523,6 @@ impl Registry {
             }
             memo.changed.insert(child.path.clone());
             memo.children.push(found);
-            if let Some(before) = &before {
-                index.remove(&before.own.numbers);
-                removed.extend(before.own.numbers.iter().cloned());
-                for found in &before.found {
-                    index.remove(&found.numbers);
-                    removed.extend(found.numbers.iter().cloned());
-                }
-            }
             // Siblings stating one key stand at one path, and so do the grandchildren of
             // children standing at one path.
             let mut paths = HashSet::with_hasher(FastBuild::default());
@@ -522,8 +532,6 @@ impl Registry {
                 .collect();
             let mut own = Written::default();
             self.own_written(child, profiles, &mut own);
-            index.add(&own.numbers);
-            added.extend(own.numbers.iter().cloned());
             let earlier: HashMap<&ElementPath, (&Node, &Written)> = before
                 .as_ref()
                 .map(|k| {
@@ -546,12 +554,27 @@ impl Registry {
                         memo.walked += 1;
                         let mut found = Written::default();
                         self.walk_written(grandchild, profiles, &mut found);
+                        yield_now().await;
                         found
                     }
                 };
-                index.add(&found.numbers);
-                added.extend(found.numbers.iter().cloned());
                 found_all.push(found);
+            }
+            // A child that states the numbers it stated leaves the index as it is.
+            let stated = before.as_ref().is_some_and(|before| {
+                numbers(&before.own, &before.found).eq(numbers(&own, &found_all))
+            });
+            if !stated {
+                if let Some(before) = &before {
+                    for written in std::iter::once(&before.own).chain(&before.found) {
+                        index.remove(&written.numbers);
+                    }
+                    removed.extend(numbers(&before.own, &before.found).cloned());
+                }
+                for written in std::iter::once(&own).chain(&found_all) {
+                    index.add(&written.numbers);
+                }
+                added.extend(numbers(&own, &found_all).cloned());
             }
             memo.shared.extend(shared.iter().cloned());
             let calls = std::iter::once(&own)
@@ -594,14 +617,13 @@ impl Registry {
         }
         // The children kept that this build did not meet take their numbers out of the index.
         for gone in slots.into_iter().flatten() {
-            index.remove(&gone.own.numbers);
-            removed.extend(gone.own.numbers.iter().cloned());
-            for found in &gone.found {
-                index.remove(&found.numbers);
-                removed.extend(found.numbers.iter().cloned());
+            for written in std::iter::once(&gone.own).chain(&gone.found) {
+                index.remove(&written.numbers);
             }
+            removed.extend(numbers(&gone.own, &gone.found).cloned());
         }
         memo.slots = next;
+        memo.profiles = Some(checked);
         memo.settled = memo.settled && same_numbers(removed, added);
         memo.builds = now;
         (out, Arc::clone(&memo.index))

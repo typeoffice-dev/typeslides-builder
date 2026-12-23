@@ -351,17 +351,18 @@ fn read_modules(files: &dyn DocumentFiles) -> Vec<(&str, FileBytes<'_>)> {
 
 /// The syntax lint of every module among `files` checked as authored; with `kept`, a module
 /// whose text is the one it holds gives what it gave then, read without comparing when
-/// `kept` was told it is unchanged ([`lint::ModuleLints::unchanged`]).
-fn lint_modules(
+/// `kept` was told it is unchanged ([`lint::ModuleLints::unchanged`]). Run in steps
+/// (`typecore_registry::steps`): it yields after each module it reads.
+async fn lint_modules(
     files: &dyn DocumentFiles,
     profiles: &typecore_registry::Profiles,
     kept: Option<&mut lint::ModuleLints>,
 ) -> Vec<Diagnostic> {
-    typecore_author::one_import_renamed(module_lints(files, profiles, kept))
+    typecore_author::one_import_renamed(module_lints(files, profiles, kept).await)
 }
 
 /// [`lint_modules`] with each module's `import-renamed` warnings as they are.
-fn module_lints(
+async fn module_lints(
     files: &dyn DocumentFiles,
     profiles: &typecore_registry::Profiles,
     kept: Option<&mut lint::ModuleLints>,
@@ -394,6 +395,7 @@ fn module_lints(
             continue;
         };
         out.extend(kept.lint(path, text));
+        yield_now().await;
     }
     kept.finish();
     out
@@ -461,7 +463,7 @@ fn build_parts(
 }
 
 /// [`build_parts`] run in steps (`typecore_registry::steps`): a build taking slides from a
-/// memo yields after each slide.
+/// memo yields after each slide a stage of it reads or builds anew.
 async fn build_parts_stepping(
     evaluated: &Evaluated,
     files: &dyn DocumentFiles,
@@ -483,11 +485,8 @@ async fn build_parts_stepping(
     let profiles = &checked.profiles;
     // A preview reports what the whole's build reports, which it is followed by.
     if preview.is_none() {
-        found.extend(lint_modules(
-            files,
-            profiles,
-            memo.as_mut().map(|(_, lints)| lints.modules()),
-        ));
+        let kept = memo.as_mut().map(|(_, lints)| lints.modules());
+        found.extend(lint_modules(files, profiles, kept).await);
         found.extend(variables_findings(
             files,
             CONFIG,
@@ -515,13 +514,14 @@ async fn build_parts_stepping(
     match built {
         Ok(mut built) => {
             if preview.is_none() {
-                found.extend(lint::tree_lints(
+                let linted = lint::tree_lints(
                     &evaluated.root,
                     &built.deck,
                     profiles,
                     config,
                     memo.map(|(slides, lints)| (lints, &*slides)),
-                ));
+                );
+                found.extend(linted.await);
             }
             found.append(&mut built.diagnostics);
             if found.iter().any(Diagnostic::is_error) || !evaluated.diagnostics.is_empty() {
@@ -863,7 +863,7 @@ fn lay_out_with(
 
 /// [`lay_out_with`] run in steps (`typecore_registry::steps`): it yields once as it starts,
 /// so its owner shows the layout under way, and a layout given a memo yields before each part
-/// a plan lays out. Given `assets`, the deck's asset store lets go of what that source reads
+/// a plan lays out and after each slide it hashes. Given `assets`, the deck's asset store lets go of what that source reads
 /// again, down to the budget, before the deck is shared.
 async fn lay_out_stepping(
     built: RegistryBuilt,
@@ -908,33 +908,31 @@ async fn lay_out_stepping(
             // A slide is fresh where it is not the slide the build before held at its index:
             // hashed anew, or taken from another index.
             memo.fresh.clear();
-            let mut hashed = 0;
-            let hashes: Vec<PartHash> = (0..deck.slides.len())
-                .map(|s| {
-                    let before = basis.and_then(|basis| {
-                        memo.reused_from
-                            .get(s)
-                            .copied()
-                            .flatten()
-                            .and_then(|from| basis.hash_at(from, &deck, s).map(|hash| (from, hash)))
-                            .or_else(|| basis.hash_of(&deck, s, plans.get(&s).copied()))
-                    });
-                    match before {
-                        Some((from, taken)) => {
-                            if from != s {
-                                memo.fresh.push(s);
-                            }
-                            taken
-                        }
-                        None => {
-                            hashed += 1;
+            let mut hashes: Vec<PartHash> = Vec::with_capacity(deck.slides.len());
+            for s in 0..deck.slides.len() {
+                let before = basis.and_then(|basis| {
+                    memo.reused_from
+                        .get(s)
+                        .copied()
+                        .flatten()
+                        .and_then(|from| basis.hash_at(from, &deck, s).map(|hash| (from, hash)))
+                        .or_else(|| basis.hash_of(&deck, s, plans.get(&s).copied()))
+                });
+                match before {
+                    Some((from, taken)) => {
+                        if from != s {
                             memo.fresh.push(s);
-                            hash(&deck, s)
                         }
+                        hashes.push(taken);
                     }
-                })
-                .collect();
-            memo.hashed += hashed;
+                    None => {
+                        memo.fresh.push(s);
+                        memo.hashed += 1;
+                        hashes.push(hash(&deck, s));
+                        yield_now().await;
+                    }
+                }
+            }
             (
                 layout,
                 slide_parts(

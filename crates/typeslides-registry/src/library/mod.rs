@@ -32,6 +32,7 @@ use typecore_registry::node::{
     Child, ElementPath, FastBuild, Node, PathMap, PathSet, PathStep, Prop, Shared,
 };
 use typecore_registry::queries::Accepted;
+use typecore_registry::steps::yield_now;
 use typecore_registry::{Code, Diagnostic, Severity};
 
 mod animate;
@@ -846,7 +847,10 @@ impl Registry {
     /// The deck structure takes what each grandchild holds from its kept expansion when the
     /// grandchild is taken, and a grandchild is taken only while what its expansion read of
     /// the structure is the same in this build's.
-    pub(crate) fn expand_tree_reusing(
+    ///
+    /// Run in steps (`typecore_registry::steps`): it yields after each grandchild it expands
+    /// afresh. An expansion let go between its steps leaves nothing the next one takes.
+    pub(crate) async fn expand_tree_reusing(
         &self,
         root: &Node,
         kept: &mut Expansions,
@@ -894,45 +898,45 @@ impl Registry {
             before.slots.clear();
             kept.print = print;
         }
-        // A whole child written otherwise now gives its grandchildren's expansions to take
-        // one by one.
-        for (at, n) in element_children(root).enumerate() {
-            if !unchanged.same_child(at)
-                && let Some(w) = before.take(at, n)
-            {
-                for (path, entry) in w.entries {
-                    previous.kept.insert(path, entry);
-                }
-            }
-        }
         // Each slide grandchild the build before expanded as it is written now is taken
         // here, with what it holds; the others' facts are gathered afresh.
         let mut taken = Taken::default();
         // A structure only slides keeping their place in it changed is updated, not gathered.
-        let updated = kept
-            .structure
-            .take()
-            .and_then(|memo| memo.updated(self, root));
+        let updated = match kept.structure.take() {
+            Some(memo) => memo.updated(self, root).await,
+            None => None,
+        };
         let memo = match updated {
             Some(memo) => memo,
-            None => StructureMemo::gathered(
-                self,
-                root,
-                &mut |g| {
-                    if !keepable(g) || shared(&g.path) {
-                        return Facts::of(g);
+            None => {
+                // A whole child written otherwise now gives its grandchildren's expansions to
+                // take one by one.
+                for (at, n) in element_children(root).enumerate() {
+                    if !unchanged.same_child(at)
+                        && let Some(w) = before.take(at, n)
+                    {
+                        previous.kept.extend(w.entries);
                     }
-                    if let Some((k, expanded, moved)) = previous.take(g) {
-                        let facts = k.facts.clone();
-                        taken.kept.insert(g.path.clone(), (k, expanded, moved));
-                        return facts;
-                    }
-                    let facts = Facts::of(g);
-                    taken.fresh.insert(g.path.clone(), facts.clone());
-                    facts
-                },
-                &mut |n| before.by_path(n).map(|w| Arc::clone(&w.facts)),
-            ),
+                }
+                StructureMemo::gathered(
+                    self,
+                    root,
+                    &mut |g| {
+                        if !keepable(g) || shared(&g.path) {
+                            return Facts::of(g);
+                        }
+                        if let Some((k, expanded, moved)) = previous.take(g) {
+                            let facts = k.facts.clone();
+                            taken.kept.insert(g.path.clone(), (k, expanded, moved));
+                            return facts;
+                        }
+                        let facts = Facts::of(g);
+                        taken.fresh.insert(g.path.clone(), facts.clone());
+                        facts
+                    },
+                    &mut |n| before.by_path(n).map(|w| Arc::clone(&w.facts)),
+                )
+            }
         };
         let structure = &memo.structure;
         let mut seen = HashSet::with_hasher(FastBuild::default());
@@ -968,10 +972,15 @@ impl Registry {
                         Some(written) => written.child(here).single,
                         None => seen.insert(&n.path),
                     };
-                    if let Some(w) = before.get_mut(here, n) {
-                        let quick = settled
-                            && unchanged.same_child(here)
-                            && (structure_same || !w.reads_structure);
+                    // A whole child written otherwise now gives its grandchildren's
+                    // expansions to take one by one, as does one that holds no longer.
+                    let same = unchanged.same_child(here);
+                    if !same {
+                        if let Some(w) = before.take(here, n) {
+                            previous.kept.extend(w.entries);
+                        }
+                    } else if let Some(w) = before.get_mut(here, n) {
+                        let quick = settled && (structure_same || !w.reads_structure);
                         if single && (quick || whole_holds(w, n, scope.entering(n))) {
                             // A child the written-tree walk found the same though it is not the
                             // node kept gives its grandchildren's entries the nodes it holds.
@@ -986,9 +995,7 @@ impl Registry {
                             continue;
                         }
                         if let Some(w) = before.take(here, n) {
-                            for (path, entry) in w.entries {
-                                previous.kept.insert(path, entry);
-                            }
+                            previous.kept.extend(w.entries);
                         }
                     }
                     kept.whole_missed.insert(n.path.clone());
@@ -1001,6 +1008,7 @@ impl Registry {
                     let mut whole: Option<Vec<(ElementPath, Node)>> =
                         single.then(|| Vec::with_capacity(n.children.len()));
                     for grandchild in &n.children {
+                        let reused = kept.reused;
                         if let Child::Node(g) = grandchild
                             && (self.is_drawn(g) || shared(&g.path) || !keepable(g))
                         {
@@ -1043,6 +1051,9 @@ impl Registry {
                                 inner.children.extend(expanded.map(Child::from));
                             }
                             text => inner.children.push(text.clone()),
+                        }
+                        if kept.reused == reused {
+                            yield_now().await;
                         }
                     }
                     let inner = Shared::from(inner);

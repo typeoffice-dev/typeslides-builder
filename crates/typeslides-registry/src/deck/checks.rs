@@ -6,6 +6,7 @@
 use std::collections::HashSet;
 
 use typecore_ooxml::Value;
+use typecore_registry::steps::yield_now;
 use typeslides_model::resolve::Scope;
 
 use super::*;
@@ -17,8 +18,9 @@ use super::memo::Checks;
 
 impl Builder<'_> {
     /// `slides` are the slide nodes in the order of `deck.slides`. A slide `kept` took from
-    /// the last build is checked from what that build's checks found of it.
-    pub(super) fn check_slides(
+    /// the last build is checked from what that build's checks found of it. Run in steps
+    /// (`typecore_registry::steps`): it yields after each slide it checks anew.
+    pub(super) async fn check_slides(
         &mut self,
         deck: &Deck,
         slides: &[&Node],
@@ -51,6 +53,7 @@ impl Builder<'_> {
                 Some((checks, true)) => (checks.layout.clone(), true),
                 _ => (self.layout_findings(deck, i, slide, node, &layouts), false),
             };
+            let anew = taken.is_none();
             let (names, morph_transition, linked) = match taken {
                 Some((checks, _)) => (
                     checks.morphs.clone(),
@@ -102,6 +105,9 @@ impl Builder<'_> {
                     shows: linked,
                 };
                 k.keep_checks(i, checks, reused_layout);
+            }
+            if anew {
+                yield_now().await;
             }
         }
         let names: Vec<(Vec<String>, bool)> = morphs

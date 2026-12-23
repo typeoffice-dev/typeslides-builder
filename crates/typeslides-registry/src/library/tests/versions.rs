@@ -296,7 +296,8 @@ fn an_expansion_is_taken_again_only_while_the_versions_it_took_are_pinned() {
     let mut kept = Expansions::default();
     let build = |pins: &Pins, kept: &mut Expansions| {
         let deck = themed_deck("ED7D31", slides());
-        let (tree, found) = r.expand_tree_reusing(&deck, kept, &WrittenMemo::default(), None, pins);
+        let (tree, found) =
+            block_on(r.expand_tree_reusing(&deck, kept, &WrittenMemo::default(), None, pins));
         let full = r.expand_tree_pinned(&deck, pins);
         assert_eq!((&tree, &found), (&full.0, &full.1), "the full build");
         kept.keep(&tree);

@@ -75,8 +75,8 @@ fn a_build_run_in_steps_makes_and_keeps_what_the_build_at_once_does() {
     assert!(first == whole, "the stepped build differs");
     assert!(first == build(&files, ENTRY, Some(&fonts)).unwrap());
     let whole_model = DeckModel::of(&whole);
-    // One step after the evaluation, one a slide built, one as the layout starts, one a part a
-    // plan lays out, and the last.
+    // At least one step a slide built, one as the layout starts and the last, beside those of the
+    // evaluation and of the other stages.
     assert!(steps > whole_model.deck.slides.len() + 2, "{steps} steps");
     assert_eq!(in_steps.work(), at_once.work(), "stepping changes no work");
 
@@ -111,11 +111,13 @@ fn a_followed_build_in_steps_counts_its_slides_one_step_after_another() {
         seen.push((progress.phase(), progress.parts().0));
     });
     let slides = DeckModel::of(&built.unwrap()).deck.slides.len();
-    let counts: Vec<usize> = seen
+    let mut counts: Vec<usize> = seen
         .iter()
         .filter(|(phase, _)| *phase == BuildPhase::BuildingParts)
         .map(|(_, done)| *done)
         .collect();
+    // The checks over the slides built are steps of the same phase.
+    counts.dedup();
     // Every count from the first slide to the last is seen between two steps, in order.
     assert_eq!(counts, (1..=slides).collect::<Vec<_>>());
     assert!(
@@ -126,43 +128,32 @@ fn a_followed_build_in_steps_counts_its_slides_one_step_after_another() {
     assert_eq!(progress.phase(), BuildPhase::Idle, "finished");
 }
 
-/// A stepped build its owner drops halfway leaves the memo able to build: the next build of
-/// every file makes what a new memo makes.
+/// A stepped build of an edit its owner drops after any of its steps leaves the memo able to
+/// build: the next build of every file makes what a new memo makes.
 #[test]
 fn a_build_dropped_halfway_leaves_the_memo_building_what_a_new_one_builds() {
     let fonts = common::app_fonts();
     let mut files = quarterly();
+    let (before, after) = ("요약</Title>", "요약 정리</Title>");
+    edit(&mut files, "slides/summary.tsx", before, after);
+    let fresh = build(&files, ENTRY, Some(&fonts)).unwrap();
     let mut memo = Memo::default();
-    memo.build(&files, ENTRY, Some(&fonts), &Changed::All)
-        .unwrap();
-    edit(
-        &mut files,
-        "slides/summary.tsx",
-        "요약</Title>",
-        "요약 정리</Title>",
-    );
-    let slides = quarterly_slides(&files);
-    for cut in [1, 2, slides, 2 * slides] {
-        {
+    for cut in 1.. {
+        edit(&mut files, "slides/summary.tsx", after, before);
+        memo.build(&files, ENTRY, Some(&fonts), &Changed::All)
+            .unwrap();
+        edit(&mut files, "slides/summary.tsx", before, after);
+        let ended = {
             let edited = changed(&["slides/summary.tsx"]);
             let mut build = pin!(memo.build_stepping(&files, ENTRY, Some(&fonts), &edited));
-            for _ in 0..cut {
-                if step(build.as_mut()).is_some() {
-                    break;
-                }
-            }
-        }
+            (0..cut).any(|_| step(build.as_mut()).is_some())
+        };
         let again = memo
             .build(&files, ENTRY, Some(&fonts), &Changed::All)
             .unwrap();
-        let fresh = Memo::default()
-            .build(&files, ENTRY, Some(&fonts), &Changed::All)
-            .unwrap();
         assert!(again == fresh, "dropped after {cut} steps");
+        if ended {
+            break;
+        }
     }
-}
-
-fn quarterly_slides(files: &Files) -> usize {
-    let built = build(files, ENTRY, Some(&common::app_fonts())).unwrap();
-    DeckModel::of(&built).deck.slides.len()
 }

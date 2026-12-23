@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use typecore_model::schema::a;
+use typecore_registry::steps::yield_now;
 use typecore_registry::{
     Applicability, Child, Code, Diagnostic, ElementPath, Fix, Node, PathMap, Profile, Profiles,
     Prop, SourceEdit,
@@ -24,8 +25,9 @@ const LIBRARY_FIRST_RESIDUE: f64 = 0.5;
 
 /// The tree lint of every element of `root` written in an authored module.
 /// With `memo`, `library-first` takes from it what it found under each grandchild of the
-/// root the registry's build found written as the build before wrote it.
-pub(crate) fn tree_lints(
+/// root the registry's build found written as the build before wrote it. Run in steps
+/// (`typecore_registry::steps`): it yields after each slide a rule reads anew.
+pub(crate) async fn tree_lints(
     root: &Node,
     deck: &Deck,
     profiles: &Profiles,
@@ -49,12 +51,13 @@ pub(crate) fn tree_lints(
                 profiles,
                 Some((&mut memo.hex, slides, holds)),
                 &mut hex,
-            );
-            library_first_reusing(registry, root, profiles, ratio, memo, slides, &mut out);
+            )
+            .await;
+            library_first_reusing(registry, root, profiles, ratio, memo, slides, &mut out).await;
         }
         None => {
             library_first(registry, root, profiles, ratio, &mut out);
-            hex_theme(root, deck, profiles, None, &mut hex);
+            hex_theme(root, deck, profiles, None, &mut hex).await;
         }
     }
     out.append(&mut hex);
@@ -212,7 +215,7 @@ impl ModuleLints {
     }
 }
 
-fn library_first_reusing(
+async fn library_first_reusing(
     registry: &Registry,
     root: &Node,
     profiles: &Profiles,
@@ -261,6 +264,7 @@ fn library_first_reusing(
                     memo.linted += 1;
                     let mut found = Vec::new();
                     library_first(registry, grandchild, profiles, ratio, &mut found);
+                    yield_now().await;
                     found
                 }
             };
@@ -502,7 +506,7 @@ pub(crate) fn master_of_layout(deck: &Deck, layout: &str) -> Option<usize> {
         .position(|m| m.layouts.iter().any(|l| l.key == layout))
 }
 
-fn hex_theme(
+async fn hex_theme(
     root: &Node,
     deck: &Deck,
     profiles: &Profiles,
@@ -598,6 +602,7 @@ fn hex_theme(
         for (node, master) in &reads {
             if let Some(m) = master {
                 hex_in(node, &colors[*m], profiles, &mut found);
+                yield_now().await;
             }
         }
         out.extend(found.iter().cloned());
