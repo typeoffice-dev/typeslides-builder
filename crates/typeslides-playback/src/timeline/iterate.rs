@@ -1,0 +1,193 @@
+//! Effects played over their target's text unit by unit (`p:iterate`), and the letters a
+//! character range covers.
+
+use std::collections::BTreeMap;
+use std::ops::Range;
+
+use typecore_text::units::TextUnit;
+use typeslides_model::schema::p;
+
+use super::reader::Reader;
+use super::{Behaviour, UnitTarget, end_of};
+use crate::targets::ShapeText;
+
+/// The most turns one `p:iterate` plays its effect in, one copy of its behaviours each: a text
+/// box of 2048 words or letters, far past what a slide shows (a slide of 18 pt text holds about
+/// 2000 letters). An iterate over more plays its effect once, over the whole target, and is
+/// reported, so a deck cannot make the timeline grow with its text times its behaviours.
+const MAX_ITERATED_UNITS: usize = 2048;
+
+/// The most behaviour copies the iterates of one slide's timeline make together: 16 effects of
+/// 2048 letters with one behaviour, or fewer with more behaviours each.
+pub(super) const MAX_COPIES: usize = 32_768;
+
+impl Reader<'_> {
+    /// The behaviours `out[first..]` a container starting at `begin` holds, played over their
+    /// target's text unit by unit as `iterate` asks: one copy for each word or letter, the
+    /// copy for the `i`-th turn (counted from the end for `backwards`) targeting its unit and
+    /// starting `i` times the interval later; a break between two paragraphs takes a turn of a
+    /// word effect. The interval is `p:tmAbs` in ms, or `p:tmPct` of
+    /// one unit's play. A unit's first effect is the shape's: an entrance hides each unit until
+    /// its copy shows it, and the shape stays as it was.
+    pub(super) fn iterate(
+        &mut self,
+        iterate: &p::TLIterateData,
+        begin: f64,
+        out: &mut Vec<Behaviour>,
+        first: usize,
+        entrances_before: &BTreeMap<String, bool>,
+    ) {
+        let unit = match iterate.type_ {
+            Some(p::IterateType::Wd) => TextUnit::Word,
+            Some(p::IterateType::Lt) => TextUnit::Letter,
+            Some(p::IterateType::El) | None => return,
+            Some(_) => {
+                self.unplayed(None, "p:iterate of a type the playback does not know");
+                return;
+            }
+        };
+        let inner: Vec<Behaviour> = out.drain(first..).collect();
+        let Some(target) = inner.first().map(|b| b.target.clone()) else {
+            return;
+        };
+        if inner.iter().any(|b| b.target != target) {
+            self.unplayed(
+                Some(&target),
+                "p:iterate over behaviours of more than one target, played as one",
+            );
+            out.extend(inner);
+            return;
+        }
+        let (shape, paragraphs) = match self.ranges.get(&target) {
+            Some(range) => (range.shape.clone(), Some(range.first..=range.last)),
+            None => (target.clone(), None),
+        };
+        let Some(text) = self.text_of(&shape) else {
+            self.unplayed(
+                Some(&shape),
+                "p:iterate on a shape without text, played as one effect",
+            );
+            out.extend(inner);
+            return;
+        };
+        // Each word takes a turn, and so does each break between two paragraphs; each letter
+        // but white space takes one (PowerPoint 16.114, `testing/vrt/cases/playback-units`).
+        let mut each: Vec<Option<(usize, usize)>> = Vec::new();
+        let mut started = false;
+        for (p, units) in text.paragraphs.iter().enumerate() {
+            if paragraphs.as_ref().is_none_or(|r| r.contains(&p)) {
+                if unit == TextUnit::Word && started {
+                    each.push(None);
+                }
+                started = true;
+                each.extend((0..units.count(unit)).map(|i| Some((p, i))));
+            }
+        }
+        let copies = each.len().saturating_mul(inner.len());
+        if each.len() > MAX_ITERATED_UNITS || self.copies.saturating_add(copies) > MAX_COPIES {
+            self.unplayed(
+                Some(&shape),
+                "p:iterate over more units than the playback copies an effect for, played as one",
+            );
+            out.extend(inner);
+            return;
+        }
+        self.copies += copies;
+        if iterate.backwards == Some(true) {
+            each.reverse();
+        }
+        let span = end_of(&inner).map_or(0.0, |e| (e - begin).max(0.0));
+        let gap = match iterate.choice.as_ref() {
+            Some(p::TLIterateDataChoiceChoice::TmAbs(t)) => match t.val {
+                Some(p::TLTime::Integer(ms)) => ms as f64,
+                _ => 0.0,
+            },
+            Some(p::TLIterateDataChoiceChoice::TmPct(pct)) => {
+                pct.val.map_or(0.0, |v| v.0 as f64 / 100_000.0) * span
+            }
+            None => 0.0,
+        };
+        // The shape's own first effect was read from the behaviours; each unit takes it instead.
+        let entering = self.first_effects.get(&target).copied();
+        if !entrances_before.contains_key(&target) {
+            self.first_effects.remove(&target);
+        }
+        for (i, turn) in each.into_iter().enumerate() {
+            let Some((paragraph, index)) = turn else {
+                continue;
+            };
+            let unit_target = UnitTarget {
+                shape: shape.clone(),
+                units: vec![(paragraph, unit, index..index + 1)],
+            };
+            let id = unit_target.id();
+            self.units.insert(id.clone(), unit_target);
+            if let Some(entering) = entering {
+                self.first_effects.entry(id.clone()).or_insert(entering);
+            }
+            let shift = i as f64 * gap;
+            out.extend(inner.iter().map(|b| {
+                let mut b = b.clone();
+                b.target = id.clone();
+                b.timing.begin += shift;
+                if let Some(warp) = b.timing.warp.as_mut() {
+                    warp.begin += shift;
+                }
+                b
+            }));
+        }
+    }
+
+    /// The text of the shape `spid`, asked once.
+    pub(super) fn text_of(&mut self, spid: &str) -> Option<ShapeText> {
+        if let Some(text) = self.texts.get(spid) {
+            return text.clone();
+        }
+        let text = (self.text)(spid);
+        self.texts.insert(spid.to_owned(), text.clone());
+        text
+    }
+
+    /// How many letters [`Self::letters_in`] lists for `spid` and `chars`, counted without
+    /// listing them; `None` where it answers `None`.
+    pub(super) fn letters_count(&mut self, spid: &str, chars: Range<usize>) -> Option<usize> {
+        let text = self.text_of(spid)?;
+        let mut count = 0usize;
+        let mut start = 0;
+        for units in &text.paragraphs {
+            count += units
+                .letters
+                .iter()
+                .filter(|l| start + l.start < chars.end && chars.start < start + l.end)
+                .count();
+            start += units.chars + 1;
+        }
+        (count > 0).then_some(count)
+    }
+
+    /// The letters of the shape `spid`'s text with a character in `chars`, the characters
+    /// counted through its paragraphs with each paragraph's end one more; `None` for a shape
+    /// without text or a range covering no letter.
+    pub(super) fn letters_in(
+        &mut self,
+        spid: &str,
+        chars: Range<usize>,
+    ) -> Option<Vec<(usize, TextUnit, Range<usize>)>> {
+        let text = self.text_of(spid)?;
+        let mut out = Vec::new();
+        let mut start = 0;
+        for (p, units) in text.paragraphs.iter().enumerate() {
+            // The letters a range covers in one paragraph follow one another: one run.
+            let mut covered = units.letters.iter().enumerate().filter_map(|(i, letter)| {
+                let (a, b) = (start + letter.start, start + letter.end);
+                (a < chars.end && chars.start < b).then_some(i)
+            });
+            if let Some(first) = covered.next() {
+                let last = covered.next_back().unwrap_or(first);
+                out.push((p, TextUnit::Letter, first..last + 1));
+            }
+            start += units.chars + 1;
+        }
+        (!out.is_empty()).then_some(out)
+    }
+}
