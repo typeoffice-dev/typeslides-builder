@@ -210,8 +210,11 @@ fn a_group_starts_when_the_longest_play_of_the_one_before_it_ends() {
         ]),
         3250.0
     );
-    assert_eq!(after(&[("speed", "200%".into())]), 250.0);
+    // PowerPoint counts neither an effect's speed nor how it gathers it, and an effect only the
+    // slide ends as nothing.
+    assert_eq!(after(&[("speed", "200%".into())]), 500.0);
     assert_eq!(after(&[("accel", "50%".into())]), 500.0);
+    assert_eq!(after(&[("repeat", "untilSlideEnd".into())]), 0.0);
     // A shorter member of the group moves nothing.
     let delays = group_delays(&animate(vec![
         effect("Fade", &[("duration", n(2.0))]),
@@ -408,6 +411,39 @@ fn an_effect_with_a_value_its_component_does_not_write_is_kept_beside_the_others
     let from_call = written(Child::from(back));
     assert!(from_call.is_ok(), "{from_call:?}");
     assert_eq!(from_call, written(Child::from(shown)));
+}
+
+/// A kept effect's own repeats: PowerPoint starts the next group after one pass where only the
+/// length of the repeats is stated, and after one where none is asked for.
+#[test]
+fn the_group_after_a_kept_effect_starts_where_powerpoint_counts_its_end() {
+    let after = |stated: &[(&'static str, Prop)]| {
+        let mut ctn = vec![
+            ("presetId", n(8.0)),
+            ("presetClass", "emph".into()),
+            (
+                "childTnLst",
+                object([(
+                    "animRot",
+                    object([
+                        ("by", n(21_600_000.0)),
+                        ("cBhvr", object([("cTn", object([("dur", n(2000.0))]))])),
+                    ]),
+                )]),
+            ),
+        ];
+        ctn.extend(stated.iter().cloned());
+        let node = Node::new("Kept").prop("effect", object([("cTn", object(ctn))]));
+        let delays = group_delays(&animate(vec![
+            node,
+            effect("Fade", &[("start", "afterPrevious".into())]),
+        ]));
+        delays[1]
+    };
+    assert_eq!(after(&[]), 2000.0);
+    assert_eq!(after(&[("repeatDur", n(5000.0))]), 2000.0);
+    assert_eq!(after(&[("repeatCount", n(0.0))]), 2000.0);
+    assert_eq!(after(&[("repeatCount", n(2000.0))]), 4000.0);
 }
 
 #[test]
