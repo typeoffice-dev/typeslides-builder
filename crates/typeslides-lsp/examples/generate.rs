@@ -8,8 +8,13 @@ use std::process::ExitCode;
 
 use typeslides_registry::{PRESENTATION_COMPONENTS, Registry};
 
+/// Writes `content` to `file` in `dir` and says so, unless the file holds it already; `false` when the
+/// write fails.
 fn write(dir: &Path, shown: &str, file: &str, content: &str) -> bool {
     let path = dir.join(file);
+    if fs::read_to_string(&path).is_ok_and(|held| held == content) {
+        return true;
+    }
     let written = path
         .parent()
         .map_or(Ok(()), fs::create_dir_all)

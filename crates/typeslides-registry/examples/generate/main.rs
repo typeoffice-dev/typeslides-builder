@@ -12,8 +12,13 @@ use std::process::ExitCode;
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::package;
 
-/// Writes `content` to `path` and says so; `false` when the write fails.
+/// Writes `content` to `path` and says so, unless the file holds it already; `false` when the write
+/// fails. A file left alone keeps its time, so a step that changes nothing makes no crate build
+/// again.
 fn write(path: &Path, content: &str, shown: &str) -> bool {
+    if std::fs::read_to_string(path).is_ok_and(|held| held == content) {
+        return true;
+    }
     let written = path
         .parent()
         .map_or(Ok(()), std::fs::create_dir_all)
