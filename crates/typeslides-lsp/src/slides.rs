@@ -12,7 +12,9 @@ use typecore_author::position;
 use typecore_doc::{Built, Changed, DocumentFaces, Files};
 use typecore_font::AppFonts;
 use typecore_lang::{ProductLang, Wants, get_component};
+use typecore_model::language::{Catalog, Said};
 use typecore_registry::{Applicability, Code, Diagnostic, Fix, Source, SourceEdit};
+use typeslides_doc::fix_kinds::WRITE_DECK_TYPES;
 use typeslides_doc::{DECK_TYPES, DeckModel, ENTRY, deck_types_of};
 use typeslides_lang::{
     Analyser, Analysis, DeckContext, ElementReport, LayoutReport, SLIDES_LANG, Snapshot,
@@ -207,6 +209,48 @@ fn reports<'r>(
         .collect()
 }
 
+static WORDS: Catalog = Catalog::new(
+    &[include_str!("../strings/en/lsp.ftl")],
+    &[include_str!("../strings/ko/lsp.ftl")],
+);
+
+/// The presentation language server's words (`strings/<tag>/lsp.ftl`).
+pub(crate) fn words() -> &'static Catalog {
+    &WORDS
+}
+
+/// The message `key` of the server's words with the text `values` in its placeables.
+pub(crate) fn said(key: &'static str, values: Vec<(&'static str, String)>) -> Said {
+    values
+        .into_iter()
+        .fold(Said::new(words, key), |s, (name, value)| {
+            s.with(name, value)
+        })
+}
+
+/// What placed an element, as the layout report names it (`layout`, `frame`, `placeholder`).
+fn placed_by(token: &str) -> Said {
+    match token {
+        "layout" => said("hover-placed-layout", Vec::new()),
+        "frame" => said("hover-placed-frame", Vec::new()),
+        "placeholder" => said("hover-placed-placeholder", Vec::new()),
+        other => said("hover-token", vec![("token", other.to_string())]),
+    }
+}
+
+/// Why an element must be rendered to be judged, as the layout report names it.
+fn render_reason(token: &str) -> Said {
+    match token {
+        "chart" => said("hover-reason-chart", Vec::new()),
+        "smartart" => said("hover-reason-smartart", Vec::new()),
+        "picture-effect" => said("hover-reason-picture-effect", Vec::new()),
+        "transform" => said("hover-reason-transform", Vec::new()),
+        "kept-warning" => said("hover-reason-kept-warning", Vec::new()),
+        "background-not-solid" => said("hover-reason-background-not-solid", Vec::new()),
+        other => said("hover-token", vec![("token", other.to_string())]),
+    }
+}
+
 /// A length or a size as shown: to two decimals, trailing zeros left out.
 fn shown(v: f64) -> String {
     let s = format!("{v:.2}");
@@ -214,25 +258,31 @@ fn shown(v: f64) -> String {
 }
 
 /// `12 × 3.2 cm · 3 lines`.
-fn summary(e: &ElementReport) -> Option<String> {
+fn summary(e: &ElementReport) -> Option<Said> {
     let f = e.frame.as_ref()?;
-    let mut s = format!(
-        "{} × {} {}",
-        shown(f.width),
-        shown(f.height),
-        f.unit.as_str()
-    );
-    if let Some(t) = &e.text {
-        s.push_str(&format!(
-            " · {} line{}",
-            t.lines,
-            if t.lines == 1 { "" } else { "s" }
-        ));
-        if t.overflow_lines > 0 {
-            s.push_str(&format!(" · {} over", t.overflow_lines));
+    let mut values = vec![
+        ("width", shown(f.width)),
+        ("height", shown(f.height)),
+        ("unit", f.unit.as_str().to_string()),
+    ];
+    let key = match &e.text {
+        None => "inlay-frame",
+        Some(t) => {
+            if t.lines != 1 {
+                values.push(("lines", t.lines.to_string()));
+            }
+            if t.overflow_lines > 0 {
+                values.push(("over", t.overflow_lines.to_string()));
+            }
+            match (t.lines == 1, t.overflow_lines > 0) {
+                (true, false) => "inlay-frame-one",
+                (false, false) => "inlay-frame-other",
+                (true, true) => "inlay-frame-one-over",
+                (false, true) => "inlay-frame-other-over",
+            }
         }
-    }
-    Some(s)
+    };
+    Some(said(key, values))
 }
 
 impl LspProduct for Slides {
@@ -331,7 +381,7 @@ impl LspProduct for Slides {
         file: &str,
         line: u32,
         column: u32,
-    ) -> Option<Vec<String>> {
+    ) -> Option<Vec<Said>> {
         let found = reports(layout, file, line, column);
         let first = found.first()?;
         let mut lines = Vec::new();
@@ -341,91 +391,129 @@ impl LspProduct for Slides {
             .filter(|c| c.as_str() != name)
             .map(|c| format!(" → {c}"))
             .unwrap_or_default();
-        lines.push(format!(
-            "**{}**{expanded}{}",
-            name,
-            first
-                .path
-                .as_ref()
-                .map(|p| format!(" `{p}`"))
-                .unwrap_or_default()
+        let path = first
+            .path
+            .as_ref()
+            .map(|p| format!(" `{p}`"))
+            .unwrap_or_default();
+        lines.push(said(
+            "hover-name",
+            vec![
+                ("name", name.to_string()),
+                ("expanded", expanded),
+                ("path", path),
+            ],
         ));
         if found.len() > 1 {
-            lines.push(format!(
-                "{} elements are made here; the first:",
-                found.len()
+            lines.push(said(
+                "hover-made-several",
+                vec![("count", found.len().to_string())],
             ));
         }
         if let Some(f) = &first.frame {
-            lines.push(format!(
-                "at {}, {} · {} × {} {} (placed by {})",
-                shown(f.x),
-                shown(f.y),
-                shown(f.width),
-                shown(f.height),
-                f.unit.as_str(),
-                first.placed_by
-            ));
+            lines.push(
+                said(
+                    "hover-frame",
+                    vec![
+                        ("x", shown(f.x)),
+                        ("y", shown(f.y)),
+                        ("width", shown(f.width)),
+                        ("height", shown(f.height)),
+                        ("unit", f.unit.as_str().to_string()),
+                    ],
+                )
+                .with_said("placed", placed_by(&first.placed_by)),
+            );
         }
         if let Some((kind, idx)) = &first.placeholder {
-            lines.push(format!(
-                "placeholder {kind}{}",
-                idx.map(|i| format!(" idx {i}")).unwrap_or_default()
+            lines.push(said(
+                "hover-placeholder",
+                vec![
+                    ("kind", kind.clone()),
+                    ("idx", idx.map(|i| format!(" idx {i}")).unwrap_or_default()),
+                ],
             ));
         }
         if let Some(t) = &first.text {
-            lines.push(format!(
-                "{} line{}, the box holds {}{}",
-                t.lines,
-                if t.lines == 1 { "" } else { "s" },
-                t.capacity,
-                if t.overflow_lines > 0 {
-                    format!(" ({} past it)", t.overflow_lines)
-                } else {
-                    String::new()
-                }
-            ));
-            let size = match t.authored_size {
-                Some(a) => format!("size {} pt as written", shown(a)),
-                None => match &t.size_from {
-                    Some(from) => {
-                        format!("size {} pt inherited from {from}", shown(t.applied_size))
-                    }
-                    None => format!("size {} pt inherited", shown(t.applied_size)),
-                },
+            let mut values = vec![("capacity", t.capacity.to_string())];
+            if t.lines != 1 {
+                values.push(("lines", t.lines.to_string()));
+            }
+            if t.overflow_lines > 0 {
+                values.push(("past", t.overflow_lines.to_string()));
+            }
+            let key = match (t.lines == 1, t.overflow_lines > 0) {
+                (true, false) => "hover-text-one",
+                (false, false) => "hover-text-other",
+                (true, true) => "hover-text-one-past",
+                (false, true) => "hover-text-other-past",
             };
-            lines.push(if (t.autofit_size - t.applied_size).abs() > 0.01 {
-                format!("{size}, drawn at {} pt", shown(t.autofit_size))
+            lines.push(said(key, values));
+            let drawn = (t.autofit_size - t.applied_size).abs() > 0.01;
+            let (key, mut values) = match (t.authored_size, &t.size_from) {
+                (Some(a), _) => ("hover-size-written", vec![("size", shown(a))]),
+                (None, Some(from)) => (
+                    "hover-size-inherited-from",
+                    vec![("size", shown(t.applied_size)), ("from", from.clone())],
+                ),
+                (None, None) => (
+                    "hover-size-inherited",
+                    vec![("size", shown(t.applied_size))],
+                ),
+            };
+            let key = if drawn {
+                values.push(("drawn", shown(t.autofit_size)));
+                match key {
+                    "hover-size-written" => "hover-size-written-drawn",
+                    "hover-size-inherited-from" => "hover-size-inherited-from-drawn",
+                    _ => "hover-size-inherited-drawn",
+                }
             } else {
-                size
-            });
+                key
+            };
+            lines.push(said(key, values));
             if let Some(fit) = t.fitting_size {
-                lines.push(format!("fits its box at {} pt", shown(fit)));
+                lines.push(said("hover-fits", vec![("size", shown(fit))]));
             }
             for font in &t.fonts {
                 if let Some(sub) = &font.substitute {
-                    lines.push(format!("{} measured in {sub}", font.requested));
+                    lines.push(said(
+                        "hover-font-substitute",
+                        vec![
+                            ("requested", font.requested.clone()),
+                            ("substitute", sub.clone()),
+                        ],
+                    ));
                 }
             }
         }
         for edge in &first.off_slide {
-            lines.push(format!(
-                "past the {} edge by {} {}",
-                edge.edge,
-                shown(edge.distance.value),
-                edge.distance.unit.as_str()
+            let key = match edge.edge.as_str() {
+                "left" => "hover-past-left",
+                "top" => "hover-past-top",
+                "right" => "hover-past-right",
+                _ => "hover-past-bottom",
+            };
+            lines.push(said(
+                key,
+                vec![
+                    ("distance", shown(edge.distance.value)),
+                    ("unit", edge.distance.unit.as_str().to_string()),
+                ],
             ));
         }
         if !first.render_reasons.is_empty() {
-            lines.push(format!(
-                "render to judge: {}",
-                first.render_reasons.join(", ")
-            ));
+            let reasons = first
+                .render_reasons
+                .iter()
+                .map(|r| render_reason(r))
+                .collect();
+            lines.push(said("hover-render-to-judge", Vec::new()).with_list("reasons", reasons));
         }
         Some(lines)
     }
 
-    fn inlay(&self, layout: &LayoutReport, file: &str, line: u32, column: u32) -> Option<String> {
+    fn inlay(&self, layout: &LayoutReport, file: &str, line: u32, column: u32) -> Option<Said> {
         reports(layout, file, line, column)
             .first()
             .and_then(|e| summary(e))
@@ -502,6 +590,15 @@ impl LspProduct for Slides {
         })
     }
 
+    fn tier_name(&self, tier: &str) -> Said {
+        match tier {
+            "authoring" => said("tier-authoring", Vec::new()),
+            "primitive" => said("tier-primitive", Vec::new()),
+            "preserved" => said("tier-preserved", Vec::new()),
+            other => said("hover-token", vec![("token", other.to_string())]),
+        }
+    }
+
     fn tier_rank(&self, tier: &str) -> u8 {
         match tier {
             "authoring" => 0,
@@ -566,11 +663,14 @@ impl LspProduct for Slides {
         &REQUESTS
     }
 
-    fn lenses(&self) -> (&'static [(&'static str, &'static str)], &'static str) {
+    fn lenses(&self) -> (Vec<(Said, &'static str)>, &'static str) {
         (
-            &[
-                ("render", "typeslides.render"),
-                ("layout report", "typeslides.layoutReport"),
+            vec![
+                (said("lens-render", Vec::new()), "typeslides.render"),
+                (
+                    said("lens-layout-report", Vec::new()),
+                    "typeslides.layoutReport",
+                ),
             ],
             "slide",
         )
@@ -601,9 +701,10 @@ pub(crate) fn types_stale(files: &Files, built: &Built) -> Option<Diagnostic> {
         end_line: 1,
         end_column: 1,
     }));
-    d.fixes.push(Fix {
-        title: format!("Write {DECK_TYPES} again"),
-        edits: vec![SourceEdit {
+    d.fixes.push(Fix::new(
+        WRITE_DECK_TYPES,
+        &[("file", DECK_TYPES)],
+        vec![SourceEdit {
             file: DECK_TYPES.to_string(),
             line: 1,
             column: 1,
@@ -613,8 +714,8 @@ pub(crate) fn types_stale(files: &Files, built: &Built) -> Option<Diagnostic> {
             create: false,
             delete: false,
         }],
-        applicability: Applicability::MachineApplicable,
-    });
+        Applicability::MachineApplicable,
+    ));
     Some(d)
 }
 

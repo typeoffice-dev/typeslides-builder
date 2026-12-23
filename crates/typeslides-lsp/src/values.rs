@@ -11,8 +11,10 @@ use typeslides_registry::Registry;
 use typeslides_registry::meta::{DeckValues, PropSource};
 
 use crate::Slides;
+use crate::slides::said;
 use typecore_lsp::LineIndex;
 use typecore_lsp::{Deck, ProductCompletion, attribute_text, component_of};
+use typecore_model::language::Language;
 
 /// The values the deck gives the prop whose value holds `offset`, where its record names
 /// where they come from.
@@ -25,6 +27,7 @@ pub(crate) fn deck_values(
     text: &str,
     lines: &LineIndex,
     offset: usize,
+    language: Language,
 ) -> Option<Vec<CompletionItem>> {
     let (element, attribute) = index.elements.iter().enumerate().find_map(|(i, e)| {
         e.ranges
@@ -129,16 +132,17 @@ pub(crate) fn deck_values(
             .collect(),
         DeckValues::FontName => {
             let theme = &context.masters.first()?.theme;
+            let detail = |key| said(key, Vec::new()).text(language);
             let mut out = vec![
-                ("+mj-lt".to_string(), "theme heading font".to_string()),
-                ("+mn-lt".to_string(), "theme body font".to_string()),
+                ("+mj-lt".to_string(), detail("value-theme-heading-font")),
+                ("+mn-lt".to_string(), detail("value-theme-body-font")),
                 (
                     "+mj-ea".to_string(),
-                    "theme heading font, East Asian".to_string(),
+                    detail("value-theme-heading-font-east-asian"),
                 ),
                 (
                     "+mn-ea".to_string(),
-                    "theme body font, East Asian".to_string(),
+                    detail("value-theme-body-font-east-asian"),
                 ),
             ];
             out.extend(
@@ -146,7 +150,13 @@ pub(crate) fn deck_values(
                     .heading_fonts
                     .iter()
                     .chain(&theme.body_fonts)
-                    .map(|f| (f.typeface.clone(), format!("{} font", f.script))),
+                    .map(|f| {
+                        (
+                            f.typeface.clone(),
+                            said("value-script-font", vec![("script", f.script.clone())])
+                                .text(language),
+                        )
+                    }),
             );
             out.dedup();
             out
@@ -215,7 +225,7 @@ pub(crate) fn enclosing_slide(index: &StructureIndex, element: usize) -> Option<
 pub const PRESENTATION_COMPLETION: ProductCompletion<Slides> = ProductCompletion {
     complete: |c| {
         deck_values(
-            c.deck, c.product, c.path, c.index, c.text, c.lines, c.offset,
+            c.deck, c.product, c.path, c.index, c.text, c.lines, c.offset, c.language,
         )
     },
 };

@@ -141,6 +141,16 @@ impl Client {
     }
 
     pub fn start_with(files: Files, initialization: Value, options: Options) -> Client {
+        Client::start_in(files, initialization, options, None)
+    }
+
+    /// A client whose `initialize` names `locale`, the language the server's words are made in.
+    pub fn start_in(
+        files: Files,
+        initialization: Value,
+        options: Options,
+        locale: Option<&str>,
+    ) -> Client {
         let (server_side, client_side) = Connection::memory();
         let host = Arc::new(Memory {
             files: Mutex::new(files),
@@ -167,6 +177,7 @@ impl Client {
                 "capabilities": {},
                 "rootUri": uri(""),
                 "initializationOptions": initialization,
+                "locale": locale,
             }),
         );
         let init = init.expect("initialize answers");

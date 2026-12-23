@@ -3155,6 +3155,7 @@ dependencies = [
  "typecore-font",
  "typecore-lang",
  "typecore-lsp",
+ "typecore-model",
  "typecore-registry",
  "typeslides-author",
  "typeslides-doc",
