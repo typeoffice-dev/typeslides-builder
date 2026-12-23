@@ -9,7 +9,7 @@ use typeslides_render::{ElementStyle, RenderOptions, render_element, render_slid
 use crate::colour::{ColourBy, ColourSpace, ColourStep, colour};
 use crate::paragraph_tests::{text_box, with_fonts};
 use crate::tests::{deck, slide_xml, timing};
-use crate::{At, Frame, Played, SlideRedraw, SlideTimeline, play, play_redrawn};
+use crate::{At, Frame, Played, SlideRedraw, SlideSummary, SlideTimeline, play, play_redrawn};
 
 fn rgb(hex: u32) -> ResolvedColor {
     ResolvedColor {
@@ -203,6 +203,26 @@ fn a_fill_colour_change_draws_the_fill_between_its_colours() {
         glyph_fills(&half.frame.list).contains(&Rgb::new(255, 255, 255)),
         "the text keeps its colour"
     );
+}
+
+/// The show leaves a slide by itself once its last step has settled, which a colour on its way
+/// holds as any other change does.
+#[test]
+fn a_step_that_changes_a_colour_lasts_as_long_in_the_show() {
+    let to = r#"<p:to><a:srgbClr val="FFFF00"/></p:to>"#;
+    let set = format!(
+        r#"<p:set><p:cBhvr><p:cTn id="12" dur="1500" fill="hold"/>{TARGET}<p:attrNameLst><p:attrName>stroke.color</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:clrVal><a:srgbClr val="FFFF00"/></p:clrVal></p:to></p:set>"#
+    );
+    for (behaviours, end) in [
+        (animclr(11, "fillcolor", "rgb", to), 1000),
+        (animclr(11, "fillcolor", "rgb", to) + &set, 1500),
+    ] {
+        let d = slide(&filled(2, "0000FF", "Alpha"), &emphasis(1, &behaviours));
+        let timeline = SlideTimeline::read(&d, 0).expect("reads");
+        assert_eq!(timeline.step_end(1), Some(end), "{behaviours}");
+        let summary = SlideSummary::of(&d, 0).expect("a slide");
+        assert_eq!(summary.step_ends, [Some(0), Some(end)], "{behaviours}");
+    }
 }
 
 /// A fill or a line colour change on one paragraph of a shape's text changes nothing and is

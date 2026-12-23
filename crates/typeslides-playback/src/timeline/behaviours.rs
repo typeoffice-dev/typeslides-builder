@@ -2,6 +2,7 @@
 //! values.
 
 use typecore_color::{ResolvedColor, Rgb};
+use typecore_model::resolve::SchemaColor;
 use typecore_model::schema::a;
 use typecore_ooxml::value::{Angle, AnimateValueTime, Percent};
 use typeslides_model::schema::p;
@@ -480,14 +481,23 @@ impl Reader<'_> {
             p::TLAnimVariantChoiceChoice::FltVal(f) => Value::Number(f.val?.0),
             p::TLAnimVariantChoiceChoice::StrVal(s) => text_value(s.val.as_deref()?),
             p::TLAnimVariantChoiceChoice::ClrVal(c) => {
-                Value::Colour(self.palette?.resolve(c.choice.as_ref()?).ok()?)
+                Value::Colour(self.resolved(c.choice.as_ref()?)?)
             }
         })
     }
 
     /// A colour of `p:from` or `p:to`, resolved in the slide's palette.
     fn colour_of(&self, c: Option<&a::Color3>) -> Option<ResolvedColor> {
-        self.palette?.resolve(c?.choice.as_ref()?).ok()
+        self.resolved(c?.choice.as_ref()?)
+    }
+
+    /// `colour` in the slide's palette; black in a timeline read without one, which is asked for
+    /// its times alone and keeps the changes of a colour for theirs.
+    fn resolved<'c>(&self, colour: impl Into<SchemaColor<'c>>) -> Option<ResolvedColor> {
+        match self.palette {
+            Some(palette) => palette.resolve(colour).ok(),
+            None => Some(ResolvedColor::new(Rgb::new(0, 0, 0), 1.0)),
+        }
     }
 }
 
