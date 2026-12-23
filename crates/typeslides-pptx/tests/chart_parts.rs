@@ -3,8 +3,7 @@
 //!
 //! The user shapes are those of the feature deck's `charts/user-shapes` slide.
 
-#[path = "../../../testing/feature-deck/slides.rs"]
-mod feature_deck;
+use crate::feature_deck;
 
 use std::fs;
 use std::path::Path;

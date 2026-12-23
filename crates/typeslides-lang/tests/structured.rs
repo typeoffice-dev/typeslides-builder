@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use typeslides_doc::{Code, ENTRY, Severity, read_folder};
 use typeslides_lang::{check, print_structured_slide};
 
-mod common;
+use crate::common;
 
 use common::valid;
 

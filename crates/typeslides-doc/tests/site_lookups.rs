@@ -4,7 +4,7 @@
 //! reads one part's sites, at 20 slides and at 200; edits made again and again keep one run
 //! per part and one table entry per slide.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::iter;

@@ -2,7 +2,7 @@
 //! table rewrite (R7): what they take out or raise shows in the TSX, and the deck they write
 //! is the literal deck at their tier.
 
-mod common;
+use crate::common;
 
 use std::io::{Cursor, Read};
 use std::path::Path;

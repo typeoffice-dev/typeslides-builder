@@ -3,7 +3,7 @@
 //! No component authors an equation, so each deck is built with a text box and its first
 //! paragraph is given an `a14:m` the way a PPTX carries one, before the layout runs.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

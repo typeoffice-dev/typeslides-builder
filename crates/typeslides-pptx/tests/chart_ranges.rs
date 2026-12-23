@@ -5,8 +5,7 @@
 //! A package as read gets the same check for its extended charts, whose formulas are `cx:f`:
 //! the corpus decks of extended charts report nothing.
 
-#[path = "../../../testing/feature-deck/slides.rs"]
-mod feature_deck;
+use crate::feature_deck;
 
 use std::fs;
 use std::path::{Path, PathBuf};

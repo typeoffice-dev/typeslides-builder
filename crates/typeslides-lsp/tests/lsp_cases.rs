@@ -2,7 +2,7 @@
 //! answers compared with the ones it recorded, and each quick fix applied, built, and its
 //! diagnostic gone. `TYPECORE_LSP_RECORD=1` records them instead.
 
-mod lsp_client;
+use crate::lsp_client;
 
 use std::path::{Path, PathBuf};
 

@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+autotests = false
 
 [lints]
 workspace = true
@@ -37,3 +38,7 @@ package = ["dep:fluent-syntax"]
 # The tests and the generate example read packages, so they build the registry with the
 # `package` feature on.
 typeslides-registry = { path = ".", features = ["package"] }
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

@@ -2,7 +2,7 @@
 //! whose text asked for a family the font carries, and every build equals the full build of
 //! the same files.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

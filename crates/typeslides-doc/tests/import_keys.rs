@@ -3,7 +3,7 @@
 //! that reads as a shape number is refused, and the deck still builds the package it was
 //! read from.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::fs;

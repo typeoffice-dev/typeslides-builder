@@ -6,7 +6,7 @@
 //! PowerPoint read the boxes in Calibri; the app font set holds Carlito, whose digits and
 //! space have Calibri's advances, under Calibri's name.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

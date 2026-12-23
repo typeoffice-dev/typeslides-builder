@@ -1,8 +1,6 @@
 //! A deck's files held as an owner holds them: module sources whole, every other file in a
 //! store its builds share, released past a budget by one clock.
 
-mod common;
-
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;

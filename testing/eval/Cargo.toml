@@ -7,6 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false
+autotests = false
 
 [lints]
 workspace = true
@@ -46,3 +47,7 @@ libtest-mimic = { workspace = true }
 [[test]]
 name = "mistakes"
 harness = false
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

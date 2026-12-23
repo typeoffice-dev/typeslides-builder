@@ -3,7 +3,7 @@
 //! is followed by the build of the whole from the same memo, which makes what a build at once
 //! makes and is what an edit is made from.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

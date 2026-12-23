@@ -4,7 +4,7 @@
 //! and on those that do not, equal to the full build and rebuilding only the slides whose
 //! expansion read a value that changed.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::io::Read;

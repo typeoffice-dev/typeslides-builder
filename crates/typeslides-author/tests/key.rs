@@ -10,7 +10,7 @@ const SLIDE: &str = "export default (\n  <Slide key=\"a\">\n    <Shape name=\"To
 
 fn at(source: &str, nth: usize) -> Source {
     let offset = source.match_indices("<Shape").nth(nth).unwrap().0;
-    let (line, column) = crate::position(source, offset);
+    let (line, column) = crate::key::position(source, offset);
     Source {
         file: "deck.tsx".into(),
         line,

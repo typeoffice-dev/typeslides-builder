@@ -3,7 +3,7 @@
 //! a slot that fills a placeholder is what the placeholder takes, and a deck without such a
 //! slide layout is told so with the closest one.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

@@ -1,7 +1,7 @@
 //! A picture bullet (`a:buBlip`) states its file by path, as every picture does, and the deck
 //! it builds names that file through a relationship.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 

@@ -7,7 +7,7 @@
 //! box, and the master's own shapes are drawn on every page. Then `typeslides render --notes`
 //! writes those pages.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

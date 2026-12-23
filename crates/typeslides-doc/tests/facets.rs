@@ -1,7 +1,7 @@
 //! Model validation refuses an authored attribute value outside the range, length or pattern
 //! its simple type allows, at the node that wrote it.
 
-mod common;
+use crate::common;
 
 use common::{list, n, placeholder, srgb, theme};
 use typecore_doc::Files;

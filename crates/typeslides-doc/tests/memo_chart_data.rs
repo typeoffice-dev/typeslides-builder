@@ -3,7 +3,7 @@
 //! assembled with is the same bytes from either build and states an infinite value as the
 //! error cell Excel stores.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::io::{Cursor, Read};

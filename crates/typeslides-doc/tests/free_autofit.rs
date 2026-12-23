@@ -9,7 +9,7 @@
 //! metric-compatible face in the app set) and in Hangul, Simplified and Traditional Chinese
 //! and Japanese alike.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 

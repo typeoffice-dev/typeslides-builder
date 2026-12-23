@@ -1,6 +1,6 @@
 //! The scorer over recorded runs: the metrics of `docs/design/agent-authoring.md`, 「작성 평가」.
 
-mod common;
+use crate::common;
 
 use common::app_fonts;
 use typeslides_doc::{ENTRY, SourceEdit};

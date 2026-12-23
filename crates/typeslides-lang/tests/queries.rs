@@ -1,7 +1,7 @@
 //! The queries over a committed deck: `check`, `describe_deck`, `layout_report` and
 //! `apply_edit` on the quarterly deck.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

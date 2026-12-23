@@ -3,7 +3,7 @@
 //! that moves slides: the plans move with their slides, and a slide's plan is found by the
 //! slide's position.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::sync::Arc;

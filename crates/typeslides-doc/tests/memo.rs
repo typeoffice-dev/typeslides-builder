@@ -1,7 +1,7 @@
 //! The memoized build equals the full build, and writes again only the slides an edit
 //! reaches.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

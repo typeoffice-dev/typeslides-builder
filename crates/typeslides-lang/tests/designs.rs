@@ -15,7 +15,7 @@ use typeslides_doc::{ENTRY, evaluate, read_folder};
 use typeslides_lang::{ComponentSwap, hidden_content, swap_component_edits, swap_design_edits};
 use typeslides_registry::Registry;
 
-mod common;
+use crate::common;
 use common::applied;
 use typeslides_doc::build;
 use typeslides_registry::PRESENTATION_COMPONENTS;

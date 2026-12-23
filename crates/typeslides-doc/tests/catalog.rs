@@ -5,7 +5,7 @@
 //! (`docs/design/agent-authoring.md`, 「기계 검사」, 패턴 빌드). Every authoring component has
 //! its example, and every pattern record names its example.
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 

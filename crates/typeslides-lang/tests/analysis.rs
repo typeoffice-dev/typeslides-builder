@@ -1,7 +1,7 @@
 //! One analysis reads the built deck's slides once, however many answers it computes from
 //! them: the reading measures every text, so it is what the analysis costs.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::sync::{Arc, mpsc};

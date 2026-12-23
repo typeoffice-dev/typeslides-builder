@@ -3,7 +3,7 @@
 //! slides an edit changes, the master it changes, and no slide whose node moved without
 //! changing.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

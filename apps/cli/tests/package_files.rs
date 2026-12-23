@@ -10,8 +10,7 @@ use std::process::{Command, Output};
 use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
 
-#[path = "../../../testing/package-files/compound_file.rs"]
-mod compound_file;
+use crate::compound_file;
 
 use compound_file::compound_file;
 

@@ -303,7 +303,7 @@ fn the_keyless_steps_of_a_key_take_keys_as_an_import_gives_them() {
     );
     // Written in, the key of the edited source names the same literal.
     let at = typecore_registry::SourceEdit::clone(&edits[0]);
-    let offset = crate::offset(RESULTS, at.line, at.column).unwrap();
+    let offset = crate::keys::offset(RESULTS, at.line, at.column).unwrap();
     let edited = format!("{}{}{}", &RESULTS[..offset], at.text, &RESULTS[offset..]);
     assert_eq!(
         resolved(

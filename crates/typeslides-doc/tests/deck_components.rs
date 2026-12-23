@@ -3,7 +3,7 @@
 //! of a library component, what a call is told about them, and what one edit of a record or a
 //! design builds again.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

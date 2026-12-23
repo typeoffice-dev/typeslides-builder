@@ -1,0 +1,31 @@
+//! The integration tests of the crate, linked as one binary: each test file is a module here.
+
+#[path = "../../../testing/package-files/compound_file.rs"]
+mod compound_file;
+#[path = "../../../testing/feature-deck/slides.rs"]
+mod feature_deck;
+#[path = "../../typeslides-model/tests/typecore/mod.rs"]
+mod typecore;
+
+mod assemble;
+mod binary;
+mod binary_limits;
+mod chart_parts;
+mod chart_ranges;
+mod chart_workbook;
+mod clipboard;
+mod deck_parts;
+mod encrypted;
+mod ink_units;
+mod missing_targets;
+mod notes_numbering;
+mod package_kinds;
+mod part_order;
+mod repair;
+mod shown;
+mod signature;
+mod stack;
+mod strict_write;
+mod theme_override;
+mod typed_hosts;
+mod written_bytes;

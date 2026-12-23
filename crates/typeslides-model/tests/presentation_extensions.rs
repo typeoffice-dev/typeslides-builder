@@ -2,7 +2,7 @@
 //! extensions): the DrawingML schema names no PresentationML type, every such position's
 //! PresentationML element has a codec, and a part read through the model types them.
 
-mod typecore;
+use crate::typecore;
 
 use std::collections::BTreeSet;
 use std::fs;

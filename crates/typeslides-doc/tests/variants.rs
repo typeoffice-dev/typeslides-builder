@@ -4,7 +4,7 @@
 //! option, reports the variant codes, and, through the memo, builds again only the slides a
 //! variant edit changes, as the full build does.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 

@@ -3,7 +3,7 @@
 //! imported one keeps the drawing it was read with, through the deck and through its
 //! TSX.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 

@@ -2,7 +2,7 @@
 //! names, so a caller can tell a deck measured in its own faces from one measured in
 //! fallbacks.
 
-mod common;
+use crate::common;
 
 use common::{eot, files, font_deck, lay_out_in_app_fonts, test_face};
 use typecore_doc::Built;

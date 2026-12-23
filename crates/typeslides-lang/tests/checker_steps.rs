@@ -4,7 +4,7 @@
 //! that never stopped does. Measured with the app font set the same holds, the families another
 //! face answered among the findings; and a placing let go keeps the places it made.
 
-mod common;
+use crate::common;
 
 use std::num::NonZeroUsize;
 use std::path::Path;

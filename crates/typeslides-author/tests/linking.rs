@@ -6,7 +6,7 @@ use typecore_author::{child_value_imports, element_type_imports};
 use typeslides_author::transform;
 
 fn imports(source: &str) -> BTreeSet<String> {
-    let js = crate::transform("deck.tsx", source).expect("the module transforms");
+    let js = crate::linking::transform("deck.tsx", source).expect("the module transforms");
     element_type_imports("deck.tsx", &js)
 }
 
@@ -20,7 +20,7 @@ fn a_component_written_only_as_a_tag_is_an_element_type_import() {
 }
 
 fn values(source: &str) -> BTreeSet<String> {
-    let js = crate::transform("deck.tsx", source).expect("the module transforms");
+    let js = crate::linking::transform("deck.tsx", source).expect("the module transforms");
     child_value_imports("deck.tsx", &js)
 }
 

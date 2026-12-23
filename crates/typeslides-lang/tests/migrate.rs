@@ -9,7 +9,7 @@ use typeslides_doc::{DeckModel, ENTRY, build, evaluate, read_folder};
 use typeslides_lang::migrate_designs;
 use typeslides_registry::Registry;
 
-mod common;
+use crate::common;
 use common::applied;
 use typeslides_registry::PRESENTATION_COMPONENTS;
 

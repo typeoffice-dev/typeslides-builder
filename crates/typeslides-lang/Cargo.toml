@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+autotests = false
 
 [lints]
 workspace = true
@@ -43,3 +44,15 @@ typecore-lang = { workspace = true, features = ["test-support"] }
 roxmltree.workspace = true
 zip.workspace = true
 typecore-alloc-count.workspace = true
+
+[[test]]
+name = "all"
+path = "tests/all.rs"
+
+[[test]]
+name = "previews_memory"
+path = "tests/previews_memory.rs"
+
+[[test]]
+name = "value_source_memory"
+path = "tests/value_source_memory.rs"

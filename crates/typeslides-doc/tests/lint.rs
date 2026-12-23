@@ -2,7 +2,7 @@
 //! mistakes written into the quarterly deck: one test per rule and per way a module takes
 //! its profile, each failing when its producer is gone.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

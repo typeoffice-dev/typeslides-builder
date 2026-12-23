@@ -3,7 +3,7 @@
 //! text size every node shares, each paragraph's size and margin, the insets and the
 //! anchor. The boxes are replayed in `typeslides-registry`'s `smartart_geometry` test.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::fs;

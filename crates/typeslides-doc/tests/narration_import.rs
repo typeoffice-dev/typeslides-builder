@@ -3,8 +3,7 @@
 //! literal form writes, byte for byte, and the slide takes later edits of its narration and its
 //! timing as an authored slide does.
 
-#[path = "common/narrated.rs"]
-mod narrated;
+use crate::narrated;
 
 use std::collections::BTreeMap;
 use std::io::{Cursor, Read};

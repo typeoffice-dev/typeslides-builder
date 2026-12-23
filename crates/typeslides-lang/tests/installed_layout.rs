@@ -1,8 +1,7 @@
 //! The layout report names the families laid out in faces installed on the machine, with
 //! their file and slides, and names none where those faces are not read.
 
-#[path = "../../typeslides-model/tests/typecore/mod.rs"]
-mod typecore;
+use crate::common::typecore;
 
 use std::fs;
 use std::path::{Path, PathBuf};

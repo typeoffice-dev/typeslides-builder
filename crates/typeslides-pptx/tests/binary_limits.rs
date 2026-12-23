@@ -12,8 +12,7 @@ use typecore_package::Unlocking;
 use typecore_package::{Limit, ReadLimits};
 use typeslides_pptx::{PptxError, disassemble, read_unlocked, unlock};
 
-#[path = "../../../testing/package-files/compound_file.rs"]
-mod compound_file;
+use crate::compound_file;
 
 fn deck(name: &str) -> Vec<u8> {
     let dir: PathBuf =

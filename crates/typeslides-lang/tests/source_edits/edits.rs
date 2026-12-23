@@ -8,7 +8,7 @@ use typecore_registry::{Child, Node, Prop};
 use typeslides_doc::CONFIG;
 use typeslides_lang::SLIDES_LANG;
 
-use crate::*;
+use crate::source_edits::*;
 use typeslides_doc::{SourceEdit, deck_config};
 
 #[test]

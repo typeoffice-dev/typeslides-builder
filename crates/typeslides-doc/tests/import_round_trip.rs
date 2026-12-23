@@ -10,8 +10,7 @@
 //! approximation where a deck has several parts of one root and the report names one of
 //! them: that one may stand for another that was lost.
 
-#[path = "../../../testing/feature-deck/slides.rs"]
-mod feature_deck;
+use crate::feature_deck;
 
 use std::collections::BTreeMap;
 use std::fs;

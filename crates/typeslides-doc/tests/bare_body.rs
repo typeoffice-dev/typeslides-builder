@@ -4,7 +4,7 @@
 //! the shape inherits, its first typed letter's place; an input method's composition typed into
 //! it is drawn in it.
 
-mod common;
+use crate::common;
 
 use typecore_doc::Files;
 use typecore_font::{CjkPlatform, default_font_mapping};

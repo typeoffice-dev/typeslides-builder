@@ -2,7 +2,7 @@
 //! mistake written into the quarterly deck (`docs/design/agent-authoring.md`, the code
 //! list): one test per code, each failing when its producer is gone.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

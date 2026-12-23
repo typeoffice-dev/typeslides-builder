@@ -6,12 +6,12 @@
 //! a version added without its summary of what changed fails the table check.
 //!
 //! The hashes are those of the app font set TypeCORE's `scripts/fetch-fonts.py` fetches. After a version
-//! is published, `TYPESLIDES_BLESS_LIBRARY_HASHES=1 cargo test -p typeslides-doc --test
-//! library_versions` writes the lines the new version adds. A renderer correction measured
+//! is published, `TYPESLIDES_BLESS_LIBRARY_HASHES=1 cargo test -p typeslides-doc --test all
+//! library_versions::` writes the lines the new version adds. A renderer correction measured
 //! against PowerPoint can move what a published version draws: the commit that makes it
 //! deletes the lines it moves, writes them again the same way, and names the correction.
 
-mod common;
+use crate::common;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;

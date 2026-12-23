@@ -1,7 +1,7 @@
 //! The chart reader on axes, combos and category levels (SlideGlance 1's chart parser
 //! tests over the typed schema).
 
-mod chart_common;
+use crate::chart_common;
 
 use chart_common::{RED_LINE, first_run, line_rgb, plot, width};
 use typecore_color::Rgb;

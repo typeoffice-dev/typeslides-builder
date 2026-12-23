@@ -1,7 +1,7 @@
 //! The query commands on the quarterly deck: JSON on stdout, the exit code that says
 //! whether the answer is a failure, and `typeslides edit` writing only what it keeps.
 
-mod common;
+use crate::common;
 
 use std::io::{BufRead as _, BufReader, Cursor, Read as _, Write as _};
 use std::path::{Path, PathBuf};

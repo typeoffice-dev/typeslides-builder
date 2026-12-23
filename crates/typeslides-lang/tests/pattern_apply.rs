@@ -3,7 +3,7 @@
 //! library's slide patterns that take them come back placed on the deck's layouts, and the
 //! best one's mapping fills the slide into a call the deck builds.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use typeslides_lang::SLIDES_LANG;

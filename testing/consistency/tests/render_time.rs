@@ -1,7 +1,7 @@
 //! The measured time of drawing every slide of the package decks in `decks.txt`, printed, not
 //! asserted: the renderer alone (no hashing, no backend), with the app font set of
 //! `$TYPECORE_FONTS`. Run it alone on a quiet machine, in release:
-//! `RENDER_ROUNDS=9 cargo test --release --test render_time -- --ignored --nocapture`.
+//! `RENDER_ROUNDS=9 cargo test --release --test all render_time:: -- --ignored --nocapture`.
 
 use std::path::Path;
 use std::sync::Arc;

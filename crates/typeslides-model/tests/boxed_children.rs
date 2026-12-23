@@ -3,7 +3,7 @@
 //! Reading builds values on the stack, and an inline child tree would be copied
 //! through every frame of the descent, past the 1 MB stack of the wasm build.
 
-mod typecore;
+use crate::typecore;
 
 use std::fs;
 use std::path::{Path, PathBuf};

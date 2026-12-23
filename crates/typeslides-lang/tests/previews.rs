@@ -3,7 +3,7 @@
 //! authoring build; a build error fails the design with its own code; a preview draws the
 //! designs of a call from the deck's masters alone and is kept until a master changes.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::path::Path;

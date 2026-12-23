@@ -1,7 +1,7 @@
 //! `typeslides render` on committed decks: one file per slide at the slide's size,
 //! and the same bytes from two runs.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

@@ -1,8 +1,7 @@
 //! A glossary term in kana waits for the word dictionary and is found once it arrives. Its own
 //! test binary: installing the dictionary changes what every test of the process sees.
 
-#[path = "../../typeslides-model/tests/typecore/mod.rs"]
-mod typecore;
+use crate::common::typecore;
 
 use std::path::Path;
 use std::sync::Arc;

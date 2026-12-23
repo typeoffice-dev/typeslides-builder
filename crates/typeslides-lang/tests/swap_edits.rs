@@ -25,7 +25,7 @@ use typeslides_lang::{
 use typeslides_registry::Registry;
 use typeslides_registry::contract::DeckComponents;
 
-mod common;
+use crate::common;
 use common::applied;
 use typeslides_registry::PRESENTATION_COMPONENTS;
 

@@ -2,7 +2,7 @@
 //! row taller than them keeps its height, a cell over two columns wraps at both, a cell
 //! over several rows grows only the last, and the frame is the grid.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 

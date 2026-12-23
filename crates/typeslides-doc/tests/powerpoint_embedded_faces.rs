@@ -2,7 +2,7 @@
 //! MicroType Express compressed subsets PowerPoint wrote itself
 //! (`testing/fixtures/embedded-fonts`).
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+autotests = false
 
 [lints]
 workspace = true
@@ -73,3 +74,11 @@ libtest-mimic.workspace = true
 name = "smartart_fit_probe"
 path = "tests/smartart_fit_probe/main.rs"
 harness = false
+
+[[test]]
+name = "all"
+path = "tests/all.rs"
+
+[[test]]
+name = "open_memory"
+path = "tests/open_memory.rs"

@@ -2,7 +2,7 @@
 //! uses them, and a face that cannot be read or is not used is reported and measured in the
 //! app font set instead.
 
-mod common;
+use crate::common;
 
 use common::{app_fonts, eot, files, first_width, font_deck, lay_out_in_app_fonts, test_face};
 use typecore_doc::Built;

@@ -4,7 +4,7 @@
 //! before it renumbers its authors, slides inserted, removed and moved, keyed or not, in
 //! sections or not, a build that fails and the fix after it.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

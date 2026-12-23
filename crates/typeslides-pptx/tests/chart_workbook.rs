@@ -4,8 +4,7 @@
 //!
 //! The chart is that of the feature deck's `charts/user-shapes` slide.
 
-#[path = "../../../testing/feature-deck/slides.rs"]
-mod feature_deck;
+use crate::feature_deck;
 
 use std::collections::BTreeMap;
 use std::io::{Cursor, Read};

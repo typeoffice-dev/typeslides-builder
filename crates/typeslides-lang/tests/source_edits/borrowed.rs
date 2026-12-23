@@ -9,7 +9,7 @@ use typecore_lang::{ValueSource, value_source};
 use typecore_registry::{Child, Node};
 use typeslides_doc::{ENTRY, evaluate, read_folder, read_sources};
 
-use crate::*;
+use crate::source_edits::*;
 
 /// Every value path of `node`: each prop's name and each text child as `children.<i>`.
 fn value_paths(node: &Node) -> Vec<Vec<String>> {

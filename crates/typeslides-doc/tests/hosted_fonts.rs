@@ -18,7 +18,7 @@ use typeslides_doc::Memo;
 use typeslides_doc::{DeckModel, ENTRY, build, text_resolver_reporting};
 use typeslides_render::{RenderOptions, TextFonts, render_slide};
 
-mod common;
+use crate::common;
 
 use common::named_slides::{Did, deck, step, uses};
 

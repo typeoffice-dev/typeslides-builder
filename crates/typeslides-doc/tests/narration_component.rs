@@ -3,7 +3,7 @@
 //! in the lower right corner playing the recording, a step-0 `playFrom(0.0)` and a narration
 //! audio node, the recorded time as the transition's `advTm`, the clicks as the `TIMING` tag.
 
-mod common;
+use crate::common;
 
 use std::io::{Cursor, Read};
 
