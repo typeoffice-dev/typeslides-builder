@@ -71,7 +71,7 @@ impl Of<'_> {
                     (
                         "by",
                         match self.own {
-                            Own::Turn(angle) => text(angle),
+                            Own::Turn(turn) => num(*turn),
                             _ => return Err("an effect that turns takes an angle".into()),
                         },
                     ),
@@ -229,7 +229,7 @@ impl Of<'_> {
     fn motion(&self, path: &Path) -> Prop {
         let mut out = BTreeMap::from([
             ("origin".to_string(), text("layout")),
-            ("path".to_string(), text(&path.path)),
+            ("path".to_string(), text(&path.commands)),
             ("pathEditMode".to_string(), text("relative")),
             (
                 "cBhvr".to_string(),

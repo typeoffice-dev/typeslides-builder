@@ -45,8 +45,8 @@ impl Takes {
 pub(super) enum Own {
     Nothing,
     Side(&'static str),
-    /// An angle with its unit, negative to turn back.
-    Turn(String),
+    /// How far it turns, in 60,000ths of a degree, negative to turn back.
+    Turn(f64),
     Size(Size),
     /// How clear the target becomes, in thousandths of a percent.
     Amount(f64),
@@ -68,18 +68,32 @@ pub(super) enum Size {
 #[derive(Clone, PartialEq, Debug)]
 pub(super) struct Path {
     /// The path in the file's own commands, in shares of the slide's width and height.
-    pub path: String,
+    pub commands: String,
     /// PowerPoint's number of the kind of path, 0 for one drawn by hand.
     pub preset: f64,
-    /// What PowerPoint keeps for editing the path.
-    pub marks: Option<Prop>,
+    /// `None` for a path no more is kept of than that it has points.
+    pub marks: Option<Marks>,
+}
+
+/// What PowerPoint keeps of a path for editing it.
+#[derive(Clone, PartialEq, Debug)]
+pub(super) struct Marks {
+    /// A letter for the kind of each point.
+    points: Option<String>,
+    /// How far the path was turned, in 60,000ths of a degree.
+    angle: Option<f64>,
+    /// The middle of the path, in thousandths of a percent of the slide's width and height.
+    center: Option<[f64; 2]>,
 }
 
 /// The path of an effect that states none, PowerPoint's own line down, and its number.
 const LINE_DOWN: (&str, f64) = ("M 0 0 L 0 0.25 E", 42.0);
 
-/// The angle an effect turns by when it states none.
-const FULL_TURN: &str = "360deg";
+/// A degree, in the unit angles are written in.
+const DEGREE: f64 = 60_000.0;
+
+/// How far an effect turns when it does not say.
+const FULL_TURN: f64 = 360.0 * DEGREE;
 
 /// The size an effect grows to when it states none.
 const LARGER: Size = Size::To([150_000.0; 2]);
@@ -88,13 +102,6 @@ const LARGER: Size = Size::To([150_000.0; 2]);
 const HALF: f64 = 50_000.0;
 
 const WHOLE: f64 = 100_000.0;
-
-/// Where a path's marks stand: as a call states them, and the behaviour's fields.
-const MARKS: [(&str, &str); 3] = [
-    ("points", "ptsTypes"),
-    ("angle", "rAng"),
-    ("center", "rCtr"),
-];
 
 /// The colour an effect changes to when it states none.
 fn accent() -> Prop {
@@ -108,14 +115,13 @@ impl Own {
             Takes::Nothing => Own::Nothing,
             Takes::Side => Own::Side(side(given(n, "from"))?),
             Takes::Turn => Own::Turn(match given(n, "by") {
-                None => FULL_TURN.into(),
-                Some(Prop::String(angle)) if is_angle(angle) => angle.clone(),
-                Some(other) => {
-                    return Err(format!(
+                None => FULL_TURN,
+                Some(stated) => angle(stated).ok_or_else(|| {
+                    format!(
                         "by is an angle such as \"90deg\", not {}",
-                        js::string(other)
-                    ));
-                }
+                        js::string(stated)
+                    )
+                })?,
             }),
             Takes::Size => Own::Size(match given(n, "size") {
                 None => LARGER,
@@ -154,9 +160,8 @@ impl Own {
                 Own::Side(FROM.iter().find(|(_, s)| *s == subtype)?.0)
             }
             Takes::Turn => Own::Turn(match at(first("animRot")?, &["by"])? {
-                Prop::Number(n) => format!("{}deg", js::number(n / 60_000.0)),
-                Prop::String(angle) => angle.clone(),
-                _ => return None,
+                Prop::Number(n) => *n,
+                stated => angle(stated)?,
             }),
             Takes::Size => Own::Size(match first("animScale") {
                 Some(scale) => {
@@ -178,13 +183,13 @@ impl Own {
             )?),
             Takes::Path => {
                 let motion = first("animMotion")?;
-                let Prop::String(path) = at(motion, &["path"])? else {
+                let Prop::String(commands) = at(motion, &["path"])? else {
                     return None;
                 };
                 Own::Path(Path {
-                    path: path.clone(),
+                    commands: commands.clone(),
                     preset: number(at(ctn, &["presetId"]))?,
-                    marks: Path::marks_of(motion),
+                    marks: Marks::read(motion)?,
                 })
             }
         })
@@ -199,8 +204,8 @@ impl Own {
             Own::Nothing => {}
             Own::Side(side) if *side == "bottom" => {}
             Own::Side(side) => put("from", text(side)),
-            Own::Turn(angle) if angle == FULL_TURN => {}
-            Own::Turn(angle) => put("by", text(angle)),
+            Own::Turn(turn) if *turn == FULL_TURN => {}
+            Own::Turn(turn) => put("by", stated_angle(*turn)),
             Own::Size(size) if *size == LARGER => {}
             Own::Size(size) => put("size", size.stated()),
             Own::Amount(amount) if *amount == HALF => {}
@@ -208,15 +213,15 @@ impl Own {
             Own::Color(color) if *color == accent() => {}
             Own::Color(color) => put("color", color.clone()),
             Own::Path(path) => {
-                let line_down = (path.path.as_str(), path.preset) == LINE_DOWN;
+                let line_down = (path.commands.as_str(), path.preset) == LINE_DOWN;
                 if !line_down {
-                    put("path", text(&path.path));
+                    put("path", text(&path.commands));
                     if path.preset != 0.0 {
                         put("preset", num(path.preset));
                     }
                 }
                 if let Some(marks) = &path.marks {
-                    put("marks", marks.clone());
+                    put("marks", marks.stated());
                 }
             }
         }
@@ -239,10 +244,17 @@ fn side(stated: Option<&Prop>) -> Result<&'static str, String> {
         })
 }
 
-fn is_angle(stated: &str) -> bool {
-    stated
-        .strip_suffix("deg")
-        .is_some_and(|n| n.trim().parse::<f64>().is_ok_and(f64::is_finite))
+/// The angle `stated` with its unit, in 60,000ths of a degree; `None` for anything else.
+fn angle(stated: &Prop) -> Option<f64> {
+    let Prop::String(stated) = stated else {
+        return None;
+    };
+    let degrees = stated.strip_suffix("deg")?.trim().parse::<f64>().ok()?;
+    degrees.is_finite().then(|| js::round(degrees * DEGREE))
+}
+
+fn stated_angle(turn: f64) -> Prop {
+    text(&format!("{}deg", js::number(turn / DEGREE)))
 }
 
 impl Size {
@@ -348,7 +360,7 @@ impl Path {
                 ));
             }
         };
-        let (path, own) = match given(n, "path") {
+        let (commands, own) = match given(n, "path") {
             None => (LINE_DOWN.0.to_string(), LINE_DOWN.1),
             Some(Prop::String(path)) => {
                 MotionPath::parse(path).map_err(|why| format!("path {path:?}: {why}"))?;
@@ -361,41 +373,102 @@ impl Path {
                 ));
             }
         };
-        let marks = given(n, "marks").cloned();
-        if let Some(marks) = &marks {
-            let stated = matches!(marks, Prop::Object(o)
-                if o.keys().all(|k| MARKS.iter().any(|(name, _)| name == k)));
-            if !stated {
-                return Err("marks is { points, angle, center }".into());
-            }
-        }
         Ok(Path {
-            path,
+            commands,
             preset: preset.unwrap_or(own),
-            marks,
+            marks: given(n, "marks").map(Marks::of).transpose()?,
         })
     }
 
-    /// What PowerPoint keeps for editing the path of `motion`: its point types, turn and centre;
-    /// `None` where it states no more than an empty list of point types, which a path with no
-    /// marks writes.
-    fn marks_of(motion: &Prop) -> Option<Prop> {
-        let marks: BTreeMap<String, Prop> = MARKS
-            .into_iter()
-            .filter_map(|(name, field)| Some((name.to_string(), at(motion, &[field])?.clone())))
-            .collect();
-        let plain = marks.len() == 1 && marks.get("points") == Some(&text(""));
-        (!plain).then_some(Prop::Object(marks))
+    /// The behaviour's own fields for its marks.
+    pub fn mark_fields(&self) -> Vec<(&'static str, Prop)> {
+        match &self.marks {
+            Some(marks) => marks.fields(),
+            None => vec![("ptsTypes", text(""))],
+        }
+    }
+}
+
+impl Marks {
+    fn of(stated: &Prop) -> Result<Self, String> {
+        let form = || "marks is { points, angle, center }".to_owned();
+        let Prop::Object(marks) = stated else {
+            return Err(form());
+        };
+        let mut out = Marks {
+            points: None,
+            angle: None,
+            center: None,
+        };
+        for (name, value) in marks {
+            match (name.as_str(), value) {
+                (_, Prop::Null) => {}
+                ("points", Prop::String(points)) => out.points = Some(points.clone()),
+                ("angle", stated) => out.angle = Some(angle(stated).ok_or_else(form)?),
+                ("center", Prop::Object(center)) => {
+                    let of = |axis: &str| match center.get(axis) {
+                        Some(value) => percent_of(value, axis),
+                        None => Err("the center of marks is { x, y }".to_owned()),
+                    };
+                    out.center = Some([of("x")?, of("y")?]);
+                }
+                _ => return Err(form()),
+            }
+        }
+        Ok(out)
     }
 
-    /// The behaviour's own fields for them.
-    pub fn mark_fields(&self) -> Vec<(&'static str, Prop)> {
-        let Some(marks) = &self.marks else {
-            return vec![("ptsTypes", text(""))];
+    /// What the behaviour `motion` states of them: no marks where that is an empty list of kinds
+    /// alone, which a path without marks writes; `None` for a form no call states.
+    fn read(motion: &Prop) -> Option<Option<Self>> {
+        let marks = Marks {
+            points: match at(motion, &["ptsTypes"]) {
+                Some(Prop::String(points)) => Some(points.clone()),
+                Some(_) => return None,
+                None => None,
+            },
+            angle: match at(motion, &["rAng"]) {
+                Some(Prop::Number(turn)) => Some(*turn),
+                Some(_) => return None,
+                None => None,
+            },
+            center: match at(motion, &["rCtr"]) {
+                Some(center) => {
+                    let of = |axis: &str| at(center, &[axis]).and_then(thousandths);
+                    Some([of("x")?, of("y")?])
+                }
+                None => None,
+            },
         };
-        MARKS
-            .into_iter()
-            .filter_map(|(name, field)| Some((field, at(marks, &[name])?.clone())))
-            .collect()
+        let plain =
+            marks.points.as_deref() == Some("") && marks.angle.is_none() && marks.center.is_none();
+        Some((!plain).then_some(marks))
+    }
+
+    fn stated(&self) -> Prop {
+        let mut out = BTreeMap::new();
+        if let Some(points) = &self.points {
+            out.insert("points".to_string(), text(points));
+        }
+        if let Some(angle) = self.angle {
+            out.insert("angle".to_string(), stated_angle(angle));
+        }
+        if let Some([x, y]) = self.center {
+            let center = obj([("x", stated_percent(x)), ("y", stated_percent(y))]);
+            out.insert("center".to_string(), center);
+        }
+        Prop::Object(out)
+    }
+
+    fn fields(&self) -> Vec<(&'static str, Prop)> {
+        let center = |[x, y]: [f64; 2]| obj([("x", num(x)), ("y", num(y))]);
+        [
+            ("ptsTypes", self.points.as_deref().map(text)),
+            ("rAng", self.angle.map(num)),
+            ("rCtr", self.center.map(center)),
+        ]
+        .into_iter()
+        .filter_map(|(field, value)| Some((field, value?)))
+        .collect()
     }
 }
