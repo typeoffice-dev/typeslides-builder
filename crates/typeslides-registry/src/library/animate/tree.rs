@@ -3,11 +3,12 @@
 
 use std::collections::BTreeMap;
 
-use super::super::{js, num, obj, text};
+use super::super::{num, obj, text};
 use super::effect::{Entry, Start};
 use super::sequence::{hold, main_sequence, on_click, triggered_sequence, with_slide};
 use super::{length, nodes};
 use typecore_registry::node::Prop;
+use typeslides_model::plays::whole;
 
 /// Effects that start together: where the group begins and ends from its step's start, in
 /// milliseconds, and its effects' time nodes.
@@ -65,7 +66,7 @@ impl Step {
         let ctn = Prop::Object(ctn);
         let end = length::end(&ctn, entry.turns).unwrap_or(0.0);
         // The file counts in whole milliseconds.
-        group.end = group.end.max(js::round(group.at + end));
+        group.end = group.end.max(whole(group.at + end));
         group.nodes.push(obj([("cTn", ctn)]));
     }
 
