@@ -172,8 +172,6 @@ const fn text_shape(
 /// shape's schema props.
 const SHAPE_PROPS: &[PropMeta] = &[FRAME, GEOMETRY, FILL, LINE, NAME, TAGS, SHAPE];
 
-/// A narration's props (`docs/design/playback.md` 「내레이션」): the recording and what was
-/// recorded with it.
 /// A time of a narration's record: seconds, or the file's own `ST_UniversalTimeOffset`
 /// notation (`"500"`, `"0.4s"`), which is written as read.
 const TIME: TsType = TsType::Union(&[NUMBER, STRING]);
@@ -204,6 +202,8 @@ const LASER_POINT: TsType = TsType::Object(&[
     field("y", false, TsType::Name("Length")),
 ]);
 
+/// A narration's props (`docs/design/playback.md` 「내레이션」): the recording, what was recorded
+/// with it, and the picture that carries it.
 const NARRATION_PROPS: &[PropMeta] = &[
     required(
         "src",
@@ -223,24 +223,24 @@ const NARRATION_PROPS: &[PropMeta] = &[
         "When each click of the main sequence was made, from the slide's start, in order.",
     )
     .unit(Unit::Seconds),
-    optional("length", TIME, "The recording's length.").unit(Unit::Seconds),
+    advanced("length", TIME, "The recording's length.").unit(Unit::Seconds),
     optional(
         "trim",
         TsType::Object(&[field("start", true, TIME), field("end", true, TIME)]),
         "Time left unplayed at the start and end.",
     )
     .unit(Unit::Seconds),
-    optional(
+    advanced(
         "events",
         TsType::Array(&NARRATION_EVENT),
         "Recorded show events: kind, at, target (key or id), event, to.",
     ),
-    optional(
+    advanced(
         "laser",
         TsType::Array(&TsType::Array(&LASER_POINT)),
         "Recorded laser traces, lists of points.",
     ),
-    optional(
+    advanced(
         "ink",
         TsType::Object(&[
             field("src", false, STRING),
@@ -257,12 +257,19 @@ const NARRATION_PROPS: &[PropMeta] = &[
         "Whether the recording plays muted.",
     )
     .default("false"),
-    optional(
+    advanced(
         "icon",
         STRING,
         "The picture the editing view shows, in the deck's files.",
     )
     .default("\"media/narration/icon.png\""),
+    advanced("name", STRING, "The name of the picture.").default("\"Audio\""),
+    optional(
+        "frame",
+        TsType::Name("Frame"),
+        "The box of the picture; without it a 64 pt square in the slide's lower right corner.",
+    ),
+    residue("p:CT_Picture"),
 ];
 
 /// An effect that brings a shape in or takes it away.
@@ -617,7 +624,7 @@ pub(crate) const RECORDS: &[Record] = &[
     ),
     text_shape(
         "SlideNumber",
-        "The slide number, in the slide number placeholder: a slide number field, or the children given.",
+        "The slide number, in its placeholder: a slide number field, or the children given.",
         Guidance {
             use_when: "A slide shows its number where its layout's slide number placeholder stands.",
             instead: &[("a slide number inside other text", "Field")],

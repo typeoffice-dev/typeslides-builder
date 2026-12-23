@@ -12,6 +12,7 @@ use typecore_registry::{Child, Node, Prop};
 
 use super::ImportOptions;
 use super::report::ImportReport;
+use super::restructure::holds_narration;
 use crate::{ENTRY, build, same_deck};
 use typecore_doc::DocError;
 use typecore_doc::Files;
@@ -180,7 +181,11 @@ fn revert(current: &mut Node, baseline: &Node, path: &FieldPath) -> Option<Strin
     let at = find_part(baseline, component, key, &mut Vec::new())?;
     let part = node_mut(current, &at)?;
     let literal = node(baseline, &at)?;
-    if let Some(shape) = segments.next().and_then(|s| s.strip_prefix("shape:"))
+    // A slide whose narration is a call (R15) holds fewer elements than its literal form, and the
+    // call holds values of the slide's own props: such a slide goes back as a whole.
+    let raised = holds_narration(part) && !holds_narration(literal);
+    if !raised
+        && let Some(shape) = segments.next().and_then(|s| s.strip_prefix("shape:"))
         && !shape.starts_with('#')
         && let Some(within) = find_key(literal, shape, &mut Vec::new())
     {

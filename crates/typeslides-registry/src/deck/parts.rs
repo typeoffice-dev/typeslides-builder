@@ -238,7 +238,8 @@ impl Builder<'_> {
                     theme_override = Some(self.theme_override(n));
                 }
                 ("timing", Child::Node(n)) => timing = Some(Node::clone(n)),
-                ("narration", Child::Node(n)) => narration = Some(Node::clone(n)),
+                // Its picture stands among the slide's shapes where the call does.
+                ("narration", Child::Node(n)) => narration = Some((Node::clone(n), shapes.len())),
                 ("comments", Child::Node(n)) => {
                     let index = comments.len();
                     comments.push(self.comment(n, &key, index));
@@ -268,7 +269,7 @@ impl Builder<'_> {
         }
         let narrated = narration
             .as_ref()
-            .and_then(|n| self.narration(n, &key, &mut props, &mut shapes));
+            .and_then(|(n, at)| self.narration(n, &key, &mut props, &mut shapes, *at));
         // A slide that writes its timing as its schema prop (an imported slide) has its
         // narration's nodes added to that timing, which is otherwise written as it stands.
         let mut timing_prop = false;
@@ -304,7 +305,7 @@ impl Builder<'_> {
             self.writer.report(e);
         }
         let timing = match (&narration, &narrated) {
-            (Some(n), Some(narrated)) => {
+            (Some((n, _)), Some(narrated)) => {
                 self.narration_timing(n, timing, narrated, &timing_component, timing_prop)
             }
             _ => timing,

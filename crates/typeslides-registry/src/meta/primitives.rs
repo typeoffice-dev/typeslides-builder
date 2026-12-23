@@ -324,7 +324,7 @@ pub(crate) const OVERRIDES: &[Override] = &[
     },
     Override {
         ct: "p:CT_OleObject",
-        summary: "An embedded file another application opens (a workbook, a document), shown in a graphic frame as its preview picture.",
+        summary: "An embedded file of another application (a workbook, a document), shown as its preview picture.",
         guidance: Some(Guidance {
             use_when: "The slide carries the file itself, opened by double-clicking it in PowerPoint.",
             instead: &[

@@ -165,7 +165,7 @@ impl Registry {
 
     /// `child` with every lifted entry in it replaced by a shape of its key, the entry's
     /// canonical form added to `lifted` in document order when `forms` is given.
-    fn stub_lifted(
+    pub(crate) fn stub_lifted(
         &self,
         child: &Child,
         mut forms: Option<(&mut Vec<Arc<Node>>, &mut LiftedForms)>,

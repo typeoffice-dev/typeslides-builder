@@ -11,10 +11,22 @@ use typecore_model::references::{Dangling, dangling_in};
 pub use generated::SHAPE_REFERENCES;
 pub use slide_jumps::{UnlinkedJump, unlinked_slide_jumps};
 
-/// Every shape reference of a part's XML whose id no `p:cNvPr` of the part has, in
-/// document order ([`dangling_in`] with [`SHAPE_REFERENCES`]).
+/// Every shape reference of a part's XML whose id no shape of the part has, in document order
+/// ([`dangling_in`] with [`SHAPE_REFERENCES`]): a shape states its id in its `p:cNvPr`, a content
+/// part in its `p14:cNvPr`.
 pub fn dangling(xml: &str) -> Vec<Dangling> {
+    let of_a_content_part = |id: &str| {
+        let stated = format!("id=\"{id}\"");
+        xml.split("<p14:cNvPr ").skip(1).any(|tag| {
+            let tag = &tag[..tag.find('>').unwrap_or(tag.len())];
+            tag.split_whitespace()
+                .any(|attribute| attribute.trim_end_matches('/') == stated)
+        })
+    };
     dangling_in(xml, "<p:cNvPr ", SHAPE_REFERENCES)
+        .into_iter()
+        .filter(|reference| !of_a_content_part(&reference.id))
+        .collect()
 }
 
 #[cfg(test)]
@@ -45,6 +57,13 @@ mod tests {
                 .collect::<Vec<_>>(),
             [("p:oleObj", "spid", "8")]
         );
+    }
+
+    #[test]
+    fn a_reference_to_a_content_part_names_a_shape_of_the_part() {
+        let xml = r#"<p:sld><p:cSld><p:spTree><p:contentPart r:id="rId2"><p14:nvContentPartPr><p14:cNvPr id="4" name="Ink"/></p14:nvContentPartPr></p:contentPart></p:spTree></p:cSld><p:timing><p:spTgt spid="4"/><p:spTgt spid="5"/></p:timing></p:sld>"#;
+        let found: Vec<String> = dangling(xml).into_iter().map(|d| d.id).collect();
+        assert_eq!(found, ["5"]);
     }
 
     #[test]

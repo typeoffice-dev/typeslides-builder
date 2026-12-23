@@ -81,6 +81,7 @@ mod memo_keys;
 mod module_indexes;
 mod narration_component;
 mod narration_import;
+mod narration_raised;
 mod node_deck;
 mod overflows;
 mod package_kind;

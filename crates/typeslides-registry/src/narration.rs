@@ -15,6 +15,8 @@ use typecore_registry::node::{Child, Node, Prop};
 use typeslides_model::deck::INK_ACTION_RELATIONSHIP;
 use typeslides_model::schema::p;
 
+use crate::Registry;
+
 /// The picture a narration is drawn as in the editing view.
 pub const ICON: &str = "media/narration/icon.png";
 
@@ -92,7 +94,15 @@ pub fn remove_narration(timing: &mut p::SlideTiming, spid: &str) {
             prune(ctn, spid);
         }
     }
-    // A main sequence left with no step goes; so does a root left with no child.
+    drop_emptied(root);
+}
+
+/// Takes out of the timing root a main sequence left with no step, and the root's list of
+/// children when it is left with none.
+fn drop_emptied(root: &mut p::TLCommonTimeNodeData) {
+    let Some(list) = root.child_tn_lst.as_deref_mut() else {
+        return;
+    };
     list.choice.retain(|c| match c {
         p::TimeNodeListChoiceChoice::Seq(seq) if is_main(seq) => seq
             .c_tn
@@ -142,10 +152,34 @@ pub fn prune(ctn: &mut p::TLCommonTimeNodeData, spid: &str) {
 }
 
 pub fn cmd_target(cmd: &p::TLCommandBehavior) -> Option<String> {
-    match cmd.c_bhvr.as_deref()?.tgt_el.as_deref()?.choice.as_ref()? {
+    behaviour_target(cmd.c_bhvr.as_deref()?)
+}
+
+/// The shape a behaviour acts on.
+fn behaviour_target(behaviour: &p::TLCommonBehaviorData) -> Option<String> {
+    match behaviour.tgt_el.as_deref()?.choice.as_ref()? {
         p::TLTimeTargetElementChoiceChoice::SpTgt(sp) => sp.spid.clone(),
         _ => None,
     }
+}
+
+/// The command that plays the shape `spid`, among the time nodes under `node`.
+pub(crate) fn playing<'t>(
+    node: &'t p::TLCommonTimeNodeData,
+    spid: &str,
+) -> Option<&'t p::TLCommandBehavior> {
+    node.child_tn_lst
+        .as_deref()?
+        .choice
+        .iter()
+        .find_map(|c| match c {
+            p::TimeNodeListChoiceChoice::Cmd(cmd) => {
+                (cmd_target(cmd).as_deref() == Some(spid)).then_some(&**cmd)
+            }
+            p::TimeNodeListChoiceChoice::Par(par) => playing(par.c_tn.as_deref()?, spid),
+            p::TimeNodeListChoiceChoice::Seq(seq) => playing(seq.c_tn.as_deref()?, spid),
+            _ => None,
+        })
 }
 
 pub const NAMESPACES: &str = r#"xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main""#;
@@ -271,6 +305,11 @@ impl StandIns {
             .unwrap_or_default();
         self.keys.insert(number.clone(), key.to_string());
         number
+    }
+
+    /// The key `number` stands for; `None` for a number the timing states itself.
+    pub(crate) fn key(&self, number: &str) -> Option<&str> {
+        self.keys.get(number).map(String::as_str)
     }
 
     /// Names each shape of `node` a number stands for by its key again.
@@ -441,6 +480,60 @@ pub fn add_recorded_ink(timing: &mut p::SlideTiming, spid: &str) -> Result<(), S
     Ok(())
 }
 
+/// `timing` without the entrance of a recording's strokes ([`add_recorded_ink`]): each group of
+/// the step that starts with the slide that only shows and plays the content part `spid`, and the
+/// step and the sequence that leaves empty. Returns whether it held one.
+pub fn remove_recorded_ink(timing: &mut p::SlideTiming, spid: &str) -> bool {
+    let Some(root) = root_ctn_mut(timing) else {
+        return false;
+    };
+    let Some(steps) = root
+        .child_tn_lst
+        .as_deref_mut()
+        .and_then(main_sequence_mut)
+        .and_then(|main| main.child_tn_lst.as_deref_mut())
+    else {
+        return false;
+    };
+    let Some(groups) = steps
+        .choice
+        .first_mut()
+        .filter(|step| is_step_zero(step))
+        .and_then(|step| match step {
+            p::TimeNodeListChoiceChoice::Par(step) => {
+                step.c_tn.as_deref_mut()?.child_tn_lst.as_deref_mut()
+            }
+            _ => None,
+        })
+    else {
+        return false;
+    };
+    let held = groups.choice.len();
+    groups.choice.retain(|group| !only_plays(group, spid));
+    let removed = groups.choice.len() < held;
+    if removed && groups.choice.is_empty() {
+        steps.choice.remove(0);
+        drop_emptied(root);
+    }
+    removed
+}
+
+/// Whether `node` does nothing but show and play the shape `spid`.
+fn only_plays(node: &p::TimeNodeListChoiceChoice, spid: &str) -> bool {
+    match node {
+        p::TimeNodeListChoiceChoice::Par(par) => par
+            .c_tn
+            .as_deref()
+            .and_then(|c| c.child_tn_lst.as_deref())
+            .is_some_and(|l| !l.choice.is_empty() && l.choice.iter().all(|c| only_plays(c, spid))),
+        p::TimeNodeListChoiceChoice::Cmd(cmd) => cmd_target(cmd).as_deref() == Some(spid),
+        p::TimeNodeListChoiceChoice::Set(set) => {
+            set.c_bhvr.as_deref().and_then(behaviour_target).as_deref() == Some(spid)
+        }
+        _ => false,
+    }
+}
+
 /// The content part of a recording's strokes in the form PowerPoint 16.114 saves one, inside a
 /// shape tree: the branch requiring `p14` and `iact`, the part named 「Ink」, related to the ink
 /// action file `rIdInk` and placed at `frame` (x, y, cx, cy in EMU); [`mark_narration`] marks
@@ -545,13 +638,27 @@ pub struct Trim {
     pub end: Option<String>,
 }
 
-/// The narration's picture: a square in the slide's lower right corner whose audio file and
-/// media both name the recording (`rIdAudio`, `rIdMedia`), drawn as the icon (`rIdIcon`), the
-/// media trimmed by `trim`. With `id` it is numbered and named 「Audio」 and that number;
-/// without, the deck numbers it.
-pub fn picture_xml(id: Option<i64>, slide_cx: i64, slide_cy: i64, trim: Option<&Trim>) -> String {
-    let x = slide_cx - ICON_MARGIN - ICON_SIDE;
-    let y = slide_cy - ICON_MARGIN - ICON_SIDE;
+/// Where a narration's picture stands on a slide of `slide_cx` by `slide_cy` that does not say:
+/// a square in its lower right corner (x, y, cx, cy in EMU).
+#[must_use]
+pub fn picture_place(slide_cx: i64, slide_cy: i64) -> (i64, i64, i64, i64) {
+    (
+        slide_cx - ICON_MARGIN - ICON_SIDE,
+        slide_cy - ICON_MARGIN - ICON_SIDE,
+        ICON_SIDE,
+        ICON_SIDE,
+    )
+}
+
+/// What a narration's picture is named when it does not say.
+pub const PICTURE_NAME: &str = "Audio";
+
+/// The narration's picture: `name` at `frame` (x, y, cx, cy in EMU), whose audio file and media
+/// both name the recording (`rIdAudio`, `rIdMedia`), drawn as the icon (`rIdIcon`), the media
+/// trimmed by `trim`. The deck numbers it.
+fn picture_xml(name: &str, frame: (i64, i64, i64, i64), trim: Option<&Trim>) -> String {
+    let (x, y, cx, cy) = frame;
+    let name = xml_escaped(name);
     let media = match trim {
         Some(t) if t.start.is_some() || t.end.is_some() => {
             let attr = |name: &str, v: &Option<String>| {
@@ -567,13 +674,37 @@ pub fn picture_xml(id: Option<i64>, slide_cx: i64, slide_cy: i64, trim: Option<&
         }
         _ => r#"<p14:media r:embed="rIdMedia"/>"#.to_string(),
     };
-    let numbered = match id {
-        Some(id) => format!(r#"id="{id}" name="Audio {id}""#),
-        None => r#"name="Audio""#.to_string(),
-    };
     format!(
-        r#"<p:pic {NAMESPACES}><p:nvPicPr><p:cNvPr {numbered}><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><a:audioFile r:link="rIdAudio"/><p:extLst><p:ext uri="{MEDIA_EXTENSION}">{media}</p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="rIdIcon"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{ICON_SIDE}" cy="{ICON_SIDE}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#
+        r#"<p:pic {NAMESPACES}><p:nvPicPr><p:cNvPr name="{name}"><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><a:audioFile r:link="rIdAudio"/><p:extLst><p:ext uri="{MEDIA_EXTENSION}">{media}</p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="rIdIcon"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#
     )
+}
+
+/// What a narration's call says of its picture.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Pictured<'c> {
+    /// The recording in the deck's files.
+    pub(crate) src: &'c str,
+    /// The picture the editing view shows, in the deck's files.
+    pub(crate) icon: &'c str,
+    pub(crate) name: &'c str,
+    /// Its box: x, y, width and height in EMU.
+    pub(crate) frame: (i64, i64, i64, i64),
+    pub(crate) trim: Option<&'c Trim>,
+}
+
+impl Pictured<'_> {
+    /// The picture as the element the slide's shape tree holds.
+    pub(crate) fn node(&self, registry: &Registry) -> Result<Node, String> {
+        let targets = BTreeMap::from([
+            ("rIdAudio".to_string(), Prop::String(self.src.to_string())),
+            ("rIdMedia".to_string(), Prop::String(self.src.to_string())),
+            ("rIdIcon".to_string(), Prop::String(self.icon.to_string())),
+        ]);
+        let xml = picture_xml(self.name, self.frame, self.trim);
+        registry
+            .node_from_xml("p:CT_Picture", &xml, &targets)
+            .map(|(picture, _)| picture)
+    }
 }
 
 /// `s` with the characters an XML attribute cannot hold as written escaped.
@@ -636,10 +767,12 @@ mod tests {
     fn a_narration_put_back_takes_the_numbers_it_had() {
         let whole = narrated();
         let mut timing = whole.clone();
+        assert!(remove_recorded_ink(&mut timing, "5"));
         remove_narration(&mut timing, "4");
         assert_eq!(narration_target(&timing), None);
         let kept = node_ids(&timing);
         add_narration(&mut timing, "4", VOLUME, false, None).unwrap();
+        add_recorded_ink(&mut timing, "5").unwrap();
         let timing = numbered_in_order(&timing, &kept).unwrap();
         assert_eq!(
             write_fragment(&timing, "p:timing"),

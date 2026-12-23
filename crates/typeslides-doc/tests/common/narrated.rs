@@ -1,14 +1,63 @@
 //! An imported deck to record narrations on and the tools to read what was written: the
-//! generated latin deck with its first slide's two shapes faded in on two clicks, a narration
-//! edit applied to files, and a package part read.
+//! generated latin deck with its first slide's two shapes faded in on two clicks, a recording, a
+//! narration edit applied to files, and a package's parts read.
 #![allow(dead_code)]
 
+use std::collections::BTreeMap;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
 
 use typecore_doc::Files;
-use typeslides_doc::NarrationEdit;
+use typeslides_doc::{
+    ENTRY, Narration, NarrationAudio, NarrationEdit, build, export_pptx, narration_edit,
+};
 use zip::write::SimpleFileOptions;
+
+/// A recording of five seconds with two clicks.
+pub fn narration() -> Narration {
+    Narration {
+        audio: b"narration audio".to_vec(),
+        format: NarrationAudio::M4a,
+        duration_ms: 5000,
+        clicks_ms: vec![1500, 3100],
+        ink: Vec::new(),
+    }
+}
+
+/// Every part of the package `bytes`, by name.
+pub fn parts(bytes: &[u8]) -> BTreeMap<String, Vec<u8>> {
+    let mut z = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    let mut out = BTreeMap::new();
+    for i in 0..z.len() {
+        let mut f = z.by_index(i).unwrap();
+        let name = f.name().unwrap().into_owned();
+        let mut data = Vec::new();
+        f.read_to_end(&mut data).unwrap();
+        out.insert(name, data);
+    }
+    out
+}
+
+/// `files` with `narration` recorded on the first slide, or its narration cleared.
+pub fn recorded(files: &Files, narration: Option<&Narration>) -> Files {
+    let built = build(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    narrated(files, &narration_edit(&built, files, 0, narration).unwrap())
+}
+
+/// The package `files` build.
+pub fn export(files: &Files) -> Vec<u8> {
+    export_pptx(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// The module a `Narration` is written in.
+pub fn slide_module(files: &Files) -> String {
+    files
+        .iter()
+        .filter(|(p, _)| p.ends_with(".tsx"))
+        .find(|(_, b)| String::from_utf8_lossy(b).contains("<Narration"))
+        .map(|(p, b)| String::from_utf8_lossy(b).into_owned() + "\n// " + p)
+        .unwrap_or_default()
+}
 
 pub fn entry(bytes: &[u8], name: &str) -> Option<Vec<u8>> {
     let mut z = zip::ZipArchive::new(Cursor::new(bytes)).ok()?;

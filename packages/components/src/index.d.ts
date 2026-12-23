@@ -127,7 +127,7 @@ export declare const Appear: S.Component<{
 }>;
 
 /**
- * A layout container: its children are placed by flex or grid, and it is written as a group when `group` is set, else not at all.
+ * A container that places its children by flex or grid, written as a group only when `group` is set.
  *
  * Use when: Elements are placed in rows, columns or a grid instead of at frames of their own.
  * Instead: `Group` for shapes that must stay one object in PowerPoint.
@@ -1091,6 +1091,15 @@ export declare const Narration: S.Component<{
    * Default: `"media/narration/icon.png"`.
    */
   icon?: string;
+  /**
+   * The name of the picture.
+   * Default: `"Audio"`.
+   */
+  name?: string;
+  /** The box of the picture; without it a 64 pt square in the slide's lower right corner. */
+  frame?: S.Frame;
+  /** Schema props merged over what the expansion writes; null deletes. */
+  shape?: S.Residue<S.PictureProps>;
   children?: never;
 }>;
 
@@ -1119,7 +1128,7 @@ export declare const NotesMaster: S.Component<Omit<S.PNotesMasterProps, "cSld" |
 }>;
 
 /**
- * An embedded file another application opens (a workbook, a document), shown in a graphic frame as its preview picture.
+ * An embedded file of another application (a workbook, a document), shown as its preview picture.
  *
  * Use when: The slide carries the file itself, opened by double-clicking it in PowerPoint.
  * Instead: `BarChart` for a chart of the workbook's values; `Picture` for a picture of the file.
@@ -1253,7 +1262,7 @@ export declare const Slide: S.Component<Omit<S.PSlideProps, "cSld" | "children">
 } & S.LayoutContainerProps>;
 
 /**
- * The slide number, in the slide number placeholder: a slide number field, or the children given.
+ * The slide number, in its placeholder: a slide number field, or the children given.
  *
  * Use when: A slide shows its number where its layout's slide number placeholder stands.
  * Instead: `Field` for a slide number inside other text.

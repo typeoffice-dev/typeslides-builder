@@ -28,6 +28,9 @@ pub struct RecordedTimes {
 /// `<p:transition advTm="…"/>` after 「예행 연습」, measured).
 const REHEARSED: &str = "{ advTm: \"\" }";
 
+/// A recorded slide with no transition takes PowerPoint's recorded one: `p14:dur` 2000, slow.
+pub(crate) const RECORDED: &str = "{ advTm: \"\", dur: \"2000\", spd: \"slow\" }";
+
 /// The slide element of slide `slide` of `built` in `files`: its source, the file's text and
 /// the element's ranges. A slide written by an element that writes other slides too is
 /// refused, as an edit of it would change them all.
@@ -68,8 +71,9 @@ pub(crate) fn slide_element(
 
 /// The patches that write `times` on slide `slide` of `built` in `files`, the sources `built`
 /// was built from: `advTm` the time shown, and the `TIMING` tag the clicks, or no tag when
-/// none was made (a recording with no click writes none, measured). The patches run from the
-/// file's end back.
+/// none was made (a recording with no click writes none, measured). The time and the clicks a
+/// `Narration` of the slide states go, since they would stand over the new ones. The patches run
+/// from the file's end back.
 pub fn timings_edit(
     built: &Built,
     files: &dyn DocumentFiles,
@@ -77,13 +81,21 @@ pub fn timings_edit(
     times: &RecordedTimes,
 ) -> Result<Vec<Patch>, NarrationError> {
     let (source, text, element) = slide_element(built, files, slide)?;
+    let narrations = children(&source.file, &text, &element, is_narration);
+    // A narration that states its time shows the slide with the transition a recording makes.
+    let recorded = narrations.iter().any(|n| n.attribute("recorded").is_some());
     let mut patches = set_advance(
         &source.file,
         &text,
         &element,
         &js(&times.shown_ms.to_string()),
-        REHEARSED,
+        if recorded { RECORDED } else { REHEARSED },
     );
+    for narration in &narrations {
+        for name in ["recorded", "clicks"] {
+            patches.extend(remove_prop(&source.file, &text, narration, name));
+        }
+    }
     let tag = (!times.clicks_ms.is_empty()).then(|| timing_value(&times.clicks_ms));
     patches.extend(set_timing_tag(
         &source.file,
@@ -112,13 +124,17 @@ pub fn timing_clear_edit(
     let (source, text, element) = slide_element(built, files, slide)?;
     let path = &source.file;
     let mut patches = clear_advance(path, &text, &element);
-    patches.extend(remove_extension(path, &text, &element, EVENTS_EXTENSION));
-    for narration in children(path, &text, &element)
-        .iter()
-        .filter(|c| is_narration(&c.name))
-    {
-        patches.extend(remove_prop(path, &text, narration, "recorded"));
-        patches.extend(remove_prop(path, &text, narration, "events"));
+    patches.extend(change_extensions(
+        path,
+        &text,
+        &element,
+        &[EVENTS_EXTENSION],
+        None,
+    ));
+    for narration in children(path, &text, &element, is_narration) {
+        for name in ["recorded", "events"] {
+            patches.extend(remove_prop(path, &text, &narration, name));
+        }
     }
     patches.sort_by_key(|p| Reverse(p.range.start));
     Ok(patches)
@@ -129,40 +145,41 @@ pub(crate) const LASER_EXTENSION: &str = "{3A86A75C-4F4B-4683-9AE1-C65F6400EC91}
 /// The slide extension holding the recorded show events ([MS-PPTX] 2.3.1.26).
 pub(crate) const EVENTS_EXTENSION: &str = "{E180D4A7-C9FB-4DFB-919C-405C955672EB}";
 
-/// The patches that take the slide's extension `uri` out of its `extLst` prop: the entry of
-/// its `ext` list, or the whole prop where that entry is all it holds.
-pub(crate) fn remove_extension(
+/// The patches that take the slide's extensions `gone` out of its `extLst` prop and put `added`,
+/// an entry written as TSX, after the others: its `ext` list written again, or no prop where that
+/// leaves it empty. A list nothing goes out of keeps the text of its entries.
+pub(crate) fn change_extensions(
     path: &str,
     text: &str,
     element: &ElementRanges,
-    uri: &str,
-) -> Vec<Patch> {
-    remove_extensions(path, text, element, &[uri])
-}
-
-/// The patch that takes the slide's extensions `uris` out of its `extLst` prop: its `ext` list
-/// written again without them, or the whole prop where they are all it holds.
-pub(crate) fn remove_extensions(
-    path: &str,
-    text: &str,
-    element: &ElementRanges,
-    uris: &[&str],
+    gone: &[&str],
+    added: Option<&str>,
 ) -> Vec<Patch> {
     let Some(Value::Array { items, range }) = element.value_at(&["extLst", "ext"]) else {
-        return Vec::new();
+        return added
+            .map(|item| set_prop(path, element, "extLst", &format!("{{ ext: [{item}] }}")))
+            .into_iter()
+            .collect();
     };
     let is_gone = |v: &Value| {
         matches!(v, Value::Object { entries, .. } if entries.iter().any(|(k, e)| k == "uri"
             && matches!(e, Value::Literal(l)
-                if matches!(&l.value, Literal::String(u) if uris.contains(&u.as_str())))))
+                if matches!(&l.value, Literal::String(u) if gone.contains(&u.as_str())))))
     };
     if !items.iter().any(is_gone) {
-        return Vec::new();
+        return match (added, items.last()) {
+            (None, _) => Vec::new(),
+            (Some(item), Some(last)) => {
+                vec![Patch::insert(path, last.range().end, format!(", {item}"))]
+            }
+            (Some(item), None) => vec![Patch::new(path, range.clone(), format!("[{item}]"))],
+        };
     }
     let kept: Vec<&str> = items
         .iter()
         .filter(|v| !is_gone(v))
         .map(|v| &text[v.range()])
+        .chain(added)
         .collect();
     let only_ext = matches!(element.value_at(&["extLst"]), Some(Value::Object { entries, .. }) if entries.len() == 1);
     if kept.is_empty() && only_ext {
@@ -175,18 +192,6 @@ pub(crate) fn remove_extensions(
         range.clone(),
         format!("[{}]", kept.join(", ")),
     )]
-}
-
-/// The patch that adds `item`, an entry of the slide's extension list written as TSX, to its
-/// `extLst` prop, making the prop where the slide has none.
-pub(crate) fn add_extension(path: &str, element: &ElementRanges, item: &str) -> Patch {
-    match element.value_at(&["extLst", "ext"]) {
-        Some(Value::Array { range, items }) => match items.last() {
-            Some(last) => Patch::insert(path, last.range().end, format!(", {item}")),
-            None => Patch::new(path, range.clone(), format!("[{item}]")),
-        },
-        _ => set_prop(path, element, "extLst", &format!("{{ ext: [{item}] }}")),
-    }
 }
 
 /// Whether an element named `name` calls `Narration`, by its name or through a namespace
@@ -213,11 +218,8 @@ pub(crate) fn clear_advance(path: &str, text: &str, element: &ElementRanges) -> 
         return set_entry(path, text, element, "transition", &[], "advTm", None, "");
     }
     let mut patches = Vec::new();
-    for alternate in children(path, text, element)
-        .into_iter()
-        .filter(|c| c.name == "AlternateContent")
-    {
-        let branches: Vec<ElementRanges> = children(path, text, &alternate)
+    for alternate in children(path, text, element, is_alternate) {
+        let branches: Vec<ElementRanges> = children(path, text, &alternate, any)
             .into_iter()
             .filter(|c| c.attribute("transition").is_some())
             .collect();
@@ -285,10 +287,9 @@ pub(crate) fn set_advance(
     fresh: &str,
 ) -> Vec<Patch> {
     if element.attribute("transition").is_none() {
-        let alternates: Vec<ElementRanges> = children(path, text, element)
+        let alternates: Vec<ElementRanges> = children(path, text, element, is_alternate)
             .into_iter()
-            .filter(|c| c.name == "AlternateContent")
-            .flat_map(|a| children(path, text, &a))
+            .flat_map(|a| children(path, text, &a, any))
             .filter(|c| c.attribute("transition").is_some())
             .collect();
         if !alternates.is_empty() {
@@ -328,8 +329,34 @@ pub(crate) fn removal(path: &str, text: &str, range: &Range<usize>) -> Patch {
     Patch::new(path, start..end, "")
 }
 
-/// The child elements of `element`.
-pub(crate) fn children(path: &str, text: &str, element: &ElementRanges) -> Vec<ElementRanges> {
+/// Whether an element named `name` is alternate content.
+fn is_alternate(name: &str) -> bool {
+    name == "AlternateContent"
+}
+
+/// Every element, whatever its name.
+pub(crate) fn any(_name: &str) -> bool {
+    true
+}
+
+/// The name `element`, the text of a JSX element, is written with.
+pub(crate) fn tag_name(element: &str) -> &str {
+    element
+        .trim_start_matches('<')
+        .trim_start()
+        .split(|c: char| c.is_whitespace() || matches!(c, '/' | '>' | '<'))
+        .next()
+        .unwrap_or_default()
+}
+
+/// The child elements of `element` whose name `named` takes. The source is read once for each of
+/// them, so a caller that wants a few of a slide's shapes says which.
+pub(crate) fn children(
+    path: &str,
+    text: &str,
+    element: &ElementRanges,
+    named: fn(&str) -> bool,
+) -> Vec<ElementRanges> {
     element
         .parts
         .iter()
@@ -337,6 +364,9 @@ pub(crate) fn children(path: &str, text: &str, element: &ElementRanges) -> Vec<E
             let ChildPart::Element(range) = part else {
                 return None;
             };
+            if !named(tag_name(&text[range.clone()])) {
+                return None;
+            }
             let (line, column) = position(text, range.start);
             let at = Source {
                 file: path.to_string(),

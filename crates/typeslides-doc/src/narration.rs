@@ -6,16 +6,17 @@
 //! The edit is made where the slide's element is written. A recording is written as one
 //! `Narration` child, which the deck lowers to the picture, the effect that plays it and its
 //! audio node; on a slide in the literal form an imported deck is written in, the recorded time
-//! and clicks stay where that form keeps them, the transition's `advTm` and the `TIMING` tag, and
-//! a narration written in that form (a `Picture` child and its timing nodes) is taken out first.
-//! Its timing is read from the slide as built, changed in the model's own types and printed back
-//! with the shapes it targets named by their keys. The slide holds one narration; removing it
-//! leaves `advTm` and the `TIMING` tag, which are times, as they are (PowerPoint 16.114's
-//! 「현재 슬라이드의 설명 지우기」 keeps both, measured).
+//! and clicks are written where that form keeps them, the transition's `advTm` and the `TIMING`
+//! tag, and a narration written in that form (a `Picture` child and its timing nodes) is taken
+//! out first. Its timing is read from the slide as built, changed in the model's own types and
+//! printed back with the shapes it targets named by their keys. The slide holds one narration;
+//! removing it leaves `advTm` and the `TIMING` tag, which are times, on the slide, whether the
+//! slide or its `Narration` stated them (PowerPoint 16.114's 「현재 슬라이드의 설명 지우기」 keeps
+//! both, measured).
 
-use crate::recorded_ink::{RecordedStroke, ink_actions, ink_frame};
 use std::collections::BTreeMap;
 use std::fmt;
+use std::ops::Range;
 
 use typecore_author::edit::{Patch, import_name, insert_child};
 use typecore_author::{ChildPart, ElementRanges, Literal, Value};
@@ -30,10 +31,12 @@ use typeslides_registry::narration::{ICON, is_empty, narration_target, remove_na
 use typeslides_registry::{Registry, presentation_package};
 
 use crate::DeckModel;
+use crate::recorded_ink::{RecordedStroke, ink_actions, ink_frame};
+use crate::same::{c_nv_pr, entries_in};
 use crate::timings::{
-    EVENTS_EXTENSION, LASER_EXTENSION, add_extension, children, clear_advance, is_narration, js,
-    removal, remove_extension, remove_extensions, remove_prop, set_advance, set_prop,
-    set_timing_tag, slide_element, timing_value,
+    EVENTS_EXTENSION, LASER_EXTENSION, RECORDED, any, change_extensions, children, clear_advance,
+    is_narration, js, removal, remove_prop, set_advance, set_prop, set_timing_tag, slide_element,
+    tag_name, timing_value,
 };
 
 /// The kind of file a narration's recording is.
@@ -133,9 +136,6 @@ impl std::error::Error for NarrationError {}
 /// The folder of the deck the recordings are kept in, each named by its slide's key.
 pub const NARRATION_FOLDER: &str = "media/narration";
 
-/// A recorded slide with no transition takes PowerPoint's recorded one: `p14:dur` 2000, slow.
-const RECORDED: &str = "{ advTm: \"\", dur: \"2000\", spd: \"slow\" }";
-
 /// What taking a slide's narration away takes with it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Clear {
@@ -178,149 +178,129 @@ fn edit(
     clear: Clear,
 ) -> Result<NarrationEdit, NarrationError> {
     let (source, text, element) = slide_element(built, files, slide)?;
+    let path = source.file.as_str();
     let fail = |message: String| NarrationError::Source { slide, message };
-    if !is_marked(&text) {
-        return authored_edit(
-            built,
-            slide,
-            &source.file,
-            &text,
-            &element,
-            narration,
-            clear,
-        );
-    }
-    let model = DeckModel::of(built)
+    let slide_key = DeckModel::of(built)
         .deck
         .slides
         .get(slide)
-        .ok_or(NarrationError::NoSlide(slide))?;
-    let slide_key = model.key.clone();
-    let shapes = shape_keys(&source.file, &text, &element);
-
-    // The slide's narration as it is: the picture its narration node plays.
-    let mut timing = model.slide.timing.as_deref().cloned();
-    let old_spid = timing.as_ref().and_then(narration_target);
-    let old_key = old_spid.as_ref().and_then(|id| {
-        shapes
-            .iter()
-            .find(|(_, i)| i.to_string() == *id)
-            .map(|(k, _)| k.clone())
-    });
-    if let (Some(t), Some(id)) = (timing.as_mut(), old_spid.as_ref()) {
-        remove_narration(t, id);
-    }
-
-    // A narration this edit wrote before, as a `Narration` child.
-    let old_children: Vec<ElementRanges> = children(&source.file, &text, &element)
-        .into_iter()
-        .filter(|c| is_narration(&c.name))
-        .collect();
-
+        .ok_or(NarrationError::NoSlide(slide))?
+        .key
+        .clone();
+    // The slide's narration goes first: its `Narration` child, or the picture and the time nodes
+    // the literal form writes it in.
+    let old = children(path, &text, &element, is_narration);
+    let mut patches: Vec<Patch> = old.iter().map(|c| removal(path, &text, &c.range)).collect();
+    patches.extend(literal_narration(built, slide, path, &text, &element).map_err(fail)?);
+    let held = !patches.is_empty();
+    let old = old.first();
     let mut edit = NarrationEdit::default();
-    let mut patches: Vec<Patch> = Vec::new();
     match narration {
         Some(n) => {
-            // The recording is written as one `Narration` child, which lowers to the picture,
-            // the effect that plays it and the narration node; the slide's literal timing keeps
-            // its other effects. The recorded time and clicks stay where the literal form keeps
-            // them, the transition and the `TIMING` tag, each written once.
             let audio_path = format!("{NARRATION_FOLDER}/{slide_key}.{}", n.format.extension());
-            edit.files.push((audio_path.clone(), n.audio.clone()));
-            edit.files
-                .push((ICON.to_string(), icon_png().map_err(fail)?));
-            if let Some(k) = &old_key {
-                patches.extend(remove_child(&source.file, &text, &element, k));
-                patches.extend(
-                    literal_timing(&source.file, &text, &element, timing.as_ref(), &shapes)
-                        .map_err(fail)?,
-                );
+            let mut tsx = format!("<Narration src={}", js(&audio_path));
+            // A recording with no click leaves the clicks the slide had (PowerPoint 16.114,
+            // measured): its tag, or the clicks the narration taken out states.
+            if is_marked(&text) {
+                patches.extend(set_advance(
+                    path,
+                    &text,
+                    &element,
+                    &js(&n.duration_ms.to_string()),
+                    RECORDED,
+                ));
+                let clicks = match old {
+                    Some(child) if n.clicks_ms.is_empty() => {
+                        stated_clicks(&text, child).map_err(fail)?
+                    }
+                    _ => n.clicks_ms.clone(),
+                };
+                patches.extend(clicks_tag(path, &text, &element, &clicks));
+            } else {
+                tsx.push_str(&format!(" recorded={{{}}}", seconds(n.duration_ms)));
+                if n.clicks_ms.is_empty() {
+                    if let Some(clicks) = old.and_then(|c| c.attribute("clicks")) {
+                        tsx.push_str(&format!(" {}", &text[clicks.range.clone()]));
+                    }
+                } else {
+                    let clicks: Vec<String> = n.clicks_ms.iter().map(|c| seconds(*c)).collect();
+                    tsx.push_str(&format!(" clicks={{[{}]}}", clicks.join(", ")));
+                    // The child's clicks are the slide's: a tag a narration cleared before left
+                    // on the slide goes.
+                    patches.extend(set_timing_tag(path, &text, &element, None));
+                }
             }
-            patches.extend(
-                old_children
-                    .iter()
-                    .map(|c| removal(&source.file, &text, &c.range)),
-            );
-            let ink = n.ink_tsx(&slide_key);
-            let tsx = format!(
-                "<Narration src={}{} />",
-                js(&audio_path),
-                ink.as_ref().map_or("", |(t, _)| t.as_str())
-            );
-            edit.files.extend(ink.map(|(_, file)| file));
+            if let Some((ink, file)) = n.ink_tsx(&slide_key) {
+                tsx.push_str(&ink);
+                edit.files.push(file);
+            }
+            tsx.push_str(" />");
+            // A new recording holds no laser trace and no show event.
+            patches.extend(change_extensions(
+                path,
+                &text,
+                &element,
+                &[LASER_EXTENSION, EVENTS_EXTENSION],
+                None,
+            ));
             patches.push(
-                insert_child(&source.file, &text, element.range.start, None, &tsx)
+                insert_child(path, &text, element.range.start, None, &tsx)
                     .map_err(|e| fail(e.0))?,
             );
             patches.extend(
-                import_name(&source.file, &text, "Narration", COMPONENTS, &|s| {
-                    s == COMPONENTS
-                })
-                .map_err(|e| fail(e.0))?,
+                import_name(path, &text, "Narration", COMPONENTS, &|s| s == COMPONENTS)
+                    .map_err(|e| fail(e.0))?,
             );
-            patches.extend(set_advance(
-                &source.file,
-                &text,
-                &element,
-                &js(&n.duration_ms.to_string()),
-                RECORDED,
-            ));
-            // A new recording holds no laser trace and no show event.
-            patches.extend(remove_extension(
-                &source.file,
-                &text,
-                &element,
-                LASER_EXTENSION,
-            ));
-            patches.extend(remove_extension(
-                &source.file,
-                &text,
-                &element,
-                EVENTS_EXTENSION,
-            ));
-            // A recording with no click writes no tag and leaves the one the slide had
-            // (PowerPoint 16.114, measured).
-            if !n.clicks_ms.is_empty() {
-                patches.extend(set_timing_tag(
-                    &source.file,
-                    &text,
-                    &element,
-                    Some(&timing_value(&n.clicks_ms)),
-                ));
-            }
+            edit.files.push((audio_path, n.audio.clone()));
+            edit.files
+                .push((ICON.to_string(), icon_png().map_err(fail)?));
         }
         None => {
-            if let Some(k) = &old_key {
-                patches.extend(remove_child(&source.file, &text, &element, k));
-                patches.extend(
-                    literal_timing(&source.file, &text, &element, timing.as_ref(), &shapes)
-                        .map_err(fail)?,
-                );
+            // The clicks stay as the slide's `TIMING` tag, whichever clear it is.
+            if let Some(child) = old {
+                let clicks = stated_clicks(&text, child).map_err(fail)?;
+                patches.extend(clicks_tag(path, &text, &element, &clicks));
             }
-            patches.extend(
-                old_children
-                    .iter()
-                    .map(|c| removal(&source.file, &text, &c.range)),
-            );
             match clear {
-                // The laser traces go with the narration; the show events stay.
-                Clear::Narration if old_key.is_some() || !old_children.is_empty() => {
-                    patches.extend(remove_extension(
-                        &source.file,
+                // The laser traces go with the narration; the recorded time and the show events
+                // stay on the slide.
+                Clear::Narration if held => {
+                    let shown = recorded_ms(&text, old.and_then(|c| c.value_at(&["recorded"])))
+                        .map_err(|m| fail(format!("a Narration's recorded time {m}")))?;
+                    if let Some(ms) = shown {
+                        patches.extend(set_advance(
+                            path,
+                            &text,
+                            &element,
+                            &js(&ms.to_string()),
+                            RECORDED,
+                        ));
+                    }
+                    let events = match old.and_then(|c| c.value_at(&["events"])) {
+                        Some(events) => events_tsx(&text, events)
+                            .map_err(|m| fail(format!("a Narration's events {m}")))?,
+                        None => None,
+                    };
+                    patches.extend(change_extensions(
+                        path,
                         &text,
                         &element,
-                        LASER_EXTENSION,
+                        &[LASER_EXTENSION],
+                        events.as_deref(),
                     ));
                 }
                 Clear::Narration => {}
+                // The recording view's clear takes what the slide holds of the recording beside
+                // its narration: the show events, the laser traces and the recorded time.
                 Clear::Recording => {
-                    patches.extend(remove_extensions(
-                        &source.file,
+                    patches.extend(change_extensions(
+                        path,
                         &text,
                         &element,
                         &[LASER_EXTENSION, EVENTS_EXTENSION],
+                        None,
                     ));
-                    patches.extend(clear_advance(&source.file, &text, &element));
+                    patches.extend(clear_advance(path, &text, &element));
                 }
             }
         }
@@ -331,124 +311,59 @@ fn edit(
     Ok(edit)
 }
 
-/// A narration written into an authored slide: its `Narration` child, which the deck lowers
-/// into the form PowerPoint saves; replacing writes it anew, removing takes it out. The
-/// recording and the icon are written beside the sources.
-fn authored_edit(
+/// The clicks the `Narration` child `narration` states, in ms from the slide's start.
+fn stated_clicks(text: &str, narration: &ElementRanges) -> Result<Vec<u32>, String> {
+    match narration.value_at(&["clicks"]) {
+        Some(Value::Array { items, .. }) => items
+            .iter()
+            .map(|v| recorded_ms(text, Some(v)))
+            .collect::<Result<Option<Vec<u32>>, String>>()
+            .map(Option::unwrap_or_default)
+            .map_err(|m| format!("a Narration's click time {m}")),
+        None => Ok(Vec::new()),
+        Some(_) => Err(String::from("a Narration's clicks are not a list")),
+    }
+}
+
+/// The patches that write `clicks_ms` as the slide's `TIMING` tag; none for no click, which
+/// leaves the tag the slide has.
+fn clicks_tag(path: &str, text: &str, element: &ElementRanges, clicks_ms: &[u32]) -> Vec<Patch> {
+    if clicks_ms.is_empty() {
+        return Vec::new();
+    }
+    set_timing_tag(path, text, element, Some(&timing_value(clicks_ms)))
+}
+
+/// The patches that take the narration of a slide in the literal form out of its source: the
+/// `Picture` child its narration node plays, and that node with the effect that plays it. None
+/// for a slide whose source writes no narration in that form.
+fn literal_narration(
     built: &Built,
     slide: usize,
     path: &str,
     text: &str,
     element: &ElementRanges,
-    narration: Option<&Narration>,
-    clear: Clear,
-) -> Result<NarrationEdit, NarrationError> {
-    let fail = |message: String| NarrationError::Source { slide, message };
-    let slide_key = DeckModel::of(built)
+) -> Result<Vec<Patch>, String> {
+    let timing = DeckModel::of(built)
         .deck
         .slides
         .get(slide)
-        .ok_or(NarrationError::NoSlide(slide))?
-        .key
-        .clone();
-    let mut edit = NarrationEdit::default();
-    let old: Vec<ElementRanges> = children(path, text, element)
-        .into_iter()
-        .filter(|c| is_narration(&c.name))
-        .collect();
-    let mut patches: Vec<Patch> = old.iter().map(|c| removal(path, text, &c.range)).collect();
-    if narration.is_none() {
-        // The recorded time and clicks stay on the slide, as its transition's `advTm` and its
-        // `TIMING` tag, as the narration had them lowered.
-        if let Some(child) = old.first() {
-            let recorded = recorded_ms(text, child.value_at(&["recorded"]))
-                .map_err(|m| fail(format!("a Narration's recorded time {m}")))?;
-            let clicks = match child.value_at(&["clicks"]) {
-                Some(Value::Array { items, .. }) => items
-                    .iter()
-                    .map(|v| recorded_ms(text, Some(v)))
-                    .collect::<Result<Option<Vec<u32>>, String>>()
-                    .map_err(|m| fail(format!("a Narration's click time {m}")))?
-                    .unwrap_or_default(),
-                None => Vec::new(),
-                Some(_) => return Err(fail(String::from("a Narration's clicks are not a list"))),
-            };
-            if let (Some(ms), Clear::Narration) = (recorded, clear) {
-                patches.extend(set_advance(
-                    path,
-                    text,
-                    element,
-                    &js(&ms.to_string()),
-                    RECORDED,
-                ));
-            }
-            if !clicks.is_empty() {
-                patches.extend(set_timing_tag(
-                    path,
-                    text,
-                    element,
-                    Some(&timing_value(&clicks)),
-                ));
-            }
-            // The show events stay on the slide and the laser traces go, as the narration's
-            // clear does in PowerPoint 16.114 (measured).
-            if let (Some(events), Clear::Narration) = (child.value_at(&["events"]), clear) {
-                let item = events_tsx(text, events)
-                    .map_err(|m| fail(format!("a Narration's events {m}")))?;
-                if let Some(item) = item {
-                    patches.push(add_extension(path, element, &item));
-                }
-            }
-        }
-        if clear == Clear::Recording {
-            // The recording view's clear takes what the slide holds of the recording beside
-            // its narration: the show events, the laser traces and the recorded time.
-            patches.extend(remove_extensions(
-                path,
-                text,
-                element,
-                &[LASER_EXTENSION, EVENTS_EXTENSION],
-            ));
-            patches.extend(clear_advance(path, text, element));
-        }
-    }
-    if let Some(n) = narration {
-        let audio_path = format!("{NARRATION_FOLDER}/{slide_key}.{}", n.format.extension());
-        let clicks: Vec<String> = n.clicks_ms.iter().map(|c| seconds(*c)).collect();
-        let mut tsx = format!(
-            "<Narration src={} recorded={{{}}}",
-            js(&audio_path),
-            seconds(n.duration_ms)
-        );
-        if !clicks.is_empty() {
-            tsx.push_str(&format!(" clicks={{[{}]}}", clicks.join(", ")));
-        }
-        if let Some((ink, file)) = n.ink_tsx(&slide_key) {
-            tsx.push_str(&ink);
-            edit.files.push(file);
-        }
-        tsx.push_str(" />");
-        // The child's clicks and events are the slide's: a tag left on the slide by a narration
-        // cleared before goes when the new recording has clicks (a recording with none leaves
-        // it, PowerPoint 16.114, measured), and its events go.
-        if !n.clicks_ms.is_empty() {
-            patches.extend(set_timing_tag(path, text, element, None));
-        }
-        patches.extend(remove_extension(path, text, element, EVENTS_EXTENSION));
-        patches.push(
-            insert_child(path, text, element.range.start, None, &tsx).map_err(|e| fail(e.0))?,
-        );
-        patches.extend(
-            import_name(path, text, "Narration", COMPONENTS, &|s| s == COMPONENTS)
-                .map_err(|e| fail(e.0))?,
-        );
-        edit.files.push((audio_path, n.audio.clone()));
-        edit.files
-            .push((ICON.to_string(), icon_png().map_err(fail)?));
-    }
-    patches.sort_by(|a, b| a.file.cmp(&b.file).then(b.range.start.cmp(&a.range.start)));
-    edit.patches = patches;
-    Ok(edit)
+        .and_then(|s| s.slide.timing.as_deref());
+    let Some((timing, number)) = timing.and_then(|t| Some((t, narration_target(t)?))) else {
+        return Ok(Vec::new());
+    };
+    let shapes = shape_keys(built, slide, path, text, element);
+    let Some(picture) = shapes
+        .get(&number)
+        .and_then(|key| literal_child(text, element, key))
+    else {
+        return Ok(Vec::new());
+    };
+    let mut timing = timing.clone();
+    remove_narration(&mut timing, &number);
+    let mut patches = literal_timing(path, text, element, &timing, &shapes)?;
+    patches.push(removal(path, text, &picture));
+    Ok(patches)
 }
 
 /// The patches that write the slide's literal `timing` once its narration's node has gone
@@ -457,26 +372,19 @@ fn literal_timing(
     path: &str,
     text: &str,
     element: &ElementRanges,
-    timing: Option<&p::SlideTiming>,
-    shapes: &[(String, i64)],
+    timing: &p::SlideTiming,
+    shapes: &BTreeMap<String, String>,
 ) -> Result<Vec<Patch>, String> {
-    let Some(t) = timing else {
-        return Ok(Vec::new());
-    };
-    if is_empty(t) && t.bld_lst.is_none() {
+    if is_empty(timing) && timing.bld_lst.is_none() {
         return Ok(remove_prop(path, text, element, "timing")
             .into_iter()
             .collect());
     }
-    let keys: BTreeMap<String, String> = shapes
-        .iter()
-        .map(|(k, i)| (i.to_string(), k.clone()))
-        .collect();
     Ok(vec![set_prop(
         path,
         element,
         "timing",
-        &timing_tsx(t, &keys)?,
+        &timing_tsx(timing, shapes)?,
     )])
 }
 
@@ -579,13 +487,29 @@ fn seconds(ms: u32) -> String {
     format!("{whole}.{}", fraction.trim_end_matches('0'))
 }
 
-/// The keys and shape identifiers of the shapes the slide element's children write, groups'
-/// children included.
-fn shape_keys(path: &str, text: &str, element: &ElementRanges) -> Vec<(String, i64)> {
-    let mut out = Vec::new();
+/// The key of each shape of slide `slide` by the shape's number (`p:cNvPr@id`), groups' shapes
+/// included. The build names the shapes, numbered in the source or not; on a slide whose
+/// alternate content keeps the build's places from the model's, those whose number the source
+/// states are named.
+fn shape_keys(
+    built: &Built,
+    slide: usize,
+    path: &str,
+    text: &str,
+    element: &ElementRanges,
+) -> BTreeMap<String, String> {
+    let named: BTreeMap<String, String> =
+        entries_in(&DeckModel::of(built).deck, &built.sites, slide)
+            .into_iter()
+            .filter_map(|e| Some((c_nv_pr(e.element)?.id?.to_string(), e.name.key?)))
+            .collect();
+    if !named.is_empty() {
+        return named;
+    }
+    let mut out = BTreeMap::new();
     let mut stack = vec![element.clone()];
     while let Some(e) = stack.pop() {
-        for child in children(path, text, &e) {
+        for child in children(path, text, &e, any) {
             let id = [
                 "nvSpPr",
                 "nvPicPr",
@@ -596,7 +520,7 @@ fn shape_keys(path: &str, text: &str, element: &ElementRanges) -> Vec<(String, i
             .iter()
             .find_map(|nv| match child.value_at(&[nv, "cNvPr", "id"]) {
                 Some(Value::Literal(l)) => match l.value {
-                    Literal::Number(n) => Some(n as i64),
+                    Literal::Number(n) => Some(n.to_string()),
                     _ => None,
                 },
                 _ => None,
@@ -609,7 +533,7 @@ fn shape_keys(path: &str, text: &str, element: &ElementRanges) -> Vec<(String, i
                 _ => None,
             };
             if let (Some(key), Some(id)) = (key, id) {
-                out.push((key, id));
+                out.insert(id, key);
             }
             if child.children.is_some() {
                 stack.push(child);
@@ -657,8 +581,9 @@ fn keyed_spids(xml: &str, keys: &BTreeMap<String, String>) -> String {
     out
 }
 
-/// The patch that takes out the child of `element` whose key is `key`, with its line.
-fn remove_child(path: &str, text: &str, element: &ElementRanges, key: &str) -> Vec<Patch> {
+/// Where the child of `element` whose key is `key` stands; none for the key of a `Narration`,
+/// which is no element of the literal form.
+fn literal_child(text: &str, element: &ElementRanges, key: &str) -> Option<Range<usize>> {
     let needle = format!("key={}", js(key));
     element
         .parts
@@ -671,9 +596,7 @@ fn remove_child(path: &str, text: &str, element: &ElementRanges, key: &str) -> V
             let tag_end = text[r.clone()].find('>').map_or(r.end, |e| r.start + e);
             text[r.start..tag_end].contains(&needle)
         })
-        .map(|r| removal(path, text, &r))
-        .into_iter()
-        .collect()
+        .filter(|r| !is_narration(tag_name(&text[r.clone()])))
 }
 
 /// The narration's icon: a 64 × 64 speaker, grey on transparent, as a PNG.

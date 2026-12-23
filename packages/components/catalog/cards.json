@@ -3425,7 +3425,7 @@
       "Group",
       "Slide"
     ],
-    "summary": "A layout container: its children are placed by flex or grid, and it is written as a group when `group` is set, else not at all.",
+    "summary": "A container that places its children by flex or grid, written as a group only when `group` is set.",
     "tier": "authoring"
   },
   {
@@ -22887,10 +22887,9 @@
           "unit": "seconds"
         },
         {
-          "description": "The recording's length.",
+          "group": "advanced",
           "name": "length",
-          "type": "number | string",
-          "unit": "seconds"
+          "type": "number | string"
         },
         {
           "description": "Time left unplayed at the start and end.",
@@ -22899,17 +22898,17 @@
           "unit": "seconds"
         },
         {
-          "description": "Recorded show events: kind, at, target (key or id), event, to.",
+          "group": "advanced",
           "name": "events",
           "type": "({ kind: \"trigger\" | \"play\" | \"stop\" | \"pause\" | \"resume\" | \"seek\" | \"null\"; at: number | string; target: string | number; event?: string; to?: number | string })[]"
         },
         {
-          "description": "Recorded laser traces, lists of points.",
+          "group": "advanced",
           "name": "laser",
           "type": "(({ at: number | string; x: Length; y: Length })[])[]"
         },
         {
-          "description": "Strokes drawn while recording: their file and box.",
+          "group": "advanced",
           "name": "ink",
           "type": "{ src: string; frame: Frame }"
         },
@@ -22930,10 +22929,24 @@
           "type": "boolean"
         },
         {
-          "default": "media/narration/icon.png",
-          "description": "The picture the editing view shows, in the deck's files.",
+          "group": "advanced",
           "name": "icon",
           "type": "string"
+        },
+        {
+          "group": "advanced",
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "description": "The box of the picture; without it a 64 pt square in the slide's lower right corner.",
+          "name": "frame",
+          "type": "Frame"
+        },
+        {
+          "group": "advanced",
+          "name": "shape",
+          "type": "Residue<PictureProps>"
         }
       ],
       "source": "declared"
@@ -25210,7 +25223,7 @@
       "Chart"
     ],
     "schemaType": "p:CT_OleObject",
-    "summary": "An embedded file another application opens (a workbook, a document), shown in a graphic frame as its preview picture.",
+    "summary": "An embedded file of another application (a workbook, a document), shown as its preview picture.",
     "tier": "authoring"
   },
   {
@@ -36307,7 +36320,7 @@
       "Footer",
       "Field"
     ],
-    "summary": "The slide number, in the slide number placeholder: a slide number field, or the children given.",
+    "summary": "The slide number, in its placeholder: a slide number field, or the children given.",
     "tier": "authoring"
   },
   {

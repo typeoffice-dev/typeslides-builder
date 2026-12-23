@@ -484,7 +484,7 @@ pub(crate) const RECORDS: &[Record] = &[
     ),
     structure(
         "Box",
-        "A layout container: its children are placed by flex or grid, and it is written as a group when `group` is set, else not at all.",
+        "A container that places its children by flex or grid, written as a group only when `group` is set.",
         Guidance {
             use_when: "Elements are placed in rows, columns or a grid instead of at frames of their own.",
             instead: &[("shapes that must stay one object in PowerPoint", "Group")],

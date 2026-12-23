@@ -25,7 +25,7 @@
 
 ### structure
 
-- Box: A layout container: its children are placed by flex or grid, and it is written as a group when `group` is set, else not at all.
+- Box: A container that places its children by flex or grid, written as a group only when `group` is set.
 - CustomShow: A custom show: a named list of slides, by key.
 - HandoutMaster: The handout master: its theme and its shapes.
 - Layout: A slide layout: its placeholders and shapes, which the slides that name it follow.
@@ -57,7 +57,7 @@
 - Placeholder: A shape that fills the placeholder `type` (and `idx`) of its slide's layout.
 - Quote (design: block): A quote and who said or wrote it.
 - R: A run of text with one set of character props.
-- SlideNumber: The slide number, in the slide number placeholder: a slide number field, or the children given.
+- SlideNumber: The slide number, in its placeholder: a slide number field, or the children given.
 - SlideRef: Another slide's number and title, linked to it.
 - SourceList: Every footnote of the deck.
 - SourceNote: A source line under a chart, table or figure.
@@ -89,7 +89,7 @@
 ### media
 
 - Narration: A slide's recorded narration.
-- OleObject: An embedded file another application opens (a workbook, a document), shown in a graphic frame as its preview picture.
+- OleObject: An embedded file of another application (a workbook, a document), shown as its preview picture.
 
 ### shape
 
@@ -193,7 +193,7 @@
 - PieChart: { categories: (string | number)[]; series: ChartSeries[]; title?: string; frame?: Frame; name?: string; descr?: string; legend?: ChartLegend; dataLabels?: boolean; doughnut?: boolean; holeSize?: number; design?: "basic"; graphicFrame?: Residue<GraphicFrameProps>; shape?: Residue<CChartSpaceProps> } +item
 - RadarChart: { categories: (string | number)[]; series: ChartSeries[]; title?: string; frame?: Frame; name?: string; descr?: string; legend?: ChartLegend; dataLabels?: boolean; filled?: boolean; markers?: boolean; design?: "basic"; graphicFrame?: Residue<GraphicFrameProps>; shape?: Residue<CChartSpaceProps> } +item
 - ScatterChart: { categories: (string | number)[]; series: ChartSeries[]; title?: string; frame?: Frame; name?: string; descr?: string; legend?: ChartLegend; dataLabels?: boolean; markers?: boolean; lines?: boolean; smooth?: boolean; design?: "basic"; graphicFrame?: Residue<GraphicFrameProps>; shape?: Residue<CChartSpaceProps> } +item
-- Narration: { src: string; recorded?: number; clicks?: number[]; length?: number | string; trim?: { start?: number | string; end?: number | string }; events?: ({ kind: "trigger" | "play" | "stop" | "pause" | "resume" | "seek" | "null"; at: number | string; target: string | number; event?: string; to?: number | string })[]; laser?: (({ at: number | string; x: Length; y: Length })[])[]; ink?: { src: string; frame: Frame }; volume?: number; muted?: boolean; icon?: string }
+- Narration: { src: string; recorded?: number; clicks?: number[]; trim?: { start?: number | string; end?: number | string }; volume?: number; muted?: boolean; frame?: Frame; length?: number | string; events?: ({ kind: "trigger" | "play" | "stop" | "pause" | "resume" | "seek" | "null"; at: number | string; target: string | number; event?: string; to?: number | string })[]; laser?: (({ at: number | string; x: Length; y: Length })[])[]; ink?: { src: string; frame: Frame }; icon?: string; name?: string; shape?: Residue<PictureProps> }
 - OleObject: the schema props of `p:CT_OleObject`
 - Callout: { fill?: Fill; line?: Line; frame?: Frame; name?: string; design?: "basic"; tailSide?: Side; tailOffset?: number; rounded?: boolean; shape?: Residue<ShapeProps> } +item
 - Connector: the schema props of `p:CT_Connector` +item

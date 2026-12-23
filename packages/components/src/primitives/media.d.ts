@@ -226,7 +226,7 @@ export declare const ObjectViewport: S.Component<S.ObjectViewportProps<"file"> &
 export type ObjectViewportProps = S.ObjectViewportProps<"file">;
 
 /**
- * An embedded file another application opens (a workbook, a document), shown in a graphic frame as its preview picture.
+ * An embedded file of another application (a workbook, a document), shown as its preview picture.
  *
  * Use when: The slide carries the file itself, opened by double-clicking it in PowerPoint.
  * Instead: `BarChart` for a chart of the workbook's values; `Picture` for a picture of the file.
