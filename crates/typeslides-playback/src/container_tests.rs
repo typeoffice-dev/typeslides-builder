@@ -289,12 +289,13 @@ fn a_node_that_states_no_fill_leaves_nothing_behind() {
             r#" presetID="8" presetClass="emph" presetSubtype="0" nodeType="clickEffect""#,
             &turned,
         );
+        let held = r#" fill="hold"><p:stCondLst><p:cond delay="0"/>"#;
+        assert!(effect.contains(held), "{effect}");
         let stated = effect.replacen(
-            r#" fill="hold"><p:stCondLst><p:cond delay="0"/>"#,
+            held,
             &format!(r#"{attrs}><p:stCondLst><p:cond delay="0"/>"#),
             1,
         );
-        assert_ne!(stated, effect);
         timeline(
             &container(
                 "par",
