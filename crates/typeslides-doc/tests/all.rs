@@ -34,6 +34,7 @@ mod design_hash;
 mod diagnostics;
 mod diagram_rules;
 mod edit_scaling;
+mod effect_writers;
 mod embed_fonts;
 mod embedded_faces;
 mod empty_references;

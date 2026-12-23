@@ -7,202 +7,28 @@
 //! covering only the text that differs, so what is written around the effects is kept. An
 //! effect that stands first and starts with or after the previous one starts with the slide.
 
-use std::collections::BTreeMap;
+mod source;
+mod value;
+mod writers;
 
 use typecore_author::edit::{
     EditError, Patch, ensure_element_key, fail, import_name, insert_child, move_element,
     whole_lines,
 };
-use typecore_author::position;
-use typecore_author::{ChildPart, ElementRanges, Literal, Value, element_at, offset};
+use typecore_author::{Value, offset};
 use typecore_registry::{KeyRules, Source};
 use typeslides_registry::effect_presets;
 
+pub use source::{AnimateSource, EffectSource, KEPT, animate_source};
+pub use value::EffectValue;
+pub use writers::sequence;
+
+use source::{element, slide_element};
+
 use crate::{RUNTIME_SOURCE, is_component_source, presentation};
-
-/// The value of an effect's prop an edit writes.
-#[derive(Debug, Clone, PartialEq)]
-pub enum EffectValue {
-    /// A string, written as an attribute in quotes.
-    Text(String),
-    /// A number, written in braces.
-    Number(f64),
-    /// True or false, written in braces.
-    Flag(bool),
-}
-
-impl EffectValue {
-    /// The value a prop writes as a literal; none for a computed one.
-    fn of(value: Option<&Value>) -> Option<Self> {
-        match value {
-            // An attribute without a value is true.
-            None => Some(EffectValue::Flag(true)),
-            Some(Value::Literal(l)) => match &l.value {
-                Literal::String(s) => Some(EffectValue::Text(s.clone())),
-                Literal::Number(n) => Some(EffectValue::Number(*n)),
-                Literal::Bool(b) => Some(EffectValue::Flag(*b)),
-                _ => None,
-            },
-            _ => None,
-        }
-    }
-}
-
-/// An effect as written in the slide's source.
-#[derive(Debug, Clone, PartialEq)]
-pub struct EffectSource {
-    pub range: std::ops::Range<usize>,
-    /// The effect component (`FlyIn`).
-    pub component: String,
-    /// The shape key it targets, when written as a literal.
-    pub target: Option<String>,
-    /// How it starts, `onClick` when `start` is not written; none when `start` is computed.
-    pub start: Option<String>,
-    /// The delay in seconds, 0 when not written; none when computed.
-    pub delay: Option<f64>,
-    /// The duration in seconds when written as a literal.
-    pub duration: Option<f64>,
-    /// The side written as `from`, when a literal.
-    pub from: Option<String>,
-    /// Every prop it writes: the value of a literal, none for a computed one.
-    pub props: BTreeMap<String, Option<EffectValue>>,
-}
-
-impl EffectSource {
-    /// The key of the shape whose click starts it, `None` in the slide's own order.
-    pub fn trigger(&self) -> Option<&str> {
-        match self.props.get("trigger") {
-            Some(Some(EffectValue::Text(key))) => Some(key),
-            _ => None,
-        }
-    }
-}
-
-/// The child of `Animate` that holds an imported effect no effect component writes: its
-/// order, its start and the shape that triggers it may change, nothing else of it.
-pub const KEPT: &str = "Kept";
 
 /// The props of a [`KEPT`] an edit writes.
 const KEPT_EDITS: &[&str] = &["start", "trigger"];
-
-/// The `Animate` element of a slide and its effects in the order written.
-#[derive(Debug, Clone, PartialEq)]
-pub struct AnimateSource {
-    pub range: std::ops::Range<usize>,
-    pub effects: Vec<EffectSource>,
-}
-
-fn element(path: &str, source: &str, offset: usize) -> Result<ElementRanges, EditError> {
-    let (line, column) = position(source, offset);
-    let at = Source {
-        file: path.to_string(),
-        line,
-        column,
-        end_line: line,
-        end_column: column,
-    };
-    match element_at(path, source, &at) {
-        Ok(Some(e)) => Ok(e),
-        Ok(None) => fail(format!("{path}: no element starts at byte {offset}")),
-        Err(d) => fail(
-            d.first()
-                .map_or_else(|| format!("{path} does not parse"), ToString::to_string),
-        ),
-    }
-}
-
-fn slide_element(path: &str, source: &str, slide: &Source) -> Result<ElementRanges, EditError> {
-    match element_at(path, source, slide) {
-        Ok(Some(e)) => Ok(e),
-        Ok(None) => fail(format!("{slide}: no slide element starts here")),
-        Err(d) => fail(
-            d.first()
-                .map_or_else(|| format!("{path} does not parse"), ToString::to_string),
-        ),
-    }
-}
-
-fn number_of(value: Option<&Value>) -> Option<f64> {
-    match value? {
-        Value::Literal(l) => match &l.value {
-            Literal::Number(n) => Some(*n),
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-fn string_of(value: Option<&Value>) -> Option<String> {
-    match value? {
-        Value::Literal(l) => match &l.value {
-            Literal::String(s) => Some(s.clone()),
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-/// The `Animate` element written directly in the slide element starting at `slide`, with its
-/// effects. None when the slide writes none there. A child that is not an effect element
-/// (computed, text) is refused: the effects are not all written where they can be edited.
-pub fn animate_source(
-    path: &str,
-    source: &str,
-    slide: &Source,
-) -> Result<Option<AnimateSource>, EditError> {
-    let slide = slide_element(path, source, slide)?;
-    let animate = slide.parts.iter().find_map(|p| match p {
-        ChildPart::Element(r) if source[r.clone()].starts_with("<Animate") => Some(r.start),
-        _ => None,
-    });
-    let Some(start) = animate else {
-        return Ok(None);
-    };
-    let animate = element(path, source, start)?;
-    let mut effects = Vec::new();
-    for part in &animate.parts {
-        match part {
-            ChildPart::Text(t) if matches!(&t.value, Literal::String(s) if s.trim().is_empty()) => {
-            }
-            ChildPart::Element(r) => {
-                let e = element(path, source, r.start)?;
-                if e.name != KEPT && !effect_presets().any(|p| p.name == e.name) {
-                    return fail(format!("{path}: Animate holds {}, not an effect", e.name));
-                }
-                let start = match e.attribute("start") {
-                    None => Some("onClick".to_string()),
-                    Some(a) => string_of(a.value.as_ref()),
-                };
-                effects.push(EffectSource {
-                    range: e.range.clone(),
-                    component: e.name.clone(),
-                    target: string_of(e.value_at(&["target"])),
-                    start,
-                    delay: match e.attribute("delay") {
-                        None => Some(0.0),
-                        Some(a) => number_of(a.value.as_ref()),
-                    },
-                    duration: number_of(e.value_at(&["duration"])),
-                    from: string_of(e.value_at(&["from"])),
-                    props: e
-                        .attributes
-                        .iter()
-                        .map(|a| (a.name.clone(), EffectValue::of(a.value.as_ref())))
-                        .collect(),
-                });
-            }
-            _ => {
-                return fail(format!(
-                    "{path}: Animate holds a child that is not an effect"
-                ));
-            }
-        }
-    }
-    Ok(Some(AnimateSource {
-        range: animate.range,
-        effects,
-    }))
-}
 
 /// The patch from `old` to `new`: the text between their common prefix and suffix.
 fn diff(file: &str, old: &str, new: &str) -> Vec<Patch> {
@@ -245,15 +71,6 @@ fn apply(source: &str, patches: &[Patch]) -> String {
         out.replace_range(p.range.clone(), &p.text);
     }
     out
-}
-
-/// The attribute text for `name` and `value`.
-fn attribute(name: &str, value: &EffectValue) -> String {
-    match value {
-        EffectValue::Text(s) => format!("{name}=\"{s}\""),
-        EffectValue::Number(n) => format!("{name}={{{n}}}"),
-        EffectValue::Flag(b) => format!("{name}={{{b}}}"),
-    }
 }
 
 fn effect_at<'a>(
@@ -350,7 +167,7 @@ pub fn set_effect_prop(
                 "{path}: `{name}` is computed, not written on the effect"
             ));
         }
-        (Some(a), Some(v)) => Patch::new(path, a.range.clone(), attribute(name, v)),
+        (Some(a), Some(v)) => Patch::new(path, a.range.clone(), v.attribute(name)),
         (Some(a), None) => {
             let before = source[..a.range.start].trim_end_matches([' ', '\t', '\r', '\n']);
             Patch::new(path, before.len()..a.range.end, "")
@@ -360,7 +177,7 @@ pub fn set_effect_prop(
                 .attributes
                 .last()
                 .map_or(e.name_range.end, |a| a.range.end);
-            Patch::insert(path, at, format!(" {}", attribute(name, v)))
+            Patch::insert(path, at, format!(" {}", v.attribute(name)))
         }
         (None, None) => return Ok(Vec::new()),
     };
