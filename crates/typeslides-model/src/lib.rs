@@ -16,6 +16,7 @@ pub mod effects;
 pub mod element;
 pub mod facets;
 pub mod grid;
+pub mod motion;
 pub mod names;
 pub mod page_master;
 pub mod references;

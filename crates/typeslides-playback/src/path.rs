@@ -1,6 +1,7 @@
-//! Motion paths (`p:animMotion@path`): the commands `M`, `L`, `C`, `Z` and `E` (and their
-//! lower-case forms, relative to the point before), in fractions of the slide, curves
-//! flattened into points, and the point a progress along the path reaches.
+//! Motion paths (`p:animMotion@path`): their steps flattened into points, and the point a
+//! progress along the path reaches.
+
+use typeslides_model::motion::{MotionPath, PathPoint, PathStep};
 
 use crate::timeline::Pair;
 
@@ -10,61 +11,21 @@ const CUBIC_PIECES: usize = 32;
 
 /// The points of `path`, curves flattened; `None` when it does not read.
 pub(crate) fn motion_points(path: &str) -> Option<Vec<Pair>> {
-    let mut words = path
-        .split(|c: char| c.is_whitespace() || c == ',')
-        .filter(|w| !w.is_empty())
-        .peekable();
+    let pair = |p: PathPoint| Pair { x: p.x, y: p.y };
+    let mut start = pair(PathPoint::default());
     let mut points = Vec::new();
-    let mut at = Pair { x: 0.0, y: 0.0 };
-    let mut start = at;
-    let mut command = 'M';
-    let number = |w: Option<&str>| w?.parse::<f64>().ok();
-    while let Some(&word) = words.peek() {
-        if let Some(c) = word.chars().next().filter(|c| c.is_ascii_alphabetic()) {
-            command = c;
-            words.next();
-            if word.len() > 1 {
-                return None;
+    for step in MotionPath::parse(path).ok()?.steps {
+        match step {
+            PathStep::Start(p) => {
+                start = pair(p);
+                points.push(start);
             }
-            match command {
-                'Z' | 'z' => {
-                    points.push(start);
-                    at = start;
-                    continue;
-                }
-                'E' | 'e' => break,
-                _ => {}
-            }
-        }
-        let relative = command.is_ascii_lowercase();
-        let base = if relative {
-            at
-        } else {
-            Pair { x: 0.0, y: 0.0 }
-        };
-        let pair = |words: &mut std::iter::Peekable<_>| -> Option<Pair> {
-            let x = number(words.next())?;
-            let y = number(words.next())?;
-            Some(Pair {
-                x: base.x + x,
-                y: base.y + y,
-            })
-        };
-        match command.to_ascii_uppercase() {
-            'M' => {
-                at = pair(&mut words)?;
-                start = at;
-                points.push(at);
-            }
-            'L' => {
-                at = pair(&mut words)?;
-                points.push(at);
-            }
-            'C' => {
-                let (c1, c2, end) = (pair(&mut words)?, pair(&mut words)?, pair(&mut words)?);
+            PathStep::Line(p) => points.push(pair(p)),
+            PathStep::Curve([c1, c2, end]) => {
                 if points.is_empty() {
-                    points.push(at);
+                    points.push(start);
                 }
+                let at = points.last().copied().unwrap_or(start);
                 for i in 1..=CUBIC_PIECES {
                     let t = i as f64 / CUBIC_PIECES as f64;
                     let u = 1.0 - t;
@@ -74,12 +35,11 @@ pub(crate) fn motion_points(path: &str) -> Option<Vec<Pair>> {
                         y: a * at.y + b * c1.y + c * c2.y + d * end.y,
                     });
                 }
-                at = end;
             }
-            _ => return None,
+            PathStep::Close => points.push(start),
         }
     }
-    (!points.is_empty()).then_some(points)
+    Some(points)
 }
 
 /// The point `progress` (at most 1) of the way along `points` by length, the path's x measured
