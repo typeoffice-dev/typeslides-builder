@@ -426,6 +426,39 @@ fn a_call_reached_through_another_function_or_a_copy_answers_as_the_full_evaluat
     assert_eq!(kept.reuse().relinked, before.relinked);
 }
 
+/// An evaluation that relinks says which of the root's children it put anew, told against the
+/// tree of the evaluation before alone; every other evaluation says its tree was read whole.
+#[test]
+fn an_evaluation_tells_what_it_put_anew_in_the_tree_before_it() {
+    let mut modules = tagged_deck();
+    let mut kept = Evaluator::default();
+    let mut edit = |path: &str, from: &str, to: &str| {
+        let source = modules[path].replace(from, to);
+        assert_ne!(source, modules[path], "{path} has no {from}");
+        modules.insert(path.into(), source);
+        let answer = kept.evaluate(sources(&modules), "deck.js", true);
+        assert_eq!(answer, evaluate(sources(&modules), "deck.js"));
+        answer.expect("the deck evaluates").renewed
+    };
+    let first = edit("slides/a.js", "'A'", "'A1'");
+    assert_eq!(first.places(), None, "a new engine reads the tree whole");
+    let second = edit("slides/b.js", "'B'", "'B1'");
+    assert_eq!(second.places(), Some(&[1][..]));
+    assert_eq!(second.since(&first), Some(&[1][..]));
+    let third = edit("slides/a.js", "'A1'", "'A2'");
+    assert_eq!(third.since(&second), Some(&[0][..]));
+    assert_eq!(third.since(&first), None, "the tree between was missed");
+    // An export added runs the importer again: the tree is read whole.
+    let fourth = edit(
+        "slides/a.js",
+        "export default",
+        "export const extra = 1;\nexport default",
+    );
+    assert_eq!(fourth.places(), None);
+    let fifth = edit("slides/b.js", "'B1'", "'B2'");
+    assert_eq!(fifth.since(&fourth), Some(&[1][..]));
+}
+
 /// The modules as the evaluator takes them.
 fn sources(modules: &BTreeMap<String, String>) -> ModuleSources {
     modules

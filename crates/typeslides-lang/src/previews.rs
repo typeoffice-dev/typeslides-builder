@@ -19,7 +19,9 @@ use typecore_doc::DocumentFaces;
 use typecore_doc::Files;
 use typecore_font::AppFonts;
 use typecore_registry::{Child, Code, Node, Prop, StepName};
-use typeslides_doc::{Diagnostic, Evaluated, Inventory, Severity, build_evaluated, review_of};
+use typeslides_doc::{
+    Diagnostic, Evaluated, Inventory, Renewed, Severity, build_evaluated, review_of,
+};
 use typeslides_registry::contract::SampleSpec;
 use typeslides_registry::contract::{
     Check, ComponentContract, DESIGN_PROP, DesignForm, DesignMeta, Failure, Level, RoleKind,
@@ -158,6 +160,7 @@ pub(crate) fn build_scratch(
     let evaluated = Evaluated {
         root,
         diagnostics: Vec::new(),
+        renewed: Renewed::whole(),
     };
     let built = build_evaluated(&evaluated, files, fonts).map_err(|e| stopped(&e))?;
     let mut found = built.diagnostics.clone();

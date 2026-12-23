@@ -4,14 +4,19 @@
 //! its elements hold, so a relink finds the calls it makes again through that index; each
 //! names what it puts at risk: a component every slide calls, an element placed in every
 //! slide, a component inside a component, a call whose props changed, slides in a section and
-//! in a list, a copy the deck's code made, the deck module edited between two letters, and a
-//! letter taken back.
+//! in a list, a copy the deck's code made, the deck module edited between two letters, a
+//! letter taken back, a component giving two slides in place of one, and a tree between two
+//! edits that no build holds.
+//!
+//! An evaluation that says which of the root's children it put anew leaves every other child
+//! the node the tree before holds, whatever the deck.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 use typecore_doc::{Changed, Files};
-use typeslides_doc::{ENTRY, Memo, build, evaluate, read_folder};
+use typecore_registry::{Child, Shared};
+use typeslides_doc::{ENTRY, Evaluated, Memo, build, evaluate, read_folder};
 
 /// Slides in each deck: more than a list of children needs to be indexed.
 const SLIDES: usize = 40;
@@ -34,6 +39,9 @@ fn slide(i: usize, word: &str, extra: &str, imports: &str) -> String {
          export default function Slide{i}() {{\n  return (\n    <Slide layout=\"title-content\" key=\"s{i}\">\n      <Title>Slide {i} {word}</Title>\n      <Shape key=\"a\" geometry=\"rect\" frame={{{{ x: \"2cm\", y: \"12cm\", width: \"8cm\", height: \"3cm\" }}}}>\n        <P><R>Box {i}</R></P>\n      </Shape>\n{extra}    </Slide>\n  );\n}}\n"
     )
 }
+
+/// A component slides call at their foot.
+const FOOTER: &str = "import { P, R, Shape } from \"@typeslides/components\";\n\nexport default function Footer() {\n  return (\n    <Shape key=\"foot\" geometry=\"rect\" frame={{ x: \"2cm\", y: \"17cm\", width: \"20cm\", height: \"1cm\" }}>\n      <P><R>Footer one</R></P>\n    </Shape>\n  );\n}\n";
 
 /// A deck of `SLIDES` slides, slide `i`'s module made by `module(i)`, the deck module placing
 /// each slide's call as `place(i)` inside `wrap` (`{}` standing for the calls).
@@ -82,19 +90,45 @@ fn edit(files: &mut Files, path: &str, from: &str, to: &str) {
     files.insert(path.into(), text.replacen(from, to, 1).into_bytes());
 }
 
-/// What one edit ran: evaluations on a new engine, modules run again and evaluations that put
-/// the modules' new exports in the tree in place of running their importers.
+/// What one edit ran: evaluations on a new engine, modules run again, evaluations that put
+/// the modules' new exports in the tree in place of running their importers, and whether the
+/// evaluation told the root's children it put anew in the tree held before it.
 #[derive(Debug, PartialEq, Eq)]
 struct Ran {
     full: u64,
     rerun: u64,
     relinked: u64,
+    told: bool,
+}
+
+/// The root's children that `now` says it put anew in the tree `held`, once every other child
+/// is seen to be the node that tree holds; none when it was read whole or made from another.
+fn told(held: &Evaluated, now: &Evaluated) -> Option<Vec<usize>> {
+    let places = now.renewed.since(&held.renewed)?;
+    assert!(
+        places.is_sorted_by(|a, b| a < b),
+        "each place once, in order: {places:?}"
+    );
+    let (was, is) = (&held.root.children, &now.root.children);
+    assert_eq!(was.len(), is.len(), "the root's children keep their number");
+    for (i, (was, is)) in was.iter().zip(is.iter()).enumerate() {
+        let same = match (was, is) {
+            (Child::Node(was), Child::Node(is)) => Shared::ptr_eq(was, is),
+            (was, is) => was == is,
+        };
+        assert!(
+            same || places.contains(&i),
+            "child {i} is another node and the evaluation tells only {places:?}"
+        );
+    }
+    Some(places.to_vec())
 }
 
 /// Builds `files` through `memo` after a change to `changed`, checks the kept evaluation and
 /// the build are the full ones, and answers what the edit ran.
 fn same(memo: &mut Memo, files: &Files, changed: &[&str]) -> Ran {
     let before = memo.work();
+    let held = memo.evaluated().expect("a tree is held").clone();
     let changed = Changed::Files(
         changed
             .iter()
@@ -116,14 +150,16 @@ fn same(memo: &mut Memo, files: &Files, changed: &[&str]) -> Ran {
         full: after.full_evaluations - before.full_evaluations,
         rerun: after.modules_rerun - before.modules_rerun,
         relinked: after.relinked_evaluations - before.relinked_evaluations,
+        told: told(&held, memo.evaluated().expect("a tree is held")).is_some(),
     }
 }
 
-/// One module's edit that ran it alone and relinked the tree.
+/// One module's edit that ran it alone, relinked the tree and told what it put anew in it.
 const RELINKED: Ran = Ran {
     full: 0,
     rerun: 1,
     relinked: 1,
+    told: true,
 };
 
 fn built(files: &Files) -> Memo {
@@ -170,11 +206,7 @@ fn a_component_every_slide_calls_is_made_again_in_each() {
         "{}",
     );
     let footer = "parts/footer.tsx";
-    files.insert(
-        footer.into(),
-        b"import { P, R, Shape } from \"@typeslides/components\";\n\nexport default function Footer() {\n  return (\n    <Shape key=\"foot\" geometry=\"rect\" frame={{ x: \"2cm\", y: \"17cm\", width: \"20cm\", height: \"1cm\" }}>\n      <P><R>Footer one</R></P>\n    </Shape>\n  );\n}\n"
-            .to_vec(),
-    );
+    files.insert(footer.into(), FOOTER.as_bytes().to_vec());
     let mut memo = built(&files);
     edit(&mut files, footer, "Footer one", "Footer two");
     assert_eq!(same(&mut memo, &files, &[footer]), RELINKED);
@@ -387,6 +419,136 @@ fn the_deck_module_edited_between_letters_and_a_letter_taken_back() {
     let far = "slides/s36.tsx";
     edit(&mut files, far, "Slide 36 text", "Slide 36 texts");
     assert_eq!(same(&mut memo, &files, &[far]), RELINKED);
+}
+
+/// The places an evaluation tells are the slides it made again: the one a letter went into,
+/// all those a component they share stands in, and the section the slide stands in.
+#[test]
+fn an_edit_tells_the_slides_it_made_again() {
+    let letter = |files: &mut Files, memo: &mut Memo, i: usize, word: &str| {
+        let held = memo.evaluated().expect("a tree is held").clone();
+        let path = format!("slides/s{i}.tsx");
+        files.insert(path.clone(), slide(i, word, "", "").into_bytes());
+        assert_eq!(same(memo, files, &[&path]), RELINKED);
+        told(&held, memo.evaluated().expect("a tree is held"))
+    };
+    // The deck's master is the root's first child.
+    let mut files = plain_deck();
+    let mut memo = built(&files);
+    for i in [0, 21, SLIDES - 1] {
+        assert_eq!(letter(&mut files, &mut memo, i, "typed"), Some(vec![i + 1]));
+    }
+
+    let mut files = deck(
+        |i| slide(i, "text", "", ""),
+        |i| match i {
+            0 => "<Section name=\"One\"><Slide0 />".to_string(),
+            20 => "</Section><Section name=\"Two\"><Slide20 />".to_string(),
+            i if i == SLIDES - 1 => format!("<Slide{i} /></Section>"),
+            i => format!("<Slide{i} />"),
+        },
+        "{}",
+    );
+    let mut memo = built(&files);
+    assert_eq!(letter(&mut files, &mut memo, 3, "typed"), Some(vec![1]));
+    assert_eq!(letter(&mut files, &mut memo, 30, "typed"), Some(vec![2]));
+
+    let mut files = deck(
+        |i| {
+            let (extra, imports) = match i % 2 {
+                0 => (
+                    "      <Footer />\n",
+                    "import Footer from \"../parts/footer\";",
+                ),
+                _ => ("", ""),
+            };
+            slide(i, "text", extra, imports)
+        },
+        |i| format!("<Slide{i} />"),
+        "{}",
+    );
+    let footer = "parts/footer.tsx";
+    files.insert(footer.into(), FOOTER.as_bytes().to_vec());
+    let mut memo = built(&files);
+    let held = memo.evaluated().expect("a tree is held").clone();
+    edit(&mut files, footer, "Footer one", "Footer two");
+    assert_eq!(same(&mut memo, &files, &[footer]), RELINKED);
+    let even: Vec<usize> = (0..SLIDES).step_by(2).map(|i| i + 1).collect();
+    assert_eq!(
+        told(&held, memo.evaluated().expect("a tree is held")),
+        Some(even)
+    );
+}
+
+/// A component that gives two slides in place of one, then one again: what a component gives
+/// as a list is not kept, so no place among the root's children is told and the deck module
+/// runs again, until a letter after the component gives one slide.
+#[test]
+fn a_component_that_gives_two_slides_in_place_of_one() {
+    let one = |word: &str| slide(9, word, "", "");
+    let two = "import { Slide, Title } from \"@typeslides/components\";\n\n\
+               export default function Slide9() {\n  return [\n    \
+               <Slide layout=\"title-content\" key=\"s9\"><Title>First</Title></Slide>,\n    \
+               <Slide layout=\"title-content\" key=\"s9b\"><Title>Second</Title></Slide>,\n  ];\n}\n";
+    let path = "slides/s9.tsx";
+    let mut files = plain_deck();
+    let mut memo = built(&files);
+    files.insert(path.into(), one("typed").into_bytes());
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+    for (module, count) in [
+        (two.to_string(), SLIDES + 1),
+        (two.replace("Second", "Third"), SLIDES + 1),
+        (one("again"), SLIDES),
+    ] {
+        files.insert(path.into(), module.into_bytes());
+        let ran = same(&mut memo, &files, &[path]);
+        assert_eq!((ran.full, ran.relinked, ran.told), (0, 0, false));
+        let slides = memo.evaluated().map(|e| e.root.children.len());
+        assert_eq!(slides, Some(count + 1), "the deck's master and its slides");
+    }
+    files.insert(path.into(), one("letter").into_bytes());
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+}
+
+/// Edits that build nothing: one that evaluates to the tree held (a comment's text), which the
+/// memo then holds in its place, so the letter after it tells its slide; and one that throws,
+/// after which the tree is read whole once and the letter after that tells its slide again.
+#[test]
+fn a_letter_after_an_edit_that_builds_nothing() {
+    let mut files = plain_deck();
+    let mut memo = built(&files);
+    let (path, other) = ("slides/s14.tsx", "slides/s25.tsx");
+    edit(
+        &mut files,
+        other,
+        "  return (\n",
+        "  // a note\n  return (\n",
+    );
+    let builds = memo.work().builds;
+    same(&mut memo, &files, &[other]);
+    assert_eq!(memo.work().builds, builds + 1, "its positions moved");
+    edit(&mut files, other, "// a note", "// notes");
+    let ran = same(&mut memo, &files, &[other]);
+    assert_eq!(ran.full, 0);
+    assert_eq!(memo.work().builds, builds + 1, "the tree is the one held");
+    edit(&mut files, path, "Slide 14 text", "Slide 14 texts");
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
+
+    let good = files[path].clone();
+    edit(
+        &mut files,
+        path,
+        "  return (\n",
+        "  throw new Error(\"no slide\");\n  return (\n",
+    );
+    let changed = Changed::Files(BTreeSet::from([path.to_string()]));
+    memo.build(&files, ENTRY, None, &changed)
+        .expect_err("the slide throws");
+    files.insert(path.into(), good);
+    let ran = same(&mut memo, &files, &[path]);
+    assert_eq!((ran.full, ran.told), (1, false), "a new engine's tree");
+    edit(&mut files, path, "Slide 14 texts", "Slide 14 textss");
+    assert_eq!(same(&mut memo, &files, &[path]), RELINKED);
 }
 
 /// One letter looks at as many entries of the deck's lists in a deck ten times larger: the
