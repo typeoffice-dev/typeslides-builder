@@ -8,6 +8,7 @@ use super::*;
 use crate::deck_components::DeckComponents;
 use crate::kinds::{HANDOUT_MASTER, HANDOUT_MASTER_KEY, NOTES_MASTER, NOTES_MASTER_KEY, SLIDE};
 use crate::kits;
+use crate::library::ExpandedTree;
 use crate::library::pins::{self, Pins};
 use crate::tags;
 use typecore_registry::authored::AuthoredNumbers;
@@ -85,6 +86,11 @@ pub async fn build_deck_preview_stepping(
     wanted: &BTreeSet<usize>,
 ) -> Result<Built, Vec<Diagnostic>> {
     build(registry, root, files, profiles, Some(memo), Some(wanted)).await
+}
+
+/// How many of `findings` are errors.
+fn errors(findings: &[Diagnostic]) -> usize {
+    findings.iter().filter(|d| d.is_error()).count()
 }
 
 async fn build(
@@ -185,7 +191,11 @@ async fn build(
     // The kits the deck copies, against the versions its config records.
     b.writer.findings.extend(kits::deck_findings(files));
     let deck_components = (!components.is_empty()).then_some(&*components);
-    let (expanded, expansion_findings) = match slides.as_mut() {
+    let ExpandedTree {
+        root: expanded,
+        findings,
+        structure,
+    } = match slides.as_mut() {
         Some(slides) => {
             let (expansions, unchanged) = slides.expansions();
             registry
@@ -195,7 +205,11 @@ async fn build(
         None => registry.expand_tree_with(root, deck_components, &pins),
     };
     let root = &expanded;
-    b.writer.findings.extend(expansion_findings);
+    b.writer.findings.extend(findings);
+    // A reference to no slide is an error the deck is built with: what stands in its place
+    // says there is no such slide.
+    let built_with = errors(&structure);
+    b.writer.findings.extend(structure);
     if root.component != "Presentation" {
         return Err(vec![
             Diagnostic::new(
@@ -600,7 +614,7 @@ async fn build(
         ),
     };
 
-    if b.writer.findings.iter().any(Diagnostic::is_error) {
+    if errors(&b.writer.findings) > built_with {
         Err(b.writer.findings)
     } else {
         // Masters, then slide layouts, then slides, each in deck order: the order the layout

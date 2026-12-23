@@ -242,6 +242,9 @@ const metrics = data("data/지표.json");
   잔여 `shape`을 받는다.
 - 각주 번호는 슬라이드 순서대로, 슬라이드 안에서는 도형 트리 순서대로 매긴다. 아이디가 같은 각주의 글자는 처음 나온 것의 글자다.
 - 섹션이 없는 덱의 `Agenda`는 빈 목록으로 전개한다. 이름으로 지정한 `highlight`가 있으면 아래 「진단」의 경고를 낸다.
+- `SlideRef`의 `to`가 덱에 없는 키면 `format`과 관계없이 붉은색(`#C42B1C`) 「#참조 없음」을 쓰고 하이퍼링크를 쓰지 않는다. 이
+  글자는 덱이 선언한 텍스트 언어(`defaultTextStyle`의 `lang`)로 쓰고, 선언이 없거나 빌더에 그 언어의 문구가 없으면 영어(「#No such
+  slide」)로 쓴다. 문구는 `typeslides-registry`의 `strings/<언어>/structure.ftl`에 있다.
 - 덱 밖에서 전개한 호출(디자인 미리 보기)은 빈 덱 구조를 읽는다. `Footnote`의 번호와 `SlideRef`의 번호는 `*`로 쓰고, `SlideRef`는
   하이퍼링크를 쓰지 않는다.
 - PPTX에는 계산한 글자와 하이퍼링크가 남는다. PPTX에 슬라이드 참조 필드가 없으므로 PowerPoint에서 순서를 바꾸면 숫자는 그대로다.
@@ -250,8 +253,8 @@ const metrics = data("data/지표.json");
 
 - 구조 컴포넌트의 전개는 `Registry::expand_with(call: &Node, structure: &DeckStructure, here: Option<&str>) ->
   Result<(Node, StructureReads), Box<Diagnostic>>`이고, 전개가 읽은 구조 값(`StructureRead`: 섹션 목록과 각 섹션 첫 슬라이드의
-  번호, 어느 키의 섹션, 어느 키의 번호와 제목, 모든 키, 어느 각주의 번호, 어느 키의 각주 목록, 모든 각주)과 그 답을
-  `StructureReads`로 돌려준다. `here`(호출이 놓인 슬라이드의 키)를 읽은 전개는 그 키도 함께 남긴다.
+  번호, 어느 키의 섹션, 어느 키의 번호와 제목, 없는 슬라이드를 가리킬 때 쓰는 글자, 어느 각주의 번호, 어느 키의 각주 목록, 모든
+  각주)과 그 답을 `StructureReads`로 돌려준다. `here`(호출이 놓인 슬라이드의 키)를 읽은 전개는 그 키도 함께 남긴다.
 - registry의 전개 메모(`Expansions`)는 최상위 요소의 손자(섹션이 있는 덱의 슬라이드, 섹션이 없는 덱의 슬라이드 안 요소)마다
   `StructureReads`를 보관하고, 다음 빌드의 덱 구조에서 읽은 값마다 같은 답이 나오고 같은 `here`에 놓이면 그 전개를 다시
   만들지 않는다. 슬라이드 메모는 전개한 노드를 비교하므로, 전개를 다시 쓰지 않은 슬라이드는 다시 빌드하지 않는다. 그래서 글자
@@ -279,8 +282,9 @@ const metrics = data("data/지표.json");
 
 덱 구조의 검사는 슬라이드마다 손자별로 모은 값을 읽고, 전개가 끝난 뒤 진단을 낸다.
 
-- `SlideRef`의 `to`가 덱에 없는 키면 그 호출의 `to`에 `reference-dangling`이고, `expected`는 덱 슬라이드 키 가운데 가까운
-  것이다. 그 호출은 `*`를 쓰고 하이퍼링크를 쓰지 않으므로, 패키지 관계 검사가 같은 키를 한 번 더 보고하지 않는다.
+- `SlideRef`의 `to`가 덱에 없는 키면 그 호출의 `to`에 `reference-dangling` 오류이고, `expected`는 덱 슬라이드 키 가운데 가까운
+  것이다. 이 오류는 빌드와 내보내기를 막지 않는다. 끊어진 곳에 「#참조 없음」을 쓰므로 읽는 사람이 알 수 있기 때문이다. 그 호출은
+  하이퍼링크를 쓰지 않으므로, 패키지 관계 검사가 같은 키를 한 번 더 보고하지 않는다.
 - 각주가 있는 슬라이드에 `Footnotes`가 없고 덱에 `SourceList`도 없으면 그 슬라이드에 `footnote-unplaced` 경고다.
 - `Agenda`의 `highlight`가 `"current"`와 `"none"`이 아니면서 덱의 어느 섹션 이름과도 같지 않으면 그 호출의 `highlight`에 `agenda-highlight-unknown` 경고이고, `expected`는 덱의 섹션 이름이다. 이 경고는 `Agenda`의 전개가 내므로, 섹션 이름이 바뀌거나 `highlight`가 고쳐지면 그 `Agenda`가 있는 슬라이드만 다시 전개하며 경고도 다시 계산한다.
 - 덱의 `Footnote`가 슬라이드 글자 밖(발표자 노트, 마스터, 슬라이드 레이아웃, `Presentation`의 자식)에 있으면 그 호출에

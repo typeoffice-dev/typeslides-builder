@@ -142,6 +142,26 @@ fn shape_runs(xml: &str, name: &str) -> Vec<Vec<(String, bool, Option<String>)>>
         .collect()
 }
 
+/// The run of `xml` whose text is `shown`: the color it states and whether it is a link.
+fn run_of(xml: &str, shown: &str) -> (Option<String>, bool) {
+    let doc = roxmltree::Document::parse(xml).unwrap();
+    let run = doc
+        .descendants()
+        .filter(|n| n.has_tag_name("r"))
+        .find(|r| {
+            r.children()
+                .any(|c| c.has_tag_name("t") && c.text() == Some(shown))
+        })
+        .unwrap_or_else(|| panic!("no run says {shown:?}: {xml}"));
+    let color = run
+        .descendants()
+        .find(|n| n.has_tag_name("srgbClr"))
+        .and_then(|n| n.attribute("val"))
+        .map(str::to_string);
+    let link = run.descendants().any(|n| n.has_tag_name("hlinkClick"));
+    (color, link)
+}
+
 fn texts(runs: &[(String, bool, Option<String>)]) -> String {
     runs.iter().map(|r| r.0.as_str()).collect()
 }
@@ -330,8 +350,27 @@ fn a_slide_whose_footnotes_are_shown_nowhere_is_footnote_unplaced() {
     );
 }
 
+/// What `files` build with of the references to no slide.
+fn dangling(built: &Built) -> Vec<&Diagnostic> {
+    built
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == Code::ReferenceDangling)
+        .collect()
+}
+
+/// The deck declaring Korean for its text.
+fn in_korean(files: &mut Files) {
+    edit(
+        files,
+        "deck.tsx",
+        "tags={{ owner: \"finance\" }}",
+        "tags={{ owner: \"finance\" }} defaultTextStyle={{ defPPr: { defRPr: { lang: \"ko-KR\" } } }}",
+    );
+}
+
 #[test]
-fn a_slide_reference_to_no_slide_is_reference_dangling_at_its_to() {
+fn a_slide_reference_to_no_slide_is_an_error_at_its_to_the_deck_is_built_with() {
     let mut files = deck();
     edit(
         &mut files,
@@ -339,27 +378,87 @@ fn a_slide_reference_to_no_slide_is_reference_dangling_at_its_to() {
         "to=\"summary\"",
         "to=\"sumary\"",
     );
-    let Err(DocError::Model(found)) = build(&files, ENTRY, None) else {
-        panic!("a dangling reference fails the build");
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let found = dangling(&built);
+    let [d] = found[..] else {
+        panic!("reported once, at the call: {:?}", built.diagnostics);
     };
-    let d = found
-        .iter()
-        .find(|d| d.code == Code::ReferenceDangling)
-        .unwrap_or_else(|| panic!("{found:?}"));
+    assert!(d.is_error());
     assert_eq!(d.prop.as_deref(), Some("to"));
     assert_eq!(d.expected.first().map(String::as_str), Some("summary"));
     assert_eq!(
         d.source.as_ref().map(|s| s.file.as_str()),
         Some("slides/contents.tsx")
     );
-    assert_eq!(
-        found
-            .iter()
-            .filter(|d| d.code == Code::ReferenceDangling)
-            .count(),
-        1,
-        "reported once, at the call: {found:?}"
+    // Another error beside it keeps the deck from being built, and both are reported.
+    edit(
+        &mut files,
+        "slides/results.tsx",
+        "layout=\"title-content\"",
+        "layout=\"no-layout\"",
     );
+    let Err(DocError::Model(found)) = build(&files, ENTRY, None) else {
+        panic!("a layout the deck does not have fails the build");
+    };
+    for code in [Code::LayoutUnknown, Code::ReferenceDangling] {
+        assert!(found.iter().any(|d| d.code == code), "{code:?}: {found:?}");
+    }
+}
+
+#[test]
+fn a_reference_to_no_slide_says_so_in_red_in_the_deck_s_language_and_jumps_nowhere() {
+    let mut files = deck();
+    edit(
+        &mut files,
+        "slides/contents.tsx",
+        "to=\"summary\"",
+        "to=\"sumary\"",
+    );
+    let red = (Some("C42B1C".to_string()), false);
+    let xml = slide_with(&files, "차례");
+    assert_eq!(run_of(&xml, "#No such slide"), red);
+    in_korean(&mut files);
+    let xml = slide_with(&files, "차례");
+    assert_eq!(run_of(&xml, "#참조 없음"), red);
+}
+
+#[test]
+fn a_slide_leaving_the_deck_and_coming_back_builds_the_slide_that_refers_to_it() {
+    let fonts = common::app_fonts();
+    let mut files = deck();
+    in_korean(&mut files);
+    let mut memo = first(&files, &fonts);
+    let whole = files.clone();
+    edit(&mut files, "deck.tsx", "      <Summary />\n", "");
+    let did = step(&mut memo, &files, &fonts, &changed(&["deck.tsx"]));
+    assert_eq!(
+        did,
+        Did {
+            built: 1,
+            reused: SLIDES - 2,
+            expanded: 1
+        },
+        "the contents slide alone"
+    );
+    let note = |files: &Files| texts(&shape_runs(&slide_with(files, "차례"), "note")[0]);
+    assert!(note(&files).ends_with("#참조 없음"), "{:?}", note(&files));
+    // The language is one of the values the reference read.
+    let mut english = files.clone();
+    edit(&mut english, "deck.tsx", "ko-KR", "en-US");
+    step(&mut memo, &english, &fonts, &changed(&["deck.tsx"]));
+    step(&mut memo, &files, &fonts, &changed(&["deck.tsx"]));
+    // The slide is back, and so is the number.
+    let did = step(&mut memo, &whole, &fonts, &changed(&["deck.tsx"]));
+    assert_eq!(
+        did,
+        Did {
+            built: 2,
+            reused: SLIDES - 2,
+            expanded: 2
+        },
+        "the slide that came back and the contents slide"
+    );
+    assert!(note(&whole).ends_with("8쪽 요약"), "{:?}", note(&whole));
 }
 
 fn changed(paths: &[&str]) -> Changed {

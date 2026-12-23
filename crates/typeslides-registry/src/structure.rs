@@ -15,6 +15,7 @@ use std::sync::Arc;
 use serde::Serialize;
 
 use crate::Registry;
+use typecore_model::language::{Catalog, Language};
 use typecore_registry::diagnostic::nearest;
 use typecore_registry::node::{
     Child, Children, ElementPath, FastBuild, Node, PathMap, Prop, Shared, Source,
@@ -24,6 +25,20 @@ use typecore_registry::{Code, Diagnostic};
 
 /// A slide's key: its JSX key, or `slide<n>` from its index for a slide with none.
 pub type SlideKey = String;
+
+/// What the structure components write of their own, in the language the deck declares for its
+/// text.
+static CATALOG: Catalog = Catalog::new(
+    &[include_str!("../strings/en/structure.ftl")],
+    &[include_str!("../strings/ko/structure.ftl")],
+);
+
+/// What a deck of `language` shows where a reference names a slide it does not have.
+pub fn no_slide_text(language: Language) -> &'static str {
+    CATALOG
+        .text(language, "structure-no-slide")
+        .unwrap_or_default()
+}
 
 /// The deck structure of one evaluated deck.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -39,6 +54,11 @@ pub struct DeckStructure {
     /// Whether this is the structure of a deck: a call expanded outside one (a design
     /// preview) reads an empty structure that is not.
     pub deck: bool,
+    /// The language the deck declares for its text
+    /// (`p:defaultTextStyle/a:defPPr/a:defRPr@lang`), English when it declares none the
+    /// builder holds words in.
+    #[serde(skip)]
+    pub language: Language,
     /// Each slide's index by its element path.
     #[serde(skip)]
     at: PathMap<usize>,
@@ -235,6 +255,7 @@ impl DeckStructure {
         footnotes: Vec::new(),
         source_list: false,
         deck: false,
+        language: Language::English,
         at: PathMap::with_hasher(FastBuild::new()),
     };
 
@@ -280,6 +301,7 @@ impl DeckStructure {
             return (out, checks);
         }
         out.deck = true;
+        out.language = declared_language(root);
         let first = match root.props.get("firstSlideNum") {
             Some(Prop::Number(n)) if n.is_finite() && *n >= 0.0 => *n as u32,
             _ => 1,
@@ -421,6 +443,9 @@ impl DeckStructure {
                 self.slide(key)
                     .map(|s| (s.number, s.title.clone().unwrap_or_default())),
             ),
+            StructureRead::NoSlide => {
+                Answer::Words(self.deck.then(|| no_slide_text(self.language)))
+            }
             StructureRead::Footnote(id) => Answer::Footnote(self.footnote(id).map(|f| f.number)),
             StructureRead::FootnotesOf(key) => Answer::Footnotes(
                 self.slide(key)
@@ -446,7 +471,8 @@ impl DeckStructure {
 impl Checks<'_> {
     /// By slide: a `reference-dangling` error at each `SlideRef` whose `to` is no slide's
     /// key, and a `footnote-unplaced` warning at a slide with footnotes and no `Footnotes`
-    /// when the deck holds no `SourceList`.
+    /// when the deck holds no `SourceList`. The deck is built with every one of them: what
+    /// stands in the reference's place says there is no such slide.
     pub(crate) fn findings(&self, structure: &DeckStructure) -> Vec<Diagnostic> {
         let mut out = Vec::new();
         let keys: Vec<&str> = structure.slides.iter().map(|s| s.key.as_str()).collect();
@@ -559,6 +585,7 @@ impl StructureMemo {
         if root.component != "Presentation"
             || root.children.len() != self.children.len()
             || root.props.get("firstSlideNum") != self.first.as_ref()
+            || declared_language(root) != self.structure.language
         {
             return None;
         }
@@ -639,6 +666,25 @@ impl StructureMemo {
     }
 }
 
+/// The language the deck `root` declares for its text, as the built deck's default text style
+/// states it ([`typeslides_model::names::deck_language`]).
+fn declared_language(root: &Node) -> Language {
+    let at = |p: &Prop, key: &str| match p {
+        Prop::Object(o) => o.get(key).cloned(),
+        _ => None,
+    };
+    let lang = root
+        .props
+        .get("defaultTextStyle")
+        .and_then(|style| at(style, "defPPr"))
+        .and_then(|paragraph| at(&paragraph, "defRPr"))
+        .and_then(|run| at(&run, "lang"));
+    match lang {
+        Some(Prop::String(tag)) => Language::from_tag(&tag).unwrap_or_default(),
+        _ => Language::default(),
+    }
+}
+
 /// What a slide of the root holds: the facts of its children, in order.
 fn slide_facts(slide: &Node) -> Facts {
     let mut facts = Facts::default();
@@ -691,6 +737,8 @@ pub enum StructureRead {
     SectionOf(SlideKey),
     /// The number and title of the slide of a key.
     Slide(SlideKey),
+    /// What stands where a reference names a slide the deck does not have.
+    NoSlide,
     /// The number of a footnote.
     Footnote(FootnoteId),
     /// The numbers and texts of the footnotes on the slide of a key.
@@ -706,6 +754,8 @@ pub enum Answer {
     Sections(Vec<(String, Option<u32>)>),
     Section(Option<usize>),
     Slide(Option<(u32, String)>),
+    /// Words in the deck's language, `None` outside a deck.
+    Words(Option<&'static str>),
     Footnote(Option<u32>),
     Footnotes(Vec<(u32, String)>),
 }
@@ -751,5 +801,19 @@ impl StructureReads {
                 .reads
                 .iter()
                 .all(|(read, answer)| structure.answer(read) == *answer)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_stands_in_place_of_no_slide_has_words_in_every_language() {
+        for language in Language::ALL {
+            assert_eq!(CATALOG.keys(language), ["structure-no-slide"]);
+            assert!(!no_slide_text(language).is_empty(), "{language:?}");
+        }
+        assert_eq!(no_slide_text(Language::Korean), "#참조 없음");
     }
 }

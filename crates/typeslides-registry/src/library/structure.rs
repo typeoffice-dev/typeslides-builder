@@ -229,10 +229,14 @@ pub(super) fn source_list(mut call: Call<'_>) -> Expanded {
     text_box(call, paragraphs)
 }
 
+/// The color of what stands in place of a reference to no slide.
+const NO_SLIDE_COLOR: &str = "#C42B1C";
+
 /// The number and title of the slide of `to`, in `format` (`{n}` and `{title}` replaced,
-/// `"{n}"` by default), as a run that jumps to that slide. A key no slide has (reported
-/// `reference-dangling` by the structure's checks) or a call outside a deck writes `*` and
-/// no title, and no jump.
+/// `"{n}"` by default), as a run that jumps to that slide. A key no slide of the deck has
+/// (reported `reference-dangling` by the structure's checks) writes in red, in the deck's
+/// language, that there is no such slide; a call outside a deck writes `*` for the number and
+/// no title. Neither jumps.
 pub(super) fn slide_ref(mut call: Call<'_>) -> Expanded {
     let to = match call.take("to") {
         Some(Prop::String(to)) => to,
@@ -244,14 +248,19 @@ pub(super) fn slide_ref(mut call: Call<'_>) -> Expanded {
         Some(Prop::String(f)) => f,
         Some(_) => return Err("format is a string".into()),
     };
-    let (number, title, props) = match call.structure(StructureRead::Slide(to.clone())) {
+    let shown = |number: &str, title: &str| format.replace("{n}", number).replace("{title}", title);
+    let (props, shown) = match call.structure(StructureRead::Slide(to.clone())) {
         Answer::Slide(Some((number, title))) => (
-            number.to_string(),
-            title,
             BTreeMap::from([("href".to_string(), text(&format!("slide:{to}")))]),
+            shown(&number.to_string(), &title),
         ),
-        _ => (OUTSIDE.to_string(), String::new(), BTreeMap::new()),
+        _ => match call.structure(StructureRead::NoSlide) {
+            Answer::Words(Some(words)) => (
+                BTreeMap::from([("color".to_string(), text(NO_SLIDE_COLOR))]),
+                words.to_string(),
+            ),
+            _ => (BTreeMap::new(), shown(OUTSIDE, "")),
+        },
     };
-    let shown = format.replace("{n}", &number).replace("{title}", &title);
     Ok(node("R", props, vec![Child::Text(shown)]))
 }

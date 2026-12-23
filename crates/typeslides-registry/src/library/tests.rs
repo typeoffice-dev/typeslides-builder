@@ -1314,7 +1314,8 @@ fn an_expansion_that_read_the_palette_is_taken_again_only_while_the_palette_is_t
             &WrittenMemo::default(),
             None,
             &Pins::default(),
-        ));
+        ))
+        .joined();
         assert!(found.is_empty(), "{found:#?}");
         kept.keep(&tree);
         tree
@@ -1413,7 +1414,8 @@ fn an_expansion_whose_call_moved_is_taken_where_the_call_stands_now() {
             &WrittenMemo::default(),
             None,
             &Pins::default(),
-        ));
+        ))
+        .joined();
         let full = registry.expand_tree(deck);
         assert_eq!(
             (&tree, &found),

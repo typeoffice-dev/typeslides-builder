@@ -99,6 +99,27 @@ pub(crate) struct Call<'n> {
     reads: Option<&'n RefCell<StructureReads>>,
 }
 
+/// A deck's tree with every library component call expanded, and what was found on the way.
+pub(crate) struct ExpandedTree {
+    pub(crate) root: Node,
+    /// What the child checks and the expansions found: an error keeps the deck from being
+    /// built.
+    pub(crate) findings: Vec<Diagnostic>,
+    /// What the checks of the deck structure found ([`Checks::findings`]): the deck is built
+    /// with every one of them, the errors included.
+    ///
+    /// [`Checks::findings`]: crate::structure::Checks::findings
+    pub(crate) structure: Vec<Diagnostic>,
+}
+
+impl ExpandedTree {
+    /// The tree and everything found, the structure's checks after the rest.
+    pub(crate) fn joined(mut self) -> (Node, Vec<Diagnostic>) {
+        self.findings.append(&mut self.structure);
+        (self.root, self.findings)
+    }
+}
+
 /// The structure of a call expanded outside a deck: no sections, slides or footnotes.
 static NO_STRUCTURE: DeckStructure = DeckStructure::EMPTY;
 
@@ -696,11 +717,12 @@ impl Registry {
     /// after the expansions' findings.
     pub fn expand_tree(&self, root: &Node) -> (Node, Vec<Diagnostic>) {
         self.expand_tree_with(root, None, self.newest_pins())
+            .joined()
     }
 
     /// [`expand_tree`](Self::expand_tree) at the library versions `pins` pin.
     pub fn expand_tree_pinned(&self, root: &Node, pins: &Pins) -> (Node, Vec<Diagnostic>) {
-        self.expand_tree_with(root, None, pins)
+        self.expand_tree_with(root, None, pins).joined()
     }
 
     /// [`expand_tree`](Self::expand_tree) for a deck whose own components are `deck`, at the
@@ -711,7 +733,7 @@ impl Registry {
         root: &Node,
         deck: Option<&DeckComponents>,
         pins: &Pins,
-    ) -> (Node, Vec<Diagnostic>) {
+    ) -> ExpandedTree {
         let mut findings = Vec::new();
         let palettes = Palettes::of(root);
         let (structure, checks) = DeckStructure::gathered(self, root, &mut Facts::of);
@@ -720,8 +742,11 @@ impl Registry {
         let out = self
             .expand_node(root.clone(), &mut findings, scope)
             .unwrap_or_else(|| Node::new(root.component.clone()));
-        findings.extend(checks.findings(&structure));
-        (out, findings)
+        ExpandedTree {
+            root: out,
+            findings,
+            structure: checks.findings(&structure),
+        }
     }
 
     /// Every child that a component with a record of its own children does not take,
@@ -858,7 +883,7 @@ impl Registry {
         unchanged: &WrittenMemo,
         deck: Option<&DeckComponents>,
         pins: &Pins,
-    ) -> (Node, Vec<Diagnostic>) {
+    ) -> ExpandedTree {
         let mut previous = Previous {
             kept: std::mem::take(&mut kept.kept),
             unchanged,
@@ -1113,9 +1138,13 @@ impl Registry {
         kept.repointed += previous.repointed;
         let mut findings = found.checks;
         findings.append(&mut found.expansions);
-        findings.extend(memo.findings.iter().cloned());
+        let checked = memo.findings.clone();
         kept.structure = Some(memo);
-        (out, findings)
+        ExpandedTree {
+            root: out,
+            findings,
+            structure: checked,
+        }
     }
 
     /// One grandchild of the root expanded in `scope`, from `previous` (or `taken`, where
