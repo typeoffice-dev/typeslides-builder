@@ -172,7 +172,7 @@ fn registry_work(slides: &SlideMemo) -> (PartWork, SlidesWork) {
 }
 
 impl Product for Slides {
-    fn new_memo(&self) -> Box<dyn PartMemo> {
+    fn new_memo(&self) -> Box<dyn PartMemo + Send> {
         Box::new(SlidesMemo::default())
     }
 

@@ -124,7 +124,7 @@ impl PartMemo for SlidesMemo {
         self.layout.clear();
     }
 
-    fn fork(&self) -> Box<dyn PartMemo> {
+    fn fork(&self) -> Box<dyn PartMemo + Send> {
         Box::new(SlidesMemo {
             slides: self.slides.fork(),
             lints: self.lints.fork(),
