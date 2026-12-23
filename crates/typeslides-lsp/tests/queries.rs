@@ -69,7 +69,9 @@ fn built(files: &Files, product: &Slides) -> Documents<Slides> {
 
 /// A server with `files`, its file `file` open and built, and the position of byte `at`.
 fn server(files: &Files, file: &str, at: usize) -> (Client, Value, Value) {
-    let mut c = Client::start_with(files.clone(), json!({}), Options::default());
+    // The server withholds the type-expressible findings unless asked; the set holds every one.
+    let options = json!({ "reportTypeExpressible": true });
+    let mut c = Client::start_with(files.clone(), options, Options::default());
     c.open(file);
     c.built();
     let doc = json!({ "uri": uri(file) });
