@@ -10,6 +10,7 @@ use typecore_draw::{Point, Rect};
 use typecore_model::schema::a;
 use typecore_text::units::{TextUnit, paragraph_chars, units};
 use typeslides_model::deck::{Deck, Slide};
+use typeslides_model::effects::target_shape;
 use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
 use typeslides_render::{TextRangeBox, TextUnitPlace};
@@ -383,7 +384,7 @@ pub(crate) fn shape_text(deck: &Deck, index: usize, spid: &str) -> Option<ShapeT
             }
         }
     };
-    let shape = find_shape(c_sld.as_deref()?.sp_tree.as_deref()?, id)?;
+    let shape = target_shape(c_sld.as_deref()?.sp_tree.as_deref()?, id)?;
     let body = shape_text_body(&scope, shape).ok()??;
     let written = shape.tx_body.as_deref().map_or(&[][..], |b| &b.p[..]);
     let level = |index: usize| {
@@ -405,17 +406,6 @@ pub(crate) fn shape_text(deck: &Deck, index: usize, spid: &str) -> Option<ShapeT
                 }
             })
             .collect(),
-    })
-}
-
-/// The shape `spid` names in `group` or a group inside it.
-fn find_shape<'a>(group: &'a p::GroupShape, spid: &str) -> Option<&'a p::Shape> {
-    group.choice.iter().find_map(|child| match child {
-        p::GroupShapeChoiceChoice::Sp(s) => {
-            (id_of(child)?.to_string() == spid).then_some(s.as_ref())
-        }
-        p::GroupShapeChoiceChoice::GrpSp(g) => find_shape(g, spid),
-        _ => None,
     })
 }
 

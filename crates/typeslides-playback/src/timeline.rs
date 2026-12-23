@@ -12,6 +12,7 @@ mod behaviours;
 mod conditions;
 mod iterate;
 mod reader;
+mod spans;
 mod starts;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -35,6 +36,7 @@ use crate::targets::ShapeText;
 use crate::time::Nested;
 use conditions::Standing;
 use reader::{Found, Reader, children, hidden_when_stopped};
+pub(crate) use spans::Span;
 
 /// Something of a slide's timing the playback reads and does not play.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -369,6 +371,9 @@ pub(crate) struct Timeline {
     pub texts: BTreeMap<String, ShapeText>,
     /// The chart and diagram parts behaviours target, by their id.
     pub graphics: BTreeMap<String, GraphicTarget>,
+    /// The slide's own containers, by `p:cTn@id`: ids name a node within its part, so what plays
+    /// from the layout and the master is not among them.
+    pub spans: BTreeMap<i64, Span>,
     pub unplayed: Vec<Unplayed>,
 }
 
@@ -459,6 +464,7 @@ pub(crate) fn read(
         out.ranges = reader.ranges;
         out.units = reader.units;
         out.graphics = reader.graphics;
+        out.spans = reader.spans;
         out.texts = found
             .texts
             .into_iter()

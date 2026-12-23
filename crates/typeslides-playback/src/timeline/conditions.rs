@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use typeslides_model::schema::p;
 
 use super::reader::{Reader, children};
+use crate::clock::CallPlace;
 use crate::course::Awaited;
 use crate::ends::{self, NodeTime, NodeTimes};
 use crate::input::{Fired, TriggerEvent};
@@ -21,6 +22,17 @@ pub(super) enum Strand {
     Step(usize),
     /// A click of a trigger sequence.
     Click(usize, usize),
+}
+
+impl Strand {
+    /// Where the strand plays on the slide.
+    pub(super) fn place(self) -> CallPlace {
+        match self {
+            Strand::Slide => CallPlace::Slide,
+            Strand::Step(step) => CallPlace::Step(step),
+            Strand::Click(sequence, click) => CallPlace::Trigger { sequence, click },
+        }
+    }
 }
 
 /// A node's time, or the time of a call that stops the sounds, in the strand it was read in.

@@ -1,0 +1,273 @@
+//! The axis of a show against the plan that plays it, and what an edit does to it.
+
+use crate::axis::{AxisScale, PieceKind, ShowAxis};
+use crate::clips_tests::{opened, root};
+use crate::tests::{deck, fade, timing, two_boxes};
+use crate::timing_tests::{FADE, tagged};
+use crate::{Input, Position, ShowPlan};
+
+const SCALE: AxisScale = AxisScale {
+    second: 36.0,
+    wait: 28.0,
+    transition: 36.0,
+    slide: 144.0,
+    gap: 4.0,
+};
+
+/// A slide of `clicks` fades of a second, entered by `transition`.
+fn slide(clicks: u32, transition: &str) -> String {
+    let steps: Vec<Vec<String>> = (0..clicks)
+        .map(|k| vec![fade(10 * (k + 1), 2 + k % 2, 1000)])
+        .collect();
+    two_boxes(transition, &timing(&steps))
+}
+
+/// Three slides: one that fades in and leaves by itself 5 s later, one a click leaves, one that
+/// leaves by itself after 6 s.
+fn three() -> Vec<String> {
+    vec![
+        slide(2, FADE),
+        slide(1, ""),
+        two_boxes(r#"<p:transition advClick="0" advTm="6000"/>"#, ""),
+    ]
+}
+
+fn whole_axis(plan: &ShowPlan, recorded: bool) -> ShowAxis {
+    ShowAxis::new(plan, plan.order().iter().copied(), SCALE, recorded)
+}
+
+/// The slide the show stands on.
+fn slide_of(at: &Position) -> Option<usize> {
+    match *at {
+        Position::Step { slide, .. } | Position::Transition { slide, .. } => Some(slide),
+        Position::End => None,
+    }
+}
+
+#[test]
+fn in_recorded_time_the_axis_is_where_the_show_stands_at_every_millisecond() {
+    // Recorded clicks within and past the effects, a transition, steps nobody recorded, and
+    // records past the last step (testing/vrt/playback/make_deck.py --timings).
+    let deck = opened(&root("testing/vrt/cases/playback-timings/deck.pptx"));
+    let plan = ShowPlan::new(&deck);
+    let axis = whole_axis(&plan, true);
+    let ms = SCALE.second / 1000.0;
+    let mut at = plan.start();
+    let mut x = 0.0;
+    let mut clicks = 0;
+    while let Some(slide) = slide_of(&at) {
+        let drawn = axis.x(slide, &at).expect("a place on the axis");
+        assert!((drawn - x).abs() < 1e-6, "{at:?} is at {drawn}, not {x}");
+        // In the middle of the millisecond, or of the wait the show stands in.
+        assert_eq!(axis.at(x + ms / 2.0), Some((slide, at.clone())));
+        let waits = match at {
+            Position::Step { slide, step, t, .. } => {
+                let summary = plan.slide(slide).expect("a summary");
+                step + 1 < summary.step_ends.len()
+                    && summary.recorded.len() <= step
+                    && summary.step_ends[step].is_none_or(|end| t >= end)
+            }
+            Position::Transition { .. } | Position::End => false,
+        };
+        if waits {
+            clicks += 1;
+            x += SCALE.wait;
+            at = plan.next(&at, Input::Click);
+        } else {
+            x += ms;
+            at = plan.next(&at, Input::Elapsed(1));
+        }
+    }
+    assert!(
+        (axis.width() - x).abs() < 1e-6,
+        "{} is not {x}",
+        axis.width()
+    );
+    assert_eq!(clicks, 6, "the clicks nobody recorded");
+}
+
+#[test]
+fn a_slide_is_its_transition_its_steps_and_what_is_left_of_its_time() {
+    let plan = ShowPlan::new(&deck(&three()));
+    let axis = whole_axis(&plan, false);
+    let kinds = |place: usize| -> Vec<(PieceKind, f64, f64)> {
+        axis.segments()[place]
+            .pieces
+            .iter()
+            .map(|p| (p.kind, p.length, p.width))
+            .collect()
+    };
+    assert_eq!(
+        kinds(0),
+        [
+            (PieceKind::Transition, 1000.0, 36.0),
+            (PieceKind::Run, 0.0, 0.0),
+            (PieceKind::Wait, 0.0, 28.0),
+            (PieceKind::Run, 1000.0, 36.0),
+            (PieceKind::Wait, 0.0, 28.0),
+            (PieceKind::Run, 1000.0, 36.0),
+            (PieceKind::Rest, 3000.0, 108.0),
+            (PieceKind::Pad, 0.0, 4.0),
+        ]
+    );
+    assert_eq!(
+        kinds(1),
+        [
+            (PieceKind::Run, 0.0, 0.0),
+            (PieceKind::Wait, 0.0, 28.0),
+            (PieceKind::Run, 1000.0, 36.0),
+            (PieceKind::Pad, 0.0, 80.0),
+            (PieceKind::Wait, 0.0, 28.0),
+        ]
+    );
+    // Nothing waits after the last slide.
+    assert_eq!(
+        kinds(2),
+        [(PieceKind::Run, 0.0, 0.0), (PieceKind::Rest, 6000.0, 216.0)]
+    );
+    let bodies: Vec<_> = axis
+        .segments()
+        .iter()
+        .map(|s| (s.body, s.settles))
+        .collect();
+    assert_eq!(
+        bodies,
+        [
+            ((36.0, 272.0), 2000.0),
+            ((0.0, 144.0), 1000.0),
+            ((0.0, 216.0), 0.0)
+        ]
+    );
+    assert_eq!(axis.width(), 276.0 + 172.0 + 216.0);
+}
+
+#[test]
+fn the_ruler_counts_anew_behind_a_wait() {
+    let plan = ShowPlan::new(&deck(&three()));
+    let axis = whole_axis(&plan, false);
+    let ruled = |place: usize| axis.ruled(place).map(|(at, _)| at).collect::<Vec<_>>();
+    assert_eq!(
+        ruled(0),
+        [0.0, 1000.0, 1000.0, 0.0, 1000.0, 0.0, 1000.0, 4000.0]
+    );
+    // The first slide leaves by itself: the ruler runs on into the second.
+    assert_eq!(ruled(1), [4000.0, 4000.0, 0.0, 1000.0, 1000.0]);
+    assert_eq!(ruled(2), [0.0, 0.0]);
+}
+
+#[test]
+fn a_click_recorded_before_the_effects_end_cuts_them_short() {
+    // Clicks 400 ms and 900 ms into the slide, on effects of a second.
+    let deck = tagged("|.4|.5", 2, "");
+    let plan = ShowPlan::new(&deck);
+    let recorded = whole_axis(&plan, true);
+    let pieces: Vec<_> = recorded.segments()[0]
+        .pieces
+        .iter()
+        .map(|p| (p.kind, p.step, p.length, p.shown))
+        .collect();
+    assert_eq!(
+        pieces,
+        [
+            (PieceKind::Run, 0, 0.0, 0.0),
+            (PieceKind::Wait, 0, 400.0, 0.0),
+            (PieceKind::Run, 1, 500.0, 400.0),
+            (PieceKind::Run, 2, 1000.0, 900.0),
+        ]
+    );
+    // As the slide states it, each click waits and each effect plays through.
+    assert_eq!(whole_axis(&plan, false).segments()[0].settles, 2000.0);
+}
+
+#[test]
+fn an_edit_reads_the_edited_slide_and_moves_what_follows() {
+    let mut slides = three();
+    let mut plan = ShowPlan::new(&deck(&slides));
+    let mut kept = [whole_axis(&plan, false), whole_axis(&plan, true)];
+    // A second click on the slide in the middle, a longer stay on the first, then both back.
+    let edits = [
+        (1, slide(2, "")),
+        (0, slide(2, &FADE.replace("5000", "9000"))),
+        (1, slide(1, "")),
+        (2, two_boxes("", "")),
+    ];
+    for (index, xml) in edits {
+        slides[index] = xml;
+        let edited = deck(&slides);
+        plan.update(&edited, index);
+        for (axis, recorded) in kept.iter_mut().zip([false, true]) {
+            axis.update(&plan, index);
+            let fresh = whole_axis(&plan, recorded);
+            assert_eq!(axis.segments(), fresh.segments());
+            for place in 0..=slides.len() {
+                assert!((axis.left(place) - fresh.left(place)).abs() < 1e-9);
+                assert_eq!(
+                    axis.ruled(place).collect::<Vec<_>>(),
+                    fresh.ruled(place).collect::<Vec<_>>()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_slide_a_custom_show_plays_twice_is_read_at_both_places() {
+    let mut slides = three();
+    let mut plan = ShowPlan::new(&deck(&slides));
+    let mut axis = ShowAxis::new(&plan, [1, 0, 1], SCALE, false);
+    let before = axis.width();
+    slides[1] = slide(3, "");
+    plan.update(&deck(&slides), 1);
+    axis.update(&plan, 1);
+    assert_eq!(axis.segments()[0].pieces.len(), 8);
+    assert_eq!(
+        axis.segments()[2].pieces.len(),
+        7,
+        "nothing waits after the last"
+    );
+    assert!(axis.width() > before);
+    // Each place answers with the place before it as where the transition comes from.
+    let into = axis.left(1) + 1.0;
+    assert_eq!(
+        axis.at(into),
+        Some((
+            1,
+            Position::Transition {
+                slide: 0,
+                from: Some(1),
+                t: 27
+            }
+        ))
+    );
+}
+
+#[test]
+fn a_view_is_given_the_slides_it_shows() {
+    let slides: Vec<String> = (0..40).map(|_| slide(1, "")).collect();
+    let plan = ShowPlan::new(&deck(&slides));
+    let axis = whole_axis(&plan, false);
+    // Each slide takes 172.
+    let shown: Vec<_> = axis
+        .visible(1000.0, 1400.0)
+        .map(|(place, left, _)| (place, left))
+        .collect();
+    assert_eq!(shown, [(5, 860.0), (6, 1032.0), (7, 1204.0), (8, 1376.0)]);
+    assert_eq!(axis.visible(-50.0, 10.0).count(), 1);
+    assert_eq!(axis.visible(1e6, 2e6).count(), 0);
+}
+
+#[test]
+fn a_position_of_another_slide_has_no_place() {
+    let plan = ShowPlan::new(&deck(&three()));
+    let axis = whole_axis(&plan, false);
+    let at = Position::Step {
+        slide: 1,
+        step: 1,
+        t: 500,
+        shown: 500,
+    };
+    assert_eq!(axis.x(1, &at), Some(276.0 + 28.0 + 18.0));
+    assert_eq!(axis.x(0, &at), None);
+    assert_eq!(axis.x(1, &Position::End), None);
+    assert_eq!(axis.x(9, &at), None);
+}

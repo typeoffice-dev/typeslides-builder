@@ -9,8 +9,11 @@ use typecore_model::resolve::Palette;
 use typeslides_model::schema::p;
 
 use super::conditions::{Standing, Strand, delay_of, never_comes};
+use super::iterate::Turns;
 use super::starts::{fill_of, repeats_of, simple_ms, starts_with_slide, stays_with_parent};
-use super::{Behaviour, Part, Step, TextRange, Timeline, Trigger, UnitTarget, Unplayed};
+use super::{
+    Behaviour, Part, Span, Step, TextRange, Timeline, Trigger, UnitTarget, Unplayed, spans,
+};
 use crate::clock::MediaCall;
 use crate::course::{Awaited, Came, Course, Run};
 use crate::ends::{self, NodeTime, NodeTimes};
@@ -133,6 +136,10 @@ pub(super) struct Reader<'t> {
     pub(super) units: BTreeMap<String, UnitTarget>,
     pub(super) graphics: BTreeMap<String, GraphicTarget>,
     pub(super) unplayed: Vec<Unplayed>,
+    /// The containers of the step being read.
+    pub(super) read: Vec<spans::Read>,
+    /// The containers of the steps read, by `p:cTn@id`.
+    pub(super) spans: BTreeMap<i64, Span>,
     /// The texts asked so far, by shape.
     pub(super) texts: BTreeMap<String, Option<ShapeText>>,
     pub(super) text: &'t mut dyn FnMut(&str) -> Option<ShapeText>,
@@ -202,6 +209,8 @@ impl<'t> Reader<'t> {
             units: BTreeMap::new(),
             graphics: BTreeMap::new(),
             unplayed: Vec::new(),
+            read: Vec::new(),
+            spans: BTreeMap::new(),
             texts: before.texts,
             text,
             palette,
@@ -411,12 +420,13 @@ impl Reader<'_> {
         step
     }
 
-    /// One child of a sequence, read as a step that starts at 0.
-    fn step(&mut self, child: &p::TimeNodeListChoiceChoice) -> Step {
+    /// One child of a sequence, read as a step that starts at 0 and plays at `place`.
+    fn step(&mut self, child: &p::TimeNodeListChoiceChoice, place: CallPlace) -> Step {
         let mut step = Step::default();
         let mut times = NodeTimes::default();
         let context = Context::default();
         self.open = false;
+        self.read.clear();
         // The step's own start is the click; its content is timed from it.
         let end = if let p::TimeNodeListChoiceChoice::Par(par) = child {
             par.c_tn.as_deref().and_then(|ctn| {
@@ -452,6 +462,7 @@ impl Reader<'_> {
         self.strand = Strand::Slide;
         self.start = Some(0.0);
         self.open = false;
+        self.read.clear();
         let context = Context::default();
         let read = if nodes.iter().any(|node| self.node_waits(node)) {
             self.play_out(
@@ -480,7 +491,9 @@ impl Reader<'_> {
     /// Keeps where the nodes of the strand just read stand.
     fn leave_strand(&mut self, times: NodeTimes, behaviours: &[Behaviour]) {
         let at = (self.strand, self.start);
-        for (id, time) in times.into_read() {
+        let times = times.into_read();
+        self.settle(&times);
+        for (id, time) in times {
             self.found.note(self.part, id, at, time);
         }
         for b in behaviours {
@@ -633,11 +646,16 @@ impl Reader<'_> {
             }
             play = end.or(play);
         }
-        if let (Some(iterate), Some(before)) = (ctn.iterate.as_deref(), &entrances_before) {
-            play = self.iterate(iterate, play, &mut timing, out, first, before);
-        }
+        let turns = match (ctn.iterate.as_deref(), &entrances_before) {
+            (Some(iterate), Some(before)) => {
+                self.iterate(iterate, play, &mut timing, out, first, before)
+            }
+            _ => Turns::once(play),
+        };
+        play = turns.play;
+        timing.simple = timing.simple.or(play);
+        self.keep(ctn, &timing, turns);
         let end = if own_clock {
-            timing.simple = timing.simple.or(play);
             times.leave(&timing);
             let end = timing.end();
             let timing = Arc::new(timing);
@@ -830,6 +848,7 @@ impl Reader<'_> {
     ) {
         self.names_read = Names::Reading;
         let before = (self.order, self.copies, self.next_click.len(), self.missed);
+        let kept = self.read.len();
         let mut times = NodeTimes::default();
         let mut named = Vec::new();
         for node in nodes {
@@ -838,6 +857,7 @@ impl Reader<'_> {
         let (order, copies, next_click, missed) = before;
         (self.order, self.copies, self.missed) = (order, copies, missed);
         self.next_click.truncate(next_click);
+        self.read.truncate(kept);
     }
 
     /// A node of an effect's `p:subTnLst` (its sound, or an after effect: hide after the effect,
