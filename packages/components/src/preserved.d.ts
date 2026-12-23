@@ -38,6 +38,8 @@ export declare const Kept: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
   children?: never;
 }>;
 

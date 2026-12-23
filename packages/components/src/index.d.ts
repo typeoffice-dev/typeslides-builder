@@ -71,8 +71,10 @@ export declare const Appear: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
   /**
-   * How long the effect plays.
+   * How long one pass of the effect plays.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
@@ -81,6 +83,36 @@ export declare const Appear: S.Component<{
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
+  /**
+   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
   children?: never;
 }>;
 
@@ -240,8 +272,10 @@ export declare const Fade: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
   /**
-   * How long the effect plays.
+   * How long one pass of the effect plays.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
@@ -250,6 +284,36 @@ export declare const Fade: S.Component<{
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
+  /**
+   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
   children?: never;
 }>;
 
@@ -267,8 +331,10 @@ export declare const FadeOut: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
   /**
-   * How long the effect plays.
+   * How long one pass of the effect plays.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
@@ -277,6 +343,36 @@ export declare const FadeOut: S.Component<{
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
+  /**
+   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
   children?: never;
 }>;
 
@@ -303,8 +399,10 @@ export declare const FloatIn: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
   /**
-   * How long the effect plays.
+   * How long one pass of the effect plays.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
@@ -313,6 +411,36 @@ export declare const FloatIn: S.Component<{
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
+  /**
+   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
   children?: never;
 }>;
 
@@ -330,8 +458,10 @@ export declare const FlyIn: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
   /**
-   * How long the effect plays.
+   * How long one pass of the effect plays.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
@@ -340,6 +470,36 @@ export declare const FlyIn: S.Component<{
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
+  /**
+   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
   /** The side the target comes in from. */
   from?: S.Side;
   children?: never;
@@ -808,8 +968,10 @@ export declare const Split: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
   /**
-   * How long the effect plays.
+   * How long one pass of the effect plays.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
@@ -818,6 +980,36 @@ export declare const Split: S.Component<{
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
+  /**
+   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
   children?: never;
 }>;
 
@@ -994,8 +1186,10 @@ export declare const Wipe: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
   /**
-   * How long the effect plays.
+   * How long one pass of the effect plays.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
@@ -1004,6 +1198,36 @@ export declare const Wipe: S.Component<{
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
+  /**
+   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
   /** The side the target comes in from. */
   from?: S.Side;
   children?: never;
@@ -1023,8 +1247,10 @@ export declare const Zoom: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
   /**
-   * How long the effect plays.
+   * How long one pass of the effect plays.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
@@ -1033,6 +1259,36 @@ export declare const Zoom: S.Component<{
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
+  /**
+   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
   children?: never;
 }>;
 

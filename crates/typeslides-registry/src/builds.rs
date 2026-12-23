@@ -14,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
 
 use crate::Registry;
+use crate::library::{hold, number_nodes, triggered_sequence};
 use typecore_registry::diagnostic::{Code, Diagnostic, Problem};
 use typecore_registry::node::{Child, Node, Prop, object};
 
@@ -298,26 +299,14 @@ fn shape_target(key: &str) -> Prop {
     object([("spTgt", object([("spid", Prop::String(key.to_string()))]))])
 }
 
-/// The interactive sequence that plays `m` when its picture is clicked: a video toggles
-/// between playing and paused, an audio plays from the start for its length.
-fn interactive(m: &Media, duration: Option<i64>, id: &mut impl FnMut() -> i64) -> Prop {
-    let click = || {
-        object([
-            ("evt", "onClick".into()),
-            ("delay", n(0)),
-            ("tgtEl", shape_target(&m.key)),
-        ])
-    };
-    let seq_id = id();
-    let outer = id();
-    let inner = id();
-    let effect = id();
+/// The sequence a click on the picture of `m` plays: a video toggles between playing and
+/// paused, an audio plays from the start for its length. Its time nodes are not numbered yet.
+fn interactive(m: &Media, duration: Option<i64>) -> Prop {
     let (preset, command, length) = if m.video {
         (2, "togglePause", 1)
     } else {
         (1, "playFrom(0.0)", duration.unwrap_or(1))
     };
-    let behaviour = id();
     let command = object([(
         "cmd",
         object([
@@ -326,14 +315,7 @@ fn interactive(m: &Media, duration: Option<i64>, id: &mut impl FnMut() -> i64) -
             (
                 "cBhvr",
                 object([
-                    (
-                        "cTn",
-                        object([
-                            ("id", n(behaviour)),
-                            ("dur", n(length)),
-                            ("fill", "hold".into()),
-                        ]),
-                    ),
+                    ("cTn", object([("dur", n(length)), ("fill", "hold".into())])),
                     ("tgtEl", shape_target(&m.key)),
                 ]),
             ),
@@ -343,7 +325,6 @@ fn interactive(m: &Media, duration: Option<i64>, id: &mut impl FnMut() -> i64) -
     let effect = object([(
         "cTn",
         object([
-            ("id", n(effect)),
             ("presetId", n(preset)),
             ("presetClass", "mediacall".into()),
             ("presetSubtype", n(0)),
@@ -353,46 +334,8 @@ fn interactive(m: &Media, duration: Option<i64>, id: &mut impl FnMut() -> i64) -
             ("childTnLst", command),
         ]),
     )]);
-    let group = |gid: i64, child: Prop| {
-        object([(
-            "cTn",
-            object([
-                ("id", n(gid)),
-                ("fill", "hold".into()),
-                ("stCondLst", at_once()),
-                ("childTnLst", object([("par", child)])),
-            ]),
-        )])
-    };
-    let groups = group(outer, group(inner, effect));
-    object([(
-        "seq",
-        object([
-            ("concurrent", Prop::Bool(true)),
-            ("nextAc", "seek".into()),
-            (
-                "cTn",
-                object([
-                    ("id", n(seq_id)),
-                    ("restart", "whenNotActive".into()),
-                    ("fill", "hold".into()),
-                    ("evtFilter", "cancelBubble".into()),
-                    ("nodeType", "interactiveSeq".into()),
-                    ("stCondLst", object([("cond", click())])),
-                    (
-                        "endSync",
-                        object([
-                            ("evt", "end".into()),
-                            ("delay", n(0)),
-                            ("rtn", object([("val", "all".into())])),
-                        ]),
-                    ),
-                    ("childTnLst", object([("par", groups)])),
-                ]),
-            ),
-            ("nextCondLst", object([("cond", click())])),
-        ]),
-    )])
+    let step = hold(at_once(), vec![hold(at_once(), vec![effect])]);
+    object([("seq", triggered_sequence(&m.key, vec![step]))])
 }
 
 /// The media node that holds `m`'s volume and keeps its picture shown.
@@ -459,7 +402,9 @@ pub(crate) fn add_media_timing(
     let mut nodes: Vec<Prop> = Vec::new();
     for m in &found {
         if m.video || m.duration.is_some() {
-            nodes.push(interactive(m, m.duration, &mut id));
+            let mut sequence = interactive(m, m.duration);
+            number_nodes(&mut sequence, &mut || id() as f64);
+            nodes.push(sequence);
         }
         nodes.push(media_node(m, id()));
     }

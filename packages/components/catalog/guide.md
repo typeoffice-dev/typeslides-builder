@@ -15,7 +15,7 @@
 - [layout-unknown] Put every slide on a slide layout id the deck defines.
 - [placeholder-unpaired] Give a placeholder the `type` and `idx` of a placeholder its slide layout has.
 - [key-duplicate] Give each element of a slide, each layout of a master and each master of a deck its own `key`.
-- [reference-dangling] Point an effect's `target`, a connector's ends and an `anchor` at the key of an element on the same slide, and a `SlideRef`'s `to` at a slide key.
+- [reference-dangling] Point an effect's `target` and `trigger`, a connector's ends and an `anchor` at the key of an element on the same slide, and a `SlideRef`'s `to` at a slide key.
 - [child-not-allowed] Put a child only where its parent takes it.
 - [library-invalid] Keep a library component's own rules: rows no longer than the table's columns.
 - [footnote-unplaced] Show each `Footnote` in its slide's `Footnotes` or a `SourceList`.
@@ -134,6 +134,8 @@
 
 `+item` and `+container`: the layout props an element placed by a `Box` and a `Box` take.
 
+`+effect`: { target: string; start?: EffectStart; trigger?: string; duration?: number; delay?: number; repeat?: number | "untilNextClick" | "untilSlideEnd"; autoReverse?: boolean; rewind?: boolean; accel?: Percent; decel?: Percent; speed?: Percent }.
+
 - Box: { group?: boolean; area?: AreaSpec } +item +container
 - CustomShow: { name: string; slides: string[] }
 - HandoutMaster: { cSld?: Omit<CommonSlideDataProps, "spTree">; clrMap?: PHandoutMasterProps["clrMap"] } +props of `p:CT_HandoutMaster`
@@ -193,14 +195,14 @@
 - Shape: the schema props of `p:CT_Shape` +item
 - Swatch: { color: Color; label: string | number; value?: string; chipHeight?: Length; design?: "basic" } +item
 - Animate: {  }
-- Appear: { target: string; start?: EffectStart; duration?: number; delay?: number }
-- Fade: { target: string; start?: EffectStart; duration?: number; delay?: number }
-- FadeOut: { target: string; start?: EffectStart; duration?: number; delay?: number }
-- FloatIn: { target: string; start?: EffectStart; duration?: number; delay?: number }
-- FlyIn: { target: string; start?: EffectStart; duration?: number; delay?: number; from?: Side }
-- Split: { target: string; start?: EffectStart; duration?: number; delay?: number }
-- Wipe: { target: string; start?: EffectStart; duration?: number; delay?: number; from?: Side }
-- Zoom: { target: string; start?: EffectStart; duration?: number; delay?: number }
+- Appear +effect
+- Fade +effect
+- FadeOut +effect
+- FloatIn +effect
+- FlyIn: { from?: Side } +effect
+- Split +effect
+- Wipe: { from?: Side } +effect
+- Zoom +effect
 - Comment: { author: string; created: string; id?: string; initials?: string; status?: "active" | "resolved" | "closed"; pos?: { x: Length; y: Length }; replies?: CommentReply[] }
 - Cycle: { items: (string | number)[]; diameter: Length; nodeSize?: Length; fill?: Fill; color?: Color; textSize?: FontSize; design?: "basic" } +item
 - Hierarchy: { items: ListItem[]; nodeWidth?: Length; levelGap?: Length; siblingGap?: Length; fill?: Fill; color?: Color; textSize?: FontSize; design?: "basic" } +item

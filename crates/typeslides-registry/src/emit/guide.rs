@@ -8,7 +8,9 @@ use std::fmt::Write as _;
 
 use super::ts::{Ctx, render};
 use crate::Registry;
-use crate::meta::{Category, ComponentMeta, LayoutProps, PropGroup, PropSource, Tier};
+use crate::meta::{
+    Category, ComponentMeta, EFFECT_PROPS, LayoutProps, PropGroup, PropMeta, PropSource, Tier,
+};
 
 /// Types as the guide writes them: authored units, no namespace prefix.
 const GUIDE: Ctx = Ctx {
@@ -69,7 +71,7 @@ pub(crate) const RULES: &[(&str, &str)] = &[
     ),
     (
         "reference-dangling",
-        "Point an effect's `target`, a connector's ends and an `anchor` at the key of an element on the same slide, and a `SlideRef`'s `to` at a slide key.",
+        "Point an effect's `target` and `trigger`, a connector's ends and an `anchor` at the key of an element on the same slide, and a `SlideRef`'s `to` at a slide key.",
     ),
     (
         "child-not-allowed",
@@ -98,8 +100,36 @@ fn layout_note(layout: LayoutProps) -> &'static str {
     }
 }
 
-/// One component's type line: its declared props, required ones first, and what it takes
-/// beside them.
+/// `props` as the guide writes an object type: required ones first, then common, then advanced.
+fn object_type<'p>(
+    registry: &Registry,
+    props: impl Iterator<Item = &'p PropMeta> + Clone,
+) -> String {
+    let mut out: Vec<String> = Vec::new();
+    for group in [PropGroup::Required, PropGroup::Common, PropGroup::Advanced] {
+        for p in props.clone().filter(|p| p.group == group) {
+            let optional = if group == PropGroup::Required {
+                ""
+            } else {
+                "?"
+            };
+            out.push(format!(
+                "{}{optional}: {}",
+                p.name,
+                render(registry, &p.ts, GUIDE)
+            ));
+        }
+    }
+    format!("{{ {} }}", out.join("; "))
+}
+
+/// Whether `prop` is one every effect takes.
+fn of_every_effect(prop: &PropMeta) -> bool {
+    EFFECT_PROPS.iter().any(|p| p.name == prop.name)
+}
+
+/// One component's type line: its declared props and what it takes beside them. An effect's
+/// line leaves out what every effect takes, which the guide writes once.
 fn type_line(registry: &Registry, m: &ComponentMeta) -> String {
     let mut out = format!("- {}", m.name);
     match m.props {
@@ -107,22 +137,14 @@ fn type_line(registry: &Registry, m: &ComponentMeta) -> String {
             let _ = write!(out, ": the schema props of `{ct}`");
         }
         PropSource::Declared(list) | PropSource::DeclaredOver { declared: list, .. } => {
-            let mut props: Vec<String> = Vec::new();
-            for group in [PropGroup::Required, PropGroup::Common, PropGroup::Advanced] {
-                for p in list.iter().filter(|p| p.group == group) {
-                    let optional = if group == PropGroup::Required {
-                        ""
-                    } else {
-                        "?"
-                    };
-                    props.push(format!(
-                        "{}{optional}: {}",
-                        p.name,
-                        render(registry, &p.ts, GUIDE)
-                    ));
-                }
+            let effect = list.iter().filter(|p| of_every_effect(p)).count() == EFFECT_PROPS.len();
+            let own = list.iter().filter(|p| !(effect && of_every_effect(p)));
+            if !effect || own.clone().next().is_some() {
+                let _ = write!(out, ": {}", object_type(registry, own));
             }
-            let _ = write!(out, ": {{ {} }}", props.join("; "));
+            if effect {
+                out.push_str(" +effect");
+            }
             if let PropSource::DeclaredOver { over, .. } = m.props {
                 let _ = write!(out, " +props of `{over}`");
             }
@@ -172,6 +194,11 @@ pub(crate) fn guide(registry: &Registry) -> String {
     }
     out.push_str("\n## Types\n\n");
     out.push_str("`+item` and `+container`: the layout props an element placed by a `Box` and a `Box` take.\n\n");
+    let _ = writeln!(
+        out,
+        "`+effect`: {}.\n",
+        object_type(registry, EFFECT_PROPS.iter())
+    );
     for m in &authoring {
         let _ = writeln!(out, "{}", type_line(registry, m));
     }
@@ -234,9 +261,11 @@ mod tests {
                     );
                 }
                 "Index" => assert!(line.starts_with("- "), "{line}"),
-                // The one line that says what the type lines' marks mean.
+                // The lines that say what the type lines' marks mean.
                 "Types" => assert!(
-                    line.starts_with("- ") || line.starts_with("`+item`"),
+                    ["- ", "`+item`", "`+effect`"]
+                        .iter()
+                        .any(|start| line.starts_with(start)),
                     "{line}"
                 ),
                 other => panic!("a line outside the guide's sections ({other}): {line}"),

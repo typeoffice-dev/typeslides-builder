@@ -3,23 +3,36 @@
 //! expansion's root is a schema component takes that root's schema props only through its
 //! `shape` prop, as residue (`docs/design/agent-authoring.md`, authoring-tier props).
 
+use super::effect_props::{DIRECTED_EFFECT_PROPS, EFFECT_PROPS, KEPT_PROPS};
 use super::*;
 use crate::library::generated as g;
 
-const fn optional(name: &'static str, ts: TsType, description: &'static str) -> PropMeta {
+pub(super) const fn optional(
+    name: &'static str,
+    ts: TsType,
+    description: &'static str,
+) -> PropMeta {
     PropMeta::new(name, ts, PropGroup::Common, description)
 }
 
-const fn advanced(name: &'static str, ts: TsType, description: &'static str) -> PropMeta {
+pub(super) const fn advanced(
+    name: &'static str,
+    ts: TsType,
+    description: &'static str,
+) -> PropMeta {
     PropMeta::new(name, ts, PropGroup::Advanced, description)
 }
 
-const fn required(name: &'static str, ts: TsType, description: &'static str) -> PropMeta {
+pub(super) const fn required(
+    name: &'static str,
+    ts: TsType,
+    description: &'static str,
+) -> PropMeta {
     PropMeta::new(name, ts, PropGroup::Required, description)
 }
 
-const STRING: TsType = TsType::Name("string");
-const NUMBER: TsType = TsType::Name("number");
+pub(super) const STRING: TsType = TsType::Name("string");
+pub(super) const NUMBER: TsType = TsType::Name("number");
 
 const FRAME: PropMeta = optional(
     "frame",
@@ -145,44 +158,6 @@ const fn text_shape(
 /// shape's schema props.
 const SHAPE_PROPS: &[PropMeta] = &[FRAME, GEOMETRY, FILL, LINE, NAME, TAGS, SHAPE];
 
-/// What every effect takes.
-const EFFECT_PROPS: &[PropMeta] = &[
-    required(
-        "target",
-        STRING,
-        "The key of the shape the effect plays on.",
-    )
-    .deck(DeckValues::ShapeKey),
-    optional(
-        "start",
-        TsType::Name("EffectStart"),
-        "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
-    )
-    .default("\"onClick\""),
-    optional("duration", NUMBER, "How long the effect plays.")
-        .unit(Unit::Seconds)
-        .range(Some(0.0), None),
-    optional(
-        "delay",
-        NUMBER,
-        "How long the effect waits after it starts.",
-    )
-    .unit(Unit::Seconds)
-    .range(Some(0.0), None)
-    .default("0"),
-];
-const DIRECTED_EFFECT_PROPS: &[PropMeta] = &[
-    EFFECT_PROPS[0],
-    EFFECT_PROPS[1],
-    EFFECT_PROPS[2],
-    EFFECT_PROPS[3],
-    optional(
-        "from",
-        TsType::Name("Side"),
-        "The side the target comes in from.",
-    ),
-];
-
 /// A narration's props (`docs/design/playback.md` 「내레이션」): the recording and what was
 /// recorded with it.
 /// A time of a narration's record: seconds, or the file's own `ST_UniversalTimeOffset`
@@ -274,15 +249,6 @@ const NARRATION_PROPS: &[PropMeta] = &[
         "The picture the editing view shows, in the deck's files.",
     )
     .default("\"media/narration/icon.png\""),
-];
-
-const KEPT_PROPS: &[PropMeta] = &[
-    required(
-        "effect",
-        TsType::Props("p:CT_TLTimeNodeParallel"),
-        "The imported effect's time node, without its number, start and build group.",
-    ),
-    EFFECT_PROPS[1],
 ];
 
 const fn effect(name: &'static str, summary: &'static str, props: &'static [PropMeta]) -> Record {

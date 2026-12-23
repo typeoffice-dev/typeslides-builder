@@ -19,10 +19,12 @@ use typecore_registry::layout::BOX;
 use typecore_registry::node::Child;
 use typecore_registry::queries::{Accepted, ProductQueries};
 
+mod effect_props;
 pub(crate) mod library;
 mod primitives;
 pub(crate) mod structure;
 
+pub(crate) use effect_props::EFFECT_PROPS;
 pub use primitives::{AREAS, Area};
 pub use structure::ANY_FIELD;
 

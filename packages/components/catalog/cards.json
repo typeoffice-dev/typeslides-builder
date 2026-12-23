@@ -1150,7 +1150,13 @@
           "type": "EffectStart"
         },
         {
-          "description": "How long the effect plays.",
+          "deckValues": "shapeKey",
+          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass of the effect plays.",
           "name": "duration",
           "range": {
             "max": null,
@@ -1169,6 +1175,37 @@
           },
           "type": "number",
           "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
         }
       ],
       "source": "declared"
@@ -13706,7 +13743,13 @@
           "type": "EffectStart"
         },
         {
-          "description": "How long the effect plays.",
+          "deckValues": "shapeKey",
+          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass of the effect plays.",
           "name": "duration",
           "range": {
             "max": null,
@@ -13725,6 +13768,37 @@
           },
           "type": "number",
           "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
         }
       ],
       "source": "declared"
@@ -13770,7 +13844,13 @@
           "type": "EffectStart"
         },
         {
-          "description": "How long the effect plays.",
+          "deckValues": "shapeKey",
+          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass of the effect plays.",
           "name": "duration",
           "range": {
             "max": null,
@@ -13789,6 +13869,37 @@
           },
           "type": "number",
           "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
         }
       ],
       "source": "declared"
@@ -14351,7 +14462,13 @@
           "type": "EffectStart"
         },
         {
-          "description": "How long the effect plays.",
+          "deckValues": "shapeKey",
+          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass of the effect plays.",
           "name": "duration",
           "range": {
             "max": null,
@@ -14370,6 +14487,37 @@
           },
           "type": "number",
           "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
         }
       ],
       "source": "declared"
@@ -14415,7 +14563,13 @@
           "type": "EffectStart"
         },
         {
-          "description": "How long the effect plays.",
+          "deckValues": "shapeKey",
+          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass of the effect plays.",
           "name": "duration",
           "range": {
             "max": null,
@@ -14434,6 +14588,37 @@
           },
           "type": "number",
           "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
         },
         {
           "description": "The side the target comes in from.",
@@ -18446,6 +18631,12 @@
           "description": "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
           "name": "start",
           "type": "EffectStart"
+        },
+        {
+          "deckValues": "shapeKey",
+          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "name": "trigger",
+          "type": "string"
         }
       ],
       "source": "declared"
@@ -36168,7 +36359,13 @@
           "type": "EffectStart"
         },
         {
-          "description": "How long the effect plays.",
+          "deckValues": "shapeKey",
+          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass of the effect plays.",
           "name": "duration",
           "range": {
             "max": null,
@@ -36187,6 +36384,37 @@
           },
           "type": "number",
           "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
         }
       ],
       "source": "declared"
@@ -43797,7 +44025,13 @@
           "type": "EffectStart"
         },
         {
-          "description": "How long the effect plays.",
+          "deckValues": "shapeKey",
+          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass of the effect plays.",
           "name": "duration",
           "range": {
             "max": null,
@@ -43816,6 +44050,37 @@
           },
           "type": "number",
           "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
         },
         {
           "description": "The side the target comes in from.",
@@ -43948,7 +44213,13 @@
           "type": "EffectStart"
         },
         {
-          "description": "How long the effect plays.",
+          "deckValues": "shapeKey",
+          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass of the effect plays.",
           "name": "duration",
           "range": {
             "max": null,
@@ -43967,6 +44238,37 @@
           },
           "type": "number",
           "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
         }
       ],
       "source": "declared"
