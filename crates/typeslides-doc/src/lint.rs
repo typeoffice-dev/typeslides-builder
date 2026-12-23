@@ -68,7 +68,7 @@ pub(crate) fn tree_lints(
 /// ([`SlideMemo::child_from`]).
 ///
 /// Bound: one entry per child of the last tree's root.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 struct HexMemo {
     children: Vec<Option<HexChild>>,
     /// Each master's colors, as the last build read them.
@@ -80,7 +80,7 @@ struct HexMemo {
 
 /// What `hex-theme` found of one child of the root: the master each slide it holds follows,
 /// their colors, the findings and the last build that met it.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct HexChild {
     used: Vec<Option<usize>>,
     colors: Vec<ThemeColors>,
@@ -98,7 +98,7 @@ type ThemeColors = Vec<(&'static str, String)>;
 /// stand in the order of the root's element children ([`SlideMemo::child_from`]).
 ///
 /// Bound: one entry per grandchild of the last tree's root, grouped by child.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct LintMemo {
     /// The registry build the entries were found in ([`SlideMemo::builds`]).
     build: u64,
@@ -115,6 +115,14 @@ pub(crate) struct LintMemo {
 }
 
 impl LintMemo {
+    /// A memo of its own that holds what this one holds and has linted nothing yet.
+    pub(crate) fn fork(&self) -> Self {
+        let mut fork = self.clone();
+        fork.linted = 0;
+        fork.modules.linted = 0;
+        fork
+    }
+
     /// The syntax lint of the modules the last build read.
     pub(crate) fn modules(&mut self) -> &mut ModuleLints {
         &mut self.modules
@@ -128,7 +136,7 @@ impl LintMemo {
 
 /// What `library-first` found of a child of the root and under each of its grandchildren, in
 /// order, with the grandchild's path, and the last build that met it.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct LintedChild {
     own: Vec<Diagnostic>,
     found: Vec<(ElementPath, Vec<Diagnostic>)>,
@@ -138,7 +146,7 @@ struct LintedChild {
 /// found in: the lint reads the path and the text alone.
 ///
 /// Bound: one entry per module of the last build, with its text.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct ModuleLints {
     by_path: HashMap<String, KeptLint>,
     /// The modules the next build is told are unchanged, all of them but these.
@@ -151,7 +159,7 @@ pub(crate) struct ModuleLints {
 
 /// One module's syntax lint: the text it was found in, the findings, the last build that met
 /// it.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct KeptLint {
     text: String,
     found: Vec<Diagnostic>,

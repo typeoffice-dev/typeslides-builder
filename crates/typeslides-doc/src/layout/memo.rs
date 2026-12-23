@@ -60,7 +60,8 @@ use typecore_doc::FontsSeen;
 /// What the last layout kept of each slide, with the inputs every slide shares.
 #[derive(Default)]
 pub(crate) struct LayoutMemo {
-    last: Option<Last>,
+    /// The last layout, shared with the memos forked from this one since.
+    last: Option<Arc<Last>>,
     /// Slide parts measured.
     pub(crate) laid_out: u64,
     /// Slide parts taken from the build before.
@@ -184,6 +185,16 @@ impl Kept {
 }
 
 impl LayoutMemo {
+    /// A memo of its own that starts from this one's last layout, shared, with no work done.
+    pub(crate) fn fork(&self) -> Self {
+        LayoutMemo {
+            last: self.last.clone(),
+            fresh: self.fresh.clone(),
+            reused_from: self.reused_from.clone(),
+            ..LayoutMemo::default()
+        }
+    }
+
     /// Forgets the last layout: the next lays out every slide.
     pub(crate) fn clear(&mut self) {
         self.last = None;
@@ -217,7 +228,8 @@ pub(crate) async fn lay_out_reusing(
     memo: &mut LayoutMemo,
     taken: &[Option<usize>],
 ) -> Result<LayoutInfo, LayoutFailure> {
-    let last = memo.last.take();
+    let held = memo.last.take();
+    let last = held.as_deref();
     // Read before measuring: a face arriving meanwhile makes the next layout measure again.
     let measured_with = FontsSeen::of(fonts);
     let report = Arc::new(FontReport::default());
@@ -236,7 +248,6 @@ pub(crate) async fn lay_out_reusing(
     // The families a font file that arrived under `fonts/` since the last layout, or left it,
     // carries: the slides whose text named one are laid out again.
     let folder_changed = last
-        .as_ref()
         .map(|l| folder_faces_changed(&l.folder, &info.folder_faces))
         .unwrap_or_default();
     let mut rows = substitutions(&report);
@@ -266,11 +277,9 @@ pub(crate) async fn lay_out_reusing(
         };
         if let Some(s) = slide {
             // Masters and layouts come first in the plan, so they are laid out by now.
-            let reuse = reuse.get_or_insert_with(|| {
-                reusable(deck, fonts, last.as_ref(), taken, false, &folder_changed)
-            });
+            let reuse = reuse
+                .get_or_insert_with(|| reusable(deck, fonts, last, taken, false, &folder_changed));
             let previous = last
-                .as_ref()
                 .zip(reuse.get(s).copied().flatten())
                 .and_then(|(l, from)| l.slides.get(from))
                 .and_then(|k| k.part.as_ref())
@@ -291,7 +300,6 @@ pub(crate) async fn lay_out_reusing(
                 // The slide the last layout was given, unchanged, is the slide it left: taken
                 // as it is, nothing written on a copy of it.
                 let laid = last
-                    .as_ref()
                     .zip(reuse.get(s).copied().flatten())
                     .and_then(|(l, from)| l.slides.get(from))
                     .and_then(|k| Some((k.given.as_ref()?, k.laid.as_ref()?)))
@@ -344,13 +352,12 @@ pub(crate) async fn lay_out_reusing(
         apply(deck, part_ref, writes)?;
         info.parts.push(part_info);
     }
-    let reuse = reuse
-        .unwrap_or_else(|| reusable(deck, fonts, last.as_ref(), taken, false, &folder_changed));
+    let reuse = reuse.unwrap_or_else(|| reusable(deck, fonts, last, taken, false, &folder_changed));
     // A slide built again keeps the context of the slide it replaced at its index: its
     // diagrams whose inputs are unchanged take their drawings again.
-    let context = reusable(deck, fonts, last.as_ref(), taken, true, &folder_changed);
+    let context = reusable(deck, fonts, last, taken, true, &folder_changed);
     memo.reused_from.clone_from(&reuse);
-    let previous: &[Kept] = last.as_ref().map_or(&[], |l| &l.slides);
+    let previous: &[Kept] = last.map_or(&[], |l| &l.slides);
     let mut drawn = smartart::Drawn::default();
     smartart::draw_reusing(
         deck,
@@ -380,7 +387,7 @@ pub(crate) async fn lay_out_reusing(
         k.given = Some(was);
         k.laid = Some(Arc::clone(now));
     }
-    memo.last = Some(Last {
+    memo.last = Some(Arc::new(Last {
         fonts: measured_with,
         folder: info.folder_faces.clone(),
         presentation: deck.presentation.clone(),
@@ -388,7 +395,7 @@ pub(crate) async fn lay_out_reusing(
         table_styles: deck.table_styles.clone(),
         masters: deck.masters.clone(),
         slides: kept,
-    });
+    }));
     Ok(info)
 }
 

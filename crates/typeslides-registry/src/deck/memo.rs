@@ -133,6 +133,18 @@ impl SlideMemo {
         self.progress = progress;
     }
 
+    /// A memo of its own that starts from this one's last build, for the builds of a copy of the
+    /// deck beside it: the slides and masters are shared, and the corrected pictures are a fork of
+    /// this one's ([`Bakes::fork`]).
+    #[must_use]
+    pub fn fork(&self) -> Self {
+        SlideMemo {
+            bakes: self.bakes.fork(),
+            progress: None,
+            ..self.clone()
+        }
+    }
+
     /// The corrected pictures the builds computed: those remembered for the next build to take
     /// again ([`Bakes::held`]) and how many were computed so far ([`Bakes::computed`]).
     pub fn bakes(&self) -> &Bakes {
