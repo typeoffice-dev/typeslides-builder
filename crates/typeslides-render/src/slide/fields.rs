@@ -5,25 +5,29 @@ use typeslides_model::deck::Deck;
 
 use typecore_render::fields::{FieldContext, PageNumber, Timestamp};
 
-/// The context of the slide at `index` of `deck`: its 1-based position shifted by
+/// The number the slide at `index` of `deck` prints: its place counted from
 /// `p:presentation @firstSlideNum`, so a deck stating `firstSlideNum="0"` prints `0` on its first
-/// slide.
+/// slide. A window that lists slides by number reads it here, so the list and the slides say the
+/// same.
+#[must_use]
+pub fn slide_number(deck: &Deck, index: usize) -> u32 {
+    let first = deck
+        .presentation
+        .first_slide_num
+        .and_then(|n| u32::try_from(n).ok())
+        .unwrap_or(1);
+    u32::try_from(index).map_or(u32::MAX, |i| i.saturating_add(first))
+}
+
+/// The context of the slide at `index` of `deck`: its number ([`slide_number`]).
 #[must_use]
 pub(crate) fn slide_fields(
     deck: &Deck,
     index: usize,
     timestamp: Option<Timestamp>,
 ) -> FieldContext {
-    let first = deck
-        .presentation
-        .first_slide_num
-        .and_then(|n| u32::try_from(n).ok())
-        .unwrap_or(1);
-    // The position is 1-based, so subtracting 1 before adding the deck's
-    // first number lands on PowerPoint's value and never underflows.
-    let position = u32::try_from(index).map_or(u32::MAX, |i| i.saturating_add(1));
     FieldContext {
-        slide_number: PageNumber::Of(position.saturating_sub(1).saturating_add(first)),
+        slide_number: PageNumber::Of(slide_number(deck, index)),
         timestamp,
     }
 }
@@ -48,5 +52,9 @@ mod tests {
         assert_eq!(slide_fields(&deck, 2, None).slide_number, PageNumber::Of(3));
         deck.presentation.first_slide_num = Some(0);
         assert_eq!(slide_fields(&deck, 0, None).slide_number, PageNumber::Of(0));
+        assert_eq!(slide_number(&deck, 4), 4);
+        deck.presentation.first_slide_num = Some(12);
+        assert_eq!(slide_number(&deck, 0), 12);
+        assert_eq!(slide_number(&deck, usize::MAX), u32::MAX);
     }
 }
