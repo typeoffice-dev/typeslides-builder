@@ -18,6 +18,7 @@ mod kept;
 mod layout;
 mod memo;
 mod named;
+mod overflow;
 mod parallel;
 mod report;
 mod rhythm;
@@ -51,6 +52,7 @@ pub use capacity::{
 };
 pub(crate) use found::{PlacedBy, element_site, slide_site};
 pub use memo::ReviewMemo;
+pub use overflow::{Overflow, slide_overflows};
 pub use report::{
     EXCERPT_CHARS, ElementKind, ElementRecord, EmuBox, FingerprintRun, FontUse, OverlapRecord,
     RenderReason, SlideRecord, TextRecord, fingerprint_runs, slide_records, slide_records_with,

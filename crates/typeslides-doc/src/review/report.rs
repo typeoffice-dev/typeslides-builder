@@ -307,7 +307,7 @@ fn reasons(slide: &Slide<'_>, at: usize, kept: bool) -> Vec<RenderReason> {
     if item.picture_effect {
         out.push(RenderReason::PictureEffect);
     }
-    if item.rotated || item.flipped {
+    if item.turn != 0 || item.flipped {
         out.push(RenderReason::Transform);
     }
     if kept {

@@ -3,6 +3,7 @@
 //! written that they place their records with.
 
 use crate::common;
+use crate::common::plan_deck::written as deck;
 
 use std::collections::BTreeSet;
 use std::io::{Cursor, Read, Write};
@@ -241,22 +242,6 @@ export default function Plan() {
         (Some(360_000), Some(360_000))
     );
     sites_match(&built, "plan with a transition");
-}
-
-/// The quarterly deck's master with `slides` as its slides, every module marked imported so
-/// no lint rule speaks, and `config` as its deck config.
-fn deck(slides: &str, config: &str) -> Files {
-    let mut files = folder("../../testing/decks/quarterly");
-    let entry = format!(
-        "// typecore: imported\n\
-         import {{ BarChart, Box, ChevronSteps, GraphicFrame, P, Picture, Presentation, R, Shape, Slide, SmartArt, Table, TableCell, TableColumn, TableRow, TextBox }} from \"@typeslides/components\";\n\
-         import {{ CorporateMaster }} from \"./masters/corporate\";\n\
-         export default (\n  <Presentation slideSize={{{{ width: \"33.867cm\", height: \"19.05cm\" }}}}>\n    <CorporateMaster />\n{slides}\n  </Presentation>\n);\n"
-    );
-    files.insert("deck.tsx".into(), entry.into_bytes());
-    files.insert(CONFIG.into(), config.as_bytes().to_vec());
-    common::pin(&mut files);
-    files
 }
 
 fn reviewed(files: &Files) -> Vec<Diagnostic> {

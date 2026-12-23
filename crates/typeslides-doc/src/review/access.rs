@@ -105,6 +105,14 @@ impl Checks {
         }
     }
 
+    /// No inputs beside the texts themselves, which are read for fitting them to their boxes.
+    pub fn for_fitting() -> Self {
+        Checks {
+            fitting: true,
+            ..Checks::default()
+        }
+    }
+
     pub fn of(&self, slide: &str) -> Inputs {
         Inputs {
             intent: self.intents.get(slide).copied(),

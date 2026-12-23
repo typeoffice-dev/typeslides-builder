@@ -19,8 +19,7 @@ use super::cache::{MeasuredText, TextKey};
 use super::capacity::Autofit;
 use super::geometry::Rect;
 use super::inventory::Text;
-use crate::DeckModel;
-use typecore_doc::Files;
+use crate::{DeckModel, DocumentFiles};
 use typecore_doc::is_font_path;
 
 /// Where the measurements are kept, beside the deck's other dot files; the deck reading
@@ -125,7 +124,7 @@ pub(super) fn text_inputs(built: &Built) -> String {
 pub(super) fn environment(
     identity: &str,
     built: &Built,
-    files: &Files,
+    files: &dyn DocumentFiles,
     fonts: Option<&Arc<AppFonts>>,
 ) -> [u8; 32] {
     let mut hash = Sha256::new();
@@ -137,10 +136,14 @@ pub(super) fn environment(
         None => hash.update(b"estimate"),
     }
     hash.update(text_inputs(built).as_bytes());
-    for (path, bytes) in files.iter().filter(|(path, _)| is_font_path(path)) {
-        hash.update(path.as_bytes());
-        hash.update([0]);
-        hash.update(Sha256::digest(bytes));
+    for path in files.paths().filter(|path| is_font_path(path)) {
+        // A font that cannot be read again is left out, as the layout leaves it out of the
+        // faces it measures with.
+        if let Ok(bytes) = files.read(path) {
+            hash.update(path.as_bytes());
+            hash.update([0]);
+            hash.update(Sha256::digest(&*bytes));
+        }
     }
     hash.finalize().into()
 }
@@ -217,6 +220,7 @@ fn from_stored(stored: StoredText) -> Option<(TextKey, MeasuredText)> {
         fonts: stored.fonts,
         pitches: stored.pitches,
         runs: Vec::new(),
+        anchor: None,
         named_lines: Vec::new(),
         key,
     };
