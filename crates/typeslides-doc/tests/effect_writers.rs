@@ -33,7 +33,8 @@ const NARRATION: &str = r#"<Narration src="media/tone.mp3" recorded={4} ink={{ s
 fn deck(body: &str) -> Files {
     let mut files = quarterly();
     let slide = format!(
-        "import {{ Animate, Appear, Fade, FadeOut, Narration, P, Picture, Slide, Spin, TextBox, Wipe, Zoom }} from \"@typeslides/components\";\n\
+        "// typecore: imported\n\
+         import {{ Animate, Appear, Fade, FadeOut, Narration, P, Picture, Slide, Spin, TextBox, Wipe, Zoom }} from \"@typeslides/components\";\n\
          import {{ Kept }} from \"@typeslides/components/preserved\";\n\n\
          export default function Plan() {{\n  return (\n    <Slide layout=\"title-content\" key=\"plan\">{SHAPES}\n{body}\n    </Slide>\n  );\n}}\n"
     );
