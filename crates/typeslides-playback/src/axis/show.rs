@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::sums::Sums;
-use super::{AxisScale, Piece, PieceKind, Segment};
+use super::{AxisScale, Passed, Piece, PieceKind, Segment};
 use crate::show::{Position, ShowPlan, SlideSummary};
 
 /// The axis of a show.
@@ -11,11 +11,14 @@ use crate::show::{Position, ShowPlan, SlideSummary};
 /// Drawn as the slides state it, a wait for a click is a break: the time before it and the time
 /// after it do not add up. Drawn `recorded`, the clicks the slides recorded take their recorded
 /// time, every width is real time, and the axis runs on from the start of the show but for the
-/// clicks nobody recorded.
+/// clicks nobody recorded. A show that leaves its times aside (`useTimings`) waits for a click
+/// after every slide and has nothing recorded.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShowAxis {
     scale: AxisScale,
     recorded: bool,
+    /// Whether the show moves on the slides' own times.
+    timed: bool,
     segments: Vec<Segment>,
     /// The places in the order of each slide, by its place in the deck.
     places: BTreeMap<usize, Vec<usize>>,
@@ -42,7 +45,8 @@ impl ShowAxis {
             .collect();
         let mut out = Self {
             scale,
-            recorded,
+            recorded: recorded && plan.uses_timings(),
+            timed: plan.uses_timings(),
             segments: Vec::with_capacity(order.len()),
             places: BTreeMap::new(),
             widths: Sums::default(),
@@ -63,6 +67,30 @@ impl ShowAxis {
         out.widths = Sums::new(out.segments.iter().map(Segment::width));
         out.times = Sums::new(out.segments.iter().map(Segment::length));
         out
+    }
+
+    /// Whether the slides of `order` the show plays hold the times a rehearsal records: a click
+    /// recorded on one of them, or no slide among them that waits for one. An axis of real time is
+    /// drawn for such slides while the show uses its timings.
+    #[must_use]
+    pub fn records(plan: &ShowPlan, order: impl IntoIterator<Item = usize>) -> bool {
+        let mut clicked = false;
+        let mut waits = false;
+        let mut any = false;
+        let played = order.into_iter().filter_map(|slide| plan.slide(slide));
+        for summary in played.filter(|summary| !summary.hidden) {
+            let clicks = summary.step_ends.len().saturating_sub(1);
+            clicked |= clicks > 0 && !summary.recorded.is_empty();
+            waits |= summary.recorded.len() < clicks || summary.advance_after.is_none();
+            any = true;
+        }
+        plan.uses_timings() && any && (clicked || !waits)
+    }
+
+    /// Whether it is drawn in recorded time.
+    #[must_use]
+    pub fn recorded(&self) -> bool {
+        self.recorded
     }
 
     /// Reads slide `slide` anew after an edit to it: the parts of the other slides stay as they
@@ -161,13 +189,7 @@ impl ShowAxis {
         let (piece, t) = segment.at(x - self.widths.before(place))?;
         let slide = segment.slide;
         let at = match piece.kind {
-            PieceKind::Transition => Position::Transition {
-                slide,
-                from: place
-                    .checked_sub(1)
-                    .map(|before| self.segments[before].slide),
-                t: whole(t),
-            },
+            PieceKind::Transition => self.entering(place, t),
             PieceKind::Run | PieceKind::Wait | PieceKind::Rest | PieceKind::Pad => Position::Step {
                 slide,
                 step: piece.step,
@@ -204,11 +226,133 @@ impl ShowAxis {
         Some(self.widths.before(place) + inside)
     }
 
+    /// Where `ms` more of played time lead from the position `at` of the part at `place`, back for
+    /// a time under 0, with the place the show then stands at and whether it stopped there: at a
+    /// click it waits for, or at an end of the axis. The slides the show passes over are left out.
+    /// `None` when `at` is not a position of that part.
+    #[must_use]
+    pub fn passed(&self, place: usize, at: &Position, ms: i64) -> Option<(usize, Position, bool)> {
+        let mut segment = self.segments.get(place)?;
+        let (mut place, mut ms) = (place, ms as f64);
+        let mut spot = match *at {
+            Position::Transition { slide, t, .. } if slide == segment.slide => Spot::Into(t.into()),
+            Position::Step { slide, step, t, .. } if slide == segment.slide => {
+                Spot::At(step, t.into())
+            }
+            Position::Transition { .. } | Position::Step { .. } | Position::End => return None,
+        };
+        loop {
+            // The transition first: it plays before the slide's steps.
+            if let Spot::Into(t) = spot {
+                let to = t + ms;
+                let length = segment.entered();
+                if to >= length {
+                    (spot, ms) = (Spot::At(0, 0.0), to - length);
+                } else if to >= 0.0 {
+                    return Some((place, self.entering(place, to), false));
+                } else {
+                    let Some(before) = self.shown_before(place) else {
+                        return Some((place, self.entering(place, 0.0), true));
+                    };
+                    segment = &self.segments[before];
+                    if segment.leaves_on_click() {
+                        return Some((place, self.entering(place, 0.0), true));
+                    }
+                    (place, ms) = (before, to);
+                    spot = segment.settled();
+                    continue;
+                }
+            }
+            let Spot::At(step, t) = spot else {
+                continue;
+            };
+            match segment.passed(step, t, ms) {
+                Passed::To { step, t } => return Some((place, segment.position(step, t), false)),
+                Passed::Stopped { step, t } => {
+                    return Some((place, segment.position(step, t), true));
+                }
+                Passed::Left(left) if left < 0.0 => {
+                    if segment.entered() > 0.0 {
+                        (spot, ms) = (Spot::Into(segment.entered()), left);
+                        continue;
+                    }
+                    let Some(before) = self.shown_before(place) else {
+                        return Some((place, segment.position(0, 0.0), true));
+                    };
+                    if self.segments[before].leaves_on_click() {
+                        return Some((place, segment.position(0, 0.0), true));
+                    }
+                    segment = &self.segments[before];
+                    (place, spot, ms) = (before, segment.settled(), left);
+                }
+                Passed::Left(left) => {
+                    let Some(after) = self.shown_after(place) else {
+                        let last = segment.last_step();
+                        let end = segment.position(last, segment.step_length(last));
+                        return Some((place, end, true));
+                    };
+                    segment = &self.segments[after];
+                    (place, spot, ms) = (after, segment.start(), left);
+                }
+            }
+        }
+    }
+
+    /// The position the click takes the show to that it waits for at `at` of the part at `place`:
+    /// the next step, or the next slide the show plays. `None` past the last slide.
+    #[must_use]
+    pub fn clicked(&self, place: usize, at: &Position) -> Option<(usize, Position)> {
+        let segment = self.segments.get(place)?;
+        let next = match *at {
+            Position::Transition { .. } => 0,
+            Position::Step { step, .. } => step + 1,
+            Position::End => return None,
+        };
+        if next <= segment.last_step() {
+            return Some((place, segment.position(next, 0.0)));
+        }
+        let after = self.shown_after(place)?;
+        Some((after, self.start(after)))
+    }
+
+    /// The position the show enters the part at `place` at: the start of its transition, or of its
+    /// first step.
+    #[must_use]
+    pub fn start(&self, place: usize) -> Position {
+        let segment = &self.segments[place];
+        match segment.start() {
+            Spot::Into(t) => self.entering(place, t),
+            Spot::At(step, t) => segment.position(step, t),
+        }
+    }
+
+    fn shown_after(&self, place: usize) -> Option<usize> {
+        let after = self.segments.get(place + 1..)?;
+        Some(place + 1 + after.iter().position(|s| !s.hidden)?)
+    }
+
+    fn shown_before(&self, place: usize) -> Option<usize> {
+        self.segments[..place].iter().rposition(|s| !s.hidden)
+    }
+
+    /// The position `t` ms into the transition of the part at `place`.
+    fn entering(&self, place: usize, t: f64) -> Position {
+        Position::Transition {
+            slide: self.segments[place].slide,
+            from: self
+                .shown_before(place)
+                .map(|before| self.segments[before].slide),
+            t: whole(t),
+        }
+    }
+
     /// The part of slide `slide`, whose summary is `summary`; `last` for the last of the show.
     fn read(&self, summary: &SlideSummary, slide: usize, last: bool) -> Segment {
         let (scale, recorded) = (&self.scale, self.recorded);
+        let after = summary.advance_after.filter(|_| self.timed);
         let mut out = Segment {
             slide,
+            hidden: summary.hidden,
             ..Segment::default()
         };
         if let Some(transition) = summary.transition {
@@ -247,7 +391,7 @@ impl ShowAxis {
         }
         out.settles = shown;
         let step = steps - 1;
-        if let Some(rest) = summary.advance_after.map(|after| f64::from(after) - shown)
+        if let Some(rest) = after.map(|after| f64::from(after) - shown)
             && rest > 0.0
         {
             out.push(PieceKind::Rest, step, rest, scale.width(rest));
@@ -258,13 +402,67 @@ impl ShowAxis {
         }
         out.body = (left, out.width());
         if !last {
-            if summary.advance_after.is_none() {
+            if after.is_none() {
                 out.push(PieceKind::Wait, step, 0.0, scale.wait);
             } else if !recorded {
                 out.push(PieceKind::Pad, step, 0.0, scale.gap);
             }
         }
         out
+    }
+}
+
+/// Where played time stands on a slide's part.
+#[derive(Clone, Copy, Debug)]
+enum Spot {
+    /// This many ms into its transition.
+    Into(f64),
+    /// This many ms into this step.
+    At(usize, f64),
+}
+
+impl Segment {
+    /// How long the transition into it takes, in ms.
+    fn entered(&self) -> f64 {
+        let first = self.pieces.first();
+        first.map_or(0.0, |p| match p.kind {
+            PieceKind::Transition => p.length,
+            _ => 0.0,
+        })
+    }
+
+    /// Where the show enters it.
+    fn start(&self) -> Spot {
+        match self.entered() > 0.0 {
+            true => Spot::Into(0.0),
+            false => Spot::At(0, 0.0),
+        }
+    }
+
+    /// Where the show leaves it.
+    fn settled(&self) -> Spot {
+        let last = self.last_step();
+        Spot::At(last, self.step_length(last))
+    }
+
+    fn last_step(&self) -> usize {
+        self.pieces.last().map_or(0, |p| p.step)
+    }
+
+    /// Whether the show waits for a click before it leaves it.
+    fn leaves_on_click(&self) -> bool {
+        self.waits(self.last_step())
+    }
+
+    /// The position `t` ms into step `step`.
+    fn position(&self, step: usize, t: f64) -> Position {
+        let first = self.timed(step).next();
+        Position::Step {
+            slide: self.slide,
+            step,
+            t: whole(t),
+            shown: whole(first.map_or(0.0, |p| p.shown) + t),
+        }
     }
 }
 

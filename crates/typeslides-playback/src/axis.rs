@@ -81,11 +81,25 @@ impl Piece {
     }
 }
 
+/// Where the time a view plays leads on a slide's part of the axis.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Passed {
+    /// To this time of this step.
+    To { step: usize, t: f64 },
+    /// To this time of this step, where the show waits for a click, or came from one.
+    Stopped { step: usize, t: f64 },
+    /// Off the slide, past its last step or before its first, with this much of the time left, in
+    /// ms.
+    Left(f64),
+}
+
 /// One slide's part of an axis.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Segment {
     /// The slide, by its place in the deck.
     pub slide: usize,
+    /// Whether the show passes over it: it is drawn, and time played does not stop at it.
+    pub hidden: bool,
     /// From left to right, without a gap between two of them.
     pub pieces: Vec<Piece>,
     /// From where to where the slide itself is drawn: the transition into it comes before, the
@@ -148,11 +162,7 @@ impl Segment {
     #[must_use]
     pub fn x(&self, step: usize, t: f64) -> Option<f64> {
         let mut last = None;
-        for piece in &self.pieces {
-            let timed = !matches!(piece.kind, PieceKind::Transition | PieceKind::Pad);
-            if piece.step != step || !timed {
-                continue;
-            }
+        for piece in self.timed(step) {
             let into = t - piece.from;
             if into <= piece.length {
                 let share = if piece.length > 0.0 {
@@ -169,6 +179,59 @@ impl Segment {
             });
         }
         last
+    }
+
+    /// How long the show stands in step `step` before it goes on or waits for a click, in ms.
+    #[must_use]
+    pub fn step_length(&self, step: usize) -> f64 {
+        self.timed(step).map(|p| p.length).sum()
+    }
+
+    /// Where `ms` more of played time lead from the time `t` of step `step`, back for a time under
+    /// 0. A wait for a click stops it on either side.
+    #[must_use]
+    pub fn passed(&self, step: usize, t: f64, ms: f64) -> Passed {
+        let (mut step, mut to) = (step, t + ms);
+        while to < 0.0 {
+            // What a click started is not run back past it: the wait before it stands between.
+            let Some(before) = step.checked_sub(1) else {
+                return Passed::Left(to);
+            };
+            if self.waits(before) {
+                return Passed::Stopped { step, t: 0.0 };
+            }
+            step = before;
+            to += self.step_length(step);
+        }
+        loop {
+            let length = self.step_length(step);
+            if self.waits(step) && to >= length {
+                return Passed::Stopped { step, t: length };
+            }
+            if to < length {
+                return Passed::To { step, t: to };
+            }
+            to -= length;
+            step += 1;
+            if self.timed(step).next().is_none() {
+                return Passed::Left(to);
+            }
+        }
+    }
+
+    /// Whether a click nobody recorded ends step `step`.
+    #[must_use]
+    pub fn waits(&self, step: usize) -> bool {
+        self.pieces
+            .iter()
+            .any(|p| p.step == step && show::breaks(p))
+    }
+
+    /// The pieces step `step` spends time in.
+    fn timed(&self, step: usize) -> impl Iterator<Item = &Piece> {
+        self.pieces.iter().filter(move |p| {
+            p.step == step && !matches!(p.kind, PieceKind::Transition | PieceKind::Pad)
+        })
     }
 
     /// Its time before its last wait of no recorded length; `None` when it has no such wait.
@@ -254,6 +317,21 @@ mod tests {
         assert_eq!((piece.kind, piece.step, at), (PieceKind::Wait, 1, 2550.0));
         // A time past the step's last effect is not drawn past its end.
         assert_eq!(segment.x(1, 9000.0), Some(end));
+    }
+
+    #[test]
+    fn time_played_stops_where_a_click_is_awaited() {
+        let segment = steps();
+        let to = |step, t| Passed::To { step, t };
+        let stopped = |step, t| Passed::Stopped { step, t };
+        assert_eq!(segment.passed(1, 100.0, 40.0), to(1, 140.0));
+        assert_eq!(segment.passed(1, 2540.0, 40.0), stopped(1, 2550.0));
+        assert_eq!(segment.passed(1, 2550.0, 40.0), stopped(1, 2550.0));
+        // Nothing starts with the slide: its first step waits at once.
+        assert_eq!(segment.passed(0, 0.0, 40.0), stopped(0, 0.0));
+        assert_eq!(segment.passed(2, 1650.0, -650.0), to(2, 1000.0));
+        assert_eq!(segment.passed(2, 100.0, -400.0), stopped(2, 0.0));
+        assert_eq!(segment.passed(0, 0.0, -10.0), Passed::Left(-10.0));
     }
 
     #[test]

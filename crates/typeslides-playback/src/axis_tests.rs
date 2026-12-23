@@ -86,6 +86,127 @@ fn in_recorded_time_the_axis_is_where_the_show_stands_at_every_millisecond() {
     assert_eq!(clicks, 6, "the clicks nobody recorded");
 }
 
+/// Plays `axis` to its end a millisecond at a time beside `plan`, a click at every stop; the
+/// clicks.
+fn play_through(plan: &ShowPlan, axis: &ShowAxis) -> usize {
+    let mut at = plan.start();
+    let mut place = 0;
+    let mut clicks = 0;
+    loop {
+        let (to, position, stopped) = axis.passed(place, &at, 1).expect("a position of the part");
+        if !stopped {
+            assert_eq!(position, plan.next(&at, Input::Elapsed(1)), "after {at:?}");
+            (place, at) = (to, position);
+            continue;
+        }
+        let Some((next, clicked)) = axis.clicked(to, &position) else {
+            assert_eq!(to + 1, axis.segments().len(), "stopped at {position:?}");
+            return clicks;
+        };
+        assert_eq!(clicked, plan.next(&position, Input::Click));
+        (place, at) = (next, clicked);
+        clicks += 1;
+    }
+}
+
+#[test]
+fn played_time_goes_where_the_show_goes_and_stops_where_it_waits() {
+    let stated = deck(&three());
+    let deck = opened(&root("testing/vrt/cases/playback-timings/deck.pptx"));
+    let plan = ShowPlan::new(&deck);
+    assert!(ShowAxis::records(&plan, plan.order().iter().copied()));
+    assert_eq!(play_through(&plan, &whole_axis(&plan, true)), 6);
+    let plan = ShowPlan::new(&stated);
+    assert!(!ShowAxis::records(&plan, plan.order().iter().copied()));
+    assert_eq!(play_through(&plan, &whole_axis(&plan, false)), 4);
+}
+
+#[test]
+fn a_show_that_leaves_its_times_aside_waits_after_every_slide() {
+    let timed = r#"<p:transition advTm="5000"/>"#;
+    let deck = deck(&[slide(2, timed), slide(1, ""), two_boxes(timed, "")]);
+    let mut plan = ShowPlan::new(&deck);
+    plan.set_timings_ignored(&deck, true);
+    // Asked for recorded time, it has none.
+    let axis = whole_axis(&plan, true);
+    assert!(!axis.recorded());
+    for segment in axis.segments() {
+        assert!(segment.pieces.iter().all(|p| p.kind != PieceKind::Rest));
+    }
+    let clicks = (0..2).filter(|place| {
+        let segment = &axis.segments()[*place];
+        segment.waits(segment.pieces.last().expect("a piece").step)
+    });
+    assert_eq!(clicks.count(), 2);
+    assert_eq!(play_through(&plan, &axis), 5);
+}
+
+#[test]
+fn time_played_back_returns_and_stops_at_the_click_before() {
+    let plan = ShowPlan::new(&deck(&three()));
+    let axis = whole_axis(&plan, false);
+    let step = |slide, step, t, shown| Position::Step {
+        slide,
+        step,
+        t,
+        shown,
+    };
+    let into = |t| Position::Transition {
+        slide: 1,
+        from: Some(0),
+        t,
+    };
+    // The first slide leaves by itself, 5 s after its transition; the second has none.
+    let at = step(0, 2, 3900, 4900);
+    let (place, over, _) = axis.passed(0, &at, 200).expect("a position");
+    assert_eq!(
+        (place, &over),
+        (1, &step(1, 0, 0, 0)),
+        "its start waits for a click"
+    );
+    assert_eq!(axis.passed(1, &over, -100), Some((0, at, false)));
+    // Back from a step a click started.
+    assert_eq!(
+        axis.passed(1, &step(1, 1, 300, 300), -900),
+        Some((1, step(1, 1, 0, 0), true))
+    );
+    // The start of the show stops it too, within the transition as on it.
+    let first = Position::Transition {
+        slide: 0,
+        from: None,
+        t: 0,
+    };
+    assert_eq!(
+        axis.passed(0, &step(0, 0, 0, 0), -5000),
+        Some((0, first, true))
+    );
+    assert_eq!(
+        axis.passed(0, &into(0), 5),
+        None,
+        "a position of another part"
+    );
+}
+
+#[test]
+fn a_hidden_slide_is_drawn_and_passed_over() {
+    let mut slides = three();
+    slides[1] = slides[1].replacen("<p:sld ", r#"<p:sld show="0" "#, 1);
+    let plan = ShowPlan::new(&deck(&slides));
+    let axis = ShowAxis::new(&plan, 0..3, SCALE, false);
+    assert!(axis.segments()[1].hidden);
+    let last = Position::Step {
+        slide: 0,
+        step: 2,
+        t: 3999,
+        shown: 4999,
+    };
+    let (place, at, stopped) = axis.passed(0, &last, 1).expect("a position");
+    assert_eq!((place, stopped), (2, false));
+    assert_eq!(at, plan.next(&last, Input::Elapsed(1)));
+    let (place, _, _) = axis.passed(2, &at, -2).expect("a position");
+    assert_eq!(place, 0);
+}
+
 #[test]
 fn a_slide_is_its_transition_its_steps_and_what_is_left_of_its_time() {
     let plan = ShowPlan::new(&deck(&three()));
