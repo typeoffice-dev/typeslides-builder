@@ -7,6 +7,7 @@ use std::any::Any;
 use typecore_doc::PartMemo;
 use typecore_registry::Bakes;
 use typeslides_registry::SlideMemo;
+use typeslides_registry::structure::DeckStructure;
 
 use crate::Checked;
 use crate::layout::LayoutMemo;
@@ -87,6 +88,13 @@ impl SlidesMemo {
     /// index, by index in order ([`Memo::fresh_slides`](crate::Memo::fresh_slides)).
     pub fn fresh_slides(&self) -> &[usize] {
         &self.layout.fresh
+    }
+
+    /// The deck structure the last build read, as it kept it: the sections, the slides with
+    /// their numbers and titles, and the footnotes. `None` before the first build; after a
+    /// build that failed, the structure of the tree that did not build.
+    pub fn structure(&self) -> Option<&DeckStructure> {
+        self.slides.structure()
     }
 
     /// The work the step did so far.

@@ -1844,6 +1844,11 @@ impl Expansions {
                 .sum::<usize>()
     }
 
+    /// The deck structure the last build expanded with.
+    pub(crate) fn structure(&self) -> Option<&DeckStructure> {
+        self.structure.as_ref().map(|memo| &memo.structure)
+    }
+
     /// Whether the build in progress took the expansion at `path` from the build before:
     /// the node there is the one the build before expanded there.
     pub(crate) fn taken(&self, path: &ElementPath) -> bool {

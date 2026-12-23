@@ -17,7 +17,11 @@ use typecore_doc::DocError;
 use typecore_doc::Files;
 use typecore_doc::Work;
 use typecore_font::AppFonts;
-use typeslides_doc::{Code, Diagnostic, ENTRY, Memo, build, export_pptx, read_folder};
+use typeslides_doc::{
+    Code, Diagnostic, ENTRY, Memo, SlidesMemo, build, evaluate, export_pptx, read_folder,
+};
+use typeslides_registry::structure::DeckStructure;
+use typeslides_registry::{PRESENTATION_COMPONENTS, Registry};
 
 /// The contents slide: an agenda, a sentence with a footnote and a reference to the summary
 /// slide, and the slide's footnotes.
@@ -666,6 +670,13 @@ fn step(memo: &mut Memo, files: &Files, fonts: &Arc<AppFonts>, changed: &Changed
             .map(|b| &b.diagnostics)
             .map_err(|e| e.to_string()),
     );
+    let kept = memo
+        .part_memo::<SlidesMemo>()
+        .and_then(SlidesMemo::structure)
+        .expect("the memo keeps the structure of its last build");
+    let tree = evaluate(files, ENTRY).unwrap().root;
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    assert_eq!(*kept, DeckStructure::of(&registry, &tree));
     let after = memo.work();
     let slides_after = common::slides_work(memo);
     Did {

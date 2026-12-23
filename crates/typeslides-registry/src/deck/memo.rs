@@ -60,6 +60,7 @@ use super::*;
 use crate::kinds::{MASTER, SLIDE};
 use crate::library::Expansions;
 use crate::lint::WrittenMemo;
+use crate::structure::DeckStructure;
 use crate::tags;
 use typecore_registry::node::{ElementPath, Shared};
 use typecore_registry::profile::Profile;
@@ -229,6 +230,12 @@ impl SlideMemo {
     /// written node in place of an equal one of a tree evaluated before, so far.
     pub fn expansions_repointed(&self) -> u64 {
         self.expansions.repointed
+    }
+
+    /// The deck structure the last build expanded its library components with, `None` before
+    /// the first build. A build that failed leaves the structure of its own tree here.
+    pub fn structure(&self) -> Option<&DeckStructure> {
+        self.expansions.structure()
     }
 
     /// Root grandchildren (slides, slide layouts) expanded, taken from the build before, and
