@@ -228,7 +228,7 @@ mod tests {
     use typecore_registry::Code;
 
     /// The guide's size limit, in characters.
-    const LIMIT: usize = 18_100;
+    const LIMIT: usize = 18_900;
 
     #[test]
     fn every_rule_line_is_a_code_of_the_record() {

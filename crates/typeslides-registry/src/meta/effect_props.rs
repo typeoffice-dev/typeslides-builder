@@ -14,11 +14,11 @@ const PERCENT: TsType = TsType::Name("Percent");
 const START: PropMeta = optional(
     "start",
     TsType::Name("EffectStart"),
-    "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
+    "When it starts. A first effect that waits for no click starts with the slide.",
 )
 .default("\"onClick\"");
 
-const TRIGGER: PropMeta = optional(
+const TRIGGER: PropMeta = advanced(
     "trigger",
     STRING,
     "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
@@ -27,29 +27,20 @@ const TRIGGER: PropMeta = optional(
 
 /// What every effect takes.
 pub(crate) const EFFECT_PROPS: &[PropMeta] = &[
-    required(
-        "target",
-        STRING,
-        "The key of the shape the effect plays on.",
-    )
-    .deck(DeckValues::ShapeKey),
+    required("target", STRING, "The key of the shape it plays on.").deck(DeckValues::ShapeKey),
     START,
     TRIGGER,
-    optional("duration", NUMBER, "How long one pass of the effect plays.")
+    optional("duration", NUMBER, "How long one pass lasts.")
         .unit(Unit::Seconds)
         .range(Some(0.0), None),
-    optional(
-        "delay",
-        NUMBER,
-        "How long the effect waits after it starts.",
-    )
-    .unit(Unit::Seconds)
-    .range(Some(0.0), None)
-    .default("0"),
+    optional("delay", NUMBER, "The wait before it plays.")
+        .unit(Unit::Seconds)
+        .range(Some(0.0), None)
+        .default("0"),
     optional(
         "repeat",
         REPEAT,
-        "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+        "How many times it plays, or what it plays until.",
     )
     .default("1"),
     advanced(
@@ -94,7 +85,7 @@ pub(crate) const BUILD_PROPS: &[PropMeta] = &[
     optional(
         "build",
         TsType::Literals(&["object", "paragraph", "word", "letter"]),
-        "What the effect plays over: the target as one, or its text part by part. Paragraphs start one by one as start says, or a gap apart.",
+        "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
     )
     .default("\"object\""),
     advanced(
@@ -166,7 +157,7 @@ const SIZE: PropMeta = optional(
             field("size", false, PERCENT),
         ])),
     ]),
-    "How large the target becomes against its own size: both sides alike, each side on its own, or the size at each moment of a pass (at, a share of its duration).",
+    "The size it takes, a share of its own: of both sides, of each side, or at each moment (at) of a pass.",
 )
 .unit(Unit::Percent)
 .default("\"150%\"");
@@ -179,7 +170,7 @@ const AMOUNT: PropMeta = optional("amount", PERCENT, "How see-through the target
 const PATH: PropMeta = optional(
     "path",
     STRING,
-    "The path the target moves along from where it stands: M, L, C and Z with points in shares of the slide's width and height, E at the end of an open path.",
+    "The way from where the target stands: M, L, C, Z in shares of the slide, E after an open path.",
 )
 .default("\"M 0 0 L 0 0.25 E\"");
 
