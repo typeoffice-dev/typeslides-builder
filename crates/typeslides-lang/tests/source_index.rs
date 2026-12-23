@@ -234,14 +234,15 @@ fn synthetic(count: usize) -> Files {
     files
 }
 
-/// Builds `files` through `memo` and answers the tree it evaluated.
-fn evaluated(memo: &mut Memo, files: &Files, changed: &Changed) -> Node {
+/// Builds `files` through `memo` and answers the tree it evaluated, and the places among its
+/// root's children put anew in the tree of the build before; none for a tree read whole.
+fn evaluated(memo: &mut Memo, files: &Files, changed: &Changed) -> (Node, Option<Vec<usize>>) {
+    let held = memo.evaluated().cloned();
     memo.build(files, ENTRY, None, changed)
         .expect("the deck builds");
-    memo.evaluated()
-        .expect("the build evaluated the deck")
-        .root
-        .clone()
+    let now = memo.evaluated().expect("the build evaluated the deck");
+    let renewed = held.and_then(|h| now.renewed.since(&h.renewed).map(<[usize]>::to_vec));
+    (now.root.clone(), renewed)
 }
 
 fn changed(paths: &[&str]) -> (Changed, BTreeSet<String>) {
@@ -277,7 +278,7 @@ type Step = dyn Fn(&mut Files) -> Vec<&'static str>;
 fn an_updated_index_answers_as_the_walks_after_edits_of_one_side() {
     let mut files = synthetic(6);
     let mut memo = Memo::default();
-    let mut tree = evaluated(&mut memo, &files, &Changed::All);
+    let (mut tree, _) = evaluated(&mut memo, &files, &Changed::All);
     let mut index = SourceIndex::new(&SLIDES_LANG);
     let (bindings, calls) = compare(&mut index, &files, &tree, 1, "first");
     assert!(
@@ -351,8 +352,9 @@ fn an_updated_index_answers_as_the_walks_after_edits_of_one_side() {
     for (what, step) in steps {
         let paths = step(&mut files);
         let (c, set) = changed(&paths);
-        tree = evaluated(&mut memo, &files, &c);
-        index.update(&files, &tree, Some(&set));
+        let (now, renewed) = evaluated(&mut memo, &files, &c);
+        tree = now;
+        index.update(&files, &tree, Some(&set), renewed.as_deref());
         compare(&mut index, &files, &tree, 1, what);
         // A fresh index answers the same.
         compare(&mut SourceIndex::new(&SLIDES_LANG), &files, &tree, 3, what);
@@ -364,7 +366,7 @@ fn an_updated_index_answers_as_the_walks_after_edits_of_one_side() {
 fn one_edit(count: usize) -> (typecore_lang::SourceIndexWork, String) {
     let mut files = synthetic(count);
     let mut memo = Memo::default();
-    let tree = evaluated(&mut memo, &files, &Changed::All);
+    let (tree, _) = evaluated(&mut memo, &files, &Changed::All);
     let mut index = SourceIndex::new(&SLIDES_LANG);
     let badge = |tree: &Node, i: usize| {
         let mut all = Vec::new();
@@ -402,9 +404,9 @@ fn one_edit(count: usize) -> (typecore_lang::SourceIndexWork, String) {
     let path = format!("slides/s{middle}.tsx");
     edit(&mut files, &path, "first</Title>", "second</Title>");
     let (c, set) = changed(&[path.as_str()]);
-    let tree = evaluated(&mut memo, &files, &c);
+    let (tree, renewed) = evaluated(&mut memo, &files, &c);
     let before = index.work();
-    index.update(&files, &tree, Some(&set));
+    index.update(&files, &tree, Some(&set), renewed.as_deref());
     let fill = index
         .value_source(&files, &tree, &badge(&tree, middle), &["fill".to_string()])
         .expect("the fill has a source");
@@ -457,7 +459,7 @@ fn edits_made_k_times_keep_what_the_index_holds_flat() {
     const K: usize = 10;
     let mut files = synthetic(5);
     let mut memo = Memo::default();
-    let mut tree = evaluated(&mut memo, &files, &Changed::All);
+    let (mut tree, _) = evaluated(&mut memo, &files, &Changed::All);
     let mut index = SourceIndex::new(&SLIDES_LANG);
     compare(&mut index, &files, &tree, 1, "first");
     let mut held = BTreeSet::new();
@@ -472,14 +474,50 @@ fn edits_made_k_times_keep_what_the_index_holds_flat() {
         };
         files.insert("parts/kpi.tsx".into(), kpi.into_bytes());
         let (c, set) = changed(&["slides/s1.tsx", "parts/kpi.tsx"]);
-        tree = evaluated(&mut memo, &files, &c);
-        index.update(&files, &tree, Some(&set));
+        let (now, renewed) = evaluated(&mut memo, &files, &c);
+        tree = now;
+        index.update(&files, &tree, Some(&set), renewed.as_deref());
         compare(&mut index, &files, &tree, 1, &format!("round {k}"));
         if k >= 2 {
             held.insert(format!("{:?}", index.held()));
         }
     }
     assert_eq!(held.len(), 1, "{held:?}");
+}
+
+/// Slides that changed places among the places told, and one node standing at two places before
+/// one of them is put anew: the index told the places answers as the walks and holds what a
+/// fresh index holds.
+#[test]
+fn an_index_told_the_places_put_anew_follows_nodes_that_moved_and_a_node_put_twice() {
+    let files = synthetic(5);
+    let mut memo = Memo::default();
+    let (mut tree, _) = evaluated(&mut memo, &files, &Changed::All);
+    let mut index = SourceIndex::new(&SLIDES_LANG);
+    compare(&mut index, &files, &tree, 1, "first");
+    let none = BTreeSet::new();
+    let mut told = |tree: &Node, places: &[usize], what: &str| {
+        index.update(&files, tree, Some(&none), Some(places));
+        compare(&mut index, &files, tree, 1, what);
+        let mut fresh = SourceIndex::new(&SLIDES_LANG);
+        compare(&mut fresh, &files, tree, 1, what);
+        let (kept, new) = (index.held(), fresh.held());
+        assert_eq!(
+            (kept.pieces, kept.piece_calls, kept.copies),
+            (new.pieces, new.piece_calls, new.copies),
+            "{what}"
+        );
+    };
+
+    tree.children.swap(2, 4);
+    told(&tree, &[2, 4], "two slides in each other's place");
+    let third = tree.children[3].clone();
+    tree.children[1] = third.clone();
+    told(&tree, &[1], "one slide at two places");
+    tree.children[3] = tree.children[2].clone();
+    told(&tree, &[3], "another at two places, the first at one");
+    tree.children[2] = third;
+    told(&tree, &[2], "the first at two places again");
 }
 
 /// The bindings a module declares under one name, one exported and read by other modules and
@@ -492,7 +530,7 @@ fn bindings_of_one_name_are_counted_apart() {
         b"export const brand = \"#1F4E79\";\nexport function shade() {\n  const brand = \"#000000\";\n  return [brand, brand, brand];\n}\n".to_vec(),
     );
     let mut memo = Memo::default();
-    let tree = evaluated(&mut memo, &files, &Changed::All);
+    let (tree, _) = evaluated(&mut memo, &files, &Changed::All);
     let text = String::from_utf8(files["parts/brand.ts"].clone()).unwrap();
     let at: Vec<usize> = text.match_indices("brand").map(|(i, _)| i).collect();
     let mut orders = vec![at.clone(), at.iter().rev().copied().collect()];
@@ -514,7 +552,7 @@ fn bindings_of_one_name_are_counted_apart() {
 fn fresh_local(count: usize) -> typecore_lang::SourceIndexWork {
     let files = synthetic(count);
     let mut memo = Memo::default();
-    let tree = evaluated(&mut memo, &files, &Changed::All);
+    let (tree, _) = evaluated(&mut memo, &files, &Changed::All);
     let mut all = Vec::new();
     nodes(&tree, &mut all);
     let element = all
@@ -549,7 +587,7 @@ fn a_fresh_index_reads_one_module_and_its_imports_for_a_local_binding() {
 fn parses(count: usize, check: bool) -> (u64, usize, u64, u64) {
     let mut files = synthetic(count);
     let mut memo = Memo::default();
-    let tree = evaluated(&mut memo, &files, &Changed::All);
+    let (tree, _) = evaluated(&mut memo, &files, &Changed::All);
     let mut index = SourceIndex::new(&SLIDES_LANG);
     let kpi = |tree: &Node| {
         let mut all = Vec::new();
@@ -571,8 +609,8 @@ fn parses(count: usize, check: bool) -> (u64, usize, u64, u64) {
     let path = format!("slides/s{middle}.tsx");
     edit(&mut files, &path, "first</Title>", "second</Title>");
     let (c, set) = changed(&[path.as_str()]);
-    let tree = evaluated(&mut memo, &files, &c);
-    index.update(&files, &tree, Some(&set));
+    let (tree, renewed) = evaluated(&mut memo, &files, &c);
+    index.update(&files, &tree, Some(&set), renewed.as_deref());
     query(&mut index, &files, &tree, "a slide edited");
     let slide = index.call_modules_parsed() - filled;
     edit(
@@ -582,8 +620,8 @@ fn parses(count: usize, check: bool) -> (u64, usize, u64, u64) {
         "// the tile\nexport function Kpi",
     );
     let (c, set) = changed(&["parts/kpi.tsx"]);
-    let tree = evaluated(&mut memo, &files, &c);
-    index.update(&files, &tree, Some(&set));
+    let (tree, renewed) = evaluated(&mut memo, &files, &c);
+    index.update(&files, &tree, Some(&set), renewed.as_deref());
     query(&mut index, &files, &tree, "the component edited");
     let component = index.call_modules_parsed() - filled - slide;
     (filled, modules, slide, component)
