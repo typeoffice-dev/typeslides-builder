@@ -181,7 +181,10 @@ fn a_module_left_broken_fails_every_build_and_its_repair_takes_in_what_changed_m
         "연간 보고</Title>",
     );
     fails(&files, &["slides/cover.tsx"]);
+    let mut fork = memo.fork();
     files.insert("slides/summary.tsx".into(), summary);
+    let (full, _) = same(&mut fork, &files, &["slides/summary.tsx"], Check::Build);
+    assert_eq!(full, 1, "a fork's first build runs every module");
     assert_eq!(
         same(&mut memo, &files, &["slides/summary.tsx"], Check::Build),
         (0, 2),
