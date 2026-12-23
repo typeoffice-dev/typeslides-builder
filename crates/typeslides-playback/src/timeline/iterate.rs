@@ -6,6 +6,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use typecore_text::units::TextUnit;
+use typeslides_model::plays::pass_in_turns;
 use typeslides_model::schema::p;
 
 use super::reader::Reader;
@@ -23,6 +24,30 @@ const MAX_ITERATED_UNITS: usize = 2048;
 /// 2048 letters with one behaviour, or fewer with more behaviours each.
 pub(super) const MAX_COPIES: usize = 32_768;
 
+/// How long the words or the letters an effect plays over take together, in ms.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Turns {
+    /// One play through all of them; `None` for one that does not end.
+    pub play: Option<f64>,
+    /// What of it the breaks between paragraphs take, which PowerPoint leaves out where it counts
+    /// the effect's end (`testing/powerpoint-probes/effect-options`).
+    pub breaks: f64,
+    /// What of it the gaps between the turns take where they are stated in ms: it stays as it is
+    /// when the effect takes longer.
+    pub stated: f64,
+}
+
+impl Turns {
+    /// The play of an effect that plays on its target as one.
+    pub fn once(play: Option<f64>) -> Self {
+        Self {
+            play,
+            breaks: 0.0,
+            stated: 0.0,
+        }
+    }
+}
+
 impl Reader<'_> {
     /// The behaviours `out[first..]` of a container whose play lasts `play`, played over their
     /// target's text unit by unit as `iterate` asks: one copy for each word or letter, the
@@ -36,7 +61,7 @@ impl Reader<'_> {
     /// taken from its time `timing` (PowerPoint 16.114 moved each word of a motion path by word
     /// with the effect's accel and decel over the word's own play), and its play lasts until
     /// the last unit's: `fill="remove"` held a font colour by word on every word until then
-    /// (`testing/vrt/cases/playback-iterated`). Returns that length.
+    /// (`testing/vrt/cases/playback-iterated`). Returns how long the turns take together.
     pub(super) fn iterate(
         &mut self,
         iterate: &p::TLIterateData,
@@ -45,19 +70,20 @@ impl Reader<'_> {
         out: &mut Vec<Behaviour>,
         first: usize,
         entrances_before: &BTreeMap<String, bool>,
-    ) -> Option<f64> {
+    ) -> Turns {
+        let once = Turns::once(play);
         let unit = match iterate.type_ {
             Some(p::IterateType::Wd) => TextUnit::Word,
             Some(p::IterateType::Lt) => TextUnit::Letter,
-            Some(p::IterateType::El) | None => return play,
+            Some(p::IterateType::El) | None => return once,
             Some(_) => {
                 self.unplayed(None, "p:iterate of a type the playback does not know");
-                return play;
+                return once;
             }
         };
         let inner: Vec<Behaviour> = out.drain(first..).collect();
         let Some(target) = inner.first().map(|b| b.target.clone()) else {
-            return play;
+            return once;
         };
         if inner.iter().any(|b| b.target != target) {
             self.unplayed(
@@ -65,7 +91,7 @@ impl Reader<'_> {
                 "p:iterate over behaviours of more than one target, played as one",
             );
             out.extend(inner);
-            return play;
+            return once;
         }
         let (shape, paragraphs) = match self.ranges.get(&target) {
             Some(range) => (range.shape.clone(), Some(range.first..=range.last)),
@@ -77,7 +103,7 @@ impl Reader<'_> {
                 "p:iterate on a shape without text, played as one effect",
             );
             out.extend(inner);
-            return play;
+            return once;
         };
         // Each word takes a turn, and so does each break between two paragraphs; each letter
         // but white space takes one (PowerPoint 16.114, `testing/vrt/cases/playback-units`).
@@ -99,22 +125,23 @@ impl Reader<'_> {
                 "p:iterate over more units than the playback copies an effect for, played as one",
             );
             out.extend(inner);
-            return play;
+            return once;
         }
         self.copies += copies;
         if iterate.backwards == Some(true) {
             each.reverse();
         }
         let length = timing.simple.or(play).unwrap_or(0.0);
-        let gap = match iterate.choice.as_ref() {
+        let (gap, in_ms) = match iterate.choice.as_ref() {
             Some(p::TLIterateDataChoiceChoice::TmAbs(t)) => match t.val {
-                Some(p::TLTime::Integer(ms)) => ms as f64,
-                _ => 0.0,
+                Some(p::TLTime::Integer(ms)) => (ms as f64, true),
+                _ => (0.0, true),
             },
-            Some(p::TLIterateDataChoiceChoice::TmPct(pct)) => {
-                pct.val.map_or(0.0, |v| v.0 as f64 / 100_000.0) * length
-            }
-            None => 0.0,
+            Some(p::TLIterateDataChoiceChoice::TmPct(pct)) => (
+                pct.val.map_or(0.0, |v| v.0 as f64 / 100_000.0) * length,
+                false,
+            ),
+            None => (0.0, false),
         };
         // The shape's own first effect was read from the behaviours; each unit takes it instead.
         let entering = self.first_effects.get(&target).copied();
@@ -122,6 +149,7 @@ impl Reader<'_> {
             self.first_effects.remove(&target);
         }
         let turns = each.len();
+        let breaks = each.iter().filter(|turn| turn.is_none()).count();
         let level = timing.take_unit(play).map(Arc::new);
         for (i, turn) in each.into_iter().enumerate() {
             let Some((paragraph, index)) = turn else {
@@ -147,7 +175,12 @@ impl Reader<'_> {
                 b
             }));
         }
-        Some(length + gap * turns.saturating_sub(1) as f64)
+        let together = pass_in_turns(length, gap, turns);
+        Turns {
+            play: Some(together),
+            breaks: gap * breaks as f64,
+            stated: if in_ms { together - length } else { 0.0 },
+        }
     }
 
     /// The text of the shape `spid`, asked once.

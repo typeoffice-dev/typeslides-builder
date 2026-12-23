@@ -1,0 +1,268 @@
+//! The axis time is drawn along (`docs/design/playback.md`, 「시간축」): a slide's steps, or a
+//! show's slides, side by side. Inside what runs by itself the axis is real time; a wait for a
+//! click has no length and takes a width of its own, so a place on the axis and a position of the
+//! show answer each other piece by piece.
+//!
+//! [`Segment`] is one slide's part. [`ShowAxis`] holds the parts of a show in the order it plays
+//! them, and an edit reads the edited slide's part anew: the others keep theirs, and where each
+//! starts is summed when it is asked.
+
+mod show;
+mod sums;
+
+pub use show::ShowAxis;
+
+/// The widths an axis gives time and what has none.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AxisScale {
+    /// One second.
+    pub second: f64,
+    /// The wait for a click.
+    pub wait: f64,
+    /// The least width of a transition.
+    pub transition: f64,
+    /// The least width of a slide, the transition into it left out.
+    pub slide: f64,
+    /// The gap between two slides no click separates.
+    pub gap: f64,
+}
+
+impl AxisScale {
+    fn width(&self, ms: f64) -> f64 {
+        ms * self.second / 1000.0
+    }
+}
+
+/// What a piece of the axis stands for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PieceKind {
+    /// The transition into the slide.
+    Transition,
+    /// A step's effects running.
+    Run,
+    /// The wait for the click that ends a step: as long as it was recorded, or of no length.
+    Wait,
+    /// What is left of the time after which the slide is left by itself (`advTm`).
+    Rest,
+    /// Width without time: a slide filled up to its least width, the gap to the next one.
+    Pad,
+}
+
+/// A stretch of a slide's part of the axis. Its time runs evenly over its width.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Piece {
+    pub kind: PieceKind,
+    /// The step it belongs to; 0 for the transition.
+    pub step: usize,
+    /// Its left edge, from the left edge of the slide's part.
+    pub x: f64,
+    pub width: f64,
+    /// The time at its left edge, in ms from the start of its step or of the transition.
+    pub from: f64,
+    /// Its time in ms; 0 for what has none.
+    pub length: f64,
+    /// The time since the transition ended at its left edge, in ms, a wait of no recorded length
+    /// left out.
+    pub shown: f64,
+}
+
+impl Piece {
+    fn right(&self) -> f64 {
+        self.x + self.width
+    }
+
+    /// The share of the piece left of `x`, 0 to 1.
+    fn share(&self, x: f64) -> f64 {
+        if self.width > 0.0 {
+            ((x - self.x) / self.width).clamp(0.0, 1.0)
+        } else {
+            0.0
+        }
+    }
+}
+
+/// One slide's part of an axis.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Segment {
+    /// The slide, by its place in the deck.
+    pub slide: usize,
+    /// From left to right, without a gap between two of them.
+    pub pieces: Vec<Piece>,
+    /// From where to where the slide itself is drawn: the transition into it comes before, the
+    /// wait or the gap to the next slide after.
+    pub body: (f64, f64),
+    /// When its last step has played, in ms since the transition ended: the least time after which
+    /// the slide can be left by itself.
+    pub settles: f64,
+}
+
+impl Segment {
+    /// The steps of one slide alone, each as long as `reaches` says in ms
+    /// ([`StepClips::reach`](crate::StepClips::reach)), and after each the wait for its click.
+    #[must_use]
+    pub fn of_steps(
+        slide: usize,
+        reaches: impl IntoIterator<Item = f64>,
+        scale: &AxisScale,
+    ) -> Self {
+        let mut segment = Self {
+            slide,
+            ..Self::default()
+        };
+        for (step, reach) in reaches.into_iter().enumerate() {
+            segment.run(step, reach, scale);
+            segment.body.1 = segment.width();
+            segment.settles += reach;
+            segment.push(PieceKind::Wait, step, 0.0, scale.wait);
+        }
+        segment
+    }
+
+    /// Its width.
+    #[must_use]
+    pub fn width(&self) -> f64 {
+        self.pieces.last().map_or(0.0, Piece::right)
+    }
+
+    /// Its time in ms, a wait of no recorded length left out.
+    #[must_use]
+    pub fn length(&self) -> f64 {
+        self.pieces.iter().map(|p| p.length).sum()
+    }
+
+    /// The piece at `x` from its left edge and the time there, in ms from the start of the piece's
+    /// step or of the transition; the nearest end for a place outside it.
+    #[must_use]
+    pub fn at(&self, x: f64) -> Option<(&Piece, f64)> {
+        let piece = self
+            .pieces
+            .iter()
+            .rev()
+            .find(|p| p.x <= x && p.width > 0.0)
+            .or_else(|| self.pieces.first())?;
+        Some((piece, piece.from + piece.length * piece.share(x)))
+    }
+
+    /// Where the time `t` ms into step `step` stands, from its left edge: a time past the step's
+    /// own stands where the step ends. None for a step it does not hold.
+    #[must_use]
+    pub fn x(&self, step: usize, t: f64) -> Option<f64> {
+        let mut last = None;
+        for piece in &self.pieces {
+            let timed = !matches!(piece.kind, PieceKind::Transition | PieceKind::Pad);
+            if piece.step != step || !timed {
+                continue;
+            }
+            let into = t - piece.from;
+            if into <= piece.length {
+                let share = if piece.length > 0.0 {
+                    into.max(0.0) / piece.length
+                } else {
+                    0.0
+                };
+                return Some(piece.x + piece.width * share);
+            }
+            last = Some(if piece.length > 0.0 {
+                piece.right()
+            } else {
+                piece.x
+            });
+        }
+        last
+    }
+
+    /// Its time before its last wait of no recorded length; `None` when it has no such wait.
+    fn break_at(&self) -> Option<f64> {
+        let last = self.pieces.iter().rposition(show::breaks)?;
+        Some(self.pieces[..last].iter().map(|p| p.length).sum())
+    }
+
+    /// Adds a piece of `length` ms of `step` at the right end.
+    fn push(&mut self, kind: PieceKind, step: usize, length: f64, width: f64) {
+        let (x, from, shown) = self.pieces.last().map_or((0.0, 0.0, 0.0), |before| {
+            let (from, shown) = if before.kind == PieceKind::Transition {
+                (0.0, 0.0)
+            } else if before.step == step {
+                (before.from + before.length, before.shown + before.length)
+            } else {
+                (0.0, before.shown + before.length)
+            };
+            (before.right(), from, shown)
+        });
+        self.pieces.push(Piece {
+            kind,
+            step,
+            x,
+            width,
+            from,
+            length,
+            shown,
+        });
+    }
+
+    fn run(&mut self, step: usize, length: f64, scale: &AxisScale) {
+        self.push(PieceKind::Run, step, length, scale.width(length));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SCALE: AxisScale = AxisScale {
+        second: 240.0,
+        wait: 28.0,
+        transition: 36.0,
+        slide: 144.0,
+        gap: 4.0,
+    };
+
+    /// A slide where nothing starts by itself, then a click of 2550 ms and one of 1650 ms.
+    fn steps() -> Segment {
+        Segment::of_steps(2, [0.0, 2550.0, 1650.0], &SCALE)
+    }
+
+    #[test]
+    fn each_step_counts_from_its_own_start_behind_a_wait() {
+        let segment = steps();
+        assert_eq!(segment.x(0, 0.0), Some(0.0));
+        assert_eq!(segment.x(1, 0.0), Some(28.0));
+        assert_eq!(segment.x(1, 1000.0), Some(268.0));
+        assert_eq!(segment.x(2, 500.0), Some(28.0 + 612.0 + 28.0 + 120.0));
+        assert_eq!(segment.x(3, 0.0), None);
+        assert_eq!(segment.width(), 3.0 * 28.0 + 612.0 + 396.0);
+        assert_eq!(segment.length(), 4200.0);
+    }
+
+    #[test]
+    fn a_place_and_a_time_answer_each_other() {
+        let segment = steps();
+        for (step, t) in [(1, 0.0), (1, 733.0), (1, 2549.0), (2, 0.0), (2, 1650.0)] {
+            let x = segment.x(step, t).expect("a place");
+            let (piece, at) = segment.at(x).expect("a piece");
+            // The end of a step is where its wait starts.
+            assert_eq!(piece.step, step, "{t}");
+            assert!((at - t).abs() < 1e-9, "{t} came back as {at}");
+        }
+    }
+
+    #[test]
+    fn a_wait_stands_at_the_end_of_its_step() {
+        let segment = steps();
+        let end = segment.x(1, 2550.0).expect("the end");
+        let (piece, at) = segment.at(end + 14.0).expect("a piece");
+        assert_eq!((piece.kind, piece.step, at), (PieceKind::Wait, 1, 2550.0));
+        // A time past the step's last effect is not drawn past its end.
+        assert_eq!(segment.x(1, 9000.0), Some(end));
+    }
+
+    #[test]
+    fn a_place_outside_stands_at_the_nearest_end() {
+        let segment = steps();
+        let (first, t) = segment.at(-50.0).expect("a piece");
+        assert_eq!((first.kind, first.step, t), (PieceKind::Run, 0, 0.0));
+        let (last, t) = segment.at(1e6).expect("a piece");
+        assert_eq!((last.kind, last.step, t), (PieceKind::Wait, 2, 1650.0));
+        assert!(Segment::default().at(0.0).is_none());
+    }
+}

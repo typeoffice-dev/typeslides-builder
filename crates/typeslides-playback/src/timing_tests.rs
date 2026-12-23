@@ -15,12 +15,12 @@ use crate::{
     CallPlace, Fired, Input, MediaCall, NextChange, Position, Route, ShowPlan, SlideTimeline,
 };
 
-const FADE: &str =
+pub(crate) const FADE: &str =
     r#"<p:transition spd="slow" advClick="0" advTm="5000" p14:dur="1000"><p:fade/></p:transition>"#;
 const CUT: &str = r#"<p:transition advClick="0" advTm="6000"/>"#;
 
 /// A deck of one slide of `clicks` fades whose `TIMING` tag holds `value`.
-fn tagged(value: &str, clicks: usize, transition: &str) -> Deck {
+pub(crate) fn tagged(value: &str, clicks: usize, transition: &str) -> Deck {
     let steps: Vec<Vec<String>> = (0..clicks)
         .map(|k| {
             let id = 10 * u32::try_from(k + 1).expect("few clicks");

@@ -9,7 +9,8 @@
 //! [`transition`] composes the outgoing and the incoming slide's pictures at a time into the
 //! transition. [`ShowPlan`] holds the deck's show settings and each slide's steps, and answers
 //! where an input moves the show; [`Timelines`] holds the timelines a show needs near the
-//! slide it shows, at most four.
+//! slide it shows, at most four. [`SlideTimeline::clips`] lays a slide's effects along the time of
+//! their steps and [`ShowAxis`] the slides of a show side by side, for a view that draws time.
 //!
 //! Determinism: every answer is a function of the deck, its fonts and the position, times are
 //! whole milliseconds, curves and turns use `libm`, maps are ordered, patterns come from fixed
@@ -33,9 +34,11 @@
 mod alone;
 mod animated;
 mod apply;
+mod axis;
 mod between;
 mod cache;
 mod captions;
+mod clips;
 mod clock;
 pub mod colour;
 mod course;
@@ -47,6 +50,7 @@ mod flip;
 pub mod formula;
 mod graphic;
 mod input;
+mod lanes;
 mod laser;
 mod media_length;
 mod morph;
@@ -74,7 +78,11 @@ mod timeline;
 pub mod transition;
 
 #[cfg(test)]
+mod axis_tests;
+#[cfg(test)]
 mod behaviour_tests;
+#[cfg(test)]
+mod clips_tests;
 #[cfg(test)]
 mod clock_tests;
 #[cfg(test)]
@@ -121,19 +129,24 @@ use std::sync::Arc;
 use typecore_draw::DisplayList;
 use typecore_font::FontFace;
 use typeslides_model::deck::Deck;
+use typeslides_model::effects::{self, EffectStep};
 use typeslides_model::resolve::Scope;
+use typeslides_model::schema::p;
 use typeslides_render::{GraphicPartBox, RenderOptions, Rendered, TextRangeBox, slide_size};
 
 pub use animated::{ANIMATION_BUDGET, ANIMATIONS_BUDGET, Animated};
+pub use axis::{AxisScale, Piece, PieceKind, Segment, ShowAxis};
 pub use between::{SlidePicture, transition_into, transition_into_as, transition_into_redrawn};
 pub use cache::{HELD, Timelines};
 pub use captions::{Cue, Cues};
+pub use clips::{Clip, ClipEnd, GroupClips, Length, Pass, SlideClips, StepClips};
 pub use clock::{
     CallPlace, MediaCall, MediaClock, MediaEvent, MediaState, PlayerCommand, PlayerId, TimedCall,
 };
 pub use course::Course;
 pub use error::{PlaybackError, Skipped};
 pub use input::{Fired, TriggerEvent};
+pub use lanes::{Taken, pack};
 pub use laser::LaserTraces;
 pub use media_length::narration_end;
 pub use motion::{advances_after, has_motion};
@@ -239,6 +252,8 @@ pub enum NextChange {
 #[derive(Clone, Debug, PartialEq)]
 pub struct SlideTimeline {
     timing: SlideTiming,
+    /// The slide's own effects by their steps, the main sequence's first.
+    effects: Vec<EffectStep>,
     targets: BTreeMap<String, Target>,
     /// The elements of the slide's own shape tree, which a morph into or out of it pairs.
     elements: Vec<morph::Element>,
@@ -277,6 +292,7 @@ impl SlideTimeline {
         );
         Ok(Self {
             timing,
+            effects: effect_steps(slide.slide.timing.as_deref()),
             elements,
             morph_units,
             targets,
@@ -313,11 +329,13 @@ impl SlideTimeline {
         let palette = Scope::slide(deck, index)
             .ok()
             .and_then(|s| s.palette().ok());
+        let effects = effect_steps(Some(&timing));
         let timing = SlideTiming::alone(deck, index, &timing, palette);
         let targets = targets::targets(deck, index);
         let elements = morph::elements(deck, index, &targets);
         Ok(Some(Self {
             timing,
+            effects,
             elements,
             morph_units: false,
             targets,
@@ -348,6 +366,13 @@ impl SlideTimeline {
     pub fn step_end(&self, step: usize) -> Option<u32> {
         let end = self.timing.timeline.steps.get(step)?.end?;
         Some(ms(end))
+    }
+
+    /// The slide's own effects along the time of the steps they play in, each in its start group
+    /// (`docs/design/playback.md`, 「시작 묶음과 클립」).
+    #[must_use]
+    pub fn clips(&self) -> SlideClips {
+        SlideClips::of(&self.effects, &self.timing.timeline.spans)
     }
 
     /// The media calls of the slide's timing (`p:cmd type="call"`), in timing order: those of its
@@ -626,6 +651,15 @@ impl SlideTimeline {
             None => NextChange::Settled,
         }
     }
+}
+
+/// The steps of the slide's own effects: the main sequence's, then those a shape starts.
+fn effect_steps(timing: Option<&p::SlideTiming>) -> Vec<EffectStep> {
+    timing.map_or_else(Vec::new, |timing| {
+        let mut steps = effects::main_steps(timing);
+        steps.append(&mut effects::trigger_steps(timing));
+        steps
+    })
 }
 
 /// The longest time the crate keeps, in ms: what a `u32` of whole ms holds (about 49.7 days).

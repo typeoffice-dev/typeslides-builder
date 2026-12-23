@@ -290,6 +290,12 @@ impl Timing {
         }
     }
 
+    /// One play in the parent's time, without the way back; `None` when a play does not end.
+    #[must_use]
+    pub fn pass(&self) -> Option<f64> {
+        self.simple.map(|simple| self.paced(simple))
+    }
+
     /// When the node ends; `None` when nothing ends it.
     #[must_use]
     pub fn end(&self) -> Option<f64> {
