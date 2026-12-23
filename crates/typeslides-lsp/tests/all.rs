@@ -6,5 +6,6 @@ mod lsp_client;
 mod lsp;
 mod lsp_cases;
 mod lsp_faces;
+mod queries;
 mod schemas;
 mod stale;

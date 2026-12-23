@@ -4,22 +4,30 @@
 
 use std::sync::Arc;
 
+#[cfg(feature = "server")]
 use lsp_server::ErrorCode;
+#[cfg(feature = "server")]
 use serde::Deserialize;
+#[cfg(feature = "server")]
 use serde::de::DeserializeOwned;
+#[cfg(feature = "server")]
 use serde_json::Value;
 use typecore_author::position;
 use typecore_doc::{Built, Changed, DocumentFaces, Files};
 use typecore_font::AppFonts;
-use typecore_lang::{ProductLang, Wants, get_component};
+#[cfg(feature = "server")]
+use typecore_lang::get_component;
+use typecore_lang::{ProductLang, Wants};
 use typecore_model::language::{Catalog, Said};
 use typecore_registry::{Applicability, Code, Diagnostic, Fix, Source, SourceEdit};
 use typeslides_doc::fix_kinds::WRITE_DECK_TYPES;
 use typeslides_doc::{DECK_TYPES, DeckModel, ENTRY, deck_types_of};
 use typeslides_lang::{
     Analyser, Analysis, DeckContext, ElementReport, LayoutReport, SLIDES_LANG, Snapshot,
-    diff_report, search_components,
 };
+#[cfg(feature = "server")]
+use typeslides_lang::{diff_report, search_components};
+#[cfg(feature = "server")]
 use typeslides_registry::plan::Relation;
 use typeslides_registry::{PRESENTATION_COMPONENTS, Registry};
 
@@ -29,31 +37,43 @@ use typeslides_author::RUNTIME_SOURCE as RUNTIME;
 use typeslides_registry::meta::{Accept, ChildRule, PropGroup, PropSource, Tier, TsType};
 
 use crate::values::PRESENTATION_COMPLETION;
+#[cfg(feature = "server")]
 use lsp_types::request::{
     DocumentSymbolRequest, GotoDefinition, Rename, Request as _, WorkspaceSymbolRequest,
 };
 use typecore_lsp::{ChildOption, ProductCompletion};
 
+#[cfg(feature = "server")]
 use crate::navigation;
+#[cfg(feature = "server")]
 use lsp_server::Connection;
+use typecore_lsp::{Analysed, ChildOptions, LspProduct, PropField, TagSnippet};
+#[cfg(feature = "server")]
 use typecore_lsp::{
-    Analysed, Answer, ChildOptions, Decks, HISTORY, Host, LspProduct, Options, ProductRequest,
-    PropField, ServeError, ServerRequest, TagSnippet, invalid, json, serve_product,
+    Answer, Decks, HISTORY, Host, Options, ProductRequest, ServeError, ServerRequest, invalid,
+    json, serve_product,
 };
 
+#[cfg(feature = "server")]
 /// `typeslides/built`, the server's notification that a deck was built.
 pub const BUILT: &str = "typeslides/built";
+#[cfg(feature = "server")]
 /// `typeslides/allowedChildren`.
 pub const ALLOWED_CHILDREN: &str = "typeslides/allowedChildren";
+#[cfg(feature = "server")]
 /// `typeslides/render`.
 pub const RENDER: &str = "typeslides/render";
+#[cfg(feature = "server")]
 /// `typeslides/describeDeck`.
 pub const DESCRIBE_DECK: &str = "typeslides/describeDeck";
+#[cfg(feature = "server")]
 /// `typeslides/layoutReport`.
 pub const LAYOUT_REPORT: &str = "typeslides/layoutReport";
+#[cfg(feature = "server")]
 /// `typeslides/catalog`.
 pub const CATALOG: &str = "typeslides/catalog";
 
+#[cfg(feature = "server")]
 /// The deck a request is about, by its root folder; the only open deck when left out.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -61,6 +81,7 @@ pub struct DeckParams {
     pub root: Option<String>,
 }
 
+#[cfg(feature = "server")]
 /// `typeslides/layoutReport`'s arguments.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -72,6 +93,7 @@ pub struct LayoutReportParams {
     pub since_version: Option<u64>,
 }
 
+#[cfg(feature = "server")]
 /// `typeslides/catalog`'s arguments: a search or a component's card page.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -99,10 +121,12 @@ impl Default for Slides {
     }
 }
 
+#[cfg(feature = "server")]
 fn take<T: DeserializeOwned>(params: Value) -> Result<T, (ErrorCode, String)> {
     serde_json::from_value(params).map_err(|e| invalid(e.to_string()))
 }
 
+#[cfg(feature = "server")]
 fn describe(_: &Slides, decks: &Decks<'_, Slides>, params: Value) -> Answer {
     let p: DeckParams = take(params)?;
     let deck = decks.named(p.root.as_deref())?;
@@ -110,6 +134,7 @@ fn describe(_: &Slides, decks: &Decks<'_, Slides>, params: Value) -> Answer {
     Ok(serde_json::to_value(context.clone()).unwrap_or(Value::Null))
 }
 
+#[cfg(feature = "server")]
 fn layout_report(_: &Slides, decks: &Decks<'_, Slides>, params: Value) -> Answer {
     let p: LayoutReportParams = take(params)?;
     let deck = decks.named(p.root.as_deref())?;
@@ -134,6 +159,7 @@ fn layout_report(_: &Slides, decks: &Decks<'_, Slides>, params: Value) -> Answer
     Ok(serde_json::to_value(report).unwrap_or(Value::Null))
 }
 
+#[cfg(feature = "server")]
 fn catalog(slides: &Slides, _: &Decks<'_, Slides>, params: Value) -> Answer {
     let p: CatalogParams = take(params)?;
     let value = match (p.name, p.search) {
@@ -154,6 +180,7 @@ fn catalog(slides: &Slides, _: &Decks<'_, Slides>, params: Value) -> Answer {
     Ok(value.unwrap_or(Value::Null))
 }
 
+#[cfg(feature = "server")]
 /// The presentation's navigation, answered over the server.
 const SERVER_REQUESTS: [ServerRequest<Slides>; 4] = [
     ServerRequest {
@@ -174,6 +201,7 @@ const SERVER_REQUESTS: [ServerRequest<Slides>; 4] = [
     },
 ];
 
+#[cfg(feature = "server")]
 /// The requests the presentation answers from a deck's build.
 const REQUESTS: [ProductRequest<Slides>; 3] = [
     ProductRequest {
@@ -655,10 +683,12 @@ impl LspProduct for Slides {
         )
     }
 
+    #[cfg(feature = "server")]
     fn server_requests(&self) -> &[ServerRequest<Slides>] {
         &SERVER_REQUESTS
     }
 
+    #[cfg(feature = "server")]
     fn requests(&self) -> &[ProductRequest<Slides>] {
         &REQUESTS
     }
@@ -719,6 +749,7 @@ pub(crate) fn types_stale(files: &Files, built: &Built) -> Option<Diagnostic> {
     Some(d)
 }
 
+#[cfg(feature = "server")]
 /// Runs the presentation's server over `connection` until the client exits.
 pub fn serve(
     connection: &Connection,

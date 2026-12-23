@@ -11,7 +11,7 @@ use lsp_types::{
 use typecore_author::Tag;
 
 use crate::Slides;
-use typecore_lsp::{LineIndex, Server, attribute_text, nodes, prop_str, tag_location};
+use typecore_lsp::{LineIndex, Server, attribute_text, location, nodes, prop_str, tag_place};
 
 /// The deck's structure in one file: masters, layouts, sections, slides and the keyed
 /// elements in them.
@@ -137,7 +137,8 @@ pub(crate) fn workspace_symbols(
                 continue;
             }
             let Some(source) = &n.source else { continue };
-            let Some(loc) = tag_location(deck, &snapshot, source) else {
+            let Some(loc) = tag_place(deck, &snapshot, source).and_then(|p| location(deck, &p))
+            else {
                 continue;
             };
             out.push(WorkspaceSymbol {
