@@ -13,21 +13,125 @@ const TABLE_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/table"
 const ROW_ID_URI: &str = "{0D108BD9-81ED-4DB2-BD59-A6C34878D82A}";
 const COLUMN_ID_URI: &str = "{9D8B030D-6E8A-4147-A177-3AD203B41FA5}";
 
-/// What a grid cell holds: the origin of a cell, or a cell another one covers.
+/// What a place of the grid holds: a cell, or a part of a cell that spans over it.
 #[derive(Clone)]
-enum Grid {
-    Origin {
-        text: String,
-        col_span: usize,
-        row_span: usize,
-        props: Option<BTreeMap<String, Prop>>,
-        /// The cell's own properties its `fill` and `border` write (`a:tcPr`).
-        look: BTreeMap<String, Prop>,
-    },
-    Covered {
-        h_merge: bool,
-        v_merge: bool,
-    },
+pub(super) enum Grid {
+    /// The cell the item numbered `item` of the row states.
+    Cell { item: usize, spec: CellSpec },
+    /// A place the cell at `origin` (row, column) spans over.
+    Covered { origin: (usize, usize) },
+}
+
+/// A cell as its item of `rows` states it.
+#[derive(Clone)]
+pub(super) struct CellSpec {
+    text: String,
+    pub col_span: usize,
+    pub row_span: usize,
+    props: Option<BTreeMap<String, Prop>>,
+    /// The cell's own properties its `fill` and `border` write (`a:tcPr`).
+    look: BTreeMap<String, Prop>,
+}
+
+impl CellSpec {
+    /// The spec of a cell of one place that states `text` alone.
+    pub(super) fn plain(text: String) -> CellSpec {
+        CellSpec {
+            text,
+            col_span: 1,
+            row_span: 1,
+            props: None,
+            look: BTreeMap::new(),
+        }
+    }
+
+    /// The spec the item `cell` of a row states: a cell's text alone, or an object with it.
+    pub(super) fn of(cell: &Prop) -> Result<CellSpec, String> {
+        let spec = match cell {
+            Prop::Object(spec) => spec,
+            Prop::Null => return Ok(CellSpec::plain(String::new())),
+            other => return Ok(CellSpec::plain(js::string(other))),
+        };
+        let look = cell_look(spec)?;
+        let props = match spec.get("props") {
+            None | Some(Prop::Null) => None,
+            Some(Prop::Object(p)) => Some(p.clone()),
+            Some(_) => return Err("a cell's props is an object of schema props".into()),
+        };
+        let text = match spec.get("text") {
+            None | Some(Prop::Null) => String::new(),
+            Some(t) => js::string(t),
+        };
+        Ok(CellSpec {
+            text,
+            col_span: span(spec, "colSpan")?,
+            row_span: span(spec, "rowSpan")?,
+            props,
+            look,
+        })
+    }
+
+    /// The table cell (`a:tc`) the spec writes, before what `cells` gives it is merged.
+    pub(super) fn cell(self) -> BTreeMap<String, Prop> {
+        let mut out = BTreeMap::new();
+        if self.col_span > 1 {
+            out.insert("gridSpan".to_string(), num(self.col_span as f64));
+        }
+        if self.row_span > 1 {
+            out.insert("rowSpan".to_string(), num(self.row_span as f64));
+        }
+        out.insert("txBody".to_string(), body(&self.text));
+        out.insert(
+            "tcPr".to_string(),
+            if self.look.is_empty() {
+                Prop::Bool(true)
+            } else {
+                Prop::Object(self.look)
+            },
+        );
+        match self.props {
+            Some(p) => deep_merge(out, p),
+            None => out,
+        }
+    }
+}
+
+/// The table cell a place at (`row`, `column`) writes that the cell at `origin` spans over,
+/// before what `cells` gives it is merged.
+pub(super) fn covered_cell(
+    origin: (usize, usize),
+    row: usize,
+    column: usize,
+) -> BTreeMap<String, Prop> {
+    let mut out = BTreeMap::new();
+    if column > origin.1 {
+        out.insert("hMerge".to_string(), Prop::Bool(true));
+    }
+    if row > origin.0 {
+        out.insert("vMerge".to_string(), Prop::Bool(true));
+    }
+    out.insert("txBody".to_string(), body(""));
+    out.insert("tcPr".to_string(), Prop::Bool(true));
+    out
+}
+
+/// The end mark a cell with no text writes.
+pub(super) fn end_mark() -> Prop {
+    obj([("lang", text("ko-KR"))])
+}
+
+/// The text body of a cell that holds the text `t` as one run.
+fn body(t: &str) -> Prop {
+    let p = if t.is_empty() {
+        obj([("endParaRPr", end_mark())])
+    } else {
+        obj([("r", obj([("t", text(t))]))])
+    };
+    obj([
+        ("bodyPr", Prop::Bool(true)),
+        ("lstStyle", Prop::Bool(true)),
+        ("p", p),
+    ])
 }
 
 /// The cell properties a cell spec's `fill` and `border` write: the fill as the cell's fill
@@ -56,6 +160,75 @@ fn span(spec: &BTreeMap<String, Prop>, name: &str) -> Result<usize, String> {
         Some(Prop::Number(n)) if *n >= 1.0 && n.fract() == 0.0 => Ok(*n as usize),
         Some(_) => Err(format!("a cell's {name} is a whole number from 1")),
     }
+}
+
+/// The grid `rows` fill over `width` columns: each item at the first place of its row no
+/// cell above spans over.
+///
+/// # Errors
+///
+/// A row that is no list of cells, a cell that spans past the table or over another one, and
+/// a row whose cells leave a column empty.
+pub(super) fn grid(rows: &[Prop], width: usize) -> Result<Vec<Vec<Grid>>, String> {
+    let height = rows.len();
+    let mut grid: Vec<Vec<Option<Grid>>> = vec![vec![None; width]; height];
+    for (r, row) in rows.iter().enumerate() {
+        let Prop::List(cells) = row else {
+            return Err(format!("row {} is a list of cells", r + 1));
+        };
+        let mut c = 0;
+        for (item, cell) in cells.iter().enumerate() {
+            while c < width && grid[r][c].is_some() {
+                c += 1;
+            }
+            if c >= width {
+                return Err(format!(
+                    "row {} has more cells than the table has columns",
+                    r + 1
+                ));
+            }
+            let spec = CellSpec::of(cell)?;
+            let (col_span, row_span) = (spec.col_span, spec.row_span);
+            if c.checked_add(col_span).is_none_or(|end| end > width)
+                || r.checked_add(row_span).is_none_or(|end| end > height)
+            {
+                return Err(format!(
+                    "the cell at row {}, column {} spans past the table",
+                    r + 1,
+                    c + 1
+                ));
+            }
+            for (dr, dc) in (0..row_span).flat_map(|dr| (0..col_span).map(move |dc| (dr, dc))) {
+                let place = &mut grid[r + dr][c + dc];
+                if place.is_some() {
+                    return Err(format!(
+                        "the cell at row {}, column {} overlaps another",
+                        r + 1,
+                        c + 1
+                    ));
+                }
+                *place = Some(match (dr, dc) {
+                    (0, 0) => Grid::Cell {
+                        item,
+                        spec: spec.clone(),
+                    },
+                    _ => Grid::Covered { origin: (r, c) },
+                });
+            }
+            c += col_span;
+        }
+    }
+    grid.into_iter()
+        .enumerate()
+        .map(|(r, row)| {
+            row.into_iter()
+                .enumerate()
+                .map(|(c, place)| {
+                    place.ok_or_else(|| format!("row {} leaves column {} empty", r + 1, c + 1))
+                })
+                .collect()
+        })
+        .collect()
 }
 
 /// The residue `cells` gives each row (`r2`) and cell (`r2c3`), by zero-based position.
@@ -122,84 +295,7 @@ pub(super) fn data_table(mut call: Call<'_>) -> Expanded {
 
     let width = columns.len();
     let height = rows.len();
-    let mut grid: Vec<Vec<Option<Grid>>> = vec![vec![None; width]; height];
-    for (r, row) in rows.iter().enumerate() {
-        let Prop::List(cells) = row else {
-            return Err(format!("row {} is a list of cells", r + 1));
-        };
-        let mut c = 0;
-        for cell in cells {
-            while c < width && grid[r][c].is_some() {
-                c += 1;
-            }
-            if c >= width {
-                return Err(format!(
-                    "row {} has more cells than the table has columns",
-                    r + 1
-                ));
-            }
-            let (spec_text, col_span, row_span, props, look) = match cell {
-                Prop::Object(spec) => {
-                    let look = cell_look(spec)?;
-                    let props = match spec.get("props") {
-                        None | Some(Prop::Null) => None,
-                        Some(Prop::Object(p)) => Some(p.clone()),
-                        Some(_) => {
-                            return Err("a cell's props is an object of schema props".into());
-                        }
-                    };
-                    let t = match spec.get("text") {
-                        None | Some(Prop::Null) => String::new(),
-                        Some(t) => js::string(t),
-                    };
-                    (
-                        t,
-                        span(spec, "colSpan")?,
-                        span(spec, "rowSpan")?,
-                        props,
-                        look,
-                    )
-                }
-                Prop::Null => (String::new(), 1, 1, None, BTreeMap::new()),
-                other => (js::string(other), 1, 1, None, BTreeMap::new()),
-            };
-            if c.checked_add(col_span).is_none_or(|end| end > width)
-                || r.checked_add(row_span).is_none_or(|end| end > height)
-            {
-                return Err(format!(
-                    "the cell at row {}, column {} spans past the table",
-                    r + 1,
-                    c + 1
-                ));
-            }
-            for dr in 0..row_span {
-                for dc in 0..col_span {
-                    if grid[r + dr][c + dc].is_some() {
-                        return Err(format!(
-                            "the cell at row {}, column {} overlaps another",
-                            r + 1,
-                            c + 1
-                        ));
-                    }
-                    grid[r + dr][c + dc] = Some(if dr == 0 && dc == 0 {
-                        Grid::Origin {
-                            text: spec_text.clone(),
-                            col_span,
-                            row_span,
-                            props: props.clone(),
-                            look: look.clone(),
-                        }
-                    } else {
-                        Grid::Covered {
-                            h_merge: dc > 0,
-                            v_merge: dr > 0,
-                        }
-                    });
-                }
-            }
-            c += col_span;
-        }
-    }
+    let grid = grid(&rows, width)?;
     for at in residue.keys() {
         if at.0 >= height || at.1.is_some_and(|c| c >= width) {
             return Err(format!(
@@ -211,64 +307,14 @@ pub(super) fn data_table(mut call: Call<'_>) -> Expanded {
         }
     }
 
-    let body = |t: &str| {
-        let p = if t.is_empty() {
-            obj([("endParaRPr", obj([("lang", text("ko-KR"))]))])
-        } else {
-            obj([("r", obj([("t", text(t))]))])
-        };
-        obj([
-            ("bodyPr", Prop::Bool(true)),
-            ("lstStyle", Prop::Bool(true)),
-            ("p", p),
-        ])
-    };
     let mut tr = Vec::new();
     for (r, cells) in grid.into_iter().enumerate() {
         let mut tc = Vec::new();
-        for (c, cell) in cells.into_iter().enumerate() {
-            let Some(cell) = cell else {
-                return Err(format!("row {} leaves column {} empty", r + 1, c + 1));
+        for (c, place) in cells.into_iter().enumerate() {
+            let mut out = match place {
+                Grid::Cell { spec, .. } => spec.cell(),
+                Grid::Covered { origin } => covered_cell(origin, r, c),
             };
-            let mut out = BTreeMap::new();
-            match cell {
-                Grid::Origin {
-                    text: t,
-                    col_span,
-                    row_span,
-                    props,
-                    look,
-                } => {
-                    if col_span > 1 {
-                        out.insert("gridSpan".to_string(), num(col_span as f64));
-                    }
-                    if row_span > 1 {
-                        out.insert("rowSpan".to_string(), num(row_span as f64));
-                    }
-                    out.insert("txBody".to_string(), body(&t));
-                    out.insert(
-                        "tcPr".to_string(),
-                        if look.is_empty() {
-                            Prop::Bool(true)
-                        } else {
-                            Prop::Object(look)
-                        },
-                    );
-                    if let Some(p) = props {
-                        out = deep_merge(out, p);
-                    }
-                }
-                Grid::Covered { h_merge, v_merge } => {
-                    if h_merge {
-                        out.insert("hMerge".to_string(), Prop::Bool(true));
-                    }
-                    if v_merge {
-                        out.insert("vMerge".to_string(), Prop::Bool(true));
-                    }
-                    out.insert("txBody".to_string(), body(""));
-                    out.insert("tcPr".to_string(), Prop::Bool(true));
-                }
-            }
             if let Some(p) = residue.get(&(r, Some(c))) {
                 out = deep_merge(out, p.clone());
             }

@@ -36,6 +36,7 @@ use typecore_registry::steps::yield_now;
 use typecore_registry::{Code, Diagnostic, Severity};
 
 mod animate;
+pub mod cells;
 mod chart;
 mod chart_check;
 pub(crate) mod conformance;

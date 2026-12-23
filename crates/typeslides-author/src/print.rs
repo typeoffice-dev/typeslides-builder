@@ -10,7 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-use typecore_author::edit::{js_number, js_string, reindent};
+use typecore_author::edit::{js_string, reindent, value_code};
 use typecore_registry::{Child, IMPORT_MARKER, Node, Prop};
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::contract::files::{ContractFile, DesignFile, FormFile, RoleFile, to_file};
@@ -21,55 +21,12 @@ use typeslides_registry::{ModuleName, Registry, TSX_MODULES};
 /// The module a component no record names is imported from.
 const COMPONENTS: &str = PRESENTATION_COMPONENTS.package;
 
-fn is_identifier(s: &str) -> bool {
-    let mut chars = s.chars();
-    matches!(chars.next(), Some(c) if c.is_ascii_alphabetic() || c == '_' || c == '$')
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
-}
-
 /// A prop value as a JavaScript literal; a value that stands for a shared constant (R12) as
 /// the constant's name in the `styles` module.
 fn literal(value: &Prop, out: &mut String) {
-    if let Some(name) = referenced(value) {
-        let _ = write!(out, "styles.{name}");
-        return;
-    }
-    match value {
-        Prop::Null => out.push_str("null"),
-        Prop::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        Prop::Number(n) => out.push_str(&js_number(*n)),
-        Prop::String(s) => out.push_str(&js_string(s)),
-        Prop::List(items) => {
-            out.push('[');
-            for (i, item) in items.iter().enumerate() {
-                if i > 0 {
-                    out.push_str(", ");
-                }
-                literal(item, out);
-            }
-            out.push(']');
-        }
-        Prop::Object(o) => {
-            if o.is_empty() {
-                out.push_str("{}");
-                return;
-            }
-            out.push_str("{ ");
-            for (i, (k, v)) in o.iter().enumerate() {
-                if i > 0 {
-                    out.push_str(", ");
-                }
-                if is_identifier(k) {
-                    out.push_str(k);
-                } else {
-                    out.push_str(&js_string(k));
-                }
-                out.push_str(": ");
-                literal(v, out);
-            }
-            out.push_str(" }");
-        }
-    }
+    out.push_str(&value_code(value, &|v| {
+        referenced(v).map(|name| format!("styles.{name}"))
+    }));
 }
 
 /// A prop value as the TSX expression [`print_element`] writes it in: what an edit that sets

@@ -192,7 +192,7 @@ fn lift_looks(tbl: &Props, rows: &mut [Prop]) {
 }
 
 /// The `fill` and `border` that write what of a cell's properties they can write exactly.
-fn look_of(pr: &Props) -> Props {
+pub(super) fn look_of(pr: &Props) -> Props {
     let colors = Colors { scheme: true };
     let mut out = Props::new();
     let variants: Vec<(&String, &Prop)> = pr
@@ -341,7 +341,7 @@ fn lifted(tbl: &Props) -> Option<Props> {
 
 /// The text of a cell whose body is one paragraph of one run, or of an empty paragraph;
 /// any other body is left to the cell's residue, under an empty cell.
-fn cell_text(tc: &Props) -> String {
+pub(super) fn cell_text(tc: &Props) -> String {
     let Some(Prop::Object(body)) = tc.get("txBody") else {
         return String::new();
     };
