@@ -123,4 +123,15 @@ impl PartMemo for SlidesMemo {
     fn inputs_changed(&mut self) {
         self.layout.clear();
     }
+
+    fn fork(&self) -> Box<dyn PartMemo> {
+        Box::new(SlidesMemo {
+            slides: self.slides.fork(),
+            lints: self.lints.fork(),
+            layout: self.layout.fork(),
+            checked: self.checked.clone(),
+            config: self.config.clone(),
+            work: SlidesWork::default(),
+        })
+    }
 }
