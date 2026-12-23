@@ -62,7 +62,7 @@ pub use drawing::{SlideDrawing, draw_slide};
 pub use failure::resolve_failure;
 pub use grayscale::ColourMode;
 pub use hyperlink::{CUSTOM_SHOW, slide_fragment};
-pub use ink::{PlacedInk, SLIDE_INK_POINTS, slide_ink_assets, slide_inks};
+pub use ink::{PartStrokes, PlacedInk, SLIDE_INK_POINTS, slide_ink_assets, slide_inks};
 pub use notes::{
     NotesPaneOptions, NotesTextOptions, notes_size, notes_text, render_notes_composing,
     render_notes_page, render_notes_pane, render_notes_pane_composing, render_notes_text,

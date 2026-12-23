@@ -1,10 +1,10 @@
 //! The strokes drawn while a recording was made, written as PowerPoint 16.114 saves them
 //! (`docs/design/playback.md` 「녹음한 잉크」): an ink action file (`iact:actions`) whose `add`
 //! actions each hold one stroke and the ms from the slide's start it was drawn at, its points in
-//! the slide's own space at 1000 units a centimetre, and the box around the strokes the content
-//! part is placed at.
+//! the slide's own space at 1000 units a centimetre, each with the ms from the stroke's start it
+//! was drawn at (the `T` channel), and the box around the strokes the content part is placed at.
 
-use typecore_model::ink::{EMU_PER_INK_UNIT, InkTrace, write_inkml};
+use typecore_model::ink::{EMU_PER_INK_UNIT, InkTrace, TimedTrace, write_timed_inkml};
 
 /// One stroke drawn while recording: the ms from the slide's start it was drawn at and its
 /// points in the slide's EMU.
@@ -12,6 +12,9 @@ use typecore_model::ink::{EMU_PER_INK_UNIT, InkTrace, write_inkml};
 pub struct RecordedStroke {
     pub at_ms: u32,
     pub trace: InkTrace,
+    /// The ms from `at_ms` each point was drawn at, as many as the points and none before the one
+    /// before it. Empty for a stroke drawn whole at its start.
+    pub times: Vec<u32>,
 }
 
 const IACT: &str = "http://schemas.microsoft.com/office/powerpoint/2014/inkAction";
@@ -24,16 +27,19 @@ pub fn ink_actions(strokes: &[RecordedStroke]) -> Option<Vec<u8>> {
     if strokes.is_empty() {
         return None;
     }
-    // The InkML writer writes the definitions and the traces; a recording states each
-    // stroke's time on its action, so the traces carry none.
-    let traces: Vec<InkTrace> = strokes
+    // The InkML writer writes the definitions and the traces; a recording states the time each
+    // stroke starts at on its action, so the traces carry none.
+    let traces: Vec<TimedTrace> = strokes
         .iter()
-        .map(|s| InkTrace {
-            at: None,
-            ..s.trace.clone()
+        .map(|s| TimedTrace {
+            trace: InkTrace {
+                at: None,
+                ..s.trace.clone()
+            },
+            times: s.times.clone(),
         })
         .collect();
-    let inkml = write_inkml(&traces);
+    let inkml = write_timed_inkml(&traces);
     let definitions = inkml
         .split_once("<inkml:definitions>")
         .and_then(|(_, rest)| rest.split_once("</inkml:definitions>"))?;
@@ -103,6 +109,7 @@ mod tests {
                 at: None,
                 brush: InkBrush::default(),
             },
+            times: Vec::new(),
         }
     }
 
@@ -122,5 +129,31 @@ mod tests {
             Some((36_000, 36_000, 684_000, 1_044_000))
         );
         assert_eq!(ink_actions(&[]), None);
+    }
+
+    #[test]
+    fn a_strokes_points_carry_the_times_they_were_drawn_at() {
+        let strokes = [
+            RecordedStroke {
+                times: vec![0, 320],
+                ..stroke(2643, &[(360_000.0, 720_000.0), (720_000.0, 1_080_000.0)])
+            },
+            stroke(4000, &[(36_000.0, 36_000.0)]),
+        ];
+        let file = String::from_utf8(ink_actions(&strokes).unwrap()).unwrap();
+        assert!(
+            file.contains(
+                r#"<inkml:channel name="T" type="integer" max="2.14748E9" units="dev"/>"#
+            ),
+            "{file}"
+        );
+        assert!(
+            file.contains(r##"brushRef="#br0">1000 2000 0,2000 3000 320</inkml:trace>"##),
+            "{file}"
+        );
+        assert!(
+            file.contains(r##"brushRef="#br0">100 100 0</inkml:trace>"##),
+            "a stroke without times is drawn at its start: {file}"
+        );
     }
 }

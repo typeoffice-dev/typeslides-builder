@@ -1,8 +1,8 @@
 //! A content part related to an ink action file, the strokes drawn while a recording was made
 //! (`docs/design/playback.md` 「녹음한 잉크」), keeps its relationship through the deck: read as
 //! the inkAction kind, written in the literal form as `inkAction:` before the file's path, and
-//! built back into the same package. A show playing the recorded times draws each stroke from
-//! its own time on, in the place it has among the part's strokes.
+//! built back into the same package. A show playing the recorded times draws each stroke point by
+//! point from its own time on, in the place it has among the part's strokes.
 //!
 //! `testing/fixtures/recorded-ink` holds ink action files PowerPoint 16.114 for Mac saved from
 //! recordings: `one-stroke.xml`, one stroke drawn 2.6 s in; `three-strokes.xml`, three strokes
@@ -12,13 +12,16 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
+use std::sync::Arc;
 
 use typecore_model::relationship::RelTarget;
+use typecore_ooxml::read_fragment;
 use typeslides_doc::{ENTRY, export_pptx, import_pptx};
-use typeslides_model::deck::Deck;
 use typeslides_model::deck::INK_ACTION_RELATIONSHIP;
 use typeslides_model::schema::p;
-use typeslides_playback::{RecordedInk, SlideTimeline};
+use typeslides_playback::{
+    At, Frame, NextChange, SlidePicture, SlideTimeline, play, transition_into,
+};
 use typeslides_pptx::{disassemble, read};
 use typeslides_render::{RenderOptions, render_slide, slide_ink_assets, slide_inks};
 
@@ -169,30 +172,15 @@ fn builds_back(actions: &[u8], frame: &str) {
     // alone and never name the recording's file.
     assert!(slide_ink_assets(&back.deck, 0).is_empty());
     assert!(slide_inks(&back.deck, 0).is_empty());
-    // A show playing the recorded times holds the part back until its stroke starts; the
-    // entrance that plays the part is no step and nothing the timeline leaves unplayed.
-    let index = tree
-        .choice
-        .iter()
-        .position(|c| matches!(c, p::GroupShapeChoiceChoice::ContentPart(_)))
-        .unwrap();
-    let ink = RecordedInk::of(&back.deck, 0);
-    let first = ink.next_change(0).expect("a stroke starts");
-    assert!(ink.waiting(first - 1) > 0);
-    let shown = ink
-        .held(&back.deck, 0, first - 1, "held")
-        .expect("held back");
-    assert!(
-        !shown.slides[0]
-            .slide
-            .c_sld
-            .as_deref()
-            .and_then(|c| c.sp_tree.as_deref())
-            .is_some_and(|t| t.choice.len() == tree.choice.len()),
-        "before its first stroke the part is out of the slide"
-    );
-    assert!(index < tree.choice.len());
-    let timeline = SlideTimeline::read(&back.deck, 0).unwrap();
+    // A show playing the recorded times draws the part's strokes along them, a show without
+    // them the part as it stands; the entrance that plays the part is no step and nothing the
+    // timeline leaves unplayed.
+    let timeline = SlideTimeline::read(&back.deck, 0)
+        .unwrap()
+        .with_recorded_ink(&back.deck, 0);
+    assert_eq!(timeline.recorded_keys().count(), 1);
+    assert!(!timeline.strokes_whole(&At::step(0, 0).with_recorded(0)));
+    assert!(timeline.strokes_whole(&At::step(0, 0)));
     assert_eq!(timeline.steps(), 1, "no click step");
     assert!(timeline.unplayed().is_empty(), "{:?}", timeline.unplayed());
 
@@ -256,65 +244,113 @@ fn builds_back(actions: &[u8], frame: &str) {
     }
 }
 
-/// The slide at `index` of `deck` drawn at half scale: its premultiplied pixels.
-fn drawn(deck: &Deck, index: usize) -> Vec<u8> {
-    let rendered =
-        render_slide(deck, index, &RenderOptions::default()).unwrap_or_else(|e| panic!("{e}"));
-    typecore_raster::render(&rendered.list, rendered.faces.as_slice(), 0.5)
+/// The pixels `frame` draws at half scale, premultiplied.
+fn pixels(frame: &Frame) -> Vec<u8> {
+    typecore_raster::render(&frame.list, frame.faces.as_slice(), 0.5)
         .unwrap_or_else(|e| panic!("{e}"))
         .premultiplied()
         .to_vec()
 }
 
-/// How many pixels of `a` and `b` differ by more than antialiasing rounds.
-fn differing(a: &[u8], b: &[u8]) -> usize {
+/// The pixels of `a` that differ from `b`'s by more than antialiasing rounds.
+fn differing(a: &[u8], b: &[u8]) -> Vec<usize> {
     a.chunks(4)
         .zip(b.chunks(4))
-        .filter(|(x, y)| x.iter().zip(y.iter()).any(|(p, q)| p.abs_diff(*q) > 2))
-        .count()
+        .enumerate()
+        .filter(|(_, (x, y))| x.iter().zip(y.iter()).any(|(p, q)| p.abs_diff(*q) > 2))
+        .map(|(i, _)| i)
+        .collect()
 }
 
-/// Three strokes PowerPoint saved in one part appear each at its own time: before the first
-/// none, between the second and the third the first two, drawn where the whole part draws them.
+/// Three strokes PowerPoint saved in one part are drawn each from its own time along the times
+/// of its points: before the first none, then a stroke grows from point to point and stands
+/// whole, every pixel of it where the whole part draws it. The file's strokes start at 2104,
+/// 6481 and 10930 ms, are 684, 701 and 708 ms long and have a point every 4 ms at most.
 #[test]
-fn each_stroke_of_a_part_appears_at_its_own_time_in_its_place() {
+fn each_stroke_of_a_part_is_drawn_from_its_own_time_along_its_points() {
     let input = recorded_ink(&fixture("three-strokes.xml"), THREE_STROKES_FRAME);
     let deck = disassemble(&read(&input).unwrap()).unwrap().deck;
-    let ink = RecordedInk::of(&deck, 0);
-    assert_eq!(
-        [0, 2104, 6481, 10930].map(|at| ink.waiting(at)),
-        [3, 2, 1, 0]
+    let rest = Frame::at_rest(
+        render_slide(&deck, 0, &RenderOptions::default()).unwrap_or_else(|e| panic!("{e}")),
     );
-    assert_eq!(ink.next_change(0), Some(2104));
-    assert_eq!(ink.next_change(2104), Some(6481));
-    assert_eq!(ink.next_change(6481), Some(10930));
-    assert_eq!(ink.next_change(10930), None);
-    assert!(ink.held(&deck, 0, 10930, "held").is_none(), "nothing waits");
+    let timeline = SlideTimeline::read(&deck, 0)
+        .unwrap()
+        .with_recorded_ink(&deck, 0);
+    let at = |shown: u32| At::step(0, shown).with_recorded(shown);
+    let next = |shown: u32| match timeline.next_change(&at(shown)) {
+        NextChange::At(t) => Some(t),
+        NextChange::Settled => None,
+        NextChange::Moving => panic!("no effect moves at {shown}"),
+    };
+    for (start, length) in [(2104, 684), (6481, 701), (10930, 708)] {
+        assert_eq!(next(start - 100), Some(start));
+        let point = next(start).expect("the stroke's next point");
+        assert!(point > start && point <= start + 4, "{point}");
+        assert!(next(start + length - 1) == Some(start + length));
+    }
+    assert_eq!(next(2104 + 684), Some(6481));
+    assert_eq!(next(10930 + 708), None);
+    assert!(timeline.strokes_whole(&at(10930 + 708)));
 
-    let whole = drawn(&deck, 0);
-    let none = drawn(&ink.held(&deck, 0, 0, "held").unwrap(), 0);
-    let two = ink.held(&deck, 0, 6481, "held").unwrap();
-    assert!(
-        two.slides[0].key.ends_with("held1"),
-        "{}",
-        two.slides[0].key
+    let drawn = |shown: u32| {
+        let played = play(&rest, &timeline, &at(shown)).unwrap_or_else(|e| panic!("{e}"));
+        pixels(&played.frame)
+    };
+    let (whole, none) = (pixels(&rest), drawn(0));
+    let part = differing(&whole, &none);
+    assert!(!part.is_empty(), "the strokes are drawn");
+    assert_eq!(drawn(2103), none, "no stroke before the first one's start");
+    let mut before = 0;
+    for shown in [2104 + 300, 2104 + 684, 6481 + 300, 6481 + 655, 6481 + 701] {
+        let now = differing(&drawn(shown), &none);
+        assert!(
+            now.len() > before,
+            "the strokes grow at {shown}: {}",
+            now.len()
+        );
+        assert!(
+            now.iter().all(|i| part.binary_search(i).is_ok()),
+            "the strokes stay in their places at {shown}"
+        );
+        before = now.len();
+    }
+    assert!(before < part.len(), "the third stroke waits");
+    assert_eq!(drawn(10930 + 708), whole);
+
+    // A timeline that plays no recorded times draws the slide's ink as it stands.
+    let still = SlideTimeline::read(&deck, 0).unwrap();
+    let played = play(&rest, &still, &at(0)).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(pixels(&played.frame), whole);
+}
+
+/// A change into a slide whose recording holds strokes shows it before its first stroke, and
+/// the slide it leaves with every stroke: the recording plays from the change's end.
+#[test]
+fn a_change_into_a_recorded_slide_shows_none_of_its_strokes() {
+    let input = recorded_ink(&fixture("three-strokes.xml"), THREE_STROKES_FRAME);
+    let mut deck = disassemble(&read(&input).unwrap()).unwrap().deck;
+    let fade = read_fragment::<p::SlideTransition>(
+        br#"<p:transition xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:fade/></p:transition>"#,
+    )
+    .unwrap();
+    Arc::make_mut(&mut deck.slides[0]).slide.transition = Some(Box::new(fade));
+    let rest = Frame::at_rest(
+        render_slide(&deck, 0, &RenderOptions::default()).unwrap_or_else(|e| panic!("{e}")),
     );
-    let two_drawn = drawn(&two, 0);
-    assert!(differing(&none, &whole) > 0, "the strokes are drawn");
-    assert!(
-        differing(&two_drawn, &none) > 0,
-        "the first two strokes are drawn"
-    );
-    assert!(differing(&two_drawn, &whole) > 0, "the third stroke waits");
-    // Every pixel the two strokes draw is a pixel of the whole part.
-    let stray = two_drawn
-        .chunks(4)
-        .zip(none.chunks(4))
-        .zip(whole.chunks(4))
-        .filter(|((two, none), whole)| {
-            let moved = |a: &[u8], b: &[u8]| a.iter().zip(b).any(|(p, q)| p.abs_diff(*q) > 2);
-            moved(two, none) && moved(two, whole)
-        })
-        .count();
-    assert_eq!(stray, 0, "the strokes stay in their places");
+    let timeline = SlideTimeline::read(&deck, 0)
+        .unwrap()
+        .with_recorded_ink(&deck, 0);
+    let picture = SlidePicture {
+        rest: &rest,
+        timeline: &timeline,
+    };
+    let change = |t: u32| {
+        let played =
+            transition_into(&deck, 0, picture, picture, t).unwrap_or_else(|e| panic!("{e}"));
+        pixels(&played.frame)
+    };
+    let before =
+        play(&rest, &timeline, &At::step(0, 0).with_recorded(0)).unwrap_or_else(|e| panic!("{e}"));
+    assert!(differing(&change(0), &pixels(&rest)).is_empty());
+    assert!(differing(&change(60_000), &pixels(&before.frame)).is_empty());
 }

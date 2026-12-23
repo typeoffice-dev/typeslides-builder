@@ -37,10 +37,15 @@ pub struct At {
     /// steps before `step` stand at their ends, and nothing that waits for an event has started
     /// or ended.
     pub course: Option<Course>,
+    /// How far the slide's recording has played, in ms from the end of the slide's transition: a
+    /// timeline that holds the recorded strokes
+    /// ([`with_recorded_ink`](crate::SlideTimeline::with_recorded_ink)) draws them up to there.
+    /// `None` draws every stroke whole.
+    pub recorded: Option<u32>,
 }
 
 impl At {
-    /// Step `step` at `t` ms, no trigger sequence played.
+    /// Step `step` at `t` ms, no trigger sequence played and every recorded stroke whole.
     #[must_use]
     pub fn step(step: usize, t: u32) -> Self {
         Self {
@@ -48,6 +53,13 @@ impl At {
             t,
             ..Self::default()
         }
+    }
+
+    /// This position with the slide's recording played `shown` ms far ([`At::recorded`]).
+    #[must_use]
+    pub fn with_recorded(mut self, shown: u32) -> Self {
+        self.recorded = Some(shown);
+        self
     }
 }
 

@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use typecore_draw::{Affine, PathEl, Rect};
 use typecore_model::ink::{InkBrush, InkEffect};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
+use typecore_model::schema::a;
 
 use super::*;
 use crate::slide::{RenderOptions, Rendered, render_slide};
@@ -72,6 +73,75 @@ fn the_points_box_is_stretched_onto_the_frame() {
     let t = trace(pen(4.0), &[(1000.0, 500.0, None), (3000.0, 900.0, None)]);
     let items = drawn(vec![t], 1.0);
     assert_eq!(points_of(path_of(&items[0])), [(0.0, 0.0), (200.0, 100.0)]);
+}
+
+/// A content part framed 200 by 100 px.
+fn framed() -> p::ContentPart {
+    p::ContentPart {
+        xfrm: Some(Box::new(a::Transform2D {
+            ext: Some(Box::new(a::PositiveSize2D {
+                cx: Some(Emu(1_905_000)),
+                cy: Some(Emu(952_500)),
+                ..Default::default()
+            })),
+            ..Default::default()
+        })),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn a_parts_stroke_drawn_whole_is_the_one_the_part_draws() {
+    // The pen beside a highlighter is faded with it, and pressure narrows it.
+    let highlighter = InkBrush {
+        raster_op: InkRasterOp::MaskPen,
+        ..pen(8.0)
+    };
+    let traces = vec![
+        trace(
+            pen(4.0),
+            &[
+                (0.0, 0.0, Some(0.2)),
+                (500.0, 400.0, Some(0.9)),
+                (1000.0, 800.0, Some(0.4)),
+            ],
+        ),
+        trace(
+            highlighter,
+            &[(2000.0, 900.0, None), (4000.0, 1000.0, None)],
+        ),
+    ];
+    let part = PartStrokes::new(&framed(), traces.clone()).expect("strokes");
+    assert_eq!(part.points().collect::<Vec<_>>(), [3, 2]);
+    let whole: Vec<Item> = (0..2)
+        .filter_map(|i| part.drawn(i, usize::MAX).expect("valid"))
+        .collect();
+    assert_eq!(whole, drawn(traces, 1.0));
+}
+
+#[test]
+fn a_stroke_under_way_stands_where_the_finished_one_does() {
+    // The second stroke reaches the box's far corner: the first is placed by both.
+    let part = PartStrokes::new(
+        &framed(),
+        vec![
+            trace(
+                pen(4.0),
+                &[(0.0, 0.0, None), (500.0, 500.0, None), (1000.0, 0.0, None)],
+            ),
+            trace(pen(4.0), &[(2000.0, 1000.0, None), (2000.0, 900.0, None)]),
+        ],
+    )
+    .expect("strokes");
+    let points = |n| {
+        points_of(path_of(
+            &part.drawn(0, n).expect("valid").expect("a stroke"),
+        ))
+    };
+    assert_eq!(points(2), [(0.0, 0.0), (50.0, 50.0)]);
+    assert_eq!(points(3), [(0.0, 0.0), (50.0, 50.0), (100.0, 0.0)]);
+    assert_eq!(part.drawn(0, 0).expect("valid"), None);
+    assert_eq!(part.drawn(2, 1).expect("valid"), None, "no such stroke");
 }
 
 #[test]
