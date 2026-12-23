@@ -295,7 +295,7 @@ fn place_of(d: &Diagnostic, slides: &Slides<'_>) -> (DiagnosticPlace, Option<usi
         let described = if element.path == slide.path {
             None
         } else {
-            Some(node_at(slide, &element.path.0).map_or_else(
+            Some(slide.at(&element.path.0).map_or_else(
                 || ElementDescription {
                     component: element.component.clone(),
                     key: element.key.clone(),
@@ -336,17 +336,6 @@ fn place_of(d: &Diagnostic, slides: &Slides<'_>) -> (DiagnosticPlace, Option<usi
         }
         None => (unplaced, None),
     }
-}
-
-/// The node at `path` under `node`, which holds it: one child looked for at each level.
-fn node_at<'n>(node: &'n Node, path: &[PathStep]) -> Option<&'n Node> {
-    if node.path.0 == path {
-        return Some(node);
-    }
-    node.children.iter().find_map(|child| match child {
-        Child::Node(n) if path.starts_with(&n.path.0) => node_at(n, path),
-        _ => None,
-    })
 }
 
 /// `node` as [`ElementDescription`] describes it.
