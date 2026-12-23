@@ -31,6 +31,7 @@ mod patterns;
 mod placement;
 mod previews;
 mod queries;
+mod restored;
 mod slide_layout;
 #[path = "source_edits/main.rs"]
 mod source_edits;

@@ -24,7 +24,7 @@ use typeslides_model::deck::Master;
 use typeslides_registry::Registry;
 use typeslides_registry::restructure::{SHAPE_COMPONENTS, near_boxes};
 
-use crate::build_diff::BuildSources;
+use crate::build_diff::{BuildSources, slide_node};
 use typecore_lang::ast::{AstEdit, ParamValue, Target, node_at, resolve};
 use typecore_lang::authoring_unit;
 
@@ -170,20 +170,6 @@ pub fn restructure_suggestions(
     options: &SuggestOptions,
 ) -> Vec<Suggestion> {
     SuggestionCache::default().suggestions(src, options)
-}
-
-/// The `Slide` node of the slide at `index`.
-fn slide_node<'t>(src: &BuildSources<'t>, index: usize) -> Option<&'t Node> {
-    let path = src
-        .built
-        .sites
-        .units
-        .get(index)?
-        .element
-        .as_ref()?
-        .path
-        .to_string();
-    node_at(src.tree, &path)
 }
 
 /// Whether the module at `file` starts with the import marker.

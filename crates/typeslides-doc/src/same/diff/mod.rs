@@ -218,6 +218,21 @@ pub fn deck_diff(a: &Built, b: &Built) -> DeckDiff {
     }
 }
 
+/// The elements of the slide keyed `slide` that `a` and `b` both have, paired as [`deck_diff`]
+/// pairs them, in `b`'s order; none where one of the builds does not have the slide.
+pub fn paired_elements(a: &Built, b: &Built, slide: &str) -> Vec<(ElementName, ElementName)> {
+    fn entries<'d>(built: &'d Built, slide: &str) -> Vec<Entry<'d>> {
+        let deck = &DeckModel::of(built).deck;
+        let index = deck.slides.iter().position(|s| s.key == slide);
+        index.map_or_else(Vec::new, |index| entries_in(deck, &built.sites, index))
+    }
+    let (a, b) = (entries(a, slide), entries(b, slide));
+    pair(&a, &b)
+        .into_iter()
+        .map(|(x, y)| (a[x].name.clone(), b[y].name.clone()))
+        .collect()
+}
+
 /// The key of each element of `built`'s slides that has a key and a creation ID, by the ID: the
 /// keys a returned PPTX's elements take ([`crate::import_against`]).
 pub(crate) fn creation_keys(built: &Built) -> BTreeMap<String, String> {

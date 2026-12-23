@@ -56,6 +56,7 @@ mod pattern_units;
 mod patterns;
 mod previews;
 mod query_error;
+mod restore;
 mod returned;
 mod schemas;
 mod slides_batch;
@@ -80,7 +81,7 @@ pub use typecore_layout::Frame;
 
 pub use ast::{SLIDES_LANG, SlidesLang};
 pub use blocks::{Block, BlockDesign, BlockKind, SlideBlocks, blocks, blocks_in};
-pub use build_diff::{BuildSources, FieldKept, Restore, deck_diff_of, restore_edits, revive_edit};
+pub use build_diff::{BuildSources, deck_diff_of};
 pub use calls::{NewCall, design_facets, new_call, sample_subject};
 pub use catalog::{
     CatalogFile, PatternHit, PatternRole, search_components, search_patterns, search_patterns_in,
@@ -157,6 +158,10 @@ pub use previews::{
     SampleDeck, build_samples, design_diagnostics, design_preview,
 };
 pub use query_error::SlidesQueryError;
+pub use restore::{
+    ElementChanges, OrderChange, PutBack, Revival, ValueChange, element_changes, revival,
+    slide_restore, slide_revival,
+};
 pub use returned::{PptxChanges, Unmappable, Unmapped, pptx_changes};
 pub use schemas::{deck_file_schemas, response_schemas};
 pub use slides_batch::{batch, batch_format, batch_run};

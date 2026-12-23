@@ -1,6 +1,6 @@
-//! The element difference between two builds with where each value of the second came from,
-//! and the source edits that put back what one build had (`docs/design/deck-inputs.md`,
-//! 「두 빌드의 요소 차이」).
+//! The element difference between two builds with where each value of the second came from
+//! (`docs/design/deck-inputs.md`, 「두 빌드의 요소 차이」). What puts an element back as the
+//! first had it is [`element_changes`](crate::element_changes).
 //!
 //! A field of an element is a value of the XML the build wrote (`spPr/xfrm/off@x`); where it
 //! came from is the prop leaf or text of the element's node, or of a node under it, whose value
@@ -12,9 +12,7 @@
 //! how many places use it), a data read, a variant's value or a computed value.
 
 use crate::ast::SLIDES_LANG;
-use schemars::JsonSchema;
-use serde::Serialize;
-use typecore_author::{element_at, offset, position, provenance_key};
+use typecore_author::{offset, position, provenance_key};
 use typecore_doc::Built;
 use typecore_doc::Files;
 use typecore_doc::{Difference, ValueOrigin};
@@ -24,9 +22,8 @@ use typecore_units::js;
 use typeslides_author::{data_of, index};
 use typeslides_doc::{DeckDiff, DeckModel, ElementName, deck_diff, layout_placed};
 
-use typecore_lang::QueryError;
 use typecore_lang::ast::ops::reader;
-use typecore_lang::ast::{AstEdit, Target, node_at, text as source_text};
+use typecore_lang::ast::{AstEdit, node_at};
 use typecore_lang::{Chip, value_source};
 
 /// A build with what it was built from: its files and the tree it evaluated to.
@@ -70,7 +67,7 @@ pub fn deck_diff_of(before: &Built, after: &BuildSources<'_>) -> DeckDiff {
 }
 
 /// The `Slide` node of the slide at `index`.
-fn slide_node<'t>(src: &BuildSources<'t>, index: usize) -> Option<&'t Node> {
+pub(crate) fn slide_node<'t>(src: &BuildSources<'t>, index: usize) -> Option<&'t Node> {
     let path = src
         .built
         .sites
@@ -105,12 +102,8 @@ fn origin_in(
     field: &Difference,
 ) -> ValueOrigin {
     match locate(src, node, deep, laid, field) {
-        Located::Literal(l) => ValueOrigin::Literal {
-            written: l.written,
-            key: l.key,
-            uses: l.uses,
-        },
-        Located::Other(origin) => origin,
+        Ok((literal, _)) => literal.origin(),
+        Err(origin) => origin,
     }
 }
 
@@ -274,31 +267,39 @@ fn written(leaf: &LeafValue<'_>, text: bool, value: &str) -> Option<Written> {
     }
 }
 
-/// The literal a field's value was written as, found.
-struct Literal {
-    written: Source,
-    key: Option<String>,
-    uses: usize,
-    how: Written,
+/// The literal a value of an element was written as.
+#[derive(Debug, Clone)]
+pub(crate) struct WrittenLiteral {
+    pub(crate) written: Source,
+    /// Its provenance key.
+    pub(crate) key: Option<String>,
+    /// How many places of the deck draw it.
+    pub(crate) uses: usize,
 }
 
-enum Located {
-    Literal(Literal),
-    Other(ValueOrigin),
+impl WrittenLiteral {
+    pub(crate) fn origin(self) -> ValueOrigin {
+        ValueOrigin::Literal {
+            written: self.written,
+            key: self.key,
+            uses: self.uses,
+        }
+    }
 }
 
-/// The leaf of `node` the value of `field` came from: among the nodes under it too for an
-/// element's node (`deep`), among its own props and text for a slide's.
+/// The literal the value of `field` came from, and how it writes it, or what else gave the
+/// value: the leaf of `node` whose value it is, among the nodes under it too for an element's
+/// node (`deep`), among its own props and text for a slide's.
 fn locate(
     src: &BuildSources<'_>,
     node: &Node,
     deep: bool,
     laid: bool,
     field: &Difference,
-) -> Located {
+) -> Result<(WrittenLiteral, Written), ValueOrigin> {
     let path = field.path.0.as_str();
     if laid && path.starts_with("spPr/xfrm") {
-        return Located::Other(ValueOrigin::LayoutPlaced);
+        return Err(ValueOrigin::LayoutPlaced);
     }
     let text = path.ends_with("#text");
     let attribute = path.rsplit_once('@').map(|(_, a)| a);
@@ -328,24 +329,31 @@ fn locate(
                 .unwrap_or_default();
             match hinted.as_slice() {
                 [one] => Some(*one),
-                _ => return Located::Other(ValueOrigin::Computed),
+                _ => return Err(ValueOrigin::Computed),
             }
         }
     };
-    let Some((leaf, how)) = chosen else {
-        return Located::Other(ValueOrigin::Unsupported);
-    };
-    let Ok(source) = value_source(
+    let (leaf, how) = chosen.ok_or(ValueOrigin::Unsupported)?;
+    Ok((literal_at(src, leaf.node, &leaf.path)?, how.clone()))
+}
+
+/// The literal the value at `path` of `node` (the prop's name, then object keys and list
+/// indexes, or `children` and a text's index) was written as, or what else gave it.
+pub(crate) fn literal_at(
+    src: &BuildSources<'_>,
+    node: &Node,
+    path: &[String],
+) -> Result<WrittenLiteral, ValueOrigin> {
+    let source = value_source(
         &SLIDES_LANG,
         src.files,
         src.tree,
-        &leaf.node.path.to_string(),
-        &leaf.path,
-    ) else {
-        return Located::Other(ValueOrigin::Computed);
-    };
+        &node.path.to_string(),
+        path,
+    )
+    .map_err(|_| ValueOrigin::Computed)?;
     if let Some(v) = source.variant {
-        return Located::Other(ValueOrigin::Variant {
+        return Err(ValueOrigin::Variant {
             file: v.file,
             key: v.key,
         });
@@ -353,40 +361,36 @@ fn locate(
     let uses = match source.chip {
         Chip::Shared { uses } => uses,
         Chip::Set | Chip::ThisOnly | Chip::ListItem => 1,
-        Chip::Default => return Located::Other(ValueOrigin::Unsupported),
-        Chip::Computed { .. } => return Located::Other(ValueOrigin::Computed),
+        Chip::Default => return Err(ValueOrigin::Unsupported),
+        Chip::Computed { .. } => return Err(ValueOrigin::Computed),
         Chip::Automatic => {
-            let read = reader(src.files);
-            return Located::Other(
-                match data_of(leaf.node, &leaf.path.join("."), &read)
-                    .ok()
-                    .flatten()
-                    .and_then(|d| {
-                        let text = read(&d.file)?;
-                        let (line, column) = position(text, d.call.start);
-                        let (end_line, end_column) = position(text, d.call.end);
-                        Some(Source {
-                            file: d.file,
-                            line,
-                            column,
-                            end_line,
-                            end_column,
-                        })
-                    }) {
-                    Some(written) => ValueOrigin::Data { written },
-                    None => ValueOrigin::Computed,
-                },
-            );
+            return Err(match data_read(src, node, path) {
+                Some(written) => ValueOrigin::Data { written },
+                None => ValueOrigin::Computed,
+            });
         }
     };
-    let Some(written) = source.written else {
-        return Located::Other(ValueOrigin::Computed);
-    };
-    Located::Literal(Literal {
+    let written = source.written.ok_or(ValueOrigin::Computed)?;
+    Ok(WrittenLiteral {
         key: key_of(src.files, &written),
         written,
         uses,
-        how: how.clone(),
+    })
+}
+
+/// The call that reads the value at `path` of `node` from a data file, when one does.
+pub(crate) fn data_read(src: &BuildSources<'_>, node: &Node, path: &[String]) -> Option<Source> {
+    let read = reader(src.files);
+    let data = data_of(node, &path.join("."), &read).ok().flatten()?;
+    let text = read(&data.file)?;
+    let (line, column) = position(text, data.call.start);
+    let (end_line, end_column) = position(text, data.call.end);
+    Some(Source {
+        file: data.file,
+        line,
+        column,
+        end_line,
+        end_column,
     })
 }
 
@@ -439,172 +443,21 @@ pub(crate) fn field_edit(
         .ok_or(ValueOrigin::Unsupported)?;
     // A slide's own fields are its own props'; an element's are its node's and those under it.
     let deep = node.component != "Slide";
-    match locate(src, node, deep, laid, field) {
-        Located::Literal(l) => {
-            let value = rewritten(&l.how, value).ok_or(ValueOrigin::Computed)?;
-            Ok(AstEdit::SetLiteral {
-                file: l.written.file,
-                line: l.written.line,
-                column: l.written.column,
-                end_line: l.written.end_line,
-                end_column: l.written.end_column,
-                value,
-            })
-        }
-        Located::Other(origin) => Err(origin),
-    }
+    let (literal, how) = locate(src, node, deep, laid, field)?;
+    let value = rewritten(&how, value).ok_or(ValueOrigin::Computed)?;
+    Ok(set_literal(literal.written, value))
 }
 
-/// What a field of an element left as it is, and why.
-#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
-pub struct FieldKept {
-    #[serde(flatten)]
-    pub field: Difference,
-    /// Where this build's value came from: anything but a literal.
-    pub reason: ValueOrigin,
-}
-
-/// The edits that put back an element's values as another build had them.
-#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
-pub struct Restore {
-    /// The element, by its element path in the evaluated tree.
-    pub element: String,
-    /// Each a literal the value was written as, given the other build's value.
-    pub edits: Vec<AstEdit>,
-    /// The fields no literal wrote: computed, data, layout placed, preserved, unsupported.
-    pub kept: Vec<FieldKept>,
-}
-
-/// The edits that give the element at `element` of `now` (its element path in `now`'s tree)
-/// every value `then` had for it: for each field that differs, the literal `now`'s value was
-/// written as takes `then`'s value, written as that literal writes it. A field whose value no
-/// literal wrote (a computed value, a data read, a position the layout gives) is returned
-/// with its reason and no edit.
-pub fn restore_edits(
-    now: &BuildSources<'_>,
-    then: &Built,
-    element: &str,
-) -> Result<Restore, QueryError> {
-    let diff = deck_diff(then, now.built);
-    let mut out = Restore {
-        element: element.to_string(),
-        edits: Vec::new(),
-        kept: Vec::new(),
-    };
-    let mut found = false;
-    let now_model = DeckModel::of(now.built);
-    for slide in &diff.slides {
-        let Some(index) = now_model
-            .deck
-            .slides
-            .iter()
-            .position(|s| s.key == slide.slide)
-        else {
-            continue;
-        };
-        let placed = layout_placed(now.built, index);
-        for e in slide
-            .changed
-            .iter()
-            .filter(|e| e.after.element.as_deref() == Some(element))
-        {
-            found = true;
-            let laid = placed.contains(&e.after.location);
-            for f in &e.fields {
-                // The diff runs from `then` to `now`: `left` is the value to put back.
-                match field_edit(now, &e.after, laid, &f.difference, &f.difference.left) {
-                    Ok(edit) if !out.edits.contains(&edit) => out.edits.push(edit),
-                    Ok(_) => {}
-                    Err(reason) => out.kept.push(FieldKept {
-                        field: f.difference.clone(),
-                        reason,
-                    }),
-                }
-            }
-        }
+/// The edit that writes `value`, a TSX expression, where the literal at `written` stands.
+pub(crate) fn set_literal(written: Source, value: String) -> AstEdit {
+    AstEdit::SetLiteral {
+        file: written.file,
+        line: written.line,
+        column: written.column,
+        end_line: written.end_line,
+        end_column: written.end_column,
+        value,
     }
-    if !found && node_at(now.tree, element).is_none() {
-        return Err(QueryError::NoElement {
-            element: element.to_string(),
-        });
-    }
-    Ok(out)
-}
-
-/// The edit that puts the element at `element` of `then` (its element path in `then`'s tree),
-/// which `now` does not have, back into `now`'s source: its JSX as `then` wrote it, in the
-/// parent at the same path in `now`, right after the sibling written before it in `then` where
-/// `now` has that sibling at the same path, else last.
-pub fn revive_edit(
-    now: &BuildSources<'_>,
-    then: &BuildSources<'_>,
-    element: &str,
-) -> Result<AstEdit, QueryError> {
-    let missing = || QueryError::NoElement {
-        element: element.to_string(),
-    };
-    let node = node_at(then.tree, element).ok_or_else(missing)?;
-    if node_at(now.tree, element).is_some() {
-        return Err(QueryError::edit(format!("{element} is in the deck now")));
-    }
-    let at = node
-        .source
-        .as_ref()
-        .ok_or_else(|| QueryError::edit(format!("{element} was written in no source")))?;
-    let text = source_text(&SLIDES_LANG, then.files, &at.file)?;
-    let ranges = element_at(&at.file, text, at)
-        .map_err(|ds| QueryError::edit(ds.first().map(ToString::to_string).unwrap_or_default()))?
-        .ok_or_else(|| QueryError::edit(format!("no element starts at {at}")))?;
-    let tsx = text[ranges.range.clone()].to_string();
-    let parent_path = parent_of(then.tree, element).ok_or_else(missing)?;
-    let then_parent = node_at(then.tree, &parent_path).ok_or_else(missing)?;
-    let parent = node_at(now.tree, &parent_path).ok_or_else(|| {
-        QueryError::edit(format!(
-            "{parent_path}, where {element} stood, is not in the deck now"
-        ))
-    })?;
-    // The sibling written before it in `then`, and its place among `now`'s children.
-    let before = then_parent
-        .children
-        .iter()
-        .take_while(|c| !matches!(c, Child::Node(n) if n.path.to_string() == element))
-        .filter_map(|c| match c {
-            Child::Node(n) => Some(n.path.to_string()),
-            Child::Text(_) => None,
-        })
-        .last();
-    let index = before.and_then(|b| {
-        parent
-            .children
-            .iter()
-            .position(|c| matches!(c, Child::Node(n) if n.path.to_string() == b))
-            .map(|i| i + 1)
-    });
-    Ok(AstEdit::Insert {
-        target: Target::Path {
-            element: parent_path,
-        },
-        index,
-        tsx,
-    })
-}
-
-/// The element path of the parent of the node at `element` in `tree`.
-fn parent_of(tree: &Node, element: &str) -> Option<String> {
-    fn walk(node: &Node, element: &str) -> Option<String> {
-        for c in &node.children {
-            if let Child::Node(n) = c {
-                if n.path.to_string() == element {
-                    return Some(node.path.to_string());
-                }
-                if let Some(found) = walk(n, element) {
-                    return Some(found);
-                }
-            }
-        }
-        None
-    }
-    walk(tree, element)
 }
 
 #[cfg(test)]

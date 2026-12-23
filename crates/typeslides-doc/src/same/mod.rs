@@ -23,7 +23,7 @@ pub use content::{ChartContent, ContentSummary, SeriesContent, SlideContent};
 pub use design::design_hash;
 pub use diff::{
     DeckDiff, ElementDiff, ElementName, FieldChange, Moved, SlideChange, SlideDiff, SlideOrder,
-    deck_diff, element_frame,
+    deck_diff, element_frame, paired_elements,
 };
 pub(crate) use diff::{Entry, HashBasis, c_nv_pr, creation_keys, entries_in, slide_hash};
 

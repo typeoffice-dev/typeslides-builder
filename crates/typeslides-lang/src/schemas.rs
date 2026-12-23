@@ -10,7 +10,7 @@ use crate::{
     CatalogFile, ComponentSwap, ContentUnit, DeckContext, DesignSwap, DiffReport, EditOutcome,
     EditRequest, FillRequest, HiddenContent, KitApplyPlan, KitCheck, KitScope, LayoutChangePlan,
     LayoutChoice, LayoutReport, Located, MadeComponent, MakeComponent, Migration, PaginateFile,
-    PaginateReport, PatternCandidate, PatternFill, PatternHit, PptxChanges, Restore, SlideBlocks,
+    PaginateReport, PatternCandidate, PatternFill, PatternHit, PptxChanges, SlideBlocks,
     SlidesQueryError, Suggestion,
 };
 use serde_json::Value;
@@ -85,7 +85,6 @@ pub fn response_schemas() -> Vec<(String, String)> {
         (file("pattern-fill-request"), schema::<FillRequest>()),
         (file("pattern-fill"), schema::<PatternFill>()),
         (file("deck-diff"), schema::<DeckDiff>()),
-        (file("restore"), schema::<Restore>()),
         (file("pptx-changes"), schema::<PptxChanges>()),
         (file("suggest"), schema::<Vec<Suggestion>>()),
         (file("content-units"), schema::<Vec<ContentUnit>>()),
