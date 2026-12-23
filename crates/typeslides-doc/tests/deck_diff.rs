@@ -10,7 +10,7 @@ use typecore_doc::Changed;
 use typecore_doc::Files;
 use typeslides_doc::SlideDiff;
 use typeslides_doc::{
-    DeckDiff, DeckModel, ENTRY, Memo, SlideChange, build, deck_diff, read_folder,
+    DeckDiff, DeckModel, ENTRY, Memo, SlideChange, build, deck_diff, read_folder, slide_difference,
 };
 
 fn quarterly() -> Files {
@@ -237,6 +237,50 @@ fn a_slide_added_lists_its_elements() {
         .expect("the new slide");
     assert_eq!(slide.change, SlideChange::Added);
     assert_eq!(slide.added.len(), 1, "{slide:#?}");
+}
+
+/// One slide asked for alone is told as the difference of the decks tells it: changed, added,
+/// removed, or not at all.
+#[test]
+fn the_difference_of_one_slide_is_what_the_decks_tell_of_it() {
+    let files = quarterly();
+    let after = edited(&files, SUMMARY, "매출 12% 증가", "매출 15% 증가");
+    let after = edited(
+        &after,
+        ENTRY,
+        "      <Results />\n",
+        "      <Slide layout=\"title-content\" key=\"extra\"><Title>더</Title></Slide>\n",
+    );
+    let after = edited(
+        &after,
+        ENTRY,
+        "import { CustomShow, Presentation, Section }",
+        "import { CustomShow, Presentation, Section, Slide, Title }",
+    );
+    let after = edited(&after, ENTRY, "[\"cover\", \"results\"]", "[\"cover\"]");
+    let (before, after) = (built(&files), built(&after));
+    let diff = deck_diff(&before, &after);
+    let told: Vec<(&str, SlideChange)> = diff
+        .slides
+        .iter()
+        .map(|slide| (slide.slide.as_str(), slide.change))
+        .collect();
+    assert_eq!(
+        told,
+        [
+            ("extra", SlideChange::Added),
+            ("summary", SlideChange::Changed),
+            ("results", SlideChange::Removed),
+        ]
+    );
+    for slide in &diff.slides {
+        assert_eq!(
+            slide_difference(&before, &after, &slide.slide).as_ref(),
+            Some(slide)
+        );
+    }
+    assert_eq!(slide_difference(&before, &after, "cover"), None);
+    assert_eq!(slide_difference(&before, &after, "nowhere"), None);
 }
 
 /// The memoized build carries the hash of every slide it took from the build before, and the

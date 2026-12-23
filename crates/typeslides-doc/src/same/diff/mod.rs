@@ -30,6 +30,7 @@ use typecore_registry::sites::{ShapeSite, Sites};
 use typeslides_model::deck::{Deck, Slide};
 use typeslides_model::references::SHAPE_REFERENCES;
 use typeslides_model::schema::p;
+use typeslides_registry::kinds::SLIDE;
 
 use super::canonical::{Element, canonicalise, read_element};
 use super::xml::{compare_own, plain_segments};
@@ -71,6 +72,16 @@ pub struct SlideDiff {
     /// What differs outside the slide's elements: its own properties, background,
     /// transition and timing, and its notes under `notes/`; paths relative to the slide.
     pub fields: Vec<FieldChange>,
+}
+
+impl SlideDiff {
+    /// Whether anything on the slide differs.
+    fn differs(&self) -> bool {
+        !(self.added.is_empty()
+            && self.removed.is_empty()
+            && self.changed.is_empty()
+            && self.fields.is_empty())
+    }
 }
 
 /// Whether a slide is in both builds.
@@ -170,51 +181,65 @@ pub fn deck_diff(a: &Built, b: &Built) -> DeckDiff {
     for (j, key) in after.iter().enumerate() {
         match in_a.get(key) {
             Some(&i) => {
-                if a.parts.hash_at(i).is_some() && a.parts.hash_at(i) == b.parts.hash_at(j) {
+                if same_hash((a, i), (b, j)) {
                     continue;
                 }
                 compared += 1;
                 let diff = slide_diff((a, a_model, i), (b, b_model, j));
-                if !diff.added.is_empty()
-                    || !diff.removed.is_empty()
-                    || !diff.changed.is_empty()
-                    || !diff.fields.is_empty()
-                {
-                    slides.push(diff);
-                }
+                slides.extend(diff.differs().then_some(diff));
             }
-            None => slides.push(SlideDiff {
-                slide: key.clone(),
-                change: SlideChange::Added,
-                added: entries_in(&b_model.deck, &b.sites, j)
-                    .into_iter()
-                    .map(|e| e.name)
-                    .collect(),
-                removed: Vec::new(),
-                changed: Vec::new(),
-                fields: Vec::new(),
-            }),
+            None => slides.push(one_sided((b, b_model, j), SlideChange::Added)),
         }
     }
     for (i, key) in before.iter().enumerate() {
         if !in_b.contains(key) {
-            slides.push(SlideDiff {
-                slide: key.clone(),
-                change: SlideChange::Removed,
-                added: Vec::new(),
-                removed: entries_in(&a_model.deck, &a.sites, i)
-                    .into_iter()
-                    .map(|e| e.name)
-                    .collect(),
-                changed: Vec::new(),
-                fields: Vec::new(),
-            });
+            slides.push(one_sided((a, a_model, i), SlideChange::Removed));
         }
     }
     DeckDiff {
         order,
         slides,
         compared,
+    }
+}
+
+/// What [`deck_diff`] tells of the slide keyed `slide` alone, reading no other slide; none where
+/// neither build has it, or nothing on it differs.
+pub fn slide_difference(a: &Built, b: &Built, slide: &str) -> Option<SlideDiff> {
+    let (a_model, b_model) = (DeckModel::of(a), DeckModel::of(b));
+    let at = |built: &Built| built.parts.position(SLIDE, slide);
+    match (at(a), at(b)) {
+        (Some(i), Some(j)) if same_hash((a, i), (b, j)) => None,
+        (Some(i), Some(j)) => {
+            let diff = slide_diff((a, a_model, i), (b, b_model, j));
+            diff.differs().then_some(diff)
+        }
+        (None, Some(j)) => Some(one_sided((b, b_model, j), SlideChange::Added)),
+        (Some(i), None) => Some(one_sided((a, a_model, i), SlideChange::Removed)),
+        (None, None) => None,
+    }
+}
+
+/// Whether two slides are the same slide by the hashes of what was built of them.
+fn same_hash((a, i): (&Built, usize), (b, j): (&Built, usize)) -> bool {
+    a.parts.hash_at(i).is_some() && a.parts.hash_at(i) == b.parts.hash_at(j)
+}
+
+/// A slide only one of the builds has, with all its elements.
+fn one_sided((built, model, slide): (&Built, &DeckModel, usize), change: SlideChange) -> SlideDiff {
+    let names = entries_in(&model.deck, &built.sites, slide);
+    let names = names.into_iter().map(|entry| entry.name).collect();
+    let (added, removed) = match change {
+        SlideChange::Removed => (Vec::new(), names),
+        SlideChange::Added | SlideChange::Changed => (names, Vec::new()),
+    };
+    SlideDiff {
+        slide: model.deck.slides[slide].key.clone(),
+        change,
+        added,
+        removed,
+        changed: Vec::new(),
+        fields: Vec::new(),
     }
 }
 
