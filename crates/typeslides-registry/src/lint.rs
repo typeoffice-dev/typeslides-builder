@@ -320,7 +320,7 @@ fn bare_numbers(call: &Node, prop: &str, ty: &str, value: &Prop, out: &mut Vec<D
 }
 
 /// The fill choices of a shape's, a background's or a group's properties.
-const FILLS: &[&str] = &[
+pub(crate) const FILLS: &[&str] = &[
     "noFill",
     "solidFill",
     "gradFill",

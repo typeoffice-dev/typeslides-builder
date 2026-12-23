@@ -245,7 +245,9 @@ prop, 열거값, 단위 문법, 테마 색 이름, 프리셋 도형 이름과 �
   `Residue<CChartSpaceProps>`, `DataTable`은 `Residue<GraphicFrameProps>`를 쓴다. 스키마 props
   타입(`ShapeProps`)에서 파생하면 타입이 참조하는 선언이 선언 파일의 90%에 이르러, `<Title `의 완성
   목록과 설명에 `nvSpPr`, `spPr`, `extLst` 같은 스키마 전체가 나오기 때문이다. 선언 목록에 없는 prop은
-  배치 props를 빼고 `prop-unknown`으로 거부하고, 배치 props는 전개 결과의 루트로 그대로 넘긴다.
+  배치 props를 빼고 `prop-unknown`으로 거부하고, 배치 props는 전개 결과의 루트로 그대로 넘긴다. 런 하나로 전개하는
+  `Footnote`와 `SlideRef`는 `shape` 대신 런(`R`)의 props를 `R`과 같은 이름으로 받는다. 두 컴포넌트가 쓰는 글자(`t`)와
+  하이퍼링크(`href`)는 받지 않는다.
 - **설명 주석**: 생성한 선언마다 레코드의 한 줄 설명, 쓰는 상황, 단위, 범위, 기본값을 JSDoc으로 쓰고 XML 행
   (속성은 `` `a:CT_TextParagraphProperties@marL` ``, 요소는 `` `a:CT_TextParagraphProperties/a:lnSpc` ``)을
   마지막 줄에 둔다. tsserver가 이 주석을 설명과 완성 상세에

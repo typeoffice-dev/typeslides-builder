@@ -7884,7 +7884,9 @@
           "text",
           "R",
           "Br",
-          "Field"
+          "Field",
+          "Footnote",
+          "SlideRef"
         ],
         "description": "Text and runs, set in the component's run props.",
         "min": 1,
@@ -13196,7 +13198,9 @@
           "text",
           "R",
           "Br",
-          "Field"
+          "Field",
+          "Footnote",
+          "SlideRef"
         ],
         "description": "Text and runs, set in the component's run props.",
         "min": 1,
@@ -13220,7 +13224,9 @@
           "text",
           "R",
           "Br",
-          "Field"
+          "Field",
+          "Footnote",
+          "SlideRef"
         ],
         "description": "Text and runs, set in the component's run props.",
         "min": 1,
@@ -15059,7 +15065,9 @@
           "text",
           "R",
           "Br",
-          "Field"
+          "Field",
+          "Footnote",
+          "SlideRef"
         ],
         "description": "Text and runs, set in the component's run props.",
         "min": 1,
@@ -16403,7 +16411,9 @@
           "text",
           "R",
           "Br",
-          "Field"
+          "Field",
+          "Footnote",
+          "SlideRef"
         ],
         "description": "Text and runs, set in the component's run props.",
         "min": 1,
