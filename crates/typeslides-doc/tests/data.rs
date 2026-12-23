@@ -451,3 +451,30 @@ fn a_data_file_edit_writes_again_only_the_slide_that_reads_it() {
         .unwrap();
     assert_eq!(memo.work().data_reads, reads);
 }
+
+#[test]
+fn a_data_file_edited_while_a_module_is_broken_is_read_once_the_module_is_repaired() {
+    let fonts = common::app_fonts();
+    let mut files = deck();
+    let mut memo = Memo::default();
+    memo.build(&files, ENTRY, Some(&fonts), &Changed::All)
+        .unwrap();
+    let cover = files["slides/cover.tsx"].clone();
+    edit(&mut files, "slides/cover.tsx", "</Title>", "</Title");
+    files.insert(
+        CSV.into(),
+        "구분,값\n매출,13\n고객,40\n".as_bytes().to_vec(),
+    );
+    let broken = memo.build(
+        &files,
+        ENTRY,
+        Some(&fonts),
+        &changed(&["slides/cover.tsx", CSV]),
+    );
+    assert!(broken.is_err());
+    files.insert("slides/cover.tsx".into(), cover);
+    let repaired = memo
+        .build(&files, ENTRY, Some(&fonts), &changed(&["slides/cover.tsx"]))
+        .unwrap();
+    assert_same(&repaired, &build(&files, ENTRY, Some(&fonts)).unwrap());
+}
