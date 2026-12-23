@@ -18,7 +18,7 @@ use typecore_font::{
     AppFonts, CjkPlatform, DECK_GLYPH_LOOKUP, FontMapping, FontReport, FontResolver,
     FontSubstitution, HeuristicTextMeasurer, InstalledRecord, KernThreshold, Kinsoku,
     MissingGlyphAdvance, PairedTextMeasurer, ScriptFontContext, TextMeasurer, deck_resolver_parsed,
-    default_font_mapping,
+    shared_font_mapping,
 };
 use typecore_layout::smartart::Note as DiagramLayoutNote;
 use typecore_layout::taffy::{Dimension, LengthPercentageAuto, Position, Rect as TaffyRect, Size};
@@ -248,7 +248,7 @@ pub(crate) enum Faces {
     /// The app font set and the deck's own faces, through the renderer's resolver chain.
     App {
         resolver: Box<dyn FontResolver + Send + Sync>,
-        mapping: FontMapping,
+        mapping: &'static FontMapping,
     },
     /// No font files: the character-class estimate.
     Estimate,
@@ -416,7 +416,7 @@ pub(crate) fn faces_of(
             require_readable(app)?;
             Faces::App {
                 resolver: Box::new(deck_resolver_parsed(&deck_fonts.parsed()?, app, report)),
-                mapping: default_font_mapping(),
+                mapping: shared_font_mapping(),
             }
         }
         None => Faces::Estimate,

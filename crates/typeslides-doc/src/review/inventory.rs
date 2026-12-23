@@ -11,7 +11,7 @@ use typecore_color::Rgb;
 use typecore_doc::Built;
 use typecore_font::{
     AppFonts, FontReport, FontSubstitution, HeuristicTextMeasurer, InstalledRecord, Kinsoku,
-    ScriptFontContext, default_font_mapping, extracted_face, keep_row,
+    ScriptFontContext, extracted_face, keep_row, shared_font_mapping,
 };
 use typecore_model::element::{ElementView, NonVisual};
 use typecore_model::resolve::Source;
@@ -207,7 +207,7 @@ impl Measure {
             .and_then(|app| reporting_resolver(&deck_model.deck, files, app, &report, folder).ok())
             .map_or(Faces::Estimate, |resolver| Faces::App {
                 resolver,
-                mapping: default_font_mapping(),
+                mapping: shared_font_mapping(),
             });
         Measure { faces, report }
     }
