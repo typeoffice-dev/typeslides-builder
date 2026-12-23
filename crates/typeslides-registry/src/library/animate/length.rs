@@ -2,6 +2,7 @@
 //! previous one」 opens begins.
 
 use typecore_registry::node::Prop;
+use typeslides_model::plays::{Plays, pass_in_turns};
 
 use super::nodes::{at, children, ctn_of, number, one};
 use super::parts::interval_of;
@@ -10,10 +11,8 @@ use super::parts::interval_of;
 /// milliseconds; `None` where the node plays until something else ends it.
 ///
 /// A pass lasts as long as the node states, else until the last of its children ends; words and
-/// letters played in `turns` add the steps between their starts; a reversal plays it back, and
-/// each repeat plays all of that again. The node's speed and a length stated for its repeats are
-/// not counted, though both move the moment it stops at
-/// (`testing/powerpoint-probes/effect-options`).
+/// letters played in `turns` add the steps between their starts. How its passes count is
+/// [`Plays`]' to say.
 pub(super) fn end(ctn: &Prop, turns: usize) -> Option<f64> {
     let delay = number(at(ctn, &["stCondLst", "cond", "delay"])).unwrap_or(0.0);
     Some(delay + passes(ctn, turns)?)
@@ -33,18 +32,12 @@ fn passes(ctn: &Prop, turns: usize) -> Option<f64> {
         Prop::Object(o) => interval_of(o).map_or(0.0, |gap| gap.milliseconds(play)),
         _ => 0.0,
     };
-    let pass = play + interval * turns.saturating_sub(1) as f64;
-    let there_and_back = match at(ctn, &["autoRev"]) {
-        Some(Prop::Bool(true)) => 2.0 * pass,
-        _ => pass,
+    let plays = Plays {
+        back: matches!(at(ctn, &["autoRev"]), Some(Prop::Bool(true))),
+        count: match at(ctn, &["repeatCount"]) {
+            Some(stated) => number(Some(stated)).map(|thousandths| thousandths / 1000.0),
+            None => Some(1.0),
+        },
     };
-    let count = match at(ctn, &["repeatCount"]) {
-        Some(stated) => number(Some(stated))? / 1000.0,
-        None => 1.0,
-    };
-    // A count of 0 plays one pass.
-    Some(match count > 0.0 {
-        true => there_and_back * count,
-        false => there_and_back,
-    })
+    Some(pass_in_turns(play, interval, turns) * plays.passes()?)
 }
