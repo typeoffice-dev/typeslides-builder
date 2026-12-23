@@ -78,8 +78,8 @@ mod sound;
 pub use alone::SlideAlone;
 pub use build::*;
 pub use index::{
-    part_at, part_id, part_sites, shape_at, sited_parts, states_page_master, written_at,
-    written_through,
+    part_at, part_id, part_keyed, part_sites, shape_at, sited_parts, states_page_master,
+    written_at, written_through,
 };
 pub use memo::SlideMemo;
 pub use memo::patch::{DeckPatch, LastBuild, PatchKept, patch_deck_stepping};

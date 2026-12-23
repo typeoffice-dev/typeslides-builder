@@ -83,6 +83,27 @@ pub fn states_page_master(sites: &Sites, page: PageMaster) -> bool {
     sites.root(page.kind(), page.key()).is_some()
 }
 
+/// The part of `deck` whose drawing keys start with `key`: a slide found by its key in `sites`, a
+/// master or a slide layout by its own key among the masters, and a page master, whose key no deck
+/// chooses, after them. `None` for a key of none of them.
+#[must_use]
+pub fn part_keyed(sites: &Sites, deck: &Deck, key: &str) -> Option<PartRef> {
+    if let Some(slide) = sites.unit_keyed(SLIDE, key) {
+        return Some(PartRef::Slide(slide));
+    }
+    let among_masters = deck.masters.iter().enumerate().find_map(|(m, master)| {
+        if master.key == key {
+            return Some(PartRef::Master(m));
+        }
+        let layout = master.layouts.iter().position(|l| l.key == key)?;
+        Some(PartRef::Layout { master: m, layout })
+    });
+    among_masters.or_else(|| {
+        let page = PageMaster::ALL.into_iter().find(|p| p.key() == key)?;
+        part_at(sites, deck, &page.id())
+    })
+}
+
 /// The shape sites of `part`'s build: a slide's own, or a master's with its slide layouts'
 /// (filter by [`ShapeSite::of`]). Empty for a part the build did not make.
 #[must_use]
