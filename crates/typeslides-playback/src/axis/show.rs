@@ -167,6 +167,36 @@ impl ShowAxis {
             })
     }
 
+    /// The time the ruler shows where the position `at` stands on the part at `place`, in ms as
+    /// [`ShowAxis::ruled`] counts it; `None` where [`ShowAxis::x`] has no place for it.
+    #[must_use]
+    pub fn clock_at(&self, place: usize, at: &Position) -> Option<f64> {
+        let shown = self.segments.get(place)?.slide;
+        let (into, t) = match *at {
+            Position::Transition { slide, t, .. } if slide == shown => (None, f64::from(t)),
+            Position::Step { slide, step, t, .. } if slide == shown => (Some(step), f64::from(t)),
+            Position::Transition { .. } | Position::Step { .. } | Position::End => return None,
+        };
+        let mut end = None;
+        for (clock, piece) in self.ruled(place) {
+            let of = match piece.kind {
+                PieceKind::Transition => None,
+                PieceKind::Run | PieceKind::Wait | PieceKind::Rest => Some(piece.step),
+                PieceKind::Pad => continue,
+            };
+            if of != into {
+                continue;
+            }
+            let past = (t - piece.from).max(0.0);
+            if past <= piece.length {
+                return Some(clock + past);
+            }
+            // A time past the step's own stands where the step ends.
+            end = Some(clock + piece.length);
+        }
+        end
+    }
+
     /// The ruler's time at the left edge of the part at `place`.
     fn clock(&self, place: usize) -> f64 {
         let at = self.times.before(place);
