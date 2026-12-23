@@ -257,9 +257,9 @@ pub fn is_query_input(path: &str) -> bool {
 pub use components::is_component_record;
 
 use typecore_author::jsx_tags;
-/// A deck's evaluated tree and the error elements of its evaluation, as diagnostics.
-pub use typecore_script::Evaluated;
 use typecore_script::Host;
+/// A deck's evaluated tree and the error elements of its evaluation, as diagnostics.
+pub use typecore_script::{Evaluated, Renewed};
 use typeslides_author::{presentation, transform};
 use typeslides_script::evaluate_with_host;
 // The folder reading below shares its name with the shared one it calls, named through the
