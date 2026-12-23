@@ -1,39 +1,99 @@
 //! The behaviours of an effect read into what each changes: its time, its target and its
 //! values.
 
-use std::collections::BTreeMap;
-
-use typecore_color::ResolvedColor;
+use typecore_color::{ResolvedColor, Rgb};
 use typecore_model::schema::a;
 use typecore_ooxml::value::{Angle, AnimateValueTime, Percent};
 use typeslides_model::schema::p;
 
 use super::iterate::MAX_COPIES;
 use super::reader::{Context, Reader};
-use super::starts::{begin_of, fill_of, simple_ms};
+use super::starts::begin_of;
 use super::{Action, Behaviour, Calc, Key, Pair, Property, TextRange, UnitTarget, Value};
 use crate::clock::MediaCall;
 use crate::colour::{ColourBy, ColourSpace};
-use crate::ends::{self, EndBy};
+use crate::ends::{self, NodeTime, NodeTimes};
 use crate::filter::FilterSpec;
 use crate::formula::Formula;
 use crate::graphic::GraphicTarget;
 use crate::path::motion_points;
-use crate::time::{Fill, Repeat, TimeFilter, Timing};
+use crate::time::{Nested, Timing};
 
 impl Reader<'_> {
-    /// The time and target of a behaviour's `p:cBhvr`, and its effect class; `None` (with the
-    /// reason reported) when it targets something the playback does not draw.
-    fn behaviour(
+    /// A node that changes something, in a container that starts at `parent`: what it changes
+    /// goes to `out`, what of it the playback does not draw is reported. Returns when it starts
+    /// and ends, which its container counts either way; `None` for one that does not start in
+    /// its step.
+    pub(super) fn behaviour(
         &mut self,
-        c_bhvr: Option<&p::TLCommonBehaviorData>,
+        node: &p::TimeNodeListChoiceChoice,
         parent: f64,
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
+        times: &mut NodeTimes,
+        out: &mut Vec<Behaviour>,
         context: &Context,
-    ) -> Option<(Timing, String, usize)> {
-        let c_bhvr = c_bhvr?;
+    ) -> Option<NodeTime> {
+        use p::TimeNodeListChoiceChoice as N;
+        let c_bhvr = ends::behaviour(node)?;
         let ctn = c_bhvr.c_tn.as_deref()?;
+        let named = shape_target(c_bhvr);
+        let begin = self.begin(ctn, parent, times, named.as_deref())?;
+        let timing = self.timing(ctn, (parent, begin), times, named.as_deref());
+        let time = NodeTime {
+            begin,
+            end: timing.end(),
+        };
+        times.note(ctn.id, time);
+        if let N::Cmd(b) = node {
+            // 「이전 소리 중지」: the event that stops the effect sounds playing, on the slide.
+            if matches!(b.type_, Some(p::TLCommandType::Evt))
+                && b.cmd
+                    .as_deref()
+                    .is_some_and(|c| c.trim().eq_ignore_ascii_case("onstopaudio"))
+            {
+                self.sound_call(begin, String::new(), MediaCall::StopSounds, out);
+                return Some(time);
+            }
+            if media_call(b).is_none() {
+                self.unplayed(
+                    named.as_deref(),
+                    "p:cmd other than a media call (an OLE verb or an event)",
+                );
+                return Some(time);
+            }
+        }
+        let Some(target) = self.target(c_bhvr) else {
+            return Some(time);
+        };
+        if context.class.is_some() {
+            let entering = context.class == Some(p::TLTimeNodePresetClassType::Entr);
+            self.first_effects.entry(target.clone()).or_insert(entering);
+        }
+        let action = match node {
+            N::Set(b) => self.set(b, &target, context),
+            N::Anim(b) => self.anim(b, &target),
+            N::AnimEffect(b) => self.effect(b, &target),
+            N::AnimMotion(b) => self.motion(b, &target),
+            N::AnimRot(b) => Some(rotate(b)),
+            N::AnimScale(b) => Some(scale(b)),
+            N::AnimClr(b) => self.colour(b, &target),
+            N::Cmd(b) => media_call(b).map(Action::Command),
+            N::Par(_) | N::Seq(_) | N::Excl(_) | N::Audio(_) | N::Video(_) => None,
+        };
+        if let Some(action) = action {
+            self.order += 1;
+            out.push(Behaviour {
+                time: Nested::new(timing),
+                target,
+                action,
+                order: self.order,
+            });
+        }
+        Some(time)
+    }
+
+    /// What a behaviour's `p:tgtEl` names, by the id the playback draws it under; `None`,
+    /// reported, for something it does not draw.
+    fn target(&mut self, c_bhvr: &p::TLCommonBehaviorData) -> Option<String> {
         let target = match c_bhvr.tgt_el.as_deref().and_then(|t| t.choice.as_ref()) {
             Some(p::TLTimeTargetElementChoiceChoice::SpTgt(sp)) => {
                 let spid = sp.spid.clone()?;
@@ -137,13 +197,10 @@ impl Reader<'_> {
                         self.unplayed(Some(&spid), "a part of an embedded object (p:subSp)");
                         return None;
                     }
-                    Some(p::TLShapeTargetElementChoiceChoice::OleChartEl(_)) => {
-                        self.unplayed(
-                            Some(&spid),
-                            "a part of an embedded OLE chart (p:oleChartEl)",
-                        );
-                        return None;
-                    }
+                    // PowerPoint 16.114 plays an effect on a series, a category or an element of
+                    // an embedded chart on the whole object, once for each part
+                    // (`testing/powerpoint-probes/embedded-parts`).
+                    Some(p::TLShapeTargetElementChoiceChoice::OleChartEl(_)) => spid,
                 }
             }
             // Ink is a shape of the slide: its behaviours play on its drawing.
@@ -165,136 +222,25 @@ impl Reader<'_> {
             }
             None => return None,
         };
-        let begin = begin_of(ctn.st_cond_lst.as_deref(), parent, ids)?;
-        let simple = simple_ms(ctn.dur.as_ref());
-        let fill = fill_of(
-            ctn.fill.as_ref(),
-            simple.is_some() || ctn.repeat_count.is_some() || ctn.repeat_dur.is_some(),
-        );
-        let (ended, unread) = ends::end_by(ctn.end_cond_lst.as_deref(), parent, ids);
-        if let Some(what) = unread {
-            self.unplayed(Some(target.as_str()), what);
-        }
-        // A node repeating until the next click stops where the click finds it, a time the
-        // position does not hold; it rests where its first play ends.
-        if matches!(ended, EndBy::NextClick)
-            && (ctn.repeat_count.is_some() || ctn.repeat_dur.is_some())
-        {
-            self.unplayed(
-                Some(target.as_str()),
-                "a node repeating until the next click, held where its first play ends once the \
-                 click comes",
-            );
-        }
-        let cut = match (cut, ended.at()) {
-            (Some(c), Some(e)) if c.0 <= e => Some(c),
-            (_, Some(e)) => Some((e, fill)),
-            (c, None) => c,
-        };
-        let filter = match ctn.tm_filter.as_deref() {
-            Some(text) => {
-                let filter = TimeFilter::parse(text);
-                if filter.is_none() {
-                    self.unplayed(
-                        Some(target.as_str()),
-                        "a time filter (tmFilter) that does not read",
-                    );
-                }
-                filter
-            }
-            None => None,
-        };
-        let timing = Timing {
-            begin,
-            simple,
-            repeat: match &ctn.repeat_count {
-                Some(p::TLTime::Integer(n)) => Repeat::Count(*n as f64 / 1000.0),
-                Some(p::TLTime::TLTimeIndefinite(_)) => Repeat::Indefinite,
-                _ => Repeat::Count(1.0),
-            },
-            repeat_dur: match &ctn.repeat_dur {
-                Some(p::TLTime::Integer(n)) => Some(*n as f64),
-                _ => None,
-            },
-            auto_rev: ctn.auto_rev.unwrap_or(false),
-            accel: ctn.accel.map_or(0.0, |a| a.0 as f64 / 100_000.0),
-            decel: ctn.decel.map_or(0.0, |d| d.0 as f64 / 100_000.0),
-            speed: ctn.spd.map_or(1.0, |s| s.0 as f64 / 100_000.0),
-            fill,
-            cut,
-            warp: None,
-            looped: None,
-            filter,
-            bend: None,
-        };
-        if let Some(id) = ctn.id {
-            ids.insert(id, (begin, timing.end()));
-        }
-        let entering = context.class == Some(p::TLTimeNodePresetClassType::Entr);
-        if context.class.is_some() {
-            self.first_effects.entry(target.clone()).or_insert(entering);
-        }
-        self.order += 1;
-        Some((timing, target, self.order))
+        Some(target)
     }
 
-    fn push(
-        &mut self,
-        out: &mut Vec<Behaviour>,
-        at: Option<(Timing, String, usize)>,
-        action: Action,
-    ) {
-        if let Some((timing, target, order)) = at {
-            out.push(Behaviour {
-                timing,
-                target,
-                action,
-                order,
-            });
-        }
-    }
-
-    pub(super) fn set(
-        &mut self,
-        b: &p::TLSetBehavior,
-        parent: f64,
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
-        out: &mut Vec<Behaviour>,
-        context: &Context,
-    ) {
-        let at = self.behaviour(b.c_bhvr.as_deref(), parent, cut, ids, context);
-        let Some(property) = self.property(b.c_bhvr.as_deref(), at.as_ref()) else {
-            return;
-        };
-        if property == Property::Visibility
-            && context.class.is_none()
-            && let Some((_, target, _)) = &at
-        {
+    fn set(&mut self, b: &p::TLSetBehavior, target: &str, context: &Context) -> Option<Action> {
+        let property = self.property(b.c_bhvr.as_deref(), target)?;
+        let value = self.variant(b.to.as_deref());
+        if property == Property::Visibility && context.class.is_none() {
             // An effect of no class that first shows its target is an entrance.
-            let shows =
-                matches!(self.variant(b.to.as_deref()), Some(Value::Text(t)) if t == "visible");
-            self.first_effects.entry(target.clone()).or_insert(shows);
+            let shows = matches!(&value, Some(Value::Text(t)) if t == "visible");
+            self.first_effects.entry(target.to_owned()).or_insert(shows);
         }
-        let Some(value) = self.variant(b.to.as_deref()) else {
-            return;
-        };
-        self.push(out, at, Action::Set { property, value });
+        Some(Action::Set {
+            property,
+            value: value?,
+        })
     }
 
-    pub(super) fn anim(
-        &mut self,
-        b: &p::TLAnimateBehavior,
-        parent: f64,
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
-        out: &mut Vec<Behaviour>,
-        context: &Context,
-    ) {
-        let at = self.behaviour(b.c_bhvr.as_deref(), parent, cut, ids, context);
-        let Some(property) = self.property(b.c_bhvr.as_deref(), at.as_ref()) else {
-            return;
-        };
+    fn anim(&mut self, b: &p::TLAnimateBehavior, target: &str) -> Option<Action> {
+        let property = self.property(b.c_bhvr.as_deref(), target)?;
         let calc = match &b.calcmode {
             Some(p::TLAnimateBehaviorCalcMode::Discrete) => Calc::Discrete,
             Some(p::TLAnimateBehaviorCalcMode::Fmla) => Calc::Formula,
@@ -347,9 +293,8 @@ impl Reader<'_> {
                     });
                 }
                 _ => {
-                    let target = at.as_ref().map(|a| a.1.clone());
-                    self.unplayed(target.as_deref(), "a p:anim with no values");
-                    return;
+                    self.unplayed(Some(target), "a p:anim with no values");
+                    return None;
                 }
             }
         }
@@ -358,57 +303,12 @@ impl Reader<'_> {
                 .as_deref()
                 .and_then(|c| c.additive.as_ref())
                 .is_some_and(|a| *a == p::TLBehaviorAdditiveType::Sum);
-        self.push(
-            out,
-            at,
-            Action::Animate {
-                property,
-                calc,
-                keys,
-                sum,
-            },
-        );
-    }
-
-    pub(super) fn command(
-        &mut self,
-        b: &p::TLCommandBehavior,
-        parent: f64,
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
-        out: &mut Vec<Behaviour>,
-        context: &Context,
-    ) {
-        let call = match (b.type_.as_ref(), b.cmd.as_deref()) {
-            (Some(p::TLCommandType::Call) | None, Some(cmd)) => MediaCall::parse(cmd),
-            _ => None,
-        };
-        // 「이전 소리 중지」: the event that stops the effect sounds playing, on the slide.
-        if matches!(b.type_, Some(p::TLCommandType::Evt))
-            && b.cmd
-                .as_deref()
-                .is_some_and(|c| c.trim().eq_ignore_ascii_case("onstopaudio"))
-        {
-            let conds = b
-                .c_bhvr
-                .as_deref()
-                .and_then(|c| c.c_tn.as_deref())
-                .and_then(|c| c.st_cond_lst.as_deref());
-            if let Some(begin) = begin_of(conds, parent, ids) {
-                self.sound_call(begin, String::new(), MediaCall::StopSounds, out);
-            }
-            return;
-        }
-        let Some(call) = call else {
-            let target = b.c_bhvr.as_deref().and_then(shape_target);
-            self.unplayed(
-                target.as_deref(),
-                "p:cmd other than a media call (an OLE verb or an event)",
-            );
-            return;
-        };
-        let at = self.behaviour(b.c_bhvr.as_deref(), parent, cut, ids, context);
-        self.push(out, at, Action::Command(call));
+        Some(Action::Animate {
+            property,
+            calc,
+            keys,
+            sum,
+        })
     }
 
     /// An effect's sound (`p:audio` aimed at a sound of the slide, `p:sndTgt`), which PowerPoint
@@ -420,7 +320,7 @@ impl Reader<'_> {
         &mut self,
         audio: &p::TLMediaNodeAudio,
         parent: f64,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
+        times: &NodeTimes,
         out: &mut Vec<Behaviour>,
     ) {
         let Some(node) = audio.c_media_node.as_deref() else {
@@ -436,7 +336,7 @@ impl Reader<'_> {
             return;
         };
         let conds = node.c_tn.as_deref().and_then(|c| c.st_cond_lst.as_deref());
-        if let Some(begin) = begin_of(conds, parent, ids) {
+        if let Some(begin) = begin_of(conds, parent, times) {
             self.sound_call(begin, rel, MediaCall::Sound, out);
         }
     }
@@ -446,63 +346,31 @@ impl Reader<'_> {
     fn sound_call(&mut self, begin: f64, rel: String, call: MediaCall, out: &mut Vec<Behaviour>) {
         self.order += 1;
         out.push(Behaviour {
-            timing: Timing::once(begin, 1.0),
+            time: Nested::new(Timing::once(begin, 1.0)),
             target: rel,
             action: Action::Command(call),
             order: self.order,
         });
     }
 
-    pub(super) fn effect(
-        &mut self,
-        b: &p::TLAnimateEffectBehavior,
-        parent: f64,
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
-        out: &mut Vec<Behaviour>,
-        context: &Context,
-    ) {
-        let at = self.behaviour(b.c_bhvr.as_deref(), parent, cut, ids, context);
-        let target = at.as_ref().map(|a| a.1.clone());
-        // PowerPoint 16.114 draws nothing for the `image` filter, with or without a property
-        // list: its Transparency emphasis writes it beside the `style.opacity` set that does
-        // the fading (`testing/vrt/cases/playback-motion`).
-        if b.filter.as_deref().is_some_and(|f| f.trim() == "image") {
-            return;
-        }
-        let filter = b.filter.as_deref().and_then(FilterSpec::parse);
-        if b.pr_lst.is_some() {
-            self.unplayed(target.as_deref(), "p:animEffect's property list (prLst)");
-        }
+    /// The filter an effect draws its target through; `None` for one PowerPoint shows the target
+    /// whole for. Its property list (`prLst`) changes nothing (PowerPoint 16.114 drew a fade, a
+    /// wipe and a dissolve the same with an `opacity` of 0.5, of 0 and with none,
+    /// `testing/powerpoint-probes/time-dials`).
+    fn effect(&mut self, b: &p::TLAnimateEffectBehavior, target: &str) -> Option<Action> {
+        let filter = b.filter.as_deref().and_then(FilterSpec::first)?;
         let entering = match &b.transition {
             Some(p::TLAnimateEffectTransition::In) | None => true,
             Some(p::TLAnimateEffectTransition::Out) => false,
             Some(_) => {
-                self.unplayed(target.as_deref(), "p:animEffect with transition=\"none\"");
-                return;
+                self.unplayed(Some(target), "p:animEffect with transition=\"none\"");
+                return None;
             }
         };
-        let Some(filter) = filter else {
-            self.unplayed(
-                target.as_deref(),
-                "a p:animEffect filter the playback does not draw",
-            );
-            return;
-        };
-        self.push(out, at, Action::Filter { filter, entering });
+        Some(Action::Filter { filter, entering })
     }
 
-    pub(super) fn motion(
-        &mut self,
-        b: &p::TLAnimateMotionBehavior,
-        parent: f64,
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
-        out: &mut Vec<Behaviour>,
-        context: &Context,
-    ) {
-        let at = self.behaviour(b.c_bhvr.as_deref(), parent, cut, ids, context);
-        let target = at.as_ref().map(|a| a.1.clone());
+    fn motion(&mut self, b: &p::TLAnimateMotionBehavior, target: &str) -> Option<Action> {
         // `rAng` and `p:rCtr` are the editor's record of a path turned on the slide; the path's
         // points are already written turned, and PowerPoint 16.114 moves the shape along them
         // alone (`testing/vrt/cases/playback-motion`).
@@ -517,8 +385,8 @@ impl Reader<'_> {
             Some(path) => match motion_points(path) {
                 Some(points) => points,
                 None => {
-                    self.unplayed(target.as_deref(), "a motion path that does not read");
-                    return;
+                    self.unplayed(Some(target), "a motion path that does not read");
+                    return None;
                 }
             },
             None => {
@@ -532,94 +400,24 @@ impl Reader<'_> {
                             y: from.y + by.y,
                         },
                     ],
-                    (None, None) => return,
+                    (None, None) => return None,
                 }
             }
         };
-        self.push(
-            out,
-            at,
-            Action::Motion {
-                path: points,
-                from_slide,
-            },
-        );
+        Some(Action::Motion {
+            path: points,
+            from_slide,
+        })
     }
 
-    pub(super) fn rotate(
-        &mut self,
-        b: &p::TLAnimateRotationBehavior,
-        parent: f64,
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
-        out: &mut Vec<Behaviour>,
-        context: &Context,
-    ) {
-        let at = self.behaviour(b.c_bhvr.as_deref(), parent, cut, ids, context);
-        let deg = |a: Option<Angle>| a.map(|a| a.0 as f64 / 60_000.0);
-        self.push(
-            out,
-            at,
-            Action::Rotate {
-                from: deg(b.from),
-                to: deg(b.to),
-                by: deg(b.by),
-            },
-        );
-    }
-
-    pub(super) fn scale(
-        &mut self,
-        b: &p::TLAnimateScaleBehavior,
-        parent: f64,
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
-        out: &mut Vec<Behaviour>,
-        context: &Context,
-    ) {
-        let at = self.behaviour(b.c_bhvr.as_deref(), parent, cut, ids, context);
-        // PowerPoint 16.114 stretches a shape's text with the shape whether `zoomContents` is
-        // set or not (`testing/vrt/cases/playback-motion`), as the stretch here does.
-        let factor = |p: &Option<Box<p::TLPoint>>| {
-            p.as_deref().map(|p| Pair {
-                x: p.x.map_or(100_000.0, |v| v.0 as f64) / 100_000.0,
-                y: p.y.map_or(100_000.0, |v| v.0 as f64) / 100_000.0,
-            })
-        };
-        self.push(
-            out,
-            at,
-            Action::Scale {
-                from: factor(&b.from),
-                to: factor(&b.to),
-                by: factor(&b.by),
-            },
-        );
-    }
-
-    pub(super) fn colour(
-        &mut self,
-        b: &p::TLAnimateColorBehavior,
-        parent: f64,
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
-        out: &mut Vec<Behaviour>,
-        context: &Context,
-    ) {
-        let at = self.behaviour(b.c_bhvr.as_deref(), parent, cut, ids, context);
-        let Some(property) = self.property(b.c_bhvr.as_deref(), at.as_ref()) else {
-            return;
-        };
-        let target = at.as_ref().map(|a| a.1.clone());
+    fn colour(&mut self, b: &p::TLAnimateColorBehavior, target: &str) -> Option<Action> {
+        let property = self.property(b.c_bhvr.as_deref(), target)?;
         if !matches!(
             property,
-            Property::FillColour | Property::LineColour | Property::TextColour
+            Property::FillColour | Property::LineColour | Property::TextColour | Property::Colours
         ) {
-            self.unplayed(
-                target.as_deref(),
-                "p:animClr of a property that is not a colour",
-            );
-            return;
+            self.unplayed(Some(target), "p:animClr of a property that is not a colour");
+            return None;
         }
         let space = match b.clr_spc {
             Some(p::TLAnimateColorSpace::Hsl) => ColourSpace::Hsl {
@@ -642,42 +440,41 @@ impl Reader<'_> {
                 l: percent(hsl.l),
             }),
         });
-        let from = self.colour_of(b.from.as_deref());
+        // A move of all the shape's colours (`ppt_c`, PowerPoint's 「어둡게」) that states no
+        // start starts from black (PowerPoint 16.114, `testing/powerpoint-probes/time-dials`).
+        let from = self.colour_of(b.from.as_deref()).or_else(|| {
+            let black = ResolvedColor::new(Rgb::new(0, 0, 0), 1.0);
+            (property == Property::Colours).then_some(black)
+        });
         let to = self.colour_of(b.to.as_deref());
         if to.is_none() && by.is_none() {
-            self.unplayed(target.as_deref(), "a p:animClr with no colour to move to");
-            return;
+            self.unplayed(Some(target), "a p:animClr with no colour to move to");
+            return None;
         }
-        self.push(
-            out,
-            at,
-            Action::Colour {
-                property,
-                space,
-                from,
-                to,
-                by,
-            },
-        );
+        Some(Action::Colour {
+            property,
+            space,
+            from,
+            to,
+            by,
+        })
     }
 
-    /// The one property a behaviour's attribute list names that the playback draws; `None`,
-    /// reported, for another.
+    /// The property a behaviour changes, the first its attribute list names ([MS-OI29500]
+    /// 2.1.1138); `None`, reported, for one the playback does not draw.
     fn property(
         &mut self,
         c_bhvr: Option<&p::TLCommonBehaviorData>,
-        at: Option<&(Timing, String, usize)>,
+        target: &str,
     ) -> Option<Property> {
-        at?;
         let names = c_bhvr
             .and_then(|c| c.attr_name_lst.as_deref())
             .map_or(&[][..], |l| &l.attr_name[..]);
-        let target = at.map(|a| a.1.as_str());
-        match names.iter().find_map(|n| Property::named(n)) {
+        match names.first().and_then(|n| Property::named(n)) {
             Some(p) => Some(p),
             None => {
                 self.unplayed(
-                    target,
+                    Some(target),
                     "an animated property the playback does not draw (colour, text style)",
                 );
                 None
@@ -703,6 +500,40 @@ impl Reader<'_> {
     /// A colour of `p:from` or `p:to`, resolved in the slide's palette.
     fn colour_of(&self, c: Option<&a::Color3>) -> Option<ResolvedColor> {
         self.palette?.resolve(c?.choice.as_ref()?).ok()
+    }
+}
+
+/// A turn (`p:animRot`).
+fn rotate(b: &p::TLAnimateRotationBehavior) -> Action {
+    let deg = |a: Option<Angle>| a.map(|a| a.0 as f64 / 60_000.0);
+    Action::Rotate {
+        from: deg(b.from),
+        to: deg(b.to),
+        by: deg(b.by),
+    }
+}
+
+/// A stretch (`p:animScale`). PowerPoint 16.114 stretches a shape's text with the shape whether
+/// `zoomContents` is set or not (`testing/vrt/cases/playback-motion`), as the stretch here does.
+fn scale(b: &p::TLAnimateScaleBehavior) -> Action {
+    let factor = |p: &Option<Box<p::TLPoint>>| {
+        p.as_deref().map(|p| Pair {
+            x: p.x.map_or(100_000.0, |v| v.0 as f64) / 100_000.0,
+            y: p.y.map_or(100_000.0, |v| v.0 as f64) / 100_000.0,
+        })
+    };
+    Action::Scale {
+        from: factor(&b.from),
+        to: factor(&b.to),
+        by: factor(&b.by),
+    }
+}
+
+/// The media call a `p:cmd` makes; `None` for an OLE verb or an event.
+fn media_call(b: &p::TLCommandBehavior) -> Option<MediaCall> {
+    match (b.type_.as_ref(), b.cmd.as_deref()) {
+        (Some(p::TLCommandType::Call) | None, Some(cmd)) => MediaCall::parse(cmd),
+        _ => None,
     }
 }
 

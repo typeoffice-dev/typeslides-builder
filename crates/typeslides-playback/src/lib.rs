@@ -63,11 +63,15 @@ mod timeline;
 pub mod transition;
 
 #[cfg(test)]
+mod behaviour_tests;
+#[cfg(test)]
 mod clock_tests;
 #[cfg(test)]
 mod colour_tests;
 #[cfg(test)]
 mod condition_tests;
+#[cfg(test)]
+mod container_tests;
 #[cfg(test)]
 mod graphic_tests;
 #[cfg(test)]
@@ -126,6 +130,7 @@ pub use sound::{
 };
 pub use state::{ActiveFilter, At, ShapeState, SlideState, Style, TriggerAt};
 pub use targets::{Rest, Target};
+use time::NEVER;
 pub use timeline::Unplayed;
 use transition::Transition;
 pub use transition::{MorphOption, TransitionKind, random_choices, random_pick, transition};
@@ -366,11 +371,11 @@ impl SlideTimeline {
                     // others last a ms (`togglePause`, `pause`, `stop`).
                     timeline::Action::Command(call) => Some(TimedCall {
                         place,
-                        at: b.timing.begin,
+                        at: b.time.begin(),
                         spid: b.target.clone(),
                         call: *call,
                         length: match call {
-                            MediaCall::PlayFrom(_) => b.timing.simple,
+                            MediaCall::PlayFrom(_) => b.time.own().simple,
                             _ => None,
                         },
                     }),
@@ -610,12 +615,15 @@ impl SlideTimeline {
             }));
         for (step, t) in sequences {
             for b in &step.behaviours {
-                let begin = b.timing.begin;
+                let begin = b.time.begin();
+                if begin == NEVER {
+                    continue;
+                }
                 if begin > t {
                     next = Some(next.map_or(begin, |n| n.min(begin)));
                     continue;
                 }
-                if b.timing.end().is_none_or(|e| e > t) {
+                if b.time.end().is_none_or(|e| e > t) {
                     return NextChange::Moving;
                 }
             }

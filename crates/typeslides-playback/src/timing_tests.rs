@@ -259,6 +259,20 @@ fn recorded_next_clicks_of_an_event_list_start_their_steps_at_their_times() {
 }
 
 #[test]
+fn a_recorded_next_click_that_names_nothing_on_the_slide_starts_no_step() {
+    // PowerPoint 16.114's movie placed the step as in a deck without records
+    // (testing/powerpoint-probes/time-dials).
+    let d = evented(
+        r#"<p14:triggerEvt type="onNext" time="300" objId="77"/><p14:triggerEvt type="onNext" time="500" objId="2"/>"#,
+        2,
+    );
+    let plan = ShowPlan::new(&d);
+    let summary = plan.slide(0).expect("a slide");
+    assert_eq!(summary.recorded, vec![500]);
+    assert!(summary.unplayed.is_empty(), "{:?}", summary.unplayed);
+}
+
+#[test]
 fn an_event_list_wins_over_a_timing_tag_and_its_records_it_does_not_play_are_reported() {
     let mut d = tagged("|1.5|2", 2, CUT);
     let slide = Arc::make_mut(&mut d.slides[0]);

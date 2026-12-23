@@ -16,9 +16,9 @@ use crate::filter::FilterSpec;
 use crate::formula::{Draws, Inputs};
 use crate::path::along;
 use crate::targets::{Rest, Target};
-use crate::time::Phase;
+use crate::time::{NEXT_CLICK, Phase};
 use crate::timeline::{
-    Action, Behaviour, Calc, Key, NEXT_CLICK, Pair, Property, Step, Timeline, Unplayed, Value,
+    Action, Behaviour, Calc, Key, Pair, Property, Step, Timeline, Unplayed, Value,
 };
 
 /// A position in a slide's playback.
@@ -181,18 +181,18 @@ pub(crate) fn settled(step: &Step) -> f64 {
     step.behaviours
         .iter()
         .map(|b| {
-            b.timing
+            b.time
                 .end()
                 .filter(|e| e.is_finite())
-                .unwrap_or(b.timing.begin + b.timing.simple.unwrap_or(0.0))
+                .unwrap_or(b.time.first_end())
         })
         .fold(0.0, f64::max)
 }
 
 /// The time a behaviour of a step already passed is evaluated at: the step's settled time, or
-/// past its end for one that lasts until the next click, which the next step has stopped.
+/// the next click for one that click stops or starts.
 fn passed(b: &Behaviour, settled: f64) -> f64 {
-    if b.timing.cut.is_some_and(|(c, _)| c == NEXT_CLICK) {
+    if b.time.lasts_until_next_click() || b.time.begin() == NEXT_CLICK {
         NEXT_CLICK
     } else {
         settled
@@ -254,8 +254,8 @@ pub(crate) fn state(
     }
     // Later starts win: by sequence, then start, then document order.
     pending.sort_by(|a, b| {
-        (a.rank, a.behaviour.timing.begin, a.behaviour.order)
-            .partial_cmp(&(b.rank, b.behaviour.timing.begin, b.behaviour.order))
+        (a.rank, a.behaviour.time.begin(), a.behaviour.order)
+            .partial_cmp(&(b.rank, b.behaviour.time.begin(), b.behaviour.order))
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     let mut out = SlideState::default();
@@ -278,14 +278,14 @@ pub(crate) fn state(
             let plays = matches!(call, MediaCall::PlayFrom(_) | MediaCall::TogglePause);
             if plays
                 && timeline.unshown.contains(&b.target)
-                && matches!(b.timing.phase(p.t), Phase::Active(_))
+                && matches!(b.time.phase(p.t), Phase::Active(_))
                 && let Some(shape) = out.shapes.get_mut(&b.target)
             {
                 shape.visible = true;
             }
             continue;
         }
-        let progress = match b.timing.phase(p.t) {
+        let progress = match b.time.phase(p.t) {
             Phase::Active(x) | Phase::Held(x) => x,
             Phase::Before | Phase::Gone => continue,
         };
@@ -334,9 +334,7 @@ pub(crate) fn state(
                     },
                     (None, None) => continue,
                 };
-                if let Some(steps) = colour_steps(&mut shape.style, *property) {
-                    steps.push(step);
-                }
+                recolour(&mut shape.style, *property, step);
             }
             Action::Animate {
                 property,
@@ -354,19 +352,16 @@ pub(crate) fn state(
                 );
                 apply(shape, *property, v, *sum, (sw, sh));
             }
+            // A filter that has ended stays where it ended: one stopped halfway shows half
+            // (PowerPoint 16.114, `testing/powerpoint-probes/time-dials`), an entrance that ran
+            // to its end the shape whole, through no filter.
             Action::Filter { filter, entering } => {
-                if matches!(b.timing.phase(p.t), Phase::Active(_)) {
+                let whole = *entering && progress >= 1.0;
+                if !whole || matches!(b.time.phase(p.t), Phase::Active(_)) {
                     shape.filters.push(ActiveFilter {
                         spec: *filter,
                         progress,
                         leaving: !*entering,
-                    });
-                } else if !*entering {
-                    // A held exit filter leaves the shape unseen.
-                    shape.filters.push(ActiveFilter {
-                        spec: *filter,
-                        progress: 1.0,
-                        leaving: true,
                     });
                 }
             }
@@ -431,6 +426,7 @@ fn current(shape: &ShapeState, property: Property, (sw, sh): (f64, f64)) -> Opti
         | Property::FillColour
         | Property::LineColour
         | Property::TextColour
+        | Property::Colours
         | Property::FillOn
         | Property::FillType
         | Property::LineOn
@@ -458,13 +454,17 @@ fn value_of(value: &Value, inputs: &Inputs, draws: &mut dyn Draws) -> Computed {
     }
 }
 
-/// The colour steps of `property` in `style`; `None` for a property that is not a colour.
-fn colour_steps(style: &mut Style, property: Property) -> Option<&mut Vec<ColourStep>> {
-    match property {
-        Property::FillColour => Some(&mut style.fill),
-        Property::LineColour => Some(&mut style.line),
-        Property::TextColour => Some(&mut style.text),
-        _ => None,
+/// Passes the colours `property` names in `style` through `step`.
+fn recolour(style: &mut Style, property: Property, step: ColourStep) {
+    let every = property == Property::Colours;
+    if every || property == Property::FillColour {
+        style.fill.push(step);
+    }
+    if every || property == Property::LineColour {
+        style.line.push(step);
+    }
+    if every || property == Property::TextColour {
+        style.text.push(step);
     }
 }
 
@@ -561,13 +561,9 @@ fn apply(
         (Property::Visibility, Computed::Word(w)) => shape.visible = w != "hidden",
         (Property::Visibility, Computed::Number(n)) => shape.visible = n != 0.0,
         (
-            Property::FillColour | Property::LineColour | Property::TextColour,
+            Property::FillColour | Property::LineColour | Property::TextColour | Property::Colours,
             Computed::Colour(c),
-        ) => {
-            if let Some(steps) = colour_steps(style, property) {
-                steps.push(ColourStep::Set(c));
-            }
-        }
+        ) => recolour(style, property, ColourStep::Set(c)),
         (Property::FillOn, Computed::Word(w)) => style.fill_on = Some(truth(&w)),
         (Property::FillOn, Computed::Number(n)) => style.fill_on = Some(n != 0.0),
         (Property::LineOn, Computed::Word(w)) => style.line_on = Some(truth(&w)),

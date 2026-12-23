@@ -77,9 +77,6 @@ pub enum FilterSpec {
         horizontal: bool,
     },
     Dissolve,
-    /// `image`: the shape's own picture, which the property list (`prLst`) would change;
-    /// PowerPoint 16.114 shows it unchanged (`testing/vrt/cases/playback-shapes`).
-    Image,
 }
 
 /// A shape a filter grows or closes.
@@ -92,19 +89,30 @@ pub enum Shape {
 }
 
 impl FilterSpec {
-    /// The filter `text` names; `None` for a filter ECMA-376 does not name.
+    /// The filter `text` draws, a list of filters separated by `;`: the first one there is
+    /// (ECMA-376 Part 1, 19.5.3). `None` when there is none, and the shape then shows whole:
+    /// PowerPoint 16.114 drew nothing for a name it does not know, for a wipe that names no side
+    /// (`testing/powerpoint-probes/time-dials`), and for `image`, which its Transparency emphasis
+    /// writes beside the `style.opacity` set that does the fading
+    /// (`testing/vrt/cases/playback-motion`).
     #[must_use]
-    pub fn parse(text: &str) -> Option<Self> {
-        let text = text.trim();
+    pub fn first(text: &str) -> Option<Self> {
+        text.split(';').find_map(Self::parse)
+    }
+
+    /// The one filter `text` names, in any case; `None` for a name ECMA-376 does not list and for
+    /// `image`.
+    fn parse(text: &str) -> Option<Self> {
+        let text = text.trim().to_ascii_lowercase();
         let (name, arg) = match text.split_once('(') {
             Some((name, rest)) => (name.trim(), rest.trim_end_matches(')').trim()),
-            None => (text, ""),
+            None => (text.as_str(), ""),
         };
         let side = |a: &str| match a {
-            "up" | "fromTop" => Some(Side::Top),
-            "down" | "fromBottom" => Some(Side::Bottom),
-            "left" | "fromLeft" => Some(Side::Left),
-            "right" | "fromRight" => Some(Side::Right),
+            "up" | "fromtop" => Some(Side::Top),
+            "down" | "frombottom" => Some(Side::Bottom),
+            "left" | "fromleft" => Some(Side::Left),
+            "right" | "fromright" => Some(Side::Right),
             _ => None,
         };
         let shape = |s: Shape| {
@@ -115,9 +123,9 @@ impl FilterSpec {
         };
         match name {
             "fade" => Some(Self::Fade),
-            "wipe" => side(if arg.is_empty() { "down" } else { arg }).map(Self::Wipe),
+            "wipe" => side(arg).map(Self::Wipe),
             "barn" => Some(Self::Barn {
-                vertical: !arg.ends_with("Horizontal"),
+                vertical: !arg.ends_with("horizontal"),
                 inward: !arg.starts_with("out"),
             }),
             "box" => shape(Shape::Box),
@@ -134,7 +142,7 @@ impl FilterSpec {
                     .unwrap_or(WHEEL_SPOKES),
             )),
             "strips" => Some(Self::Strips {
-                right: arg.ends_with("Right"),
+                right: arg.ends_with("right"),
                 down: !arg.starts_with("up"),
             }),
             "blinds" => Some(Self::Blinds {
@@ -143,12 +151,11 @@ impl FilterSpec {
             "checkerboard" => Some(Self::Checkerboard {
                 across: arg != "down",
             }),
-            "slide" => side(if arg.is_empty() { "fromBottom" } else { arg }).map(Self::Slide),
+            "slide" => side(if arg.is_empty() { "frombottom" } else { arg }).map(Self::Slide),
             "randombar" => Some(Self::RandomBar {
                 horizontal: arg != "vertical",
             }),
             "dissolve" => Some(Self::Dissolve),
-            "image" => Some(Self::Image),
             _ => None,
         }
     }
@@ -185,8 +192,7 @@ impl FilterSpec {
             Self::Slide(side) => slide(w, h, side, shown),
             Self::RandomBar { horizontal } => textured(noise::bar_texture_image(horizontal), false),
             Self::Dissolve => textured(noise::dissolve_texture_image(), false),
-            // A wheel of a count PowerPoint makes no texture for, and the image filter, show
-            // the shape as it is.
+            // A wheel of a count PowerPoint makes no texture for shows the shape as it is.
             _ => Reveal::Opacity(1.0),
         }
     }
@@ -469,6 +475,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_list_of_filters_draws_the_first_there_is() {
+        assert_eq!(FilterSpec::first("image; fade"), Some(FilterSpec::Fade));
+        assert_eq!(
+            FilterSpec::first("pixelate;wipe(up);fade"),
+            Some(FilterSpec::Wipe(Side::Top))
+        );
+        assert_eq!(
+            FilterSpec::first("BARN(outHorizontal)"),
+            Some(FilterSpec::Barn {
+                vertical: false,
+                inward: false
+            })
+        );
+        for whole in ["", "image", "wipe", "wipe(in)", "nothing(left)"] {
+            assert_eq!(FilterSpec::first(whole), None, "{whole}");
+        }
+    }
+
+    #[test]
     fn the_filters_powerpoint_writes_read() {
         assert_eq!(FilterSpec::parse("fade"), Some(FilterSpec::Fade));
         assert_eq!(
@@ -505,7 +530,6 @@ mod tests {
             FilterSpec::parse("slide(fromLeft)"),
             Some(FilterSpec::Slide(Side::Left))
         );
-        assert_eq!(FilterSpec::parse("image"), Some(FilterSpec::Image));
     }
 
     /// The alpha a textured reveal shows at `(x, y)` of the box, as a fraction of its size:
@@ -609,10 +633,6 @@ mod tests {
                 Reveal::Opacity(1.0)
             );
         }
-        assert_eq!(
-            FilterSpec::Image.reveal(800.0, 420.0, 0.3, false),
-            Reveal::Opacity(1.0)
-        );
     }
 
     #[test]

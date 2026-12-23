@@ -1,12 +1,11 @@
-//! When the nodes of a timing tree start, how long one play of them lasts and what they leave
-//! (`p:stCondLst`, `dur`, `fill`).
-
-use std::collections::BTreeMap;
+//! When the nodes of a timing tree start, how long and how often they play and what they leave
+//! (`p:stCondLst`, `dur`, `repeatCount`, `repeatDur`, `fill`).
 
 use typeslides_model::schema::p;
 
+use crate::ends::NodeTimes;
 use crate::input::TriggerEvent;
-use crate::time::Fill;
+use crate::time::{Fill, Repeat};
 
 /// Whether the main sequence's child `child` starts with the slide: a start condition other
 /// than a click, such as PowerPoint's `evt="onBegin"` on the main sequence (`p:tn`) that it
@@ -62,7 +61,7 @@ pub(super) fn trigger_start(ctn: &p::TLCommonTimeNodeData) -> Option<(String, Tr
 pub(super) fn begin_of(
     conds: Option<&p::TLTimeConditionList>,
     parent: f64,
-    ids: &BTreeMap<i64, (f64, Option<f64>)>,
+    times: &NodeTimes,
 ) -> Option<f64> {
     let Some(conds) = conds else {
         return Some(parent);
@@ -77,20 +76,19 @@ pub(super) fn begin_of(
                 Some(p::TLTime::Unknown(_)) => return None,
                 None => 0.0,
             };
-            let node = |id: Option<i64>| id.and_then(|id| ids.get(&id).copied());
             match (c.evt.as_ref(), &c.choice) {
                 (None, None) => Some(parent + delay),
                 (
                     Some(p::TLTriggerEvent::OnBegin | p::TLTriggerEvent::Begin),
                     Some(p::TLTimeConditionChoiceChoice::Tn(tn)),
-                ) => Some(node(tn.val).map_or(parent, |(b, _)| b) + delay),
+                ) => Some(times.of(tn.val).map_or(parent, |n| n.begin) + delay),
                 (Some(p::TLTriggerEvent::OnBegin | p::TLTriggerEvent::Begin), None) => {
                     Some(parent + delay)
                 }
                 (
                     Some(p::TLTriggerEvent::OnEnd | p::TLTriggerEvent::End),
                     Some(p::TLTimeConditionChoiceChoice::Tn(tn)),
-                ) => node(tn.val).and_then(|(_, e)| e).map(|e| e + delay),
+                ) => times.of(tn.val).and_then(|n| n.end).map(|e| e + delay),
                 _ => None,
             }
         })
@@ -105,13 +103,38 @@ pub(super) fn simple_ms(dur: Option<&p::TLTime>) -> Option<f64> {
     }
 }
 
-/// A node's fill: as stated, else SMIL's `auto`, which holds a node that states no length of
-/// its own and removes one that does.
-pub(super) fn fill_of(fill: Option<&p::TLTimeNodeFillType>, timed: bool) -> Fill {
-    match fill {
+/// How often a node plays (`repeatCount`) and the most its plays may last (`repeatDur`). A length
+/// alone plays the node again until it has passed (PowerPoint 16.114,
+/// `testing/powerpoint-probes/time-dials`).
+pub(super) fn repeats_of(ctn: &p::TLCommonTimeNodeData) -> (Repeat, Option<f64>) {
+    let lasts = match &ctn.repeat_dur {
+        Some(p::TLTime::Integer(ms)) => Some(*ms as f64),
+        _ => None,
+    };
+    let count = match &ctn.repeat_count {
+        Some(p::TLTime::Integer(n)) => Repeat::Count(*n as f64 / 1000.0),
+        Some(p::TLTime::TLTimeIndefinite(_)) => Repeat::Indefinite,
+        Some(p::TLTime::Unknown(_)) => Repeat::Count(1.0),
+        None => match &ctn.repeat_dur {
+            Some(p::TLTime::Integer(_) | p::TLTime::TLTimeIndefinite(_)) => Repeat::Indefinite,
+            Some(p::TLTime::Unknown(_)) | None => Repeat::Count(1.0),
+        },
+    };
+    (count, lasts)
+}
+
+/// What a node leaves when it ends (`fill`): what it changed for `hold` and `freeze`, nothing for
+/// any other and for a node that states none (PowerPoint 16.114 took back what a behaviour, an
+/// effect, a group and a click step without `fill` had changed as each ended,
+/// `testing/powerpoint-probes/time-dials`).
+pub(super) fn fill_of(ctn: &p::TLCommonTimeNodeData) -> Fill {
+    match &ctn.fill {
         Some(p::TLTimeNodeFillType::Hold | p::TLTimeNodeFillType::Freeze) => Fill::Hold,
-        Some(p::TLTimeNodeFillType::Remove | p::TLTimeNodeFillType::Transition) => Fill::Remove,
-        Some(_) | None if timed => Fill::Remove,
-        Some(_) | None => Fill::Hold,
+        Some(
+            p::TLTimeNodeFillType::Remove
+            | p::TLTimeNodeFillType::Transition
+            | p::TLTimeNodeFillType::Unknown(_),
+        )
+        | None => Fill::Remove,
     }
 }

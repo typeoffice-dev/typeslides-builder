@@ -1,0 +1,199 @@
+//! What a behaviour changes when it states less, more or other than PowerPoint's own effects do,
+//! as PowerPoint 16.114 played it (`testing/powerpoint-probes/time-dials`,
+//! `testing/powerpoint-probes/embedded-parts`).
+
+use typecore_color::{ResolvedColor, Rgb};
+
+use crate::colour::{ColourSpace, ColourStep};
+use crate::filter::{FilterSpec, Side};
+use crate::state::{ActiveFilter, ShapeState};
+use crate::tests::{deck, show_to, timing, two_boxes};
+use crate::{At, SlideTimeline};
+
+const TARGET: &str = r#"<p:tgtEl><p:spTgt spid="2"/></p:tgtEl>"#;
+
+/// The timeline of a slide whose first box plays `behaviours` in one effect of `class` on a click,
+/// its time node stating `attrs`.
+fn played(class: &str, attrs: &str, behaviours: &str) -> SlideTimeline {
+    let effect = format!(
+        r#"<p:par><p:cTn id="10" presetID="10" presetClass="{class}" presetSubtype="0"{attrs} nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{behaviours}</p:childTnLst></p:cTn></p:par>"#
+    );
+    SlideTimeline::read(&deck(&[two_boxes("", &timing(&[vec![effect]]))]), 0).expect("reads")
+}
+
+/// `p:animEffect` over 2000 ms stating `attrs`.
+fn animate_effect(attrs: &str) -> String {
+    format!(
+        r#"<p:animEffect {attrs}><p:cBhvr><p:cTn id="12" dur="2000"/>{TARGET}</p:cBhvr></p:animEffect>"#
+    )
+}
+
+fn at(tl: &SlideTimeline, ms: u32) -> ShapeState {
+    tl.state(&At::step(1, ms))
+        .shapes
+        .get("2")
+        .cloned()
+        .expect("something changes the box")
+}
+
+/// Whether the box shows at `ms`, and through which filters; a box nothing changes shows whole.
+fn shows(tl: &SlideTimeline, ms: u32) -> (bool, Vec<ActiveFilter>) {
+    tl.state(&At::step(1, ms))
+        .shapes
+        .get("2")
+        .map_or((true, Vec::new()), |s| (s.visible, s.filters.clone()))
+}
+
+const HOLD: &str = r#" fill="hold""#;
+
+#[test]
+fn a_filter_its_effect_stops_halfway_stays_there() {
+    // An effect of 1000 ms over filters of 2000: a fade stood at 50.9 % entering and leaving, a
+    // wipe at 66.9 % and 33.6 % of the area (its soft edge halfway through).
+    let half = format!(r#" dur="1000"{HOLD}"#);
+    for (class, transition, leaving) in [("entr", "in", false), ("exit", "out", true)] {
+        let filter = animate_effect(&format!(r#"transition="{transition}" filter="fade""#));
+        let behaviours = if leaving {
+            filter
+        } else {
+            format!("{}{filter}", show_to(11, TARGET))
+        };
+        let tl = played(class, &half, &behaviours);
+        let halfway = ActiveFilter {
+            spec: FilterSpec::Fade,
+            progress: 0.5,
+            leaving,
+        };
+        for ms in [1000, 1500, 9000] {
+            assert_eq!(shows(&tl, ms), (true, vec![halfway]), "{class} {ms}");
+        }
+        // Without a fill the effect takes back what it had changed: the entrance is gone again, the
+        // exit whole.
+        let tl = played(class, r#" dur="1000""#, &behaviours);
+        assert_eq!(shows(&tl, 1500), (leaving, Vec::new()), "{class}");
+    }
+}
+
+#[test]
+fn a_filter_that_ran_to_its_end_leaves_the_shape_whole() {
+    let behaviours = format!(
+        "{}{}",
+        show_to(11, TARGET),
+        animate_effect(r#"transition="in" filter="wipe(up)""#)
+    );
+    let tl = played("entr", HOLD, &behaviours);
+    assert_eq!(at(&tl, 1000).filters[0].spec, FilterSpec::Wipe(Side::Top));
+    assert_eq!(shows(&tl, 2000), (true, Vec::new()));
+}
+
+#[test]
+fn a_property_list_changes_nothing_and_an_unknown_filter_shows_the_shape_whole() {
+    let play = |attrs: &str| {
+        let behaviours = format!("{}{}", show_to(11, TARGET), animate_effect(attrs));
+        let tl = played("entr", HOLD, &behaviours);
+        assert!(tl.unplayed().is_empty(), "{attrs}: {:?}", tl.unplayed());
+        shows(&tl, 500)
+    };
+    let plain = play(r#"transition="in" filter="fade""#);
+    assert_eq!(plain.1.len(), 1);
+    assert_eq!(
+        play(r#"transition="in" filter="fade" prLst="opacity: 0.5""#),
+        plain
+    );
+    assert_eq!(play(r#"filter="fade""#), plain, "it enters by default");
+    assert_eq!(play(r#"transition="in" filter="image;fade""#), plain);
+    for filter in ["wipe", "nothing", "image", ""] {
+        let whole = play(&format!(r#"transition="in" filter="{filter}""#));
+        assert_eq!(whole, (true, Vec::new()), "{filter}");
+    }
+}
+
+#[test]
+fn a_colour_of_the_whole_shape_moves_its_fill_its_line_and_its_text_from_black() {
+    let darken = |value: &str| {
+        format!(
+            r#"<p:animClr clrSpc="rgb"><p:cBhvr><p:cTn id="11" dur="1000" fill="hold"/>{TARGET}<p:attrNameLst><p:attrName>ppt_c</p:attrName></p:attrNameLst></p:cBhvr>{value}</p:animClr>"#
+        )
+    };
+    let solid = |hex: u32| {
+        ResolvedColor::new(
+            Rgb::new((hex >> 16) as u8, (hex >> 8) as u8, hex as u8),
+            1.0,
+        )
+    };
+    let red = r#"<p:to><a:srgbClr val="FF0000"/></p:to>"#;
+    let green = r#"<p:from><a:srgbClr val="00FF00"/></p:from>"#;
+    for (value, from) in [
+        (red.to_owned(), 0x000000),
+        (format!("{green}{red}"), 0x00FF00),
+    ] {
+        let tl = played("emph", HOLD, &darken(&value));
+        assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
+        let style = at(&tl, 500).style;
+        let step = ColourStep::Toward {
+            from: Some(solid(from)),
+            to: solid(0xFF0000),
+            space: ColourSpace::Rgb { reversed: false },
+            progress: 0.5,
+        };
+        for steps in [&style.fill, &style.line, &style.text] {
+            assert_eq!(steps, &vec![step], "{value}");
+        }
+    }
+}
+
+#[test]
+fn a_property_reads_in_any_case_and_only_the_first_named_changes() {
+    let named = |names: &[&str]| {
+        let names: String = names
+            .iter()
+            .map(|n| format!("<p:attrName>{n}</p:attrName>"))
+            .collect();
+        format!(
+            r#"<p:set><p:cBhvr><p:cTn id="11" dur="1" fill="hold"/>{TARGET}<p:attrNameLst>{names}</p:attrNameLst></p:cBhvr><p:to><p:strVal val="0.5"/></p:to></p:set>"#
+        )
+    };
+    let tl = played("emph", HOLD, &named(&["STYLE.Opacity", "r"]));
+    let shape = at(&tl, 10);
+    assert_eq!((shape.opacity, shape.rot), (0.5, 0.0));
+}
+
+#[test]
+fn an_after_effect_timed_from_neither_click_never_plays() {
+    let hides = |rel: &str| {
+        let after = format!(
+            r#"<p:subTnLst><p:set><p:cBhvr override="childStyle"><p:cTn dur="1" fill="hold" display="0"{rel} afterEffect="1"/>{TARGET}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="hidden"/></p:to></p:set></p:subTnLst>"#
+        );
+        let effect = |id: u32, spid: u32, after: &str| {
+            let target = format!(r#"<p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl>"#);
+            format!(
+                r#"<p:par><p:cTn id="{id}" presetID="1" presetClass="entr" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{}</p:childTnLst>{after}</p:cTn></p:par>"#,
+                show_to(id + 1, &target)
+            )
+        };
+        let steps = [vec![effect(10, 2, &after)], vec![effect(20, 3, "")]];
+        let tl = SlideTimeline::read(&deck(&[two_boxes("", &timing(&steps))]), 0).expect("reads");
+        assert!(tl.unplayed().is_empty(), "{rel}: {:?}", tl.unplayed());
+        [(1, 5000), (2, 5000)].map(|(step, t)| !tl.state(&At::step(step, t)).shapes["2"].visible)
+    };
+    assert_eq!(hides(r#" masterRel="sameClick""#), [true, true]);
+    assert_eq!(hides(r#" masterRel="nextClick""#), [false, true]);
+    assert_eq!(hides(r#" masterRel="lastClick""#), [false, false]);
+    assert_eq!(hides(""), [false, false]);
+}
+
+#[test]
+fn an_effect_on_a_part_of_an_embedded_chart_plays_on_the_whole_object() {
+    let part =
+        r#"<p:tgtEl><p:spTgt spid="2"><p:oleChartEl type="series" lvl="1"/></p:spTgt></p:tgtEl>"#;
+    let behaviours = format!(
+        "{}{}",
+        show_to(11, part),
+        animate_effect(r#"transition="in" filter="fade""#).replace(TARGET, part)
+    );
+    let tl = played("entr", HOLD, &behaviours);
+    assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
+    assert!(!tl.state(&At::step(0, 0)).shapes["2"].visible);
+    assert_eq!(at(&tl, 1000).filters[0].progress, 0.5);
+    assert!(at(&tl, 2000).filters.is_empty());
+}

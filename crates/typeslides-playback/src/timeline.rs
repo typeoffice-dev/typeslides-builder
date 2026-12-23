@@ -24,12 +24,13 @@ use typeslides_model::timing::repaired_by_powerpoint;
 
 use crate::clock::MediaCall;
 use crate::colour::{ColourBy, ColourSpace};
+use crate::ends::NodeTimes;
 use crate::filter::FilterSpec;
 use crate::formula::Formula;
 use crate::graphic::GraphicTarget;
 use crate::input::TriggerEvent;
 use crate::targets::ShapeText;
-use crate::time::Timing;
+use crate::time::Nested;
 use reader::{Context, Reader, children, hidden_when_stopped};
 
 /// Something of a slide's timing the playback reads and does not play.
@@ -92,6 +93,8 @@ pub(crate) enum Property {
     LineColour,
     /// `style.color`: the text's colour.
     TextColour,
+    /// `ppt_c`: the shape's colours, its fill's, its line's and its text's alike.
+    Colours,
     /// `fill.on`: whether the fill is drawn.
     FillOn,
     /// `fill.type`: which kind of fill (`solid`).
@@ -115,8 +118,10 @@ pub(crate) enum Property {
 }
 
 impl Property {
+    /// The property the attribute `name` names, whatever its case ([MS-OI29500] 2.1.1144).
     fn named(name: &str) -> Option<Self> {
-        Some(match name {
+        let name = name.to_ascii_lowercase();
+        Some(match name.as_str() {
             "ppt_x" => Self::X,
             "ppt_y" => Self::Y,
             "ppt_w" => Self::W,
@@ -127,14 +132,15 @@ impl Property {
             "fillcolor" | "fill.color" => Self::FillColour,
             "stroke.color" => Self::LineColour,
             "style.color" => Self::TextColour,
+            "ppt_c" => Self::Colours,
             "fill.on" => Self::FillOn,
             "fill.type" => Self::FillType,
             "stroke.on" => Self::LineOn,
-            "style.fontWeight" => Self::FontWeight,
-            "style.fontStyle" => Self::FontStyle,
-            "style.textDecorationUnderline" => Self::Underline,
-            "style.fontSize" => Self::FontSize,
-            "style.fontFamily" => Self::FontFamily,
+            "style.fontweight" => Self::FontWeight,
+            "style.fontstyle" => Self::FontStyle,
+            "style.textdecorationunderline" => Self::Underline,
+            "style.fontsize" => Self::FontSize,
+            "style.fontfamily" => Self::FontFamily,
             _ => {
                 let n: u16 = name.strip_prefix("embedded")?.parse().ok()?;
                 return (n >= 1).then_some(Self::Embedded(n));
@@ -197,7 +203,7 @@ pub(crate) enum Action {
 /// One behaviour of a step: its time, its target shape and what it changes.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Behaviour {
-    pub timing: Timing,
+    pub time: Nested,
     /// `p:spTgt@spid`.
     pub target: String,
     pub action: Action,
@@ -232,7 +238,7 @@ pub(crate) fn hold_for_sounds(timeline: &mut Timeline, length: &dyn Fn(&str) -> 
             if b.action == Action::Command(MediaCall::Sound)
                 && let Some(len) = length(&b.target)
             {
-                let end = b.timing.begin + len;
+                let end = b.time.begin() + len;
                 step.end = step.end.map(|e| e.max(end));
             }
         }
@@ -369,13 +375,11 @@ pub(crate) fn read(
                 other => {
                     // A node beside the sequences plays with the slide's start: read it into
                     // step 0.
-                    let mut ids = BTreeMap::new();
                     let mut step = std::mem::take(&mut out.steps[0]);
                     reader.node(
                         other,
                         0.0,
-                        None,
-                        &mut ids,
+                        &mut NodeTimes::default(),
                         &mut step.behaviours,
                         &Context::default(),
                     );
@@ -410,14 +414,10 @@ pub(crate) fn read(
     out
 }
 
-/// The end of a node that lasts until the next click (`p:endCondLst` with `evt="onNext"`): it
-/// plays through its step and stops when the step after it starts.
-pub(crate) const NEXT_CLICK: f64 = f64::INFINITY;
-
 /// When the last of `behaviours` ends; `None` when one has no end or lasts until the next click.
 fn end_of(behaviours: &[Behaviour]) -> Option<f64> {
     behaviours.iter().try_fold(0.0_f64, |end, b| {
-        b.timing.end().filter(|e| e.is_finite()).map(|e| end.max(e))
+        b.time.end().filter(|e| e.is_finite()).map(|e| end.max(e))
     })
 }
 
