@@ -166,13 +166,13 @@ fn a_value_written_once_in_a_map_callback_is_shared_by_its_items() {
     files.insert(SLIDE.into(), slide(&["a", "b", "c", "d"]).into_bytes());
     let set = BTreeSet::from([SLIDE.to_string()]);
     let tree = tree_of(&mut memo, &files, &Changed::Files(set.clone()));
-    index.update(&files, &tree, Some(&set));
+    index.update(&files, &tree, Some(&set), None);
     assert_eq!(chips(&mut index, &files, &tree, "d"), want(4));
 
     // An array of one item draws the value once: the chip is the element's own.
     files.insert(SLIDE.into(), slide(&["a"]).into_bytes());
     let tree = tree_of(&mut memo, &files, &Changed::Files(set.clone()));
-    index.update(&files, &tree, Some(&set));
+    index.update(&files, &tree, Some(&set), None);
     assert_eq!(
         chips(&mut index, &files, &tree, "a"),
         vec![
@@ -280,7 +280,7 @@ fn a_literal_a_map_inside_a_definition_draws_is_shared_by_every_item_of_every_ru
     files.insert(SLIDE.into(), dots_slide(2).into_bytes());
     let set = BTreeSet::from([SLIDE.to_string()]);
     let tree = tree_of(&mut memo, &files, &Changed::Files(set.clone()));
-    index.update(&files, &tree, Some(&set));
+    index.update(&files, &tree, Some(&set), None);
     assert_eq!(
         dots_chips(&mut index, &files, &tree),
         (Chip::Shared { uses: 4 }, Chip::ThisOnly)
