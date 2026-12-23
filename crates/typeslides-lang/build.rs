@@ -23,8 +23,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::var_os("CARGO_FEATURE_CATALOG_FILES").is_none() {
         return Ok(());
     }
-    let packages = Path::new(&std::env::var("CARGO_MANIFEST_DIR")?).join("../../packages");
-    let mut entries: Vec<(String, PathBuf)> = Vec::new();
+    // Cargo runs the script in the crate's folder. The files are copied beside the generated code
+    // and named relative to it, so neither holds where the repository lies.
+    let packages = Path::new("../../packages");
+    let out = PathBuf::from(std::env::var("OUT_DIR")?);
+    let copies = out.join("catalog_files");
+    if copies.exists() {
+        std::fs::remove_dir_all(&copies)?;
+    }
+    let mut entries: Vec<String> = Vec::new();
     // The catalogs of both packages answer by `catalog/...`: their file names do not meet.
     for name in ["components", "library"] {
         let package = packages.join(name);
@@ -37,22 +44,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .strip_prefix(&package)?
                 .to_string_lossy()
                 .replace('\\', "/");
-            entries.push((relative, path.canonicalize()?));
+            let copy = copies.join(&relative);
+            if let Some(folder) = copy.parent() {
+                std::fs::create_dir_all(folder)?;
+            }
+            std::fs::copy(&path, &copy)?;
+            entries.push(relative);
         }
     }
     entries.sort();
     let mut code = String::from("pub(crate) static CATALOG_FILES: &[(&str, &[u8])] = &[\n");
-    for (relative, path) in entries {
-        writeln!(
-            code,
-            "    ({relative:?}, include_bytes!({:?})),",
-            path.display().to_string()
-        )?;
+    for relative in entries {
+        let copy = format!("catalog_files/{relative}");
+        writeln!(code, "    ({relative:?}, include_bytes!({copy:?})),")?;
     }
     code.push_str("];\n");
-    std::fs::write(
-        Path::new(&std::env::var("OUT_DIR")?).join("catalog_files.rs"),
-        code,
-    )?;
+    std::fs::write(out.join("catalog_files.rs"), code)?;
     Ok(())
 }
