@@ -257,6 +257,11 @@ fn a_value_an_emphasis_or_a_path_cannot_play_is_refused() {
         ("FillColor", vec![("color", n(3.0))], "colo"),
         ("FillColor", vec![("build", "word".into())], "no prop build"),
         ("MotionPath", vec![("path", "M 0 0 Q 1 1".into())], "path"),
+        (
+            "MotionPath",
+            vec![("marks", object([("angle", n(45.0))]))],
+            "marks is { points, angle, center }",
+        ),
         ("Fade", vec![("by", "90deg".into())], "no prop by"),
     ] {
         let call = animate(vec![effect(component, &props)]);
@@ -332,6 +337,7 @@ fn an_emphasis_and_a_path_read_back_from_the_timing_they_write() {
                     "marks",
                     object([
                         ("points", "AA".into()),
+                        ("angle", "-45deg".into()),
                         (
                             "center",
                             object([("x", "12.5%".into()), ("y", "0%".into())]),

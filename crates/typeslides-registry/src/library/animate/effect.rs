@@ -153,7 +153,9 @@ impl Entry {
             out.insert(trigger.into(), text(shape));
         }
         if let Some(by) = self.paragraphs {
-            out.insert(gap.into(), by.gap.map_or(Prop::Null, num));
+            // Paragraphs without a gap are said in a value of their own: a prop that is null is
+            // taken for one that is not there.
+            out.insert(gap.into(), by.gap.map_or(Prop::Bool(false), num));
         }
         Prop::Object(out)
     }
