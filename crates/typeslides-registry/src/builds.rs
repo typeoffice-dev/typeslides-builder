@@ -1,22 +1,61 @@
-//! What a slide timing gains from the slide's shapes: the build list of the shapes its
-//! effects target, and the time nodes that play its media.
+//! What a slide's timing gains from the slide's shapes: the effects its text builds play as, and
+//! the build list of the shapes its effects target.
 //!
 //! PowerPoint gives an effect a build group (`grpId`) and lists the group in `p:bldLst`
 //! only when the effect's target is built: a shape that has a text body (`p:bldP`, with
 //! `animBg` when the shape has a fill, a line or a style of its own) or a graphic frame
 //! (`p:bldGraphic`, built as one). A text body is built whatever it holds: runs, a field,
 //! a break, an empty run or only an empty paragraph (testing/powerpoint-probes/build-text).
-//! A shape without a text body, a picture and a group take neither. The list runs in shape
-//! tree order, each shape's groups in order (testing/powerpoint-probes/effects).
+//! A shape without a text body, a picture and a group take neither. The effects on the parts of
+//! one shape's text (its background, then its paragraphs in order) are one build, which says
+//! whether they start apart or all at once; a change of a fill's or a line's colour is on no
+//! build, and one of the text's own colour or size leaves the background out
+//! (testing/powerpoint-probes/effect-options). The list runs in shape tree order, each shape's
+//! groups in order (testing/powerpoint-probes/effects).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::Cell;
+use std::collections::BTreeMap;
 
-use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
+use typecore_model::schema::a;
+use typecore_text::editing::each_char_a_word;
+use typecore_text::units::{TextUnit, units};
+use typeslides_model::read_part;
+use typeslides_model::schema::p;
 
 use crate::Registry;
-use crate::library::{hold, number_nodes, triggered_sequence};
-use typecore_registry::diagnostic::{Code, Diagnostic, Problem};
+use crate::library::{
+    Listed, ParagraphText, ShapeText, TEXT_BUILDS, TOGETHER, divided, started, target,
+};
+use typecore_registry::diagnostic::{Code, Problem};
 use typecore_registry::node::{Child, Node, Prop, object};
+use typecore_registry::write::Writer;
+
+/// The language the deck states for text that states none
+/// (`p:defaultTextStyle/a:defPPr/a:defRPr@lang`), read from its `Presentation` node: what
+/// decides how the words of such a text are told apart.
+pub fn text_language(presentation: &Node) -> Option<&str> {
+    let style = presentation.props.get("defaultTextStyle")?;
+    let run = ["defPPr", "defRPr", "lang"]
+        .iter()
+        .try_fold(style, |value, name| match value {
+            Prop::Object(o) => o.get(*name),
+            _ => None,
+        })?;
+    match run {
+        Prop::String(tag) => Some(tag),
+        _ => None,
+    }
+}
+
+/// The keyed shapes of a slide, inside its groups too, each with its place in the shape tree.
+pub(crate) struct Shapes<'a> {
+    registry: &'a Registry,
+    /// The language of text that states none.
+    language: Option<&'a str>,
+    /// Whether a text asked for it.
+    language_read: Cell<bool>,
+    by_key: BTreeMap<&'a str, (usize, &'a Node)>,
+}
 
 /// How a shape is built.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -54,49 +93,125 @@ fn has_background(node: &Node) -> bool {
     }
 }
 
-/// The build of every keyed shape among `shapes` and inside their groups, with its place
-/// in the shape tree.
-fn builds(registry: &Registry, shapes: &[Child], out: &mut BTreeMap<String, (usize, Build)>) {
-    let shape = registry.component_name("p:CT_Shape");
-    let frame = registry.component_name("p:CT_GraphicalObjectFrame");
-    let group = registry.component_name("p:CT_GroupShape");
-    for child in shapes {
-        let Child::Node(n) = child else { continue };
-        if n.component == group {
-            builds(registry, &n.children, out);
-            continue;
+impl<'a> Shapes<'a> {
+    pub(crate) fn of(
+        registry: &'a Registry,
+        shapes: &'a [Child],
+        language: Option<&'a str>,
+    ) -> Self {
+        let mut out = Shapes {
+            registry,
+            language,
+            language_read: Cell::new(false),
+            by_key: BTreeMap::new(),
+        };
+        let group = registry.component_name("p:CT_GroupShape");
+        out.gather(shapes, &group);
+        out
+    }
+
+    /// Whether what was read of the shapes depends on the language of text that states none.
+    pub(crate) fn language_read(&self) -> bool {
+        self.language_read.get()
+    }
+
+    fn gather(&mut self, shapes: &'a [Child], group: &str) {
+        for child in shapes {
+            let Child::Node(n) = child else { continue };
+            if let Some(key) = &n.key {
+                let place = self.by_key.len();
+                self.by_key.insert(key, (place, n));
+            }
+            if n.component == group {
+                self.gather(&n.children, group);
+            }
         }
-        let build = if n.component == shape && has_text(n) {
-            Some(Build::Text {
-                background: has_background(n),
+    }
+
+    /// How the shape `key` is built, with its place; `None` for one that is not.
+    fn build(&self, key: &str) -> Option<(usize, Build)> {
+        let (place, node) = self.by_key.get(key)?;
+        let frame = self.registry.component_name("p:CT_GraphicalObjectFrame");
+        let build = if self.holds_text(node) {
+            has_text(node).then(|| Build::Text {
+                background: has_background(node),
             })
-        } else if n.component == frame
-            || ["Chart", "ExtendedChart", "SmartArt"].contains(&n.component.as_str())
+        } else if node.component == frame
+            || ["Chart", "ExtendedChart", "SmartArt"].contains(&node.component.as_str())
         {
             Some(Build::Graphic)
         } else {
             None
         };
-        if let (Some(key), Some(build)) = (&n.key, build) {
-            let place = out.len();
-            out.insert(key.clone(), (place, build));
+        build.map(|build| (*place, build))
+    }
+
+    /// Whether `node` is a shape that takes text.
+    fn holds_text(&self, node: &Node) -> bool {
+        node.component == self.registry.component_name("p:CT_Shape")
+    }
+
+    /// The text of the shape `key` as an effect plays it, read from the shape as it is written;
+    /// `None` for what takes no text.
+    pub(crate) fn text(&self, key: &str) -> Option<ShapeText> {
+        let (_, node) = self.by_key.get(key)?;
+        if !self.holds_text(node) {
+            return None;
         }
+        let mut out = ShapeText {
+            background: has_background(node),
+            paragraphs: Vec::new(),
+        };
+        // What the shape cannot write is reported where the slide writes it.
+        let written = Writer::new(self.registry, self.registry)
+            .part("p:CT_Shape", "p:sp", node, "node")
+            .and_then(|xml| read_part::<p::Shape>(xml.as_bytes()).ok());
+        if let Some(body) = written.as_ref().and_then(|shape| shape.tx_body.as_deref()) {
+            let paragraphs = body.p.iter();
+            out.paragraphs = paragraphs
+                .map(|paragraph| {
+                    paragraph_text(paragraph, || {
+                        self.language_read.set(true);
+                        self.language
+                    })
+                })
+                .collect();
+        }
+        Some(out)
     }
 }
 
-/// The first shape a time node's behaviours target.
-fn target(value: &Prop) -> Option<String> {
-    match value {
-        Prop::Object(o) => {
-            if let Some(Prop::Object(sp)) = o.get("spTgt")
-                && let Some(Prop::String(id)) = sp.get("spid")
-            {
-                return Some(id.clone());
+/// A paragraph as an effect plays it, its text in the `language` asked for where a run states none:
+/// a break is white space, and each character in Japanese or Chinese is a word.
+fn paragraph_text<'l>(
+    paragraph: &'l a::TextParagraph,
+    language: impl Fn() -> Option<&'l str>,
+) -> ParagraphText {
+    let mut text: Vec<char> = Vec::new();
+    let mut each_a_word: Vec<bool> = Vec::new();
+    let mut formula = false;
+    for child in &paragraph.choice {
+        let (run, properties) = match child {
+            a::TextParagraphChoiceChoice::R(r) => (r.t.as_deref(), r.r_pr.as_deref()),
+            a::TextParagraphChoiceChoice::Fld(f) => (f.t.as_deref(), f.r_pr.as_deref()),
+            a::TextParagraphChoiceChoice::Br(b) => (Some("\n"), b.r_pr.as_deref()),
+            a::TextParagraphChoiceChoice::M(_) => {
+                formula = true;
+                (None, None)
             }
-            o.values().find_map(target)
-        }
-        Prop::List(items) => items.iter().find_map(target),
-        _ => None,
+        };
+        let each = properties
+            .and_then(|r| r.lang.as_deref())
+            .or_else(&language)
+            .is_some_and(each_char_a_word);
+        text.extend(run.unwrap_or("").chars());
+        each_a_word.resize(text.len(), each);
+    }
+    ParagraphText {
+        level: paragraph.p_pr.as_deref().and_then(|p| p.lvl).unwrap_or(0),
+        words: units(&text, &each_a_word, TextUnit::Word).len(),
+        letters: units(&text, &each_a_word, TextUnit::Letter).len(),
+        empty: text.is_empty() && !formula,
     }
 }
 
@@ -118,59 +233,203 @@ fn visit(value: &mut Prop, f: &mut impl FnMut(&mut BTreeMap<String, Prop>)) {
     }
 }
 
-/// Gives each effect of `timing` its build group and the timing its build list, unless
-/// the timing writes its own.
-pub(crate) fn add_build_list(registry: &Registry, timing: &mut Node, shapes: &[Child]) {
-    if timing.props.contains_key("bldLst") {
-        return;
+/// A build of a shape's text by its parts, open for the part after the last one it took.
+struct Open {
+    /// Its place in the list of entries.
+    entry: usize,
+    group: f64,
+    /// The preset that plays it: its class and number.
+    preset: [Option<Prop>; 2],
+    /// When its first part starts.
+    delay: f64,
+    /// The last paragraph it took, `None` after the background.
+    last: Option<usize>,
+}
+
+/// How the parts of a build start.
+enum Parts {
+    /// As the effect they are divided from says.
+    Stated(Prop),
+    /// As the effects stand: how many, and whether every one starts with the first.
+    Standing { count: usize, at_once: bool },
+}
+
+impl Parts {
+    /// The build list's word for it.
+    fn written(self) -> Prop {
+        match self {
+            Parts::Stated(word) => word,
+            Parts::Standing { count, at_once } => match at_once && count > 1 {
+                true => "allAtOnce".into(),
+                false => "p".into(),
+            },
+        }
     }
-    let mut kinds = BTreeMap::new();
-    builds(registry, shapes, &mut kinds);
-    let Some(mut tn_lst) = timing.props.remove("tnLst") else {
-        return;
+}
+
+/// One entry of the build list.
+struct Entry {
+    /// Its shape's place in the shape tree, then its group.
+    order: (usize, usize),
+    key: String,
+    group: f64,
+    build: Build,
+    /// The parts of the shape's text it is on, `None` for a build of the shape as one.
+    parts: Option<Parts>,
+}
+
+/// The effects of `timing` on the shapes `shapes`: divides the text builds of an `Animate` call
+/// into the effects they play as, gives each effect its build group and the timing its build
+/// list, unless the timing writes its own. Returns why an effect cannot play as it is stated.
+pub(crate) fn add_build_list(timing: &mut Node, shapes: &Shapes<'_>) -> Vec<Problem> {
+    let mut problems = Vec::new();
+    if let Some(down) = timing.props.remove(TEXT_BUILDS) {
+        let (nodes, refused) = divided(down, &mut |key| shapes.text(key));
+        timing.props.insert("tnLst".into(), nodes);
+        problems = refused
+            .into_iter()
+            .map(|message| Problem::new(Code::LibraryInvalid, message))
+            .collect();
+    }
+    if timing.props.contains_key("bldLst") {
+        return problems;
+    }
+    let Some(mut nodes) = timing.props.remove("tnLst") else {
+        return problems;
     };
-    let mut groups: BTreeMap<String, usize> = BTreeMap::new();
-    let mut list: Vec<((usize, usize), Prop)> = Vec::new();
-    visit(&mut tn_lst, &mut |o| {
-        if !o.contains_key("presetClass") || o.contains_key("grpId") {
+    let mut lister = Lister {
+        shapes,
+        groups: BTreeMap::new(),
+        open: BTreeMap::new(),
+        entries: Vec::new(),
+    };
+    visit(&mut nodes, &mut |ctn| lister.list(ctn));
+    timing.props.insert("tnLst".into(), nodes);
+    let mut entries = lister.entries;
+    entries.sort_by_key(|entry| entry.order);
+    if !entries.is_empty() {
+        let entries = entries.into_iter().map(Entry::written).collect();
+        timing.props.insert("bldLst".into(), build_list(entries));
+    }
+    problems
+}
+
+/// The build list of a timing while its effects are met in the order they play.
+struct Lister<'s> {
+    shapes: &'s Shapes<'s>,
+    /// How many groups each shape has so far.
+    groups: BTreeMap<String, usize>,
+    /// The build of each shape's text by its parts that the shape's next effect may go on.
+    open: BTreeMap<String, Open>,
+    entries: Vec<Entry>,
+}
+
+impl Lister<'_> {
+    /// Lists the effect of the time node `ctn` and gives it its group; anything else is left as
+    /// it is.
+    fn list(&mut self, ctn: &mut BTreeMap<String, Prop>) {
+        let stated = ctn.remove(TOGETHER);
+        if !ctn.contains_key("presetClass") || ctn.contains_key("grpId") {
             return;
         }
-        let Some(key) = o.get("childTnLst").and_then(target) else {
+        let listed = Listed::of(ctn);
+        let Some(target) = ctn.get("childTnLst").and_then(target) else {
             return;
         };
-        let Some((place, build)) = kinds.get(&key) else {
+        let Some((place, build)) = self.shapes.build(&target.shape) else {
             return;
         };
-        let n = groups.entry(key.clone()).or_default();
-        let group = *n;
-        *n += 1;
-        o.insert("grpId".into(), Prop::Number(group as f64));
-        let entry = match build {
-            Build::Text { background } => {
-                let mut entry = BTreeMap::new();
-                entry.insert("spid".to_string(), Prop::String(key.clone()));
-                entry.insert("grpId".to_string(), Prop::Number(group as f64));
-                if *background {
-                    entry.insert("animBg".to_string(), Prop::Bool(true));
-                }
-                object([("bldP", Prop::Object(entry))])
+        if listed == Listed::Not {
+            return;
+        }
+        let preset = ["presetClass", "presetId"].map(|name| ctn.get(name).cloned());
+        let (with_previous, delay) = started(ctn);
+        let part = target.background || target.paragraphs.is_some();
+        if part
+            && let Some([first, last]) = target.paragraphs
+            && let Some(build) = self.open.get_mut(&target.shape)
+            && build.preset == preset
+            && build.last.is_none_or(|before| before < first)
+        {
+            build.last = Some(last);
+            ctn.insert("grpId".into(), Prop::Number(build.group));
+            if let Some(Parts::Standing { count, at_once }) = self
+                .entries
+                .get_mut(build.entry)
+                .and_then(|e| e.parts.as_mut())
+            {
+                *count += 1;
+                *at_once &= with_previous && delay == build.delay;
             }
-            Build::Graphic => object([(
-                "bldGraphic",
-                object([
-                    ("spid", Prop::String(key.clone())),
-                    ("grpId", Prop::Number(group as f64)),
-                    ("bldAsOne", Prop::Bool(true)),
-                ]),
-            )]),
+            return;
+        }
+        let n = self.groups.entry(target.shape.clone()).or_default();
+        let order = (place, *n);
+        let group = *n as f64;
+        *n += 1;
+        ctn.insert("grpId".into(), Prop::Number(group));
+        if part {
+            self.open.insert(
+                target.shape.clone(),
+                Open {
+                    entry: self.entries.len(),
+                    group,
+                    preset,
+                    delay,
+                    last: target.paragraphs.map(|[_, last]| last),
+                },
+            );
+        } else {
+            self.open.remove(&target.shape);
+        }
+        let build = match build {
+            Build::Text { background } => Build::Text {
+                background: match part {
+                    true => target.background,
+                    false => background && listed == Listed::Shape,
+                },
+            },
+            Build::Graphic => Build::Graphic,
         };
-        list.push(((*place, group), entry));
-    });
-    list.sort_by_key(|(order, _)| *order);
-    let list: Vec<Prop> = list.into_iter().map(|(_, entry)| entry).collect();
-    timing.props.insert("tnLst".into(), tn_lst);
-    if !list.is_empty() {
-        timing.props.insert("bldLst".into(), build_list(list));
+        let parts = part.then_some(match stated {
+            Some(word) => Parts::Stated(word),
+            None => Parts::Standing {
+                count: 1,
+                at_once: true,
+            },
+        });
+        self.entries.push(Entry {
+            order,
+            key: target.shape,
+            group,
+            build,
+            parts,
+        });
+    }
+}
+
+impl Entry {
+    fn written(self) -> Prop {
+        let mut entry = BTreeMap::from([
+            ("spid".to_string(), Prop::String(self.key)),
+            ("grpId".to_string(), Prop::Number(self.group)),
+        ]);
+        let kind = match self.build {
+            Build::Text { background } => {
+                if background {
+                    entry.insert("animBg".into(), Prop::Bool(true));
+                }
+                if let Some(parts) = self.parts {
+                    entry.insert("build".into(), parts.written());
+                }
+                "bldP"
+            }
+            Build::Graphic => {
+                entry.insert("bldAsOne".into(), Prop::Bool(true));
+                "bldGraphic"
+            }
+        };
+        object([(kind, Prop::Object(entry))])
     }
 }
 
@@ -195,319 +454,4 @@ fn build_list(entries: Vec<Prop>) -> Prop {
         return object([(name.as_str(), Prop::List(values))]);
     }
     object([("choice", Prop::List(entries))])
-}
-
-/// A picture that plays a media file: its key, whether it is a video, and the audio's
-/// length in milliseconds when the source gives it.
-struct Media {
-    key: String,
-    video: bool,
-    duration: Option<i64>,
-}
-
-fn media(
-    registry: &Registry,
-    shapes: &[Child],
-    out: &mut Vec<Media>,
-    errors: &mut Vec<Diagnostic>,
-) {
-    let picture = registry.component_name("p:CT_Picture");
-    let group = registry.component_name("p:CT_GroupShape");
-    for child in shapes {
-        let Child::Node(n) = child else { continue };
-        if n.component == group {
-            media(registry, &n.children, out, errors);
-            continue;
-        }
-        if n.component != picture {
-            continue;
-        }
-        let (video, value) = match (n.props.get("video"), n.props.get("audio")) {
-            (Some(v), None) => (true, v),
-            (None, Some(a)) => (false, a),
-            (None, None) => continue,
-            (Some(_), Some(_)) => {
-                errors.push(
-                    Problem::new(
-                        Code::ValueInvalid,
-                        "a picture plays a video or an audio, not both",
-                    )
-                    .at(n),
-                );
-                continue;
-            }
-        };
-        let Some(key) = &n.key else {
-            errors.push(
-                Problem::new(
-                    Code::RequiredMissing,
-                    "a picture that plays media needs a key",
-                )
-                .at(n),
-            );
-            continue;
-        };
-        let duration = match value {
-            Prop::Object(o) => match o.get("duration") {
-                Some(Prop::Number(s)) if *s > 0.0 => Some((s * 1000.0).round() as i64),
-                Some(_) => {
-                    errors.push(
-                        Problem::new(
-                            Code::ValueInvalid,
-                            format!("{key}: duration is a number of seconds"),
-                        )
-                        .prop("duration")
-                        .at(n),
-                    );
-                    None
-                }
-                None => None,
-            },
-            _ => None,
-        };
-        out.push(Media {
-            key: key.clone(),
-            video,
-            duration,
-        });
-    }
-}
-
-/// The time node IDs under `value`.
-fn used_ids(value: &Prop, out: &mut BTreeSet<u64>) {
-    match value {
-        Prop::Object(o) => {
-            for (k, v) in o {
-                match (k.as_str(), v) {
-                    ("id", Prop::Number(n)) if *n >= 0.0 => {
-                        out.insert(*n as u64);
-                    }
-                    _ => used_ids(v, out),
-                }
-            }
-        }
-        Prop::List(items) => items.iter().for_each(|v| used_ids(v, out)),
-        _ => {}
-    }
-}
-
-fn n(v: i64) -> Prop {
-    Prop::Number(v as f64)
-}
-
-fn shape_target(key: &str) -> Prop {
-    object([("spTgt", object([("spid", Prop::String(key.to_string()))]))])
-}
-
-/// The sequence a click on the picture of `m` plays: a video toggles between playing and
-/// paused, an audio plays from the start for its length. Its time nodes are not numbered yet.
-fn interactive(m: &Media, duration: Option<i64>) -> Prop {
-    let (preset, command, length) = if m.video {
-        (2, "togglePause", 1)
-    } else {
-        (1, "playFrom(0.0)", duration.unwrap_or(1))
-    };
-    let command = object([(
-        "cmd",
-        object([
-            ("type", "call".into()),
-            ("cmd", command.into()),
-            (
-                "cBhvr",
-                object([
-                    ("cTn", object([("dur", n(length)), ("fill", "hold".into())])),
-                    ("tgtEl", shape_target(&m.key)),
-                ]),
-            ),
-        ]),
-    )]);
-    let at_once = || object([("cond", object([("delay", n(0))]))]);
-    let effect = object([(
-        "cTn",
-        object([
-            ("presetId", n(preset)),
-            ("presetClass", "mediacall".into()),
-            ("presetSubtype", n(0)),
-            ("fill", "hold".into()),
-            ("nodeType", "clickEffect".into()),
-            ("stCondLst", at_once()),
-            ("childTnLst", command),
-        ]),
-    )]);
-    let step = hold(at_once(), vec![hold(at_once(), vec![effect])]);
-    object([("seq", triggered_sequence(&m.key, vec![step]))])
-}
-
-/// The media node that holds `m`'s volume and keeps its picture shown.
-fn media_node(m: &Media, id: i64) -> Prop {
-    let mut ctn = BTreeMap::new();
-    ctn.insert("id".to_string(), n(id));
-    ctn.insert("fill".to_string(), "hold".into());
-    ctn.insert("display".to_string(), Prop::Bool(false));
-    ctn.insert(
-        "stCondLst".to_string(),
-        object([("cond", object([("delay", "indefinite".into())]))]),
-    );
-    if !m.video {
-        ctn.insert(
-            "endCondLst".to_string(),
-            object([(
-                "cond",
-                object([
-                    ("evt", "onStopAudio".into()),
-                    ("delay", n(0)),
-                    ("tgtEl", object([("sldTgt", Prop::Bool(true))])),
-                ]),
-            )]),
-        );
-    }
-    let node = object([(
-        "cMediaNode",
-        object([
-            ("vol", n(80_000)),
-            ("cTn", Prop::Object(ctn)),
-            ("tgtEl", shape_target(&m.key)),
-        ]),
-    )]);
-    object([(if m.video { "video" } else { "audio" }, node)])
-}
-
-/// Adds the time nodes that play the slide's media to `timing`, after the main sequence,
-/// in shape order as PowerPoint adds them: each video's or audio's click sequence (an
-/// audio's only when its length is given), then its media node. Returns the timing, made
-/// when the slide had none, and what could not be added.
-pub(crate) fn add_media_timing(
-    registry: &Registry,
-    timing: Option<Node>,
-    shapes: &[Child],
-    component: &str,
-) -> (Option<Node>, Vec<Diagnostic>) {
-    let mut found = Vec::new();
-    let mut errors = Vec::new();
-    media(registry, shapes, &mut found, &mut errors);
-    if found.is_empty() {
-        return (timing, errors);
-    }
-    let mut timing = timing.unwrap_or_else(|| Node::new(component));
-    let mut tn_lst = timing.props.remove("tnLst").unwrap_or(Prop::Null);
-    let mut used = BTreeSet::new();
-    used_ids(&tn_lst, &mut used);
-    // A time node ID is an unsigned 32-bit number, whatever the deck's own are, and the first
-    // new one is 2.
-    let mut id = || {
-        let free = next_free(&used, 2, UNSIGNED_INT_MAX).unwrap_or(2);
-        used.insert(free);
-        i64::try_from(free).unwrap_or(2)
-    };
-    let mut nodes: Vec<Prop> = Vec::new();
-    for m in &found {
-        if m.video || m.duration.is_some() {
-            let mut sequence = interactive(m, m.duration);
-            number_nodes(&mut sequence, &mut || id() as f64);
-            nodes.push(sequence);
-        }
-        nodes.push(media_node(m, id()));
-    }
-    // The root's children: what the timing already plays, then the media.
-    let root = match &mut tn_lst {
-        Prop::Object(o) => match o.get_mut("par") {
-            Some(Prop::Object(par)) => match par.get_mut("cTn") {
-                Some(Prop::Object(ctn)) => Some(ctn),
-                _ => None,
-            },
-            _ => None,
-        },
-        _ => None,
-    };
-    match root {
-        Some(ctn) => {
-            let mut children: Vec<Prop> = Vec::new();
-            if let Some(Prop::Object(existing)) = ctn.remove("childTnLst") {
-                if let Some(Prop::List(list)) = existing.get("choice") {
-                    children.extend(list.iter().cloned());
-                } else {
-                    for (variant, value) in existing {
-                        match value {
-                            Prop::List(items) => children
-                                .extend(items.into_iter().map(|v| object([(variant.as_str(), v)]))),
-                            v => children.push(object([(variant.as_str(), v)])),
-                        }
-                    }
-                }
-            }
-            children.extend(nodes);
-            ctn.insert(
-                "childTnLst".into(),
-                object([("choice", Prop::List(children))]),
-            );
-        }
-        None => {
-            tn_lst = object([(
-                "par",
-                object([(
-                    "cTn",
-                    object([
-                        ("id", n(1)),
-                        ("dur", "indefinite".into()),
-                        ("restart", "never".into()),
-                        ("nodeType", "tmRoot".into()),
-                        ("childTnLst", object([("choice", Prop::List(nodes))])),
-                    ]),
-                )]),
-            )]);
-        }
-    }
-    timing.props.insert("tnLst".into(), tn_lst);
-    (Some(timing), errors)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::PRESENTATION_COMPONENTS;
-
-    /// A deck states any time node number its attribute can hold: the nodes added for a slide's
-    /// media take numbers the type allows past the largest the timing states.
-    #[test]
-    fn media_nodes_take_numbers_the_type_allows_past_the_largest_the_timing_states() {
-        let registry = Registry::new(&PRESENTATION_COMPONENTS);
-        let mut picture = Node::new(registry.component_name("p:CT_Picture"))
-            .prop("audio", object([("duration", Prop::Number(2.0))]));
-        picture.key = Some("clip".into());
-        for largest in [
-            9.223_372_036_854_775e18,
-            4_294_967_295.0,
-            18_446_744_073_709_551_615.0,
-        ] {
-            let root = object([(
-                "par",
-                object([(
-                    "cTn",
-                    object([
-                        ("id", Prop::Number(largest)),
-                        ("nodeType", Prop::String("tmRoot".into())),
-                    ]),
-                )]),
-            )]);
-            let mut timing = Node::new("Timing");
-            timing.props.insert("tnLst".into(), root.clone());
-            let (made, errors) = add_media_timing(
-                &registry,
-                Some(timing),
-                &[Child::from(picture.clone())],
-                "Timing",
-            );
-            assert!(errors.is_empty(), "{largest}: {errors:?}");
-            let made = made.expect("a timing");
-            let (mut before, mut after) = (BTreeSet::new(), BTreeSet::new());
-            used_ids(&root, &mut before);
-            used_ids(made.props.get("tnLst").expect("a node list"), &mut after);
-            let new: Vec<u64> = after.difference(&before).copied().collect();
-            assert!(!new.is_empty(), "{largest}");
-            assert!(
-                new.iter().all(|n| (2..=UNSIGNED_INT_MAX).contains(n)),
-                "{largest}: {new:?}"
-            );
-        }
-    }
 }

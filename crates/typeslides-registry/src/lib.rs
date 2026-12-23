@@ -35,6 +35,7 @@ pub mod kits;
 pub mod layout;
 mod library;
 mod lint;
+mod media_timing;
 pub mod meta;
 mod morph;
 pub mod narration;
@@ -52,6 +53,7 @@ mod tags;
 mod transition;
 pub mod variants;
 
+pub use builds::text_language;
 pub use deck::{
     Built, CommentIndex, CommentSites, SlideMemo, SlideTally, build_deck,
     build_deck_preview_stepping, build_deck_reusing, build_deck_stepping, build_deck_with, part_at,
@@ -180,7 +182,14 @@ pub const RESERVED_NAMES: &[&str] = &[
     "Zoom",
     "Split",
     "FloatIn",
+    "FillColor",
+    "FontColor",
+    "GrowShrink",
+    "LineColor",
+    "Spin",
+    "Transparency",
     "FadeOut",
+    "MotionPath",
     "Kept",
     "SmartArt",
     "Diagram",

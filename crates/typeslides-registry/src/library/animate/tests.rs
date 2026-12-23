@@ -3,7 +3,11 @@
 use std::collections::BTreeMap;
 
 use crate::{PRESENTATION_COMPONENTS, Registry};
+use typecore_registry::diagnostic::Diagnostic;
 use typecore_registry::node::{Child, Node, Prop, object};
+
+mod emphases;
+mod text_builds;
 
 fn registry() -> Registry {
     Registry::new(&PRESENTATION_COMPONENTS)
@@ -39,9 +43,21 @@ fn slide_xml(call: &Node) -> String {
             )
         })
         .collect();
-    registry()
-        .slide_timing_xml(&shapes, &Child::from(call.clone()), &BTreeMap::new())
-        .unwrap_or_else(|f| panic!("{f:?}"))
+    written(&shapes, call, None).unwrap_or_else(|f| panic!("{f:?}"))
+}
+
+/// The XML a slide of `shapes` writes with the call, its text in `language` where it states none.
+fn written(
+    shapes: &[Child],
+    call: &Node,
+    language: Option<&str>,
+) -> Result<String, Vec<Diagnostic>> {
+    registry().slide_timing_xml(
+        shapes,
+        &Child::from(call.clone()),
+        &BTreeMap::new(),
+        language,
+    )
 }
 
 /// The slide's `p:timing`.
@@ -296,7 +312,7 @@ fn printed(value: &Prop, key: &str) -> Prop {
 fn read_back(call: &Node) -> Node {
     let r = registry();
     let timing = r.expand(call).unwrap_or_else(|f| panic!("{f}"));
-    r.raise_timing(&printed(&Prop::Object(timing.props), ""))
+    r.raise_timing(&printed(&Prop::Object(timing.props), ""), &[], None)
         .expect("the timing reads back")
 }
 
@@ -377,7 +393,7 @@ fn an_effect_with_a_value_its_component_does_not_write_is_kept_beside_the_others
     }
     let mut eased = Prop::Object(timing.props);
     assert!(ease(&mut eased));
-    let back = r.raise_timing(&eased).expect("reads");
+    let back = r.raise_timing(&eased, &[], None).expect("reads");
     let names: Vec<&str> = back
         .children
         .iter()
@@ -401,7 +417,7 @@ fn an_effect_with_a_value_its_component_does_not_write_is_kept_beside_the_others
     let none = BTreeMap::new();
     // A `Kept` never carries a build group, so the comparison takes the shape's from neither.
     let written = |call: Child| {
-        r.slide_timing_xml(&shapes, &call, &none)
+        r.slide_timing_xml(&shapes, &call, &none, None)
             .map(|xml| xml.replace(" grpId=\"0\"", "").replace(" grpId=\"1\"", ""))
             .map(|xml| match xml.find("<p:bldLst>") {
                 Some(at) => xml[..at].to_string(),

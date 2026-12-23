@@ -9,7 +9,7 @@ mod text;
 
 use std::collections::BTreeMap;
 
-pub(crate) use paint::{Colors, FILL_VARIANTS, fill, line};
+pub(crate) use paint::{Colors, FILL_VARIANTS, color, fill, line};
 use sketch::fold_sketch;
 pub(crate) use text::paragraphs;
 use text::refold;

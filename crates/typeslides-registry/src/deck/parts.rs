@@ -289,10 +289,16 @@ impl Builder<'_> {
         let shapes = self.laid_out(PartRef::Slide(index), &id, node, &root, shapes);
         let mut tree = self.with_shape_tree("p:CT_Slide", node, props, shapes.clone());
         if let Some(t) = timing.as_mut().filter(|_| !timing_prop) {
-            builds::add_build_list(self.registry, t, &shapes);
+            let built = builds::Shapes::of(self.registry, &shapes, self.language.as_deref());
+            let problems = builds::add_build_list(t, &built);
+            if built.language_read() {
+                self.deck_reads.language = Some(StatedLanguage(self.language.clone()));
+            }
+            for problem in problems {
+                self.writer.report(problem.at(&*t));
+            }
         }
-        let (timing, errors) =
-            builds::add_media_timing(self.registry, timing, &shapes, &timing_component);
+        let (timing, errors) = add_media_timing(self.registry, timing, &shapes, &timing_component);
         for mut e in errors {
             e.message = format!("slide {key:?}: {}", e.message);
             self.writer.report(e);

@@ -17,6 +17,7 @@ typecore-units.workspace = true
 typecore-layout.workspace = true
 typecore-model.workspace = true
 typecore-registry.workspace = true
+typecore-text.workspace = true
 typeslides-model.workspace = true
 typecore-image.workspace = true
 typecore-ooxml.workspace = true

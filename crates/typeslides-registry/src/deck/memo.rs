@@ -3,9 +3,10 @@
 //! A slide's part, its layout plan and the findings its build reported depend on its node in
 //! the expanded tree, its key (the JSX key, or `slide<n>` from its index for a slide with
 //! none), the slide-root container props of the layout it names, the deck's preserved files,
-//! the lint profiles of the modules its elements were written in and the answers the unit
-//! rule was given when it asked whether a number is stated at a source (any element written
-//! there may state it, on this slide or another). A slide is
+//! what else its build read of the deck ([`DeckReads`]), the lint profiles of the modules its
+//! elements were written in and the answers the unit rule was given when it asked whether a
+//! number is stated at a source (any element written there may state it, on this slide or
+//! another). A slide is
 //! looked for in the last build by its key, so a slide inserted, removed or moved before it
 //! leaves it to be taken, at its new index. A slide whose inputs equal the last build's is
 //! taken from that build: a module whose profile changed builds again the slides with an
@@ -249,6 +250,20 @@ impl SlideMemo {
     }
 }
 
+/// What a part's build read of the deck besides its node, each as the deck stated it; none for
+/// what it did not read.
+#[derive(Debug, Clone, Default)]
+pub(super) struct DeckReads {
+    /// The slide size in EMU, which a narration's picture is placed by.
+    pub(super) slide_size: Option<(i64, i64)>,
+    /// The language of text that states none, which tells apart the words an effect plays by.
+    pub(super) language: Option<StatedLanguage>,
+}
+
+/// The language a deck states for text that states none, if it does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct StatedLanguage(pub(super) Option<String>);
+
 /// One slide as its build left it, with what it was built from.
 #[derive(Debug, Clone)]
 pub(super) struct Kept {
@@ -302,6 +317,7 @@ struct Inputs {
     /// Whether the build read a position into what it wrote. A finding with a fix pins its
     /// part as well: [`Moves::diagnostic`] has no move for it.
     pinned: bool,
+    deck: DeckReads,
 }
 
 /// What a part's build added to the records the deck's parts share.
@@ -683,6 +699,7 @@ impl Builder<'_> {
                 .collect(),
             numbers: self.writer.authored_numbers.answers_since(at.asked),
             pinned,
+            deck: self.deck_reads.clone(),
         }
     }
 
@@ -690,6 +707,15 @@ impl Builder<'_> {
     /// sources taken where `moves` puts them.
     fn same_inputs(&self, inputs: &Inputs, moves: Option<&Moves>) -> bool {
         if moves.is_some() && inputs.pinned {
+            return false;
+        }
+        let DeckReads {
+            slide_size,
+            language,
+        } = &inputs.deck;
+        if slide_size.is_some_and(|size| size != self.slide_size)
+            || language.as_ref().is_some_and(|l| l.0 != self.language)
+        {
             return false;
         }
         if moves.is_none() && self.settled {
@@ -748,6 +774,7 @@ impl Builder<'_> {
             return master;
         }
         self.positions_read = false;
+        self.deck_reads = DeckReads::default();
         let master = self.master(node, index);
         self.record_roots(node, &master);
         slides.memo.masters_built += 1;
@@ -855,6 +882,7 @@ impl Builder<'_> {
         }
         let (authors, legacy) = (self.author_calls.len(), self.legacy_calls.len());
         self.positions_read = false;
+        self.deck_reads = DeckReads::default();
         let (slide, comments) = self.slide(node, index);
         slides.memo.authors_resolved += (self.author_calls.len() - authors) as u64;
         let slide = Slide::shared(slide);

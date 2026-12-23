@@ -649,7 +649,7 @@ fn r9_reads_an_animate_timing_back_as_its_effects() {
         }
     }
     let printed = listed(&Prop::Object(timing.props.clone()), "");
-    let back = r.raise_timing(&printed).expect("reads");
+    let back = r.raise_timing(&printed, &[], None).expect("reads");
     assert_eq!(r.expand(&back).expect("expands"), timing);
     // A preset Animate does not play is no candidate.
     fn renumber(value: &mut Prop, from: f64, to: f64) {
@@ -672,7 +672,7 @@ fn r9_reads_an_animate_timing_back_as_its_effects() {
     renumber(&mut other, 22.0, 99.0);
     assert_ne!(other, printed);
     let back = r
-        .raise_timing(&other)
+        .raise_timing(&other, &[], None)
         .expect("reads the unknown effect as kept");
     let rows: Vec<&str> = back
         .children
@@ -697,11 +697,11 @@ fn r9_reads_an_animate_timing_back_as_its_effects() {
         Child::from(raw)
     };
     let none = BTreeMap::new();
-    let written = r.slide_timing_xml(&entries, &Child::from(back), &none);
+    let written = r.slide_timing_xml(&entries, &Child::from(back), &none, None);
     assert!(written.is_ok(), "{written:?}");
     assert_eq!(
         written,
-        r.slide_timing_xml(&entries, &as_timing(&other), &none)
+        r.slide_timing_xml(&entries, &as_timing(&other), &none, None)
     );
     // An effect that points at another time node by number keeps the timing as it is.
     fn point(value: &mut Prop) -> bool {
@@ -728,7 +728,7 @@ fn r9_reads_an_animate_timing_back_as_its_effects() {
     }
     let mut pointing = other.clone();
     assert!(point(&mut pointing));
-    assert!(r.raise_timing(&pointing).is_none());
+    assert!(r.raise_timing(&pointing, &[], None).is_none());
 }
 
 /// A rectangle keyed `key` at `frame` (x, y, width, height, in EMU).

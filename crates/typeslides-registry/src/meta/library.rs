@@ -4,7 +4,10 @@
 //! `shape` prop, as residue; one that expands to a run takes the run's own props
 //! (`docs/design/agent-authoring.md`, authoring-tier props).
 
-use super::effect_props::{DIRECTED_EFFECT_PROPS, EFFECT_PROPS, KEPT_PROPS};
+use super::effect_props::{
+    DIRECTED_EFFECT_PROPS, GROW_PROPS, KEPT_PROPS, MOTION_PATH_PROPS, SHAPE_COLOR_PROPS,
+    SPIN_PROPS, TEXT_COLOR_PROPS, TEXT_EFFECT_PROPS, TRANSPARENCY_PROPS,
+};
 use super::*;
 use crate::library::generated as g;
 
@@ -175,7 +178,7 @@ const SHAPE_PROPS: &[PropMeta] = &[FRAME, GEOMETRY, FILL, LINE, NAME, TAGS, SHAP
 /// notation (`"500"`, `"0.4s"`), which is written as read.
 const TIME: TsType = TsType::Union(&[NUMBER, STRING]);
 
-const fn field(name: &'static str, optional: bool, ty: TsType) -> ObjectField {
+pub(super) const fn field(name: &'static str, optional: bool, ty: TsType) -> ObjectField {
     ObjectField { name, optional, ty }
 }
 
@@ -262,7 +265,32 @@ const NARRATION_PROPS: &[PropMeta] = &[
     .default("\"media/narration/icon.png\""),
 ];
 
+/// An effect that brings a shape in or takes it away.
 const fn effect(name: &'static str, summary: &'static str, props: &'static [PropMeta]) -> Record {
+    animated(
+        name,
+        summary,
+        "One step of a slide's Animate: a shape comes in, or goes, on a click or after the step before.",
+        props,
+    )
+}
+
+/// An effect on a shape that stays on the slide.
+const fn emphasis(name: &'static str, summary: &'static str, props: &'static [PropMeta]) -> Record {
+    animated(
+        name,
+        summary,
+        "One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before.",
+        props,
+    )
+}
+
+const fn animated(
+    name: &'static str,
+    summary: &'static str,
+    use_when: &'static str,
+    props: &'static [PropMeta],
+) -> Record {
     Record {
         name,
         tier: Tier::Authoring,
@@ -270,7 +298,7 @@ const fn effect(name: &'static str, summary: &'static str, props: &'static [Prop
         area: None,
         summary,
         guidance: Some(Guidance {
-            use_when: "One step of a slide's Animate: a shape comes in, or goes, on a click or after the step before.",
+            use_when,
             instead: &[("a change of slide", "SlideTransition")],
         }),
         children: ChildRule::None,
@@ -1098,8 +1126,8 @@ pub(crate) const RECORDS: &[Record] = &[
         fixes: &[],
         related: &["Slide", "Animate"],
     },
-    effect("Appear", "The target appears at once.", EFFECT_PROPS),
-    effect("Fade", "The target fades in.", EFFECT_PROPS),
+    effect("Appear", "The target appears at once.", TEXT_EFFECT_PROPS),
+    effect("Fade", "The target fades in.", TEXT_EFFECT_PROPS),
     effect(
         "FlyIn",
         "The target flies in from an edge of the slide.",
@@ -1110,18 +1138,54 @@ pub(crate) const RECORDS: &[Record] = &[
         "The target is wiped in from a side.",
         DIRECTED_EFFECT_PROPS,
     ),
-    effect("Zoom", "The target grows from its centre.", EFFECT_PROPS),
+    effect(
+        "Zoom",
+        "The target grows from its centre.",
+        TEXT_EFFECT_PROPS,
+    ),
     effect(
         "Split",
         "The target opens from its vertical centre line.",
-        EFFECT_PROPS,
+        TEXT_EFFECT_PROPS,
     ),
     effect(
         "FloatIn",
         "The target fades in while rising a little.",
-        EFFECT_PROPS,
+        TEXT_EFFECT_PROPS,
     ),
-    effect("FadeOut", "The target fades out.", EFFECT_PROPS),
+    emphasis(
+        "FillColor",
+        "The target's fill changes to another colour.",
+        SHAPE_COLOR_PROPS,
+    ),
+    emphasis(
+        "FontColor",
+        "The target's text changes to another colour.",
+        TEXT_COLOR_PROPS,
+    ),
+    emphasis(
+        "GrowShrink",
+        "The target grows or shrinks, once or through several sizes.",
+        GROW_PROPS,
+    ),
+    emphasis(
+        "LineColor",
+        "The target's outline changes to another colour.",
+        SHAPE_COLOR_PROPS,
+    ),
+    emphasis("Spin", "The target turns around its centre.", SPIN_PROPS),
+    emphasis(
+        "Transparency",
+        "The target becomes see-through until the slide ends, or for its duration.",
+        TRANSPARENCY_PROPS,
+    ),
+    effect("FadeOut", "The target fades out.", TEXT_EFFECT_PROPS),
+    animated(
+        "MotionPath",
+        "The target moves along a path.",
+        "One step of a slide's Animate: a shape moves to another place, on a click or after the step before.",
+        MOTION_PATH_PROPS,
+    ),
     Record {
         name: "Kept",
         tier: Tier::Preserved,

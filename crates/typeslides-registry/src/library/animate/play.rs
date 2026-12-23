@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use super::super::{js, num, obj, text};
 use super::nodes::{at, number, thousandths};
+use super::props::{flag, given, percent, stated_percent};
 use typecore_registry::node::{Node, Prop};
 
 /// `repeat` values that play the effect until something ends it.
@@ -35,39 +36,12 @@ pub(super) struct Play {
     speed: f64,
 }
 
-/// A percent an effect's prop `name` states with its unit, in thousandths.
-fn percent(n: &Node, name: &str) -> Result<Option<f64>, String> {
-    match n.props.get(name) {
-        None | Some(Prop::Null) => Ok(None),
-        Some(Prop::String(s)) if s.trim_end().ends_with('%') => {
-            thousandths(&Prop::String(s.clone()))
-                .map(Some)
-                .ok_or_else(|| format!("{name} is a percent such as \"50%\", not \"{s}\""))
-        }
-        Some(other) => Err(format!(
-            "{name} is a percent such as \"50%\", not {}",
-            js::string(other)
-        )),
-    }
-}
-
-/// A prop that is true or false, false where it is not written.
-fn flag(n: &Node, name: &str) -> Result<bool, String> {
-    match n.props.get(name) {
-        None | Some(Prop::Null) => Ok(false),
-        Some(Prop::Bool(b)) => Ok(*b),
-        Some(other) => Err(format!(
-            "{name} is true or false, not {}",
-            js::string(other)
-        )),
-    }
-}
-
 impl Play {
-    /// What the effect call `n` states.
-    pub fn of(n: &Node) -> Result<Self, String> {
-        let repeat = match n.props.get("repeat") {
-            None | Some(Prop::Null) => Repeat::Times(1.0),
+    /// What the effect call `n` states, an effect that gathers speed and slows down over
+    /// `eased` of its pass where it states neither.
+    pub fn of(n: &Node, eased: f64) -> Result<Self, String> {
+        let repeat = match given(n, "repeat") {
+            None => Repeat::Times(1.0),
             Some(Prop::Number(times)) if times.is_finite() && *times > 0.0 => Repeat::Times(*times),
             Some(Prop::String(s)) if s == UNTIL_NEXT_CLICK => Repeat::UntilNextClick,
             Some(Prop::String(s)) if s == UNTIL_SLIDE_END => Repeat::UntilSlideEnd,
@@ -79,7 +53,7 @@ impl Play {
             }
         };
         let share = |name: &str| -> Result<f64, String> {
-            let value = percent(n, name)?.unwrap_or(0.0);
+            let value = percent(n, name)?.unwrap_or(eased);
             if !(0.0..=WHOLE).contains(&value) {
                 return Err(format!("{name} is between 0% and 100% of the effect"));
             }
@@ -104,12 +78,16 @@ impl Play {
         })
     }
 
-    /// Writes it onto an effect's time node.
-    pub fn write(&self, ctn: &mut BTreeMap<String, Prop>) {
+    /// Writes it onto an effect's time node, which says that it holds its end where `holds`.
+    pub fn write(&self, holds: bool, ctn: &mut BTreeMap<String, Prop>) {
         let mut put = |name: &str, value: Prop| {
             ctn.insert(name.to_string(), value);
         };
-        put("fill", text(if self.rewind { "remove" } else { "hold" }));
+        if self.rewind {
+            put("fill", text("remove"));
+        } else if holds {
+            put("fill", text("hold"));
+        }
         match self.repeat {
             Repeat::Times(times) => {
                 if times != 1.0 {
@@ -159,8 +137,9 @@ impl Play {
         }
     }
 
-    /// Puts it into an effect call's props, leaving out what the call takes unwritten.
-    pub fn put(&self, props: &mut BTreeMap<String, Prop>) {
+    /// Puts it into an effect call's props, leaving out what the call takes unwritten; `eased`
+    /// as [`Play::of`] takes it.
+    pub fn put(&self, eased: f64, props: &mut BTreeMap<String, Prop>) {
         let mut put = |name: &str, value: Prop| {
             props.insert(name.to_string(), value);
         };
@@ -176,12 +155,12 @@ impl Play {
             }
         }
         for (name, value, none) in [
-            ("accel", self.accel, 0.0),
-            ("decel", self.decel, 0.0),
+            ("accel", self.accel, eased),
+            ("decel", self.decel, eased),
             ("speed", self.speed, WHOLE),
         ] {
             if value != none {
-                put(name, text(&format!("{}%", js::number(value / 1000.0))));
+                put(name, stated_percent(value));
             }
         }
     }

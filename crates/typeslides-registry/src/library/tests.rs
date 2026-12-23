@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use super::*;
 use crate::PRESENTATION_COMPONENTS;
 use crate::RESERVED_NAMES;
+use crate::builds::{Shapes, add_build_list};
 use crate::meta::{Category, library_records};
 use typecore_registry::node::{Source, object};
 use typecore_registry::steps::block_on;
@@ -822,11 +823,10 @@ fn an_animate_builds_a_shape_whose_text_its_text_body_states() {
     shape.key = Some("revenue".into());
     let animate = Node::new("Animate").child(Node::new("Fade").prop("target", s("revenue")));
     let mut timing = expand(&animate);
-    crate::builds::add_build_list(
-        &Registry::new(&PRESENTATION_COMPONENTS),
-        &mut timing,
-        &[Child::from(shape)],
-    );
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let shapes = [Child::from(shape)];
+    let problems = add_build_list(&mut timing, &Shapes::of(&registry, &shapes, None));
+    assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(
         timing.props.get("bldLst"),
         Some(&object([(
@@ -857,11 +857,10 @@ fn an_animate_builds_a_shape_whose_text_body_holds_only_an_empty_paragraph() {
     shape.key = Some("box".into());
     let animate = Node::new("Animate").child(Node::new("Fade").prop("target", s("box")));
     let mut timing = expand(&animate);
-    crate::builds::add_build_list(
-        &Registry::new(&PRESENTATION_COMPONENTS),
-        &mut timing,
-        &[Child::from(shape)],
-    );
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let shapes = [Child::from(shape)];
+    let problems = add_build_list(&mut timing, &Shapes::of(&registry, &shapes, None));
+    assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(
         timing.props.get("bldLst"),
         Some(&object([(

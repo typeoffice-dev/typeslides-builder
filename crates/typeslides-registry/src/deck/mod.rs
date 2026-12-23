@@ -30,6 +30,7 @@ use crate::boxes;
 use crate::builds;
 use crate::convenience;
 use crate::layout::PartRef;
+use crate::media_timing::add_media_timing;
 use crate::meta::{Accept, ChildRule, Slot};
 use crate::print::{MANIFEST, hex_sha256};
 // The presentation's boxes module (the rules of its parts) and the core's (the walk) share a
@@ -74,7 +75,7 @@ pub use index::{
     written_through,
 };
 pub use memo::SlideMemo;
-use memo::Slides;
+use memo::{DeckReads, Slides, StatedLanguage};
 pub(crate) use shapes::default_shape_tree;
 
 mod extended_chart;
@@ -288,11 +289,15 @@ struct Builder<'r> {
     legacy_calls: Vec<(usize, String, String)>,
     /// Whether a build read a position into what it wrote since this was last cleared.
     positions_read: bool,
+    /// What builds read of the deck since this was last cleared.
+    deck_reads: DeckReads,
     /// Whether the written-tree memo found the lint profiles and the numbers index as the
     /// build before left them, so a kept part's profiles and numbers answer as they did.
     settled: bool,
     /// The presentation's slide size in EMU, which a narration's picture is placed by.
     slide_size: (i64, i64),
+    /// The language the presentation states for text that states none.
+    language: Option<String>,
 }
 
 /// The slide-root container props a part's own props state, taken out of them.

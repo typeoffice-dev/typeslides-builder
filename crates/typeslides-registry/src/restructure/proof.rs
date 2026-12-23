@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use super::{LIFTED_COMPONENTS, at, remove};
 use crate::Registry;
+use crate::builds::{Shapes, add_build_list};
 use crate::convenience;
 use crate::deck::{default_shape_tree, part_defaults};
 use typecore_registry::diagnostic::Diagnostic;
@@ -103,12 +104,13 @@ impl Registry {
     /// timing's references to shapes resolved among the entries. R9 keeps a call where this
     /// equals what the slide writes with the timing it replaces. The call's timing takes the
     /// build list the deck builder gives it, which an imported timing that states none never
-    /// matches.
+    /// matches. `language` is the deck's own ([`text_language`](crate::text_language)).
     pub fn slide_timing_xml(
         &self,
         entries: &[Child],
         timing_call: &Child,
         preserved: &BTreeMap<String, String>,
+        language: Option<&str>,
     ) -> Result<String, Vec<Diagnostic>> {
         // The lifted entries stand in the slide as shapes of their key; their forms are not
         // compared here.
@@ -128,7 +130,12 @@ impl Registry {
         };
         // The deck builder gives a call's timing the build list of the shapes it targets.
         if matches!(timing_call, Child::Node(n) if n.component == "Animate") {
-            crate::builds::add_build_list(self, &mut timing, &slide.children);
+            let shapes = Shapes::of(self, &slide.children, language);
+            let problems = add_build_list(&mut timing, &shapes);
+            if !problems.is_empty() {
+                let at = Node::clone(&timing);
+                return Err(problems.into_iter().map(|p| p.at(&at)).collect());
+            }
         }
         timing.component = timing_component;
         let mut tree = Node::new(self.component_name("p:CT_GroupShape"));
