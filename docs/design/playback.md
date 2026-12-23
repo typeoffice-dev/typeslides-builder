@@ -1235,9 +1235,8 @@ PowerPoint 등)가 쓴 덱에서 읽고 재생한다.
 쓰고 사건 기록과 레이저 궤적은 만들지 않는다. 녹음 파일은 모노 48 kHz의 AAC를 담은 MP4 오디오(`.m4a`, `audio/mp4`)나 16비트 PCM WAV(`.wav`,
 `audio/x-wav`)이고 덱 폴더의 `media/narration/`에 슬라이드 키를 이름으로 둔다. PowerPoint 16.114는 WAV 내레이션도
 쇼에서 재생하고, 저장할 때 파일을 바이트 그대로 둔다(측정). macOS 데스크톱은 마이크 샘플을 WAV로 쓴 뒤 운영 체제의
-`afconvert`로 m4a를 만들고, Windows 데스크톱은 운영 체제의 미디어 캡처로 m4a를 만든다. Linux 데스크톱과 웹(AudioWorklet로
-읽은 샘플)은 WAV로 쓴다. 마이크와 인코더는 앱이 맡는다. 카메라 녹화는 N5이고, 가져온 카메라 내레이션은
-재생한다.
+`afconvert`로 m4a를 만들고, Windows와 Linux 데스크톱, 웹(AudioWorklet로 읽은 샘플)은 WAV로 쓴다. 마이크와 인코더는 앱이
+맡는다. 카메라 녹화는 N5이고, 가져온 카메라 내레이션은 재생한다.
 
 ### PowerPoint 녹음의 저장 형태
 
