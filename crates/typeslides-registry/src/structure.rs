@@ -113,6 +113,14 @@ impl FootnoteEntry {
             FootnoteId::Text(t) => self.id.is_none() && self.text == *t,
         }
     }
+
+    /// What names it.
+    pub fn named(&self) -> FootnoteId {
+        match &self.id {
+            Some(id) => FootnoteId::Id(id.clone()),
+            None => FootnoteId::Text(self.text.clone()),
+        }
+    }
 }
 
 /// What names a footnote: its `id`, or its text when it has none.
@@ -120,6 +128,16 @@ impl FootnoteEntry {
 pub enum FootnoteId {
     Id(String),
     Text(String),
+}
+
+impl FootnoteId {
+    /// What names the footnote the `Footnote` `node` writes.
+    pub fn of(node: &Node) -> FootnoteId {
+        match node.props.get("id") {
+            Some(Prop::String(id)) => FootnoteId::Id(id.clone()),
+            _ => FootnoteId::Text(footnote_text(node)),
+        }
+    }
 }
 
 /// What a subtree holds that the deck structure reads, apart from where it was written.
@@ -152,12 +170,8 @@ impl Facts {
         match node.component.as_str() {
             c if OFF_SLIDE.contains(&c) => return,
             "Footnote" => {
-                let text = footnote_text(node);
-                let id = match node.props.get("id") {
-                    Some(Prop::String(id)) => FootnoteId::Id(id.clone()),
-                    _ => FootnoteId::Text(text.clone()),
-                };
-                self.footnotes.push((id, text));
+                self.footnotes
+                    .push((FootnoteId::of(node), footnote_text(node)));
                 return;
             }
             "SlideRef" => {
@@ -190,6 +204,27 @@ impl Facts {
             self.title.clone_from(&other.title);
         }
     }
+}
+
+/// The `Footnote`s of `node`'s subtree that the deck structure numbers, in tree order: one in a
+/// slide's notes or in a comment is not on the slide.
+pub fn footnotes_in(node: &Node) -> Vec<&Node> {
+    fn walk<'n>(node: &'n Node, out: &mut Vec<&'n Node>) {
+        match node.component.as_str() {
+            c if OFF_SLIDE.contains(&c) => {}
+            "Footnote" => out.push(node),
+            _ => {
+                for child in &node.children {
+                    if let Child::Node(n) = child {
+                        walk(n, out);
+                    }
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(node, &mut out);
+    out
 }
 
 /// A footnote's text: its text children joined, runs of white space as one space.

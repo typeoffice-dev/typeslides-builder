@@ -7,8 +7,10 @@
 //! structure.
 
 use typecore_lang::StructureValue;
-use typecore_registry::{Child, Node, Prop};
-use typeslides_registry::structure::{DeckStructure, FootnoteEntry, footnote_text};
+use typecore_registry::{Child, Node};
+use typeslides_registry::structure::{
+    DeckStructure, FootnoteEntry, FootnoteId, footnote_text, footnotes_in,
+};
 use typeslides_registry::{PRESENTATION_COMPONENTS, Registry};
 
 /// Where the value at `path` of `node` comes from, when a structure component writes it.
@@ -85,21 +87,11 @@ fn slide_of<'t>(tree: &'t Node, node: &Node) -> Option<&'t Node> {
     walk(tree, node, None).flatten()
 }
 
-/// The `Footnote` that states the text of `entry`: the first of its identity in the deck, in
-/// tree order, with a text.
+/// The `Footnote` that states the text of `entry`: the first of its name in the deck, in tree
+/// order, with that text.
 fn first_footnote<'t>(tree: &'t Node, entry: &FootnoteEntry) -> Option<&'t Node> {
-    if tree.component == "Footnote" {
-        let text = footnote_text(tree);
-        let named = match tree.props.get("id") {
-            Some(Prop::String(id)) => entry.id.as_deref() == Some(id) && !text.is_empty(),
-            _ => entry.id.is_none() && text == entry.text,
-        };
-        if named {
-            return Some(tree);
-        }
-    }
-    tree.children.iter().find_map(|c| match c {
-        Child::Node(n) => first_footnote(n, entry),
-        _ => None,
-    })
+    let name = entry.named();
+    footnotes_in(tree)
+        .into_iter()
+        .find(|node| FootnoteId::of(node) == name && footnote_text(node) == entry.text)
 }

@@ -90,13 +90,21 @@ fn structure_values_are_computed_or_found_where_their_text_was_written() {
 }
 
 #[test]
-fn a_listed_text_is_found_at_the_first_footnote_of_its_id_that_states_one() {
+fn a_listed_text_is_found_at_the_first_footnote_on_a_slide_of_its_id_that_states_one() {
     let mut files = deck();
-    let contents = CONTENTS.replacen(
-        "        매출은",
-        "        재고<Footnote key=\"bare\" id=\"filings\" /> 매출은",
-        1,
-    );
+    // One with no text and one in the slide's notes stand before it.
+    let contents = CONTENTS
+        .replacen("SourceList, TextBox", "SourceList, Notes, P, TextBox", 1)
+        .replacen(
+            "      <Title>",
+            "      <Notes><P>메모<Footnote id=\"filings\">메모의 출처</Footnote></P></Notes>\n      <Title>",
+            1,
+        )
+        .replacen(
+            "        매출은",
+            "        재고<Footnote key=\"bare\" id=\"filings\" /> 매출은",
+            1,
+        );
     files.insert("slides/contents.tsx".into(), contents.clone().into_bytes());
     let tree = evaluate(&files, ENTRY).unwrap().root;
     let notes = find(&tree, "notes").unwrap().path.to_string();
