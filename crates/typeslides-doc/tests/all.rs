@@ -74,6 +74,7 @@ mod lint;
 mod locator;
 mod memo;
 mod memo_chart_data;
+mod memo_deck_reads;
 mod memo_keys;
 mod module_indexes;
 mod narration_component;

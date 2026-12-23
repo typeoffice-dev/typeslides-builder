@@ -1,8 +1,6 @@
 //! Building and reading the time nodes of a slide's timing as props.
 
-use std::collections::BTreeMap;
-
-use super::super::{num, obj, text};
+use super::super::{num, obj};
 use typecore_registry::node::Prop;
 
 /// Numbers the time node `value` (a `cTn`'s props) and every one inside it, outer first, in
@@ -41,95 +39,6 @@ pub(crate) fn number_nodes(value: &mut Prop, next: &mut impl FnMut() -> f64) {
 
 pub(super) fn delay_cond(delay: Prop) -> Prop {
     obj([("cond", obj([("delay", delay)]))])
-}
-
-/// A `cTn` that plays for `duration` milliseconds and holds its end.
-fn held(duration: f64) -> BTreeMap<String, Prop> {
-    BTreeMap::from([
-        ("dur".to_string(), num(duration)),
-        ("fill".to_string(), text("hold")),
-    ])
-}
-
-fn attribute(name: &str) -> Prop {
-    obj([("attrName", Prop::List(vec![text(name)]))])
-}
-
-/// A behaviour that sets the target's visibility at `delay`.
-pub(super) fn visibility(target: &Prop, value: &str, delay: f64) -> Prop {
-    let mut ctn = held(1.0);
-    ctn.insert("stCondLst".to_string(), delay_cond(num(delay)));
-    obj([(
-        "set",
-        obj([
-            (
-                "cBhvr",
-                obj([
-                    ("cTn", Prop::Object(ctn)),
-                    ("tgtEl", target.clone()),
-                    ("attrNameLst", attribute("style.visibility")),
-                ]),
-            ),
-            ("to", str_val(value)),
-        ]),
-    )])
-}
-
-pub(super) fn str_val(v: &str) -> Prop {
-    obj([("strVal", obj([("val", text(v))]))])
-}
-
-/// A behaviour that shows the target through `filter` as it enters or leaves.
-pub(super) fn filter(target: &Prop, transition: &str, filter: &str, duration: f64) -> Prop {
-    obj([(
-        "animEffect",
-        obj([
-            ("transition", text(transition)),
-            ("filter", text(filter)),
-            (
-                "cBhvr",
-                obj([
-                    ("cTn", obj([("dur", num(duration))])),
-                    ("tgtEl", target.clone()),
-                ]),
-            ),
-        ]),
-    )])
-}
-
-/// A behaviour that moves the attribute `attr` from a value to a value.
-pub(super) fn anim(
-    target: &Prop,
-    attr: &str,
-    duration: f64,
-    additive: bool,
-    [from, to]: [Prop; 2],
-) -> Prop {
-    let mut c_bhvr = BTreeMap::new();
-    if additive {
-        c_bhvr.insert("additive".to_string(), text("base"));
-    }
-    c_bhvr.insert("cTn".to_string(), Prop::Object(held(duration)));
-    c_bhvr.insert("tgtEl".to_string(), target.clone());
-    c_bhvr.insert("attrNameLst".to_string(), attribute(attr));
-    obj([(
-        "anim",
-        obj([
-            ("calcmode", text("lin")),
-            ("valueType", text("num")),
-            ("cBhvr", Prop::Object(c_bhvr)),
-            (
-                "tavLst",
-                obj([(
-                    "tav",
-                    Prop::List(vec![
-                        obj([("tm", num(0.0)), ("val", from)]),
-                        obj([("tm", num(100_000.0)), ("val", to)]),
-                    ]),
-                )]),
-            ),
-        ]),
-    )])
 }
 
 /// The value at `path`, stepping into a list that holds one element as the element: the

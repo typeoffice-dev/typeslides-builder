@@ -283,6 +283,7 @@ impl Builder<'_> {
             .clone()
             .unwrap_or_else(|| format!("narration-{slide_key}"));
         let (cx, cy) = self.slide_size;
+        self.deck_reads.slide_size = Some((cx, cy));
         let targets = BTreeMap::from([
             ("rIdAudio".to_string(), Prop::String(src.clone())),
             ("rIdMedia".to_string(), Prop::String(src)),

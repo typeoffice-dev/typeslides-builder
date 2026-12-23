@@ -11,11 +11,11 @@
 use std::collections::BTreeMap;
 
 use typecore_registry::{Child, Node};
-use typeslides_registry::Registry;
 use typeslides_registry::restructure::{
     Keeps, LIFTED_COMPONENTS, LiftedForms, PART_COMPONENTS, Rewrite, SHAPE_COMPONENTS,
     ShapeTreeProof,
 };
+use typeslides_registry::{Registry, text_language};
 
 use super::report::ImportReport;
 use super::{ImportForm, ImportOptions};
@@ -63,6 +63,8 @@ pub(super) struct Restructurer<'a> {
     rewrites: Vec<Rewrite>,
     /// The deck's preserved files by deck path, which a `Preserved` entry writes from.
     preserved: BTreeMap<String, String>,
+    /// The language the deck states for text that states none.
+    language: Option<String>,
     ratio: f64,
 }
 
@@ -92,12 +94,14 @@ impl<'a> Restructurer<'a> {
                 .filter(|r| r.keeps() <= most)
                 .collect(),
             preserved,
+            language: None,
             ratio: options.residue_ratio,
         }
     }
 
     /// The deck tree `root` restructured.
-    pub(super) fn run(&self, root: &Node, report: &mut ImportReport) -> Node {
+    pub(super) fn run(mut self, root: &Node, report: &mut ImportReport) -> Node {
+        self.language = text_language(root).map(str::to_owned);
         self.tree(root, report)
     }
 
@@ -143,18 +147,18 @@ impl<'a> Restructurer<'a> {
         let Some(timing) = slide.props.get("timing").cloned() else {
             return slide;
         };
-        let Some(call) = self.registry.raise_timing(&timing) else {
+        let entries: Vec<Child> = at.iter().map(|&i| slide.children[i].clone()).collect();
+        let (r, language) = (self.registry, self.language.as_deref());
+        let Some(call) = r.raise_timing(&timing, &entries, language) else {
             report
                 .count(Rewrite::Animate)
                 .keep("effects Animate does not write");
             return slide;
         };
-        let entries: Vec<Child> = at.iter().map(|&i| slide.children[i].clone()).collect();
-        let r = self.registry;
-        let written = r.slide_timing_xml(&entries, &Child::from(call.clone()), &self.preserved);
-        let original = r
-            .timing_node(&timing)
-            .map(|t| r.slide_timing_xml(&entries, &t, &self.preserved));
+        let written_with =
+            |call: &Child| r.slide_timing_xml(&entries, call, &self.preserved, language);
+        let written = written_with(&Child::from(call.clone()));
+        let original = r.timing_node(&timing).map(|t| written_with(&t));
         if let (Ok(written), Some(Ok(original))) = (written, original)
             && written == original
         {

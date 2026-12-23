@@ -4,9 +4,13 @@
 use std::collections::BTreeMap;
 
 use super::super::{js, num, obj, text};
-use super::nodes::{anim, at, delay_cond, filter, str_val, visibility};
+use super::behaviours::Of;
+use super::nodes::{at, delay_cond};
+use super::own::{Own, Takes};
+use super::parts::{Part, Parts};
 use super::play::Play;
-use super::presets::{Behaviour, FROM, PRESETS, Preset, WIPE};
+use super::presets::{FROM, PRESETS, Preset};
+use super::props::{given, milliseconds, only_declared, shape};
 use typecore_registry::node::{Node, Prop};
 
 /// The component that holds an imported effect no preset writes.
@@ -45,20 +49,24 @@ impl Start {
         }
     }
 
+    /// The start `stated` names.
+    fn named(stated: &Prop) -> Option<Self> {
+        Start::ALL
+            .into_iter()
+            .find(|s| matches!(stated, Prop::String(name) if name == s.name()))
+    }
+
     /// What the call `n` states, a click where it states nothing.
     fn of(n: &Node) -> Result<Self, String> {
-        match n.props.get("start") {
-            None | Some(Prop::Null) => Ok(Start::OnClick),
-            Some(stated) => Start::ALL
-                .into_iter()
-                .find(|s| matches!(stated, Prop::String(name) if name == s.name()))
-                .ok_or_else(|| {
-                    format!(
-                        "start is onClick, withPrevious or afterPrevious, not {}",
-                        js::string(stated)
-                    )
-                }),
-        }
+        let Some(stated) = given(n, "start") else {
+            return Ok(Start::OnClick);
+        };
+        Start::named(stated).ok_or_else(|| {
+            format!(
+                "start is onClick, withPrevious or afterPrevious, not {}",
+                js::string(stated)
+            )
+        })
     }
 
     /// The start an effect's `nodeType` states; `None` for a node that is no effect.
@@ -70,86 +78,138 @@ impl Start {
     }
 }
 
-/// One child of `Animate`: when it starts, the shape whose click starts its sequence, `None`
-/// for the main sequence, and its time node without its number, start and build group.
+/// The paragraphs an effect plays by: how many milliseconds after one the next starts, `None`
+/// where each starts as the effect says.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(super) struct ByParagraph {
+    pub gap: Option<f64>,
+}
+
+/// One effect of a slide's timing.
+#[derive(Clone, PartialEq, Debug)]
 pub(super) struct Entry {
     pub start: Start,
+    /// The shape whose click starts its sequence, `None` for the main sequence.
     pub trigger: Option<String>,
+    /// Its time node without its number, start and build group.
     pub ctn: BTreeMap<String, Prop>,
+    /// The paragraphs it plays by, until they are effects of their own ([`super::divide`]).
+    pub paragraphs: Option<ByParagraph>,
+    /// How many turns its words or letters take, 1 for one that plays on its target as one.
+    pub turns: usize,
 }
+
+/// The names an entry is put down in for the pass that knows the text ([`Entry::put_down`]).
+const DOWN: [&str; 4] = ["start", "trigger", "effect", "gap"];
 
 impl Entry {
     /// What the call `n`, a child of `Animate`, states.
     pub fn of(n: &Node) -> Result<Self, String> {
-        let ctn = if n.component == KEPT {
-            match n.props.get("effect").and_then(|e| at(e, &["cTn"])) {
-                Some(Prop::Object(o)) => o.clone(),
+        let entry = match n.component == KEPT {
+            true => match n.props.get("effect").and_then(|e| at(e, &["cTn"])) {
+                Some(Prop::Object(ctn)) => Entry::plain(ctn.clone()),
                 _ => return Err("Kept holds its effect's time node as effect: { cTn }".into()),
+            },
+            false => {
+                let preset = PRESETS
+                    .iter()
+                    .find(|p| p.name == n.component)
+                    .ok_or("Animate holds effects only")?;
+                preset_entry(preset, n)?
             }
-        } else {
-            let preset = PRESETS
-                .iter()
-                .find(|p| p.name == n.component)
-                .ok_or("Animate holds effects only")?;
-            preset_ctn(preset, n)?
         };
+        only_declared(n)?;
         Ok(Entry {
             start: Start::of(n)?,
             trigger: shape(n, "trigger")?,
+            ..entry
+        })
+    }
+
+    /// The effect of the time node `ctn`, started by a click.
+    pub fn plain(ctn: BTreeMap<String, Prop>) -> Self {
+        Entry {
+            start: Start::OnClick,
+            trigger: None,
             ctn,
+            paragraphs: None,
+            turns: 1,
+        }
+    }
+
+    /// Whether where it stands, or what stands after it, depends on its target's text.
+    pub fn takes_text(&self) -> bool {
+        self.paragraphs.is_some() || super::parts::interval_of(&self.ctn).is_some()
+    }
+
+    /// The entry as a prop, which [`Entry::taken_up`] reads again.
+    pub fn put_down(&self) -> Prop {
+        let [start, trigger, effect, gap] = DOWN;
+        let mut out = BTreeMap::from([
+            (start.to_string(), text(self.start.name())),
+            (effect.to_string(), Prop::Object(self.ctn.clone())),
+        ]);
+        if let Some(shape) = &self.trigger {
+            out.insert(trigger.into(), text(shape));
+        }
+        if let Some(by) = self.paragraphs {
+            out.insert(gap.into(), by.gap.map_or(Prop::Null, num));
+        }
+        Prop::Object(out)
+    }
+
+    /// The entry [`Entry::put_down`] wrote as `down`; `None` for anything else.
+    pub fn taken_up(down: Prop) -> Option<Self> {
+        let Prop::Object(mut down) = down else {
+            return None;
+        };
+        let [start, trigger, effect, gap] = DOWN;
+        let Some(Prop::Object(ctn)) = down.remove(effect) else {
+            return None;
+        };
+        Some(Entry {
+            start: Start::named(down.get(start)?)?,
+            trigger: match down.remove(trigger) {
+                Some(Prop::String(shape)) => Some(shape),
+                _ => None,
+            },
+            paragraphs: down.remove(gap).map(|gap| ByParagraph {
+                gap: match gap {
+                    Prop::Number(ms) => Some(ms),
+                    _ => None,
+                },
+            }),
+            ..Entry::plain(ctn)
         })
     }
 }
 
-/// The key of the shape the prop `name` names, `None` where it is not written.
-fn shape(n: &Node, name: &str) -> Result<Option<String>, String> {
-    match n.props.get(name) {
-        None | Some(Prop::Null) => Ok(None),
-        Some(Prop::String(key)) => Ok(Some(key.clone())),
-        Some(other) => Err(format!(
-            "{name} names a shape by its key, not {}",
-            js::string(other)
-        )),
-    }
-}
-
-/// A prop that counts seconds, in whole milliseconds.
-fn milliseconds(n: &Node, name: &str) -> Result<Option<f64>, String> {
-    match n.props.get(name) {
-        None | Some(Prop::Null) => Ok(None),
-        Some(Prop::Number(s)) => Ok(Some(js::round(s * 1000.0))),
-        Some(_) => Err(format!("an effect's {name} is a number of seconds")),
-    }
-}
-
-fn lookup<T: Copy>(table: &[(&str, T)], key: &str) -> Option<T> {
-    table.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
-}
-
-/// The time node of an effect component's call.
-fn preset_ctn(preset: &Preset, n: &Node) -> Result<BTreeMap<String, Prop>, String> {
+/// What an effect component's call states, its start and trigger aside.
+fn preset_entry(preset: &Preset, n: &Node) -> Result<Entry, String> {
     let key = shape(n, "target")?.ok_or("an effect names its target shape by key")?;
-    let from = match n.props.get("from") {
-        None | Some(Prop::Null) => "bottom",
-        Some(Prop::String(s)) if FROM.iter().any(|(k, _)| k == s) => s.as_str(),
-        Some(other) => {
-            return Err(format!(
-                "from is top, right, bottom or left, not {}",
-                js::string(other)
-            ));
-        }
-    };
-    let duration = milliseconds(n, "duration")?.unwrap_or(preset.duration);
+    let own = Own::of(preset.takes, n)?;
+    let duration = milliseconds(n, "duration")?.or(preset.duration);
     let delay = milliseconds(n, "delay")?.unwrap_or(0.0);
-    let subtype = preset.subtype.or_else(|| lookup(FROM, from)).unwrap_or(0.0);
+    let parts = Parts::of(n, duration.unwrap_or(0.0))?;
+    let subtype = match (preset.takes, &own) {
+        (Takes::Side, Own::Side(side)) => FROM
+            .iter()
+            .find(|(name, _)| name == side)
+            .map_or(0.0, |(_, subtype)| *subtype),
+        _ => preset.subtype,
+    };
     let target = obj([("spTgt", obj([("spid", text(&key))]))]);
-    let behaviours = preset
-        .behaviours
-        .iter()
-        .map(|b| behaviour(b, &target, from, duration))
-        .collect();
+    let of = Of {
+        target: &target,
+        own: &own,
+        duration,
+    };
+    let mut behaviours = Vec::new();
+    for behaviour in preset.behaviours {
+        behaviours.extend(of.write(*behaviour)?);
+    }
     let mut ctn = BTreeMap::from([
-        ("presetId".to_string(), num(preset.id)),
+        ("presetId".to_string(), num(preset.id_of(&own))),
         ("presetClass".to_string(), text(preset.class)),
         ("presetSubtype".to_string(), num(subtype)),
         ("stCondLst".to_string(), delay_cond(num(delay))),
@@ -158,37 +218,18 @@ fn preset_ctn(preset: &Preset, n: &Node) -> Result<BTreeMap<String, Prop>, Strin
             obj([("choice", Prop::List(behaviours))]),
         ),
     ]);
-    Play::of(n)?.write(&mut ctn);
-    Ok(ctn)
-}
-
-fn behaviour(b: &Behaviour, target: &Prop, from: &str, duration: f64) -> Prop {
-    match *b {
-        Behaviour::Show => visibility(target, "visible", 0.0),
-        Behaviour::Hide => visibility(target, "hidden", (duration - 1.0).max(0.0)),
-        Behaviour::Filter(transition, stated) => {
-            let through = match stated {
-                Some(f) => f.to_string(),
-                None => format!("wipe({})", lookup(WIPE, from).unwrap_or("down")),
-            };
-            filter(target, transition, &through, duration)
-        }
-        Behaviour::Move(attr, start, end, additive) => anim(
-            target,
-            attr,
-            duration,
-            additive,
-            [str_val(&start.resolve(from)), str_val(&end.resolve(from))],
-        ),
-        Behaviour::Grow(attr) => anim(
-            target,
-            attr,
-            duration,
-            false,
-            [
-                obj([("fltVal", obj([("val", num(0.0))]))]),
-                str_val(&format!("#{attr}")),
-            ],
-        ),
+    Play::of(n, preset.eased)?.write(preset.holds, &mut ctn);
+    if let Some(parts) = parts {
+        parts.write(&mut ctn);
     }
+    Ok(Entry {
+        paragraphs: parts
+            .filter(|parts| parts.part == Part::Paragraph)
+            .map(|parts| ByParagraph {
+                gap: parts
+                    .gap
+                    .map(|gap| js::round(gap.milliseconds(duration.unwrap_or(0.0)))),
+            }),
+        ..Entry::plain(ctn)
+    })
 }

@@ -24,12 +24,15 @@ use typecore_model::ids::ELEMENT_CREATION_ID_URI;
 use typeslides_model::slide_ids::{CREATION_ID_URI, slide_creation_id};
 
 use crate::Registry;
+use crate::builds::Shapes;
 use crate::deck::{default_shape_tree, part_defaults};
+use crate::library::effects_of;
 use crate::meta::{PropSource, TsType, Unit};
-use typecore_registry::node::{Child, Node, Prop, object};
+use typecore_registry::node::{Child, Children, Node, Prop, object};
 
 pub(crate) use fold::{
-    Colors, FILL_VARIANTS, fill as fold_fill, line as fold_line, paragraphs as fold_paragraphs,
+    Colors, FILL_VARIANTS, color as fold_color, fill as fold_fill, line as fold_line,
+    paragraphs as fold_paragraphs,
 };
 
 /// What a rewrite keeps the same: the equality tier it is proved at, or none for a
@@ -502,11 +505,27 @@ impl Registry {
     }
 
     /// R9 on a slide's timing (its `timing` prop): the `Animate` call whose effects write
-    /// it, read back from its main sequence. A candidate only: the restructurer keeps it
+    /// it, read back from its sequences. `entries` are the slide's shape-tree entries and
+    /// `language` the deck's own ([`text_language`](crate::text_language)), which tell what an
+    /// effect on the parts of a text plays by. A candidate only: the restructurer keeps it
     /// where [`Registry::slide_timing_xml`] writes the slide the same with the call as with
     /// the timing.
-    pub fn raise_timing(&self, timing: &Prop) -> Option<Node> {
-        let effects = crate::library::effects_of(timing)?;
+    pub fn raise_timing(
+        &self,
+        timing: &Prop,
+        entries: &[Child],
+        language: Option<&str>,
+    ) -> Option<Node> {
+        // The slide's shapes are expanded only for a timing that asks for a text.
+        let mut expanded: Option<Children> = None;
+        let effects = effects_of(timing, &mut |key| {
+            let shapes = expanded.get_or_insert_with(|| {
+                let mut slide = Node::new("Slide");
+                slide.children = entries.iter().cloned().collect();
+                self.expand_tree(&slide).0.children
+            });
+            Shapes::of(self, shapes, language).text(key)
+        })?;
         let mut call = Node::new("Animate");
         call.children = effects.into_iter().map(Child::from).collect();
         Some(call)

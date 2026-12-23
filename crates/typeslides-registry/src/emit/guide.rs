@@ -9,7 +9,8 @@ use std::fmt::Write as _;
 use super::ts::{Ctx, render};
 use crate::Registry;
 use crate::meta::{
-    Category, ComponentMeta, EFFECT_PROPS, LayoutProps, PropGroup, PropMeta, PropSource, Tier,
+    BUILD_PROPS, Category, ComponentMeta, EFFECT_PROPS, LayoutProps, PropGroup, PropMeta,
+    PropSource, Tier,
 };
 
 /// Types as the guide writes them: authored units, no namespace prefix.
@@ -123,13 +124,19 @@ fn object_type<'p>(
     format!("{{ {} }}", out.join("; "))
 }
 
-/// Whether `prop` is one every effect takes.
-fn of_every_effect(prop: &PropMeta) -> bool {
-    EFFECT_PROPS.iter().any(|p| p.name == prop.name)
+/// The props the guide writes once and a component's line names by their legend: what every
+/// effect takes, and what an effect that plays over text takes beside it.
+const SHARED: [(&str, &[PropMeta]); 2] = [("+effect", EFFECT_PROPS), ("+build", BUILD_PROPS)];
+
+/// Whether `list` holds every prop of `shared`.
+fn holds(list: &[PropMeta], shared: &[PropMeta]) -> bool {
+    shared
+        .iter()
+        .all(|prop| list.iter().any(|p| p.name == prop.name))
 }
 
 /// One component's type line: its declared props and what it takes beside them. An effect's
-/// line leaves out what every effect takes, which the guide writes once.
+/// line names the props it shares with the others by their legend.
 fn type_line(registry: &Registry, m: &ComponentMeta) -> String {
     let mut out = format!("- {}", m.name);
     match m.props {
@@ -137,13 +144,20 @@ fn type_line(registry: &Registry, m: &ComponentMeta) -> String {
             let _ = write!(out, ": the schema props of `{ct}`");
         }
         PropSource::Declared(list) | PropSource::DeclaredOver { declared: list, .. } => {
-            let effect = list.iter().filter(|p| of_every_effect(p)).count() == EFFECT_PROPS.len();
-            let own = list.iter().filter(|p| !(effect && of_every_effect(p)));
-            if !effect || own.clone().next().is_some() {
+            let shared: Vec<(&str, &[PropMeta])> = SHARED
+                .into_iter()
+                .filter(|(_, props)| holds(list, props))
+                .collect();
+            let own = list.iter().filter(|p| {
+                !shared
+                    .iter()
+                    .any(|(_, props)| props.iter().any(|s| s.name == p.name))
+            });
+            if shared.is_empty() || own.clone().next().is_some() {
                 let _ = write!(out, ": {}", object_type(registry, own));
             }
-            if effect {
-                out.push_str(" +effect");
+            for (legend, _) in shared {
+                let _ = write!(out, " {legend}");
             }
             if let PropSource::DeclaredOver { over, .. } = m.props {
                 let _ = write!(out, " +props of `{over}`");
@@ -194,11 +208,13 @@ pub(crate) fn guide(registry: &Registry) -> String {
     }
     out.push_str("\n## Types\n\n");
     out.push_str("`+item` and `+container`: the layout props an element placed by a `Box` and a `Box` take.\n\n");
-    let _ = writeln!(
-        out,
-        "`+effect`: {}.\n",
-        object_type(registry, EFFECT_PROPS.iter())
-    );
+    for (legend, props) in SHARED {
+        let _ = writeln!(
+            out,
+            "`{legend}`: {}.\n",
+            object_type(registry, props.iter())
+        );
+    }
     for m in &authoring {
         let _ = writeln!(out, "{}", type_line(registry, m));
     }
@@ -263,7 +279,7 @@ mod tests {
                 "Index" => assert!(line.starts_with("- "), "{line}"),
                 // The lines that say what the type lines' marks mean.
                 "Types" => assert!(
-                    ["- ", "`+item`", "`+effect`"]
+                    ["- ", "`+item`", "`+effect`", "`+build`"]
                         .iter()
                         .any(|start| line.starts_with(start)),
                     "{line}"

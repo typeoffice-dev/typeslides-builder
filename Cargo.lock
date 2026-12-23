@@ -3246,6 +3246,7 @@ dependencies = [
  "typecore-model",
  "typecore-ooxml",
  "typecore-registry",
+ "typecore-text",
  "typecore-units",
  "typeslides-model",
  "typeslides-registry",

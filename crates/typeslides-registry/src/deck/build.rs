@@ -148,11 +148,13 @@ async fn build(
         author_calls: Vec::new(),
         legacy_calls: Vec::new(),
         positions_read: false,
+        deck_reads: DeckReads::default(),
         settled: false,
         slide_size: {
             let (cx, cy) = variants::slide_size(root).unwrap_or(variants::DEFAULT_SLIDE_SIZE);
             (cx.round() as i64, cy.round() as i64)
         },
+        language: builds::text_language(root).map(str::to_owned),
     };
     let mut slides = memo.map(|m| Slides::new(m, &b.writer.preserved));
     for message in listing_findings {
