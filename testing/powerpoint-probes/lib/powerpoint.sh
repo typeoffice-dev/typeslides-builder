@@ -8,6 +8,8 @@
 #                                 # `bash -c` body sources "$TYPESLIDES_PPT_LIB/powerpoint.sh" and calls
 #                                 # typeslides_ppt_lock, which then only installs the exit path
 #   typeslides_ppt_launch                 # starts PowerPoint hidden when it is not running
+#   typeslides_ppt_keep_awake             # with $TYPESLIDES_POWERPOINT_AWAKE set: at its usual speed to
+#                                 # the script's end (the caller holds the screen lock too)
 #   typeslides_ppt_refuse_if_blocked <deck>... || exit 3   # BLOCKED: a dialog up, or the deck open
 #   typeslides_ppt_watch <deck>...        # decks (by file name) closed on every way out
 #   typeslides_ppt_osascript <seconds> <out file> <osascript arguments...>   # 124 when stopped
@@ -29,6 +31,7 @@ export TYPESLIDES_PPT_LIB
 TYPESLIDES_PPT_LOCK="${TYPESLIDES_POWERPOINT_LOCK:-/tmp/typeoffice-powerpoint.lock}"
 TYPESLIDES_PPT_WAIT="${TYPESLIDES_POWERPOINT_LOCK_WAIT:-1800}"
 TYPESLIDES_PPT_STATE=""
+TYPESLIDES_PPT_KEEPER=""
 
 _typeslides_ppt() {
   python3 -I "$TYPESLIDES_PPT_LIB/powerpoint.py" "$@"
@@ -100,6 +103,16 @@ typeslides_ppt_pid() {
 
 typeslides_ppt_launch() {
   _typeslides_ppt launch
+}
+
+# Keeps PowerPoint at its usual speed until the script ends or somebody is at the machine
+# (`keep_awake` of powerpoint.py), when $TYPESLIDES_POWERPOINT_AWAKE is set: its windows show meanwhile,
+# so whoever sets it holds the screen lock as well.
+typeslides_ppt_keep_awake() {
+  _typeslides_ppt_need_session typeslides_ppt_keep_awake
+  [ -n "${TYPESLIDES_POWERPOINT_AWAKE:-}" ] || return 0
+  python3 -I "$TYPESLIDES_PPT_LIB/powerpoint.py" keep-awake >/dev/null 2>&1 &
+  TYPESLIDES_PPT_KEEPER=$!
 }
 
 # Posts Escape to PowerPoint's process alone, looked up now.
@@ -203,6 +216,10 @@ typeslides_ppt_closed_repaired() {
 _typeslides_ppt_exit() {
   local status=$?
   trap - EXIT
+  if [ -n "$TYPESLIDES_PPT_KEEPER" ]; then
+    kill "$TYPESLIDES_PPT_KEEPER" 2>/dev/null
+    wait "$TYPESLIDES_PPT_KEEPER" 2>/dev/null
+  fi
   if ! typeslides_ppt_close_left; then
     echo "STUCK: a window of $(tr '\n' ' ' < "$TYPESLIDES_PPT_STATE/decks")is still open in PowerPoint"
     status=4

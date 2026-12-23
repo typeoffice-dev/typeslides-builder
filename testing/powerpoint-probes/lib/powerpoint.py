@@ -19,6 +19,7 @@ Shell scripts source `powerpoint.sh`, which calls this file's command line:
     python3 -I powerpoint.py close [--closed-log FILE] [--quiet S] DECK...   # exits 4 when stuck
     python3 -I powerpoint.py wait-pending [--output FILE] [--limit S] DECK...
     python3 -I powerpoint.py escape | screen
+    python3 -I powerpoint.py keep-awake              # until it is ended or somebody is at the machine
 
 A DECK is a presentation's file name (`case.pptx`); it also names PowerPoint's repaired copy,
 titled `<deck>  -  복구됨`. PowerPoint's pid is looked up whenever it is needed and never kept,
@@ -29,6 +30,7 @@ is not running: an AppleEvent launches it in front of the person's work.
 import argparse
 import fcntl
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -255,13 +257,14 @@ def screen_windows() -> str:
 
 def launch() -> bool:
     """Starts PowerPoint hidden and without activating it when it is not running, and waits up to
-    90 s for it to answer."""
+    90 s for it to answer about its presentations, which it does later than about its version."""
     if running():
         return True
     subprocess.run(["open", "-g", "-j", "-a", APP], check=False)
     for _ in range(90):
         status, _ = osascript(
-            f'if application "{APP}" is running then\ntell application "{APP}" to return version\n'
+            f'if application "{APP}" is running then\n'
+            f'tell application "{APP}" to return count of presentations\n'
             'end if\nerror "not running" number 1',
             timeout=20,
         )
@@ -372,6 +375,43 @@ def close_left(decks: list[str], quiet: int = 10, limit: float = 300, closed_log
                 return True
         time.sleep(1)
     return False
+
+
+def idle_seconds() -> float:
+    """How long nobody has used the machine's keyboard or pointer; 0 when it does not say."""
+    r = subprocess.run(["ioreg", "-c", "IOHIDSystem", "-r", "-d", "4"], capture_output=True, text=True, check=False)
+    found = re.search(r'"HIDIdleTime" = (\d+)', r.stdout)
+    return int(found.group(1)) / 1e9 if found else 0.0
+
+
+def _visible(on: bool) -> bool:
+    if not running():
+        return False
+    status, _ = osascript(
+        f'tell application "System Events" to set visible of process "{APP}" to {"true" if on else "false"}',
+        timeout=20,
+    )
+    return status == 0
+
+
+def keep_awake(idle: float = 20, every: float = 2.5) -> None:
+    """Keeps PowerPoint at its usual speed until this process is ended or somebody is at the machine.
+
+    macOS runs PowerPoint in the background at the lowest scheduling priority (4), and on a machine
+    whose processors are all busy a movie export then stands still. Asking for its process to be
+    visible, visible already or not, raises it for about 4 s (macOS 26.6), so it is asked again every
+    `every` seconds while the keyboard and the pointer have rested for `idle` seconds. PowerPoint is
+    never activated. Its windows appear on the screen, so the caller holds the screen lock; they are
+    hidden at the end."""
+    def stop(signum, _frame):
+        raise SystemExit(128 + signum)
+
+    signal.signal(signal.SIGTERM, stop)
+    try:
+        while idle_seconds() >= idle and _visible(True):
+            time.sleep(every)
+    finally:
+        _visible(False)
 
 
 def _size(path: str) -> int:
@@ -519,6 +559,7 @@ def main(argv: list[str]) -> int:
     sub.add_parser("launch")
     sub.add_parser("escape")
     sub.add_parser("screen")
+    sub.add_parser("keep-awake")
     p = sub.add_parser("blocked")
     p.add_argument("decks", nargs="*")
     p = sub.add_parser("dialog")
@@ -548,6 +589,9 @@ def main(argv: list[str]) -> int:
         shown = screen_windows()
         if shown:
             print(shown)
+        return 0
+    if args.command == "keep-awake":
+        keep_awake()
         return 0
     if args.command == "blocked":
         reason = blocked(args.decks)

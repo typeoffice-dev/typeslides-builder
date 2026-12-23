@@ -4,10 +4,15 @@
 # Holds the PowerPoint lock for the one deck (../lib/powerpoint.sh): has PowerPoint save it as a
 # movie (export_movie.applescript, which addresses the presentation by the deck's file name, so
 # the deck's name must be one no other open presentation has), waits until the movie's size holds
-# across two reads, and closes the deck by name. Prints EXPORTED and exits 0 when the movie exists
-# and is not empty. A dialog already up prints BLOCKED and exits 3; one the deck brought up prints
-# DIALOG with its text, is cancelled (../cancel-dialog.applescript) and exits 1; a missing or empty
-# movie prints FAILED and exits 2; an export still running after 600 s prints TIMEOUT and exits
+# across two reads, and closes the deck by name. PowerPoint fills a working file of its own first
+# (videx-<id>.mov in its container's temporary folder) and the movie's path only at the end: the
+# wait goes on while the working file grows, and ends after 300 s without a working file, 900 s
+# without growth or 5400 s in all. With $TYPESLIDES_POWERPOINT_AWAKE set (by a caller that holds the
+# screen lock too) PowerPoint keeps its usual speed meanwhile (`typeslides_ppt_keep_awake`).
+# Prints EXPORTED and exits 0 when the movie exists and is not empty. A deck that does not exist
+# prints NO DECK and exits 5. A dialog already up prints BLOCKED and exits 3; one the deck brought up
+# prints DIALOG with its text, is cancelled (../cancel-dialog.applescript) and exits 1; a missing or
+# empty movie prints FAILED and exits 2; an export still running after 600 s prints TIMEOUT and exits
 # 124. After a timeout (osascript stopped, or -1712) the export goes on in PowerPoint: the run
 # waits until the movie stops growing or the deck closes, then closes the deck, before the lock is
 # released; a movie it then writes counts as exported. A deck that cannot be closed prints LEFT
@@ -16,6 +21,10 @@ set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/../lib/powerpoint.sh"
 typeslides_ppt_lock "$@"
+if [ ! -f "$1" ]; then
+  echo "NO DECK: $1"
+  exit 5
+fi
 deck="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 shift
 args=("$@")
@@ -24,6 +33,7 @@ movie="${args[0]}"
 
 typeslides_ppt_launch
 typeslides_ppt_refuse_if_blocked "$deck" || exit 3
+typeslides_ppt_keep_awake
 # PowerPoint's on-screen windows before the open: a prompt accessibility does not list still
 # shows there.
 shown=$(typeslides_ppt_screen | grep -c .)
@@ -76,13 +86,24 @@ if [ "$status" -ne 0 ] && ! grep -q -e '-1712' "$out"; then
   rm -f -- "$out"
   exit "$status"
 fi
-# The movie is written after the save returns: wait for the size to hold across two reads.
+# The movie is written after the save returns: wait for the size to hold across two reads, for as
+# long as PowerPoint's working file still grows.
+working="$HOME/Library/Containers/com.microsoft.Powerpoint/Data/tmp"
 last=-1
 size=0
-for _ in $(seq 1 300); do
+written=-1
+begun=$(date +%s)
+grown=$begun
+while [ $(( $(date +%s) - begun )) -lt 5400 ]; do
   size=$(stat -f %z "$movie" 2>/dev/null || echo 0)
   [ "$size" -gt 0 ] && [ "$size" -eq "$last" ] && break
   last=$size
+  sum=$(find "$working" -maxdepth 1 -name 'videx-*.mov' -exec stat -f %z {} + 2>/dev/null | awk '{ s += $1 } END { print s + 0 }')
+  if [ "$sum" != "$written" ]; then
+    written=$sum
+    grown=$(date +%s)
+  fi
+  [ $(( $(date +%s) - grown )) -ge $([ "$sum" -gt 0 ] && echo 900 || echo 300) ] && break
   sleep 3
 done
 if ! typeslides_ppt_close_left; then

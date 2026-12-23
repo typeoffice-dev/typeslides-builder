@@ -7,7 +7,7 @@ under the lock already), and it closes the deck, a repaired copy too, on every w
     python3 -I drive.py <deck.pptx> <plan.json> <out-dir>
 
 Each slide whose plan holds a `script` is shown alone (the show's range set to it). A script is a
-list of steps: `{"do": "right"}` (the right arrow), `{"do": "click", "shape": [x, y, w, h], "spid":
+list of steps: `{"do": "right"}` and `{"do": "left"}` (the arrows), `{"do": "click", "shape": [x, y, w, h], "spid":
 <p:cNvPr@id>}` (a press on the middle of that box, in slide points), `{"do": "down", "shape": [x, y, w, h]}` and `{"do": "up"}` (the button held down on the middle of
 that box, and let up there), `{"do": "wait", "s": <seconds>}` and `{"do": "shot"}` (a picture). The positions are not written here: the playback VRT replays each
 show's inputs through the show plan to the time of each picture.
@@ -40,7 +40,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 
 import powerpoint  # noqa: E402
-KEY_RIGHT, KEY_ESC = 124, 53
+KEYS = {"right": 124, "left": 123}
+KEY_ESC = 53
 # How long each input's effects take at most, with room for the show to draw its last frame.
 SETTLE_S = 2.5
 # The show draws its controls over the slide's lower left while the pointer moves and hides them
@@ -300,9 +301,9 @@ def play_script(name, number, planned, out, tools, frames):
     for step in script:
         if step["do"] == "wait":
             time.sleep(step["s"])
-        elif step["do"] == "right":
-            at = posted(clicker, "--key", str(KEY_RIGHT))
-            inputs.append({"do": "right", "at": at - start})
+        elif step["do"] in KEYS:
+            at = posted(clicker, "--key", str(KEYS[step["do"]]))
+            inputs.append({"do": step["do"], "at": at - start})
         elif step["do"] == "click":
             at = posted(clicker, "--press", str(px), str(py))
             inputs.append({"do": "click", "spid": step["spid"], "at": at - start})
