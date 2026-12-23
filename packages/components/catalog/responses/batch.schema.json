@@ -8,6 +8,14 @@
       ],
       "type": "string"
     },
+    "AuthoringUnit": {
+      "description": "The unit a document's lengths are written in.",
+      "enum": [
+        "cm",
+        "in"
+      ],
+      "type": "string"
+    },
     "BatchWork": {
       "description": "What the builds of the run did, summed over its rows: the incremental path keeps a row\nfrom writing the parts its values do not reach.",
       "properties": {
@@ -222,6 +230,14 @@
         "message": {
           "type": "string"
         },
+        "overflow": {
+          "description": "How much taller than its box the text is, in EMU (`layout-overflow`).",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "prop": {
           "type": [
             "string",
@@ -251,6 +267,66 @@
         "message",
         "expected",
         "fixes"
+      ],
+      "type": "object"
+    },
+    "DiagnosticPlace": {
+      "description": "Where a diagnostic stands as a person reading the document finds it: the part by its\nnumber and the element by what it is ([`ElementDescription`]), with no file name or source\nposition.",
+      "properties": {
+        "element": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ElementDescription"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The element inside the part the diagnostic is about; `None` where it is about the\npart itself or names no element."
+        },
+        "page": {
+          "description": "The part's number, from 1, in document order; `None` for a diagnostic that stands on\nno part the product numbers.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "page_key": {
+          "description": "The part's key.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ElementDescription": {
+      "description": "An element as a person reading a list of problems knows it: the component it is written\nwith and its own words, never its file or its source position.",
+      "properties": {
+        "component": {
+          "description": "The component, by its registry name: an app shows the component's name in its own\nlanguage, keyed by this.",
+          "type": "string"
+        },
+        "key": {
+          "description": "The JSX key the document gives it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "words": {
+          "description": "Its words as the document writes them, whitespace runs joined into one space and cut\nat the product's length: document content, shown as written. `None` for an element\nwith no words.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component"
       ],
       "type": "object"
     },
@@ -411,6 +487,28 @@
       "description": "What the fix does, as a kebab-case identifier from the closed list of fix kinds (the shared kinds and the product's).",
       "type": "string"
     },
+    "Length": {
+      "description": "A distance in the authoring unit, with its EMU.",
+      "properties": {
+        "emu": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "unit": {
+          "$ref": "#/$defs/AuthoringUnit"
+        },
+        "value": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "emu"
+      ],
+      "type": "object"
+    },
     "Measured": {
       "description": "What a `layout-` diagnostic measured with.",
       "oneOf": [
@@ -455,6 +553,17 @@
         "message": {
           "type": "string"
         },
+        "overflow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How much taller than its box the text is."
+        },
         "page": {
           "description": "The key of the page the element stands on.",
           "type": [
@@ -462,8 +571,26 @@
             "null"
           ]
         },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DiagnosticPlace"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where it stands as a person reading the row's document finds it: the page by its\nnumber, the element by its component and its words."
+        },
         "severity": {
           "$ref": "#/$defs/Severity"
+        },
+        "variables": {
+          "description": "The document variables it is about: the one a value does not go into, or those the\nwords of the element read, of a finding that holds the row back.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -534,7 +661,7 @@
         },
         {
           "const": "held",
-          "description": "Text overflows, an element overlaps or leaves its page, or a translation is missing:\nnot written unless the run includes it.",
+          "description": "Text overflows its box, elements overlap, or a translation is missing: not written\nunless the run includes it.",
           "type": "string"
         },
         {
