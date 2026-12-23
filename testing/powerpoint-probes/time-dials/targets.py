@@ -1,0 +1,230 @@
+"""Writes the deck of what an effect may aim at and may leave out (README.md 「Targets」): a shape's
+background (`p:bg`) beside its text, behaviours that state where they end or how far they go but not
+where they start, behaviours that share a property or build on their last play, and filters named
+without the direction ECMA-376 lists with them.
+
+Usage: python3 -I targets.py <out.pptx>
+"""
+
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from attributes import attr_names, filtered  # noqa: E402
+from dials import A, B, C, CELL, CELLS, D, E, F, G, Case, Tree, box, shape_target, solid, write  # noqa: E402
+
+LENGTH = 4000
+OUTLINE = '<a:ln w="101600"><a:solidFill><a:srgbClr val="2040FF"/></a:solidFill></a:ln>'
+CELLS_BY_SHAPE = {40: A, 41: B, 42: C, 43: D, 44: E, 45: F, 46: G}
+SIZE = (150, 110)
+
+
+def middle(spid):
+    x, y = CELLS[CELLS_BY_SHAPE[spid]]
+    return x + CELL[0] / 2, y + CELL[1] / 2
+
+
+def labelled(spid):
+    """A filled and outlined box of two paragraphs, a block of colour each."""
+    x, y = middle(spid)
+    paragraph = (
+        '<a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="en-US" sz="3600"><a:solidFill><a:srgbClr val="20C020"/></a:solidFill></a:rPr>'
+        "<a:t>\u25a0</a:t></a:r></a:p>"
+    )
+    body = f'<p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"/><a:lstStyle/>{paragraph * 2}</p:txBody>'
+    drawn = box(spid, f"shape {spid}", (x - SIZE[0] / 2, y - SIZE[1] / 2, *SIZE), solid("FFCC00"))
+    return drawn.replace("<a:ln><a:noFill/></a:ln>", OUTLINE).replace("</p:sp>", f"{body}</p:sp>")
+
+
+def aimed(text, spid, part):
+    """`text`'s behaviours on `spid` aimed at its `part` instead of the whole shape."""
+    return text.replace(shape_target(spid), f'<p:tgtEl><p:spTgt spid="{spid}">{part}</p:spTgt></p:tgtEl>')
+
+
+def moved(tree, spid, x=0.0, y=0.1):
+    return (
+        f'<p:animMotion origin="layout" path="M 0 0 L {x} {y} E" pathEditMode="relative" ptsTypes="AA"><p:cBhvr>'
+        f'<p:cTn id="{tree.id()}" dur="{LENGTH}" fill="hold"/>{shape_target(spid)}<p:attrNameLst>'
+        "<p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr></p:animMotion>"
+    )
+
+
+def recoloured(tree, spid, name):
+    return (
+        f'<p:animClr clrSpc="rgb" dir="cw"><p:cBhvr><p:cTn id="{tree.id()}" dur="{LENGTH}" fill="hold"/>'
+        f"{shape_target(spid)}{attr_names(name)}</p:cBhvr><p:to><a:srgbClr val=\"FF0000\"/></p:to></p:animClr>"
+    )
+
+
+def left(tree, spid):
+    """An exit fade that hides its target at its end."""
+    fade = filtered(tree, spid, "fade", "out", ms=LENGTH)
+    hidden = (
+        f'<p:set><p:cBhvr><p:cTn id="{tree.id()}" dur="1" fill="hold"><p:stCondLst><p:cond delay="{LENGTH - 1}"/></p:stCondLst>'
+        f"</p:cTn>{shape_target(spid)}{attr_names('style.visibility')}</p:cBhvr>"
+        '<p:to><p:strVal val="hidden"/></p:to></p:set>'
+    )
+    return fade.replace("</p:childTnLst>", f"{hidden}</p:childTnLst>")
+
+
+def backgrounds():
+    """Each kind of effect on the background alone, and an entrance of the background before one of
+    the first paragraph."""
+    back = "<p:bg/>"
+    tree = Tree()
+    effects = [
+        aimed(filtered(tree, 40, "fade", ms=LENGTH), 40, back),
+        aimed(filtered(tree, 41, "fade", ms=2000), 41, back),
+        aimed(filtered(tree, 41, "fade", ms=2000), 41, '<p:txEl><p:pRg st="0" end="0"/></p:txEl>').replace(
+            '<p:cond delay="0"/></p:stCondLst><p:childTnLst>', '<p:cond delay="2000"/></p:stCondLst><p:childTnLst>', 1),
+        aimed(left(tree, 42), 42, back),
+        aimed(tree.effect(tree.turn(43, 90, LENGTH)), 43, back),
+        aimed(tree.effect(recoloured(tree, 44, "fillcolor"), preset=(1, "emph", 2)), 44, back),
+        aimed(tree.effect(moved(tree, 45), preset=(42, "path", 0)), 45, back),
+        aimed(tree.effect(recoloured(tree, 46, "style.color"), preset=(3, "emph", 2)), 46, back),
+    ]
+    samples = {}
+    for spid in CELLS_BY_SHAPE:
+        x, y = middle(spid)
+        samples |= {f"fill {spid}": (x - 50, y), f"line {spid}": (x - SIZE[0] / 2, y), f"text {spid}": (x, y - 14),
+                    f"second {spid}": (x, y + 30)}
+    yield Case(
+        "background", tree.timing(tree.main([tree.click([tree.group(effects)], auto=True)])), dials=(),
+        shapes="".join(labelled(spid) for spid in CELLS_BY_SHAPE), samples=samples,
+    )
+
+
+def animated(tree, spid, name, values):
+    """A `p:anim` of the property `name` that states only `values` (`from`, `to`, `by`)."""
+    return (
+        f'<p:anim calcmode="lin" valueType="num"{values}><p:cBhvr additive="base"><p:cTn id="{tree.id()}" dur="{LENGTH}" fill="hold"/>'
+        f"{shape_target(spid)}{attr_names(name)}</p:cBhvr></p:anim>"
+    )
+
+
+def scaled(tree, spid, values):
+    points = "".join(f'<p:{name} x="{v}" y="{v}"/>' for name, v in values)
+    return (
+        f'<p:animScale><p:cBhvr><p:cTn id="{tree.id()}" dur="{LENGTH}" fill="hold"/>{shape_target(spid)}</p:cBhvr>{points}'
+        "</p:animScale>"
+    )
+
+
+def turned(tree, spid, values):
+    text = tree.turn(spid, 0, LENGTH)
+    return text.replace('<p:animRot by="0">', f"<p:animRot{values}>")
+
+
+def unstated_starts():
+    """Turns and stretches of dials that stand turned by 30 degrees, and moves of boxes, each stating
+    where it ends or how far it goes and not where it starts."""
+    tree = Tree()
+    effects = [
+        turned(tree, A, ' to="5400000"'),
+        animated(tree, B, "style.rotation", ' to="90"'),
+        animated(tree, C, "style.rotation", ' by="90"'),
+        turned(tree, D, ' from="1200000" to="5400000"'),
+        scaled(tree, E, [("to", 150000)]),
+        scaled(tree, F, [("by", 50000)]),
+        scaled(tree, G, [("from", 50000), ("to", 150000)]),
+    ]
+    main = tree.main([tree.click([tree.group([tree.effect(e) for e in effects])], auto=True)])
+    dials = (A, B, C, D, E, F, G)
+    yield Case("unstated-start", tree.timing(main), dials=dials, turned={spid: 30 for spid in (A, B, C, D)})
+    tree = Tree()
+    boxes = {40 + i: (40, 20 + 80 * i) for i in range(5)}
+
+    def path(spid, values):
+        points = "".join(f'<p:{name} x="{x}" y="0"/>' for name, x in values)
+        return (
+            f'<p:animMotion origin="layout"><p:cBhvr><p:cTn id="{tree.id()}" dur="{LENGTH}" fill="hold"/>{shape_target(spid)}'
+            f"<p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr>{points}</p:animMotion>"
+        )
+
+    effects = [
+        animated(tree, 40, "ppt_x", ' to="0.5"'), animated(tree, 41, "ppt_x", ' by="0.3"'),
+        path(42, [("to", 30000)]), path(43, [("by", 30000)]), animated(tree, 44, "style.opacity", ' to="0.2"'),
+    ]
+    main = tree.main([tree.click([tree.group([tree.effect(e) for e in effects])], auto=True)])
+    yield Case(
+        "unstated-place", tree.timing(main), dials=(),
+        shapes="".join(box(spid, f"box {spid}", (x, y, 60, 50), solid("FFFFFF")) for spid, (x, y) in boxes.items()),
+        marks={f"box {spid}": (0, y - 10, 700, 70) for spid, (_, y) in boxes.items()}, samples={"opacity 44": (70, 365)},
+    )
+
+
+def stated_by():
+    """Turns and stretches that state where they start and how far they go, and two behaviours on one
+    property at a time."""
+    tree = Tree()
+    effects = [
+        turned(tree, A, ' by="5400000" from="1200000"'),
+        animated(tree, B, "style.rotation", ' from="20" by="90"'),
+        scaled(tree, C, [("by", 150000), ("from", 50000)]),
+        turned(tree, D, ' by="3600000"') + turned(tree, D, ' by="1800000"'),
+        turned(tree, E, ' by="3600000"') + animated(tree, E, "style.rotation", ' from="0" to="30"'),
+        scaled(tree, F, [("by", 50000)]) + scaled(tree, F, [("by", 80000)]),
+        turned(tree, G, ' from="1200000" to="5400000"') + turned(tree, G, ' from="600000" to="2400000"'),
+    ]
+    main = tree.main([tree.click([tree.group([tree.effect(e) for e in effects])], auto=True)])
+    yield Case("stated-by", tree.timing(main), dials=(A, B, C, D, E, F, G))
+
+
+def accumulated():
+    """Behaviours played twice that build on their last play (`accumulate="always"`), beside one that
+    does not."""
+    tree = Tree()
+    twice = 'repeatCount="2000" dur="2000"'
+
+    def again(text, builds=True):
+        text = text.replace(f'dur="{LENGTH}"', twice)
+        if not builds:
+            return text
+        if "<p:cBhvr " in text:
+            return text.replace("<p:cBhvr ", '<p:cBhvr accumulate="always" ')
+        return text.replace("<p:cBhvr>", '<p:cBhvr accumulate="always">')
+
+    effects = [
+        again(turned(tree, A, ' by="3600000"'), builds=False),
+        again(turned(tree, B, ' by="3600000"')),
+        again(turned(tree, C, ' by="3600000"')).replace('repeatCount="2000"', 'repeatCount="1500" autoRev="1"'),
+        again(animated(tree, D, "style.rotation", ' from="0" to="60"')),
+        again(scaled(tree, E, [("by", 80000)])),
+        again(scaled(tree, F, [("by", 80000)]), builds=False),
+        again(turned(tree, G, ' from="1200000" to="4800000"')),
+    ]
+    main = tree.main([tree.click([tree.group([tree.effect(e) for e in effects])], auto=True)])
+    yield Case("accumulated", tree.timing(main), dials=(A, B, C, D, E, F, G))
+    tree = Tree()
+    boxes = {40: (40, 100), 41: (40, 200), 42: (40, 300)}
+    effects = [
+        again(moved(tree, 40, 0.2, 0.0), builds=False), again(moved(tree, 41, 0.2, 0.0)),
+        again(animated(tree, 42, "ppt_x", ' from="0.1" to="0.3"')),
+    ]
+    main = tree.main([tree.click([tree.group([tree.effect(e) for e in effects])], auto=True)])
+    yield Case(
+        "accumulated-place", tree.timing(main), dials=(),
+        shapes="".join(box(spid, f"box {spid}", (x, y, 60, 50), solid("FFFFFF")) for spid, (x, y) in boxes.items()),
+        marks={f"box {spid}": (0, y - 10, 700, 70) for spid, (_, y) in boxes.items()},
+    )
+
+
+def filter_names():
+    """Filters named without a direction, and with one they have not."""
+    names = (
+        ("barn", "box", "circle", "diamond", "plus", "strips", "blinds"),
+        ("checkerboard", "slide", "randombar", "wheel", "wedge", "fade(in)", "dissolve(in)"),
+        ("wipe(in)", "barn(vertical)", "box(vertical)", "blinds(in)", "wheel(6)", "wheel(0)", "strips(left)"),
+    )
+    for number, row in enumerate(names):
+        tree = Tree()
+        dials = (A, B, C, D, E, F, G)
+        effects = [filtered(tree, spid, name, ms=LENGTH) for spid, name in zip(dials, row)]
+        main = tree.main([tree.click([tree.group(effects)], auto=True)])
+        yield Case(f"filter-names-{number + 1}", tree.timing(main), dials=dials)
+
+
+if __name__ == "__main__":
+    write([*backgrounds(), *unstated_starts(), *stated_by(), *accumulated(), *filter_names()], sys.argv[1])
