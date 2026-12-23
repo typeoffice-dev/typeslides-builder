@@ -135,7 +135,7 @@ pub use previews::{
 pub use query_error::SlidesQueryError;
 pub use returned::{PptxChanges, Unmappable, Unmapped, pptx_changes};
 pub use schemas::{deck_file_schemas, response_schemas};
-pub use slides_batch::{batch, batch_format};
+pub use slides_batch::{batch, batch_format, batch_run};
 pub use slides_check::{
     Analyser, Analysis, Checked, Checker, CheckerHeld, analyse, analyse_variant, analyse_with,
     check, check_package, layout_of_slides, layout_of_slides_with, run, run_variant,
