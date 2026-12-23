@@ -417,8 +417,8 @@ fn an_effect_with_a_value_its_component_does_not_write_is_kept_beside_the_others
 /// length of the repeats is stated, and after one where none is asked for.
 #[test]
 fn the_group_after_a_kept_effect_starts_where_powerpoint_counts_its_end() {
-    let after = |stated: &[(&'static str, Prop)]| {
-        let mut ctn = vec![
+    let after = |stated: &[(&str, Prop)]| {
+        let mut ctn = object([
             ("presetId", n(8.0)),
             ("presetClass", "emph".into()),
             (
@@ -431,9 +431,11 @@ fn the_group_after_a_kept_effect_starts_where_powerpoint_counts_its_end() {
                     ]),
                 )]),
             ),
-        ];
-        ctn.extend(stated.iter().cloned());
-        let node = Node::new("Kept").prop("effect", object([("cTn", object(ctn))]));
+        ]);
+        if let Prop::Object(props) = &mut ctn {
+            props.extend(stated.iter().map(|(k, v)| ((*k).to_string(), v.clone())));
+        }
+        let node = Node::new("Kept").prop("effect", object([("cTn", ctn)]));
         let delays = group_delays(&animate(vec![
             node,
             effect("Fade", &[("start", "afterPrevious".into())]),
