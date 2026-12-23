@@ -18,11 +18,11 @@ path = "src/main.rs"
 typeslides-pptx = { path = "../../crates/typeslides-pptx" }
 typeslides-model = { path = "../../crates/typeslides-model" }
 typeslides-render = { path = "../../crates/typeslides-render" }
-typecore-svg = { git = "https://github.com/typeoffice-dev/typecore", rev = "5f7be65eca78755c0d879995d51a2c146e8197fa" }
-typecore-raster = { git = "https://github.com/typeoffice-dev/typecore", rev = "5f7be65eca78755c0d879995d51a2c146e8197fa" }
-typecore-pdf = { git = "https://github.com/typeoffice-dev/typecore", rev = "5f7be65eca78755c0d879995d51a2c146e8197fa" }
-typecore-draw = { git = "https://github.com/typeoffice-dev/typecore", rev = "5f7be65eca78755c0d879995d51a2c146e8197fa" }
-typecore-font = { git = "https://github.com/typeoffice-dev/typecore", rev = "5f7be65eca78755c0d879995d51a2c146e8197fa" }
+typecore-svg = { git = "https://github.com/typeoffice-dev/typecore", rev = "00e31a2300ce1b633ca7f54655fed2cde1128669" }
+typecore-raster = { git = "https://github.com/typeoffice-dev/typecore", rev = "00e31a2300ce1b633ca7f54655fed2cde1128669" }
+typecore-pdf = { git = "https://github.com/typeoffice-dev/typecore", rev = "00e31a2300ce1b633ca7f54655fed2cde1128669" }
+typecore-draw = { git = "https://github.com/typeoffice-dev/typecore", rev = "00e31a2300ce1b633ca7f54655fed2cde1128669" }
+typecore-font = { git = "https://github.com/typeoffice-dev/typecore", rev = "00e31a2300ce1b633ca7f54655fed2cde1128669" }
 typeslides-playback = { path = "../../crates/typeslides-playback" }
 png = "0.18"
 serde_json = "1"
@@ -31,12 +31,12 @@ ttf-parser = "0.25"
 
 # The same patched kurbo, emf-core and ttf-parser the builder workspace builds.
 [dev-dependencies]
-typecore-color = { git = "https://github.com/typeoffice-dev/typecore", rev = "5f7be65eca78755c0d879995d51a2c146e8197fa" }
+typecore-color = { git = "https://github.com/typeoffice-dev/typecore", rev = "00e31a2300ce1b633ca7f54655fed2cde1128669" }
 
 [patch.crates-io]
-emf-core = { git = "https://github.com/typeoffice-dev/typecore", rev = "5f7be65eca78755c0d879995d51a2c146e8197fa" }
-kurbo = { git = "https://github.com/typeoffice-dev/typecore", rev = "5f7be65eca78755c0d879995d51a2c146e8197fa" }
-ttf-parser = { git = "https://github.com/typeoffice-dev/typecore", rev = "5f7be65eca78755c0d879995d51a2c146e8197fa" }
+emf-core = { git = "https://github.com/typeoffice-dev/typecore", rev = "00e31a2300ce1b633ca7f54655fed2cde1128669" }
+kurbo = { git = "https://github.com/typeoffice-dev/typecore", rev = "00e31a2300ce1b633ca7f54655fed2cde1128669" }
+ttf-parser = { git = "https://github.com/typeoffice-dev/typecore", rev = "00e31a2300ce1b633ca7f54655fed2cde1128669" }
 
 [lints.rust]
 unsafe_code = "forbid"
