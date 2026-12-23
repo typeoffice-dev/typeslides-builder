@@ -176,3 +176,21 @@ pub(super) fn prelude(names: &ElementTypeNames) -> String {
         .replace("@NODE@", names.node)
         .replace("@TEXT@", names.text)
 }
+
+/// The strings the declared type `name` takes, for a type that is a union of literals; empty for
+/// any other name.
+pub(crate) fn declared_values(name: &str) -> Vec<&'static str> {
+    PRELUDE
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("export type ")?
+                .strip_prefix(name)?
+                .strip_prefix(" = ")?
+                .strip_suffix(';')
+        })
+        .filter(|declared| !declared.contains(['{', '<']))
+        .into_iter()
+        .flat_map(|declared| declared.split(" | "))
+        .filter_map(|member| member.strip_prefix('"')?.strip_suffix('"'))
+        .collect()
+}

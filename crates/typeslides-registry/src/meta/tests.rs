@@ -298,3 +298,30 @@ fn the_presentation_records_are_sound_and_a_shared_name_is_named() {
         Err(RecordsError::DuplicateComponent("Presentation"))
     );
 }
+
+/// The closed list a type takes, in its order, whether the prop writes it out, the declarations
+/// name it, or a union holds it beside another type.
+#[test]
+fn a_type_answers_the_strings_it_takes() {
+    let of = |ts: TsType| ts.values();
+    assert_eq!(of(TsType::Literals(&["a", "b"])), ["a", "b"]);
+    assert_eq!(
+        of(TsType::Name("EffectStart")),
+        ["onClick", "withPrevious", "afterPrevious"]
+    );
+    assert_eq!(
+        of(TsType::Name("ChartLegend")),
+        ["r", "l", "t", "b", "tr"],
+        "the false it takes too is no string"
+    );
+    assert_eq!(
+        of(TsType::Union(&[
+            TsType::Name("number"),
+            TsType::Literals(&["untilNextClick"]),
+        ])),
+        ["untilNextClick"]
+    );
+    for open in ["string", "Color", "ListItem", "Sketch"] {
+        assert_eq!(of(TsType::Name(open)), Vec::<&str>::new(), "{open}");
+    }
+}
