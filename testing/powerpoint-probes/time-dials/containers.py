@@ -7,9 +7,10 @@ case in the main sequence.
 A dial's effect holds one turn of 100 degrees in 1000 ms that begins 500 ms into the effect, so a
 play of any container above it lasts 1500 ms, of which the dial rests the first third.
 
-Usage: python3 -I containers.py <out.pptx> (first|second|third)
+Usage: python3 -I containers.py <out.pptx> (first|second|third|fourth)
 `first` states each attribute on one level at a time, `second` on two; `third` holds the click steps
-of the main sequence, and a filter that takes its effect back over behaviours of other kinds.
+of the main sequence, and a filter that takes its effect back over behaviours of other kinds; `fourth`
+what a behaviour shows before its start and once it is played back to it.
 """
 
 import os
@@ -144,22 +145,34 @@ def main_steps(name, *variants):
     return Case(name, tree.timing(tree.main(steps)), dials=dials, length=16000)
 
 
+def timed(tree, begin=REST_MS, ms=TURN_MS):
+    return f'<p:cTn id="{tree.id()}" dur="{ms}" fill="hold"><p:stCondLst><p:cond delay="{begin}"/></p:stCondLst></p:cTn>'
+
+
+def between(tree, spid, name, first, last, begin=REST_MS, ms=TURN_MS):
+    """A behaviour taking the property `name` of the shape `spid` from `first` to `last`, numbers or
+    formulas, over `ms`, starting `begin` into its effect."""
+    def value(v):
+        return f'<p:strVal val="{v}"/>' if isinstance(v, str) else f'<p:fltVal val="{v}"/>'
+
+    return (
+        f'<p:anim calcmode="lin" valueType="num"><p:cBhvr>{timed(tree, begin, ms)}{shape_target(spid)}<p:attrNameLst>'
+        f'<p:attrName>{name}</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val>{value(first)}</p:val></p:tav>'
+        f'<p:tav tm="100000"><p:val>{value(last)}</p:val></p:tav></p:tavLst></p:anim>'
+    )
+
+
 def moved(tree, spid, kind):
     """A behaviour of 1000 ms, starting 500 ms into its effect, that takes the box `spid` a tenth of the
     slide to the right, or turns the dial `spid` by 100 degrees."""
-    timed = f'<p:cTn id="{tree.id()}" dur="{TURN_MS}" fill="hold"><p:stCondLst><p:cond delay="{REST_MS}"/></p:stCondLst></p:cTn>'
     if kind == "motion":
         return (
-            f'<p:animMotion origin="layout" path="M 0 0 L 0.1 0 E" pathEditMode="relative"><p:cBhvr>{timed}{shape_target(spid)}'
+            f'<p:animMotion origin="layout" path="M 0 0 L 0.1 0 E" pathEditMode="relative"><p:cBhvr>{timed(tree)}{shape_target(spid)}'
             "<p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr></p:animMotion>"
         )
-    name, first, last = {"x": ("ppt_x", "#ppt_x", "#ppt_x+0.1"), "turn": ("style.rotation", 0, TURN)}[kind]
-    value = (lambda v: f'<p:strVal val="{v}"/>') if kind == "x" else (lambda v: f'<p:fltVal val="{v}"/>')
-    return (
-        f'<p:anim calcmode="lin" valueType="num"><p:cBhvr>{timed}{shape_target(spid)}<p:attrNameLst><p:attrName>{name}</p:attrName>'
-        f'</p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val>{value(first)}</p:val></p:tav>'
-        f'<p:tav tm="100000"><p:val>{value(last)}</p:val></p:tav></p:tavLst></p:anim>'
-    )
+    if kind == "x":
+        return between(tree, spid, "ppt_x", "#ppt_x", "#ppt_x+0.1")
+    return between(tree, spid, "style.rotation", 0, TURN)
 
 
 def folded_kinds():
@@ -189,5 +202,43 @@ def others():
     ]
 
 
+def played(name, behaviour, *variants):
+    """A slide whose dials each play `behaviour(tree, spid)` inside containers of the variant's
+    attributes, in trigger sequences as `slide` starts them."""
+    tree = Tree()
+    dials = DIALS[: len(variants)]
+    sequences = []
+    for button, spid, variant in zip(BUTTONS, dials, variants):
+        effect = tree.effect(behaviour(tree, spid), attrs=variant.get("effect", ""))
+        group = tree.group([effect], attrs=variant.get("group", ""))
+        sequences.append(tree.trigger(button, [], clicks=[tree.container(group)]))
+    return Case(name, tree.timing(*sequences), events=[("onClick", 100, b) for b, _ in zip(BUTTONS, dials)], dials=dials)
+
+
+def faded(tree, spid):
+    return f'<p:animEffect transition="in" filter="fade"><p:cBhvr>{timed(tree)}{shape_target(spid)}</p:cBhvr></p:animEffect>'
+
+
+def starts():
+    """What a behaviour that starts into its effect shows before its start and once it is played back to
+    it, by values that start elsewhere than the shape rests."""
+    twice, back = ' repeatCount="2000"', ' autoRev="1"'
+    folded = ' tmFilter="0,0; .5,1; 1,0"'
+    each = ({"effect": twice}, {"effect": back}, {"effect": folded}, {"group": back})
+
+    def one(tree, spid):
+        return between(tree, spid, "style.rotation", 40, 140)
+
+    def two(tree, spid):
+        first = between(tree, spid, "style.rotation", 40, 140, 500, 500)
+        return first + between(tree, spid, "style.rotation", 200, 300, 1000, 500)
+
+    return [
+        played("start-one", one, *each),
+        played("start-two", two, *each),
+        played("start-fade", faded, *each),
+    ]
+
+
 if __name__ == "__main__":
-    write({"first": one_level, "second": two_levels, "third": others}[sys.argv[2]](), sys.argv[1])
+    write({"first": one_level, "second": two_levels, "third": others, "fourth": starts}[sys.argv[2]](), sys.argv[1])

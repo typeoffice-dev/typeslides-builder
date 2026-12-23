@@ -119,20 +119,21 @@ class Tree:
         start = '<p:cond delay="indefinite"/>' + (on_node("onBegin", 2) if auto else "")
         return self.container("".join(groups), start=start, **rest)
 
-    def main(self, clicks, attrs=""):
+    def main(self, clicks, attrs="", acts='concurrent="1" nextAc="seek"'):
+        """The main sequence of the steps `clicks`; `acts` is what its next and previous clicks do."""
         return (
-            f'<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite"{attrs} nodeType="mainSeq"><p:childTnLst>'
+            f'<p:seq {acts}><p:cTn id="2" dur="indefinite"{attrs} nodeType="mainSeq"><p:childTnLst>'
             f"{''.join(clicks)}</p:childTnLst></p:cTn><p:prevCondLst>{PREV}</p:prevCondLst>"
             f"<p:nextCondLst>{NEXT}</p:nextCondLst></p:seq>"
         )
 
-    def trigger(self, spid, groups, attrs="", filtered=True, clicks=None, fill="hold", restart="whenNotActive"):
-        """A trigger sequence a click on the shape `spid` starts, holding one click step of
-        `groups` (or the steps `clicks`), as PowerPoint writes it."""
+    def trigger(self, spid, groups, attrs="", filtered=True, clicks=None, fill="hold", restart="whenNotActive", start=None):
+        """A trigger sequence a click on the shape `spid` (or the condition `start`) starts, holding
+        one click step of `groups` (or the steps `clicks`), as PowerPoint writes it."""
         steps = clicks or [self.container("".join(groups))]
         bubble = ' evtFilter="cancelBubble"' if filtered else ""
         again = f' restart="{restart}"' if restart else ""
-        clicked = on_shape("onClick", spid)
+        clicked = start or on_shape("onClick", spid)
         return (
             f'<p:seq concurrent="1" nextAc="seek"><p:cTn id="{self.id()}"{again}{attrs} fill="{fill}"{bubble} '
             f'nodeType="interactiveSeq"><p:stCondLst>{clicked}</p:stCondLst><p:endSync evt="end" delay="0"><p:rtn val="all"/>'

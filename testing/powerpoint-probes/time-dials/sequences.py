@@ -2,7 +2,9 @@
 that start at a time, trigger sequences pressed again while they play and after they have ended, and
 the values of `restart`.
 
-Usage: python3 -I sequences.py <out.pptx>
+Usage: python3 -I sequences.py <out.pptx> [moves]
+With `moves` the deck holds next and previous clicks on the main sequence: while a step plays, after it
+has ended and before the first one, with each value of `concurrent`, `nextAc` and `prevAc`.
 """
 
 import os
@@ -77,5 +79,51 @@ def cases():
     return [*timed_steps(), *pressed(), *children()]
 
 
+def moved(name, events, *steps, auto=True, acts='concurrent="1" nextAc="seek"', beside=()):
+    """A slide whose main sequence turns a dial a step, each of `steps` `(begin, degrees, ms)` or the
+    attributes of its effect as well; the first step starts with the slide if `auto`."""
+    tree = Tree()
+    clicks = []
+    for i, (spid, (begin, degrees, ms, *attrs)) in enumerate(zip((A, B, C, D), steps)):
+        group = tree.group([tree.effect(tree.turn(spid, degrees, ms), attrs="".join(attrs))])
+        clicks.append(tree.click([group], auto=auto) if i == 0 else tree.container(group, begin))
+    main = tree.main(clicks, acts=acts)
+    records = [(f"on{kind}", ms, A) for kind, ms in events if isinstance(kind, str)]
+    records += [("onClick", ms, button) for button, ms in events if isinstance(button, int)]
+    sequences = [
+        tree.trigger(button, [], clicks=[tree.container(tree.one(spid, degrees=d, ms=ms)) for spid, d, ms in pressed_steps])
+        for button, pressed_steps in beside
+    ]
+    dials = (*DIALS[: len(steps)], *(spid for _, pressed_steps in beside for spid, _, _ in pressed_steps))
+    return Case(name, tree.timing(main, *sequences), events=records, dials=dials)
+
+
+def moves():
+    """Next and previous clicks on the main sequence."""
+    wait = "indefinite"
+    long = (("0", 150, 3000), (wait, 100, 2000), (wait, 100, 1000))
+    during = (("Next", 1000), ("Next", 2000), ("Next", 4000))
+    for name, acts in (
+        ("next-during", 'concurrent="1" nextAc="seek"'), ("next-during-none", 'concurrent="1" nextAc="none"'),
+        ("next-during-alone", 'concurrent="0" nextAc="seek"'), ("next-during-plain", 'concurrent="0" nextAc="none"'),
+        ("next-during-unstated", ""),
+    ):
+        yield moved(name, during, *long, acts=acts)
+    short = (("0", 100, 1000), (wait, 100, 2000), (wait, 100, 1000))
+    yield moved("back-during", (("Next", 1500), ("Prev", 2500), ("Next", 3500), ("Next", 6000)), *short)
+    quick = (("0", 50, 500), (wait, 50, 500), (wait, 50, 500), (wait, 50, 500))
+    yield moved("back-after", (("Next", 1500), ("Prev", 3000), ("Next", 4000), ("Next", 5500)), *quick[:3])
+    yield moved("back-two", (("Next", 1000), ("Next", 2000), ("Prev", 3000), ("Prev", 3500), ("Next", 4500), ("Next", 5500)), *quick)
+    yield moved("back-first", (("Prev", 1000), ("Next", 2000), ("Prev", 4000), ("Prev", 4500)), *quick[:3], auto=False)
+    endless = (("0", 100, 1000, ' repeatCount="indefinite"'), (wait, 100, 1000), (wait, 100, 1000))
+    yield moved("back-endless", (("Next", 1500), ("Prev", 3200), ("Next", 4500)), *endless)
+    pressed_steps = ((D, 150, 3000), (E, 100, 1000))
+    events = ((20, 500), ("Next", 1500), ("Prev", 2500), (20, 4500))
+    yield moved("back-trigger", events, *short, beside=((20, pressed_steps),))
+    timed = (("0", 50, 500), ("0", 50, 500), ("500", 50, 500), (wait, 50, 500))
+    for name, act in (("back-timed", ""), ("back-timed-skip", ' prevAc="skipTimed"')):
+        yield moved(name, (("Next", 3000), ("Prev", 4000), ("Prev", 5000)), *timed, acts='concurrent="1" nextAc="seek"' + act)
+
+
 if __name__ == "__main__":
-    write(cases(), sys.argv[1])
+    write(list(moves()) if sys.argv[2:] == ["moves"] else cases(), sys.argv[1])

@@ -3,8 +3,9 @@
 Reads the clock of every node of a slide's timing tree in the movie PowerPoint for macOS exports:
 how repeats, reversal, speed, acceleration, time filters, lengths, end conditions and fills act on a
 behaviour, an effect, its group and its click step, what exclusive groups and pressed sequences do,
-and which attributes change nothing. `docs/design/playback.md` 「시간 노드의 시각」, 「컨테이너의
-시각」 and 「끝 조건과 애니메이션 후 효과」 state the rules the playback takes from it.
+what starts and ends a node, and which attributes change nothing. `docs/design/playback.md` 「시퀀스와
+단계」, 「시간 노드의 시각」, 「컨테이너의 시각」, 「끝 조건과 애니메이션 후 효과」 and 「슬라이드에서
+일어난 일」 state the rules the playback takes from it.
 
 A dial is a bar, half black and half white, that an effect turns at a steady rate: its angle in a
 movie frame is the time its node has played, and the share of it that shows is what a filter leaves.
@@ -87,6 +88,32 @@ acts on the whole run of the one below it.
 - What a repeat until the next click leaves is under 「End conditions」 (`until-next` records a click
   after which every dial stands at 0, inside a rest).
 
+`containers.py <out> third` puts the attributes on click steps of the main sequence, and folds other
+kinds of behaviour back.
+
+- A click step of the main sequence repeats, reverses, runs at its speed and accelerates as one of a
+  trigger sequence does (`main-steps-first`, `main-steps-second`). Where no click is recorded the export
+  plans when each later step starts: after the lengths of the steps before it, with one equal gap before
+  each step and one after the last that together fill the slide's time. A length counts the step's repeats
+  and its reversal, but not its `spd`.
+- While the time filter of an effect plays back past the start of a `p:anim` of the rotation, of one of
+  `ppt_x` and of a motion path, each goes on past its first value the other way (`folded-kinds`); a
+  reversal stops at it (`reversed-kinds`). At the effect's end each stands at its last value.
+
+`containers.py <out> fourth` turns a dial from 40 to 140 degrees, beginning 500 ms into its effect
+(`start-one`), adds a turn from 200 to 300 after it (`start-two`), and fades a dial in (`start-fade`):
+values that start elsewhere than the dial rests, at 0 and whole.
+
+- A behaviour shows nothing of itself before its start, in the first play as in the next one of a
+  repeat: the dial rests at 0, and whole, for the 500 before it.
+- One that a reversal of its effect or of its group has taken back to its start gives way as well: the
+  dial stands at 0, not at 40, and the faded one is whole again.
+- While a filter plays the effect back past the start of a behaviour, the turn goes on below its first
+  value, and starts over from it after each whole play: the second turn falls from 200 to 100, and from
+  200 again. A fade shows nothing of the shape there. At the effect's end each stands at its last value.
+- Such a filter on one level and a reversal on another make the export compute without an end, so no
+  deck of the probe holds the two together.
+
 ### Exclusive groups
 
 `exclusive.py`. A `p:excl` beside the main sequence holds the turns of the dials A and B, 50 degrees
@@ -135,6 +162,29 @@ a second each, while the main sequence turns C; the slides named `par-` hold the
 
 - The children of a `p:par` beside the main sequence that wait for a click follow their own `restart`,
   as those of an exclusive group do (`pressed-children`).
+
+`sequences.py <out> moves` records next and previous clicks on a main sequence whose first step starts
+with the slide.
+
+- The sequence says what a next click makes of the step it finds playing (`next-during` and its
+  variants):
+
+| `nextAc` | `concurrent` | The step that plays |
+| --- | --- | --- |
+| `seek`, PowerPoint's own | `1`, `0` | stands at its end at once |
+| `none` | `1` | plays on to its end beside the next one |
+| `none`, or none stated | `0`, or none stated | stops where it stands |
+
+- A previous click takes back the step the sequence stands in, playing (`back-during`) or ended
+  (`back-after`): what it changed goes, and the steps before it stand at their ends. A second one takes
+  back the step before (`back-two`); before the first step it does nothing (`back-first`). A step that
+  repeats without an end plays on through it (`back-endless`), and so does a trigger sequence
+  (`back-trigger`).
+- A step that states a delay starts again at once when it is taken back, not after its delay
+  (`back-timed`). With `prevAc="skipTimed"` a previous click plays the last step a click started from its
+  beginning and leaves the timed ones alone (`back-timed-skip`).
+- In a movie a step taken back starts again by itself: at the time planned for it, or at once when that
+  has passed.
 
 ### Attributes
 
@@ -200,12 +250,39 @@ a second each, while the main sequence turns C; the slides named `par-` hold the
   sound that has played out (`sound-end`). `onStopAudio` of the sound's shape is raised neither by its
   end nor by a recorded stop (`sound-events`).
 - `begin` and `end` of a sound's media node are its play and its end, whether a command, a recorded
-  event or its length brings them (`sound-events`, `sound-end`); a bookmark (`onMediaBookmark`) counts as
-  the sound reaches it (`bookmark`).
+  event or its length brings them (`sound-events`, `sound-end`); what ends a silenced one is under
+  「Start conditions」. A bookmark (`onMediaBookmark`) counts as the sound reaches it (`bookmark`).
 - `begin` and `end`, or `onBegin` and `onEnd`, of another node count wherever the node stands: later in
   the same group (`node-later`, `node-later-on`) or in a trigger sequence (`node-in-trigger`).
 - A repeat a shape's click ends stands where the click finds it (`repeats` B, 73 degrees into its
   fourth play).
+
+### Start conditions
+
+`starts.py`. Effects of a step that starts with the slide wait for an event; another dial turns beside
+them for as long as the step plays.
+
+- A click on the shape a node waits for starts it, its `delay` later, whether the condition is on a
+  behaviour, an effect or a start group (`click-long`, `click-levels`). Once every other effect of the
+  step has ended the step has, and the click starts nothing (`click-short`); a step in which nothing has
+  played yet waits on (`click-alone`).
+- A further click follows the effect's `restart`: `always`, and none stated, start it anew,
+  `whenNotActive` only after its end, `never` not at all (`click-again`).
+- An effect that waits for `onNext` or `onPrev` never starts; the next click takes the step to its end,
+  with a step after it or without (`next`, `next-step`).
+- `onMouseOver` starts a node as a click does; `onDblClick` and `onMouseOut` start none in the movie
+  (`pointer`).
+- `begin` and `end`, or `onBegin` and `onEnd`, of another node start one wherever that node stands: later
+  in the same group (`node-later`, `node-later-on`) or in a trigger sequence (`node-in-trigger`).
+- The beginning, a bookmark and the end of a sound's media node start effects (`sound`). A trigger
+  sequence that waits for the node's end starts with it; one that waits for `onStopAudio` or `onEnd` of
+  the sound's shape never does (`sound-out`, `sound-stop`).
+- A sound silenced before it has played out, by a `stop` command (`sound-stop`) or by 「이전 소리 중지」
+  (`sound-silenced`), falls silent at once, but its node ends when it would have played out: a sound of
+  4000 started at 500 and stopped at 2000 ends at 4500. A recorded stop ends the node with the sound.
+- The next click and the previous one stop a sound whose node ends on them, PowerPoint's 「재생 중지:
+  클릭할 때」 (`sound-next`, `sound-prev`), and leave one whose node does not (`sound-kept`).
+- What waits in a step the next click has passed never starts (`sound-next`, `sound-kept`).
 
 ### Words
 
