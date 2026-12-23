@@ -251,6 +251,11 @@ impl Moves {
         Some(PartPlan {
             part: plan.part.clone(),
             root: self.layout_node(&plan.root)?,
+            boxes: plan
+                .boxes
+                .iter()
+                .map(|(k, v)| Some((self.plan_key(k)?, self.site(v)?)))
+                .collect::<Option<_>>()?,
             groups: plan
                 .groups
                 .iter()

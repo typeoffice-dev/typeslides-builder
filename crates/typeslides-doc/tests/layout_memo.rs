@@ -16,9 +16,10 @@ use typecore_model::geometry::{
     ShapeSketch, sketch_stores_nothing, sketched_own_geometry, store_geometry,
 };
 use typecore_model::schema::a;
-use typeslides_doc::{DeckModel, ENTRY, Memo, SlidesWork, build, read_folder};
+use typeslides_doc::{DeckModel, ENTRY, Memo, SlidesWork, build, laid_slide, read_folder};
 use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
+use typeslides_registry::kinds::SLIDE;
 
 /// The quarterly deck with a slide layout whose shapes a `Box` places and three slides
 /// laid out by a `Box`: `boxed-a` and `boxed-b` on that layout, each with an equation and a
@@ -214,6 +215,55 @@ fn the_deck_lays_out_three_slides_and_draws_two_diagrams() {
         "{:?}",
         deck_model.layout.substitutions
     );
+}
+
+#[test]
+fn a_slides_layout_is_answered_with_its_frames_and_none_for_a_slide_with_nothing_laid_out() {
+    let fonts = common::app_fonts();
+    let built = build(&deck(), ENTRY, Some(&fonts)).unwrap_or_else(|e| panic!("{e}"));
+    let slides = &DeckModel::of(&built).deck.slides;
+    let mut answered = Vec::new();
+    for (index, slide) in slides.iter().enumerate() {
+        let Some((plan, laid)) = laid_slide(&built, index) else {
+            continue;
+        };
+        assert!(plan.of(SLIDE, &slide.key), "{}", slide.key);
+        assert_eq!(plan.root.key, laid.root);
+        assert_eq!(plan.boxes.len(), 1, "{}", slide.key);
+        assert!(plan.boxes.keys().all(|key| laid.frames.contains_key(key)));
+        answered.push(slide.key.as_str());
+    }
+    assert_eq!(answered, ["boxed-a", "boxed-b", "boxed-c"]);
+    assert!(laid_slide(&built, slides.len()).is_none());
+}
+
+#[test]
+fn a_kept_slide_whose_lines_moved_says_where_its_box_stands_now() {
+    let fonts = common::app_fonts();
+    let mut files = deck();
+    let mut memo = first(&files, &fonts);
+    let path = "slides/boxed-c.tsx";
+    let line = |built: &Built| {
+        let slides = &DeckModel::of(built).deck.slides;
+        let at = slides.iter().position(|s| s.key == "boxed-c").unwrap();
+        let (plan, _) = laid_slide(built, at).unwrap();
+        let site = plan.boxes.values().next().unwrap();
+        site.source.as_ref().unwrap().line
+    };
+    let before = line(&build(&files, ENTRY, Some(&fonts)).unwrap_or_else(|e| panic!("{e}")));
+    edit(
+        &mut files,
+        path,
+        "export default",
+        "// 상자 하나\nexport default",
+    );
+    // The step compares the build with a full one, the sites of the boxes with it.
+    let did = step(&mut memo, &files, &fonts, &changed(&[path]));
+    assert_eq!(did, Did(0, 3, 0, 2));
+    let kept = memo
+        .build(&files, ENTRY, Some(&fonts), &changed(&[]))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(line(&kept), before + 1);
 }
 
 #[test]

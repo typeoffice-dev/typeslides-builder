@@ -7,8 +7,9 @@ use common::theme;
 use typecore_doc::Files;
 use typecore_layout::taffy::prelude::*;
 use typecore_layout::{LayoutNode, NodeKind};
+use typecore_registry::box_edit::{box_key, drawn_key, node_key};
 use typecore_registry::layout::{Element, ElementKind, PlanKey};
-use typecore_registry::{Child, Diagnostic, Node, Prop, object};
+use typecore_registry::{Child, Diagnostic, Node, Prop, Source, object};
 use typeslides_model::schema::p;
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::kinds::SLIDE;
@@ -121,6 +122,103 @@ fn a_grouped_box_is_one_group_and_its_children_are_inside_it() {
     let boxed = &children(&part.root)[0];
     assert_eq!(part.groups.get(&boxed.key), Some(&vec![1]));
     assert_eq!(element(&children(boxed)[1]).location, vec![1, 1]);
+}
+
+/// `node` written at line `line` of the slide's module.
+fn at_line(line: u32, node: Node) -> Node {
+    let source = Source {
+        file: "slides/one.tsx".into(),
+        line,
+        column: 7,
+        end_line: line,
+        end_column: 60,
+    };
+    Node {
+        source: Some(source),
+        ..node
+    }
+}
+
+#[test]
+fn every_box_is_recorded_where_it_was_written_and_named_by_what_is_drawn_for_it() {
+    let pair = Node::new("Box")
+        .keyed("pair")
+        .prop("group", Prop::Bool(true))
+        .child(shape("b"));
+    let slide = Node::new("Slide").prop("layout", "l".into()).child(at_line(
+        4,
+        Node::new("Box")
+            .child(shape("a"))
+            .child(at_line(6, pair))
+            .child(at_line(9, Node::new("Box").child(shape("c")))),
+    ));
+    let built = build(&deck(&[], slide)).unwrap_or_else(|f| panic!("{f:?}"));
+    let plan = &built.layout.parts[0];
+    let boxes: Vec<_> = plan
+        .boxes
+        .iter()
+        .map(|(key, site)| {
+            let element = site.element.as_ref().unwrap();
+            let line = site.source.as_ref().unwrap().line;
+            (key.path.clone(), line, element.key.as_deref())
+        })
+        .collect();
+    assert_eq!(
+        boxes,
+        [
+            (vec![0], 4, None),
+            (vec![0, 1], 6, Some("pair")),
+            (vec![0, 2], 9, None)
+        ]
+    );
+
+    // The page's own layout is a container and no `Box`.
+    let paths: Vec<&[usize]> = vec![&[], &[0], &[0, 1], &[0, 2]];
+    let names: Vec<String> = paths
+        .iter()
+        .map(|path| node_key("s", plan, plan.container_at(path).unwrap()))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            box_key("s", &[]),
+            box_key("s", &[0]),
+            // The one written as a group is the group drawn.
+            drawn_key("s", &[1]),
+            box_key("s", &[0, 2]),
+        ]
+    );
+    for path in [&[0, 0][..], &[0, 3], &[1]] {
+        assert_eq!(plan.container_at(path), None, "{path:?}");
+    }
+
+    let drawn = |location: &[usize]| plan.at_location(location).map(|n| n.key.path.clone());
+    assert_eq!(drawn(&[0]), Some(vec![0, 0]));
+    assert_eq!(drawn(&[1]), Some(vec![0, 1]));
+    assert_eq!(drawn(&[1, 0]), Some(vec![0, 1, 0]));
+    assert_eq!(drawn(&[2]), Some(vec![0, 2, 0]));
+    assert_eq!(drawn(&[3]), None);
+}
+
+#[test]
+fn the_group_a_box_is_written_as_says_where_the_box_was_written() {
+    let slide = Node::new("Slide").prop("layout", "l".into()).child(at_line(
+        5,
+        Node::new("Box")
+            .keyed("pair")
+            .prop("group", Prop::Bool(true))
+            .child(shape("a")),
+    ));
+    let built = build(&deck(&[], slide)).unwrap_or_else(|f| panic!("{f:?}"));
+    let written = built.sites.parts.units[0]
+        .iter()
+        .find(|site| site.location == [0])
+        .expect("the group has a site");
+    let element = written.site.element.as_ref().unwrap();
+    assert_eq!(element.key.as_deref(), Some("pair"));
+    assert_eq!(written.site.source.as_ref().map(|s| s.line), Some(5));
+    let boxed = built.layout.parts[0].boxes.values().next().unwrap();
+    assert_eq!(boxed.source, written.site.source);
 }
 
 fn frame_prop() -> Prop {

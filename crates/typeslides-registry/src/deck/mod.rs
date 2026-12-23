@@ -612,6 +612,7 @@ impl Builder<'_> {
             let plan = Arc::new(PartPlan {
                 part: id.clone(),
                 root,
+                boxes: expansion.boxes,
                 groups: expansion.groups,
                 areas: expansion
                     .areas

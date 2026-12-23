@@ -118,10 +118,10 @@ use typecore_doc::data::DataInputs;
 pub use typecore_doc::data::{DataFile, DataReport, DataStatus, DataUse};
 use typecore_doc::variants::{OverlayFiles, VariantEvaluated, apply};
 use typecore_font::AppFonts;
-use typecore_layout::NodeKind;
+use typecore_layout::{Laid, NodeKind};
 pub use typecore_model::assets::{AssetError, DocumentFiles, FileBytes};
 use typecore_package::{CryptoError, Question};
-use typecore_registry::layout::{LayoutPlan, PartPlan, PlanNode};
+use typecore_registry::layout::{LayoutPlan, PartPlan, PlanKey, PlanNode};
 use typecore_registry::part::{PartHash, PartIndex, PartOrder};
 use typecore_registry::sites::Sites;
 pub use typecore_registry::steps;
@@ -683,6 +683,21 @@ pub fn layout_placed(built: &Built, index: usize) -> BTreeSet<Vec<usize>> {
 fn slide_plan(built: &Built, index: usize) -> Option<&Arc<PartPlan>> {
     let unit = built.parts.get(index)?;
     built.plan.part(built.parts.order(), SLIDE, &unit.key)
+}
+
+/// The layout plan of the slide at `index` of `built` and that plan laid out, both filed under
+/// the plan's keys: what an edit of a layout reads. `None` for a slide with nothing laid out.
+#[must_use]
+pub fn laid_slide(built: &Built, index: usize) -> Option<(&PartPlan, &Laid<PlanKey>)> {
+    let plan = slide_plan(built, index)?;
+    // The parts are laid out in the order of the plan: the slides last, in deck order.
+    let parts = &DeckModel::of(built).layout.parts;
+    let at = parts.partition_point(|p| match p.part {
+        PartRef::Slide(slide) => slide < index,
+        _ => true,
+    });
+    let info = parts.get(at).filter(|p| p.part == PartRef::Slide(index))?;
+    Some((plan, &info.laid))
 }
 
 /// The shape-tree locations of the elements whose text the build fits on the slide at
