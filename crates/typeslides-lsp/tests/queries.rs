@@ -9,8 +9,7 @@ use crate::lsp_client::{Client, offset, position, quarterly, uri};
 use serde_json::{Value, json};
 use typecore_doc::{Changed, Files};
 use typecore_lsp::{
-    Documents, LspProduct, Options, Snapshot, completion_at, hover_at, quick_fixes,
-    source_range,
+    Documents, LspProduct, Options, Snapshot, completion_at, hover_at, quick_fixes, source_range,
 };
 use typecore_model::language::Language;
 use typecore_registry::{Source, SourceEdit};
