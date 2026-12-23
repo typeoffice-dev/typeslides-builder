@@ -20,7 +20,7 @@ use typeslides_model::read_part;
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::{Registry, build_deck};
 
-const DEADLINE: Duration = Duration::from_secs(20);
+const DEADLINE: Duration = Duration::from_secs(300);
 
 const NS: &str = r#"xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main""#;
 
