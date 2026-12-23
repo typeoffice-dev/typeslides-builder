@@ -9,7 +9,7 @@ use typeslides_model::deck::{Deck, Slide};
 use typeslides_model::schema::p;
 use typeslides_render::{RenderOptions, render_slide, slide_fragment};
 
-use crate::filter::FilterSpec;
+use crate::filter::{FilterSpec, WHEEL_SPOKES, fan_spokes};
 use crate::state::ActiveFilter;
 use crate::transition::Transition;
 use crate::{
@@ -856,7 +856,7 @@ fn a_path_from_the_slide_places_the_centre_and_its_turn_changes_nothing() {
 }
 
 #[test]
-fn a_wheel_of_huge_spokes_draws_in_bounded_time_and_keeps_its_count() {
+fn a_wheel_of_huge_spokes_draws_in_bounded_work_and_keeps_its_count() {
     let d = deck(&[two_boxes("", ""), two_boxes("", "")]);
     let (fa, fb) = (rest(&d, 0), rest(&d, 1));
     for spokes in ["4294967295", "99999999999"] {
@@ -873,15 +873,28 @@ fn a_wheel_of_huge_spokes_draws_in_bounded_time_and_keeps_its_count() {
         };
         assert_eq!(stated, spokes.parse().ok(), "the model keeps the count");
         let kind = Transition::of(slide.transition.as_deref(), "").expect("a transition");
-        let start = std::time::Instant::now();
         let played = transition(&fa, &fb, &kind, 500).expect("composes");
-        played.frame.list.validate().expect("a valid list");
-        typecore_raster::render(&played.frame.list, &played.frame.faces, 0.25).expect("rasters");
+        let list = &played.frame.list;
+        list.validate().expect("a valid list");
+        // The spokes drawn follow from the slide's size, whatever count the deck states: for
+        // each slide a sector a spoke of four outline elements in at most two nested levels,
+        // and a few thousand elements at most for the finer sectors of a few spokes.
+        let most = fan_spokes(list.bounds(), spokes.parse().unwrap_or(WHEEL_SPOKES)) as usize;
+        let mut drawn = 0;
+        for item in &list.items {
+            item.visit(&mut |i| {
+                if let Item::Path(path) = i {
+                    drawn += path.path.elements().len();
+                }
+                Ok(())
+            })
+            .expect("visits");
+        }
         assert!(
-            start.elapsed() < std::time::Duration::from_secs(20),
-            "{:?}",
-            start.elapsed()
+            (most..=16 * most + 5000).contains(&drawn),
+            "{drawn} elements for {most} spokes"
         );
+        typecore_raster::render(list, &played.frame.faces, 0.25).expect("rasters");
     }
 }
 
