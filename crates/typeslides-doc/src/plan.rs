@@ -16,7 +16,7 @@ use typeslides_model::deck::Deck;
 use typeslides_model::schema::p;
 
 use typecore_registry::{Code, Diagnostic, Site, Source};
-use typeslides_registry::plan::PlanFile;
+use typeslides_registry::plan::{PlanFile, Rhythm, SlidePlan};
 
 use typecore_doc::Built;
 use typecore_doc::Files;
@@ -89,11 +89,11 @@ pub fn body_text(body: &a::TextBody) -> String {
         .join("\n")
 }
 
-/// The text of a slide's title placeholder (`title` or `ctrTitle`), the first one its
-/// shape tree holds at its top.
-pub fn slide_title(slide: &p::Slide) -> Option<String> {
+/// The shape of a slide's title placeholder (`title` or `ctrTitle`), the first one its shape
+/// tree holds at its top, with its place there.
+pub fn title_shape(slide: &p::Slide) -> Option<(usize, &p::Shape)> {
     let tree = slide.c_sld.as_deref()?.sp_tree.as_deref()?;
-    tree.choice.iter().find_map(|c| {
+    tree.choice.iter().enumerate().find_map(|(at, c)| {
         let p::GroupShapeChoiceChoice::Sp(shape) = c else {
             return None;
         };
@@ -102,8 +102,27 @@ pub fn slide_title(slide: &p::Slide) -> Option<String> {
             .type_
             .as_ref()
             .is_some_and(|t| matches!(t.format().as_str(), "title" | "ctrTitle"));
-        is_title.then(|| shape.tx_body.as_deref().map(body_text))
-    })?
+        is_title.then_some((at, &**shape))
+    })
+}
+
+/// The text of a slide's title placeholder ([`title_shape`]).
+pub fn slide_title(slide: &p::Slide) -> Option<String> {
+    title_shape(slide)?.1.tx_body.as_deref().map(body_text)
+}
+
+/// The plan's entry of a slide as the deck has it: its key and its title, the rest unsaid.
+pub fn planned_as(key: &str, slide: &p::Slide) -> SlidePlan {
+    SlidePlan {
+        key: key.to_string(),
+        title: normalised(&slide_title(slide).unwrap_or_default()),
+        core_message: String::new(),
+        audience_move: None,
+        relationships: None,
+        rhythm: Rhythm::default(),
+        intent: None,
+        pattern: None,
+    }
 }
 
 /// A title as the comparison reads it: every run of white space, line breaks included, one

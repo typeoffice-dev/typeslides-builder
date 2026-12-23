@@ -84,6 +84,7 @@ mod palette_memo;
 mod picture_bullets;
 mod picture_sizes;
 mod plan_order;
+mod planned_slides;
 mod powerpoint_embedded_faces;
 mod presentation_reads;
 mod preserved_survey;
