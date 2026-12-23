@@ -117,23 +117,25 @@ pub(crate) fn write_back(
     Ok(())
 }
 
+/// The line that says whether a fix was applied, its title worded in `language`.
+fn fix_line(r: &FixResult, language: Language) -> String {
+    let key = if r.applied {
+        "fix-applied"
+    } else {
+        "fix-not-applied"
+    };
+    language.say(
+        key,
+        &[
+            ("title", &r.fix.title_in(language.of_catalog())),
+            ("diagnostic", &r.diagnostic.to_string()),
+        ],
+    )
+}
+
 pub(crate) fn print_fixes(fixes: &[FixResult], language: Language) {
     for r in fixes {
-        let key = if r.applied {
-            "fix-applied"
-        } else {
-            "fix-not-applied"
-        };
-        say!(
-            "{}",
-            language.say(
-                key,
-                &[
-                    ("title", &r.fix.title),
-                    ("diagnostic", &r.diagnostic.to_string())
-                ],
-            )
-        );
+        say!("{}", fix_line(r, language));
         for d in &r.differences {
             say!(
                 "{}",
@@ -246,5 +248,36 @@ fn finish(answer: &impl Serialize, report: &CheckReport, json: bool) -> ExitCode
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use typecore_registry::{Applicability, Code, Fix, FixKind};
+
+    use super::*;
+
+    #[test]
+    fn a_fix_line_words_the_fix_in_the_language_asked_for() {
+        let result = FixResult {
+            diagnostic: Diagnostic::new(Code::ALL[0], "a finding"),
+            fix: Fix::new(
+                FixKind::RENAME_PROP,
+                &[("prop", "colour"), ("name", "color")],
+                Vec::new(),
+                Applicability::MachineApplicable,
+            ),
+            applied: true,
+            differences: Vec::new(),
+            brought_in: Vec::new(),
+            unjudged: None,
+        };
+        let korean = fix_line(&result, Language::Korean);
+        assert!(
+            korean.contains("속성 이름 바꾸기: colour → color"),
+            "{korean}"
+        );
+        let english = fix_line(&result, Language::English);
+        assert!(english.contains(result.fix.title()), "{english}");
     }
 }

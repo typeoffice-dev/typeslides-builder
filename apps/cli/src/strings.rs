@@ -7,6 +7,8 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use typecore_model::language::Language as CatalogLanguage;
+
 /// A language the tool's own text is provided in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Language {
@@ -31,6 +33,14 @@ impl Language {
             "en" => Some(Self::English),
             "ko" => Some(Self::Korean),
             _ => None,
+        }
+    }
+
+    /// The same language for text a crate's catalog holds (a fix's title).
+    pub fn of_catalog(self) -> CatalogLanguage {
+        match self {
+            Self::English => CatalogLanguage::English,
+            Self::Korean => CatalogLanguage::Korean,
         }
     }
 
