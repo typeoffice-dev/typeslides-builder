@@ -19,6 +19,7 @@ pub mod grid;
 pub mod motion;
 pub mod names;
 pub mod page_master;
+pub mod plays;
 pub mod references;
 pub mod resolve;
 pub mod schema;

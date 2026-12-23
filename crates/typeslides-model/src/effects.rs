@@ -2,7 +2,8 @@
 //! 「애니메이션 표시」): one row per effect of the main sequence, in sequence order, with the
 //! click step it belongs to, how it starts, its class and the shape it targets. The effects a
 //! click on a shape starts are rows of their own ([`triggered_rows`]), and the effects on the
-//! parts of one shape's text say which part each plays on.
+//! parts of one shape's text say which part each plays on. [`main_steps`] and [`trigger_steps`]
+//! answer the same rows by the click step and the start group they stand in.
 //!
 //! The rows are read from the slide's `p:timing` itself, never from a copy, so a reader that
 //! edits the tree reads its own change the next time it asks. The cost of a read is the size of
@@ -97,6 +98,35 @@ impl EffectRow {
             && self.group == before.group
             && self.trigger == before.trigger
     }
+}
+
+/// What one click of a sequence plays, or the slide's start.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EffectStep {
+    /// The `p:cNvPr` id of the shape whose click starts its sequence, none in the main one.
+    pub trigger: Option<String>,
+    /// Which click of the sequence it is, as [`EffectRow::step`] counts them.
+    pub number: u32,
+    /// The id of its time node.
+    pub node: Option<i64>,
+    /// Its start groups, in order.
+    pub groups: Vec<EffectGroup>,
+}
+
+impl EffectStep {
+    /// Its effects, group after group.
+    pub fn rows(&self) -> impl Iterator<Item = &EffectRow> {
+        self.groups.iter().flat_map(|group| &group.rows)
+    }
+}
+
+/// Effects whose delays count from one start: a child `p:par` of a click step, or an effect that
+/// stands in the step itself.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EffectGroup {
+    /// The id of the group's time node, none for an effect standing in the step itself.
+    pub node: Option<i64>,
+    pub rows: Vec<EffectRow>,
 }
 
 fn children(ctn: Option<&p::TLCommonTimeNodeData>) -> &[p::TimeNodeListChoiceChoice] {
@@ -213,37 +243,31 @@ fn sequences(
         .filter(move |ctn| ctn.node_type.as_ref() == Some(&kind))
 }
 
-/// The effects of the main sequence of `timing`, in order. The sequences a shape starts are not
-/// listed: they start on the shape's own event, not in the order of the slide
-/// ([`triggered_rows`]).
+/// The click steps of the main sequence of `timing`, in order: step 0 where the first one starts
+/// with the slide, then one for each click.
 #[must_use]
-pub fn effect_rows(timing: &p::SlideTiming) -> Vec<EffectRow> {
-    let mut rows = Vec::new();
+pub fn main_steps(timing: &p::SlideTiming) -> Vec<EffectStep> {
+    let mut steps = Vec::new();
     for main in sequences(timing, p::TLTimeNodeType::MainSeq) {
-        let mut step = 0;
+        let mut number = 0;
         for (index, click) in children(Some(main)).iter().enumerate() {
             let auto = index == 0 && starts_with_slide(click, main.id);
             if !auto {
-                step += 1;
+                number += 1;
             }
             if let p::TimeNodeListChoiceChoice::Par(click) = click {
-                let step = Step {
-                    trigger: None,
-                    number: step,
-                    clicked: !auto,
-                };
-                effects_in(click.c_tn.as_deref(), &step, &mut rows);
+                steps.push(step_of(click.c_tn.as_deref(), None, number, !auto));
             }
         }
     }
-    rows
+    steps
 }
 
-/// The effects a click on a shape starts, sequence after sequence in the order of the file: the
-/// click that starts a sequence plays its first step.
+/// The click steps of the sequences a click on a shape starts, sequence after sequence in the order
+/// of the file: the click that starts a sequence plays its first step.
 #[must_use]
-pub fn triggered_rows(timing: &p::SlideTiming) -> Vec<EffectRow> {
-    let mut rows = Vec::new();
+pub fn trigger_steps(timing: &p::SlideTiming) -> Vec<EffectStep> {
+    let mut steps = Vec::new();
     for sequence in sequences(timing, p::TLTimeNodeType::InteractiveSeq) {
         let trigger = trigger_of(sequence);
         if trigger.is_none() {
@@ -251,16 +275,38 @@ pub fn triggered_rows(timing: &p::SlideTiming) -> Vec<EffectRow> {
         }
         for (number, click) in (1..).zip(children(Some(sequence))) {
             if let p::TimeNodeListChoiceChoice::Par(click) = click {
-                let step = Step {
-                    trigger: trigger.as_deref(),
+                steps.push(step_of(
+                    click.c_tn.as_deref(),
+                    trigger.as_deref(),
                     number,
-                    clicked: true,
-                };
-                effects_in(click.c_tn.as_deref(), &step, &mut rows);
+                    true,
+                ));
             }
         }
     }
-    rows
+    steps
+}
+
+fn rows_of(steps: Vec<EffectStep>) -> Vec<EffectRow> {
+    steps
+        .into_iter()
+        .flat_map(|step| step.groups)
+        .flat_map(|group| group.rows)
+        .collect()
+}
+
+/// The effects of the main sequence of `timing`, in order. The sequences a shape starts are not
+/// listed: they start on the shape's own event, not in the order of the slide
+/// ([`triggered_rows`]).
+#[must_use]
+pub fn effect_rows(timing: &p::SlideTiming) -> Vec<EffectRow> {
+    rows_of(main_steps(timing))
+}
+
+/// The effects a click on a shape starts, sequence after sequence in the order of the file.
+#[must_use]
+pub fn triggered_rows(timing: &p::SlideTiming) -> Vec<EffectRow> {
+    rows_of(trigger_steps(timing))
 }
 
 /// Every effect of a slide's timing: the main sequence's ([`effect_rows`]), then the ones a
@@ -272,17 +318,34 @@ pub fn slide_rows(timing: &p::SlideTiming) -> Vec<EffectRow> {
     rows
 }
 
-/// A click step while its effects are listed.
-struct Step<'a> {
-    /// The shape that starts its sequence, none in the main one.
-    trigger: Option<&'a str>,
-    number: u32,
-    /// Whether a click starts it.
-    clicked: bool,
+/// The shape an effect names by `spid` ([`EffectRow::spid`]), in `tree` or in a group inside it.
+#[must_use]
+pub fn target_shape<'a>(tree: &'a p::GroupShape, spid: &str) -> Option<&'a p::Shape> {
+    let id: i64 = spid.parse().ok()?;
+    tree.choice.iter().find_map(|child| match child {
+        p::GroupShapeChoiceChoice::Sp(shape) => {
+            let own = shape.nv_sp_pr.as_deref()?.c_nv_pr.as_deref()?;
+            (own.id == Some(id)).then_some(shape.as_ref())
+        }
+        p::GroupShapeChoiceChoice::GrpSp(group) => target_shape(group, spid),
+        _ => None,
+    })
 }
 
-/// The effects below a click's `p:par`: its groups' effects, or an effect standing in the click.
-fn effects_in(ctn: Option<&p::TLCommonTimeNodeData>, step: &Step<'_>, rows: &mut Vec<EffectRow>) {
+/// The step `ctn` plays, the `number`th of the sequence of `trigger`; `clicked` when a click
+/// starts it.
+fn step_of(
+    ctn: Option<&p::TLCommonTimeNodeData>,
+    trigger: Option<&str>,
+    number: u32,
+    clicked: bool,
+) -> EffectStep {
+    let mut step = EffectStep {
+        trigger: trigger.map(str::to_owned),
+        number,
+        node: ctn.and_then(|c| c.id),
+        groups: Vec::new(),
+    };
     for child in children(ctn) {
         let p::TimeNodeListChoiceChoice::Par(par) = child else {
             continue;
@@ -290,44 +353,78 @@ fn effects_in(ctn: Option<&p::TLCommonTimeNodeData>, step: &Step<'_>, rows: &mut
         let Some(inner) = par.c_tn.as_deref() else {
             continue;
         };
-        if inner.preset_class.is_some()
-            || matches!(
-                inner.node_type,
-                Some(
-                    p::TLTimeNodeType::ClickEffect
-                        | p::TLTimeNodeType::WithEffect
-                        | p::TLTimeNodeType::AfterEffect
-                )
-            )
-        {
-            if let Some((spid, part)) = target_below(inner) {
-                let first_of_step = rows
-                    .last()
-                    .is_none_or(|r| r.step != step.number || r.trigger.as_deref() != step.trigger);
-                let start = match inner.node_type {
-                    Some(p::TLTimeNodeType::ClickEffect) => EffectStart::Click,
-                    Some(p::TLTimeNodeType::AfterEffect) => EffectStart::After,
-                    Some(p::TLTimeNodeType::WithEffect) => EffectStart::With,
-                    // An effect stating no start follows its click, or the slide.
-                    _ if step.clicked && first_of_step => EffectStart::Click,
-                    _ => EffectStart::With,
-                };
-                rows.push(EffectRow {
-                    spid,
-                    part,
-                    group: inner.grp_id,
-                    trigger: step.trigger.map(str::to_owned),
-                    step: step.number,
-                    start,
-                    class: EffectClass::of(inner.preset_class.as_ref()),
-                    preset: inner.preset_id,
-                    node: inner.id,
-                });
-            }
+        let mut effects = Vec::new();
+        let node = if is_effect(inner) {
+            effects.push(inner);
+            None
         } else {
-            effects_in(Some(inner), step, rows);
+            effects_below(inner, &mut effects);
+            inner.id
+        };
+        let mut rows = Vec::new();
+        for effect in effects {
+            let first = rows.is_empty() && step.rows().next().is_none();
+            rows.extend(row_of(effect, &step, clicked && first));
+        }
+        step.groups.push(EffectGroup { node, rows });
+    }
+    step
+}
+
+/// Whether the time node is an effect: one with a preset class, or one whose kind says how it
+/// starts.
+fn is_effect(ctn: &p::TLCommonTimeNodeData) -> bool {
+    ctn.preset_class.is_some()
+        || matches!(
+            ctn.node_type,
+            Some(
+                p::TLTimeNodeType::ClickEffect
+                    | p::TLTimeNodeType::WithEffect
+                    | p::TLTimeNodeType::AfterEffect
+            )
+        )
+}
+
+/// The effects below a start group, in order.
+fn effects_below<'t>(
+    ctn: &'t p::TLCommonTimeNodeData,
+    effects: &mut Vec<&'t p::TLCommonTimeNodeData>,
+) {
+    for child in children(Some(ctn)) {
+        if let p::TimeNodeListChoiceChoice::Par(par) = child
+            && let Some(inner) = par.c_tn.as_deref()
+        {
+            if is_effect(inner) {
+                effects.push(inner);
+            } else {
+                effects_below(inner, effects);
+            }
         }
     }
+}
+
+/// The row of the effect `ctn` of `step`; none for one that targets no shape. `opens` says whether
+/// it is the first effect a click plays, which an effect stating no start of its own follows.
+fn row_of(ctn: &p::TLCommonTimeNodeData, step: &EffectStep, opens: bool) -> Option<EffectRow> {
+    let (spid, part) = target_below(ctn)?;
+    let start = match ctn.node_type {
+        Some(p::TLTimeNodeType::ClickEffect) => EffectStart::Click,
+        Some(p::TLTimeNodeType::AfterEffect) => EffectStart::After,
+        Some(p::TLTimeNodeType::WithEffect) => EffectStart::With,
+        _ if opens => EffectStart::Click,
+        _ => EffectStart::With,
+    };
+    Some(EffectRow {
+        spid,
+        part,
+        group: ctn.grp_id,
+        trigger: step.trigger.clone(),
+        step: step.number,
+        start,
+        class: EffectClass::of(ctn.preset_class.as_ref()),
+        preset: ctn.preset_id,
+        node: ctn.id,
+    })
 }
 
 #[cfg(test)]
@@ -505,6 +602,49 @@ mod tests {
                 (Some("9"), 2, EffectStart::Click, "6"),
                 (Some("6"), 1, EffectStart::Click, "7"),
             ]
+        );
+    }
+
+    #[test]
+    fn a_step_holds_its_start_groups_and_their_nodes() {
+        let group = |id: u32, delay: u32, effects: &str| {
+            format!(
+                r#"<p:par><p:cTn id="{id}" fill="hold"><p:stCondLst><p:cond delay="{delay}"/></p:stCondLst><p:childTnLst>{effects}</p:childTnLst></p:cTn></p:par>"#
+            )
+        };
+        let steps = format!(
+            r#"<p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>{}{}{}</p:childTnLst></p:cTn></p:par>"#,
+            group(
+                4,
+                0,
+                &format!(
+                    "{}{}",
+                    effect(5, "entr", "clickEffect", 4),
+                    effect(6, "entr", "withEffect", 5)
+                )
+            ),
+            group(7, 500, &effect(8, "exit", "afterEffect", 4)),
+            effect(9, "emph", "withEffect", 5)
+        );
+        let read = main_steps(&timing(&steps));
+        assert_eq!(read.len(), 1);
+        assert_eq!((read[0].number, read[0].node), (1, Some(3)));
+        let groups: Vec<_> = read[0]
+            .groups
+            .iter()
+            .map(|g| (g.node, g.rows.iter().map(|r| r.node).collect::<Vec<_>>()))
+            .collect();
+        assert_eq!(
+            groups,
+            [
+                (Some(4), vec![Some(5), Some(6)]),
+                (Some(7), vec![Some(8)]),
+                (None, vec![Some(9)]),
+            ]
+        );
+        assert_eq!(
+            read[0].rows().cloned().collect::<Vec<_>>(),
+            effect_rows(&timing(&steps))
         );
     }
 }
