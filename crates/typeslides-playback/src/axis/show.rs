@@ -315,6 +315,26 @@ impl ShowAxis {
         Some((after, self.start(after)))
     }
 
+    /// The position the show stood at before the one that starts at `at` of the part at `place`:
+    /// the end of the step before, or of the slide the show plays before. `None` at the start of
+    /// the show.
+    #[must_use]
+    pub fn before(&self, place: usize, at: &Position) -> Option<(usize, Position)> {
+        let segment = self.segments.get(place)?;
+        let step = match *at {
+            Position::Step { step, .. } => step.checked_sub(1),
+            Position::Transition { .. } => None,
+            Position::End => return None,
+        };
+        if let Some(step) = step {
+            return Some((place, segment.position(step, segment.step_length(step))));
+        }
+        let before = self.shown_before(place)?;
+        let segment = &self.segments[before];
+        let last = segment.last_step();
+        Some((before, segment.position(last, segment.step_length(last))))
+    }
+
     /// The position the show enters the part at `place` at: the start of its transition, or of its
     /// first step.
     #[must_use]

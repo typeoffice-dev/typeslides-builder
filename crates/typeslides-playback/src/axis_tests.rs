@@ -170,6 +170,12 @@ fn time_played_back_returns_and_stops_at_the_click_before() {
         axis.passed(1, &step(1, 1, 300, 300), -900),
         Some((1, step(1, 1, 0, 0), true))
     );
+    // The step before it, and the slide before that one.
+    let before = axis.before(1, &step(1, 1, 300, 300));
+    assert_eq!(before, Some((1, step(1, 0, 0, 0))));
+    let before = axis.before(1, &step(1, 0, 0, 0));
+    assert_eq!(before, Some((0, step(0, 2, 4000, 5000))));
+    assert_eq!(axis.before(0, &step(0, 0, 0, 0)), None);
     // The start of the show stops it too, within the transition as on it.
     let first = Position::Transition {
         slide: 0,
