@@ -53,7 +53,7 @@ const COMPONENTS: &[(&str, &str)] = &[
         include_str!("../../../packages/components/src/registered.js"),
     ),
     // The name JSX compiles against is the same module as the one the package's own
-    // modules import, so the runtime's call stack is one stack.
+    // modules import, so the runtime keeps one record of what it made.
     (
         concat!(presentation_package!(), "/jsx-dev-runtime"),
         "export * from \"./jsx-dev-runtime.js\";\n",
@@ -61,6 +61,46 @@ const COMPONENTS: &[(&str, &str)] = &[
     (
         concat!(presentation_package!(), "/jsx-dev-runtime.js"),
         include_str!("../../../packages/components/src/jsx-dev-runtime.js"),
+    ),
+    (
+        concat!(presentation_package!(), "/jsx-designs.js"),
+        include_str!("../../../packages/components/src/jsx-designs.js"),
+    ),
+    (
+        concat!(presentation_package!(), "/jsx-elements.js"),
+        include_str!("../../../packages/components/src/jsx-elements.js"),
+    ),
+    (
+        concat!(presentation_package!(), "/jsx-frames.js"),
+        include_str!("../../../packages/components/src/jsx-frames.js"),
+    ),
+    (
+        concat!(presentation_package!(), "/jsx-links.js"),
+        include_str!("../../../packages/components/src/jsx-links.js"),
+    ),
+    (
+        concat!(presentation_package!(), "/jsx-positions.js"),
+        include_str!("../../../packages/components/src/jsx-positions.js"),
+    ),
+    (
+        concat!(presentation_package!(), "/jsx-reading.js"),
+        include_str!("../../../packages/components/src/jsx-reading.js"),
+    ),
+    (
+        concat!(presentation_package!(), "/jsx-relink.js"),
+        include_str!("../../../packages/components/src/jsx-relink.js"),
+    ),
+    (
+        concat!(presentation_package!(), "/jsx-runs.js"),
+        include_str!("../../../packages/components/src/jsx-runs.js"),
+    ),
+    (
+        concat!(presentation_package!(), "/jsx-taking.js"),
+        include_str!("../../../packages/components/src/jsx-taking.js"),
+    ),
+    (
+        concat!(presentation_package!(), "/jsx-values.js"),
+        include_str!("../../../packages/components/src/jsx-values.js"),
     ),
     (
         concat!(presentation_package!(), "/jsx-runtime"),
