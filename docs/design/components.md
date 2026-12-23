@@ -459,7 +459,7 @@ PowerPoint 16.114는 그런 덱을 연 뒤 저장하지 않아도 복구를 요�
 | `BulletList` | `items`(문자열 또는 `{ text, items }`)의 단계별 `P`. 단계마다 글머리 기호를 텍스트 왼쪽 0.25인치에 둔다 |
 | `DataTable` | `columns`(열 너비)와 `rows`(텍스트 또는 `{ text, colSpan, rowSpan, fill, border }`)의 표. 셀의 `fill`은 셀 채우기를, `border`는 셀의 네 테두리(`lnL`, `lnR`, `lnT`, `lnB`)를 같은 선으로 쓴다. 병합 범위에서 가려진 셀을 계산하고, 행과 열 ID는 PowerPoint가 새 표에 매기는 값(행 10000부터, 열 20000부터)으로 쓴다 |
 | `BarChart`, `LineChart`, `PieChart`, `AreaChart`, `ScatterChart`, `RadarChart` | `Chart`와 차트 종류 그룹, 계열, 축, 범례. `graphicFrame` 설정(계약 버전 3)은 차트를 보여 주는 그래픽 프레임의 스키마 props로 `Chart`의 `graphicFrame`에 그대로 넘긴다 |
-| `Animate`와 프리셋 효과(`Appear`, `Fade`, `FlyIn`, `Wipe`, `Zoom`, `Split`, `FloatIn`, `FadeOut`) | 슬라이드의 `SlideTiming`. 효과마다 PowerPoint가 쓰는 시간 노드를 쓴다 |
+| `Animate`와 효과 컴포넌트(「효과 컴포넌트」) | 슬라이드의 `SlideTiming`. 효과마다 PowerPoint가 쓰는 시간 노드를 쓴다 |
 | `KpiTile` | 라벨, 큰 수치, 증감을 세로로 쌓은 `Box`와 텍스트 `Shape` |
 | `TakeawayBand` | 채운 사각형 `Shape` 하나와 그 안의 요약 문장 |
 | `QuoteBlock` | 인용문 `Shape`와 출처 `Shape`를 쌓은 `Box` |
@@ -479,11 +479,44 @@ PowerPoint 16.114는 그런 덱을 연 뒤 저장하지 않아도 복구를 요�
 쓴다. 미디어 그림과 타이밍, `DataTable`의 표는 PowerPoint가 같은 덱을 다시 저장한 결과와 도형 이름을
 제외하고 같다.
 
+### 효과 컴포넌트
+
 `Animate`는 `Slide`의 자식이고, 자식 효과를 적힌 순서대로 재생한다. 효과는 `target`(도형 키),
-`start`(`onClick` · `withPrevious` · `afterPrevious`), `duration`과 `delay`(초)를 받고, `FlyIn`과 `Wipe`는
-`from`(`top` · `right` · `bottom` · `left`)을 받는다. 첫 효과가 이전 효과와 함께나 다음에 시작하면 슬라이드와 함께 시작하고(PowerPoint 16.114 측정: 첫 단계의 시작 조건에 `onBegin`이 주 시퀀스를 가리킨다), 그 밖의 첫 효과는 클릭으로 시작한다. 시간 노드 구조와 번호는
+`start`(`onClick` · `withPrevious` · `afterPrevious`), `duration`과 `delay`(초)를 받는다. 첫 효과가 이전 효과와 함께나 다음에 시작하면 슬라이드와 함께 시작하고(PowerPoint 16.114 측정: 첫 단계의 시작 조건에 `onBegin`이 주 시퀀스를 가리킨다), 그 밖의 첫 효과는 클릭으로 시작한다. 시간 노드 구조와 번호는
 `testing/powerpoint-probes/effects`의 측정을 따르고, 덱 테스트는 모든 효과를 쓴 슬라이드의 타이밍이
 PowerPoint가 같은 슬라이드를 저장한 결과와 같은지 비교한다.
+
+효과 컴포넌트는 종류마다 다음과 같다. 자기 속성이 있는 컴포넌트는 도형이 바뀌는 값을 그 속성으로 받는다.
+
+| 종류 | 컴포넌트 | 자기 속성 | 값을 쓰는 시간 노드 |
+| --- | --- | --- | --- |
+| 나타내기 | `Appear`, `Fade`, `Zoom`, `Split`, `FloatIn` | | |
+| 나타내기 | `FlyIn`, `Wipe` | `from`: 들어오는 방향(`top` · `right` · `bottom` · `left`). 기본값 `bottom` | 프리셋 옵션(`presetSubtype`)과 그 방향의 동작 |
+| 강조 | `FillColor` · `LineColor` · `FontColor` | `color`: 바뀐 뒤의 색. 기본값 강조 2 | `p:animClr`(`fillcolor` · `stroke.color` · `style.color`) |
+| 강조 | `GrowShrink` | `size`: 도형 크기에 대한 비율. 하나(`"150%"`)이면 너비와 높이에 함께 쓰고, `{ width, height }`이면 따로 쓴다. `[{ at, size }]`는 한 번 재생하는 동안의 시점마다 크기를 정한다. 기본값 `150%` | `p:animScale`. 시점이 있으면 너비와 높이의 `p:anim`(`ppt_w` · `ppt_h`) 키프레임 |
+| 강조 | `Spin` | `by`: 시계 방향 각도. 음수이면 반대 방향. 기본값 `360deg` | `p:animRot` |
+| 강조 | `Transparency` | `amount`: 투명한 정도. 기본값 `50%`. `duration`이 없으면 슬라이드가 끝날 때까지 이어진다 | `p:set`(`style.opacity`)과 `image` 필터의 `p:animEffect` |
+| 끝내기 | `FadeOut` | | |
+| 이동 경로 | `MotionPath` | `path`: 도형이 있는 곳에서 시작하는 경로. `M` · `L` · `C` · `Z` 명령과, 열린 경로의 끝 `E`로 쓰고, 점은 슬라이드 너비와 높이에 대한 비율이다. 기본값은 슬라이드 높이의 4분의 1만큼 아래로 가는 직선 | `p:animMotion` |
+
+`MotionPath`의 `preset`과 `marks`는 가져온 경로를 원래대로 쓰기 위한 값이다. `preset`은 PowerPoint가 경로 종류에 매긴 번호이고,
+`marks`는 경로의 점을 편집할 때 PowerPoint가 쓰는 값(`ptsTypes` · `rAng` · `rCtr`)이다. 직접 쓴 `path`의 번호는 0이고, 경로의
+점을 바꾸는 편집은 `marks`를 지운다. 점마다 지나는 시점은 정할 수 없다. `p:animMotion`에 그 값이 없다.
+
+텍스트에 재생하는 효과는 `build`로 재생 단위를 받는다. `FillColor`와 `LineColor`는 도형의 채우기와 선을 바꾸므로
+받지 않는다.
+
+| `build` | 재생 단위 | 시간 노드 |
+| --- | --- | --- |
+| `object`(기본값) | 도형 전체를 한 번에 재생한다 | 효과 하나 |
+| `paragraph` | 배경(채우기, 선 또는 도형 스타일이 있을 때)을 먼저, 그다음 문단을 차례로 재생한다. 첫 수준 문단이 단위이고, 더 깊은 문단은 바로 앞 단위와 함께 재생한다 | 배경(`p:bg`)과 문단(`p:pRg`)마다 효과 하나. 빈 문단은 건너뛴다 |
+| `word` · `letter` | 단어나 글자를 차례로 재생한다 | 효과 하나와 `p:iterate`(`wd` · `lt`) |
+
+`gap`은 한 단위가 시작하고 다음 단위가 시작할 때까지의 간격이다. 초나 `duration`에 대한 비율로 쓴다. 단어와 글자는 `gap`이
+없으면 길이의 10%(길이가 0이면 0.5초) 간격으로 재생한다. 문단은 `gap`이 없으면 단위마다 `start`대로 시작하고, `gap`이 있으면
+첫 단위만 `start`대로 시작하고 나머지는 이전 효과와 함께 `gap`만큼 늦게 시작한다. `gap={0}`이면 모든 단위를 한 번에
+재생한다. 문단과 단어의 수는 대상 도형의 텍스트에서 읽으므로, 텍스트가 바뀌면 같은 슬라이드를 다시 빌드할 때 효과도
+바뀐다. 단어는 프레젠테이션의 텍스트 언어로 나눈다. 텍스트가 없는 도형에 쓴 `paragraph`는 진단으로 보고한다.
 
 모든 효과는 재생 방식도 속성으로 받아 효과의 시간 노드(`p:cTn`)에 쓴다.
 
@@ -502,13 +535,15 @@ PowerPoint가 같은 슬라이드를 저장한 결과와 같은지 비교한다.
 
 `afterPrevious` 효과는 앞 시작 묶음이 끝나는 시점에 시작하는 새 시작 묶음을 연다. 시작 묶음은 가장 늦게
 끝나는 효과와 함께 끝난다. 효과가 끝나는 시점은 `지연 + 한 번 재생하는 길이 × 재생 횟수`이고,
-`autoReverse`이면 길이를 두 배로 계산한다. PowerPoint와 같이 `speed`와 반복하는 총 길이(`repeatDur`)는
+`autoReverse`이면 길이를 두 배로 계산한다. 단어나 글자를 차례로 재생하면 마지막 단위가 시작할 때까지의 시간을
+더한다. PowerPoint와 같이 `speed`와 반복하는 총 길이(`repeatDur`)는
 계산에 넣지 않고, 끝이 정해지지 않은 효과는 길이를 0으로 계산한다(PowerPoint 16.114 측정,
 `testing/powerpoint-probes/effect-options`).
 
 빌드 목록과 효과의 빌드 그룹(`grpId`)은 대상 도형의 종류에 따라 registry가 채운다. 텍스트가 있는 도형은
 `p:bldP`(채우기, 선 또는 도형 스타일이 있으면 `animBg`)를 받고, 그래픽 프레임은 `p:bldGraphic`을 받는다.
-텍스트가 없는 도형, 그림, 그룹은 빌드 목록에 넣지 않는다.
+텍스트가 없는 도형, 그림, 그룹은 빌드 목록에 넣지 않는다. `FillColor`와 `LineColor`는 빌드 그룹도 빌드 목록도 받지 않는다.
+문단별로 재생하는 효과의 `p:bldP`에는 `build="p"`를, 모든 단위를 한 번에 재생하면 `build="allAtOnce"`를 쓴다.
 
 `Animate`는 효과 컴포넌트와 함께 `Kept`를 자식으로 받는다. `Kept`는 가져온 프레젠테이션의 효과 가운데
 효과 컴포넌트로 쓸 수 없는 효과 하나를 담는다. `effect`는 그 효과의 시간 노드(`p:par`)를 스키마 속성으로
