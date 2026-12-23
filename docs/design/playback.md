@@ -70,8 +70,10 @@ PDF, PNG, SVG는 계속 쉬는 상태를 그리며, 재생은 이 출력을 바�
   않는다. 트리거 시퀀스와 주 시퀀스의 단계는 서로를 끝내지 않고 각자의 시각으로 함께 재생된다. 주 시퀀스의 마지막
   단계 뒤에 누른 트리거도 그 시퀀스를 재생하고 다음 슬라이드로 이동하지 않는다. 이 규칙은 PowerPoint 16.114의
   슬라이드 쇼에서 잰 것이다(재생 VRT 사례 `playback-show`, `playback-triggers`).
-- `p:excl`(한 번에 자식 하나만 재생)도 같은 방식으로 시퀀스를 이룬다. 자식이 끝나거나 다음 자식이 시작될 때의
-  처리는 ECMA-376 1부 19.5의 정의를 따른다.
+- 주 시퀀스 옆(`tmRoot` 아래)의 `p:excl`은 자식을 한 번에 하나만 재생한다. 다음 자식이 시작하면 재생 중이던 자식은
+  그 시각에 끝나고, 끝난 뒤의 값은 그 자식의 `fill`을 따른다. 끝난 자식은 다음 자식이 끝나도 이어서 재생하지 않는다.
+  자식의 지연은 `p:excl`의 시작에서 재고, 주 시퀀스는 `p:excl`의 자식이 바뀌어도 그대로 재생한다. 같은 위치의 `p:par`는
+  자식을 함께 재생한다(PowerPoint 16.114에서 측정, `testing/powerpoint-probes/time-dials`).
 - PowerPoint 16.114는 시퀀스를 클릭, 클릭 안의 시작 시각 묶음, 묶음 안의 효과, 효과 안의 동작으로만 읽는다.
   효과는 묶음 없이 클릭에 바로 있어도 되고, 프리셋 속성이 없어도 된다. 시퀀스 아래에 이보다 깊은 `p:par`(묶음
   안에서 효과를 담은 `p:par`, 효과 안의 `p:par`)나 `p:seq`, `p:excl`이 있으면 덱을 열 때 복구를 묻고, 복구한
@@ -99,21 +101,43 @@ PDF, PNG, SVG는 계속 쉬는 상태를 그리며, 재생은 이 출력을 바�
 | --- | --- |
 | `p:stCondLst` | 시작 조건. `delay`(ms), 앞 노드의 시작이나 끝(`evt="begin"`, `evt="end"`, `p:tn`), 클릭(`indefinite`), 트리거(`onClick`) |
 | `dur` | 한 번 재생하는 길이(ms). `indefinite`는 끝 조건이나 부모가 끝낼 때까지 |
-| `repeatCount` | 반복 횟수(1000분의 1 단위, `indefinite`는 다음 클릭이나 슬라이드가 끝날 때까지). PowerPoint는 효과의 반복을 효과의 `p:par`에 쓰므로, 길이가 없는 컨테이너의 반복은 자식이 모두 끝나는 시각을 한 회로 보고 자식을 다시 재생한다 |
-| `repeatDur` | 반복을 포함한 전체 길이 상한. 컨테이너에서도 같다 |
-| `autoRev` | 한 번 재생한 뒤 거꾸로 한 번 더 재생한다. 한 회의 길이가 두 배가 된다 |
-| `accel`, `decel` | 시작과 끝에서 가속하고 감속하는 비율(100000분의 1 단위). `accel`은 100%를, `decel`은 100%에서 `accel`을 뺀 값을 넘지 않는다. 빠르기는 SMIL의 일정한 가속이 아니라 가속 구간에서 `(1 - cos)/2`로 오르고 감속 구간에서 같은 모양으로 내리는 올린 코사인 곡선이며, 그 사이는 일정하다. 진행률은 가속 구간에서 `v/2 · (u - a/π · sin(πu/a))`, 가운데에서 `v·a/2 + v(u - a)`이고 감속 구간은 이를 뒤집은 값이다(`v = 1/(1 - (a + b)/2)`). 효과 노드와 그 위의 컨테이너 모두 이 규칙을 따른다. 속도(`spd`), 되돌리기(`autoRev`), 가속과 감속을 적용한 뒤 시간 필터(`tmFilter`)를 적용한다. 단어 단위 이동 경로(가속과 감속 각 50%, 600 ms)의 동영상 프레임과 0.6 px 안에서 맞는다 |
-| `spd` | 재생 속도 배율 |
-| `fill` | 노드가 끝난 뒤의 값. `hold`와 `freeze`는 끝 값을 유지하고, `remove`는 동작 전의 값으로 되돌린다 |
+| `repeatCount` | 반복 횟수(1000분의 1 단위, `indefinite`는 다음 클릭이나 슬라이드가 끝날 때까지). 컨테이너의 한 회는 「컨테이너의 시각」을 따른다 |
+| `repeatDur` | 반복을 포함한 전체 길이 상한. 횟수를 쓰지 않으면 이 길이가 지날 때까지 반복한다 |
+| `autoRev` | 한 번 재생한 뒤 거꾸로 한 번 더 재생한다. 한 회의 길이가 두 배가 된다. 클릭의 `p:par`는 「컨테이너의 시각」을 따른다 |
+| `accel`, `decel` | 시작과 끝에서 가속하고 감속하는 비율(100000분의 1 단위). `accel`은 100%를, `decel`은 100%에서 `accel`을 뺀 값을 넘지 않는다. 빠르기는 SMIL의 일정한 가속이 아니라 가속 구간에서 `(1 - cos)/2`로 오르고 감속 구간에서 같은 모양으로 내리는 올린 코사인 곡선이며, 그 사이는 일정하다. 진행률은 가속 구간에서 `v/2 · (u - a/π · sin(πu/a))`, 가운데에서 `v·a/2 + v(u - a)`이고 감속 구간은 이를 뒤집은 값이다(`v = 1/(1 - (a + b)/2)`). 동작, 효과, 그 위의 컨테이너가 모두 이 규칙을 따른다. 속도(`spd`), 되돌리기(`autoRev`), 가속과 감속을 적용한 뒤 시간 필터(`tmFilter`)를 적용한다. 단어 단위 이동 경로(가속과 감속 각 50%, 600 ms)의 동영상 프레임과 0.6 px 안에서 맞는다 |
+| `spd` | 재생 속도 배율(100000분의 1 단위). 노드의 길이와 반복에 적용하고 노드 자신의 지연에는 적용하지 않는다. 0보다 작으면 동작을 끝 값에서 처음 값으로 재생한다 |
+| `fill` | 노드가 끝난 뒤의 값. `hold`와 `freeze`는 끝 값을 유지하고, `remove`와 `transition`은 동작 전의 값으로 되돌린다. 값을 쓰지 않은 노드도 되돌린다 |
 | `restart` | 노드가 다시 시작될 수 있는 조건 |
 | `p:endCondLst` | 끝 조건. `delay`만 있는 조건은 부모가 시작한 뒤 그 시각에, `p:tn`을 가리키는 조건은 그 노드의 시작이나 끝에서 `delay` 뒤에, `evt="onNext"`는 다음 클릭에 노드를 끝낸다. 조건이 여럿이면 가장 이른 시각이다. 끝난 노드의 값은 `fill`을 따른다 |
 | `endSync` | 길이가 없는 컨테이너가 끝나는 자식. `rtn="first"`는 먼저 끝나는 자식, `last`와 `all`은 마지막에 끝나는 자식, `p:tn`은 그 자식이다. 컨테이너가 끝나면 아직 재생 중인 자식은 컨테이너의 `fill`대로 그 자리에 멈춘다 |
 | `tmFilter` | 진행률을 바꾸는 시간 필터. `시각,진행률` 쌍을 `;`로 이으며, 그 사이는 직선으로 잇는다. 동작에 있으면 `accel`과 `decel`을 적용한 진행률에, 효과의 `p:par`에 있으면 자식이 보는 시각에 적용한다 |
-| `p:subTnLst` | 효과가 끝난 뒤의 효과(「애니메이션 후」). `masterRel="sameClick"`인 노드는 효과의 시각에서 재고, `nextClick`인 노드는 다음 클릭이 시작하는 단계의 처음에 재생한다 |
+| `p:subTnLst` | 효과가 끝난 뒤의 효과(「애니메이션 후」). `masterRel="sameClick"`인 노드는 효과의 시각에서 재고, `nextClick`인 노드는 다음 클릭이 시작하는 단계의 처음에 재생한다. `lastClick`이거나 값을 쓰지 않은 노드는 재생하지 않는다. 효과의 소리(`p:audio`)는 `masterRel`과 관계없이 효과와 함께 재생한다 |
 | `p:iterate` | 대상 텍스트를 요소, 단어, 글자 단위(`type`)로 나눠 같은 동작을 차례로 시작한다. 간격은 절대 시간(`p:tmAbs`)이나 길이의 비율(`p:tmPct`)이다 |
 
 `accel`과 `decel`이 없는 효과는 진행률이 시간에 비례한다. PowerPoint 16.114가 내보낸 동영상에서 나타내기
 「페이드」와 「날아오기」는 선형으로 진행했다(`testing/powerpoint-probes/playback`).
+
+### 컨테이너의 시각
+
+효과의 `p:par`, 시작 시각 묶음, 클릭의 `p:par`에도 위 속성을 쓸 수 있다. 속성이 있는 컨테이너의 자식은 지연, 길이,
+반복을 모두 그 컨테이너의 시각으로 잰다. 재생은 노드마다 위 컨테이너의 시각부터 차례로 계산한다. 아래 규칙은 일정한
+빠르기로 회전하는 막대로 쟀다. 속성을 동작, 효과, 묶음, 클릭 가운데 한 층에만 쓴 슬라이드를 PowerPoint 16.114의
+동영상으로 내보내 막대의 각도를 0.1° 단위로 읽었다(`testing/powerpoint-probes/time-dials`).
+
+- 반복: 길이가 없는 컨테이너의 한 회는 컨테이너의 시작부터 자식이 모두 끝나는 시각까지다. 회마다 자식의 지연부터 다시
+  재생한다. 마지막 회가 도중에 끝나면 그 시각의 값에서 멈춘다. 500 ms 뒤에 시작해 1000 ms 동안 100°
+  회전하는 자식을 2.5회 반복하면 마지막 회의 750 ms에서 끝나 25°에 멈췄다. 컨테이너에 `dur`이 있으면 한 회는 그 길이다. 자식이 더 길면 그
+  시각의 값에서 멈추고, 더 짧으면 남은 시간 동안 끝 값을 유지한 뒤 다음 회를 시작한다.
+- 되돌리기: 효과와 묶음의 자식은 한 회를 거꾸로 재생해 처음 값으로 돌아간다. 클릭의 `p:par`에 `autoRev`가 있으면
+  되돌아가는 절반 동안 자식을 재생하지 않고, 자식이 바꾼 값은 동작 전의 값으로 되돌린다. 반복이 있으면 다음 회의 앞
+  절반에서 다시 재생한다.
+- 속도: 컨테이너의 `spd`는 자식의 지연과 길이에 함께 적용한다. 컨테이너 자신의 지연은 바뀌지 않는다. `spd`가 0보다
+  작은 컨테이너의 자식은 재생하지 않는다.
+- 가속과 감속: 자식의 지연까지 포함한 한 회 전체에 적용한다. 그래서 자식의 시작 시각도 함께 바뀐다.
+- 시간 필터: 필터의 진행률이 줄어드는 구간에서는 자식의 시각이 거꾸로 간다. 이미 시작한 자식은 자기 시작보다 앞선
+  시각에서도 멈추지 않고 처음 값을 지나 반대쪽으로 계속 바뀐다. 컨테이너가 끝나면 필터를 적용하지 않은 끝 값이 된다.
+- 끝난 뒤의 값: 어느 층의 노드든 끝나면 그 노드의 `fill`을 적용한다. `fill`을 쓰지 않은 효과나 묶음이 끝나면 안쪽 동작에
+  `fill="hold"`가 있어도 값을 되돌린다.
 
 ### 끝 조건과 애니메이션 후 효과
 
@@ -125,7 +149,10 @@ PowerPoint 16.114의 AppleScript `add effect`로 효과를 만들어 저장한 �
   쓴다. 동영상에서 도형은 페이드가 끝난 다음 영상 프레임에 사라졌다.
 - 「다음 클릭할 때 숨기기」는 같은 `p:set`에 `masterRel="nextClick"`을 쓰고 시작 조건을 쓰지 않는다. 동영상에서
   도형은 다음 클릭이 시작하는 단계의 첫 영상 프레임에 사라졌다. 재생은 이 노드를 다음 클릭의 단계 처음에 둔다.
-  「어둡게」는 같은 자리의 `p:animClr`이다.
+  「어둡게」는 같은 위치에 쓰는 `ppt_c`의 `p:animClr`이고, 도형의 채우기, 선, 글자를 한 색으로 바꾼다(「동작이 바꾸는
+  값」).
+- `masterRel`이 `lastClick`이거나 없는 노드는 효과가 끝난 뒤에도, 다음 클릭과 그다음 클릭 뒤에도 재생하지 않았다
+  (`testing/powerpoint-probes/time-dials`). [MS-OI29500]도 PowerPoint가 `lastClick`을 지원하지 않는다고 적는다.
 - 반복 3회와 반복 2.5초는 효과의 `p:par`에 `repeatCount="3000"`과 `repeatDur="2500"`으로 쓴다.
 - `delay="1300"`만 있는 끝 조건은 묶음보다 500 ms 늦게 시작한 효과도 묶음 시작에서 1300 ms에 끝냈다. 끝 조건의
   `delay`는 시작 조건과 같이 부모가 시작한 시각에서 잰다.
@@ -192,7 +219,7 @@ PowerPoint 16.114의 AppleScript `add effect`로 효과를 만들어 저장한 �
   찾는다. `num`은 1부터 세는 슬라이드 위치, `sid`는 `p:sldId@id`, `cid`는 슬라이드의 `p14:creationId`다.
   슬라이드를 차례로 보며 `sid`와 `cid`가 모두 맞는 슬라이드를 바로 고르고, 없으면 `cid`가 맞는 첫 슬라이드, `sid`가 맞는
   슬라이드, `num` 위치의 슬라이드 순서로 고른다. `sid`가 없으면 `num` 위치의 슬라이드다(PowerPoint 16.114에서 측정: 슬라이드 여섯 장 중
-  두 장이 같은 `p14:creationId`를 가진 덱에 이 링크를 붙여 넣으면 단계마다 이 규칙대로 슬라이드를 고르고, `cid`를 맞춤 쇼 ID와 같게 써도
+  두 장의 `p14:creationId`가 같은 덱에 이 링크를 붙여 넣으면 단계마다 이 규칙대로 슬라이드를 고르고, `cid`를 맞춤 쇼 ID와 같게 써도
   고른 슬라이드는 같았다, `testing/powerpoint-probes/numbered-jumps`). 찾은 이동은 슬라이드 ID로 가므로
   나중에 슬라이드를 옮겨도 유지되고, 찾지 못하면 동작 없음(`ppaction://noaction`)이 된다. 덱 안에 이 형식이 있으면 PowerPoint는
   복구하겠느냐고 묻는다. 가져오기는 같은 규칙으로 이 링크를 찾은 슬라이드로 가는 관계로 바꾸거나, 찾지 못하면
@@ -296,7 +323,8 @@ PowerPoint 16.114에서 잰 예행 연습의 시간 규칙은 다음과 같고, 
 - 사건 기록(`p14:showEvtLst`)의 다음 클릭 기록(`p14:triggerEvt type="onNext"`)도 같은 규칙으로 재생한다. 시각은
   `ST_UniversalTimeOffset`이고 단위가 없으면 ms다. PowerPoint 16.114의 동영상은 500 ms에 기록한 클릭을 단위가 있든
   없든 그 시각에 재생했다(`testing/powerpoint-probes/narration`). 시각만 표시하는 `p14:nullEvt`는 아무것도
-  시작하지 않는다. 도형 클릭 기록(`type="onClick"`, 대상 `objId`)은 그 시각에 그 도형의 트리거 시퀀스를 시작한다.
+  시작하지 않는다. `objId`가 슬라이드에 없는 개체를 가리키는 다음 클릭 기록은 재생하지 않는다(PowerPoint 16.114에서
+  측정, `testing/powerpoint-probes/time-dials`). 도형 클릭 기록(`type="onClick"`, 대상 `objId`)은 그 시각에 그 도형의 트리거 시퀀스를 시작한다.
   PowerPoint 16.114의 동영상은 1000 ms에 기록한 트리거 도형 클릭으로 그 시퀀스의 상자를 1.0 s에 보였다
   (`testing/powerpoint-probes/recorded-triggers`). 뷰어는 쇼의 시간이 기록 시각을 지나는 프레임에 그 클릭을
   재생하고, 시퀀스는 기록 시각에 시작한 것으로 센다. 미디어 기록(`p14:playEvt`, `p14:pauseEvt`, `p14:resumeEvt`,
@@ -343,11 +371,12 @@ PowerPoint도 클릭 한 번에 앞 단계를 끝 값으로 만들고 다음 단
 | `p:animMotion` | 이동 경로. 경로(`path`)는 슬라이드 크기에 대한 비율로 쓴 `M`, `L`, `C`, `Z`, `E` 명령이고, `origin`, `rAng`(경로 방향 회전), `pathEditMode`를 읽는다 |
 | `p:animRot` | 회전(60000분의 1도 단위의 `by`, `from`, `to`) |
 | `p:animScale` | 크기(1000분의 1 퍼센트 단위의 `by`, `from`, `to`), `zoomContents` |
-| `p:animClr` | 색 보간. 대상 속성은 `fillcolor`(채우기), `stroke.color`(선), `style.color`(글자)다. `p:to`는 `p:from`(없으면 그 속성의 지금 색)에서 그 색으로 옮기고, `p:by`는 지금 색에 진행률만큼의 차이를 더한다. `clrSpc="rgb"`는 sRGB 채널마다 진행률에 비례해 옮기고, `clrSpc="hsl"`은 색상 · 채도 · 밝기를 각각 비례해 옮기며, `dir="cw"`는 색상을 키우며(파랑에서 자주색과 빨강을 거쳐 노랑), `ccw`는 줄이며(파랑에서 청록과 초록을 거쳐 노랑) 옮긴다. 색상 차이는 PowerPoint처럼 `dir` 쪽으로 강제한다. `cw`에서 차이가 0 이하이면 한 바퀴를 더하고, `ccw`에서 차이가 0보다 크면 한 바퀴를 빼며 차이가 0이면 한 바퀴를 더한다. 그래서 「보색 2」의 -120도는 `cw`에서 240도를 키우고, 같은 색상의 두 색 사이에서는 어느 쪽이든 색상이 한 바퀴 바뀐다. 회색 끝은 다른 끝의 색상을 받아 색상이 바뀌지 않으며, 색상 차이가 0인 `p:by`는 색상을 유지한다. `clrSpc="rgb"`의 `dir="ccw"`는 끝 색에서 처음 색으로 거꾸로 옮긴다. 채도와 밝기는 0과 1 사이로 자른다. 이 규칙은 재생 VRT 사례 `playback-directions`에서 PowerPoint 16.114의 동영상과 맞췄다. 색이 없는 회색으로 가는 HSL 보간은 출발 색의 색상을 유지한다 |
+| `p:animClr` | 색 보간. 대상 속성은 `fillcolor`(채우기), `stroke.color`(선), `style.color`(글자), `ppt_c`(채우기, 선, 글자를 함께)다. `ppt_c`에 `p:from`이 없으면 검정에서 시작한다(PowerPoint 16.114에서 측정, `testing/powerpoint-probes/time-dials`). `p:to`는 `p:from`(없으면 그 속성의 지금 색)에서 그 색으로 옮기고, `p:by`는 지금 색에 진행률만큼의 차이를 더한다. `clrSpc="rgb"`는 sRGB 채널마다 진행률에 비례해 옮기고, `clrSpc="hsl"`은 색상 · 채도 · 밝기를 각각 비례해 옮기며, `dir="cw"`는 색상을 키우며(파랑에서 자주색과 빨강을 거쳐 노랑), `ccw`는 줄이며(파랑에서 청록과 초록을 거쳐 노랑) 옮긴다. 색상 차이는 PowerPoint처럼 `dir` 쪽으로 강제한다. `cw`에서 차이가 0 이하이면 한 바퀴를 더하고, `ccw`에서 차이가 0보다 크면 한 바퀴를 빼며 차이가 0이면 한 바퀴를 더한다. 그래서 「보색 2」의 -120도는 `cw`에서 240도를 키우고, 같은 색상의 두 색 사이에서는 어느 쪽이든 색상이 한 바퀴 바뀐다. 회색 끝은 다른 끝의 색상을 받아 색상이 바뀌지 않으며, 색상 차이가 0인 `p:by`는 색상을 유지한다. `clrSpc="rgb"`의 `dir="ccw"`는 끝 색에서 처음 색으로 거꾸로 옮긴다. 채도와 밝기는 0과 1 사이로 자른다. 이 규칙은 재생 VRT 사례 `playback-directions`에서 PowerPoint 16.114의 동영상과 맞췄다. 색이 없는 회색으로 가는 HSL 보간은 출발 색의 색상을 유지한다 |
 | `p:cmd` | 명령. 미디어 재생 · 일시 정지 · 정지(`playFrom`, `pause`, `stop`, `togglePause`)와 OLE 동사 |
 | `p:audio`, `p:video` | 미디어 노드(「소리」, 「내레이션」) |
 
-속성 이름은 ECMA-376 1부 19.5.3의 목록을 따른다. 위치와 크기는 `ppt_x`, `ppt_y`, `ppt_w`, `ppt_h`(슬라이드
+속성 이름은 ECMA-376 1부 19.5.3의 목록을 따른다. 이름은 대소문자를 구분하지 않고, `p:attrNameLst`에 이름이 여럿이면
+첫 이름의 속성만 바꾼다([MS-OI29500] 2.1.1138, 2.1.1144). 위치와 크기는 `ppt_x`, `ppt_y`, `ppt_w`, `ppt_h`(슬라이드
 크기에 대한 비율), 회전은 `r`과 `style.rotation`, 불투명도는 `style.opacity`, 글자 서식은 `style.color`,
 `style.fontSize`, `style.fontWeight`, `style.fontStyle`, `style.textDecorationUnderline`이다.
 
@@ -450,8 +479,15 @@ PowerPoint 16.114는 `p:animEffect`의 필터 대부분을 무늬로 그린다. 
   상자 쪽의 1로 선형으로 커진다. 나가는 `slide`는 들어오는 효과를 거꾸로 재생한
   모습이다. 도형은 들어온 쪽으로 같은 넓힌 상자를 지나 빠져나간다(PowerPoint 16.114에서 측정,
   `testing/powerpoint-probes/slide-filter-exit`).
-- `image` 필터는 `prLst`(`opacity: 0.5`)와 함께 써도 PowerPoint 16.114가 보이는 모습을 바꾸지 않는다. 「투명」 효과의
-  불투명도는 함께 쓰는 `p:set`이 바꾼다. 다른 필터와 함께 쓴 `prLst`는 재지 않았으므로 보고한다.
+- `filter`에는 필터를 `;`로 이어 여러 개 쓸 수 있고, 왼쪽부터 처음 지원하는 필터 하나를 쓴다. 위 표에 없는 이름, 방향을
+  쓰지 않은 `wipe`, `image`는 지원하지 않는 필터다. 지원하는 필터가 없으면 도형을 필터 없이 그린다. `transition`을 쓰지
+  않은 효과는 `in`이다.
+- `prLst`는 보이는 모습을 바꾸지 않는다. `fade`, `wipe`, `dissolve`에 `opacity`를 0.5와 0으로 쓴 효과와 쓰지 않은 효과가
+  같았다. 「투명」 효과의 불투명도는 `image` 필터와 함께 쓰는 `p:set`이 바꾼다.
+- 필터보다 먼저 끝난 효과의 필터는 그때의 진행률에 머문다. 2000 ms인 필터를 1000 ms인 효과에 넣으면 들어오는 페이드와
+  나가는 페이드는 불투명도 0.51에 머물렀고, 닦아내기의 경계는 도형의 가운데에 머물렀다. 효과의 `fill`이 값을 되돌리면
+  나타내기의 도형은 다시 숨고 끝내기의 도형은 다 보인다. 필터의 이 세 규칙은 PowerPoint 16.114에서 쟀다
+  (`testing/powerpoint-probes/time-dials`).
 - 재생은 무늬를 값을 알파로 담은 그림으로 만들어 상자에 늘인 `mask`에 넣고, 그 그림에 선형 성분 전달
   필터(`ComponentTransfer`)를 지정한다. 알파에 `1/w`를 곱하고 `(p(1 + w) - 1)/w`를 더한다. 무늬는 필터와 방향마다 한 번 만들어 두므로
   편집할 때 다시 만들 것이 없고, 위치마다 바뀌는 것은 전달 필터의 두 수뿐이다.
@@ -622,7 +658,7 @@ ECMA-376은 `random` 화면 전환을 다른 전환 가운데 하나를 무작�
 
 ### 3차원 전환
 
-3차원 전환은 슬라이드나 그 일부를 공간의 면에 놓고 카메라로 비춘다. 카메라는 슬라이드 가운데 앞에 서고, 면의 점
+3차원 전환은 슬라이드나 그 일부를 공간의 면에 놓고 카메라로 비춘다. 카메라는 슬라이드 가운데 앞에 놓고, 면의 점
 `(x, y, z)`는 슬라이드 위의 `가운데 + (점 - 가운데) · D / (D - z)`에 놓인다(`D`는 카메라 거리, `z`는 보는 쪽으로).
 면은 격자로 나눠 칸마다 삼각형 둘로 쪼개고, 원본 그림의 삼각형을 투영한 삼각형에 놓는 워프의 칸으로 만든다. 격자가
 고울수록 원근을 따라 휘는 모습에 가깝다. 카메라를 등진 면은 그리지 않고, 면은 먼 것부터 그린다. 원본 그림은 칸이
@@ -652,10 +688,10 @@ ECMA-376은 `random` 화면 전환을 다른 전환 가운데 하나를 무작�
 | `doors` | A가 바깥 변을 축으로 두 문짝처럼 93°까지 열리고, 그 위로 B가 가운데에서 커지며 나타난다 | 0.051 |
 | `window` | 배경은 교차 페이드, A의 내용은 가운데 선에서 둘로 갈라져 밖으로 밀리고 B의 내용이 커지며 나타난다 | 0.031 |
 | `conveyor` | 배경은 교차 페이드, 두 슬라이드의 내용이 기울어진 벨트 위에서 왼쪽으로 1.30장만큼 이동 | 0.057 |
-| `ferris` | 배경은 교차 페이드, 두 슬라이드의 내용이 가운데 아래 6.93장 높이의 점을 중심으로 81.4° 돈다 | 0.060 |
-| `switch` | 검정 위의 카드 두 장이 서로 반대쪽으로 비켜 돌며 자리를 바꾼다 | 0.054 |
+| `ferris` | 배경은 교차 페이드, 두 슬라이드의 내용이 가운데 아래 6.93장 높이의 점을 중심으로 81.4° 회전 | 0.060 |
+| `switch` | 검정 위의 카드 두 장이 서로 반대쪽으로 비켜 회전하며 위치를 바꾼다 | 0.054 |
 | `gallery` | 검정 위에서 두 슬라이드가 반사를 아래에 둔 벽에 걸려 물러나 기울어진 채 왼쪽으로 이동 | 0.050 |
-| `ripple` | B가 가운데에서 둥글게 번진다. 코사인 경사 `(0.993u - s + 0.032) / 0.266`, `s`는 가운데에서의 거리를 대각선 절반으로 나눈 값 | 0.008 |
+| `ripple` | B가 가운데에서 둥글게 번진다. 코사인 경사 `(0.993u - s + 0.032) / 0.266`, `s`는 가운데에서 잰 거리를 대각선 절반으로 나눈 값 | 0.008 |
 | `glitter` | 슬라이드를 작은 칸으로 나눠 칸마다 A가 사라지고 검정을 거쳐 B가 나타난다. 칸의 시각은 가로 위치와 칸의 순위로 정한다 | 0.049 |
 | `vortex` | `glitter`와 같은 칸 모델(칸 크기와 시각만 다르다) | 0.115 |
 | `shred` | 같은 칸 모델 | 0.159 |
@@ -1338,7 +1374,7 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 - `typecore-raster`가 재생 위치(`(s, k, t)` 또는 슬라이드 `s`로 들어오는 화면 전환의 시각 `t`)의 그리기 목록을 1920 × 1080으로 그려 기준 PNG와 픽셀 단위로 비교한다.
   기준 렌더를 1280 × 720으로 줄이면 도형 가장자리에서 채널 차이가 53까지 생기므로 줄이지 않는다.
 - 허용 오차는 지금의 VRT처럼 차이 픽셀 수와 강한 차이(채널 차이 64 초과) 픽셀 수로 정하고, 수치마다 원인을
-  기록한다. 하한은 두 가지 측정이다: 압축으로 생기는 채널 차이 5 이하(정지 영상 프레임과 PDF 그림의 비교)와,
+  기록한다. 하한은 다음 측정으로 정한다: 압축으로 생기는 채널 차이 5 이하(정지 영상 프레임과 PDF 그림의 비교)와,
   단계 시작을 영상 프레임 간격(약 33 ms)으로만 잴 수 있어 생기는 시각 오차다. 움직이는 영상 프레임은 단계 시각
   `t`와 앞뒤 반 프레임 시각의 그림 가운데 가장 가까운 것과 비교한다.
 - 재생 VRT는 지금의 PowerPoint 모드, 스냅샷 모드, svg 모드와 나란한 네 번째 모드다.
@@ -1359,27 +1395,28 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 | 행 | 구현 차수 | 재생 |
 | --- | --- | --- |
 | `p:par`, `p:seq`(`mainSeq`, `interactiveSeq`), `p:childTnLst` | 1차 | 그린다. 트리거 시퀀스는 그 도형을 누를 때 쇼 계획이 시작한다 |
-| `p:cTn`의 `id`, `dur`, `fill`, `nodeType`, `presetClass`, `repeatCount`, `repeatDur`, `autoRev`, `accel`, `decel`, `spd` | 1차 | 그린다 |
+| `p:cTn`의 `id`, `dur`, `fill`, `nodeType`, `presetClass`, `repeatCount`, `repeatDur`, `autoRev`, `accel`, `decel`, `spd` | 1차 | 그린다. 컨테이너에 쓴 값은 자식의 시각을 바꾼다(「컨테이너의 시각」) |
 | `p:cTn`의 `presetID`, `presetSubtype`, `grpId`, `restart` | 1차 | 효과의 이름과 빌드 묶음을 가리키는 표지이므로 그리는 모습을 정하지 않는다 |
 | `p:stCondLst`의 `p:cond`(`delay`, `evt`의 `onBegin` · `onEnd` · `begin` · `end` · `onClick`), `p:tgtEl`, `p:spTgt`, `p:tn` | 1차 | 그린다 |
-| `p:endCondLst`, `evt`의 `onNext` · `onPrev`, `p:sldTgt` | 1차 | 그린다. 끝 조건 가운데 단계 안에서 시각이 정해지는 가장 이른 조건(지연, `p:tn`의 시작과 끝)에서 컨테이너를 끝낸다. 지연만 있는 조건은 시작 조건처럼 부모의 시작에서 센다(PowerPoint 16.114는 그룹 시작 500 ms 뒤에 시작한 효과를 `delay="1300"`에서, 곧 그룹 시작 1300 ms 뒤에 멈췄다). `evt="onNext"`는 단계 내내 재생하다가 다음 단계가 시작할 때 끝낸다. 끝난 뒤는 컨테이너의 `fill`을 따른다. 다른 사건을 기다리는 끝 조건은 보고한다. 다음과 이전 조건은 주 시퀀스의 `nextAc="seek"`로 처리한다 `p:tn`의 시작과 끝, `onNext` 끝 조건은 재생 VRT 사례 `playback-trees`로도 쟀다 |
+| `p:endCondLst`, `evt`의 `onNext` · `onPrev`, `p:sldTgt` | 1차 | 그린다. 끝 조건 가운데 단계 안에서 시각이 정해지는 가장 이른 조건(지연, `p:tn`의 시작과 끝)에서 컨테이너를 끝낸다. 지연만 있는 조건은 시작 조건처럼 부모의 시작에서 센다(PowerPoint 16.114는 그룹 시작 500 ms 뒤에 시작한 효과를 `delay="1300"`에서, 곧 그룹 시작 1300 ms 뒤에 멈췄다). `evt="onNext"`는 단계 내내 재생하다가 다음 단계가 시작할 때 끝낸다. 끝난 뒤는 컨테이너의 `fill`을 따른다. 다른 사건을 기다리는 끝 조건은 보고한다. 다음과 이전 조건은 주 시퀀스의 `nextAc="seek"`로 처리한다. `p:tn`의 시작과 끝, `onNext` 끝 조건은 재생 VRT 사례 `playback-trees`로도 쟀다 |
 | `p:inkTgt`, 잉크(`p:contentPart`)를 가리키는 `p:spTgt` | 1차 | 그린다. 잉크는 도형처럼 대상이 되며 자리는 `p14:xfrm`이다 |
 | 동작(`p:cBhvr`)의 대상 `p:sndTgt`, `p14:bmkTgt` | V20(미디어)과 함께 | 재생하지 않고 대상의 종류(소리, 미디어 책갈피)를 보고한다. 효과의 소리(`p:audio`의 `p:sndTgt`)는 「소리」가 재생한다 |
 | `p:seq`의 `concurrent`, `nextAc`, `prevAc`, `p:prevCondLst`, `p:nextCondLst` | 1차 | 주 시퀀스를 PowerPoint가 저장하는 값(`nextAc="seek"`)으로 처리한다 |
 | `p:txEl`, `p:pRg` | 1차(문단 단위 빌드) | 그린다. 렌더의 텍스트 범위 그룹과 문단의 상자로 그리고, 범위를 나누지 않은 그림에서는 보고한다. 재생 VRT 사례 `playback-builds`가 PowerPoint의 영상 프레임과 비교한다 |
 | `p:bldLst`, `p:bldP`(`build`, `bldLvl`, `animBg`, `rev`) | 1차 | 애니메이션 창이 효과를 묶는 표지이므로 그리는 모습을 정하지 않는다. 재생은 타이밍 트리를 그린다 |
 | `p:iterate`, `p:tmAbs`, `p:tmPct`, `p:charRg` | 2차 | 그린다. 렌더의 단어와 글자 그룹으로 그리고, 나누지 않은 그림에서는 보고한다. 재생 VRT 사례 `playback-units`가 PowerPoint의 영상 프레임과 비교한다 |
-| `p:subTnLst`, `masterRel`, `endSync`, `tmFilter`, 컨테이너의 `repeatCount` · `repeatDur` | 2차 | 그린다. 재생 VRT 사례 `playback-trees`가 PowerPoint의 영상 프레임과 비교한다 |
-| `p:excl` | 2차 | 클릭 안의 `p:excl`은 PowerPoint가 덱을 복구하며 슬라이드의 타이밍을 버린다(「시퀀스와 단계」). 재생도 그 슬라이드의 타이밍을 버리고 보고한다. 주 시퀀스 옆의 `p:excl`은 `p:par`로 그린다 |
-| `syncBehavior`, `nodePh`, `evtFilter`, `display` | 2차 | 그리지 않는다 |
+| `p:subTnLst`, `masterRel`, `endSync`, `tmFilter`, 컨테이너의 `repeatCount` · `repeatDur` | 2차 | 그린다. 재생 VRT 사례 `playback-trees`가 PowerPoint의 영상 프레임과 비교한다. `masterRel`이 `lastClick`이거나 없는 노드는 PowerPoint와 같이 재생하지 않는다(「끝 조건과 애니메이션 후 효과」) |
+| `p:excl` | 2차 | 클릭 안의 `p:excl`은 PowerPoint가 덱을 복구하며 슬라이드의 타이밍을 버린다(「시퀀스와 단계」). 재생도 그 슬라이드의 타이밍을 버리고 보고한다. 주 시퀀스 옆의 `p:excl`은 자식을 하나씩 재생한다. 입력을 기다리는 자식은 보고한다 |
+| `syncBehavior`, `nodePh`, `evtFilter`, `display` | 2차 | 읽기만 한다. PowerPoint 16.114의 동영상은 이 속성을 쓴 노드와 쓰지 않은 노드를 똑같이 재생했다(`testing/powerpoint-probes/time-dials`) |
 | 레이아웃과 마스터의 `p:timing`, `showMasterPhAnim` | 2차 | 그린다. 재생 VRT 사례 `playback-layouts`가 PowerPoint의 영상 프레임과 비교한다(「레이아웃과 마스터의 타이밍」) |
 | `p:graphicEl`, `a:chart` | 2차 | 그린다. 렌더의 차트 조각 그룹으로 그리고, 조각을 나눠 그리지 않은 그림에서는 보고한다. 재생 VRT 사례 `playback-graphics`가 PowerPoint의 영상 프레임과 비교한다(「차트와 다이어그램의 빌드」) |
 | `a:dgm` | 2차 | PowerPoint 16.114와 같이 SmartArt를 쉬는 상태로 그리고 보고한다(「차트와 다이어그램의 빌드」) |
 | `p:bldGraphic`, `p:bldOleChart`, `p:bldDgm`, `a:bldChart`, `a:bldDgm` | 2차 | 애니메이션 창이 효과를 묶는 표지이므로 그리는 모습을 정하지 않는다 |
-| `p:oleChartEl`, `p:subSp` | 2차 | 그리지 않고 보고한다 |
+| `p:oleChartEl` | 2차 | 개체 전체에 재생한다. PowerPoint 16.114는 포함된 차트의 계열, 항목, 요소를 가리키는 효과를 개체 전체에 요소마다 한 번씩 재생했다(`testing/powerpoint-probes/embedded-parts`) |
+| `p:subSp` | 2차 | 그리지 않고 보고한다 |
 | `onMouseOver`, `onMouseOut`, `onDblClick` | 3차 | 그린다. 트리거 시퀀스는 그 입력이 오면 쇼 계획이 시작한다(`ShowPlan::fire`). PowerPoint 16.114의 슬라이드 쇼는 프로그램이 보낸 포인터 이동과 두 번 클릭으로는 이 시퀀스를 시작하지 않았다(`testing/powerpoint-probes/slideshow/pointer.py`). 같은 방식으로 보낸 이동 뒤의 클릭도 트리거가 아니라 쇼의 클릭으로 처리되므로, 이 결과는 PowerPoint의 규칙이 아니라 입력 방식의 한계로 본다 |
-| `onMediaBookmark`, `p14:bmkTgt`, `onStopAudio` | 3차(시작은 V20과 함께) | 시퀀스를 읽는다. 입력은 미디어 재생이 보내므로 그때까지 쇼 계획은 구현되지 않았다는 오류를 돌려준다 |
-| 녹화한 이벤트 기록(`p14:showEvtLst`, `p14:triggerEvt`, `p14:nullEvt`, 미디어 이벤트 기록) | 2차(미디어 기록은 V20과 함께) | `useTimings`가 켜진 쇼에서 다음 클릭 기록을 그 시각의 클릭으로 재생한다(「기록한 클릭 시간」). 도형 클릭 기록과 미디어 기록은 보고한다 |
+| `onMediaBookmark`, `p14:bmkTgt`, `onStopAudio` | 3차 | 그린다. 미디어 시계가 책갈피와 멈춤을 입력으로 보내면 쇼 계획이 그 입력을 기다리는 시퀀스를 시작한다(「시퀀스와 단계」) |
+| 녹화한 이벤트 기록(`p14:showEvtLst`, `p14:triggerEvt`, `p14:nullEvt`, 미디어 이벤트 기록) | 2차 | `useTimings`가 켜진 쇼에서 다음 클릭, 도형 클릭, 미디어 기록을 그 시각에 재생한다(「기록한 클릭 시간」). 이전 슬라이드 기록은 보고한다 |
 
 ### 동작
 
@@ -1394,9 +1431,9 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 | `p:animMotion`(`path`, `origin="layout"`, `p:by`, `p:from`, `p:to`) | 1차 | 그린다. 도형은 경로를 따라 일정한 속도로 움직인다 |
 | `p:animMotion`의 `rAng`, `p:rCtr`, `origin="parent"`, `pathEditMode` | 1차 | `rAng`과 `p:rCtr`은 편집기가 경로를 돌린 기록이고 경로의 점은 이미 돌린 채로 저장되므로, 점만 따라 움직이고 보고하지 않는다. `pathEditMode`도 움직임을 바꾸지 않는다. `origin="parent"`는 도형 중심을 슬라이드 왼쪽 위에서 잰 경로의 점에 놓는다(PowerPoint 16.114 측정, `testing/vrt/cases/playback-motion`) |
 | `p:animRot`, `p:animScale` | 1차 | 그린다. PowerPoint 16.114는 `zoomContents`와 무관하게 글자를 도형과 함께 늘이므로 그 값은 읽기만 한다(`testing/vrt/cases/playback-motion`) |
-| `p:animClr`, 색과 글자 서식 속성의 `p:set`과 `p:anim`(`fillcolor`, `stroke.color`, `style.color`, `fill.on`, `fill.type`, `stroke.on`, `style.fontWeight`, `style.fontStyle`, `style.textDecorationUnderline`, `style.fontSize`, `style.fontFamily`) | 2차 | 그린다. 요소를 다시 그린다(「상태를 그리기 목록으로」). 재생 VRT 사례 `playback-colours`가 PowerPoint의 영상 프레임과 비교한다 |
+| `p:animClr`, 색과 글자 서식 속성의 `p:set`과 `p:anim`(`fillcolor`, `stroke.color`, `style.color`, `ppt_c`, `fill.on`, `fill.type`, `stroke.on`, `style.fontWeight`, `style.fontStyle`, `style.textDecorationUnderline`, `style.fontSize`, `style.fontFamily`) | 2차 | 그린다. 요소를 다시 그린다(「상태를 그리기 목록으로」). 재생 VRT 사례 `playback-colours`가 PowerPoint의 영상 프레임과 비교한다 |
 | 3D 모델의 포함된 애니메이션(`embeddedN` 속성의 `p:anim`) | 2차 | 그린다. PowerPoint 16.114는 모델의 애니메이션을 애니메이션 길이 동안 0에서 1로 바뀌는 `embeddedN`의 `p:anim`(강조 프리셋 100, 무한 반복)으로 저장하며, 그 값만큼 진행한 glTF 애니메이션 `N − 1`의 자세로 모델을 다시 그린다(`ElementStyle::animation`, `testing/powerpoint-probes/model3d`). |
-| `p:animEffect`의 `image` 필터와 `prLst` | 2차 | PowerPoint 16.114는 `image` 필터로 아무것도 그리지 않는다(투명도 강조는 함께 쓰는 `style.opacity`로 흐려진다). 그래서 읽기만 한다. 다른 필터의 `prLst`는 보고한다 |
+| `p:animEffect`의 `image` 필터와 `prLst`, `;`로 이은 필터 목록 | 2차 | 목록에서 처음 지원하는 필터로 그린다. `image`와 `prLst`는 PowerPoint 16.114가 보이는 모습을 바꾸지 않으므로 읽기만 한다(「효과 필터」) |
 | `p:cmd`, `p:audio`, `p:video`, `p:cMediaNode` | V20(미디어)과 함께 | 미디어 상태로 돌려준다(「소리」와 「내레이션」의 커버리지) |
 
 ### 효과 프리셋

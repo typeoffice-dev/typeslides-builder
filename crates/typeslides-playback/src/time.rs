@@ -1,8 +1,9 @@
-//! The time of one node of a timing tree: when it starts, how one play maps to its progress
-//! and what it leaves when it ends (ECMA-376 Part 1, 19.5; SMIL's timing model, which the
-//! standard follows).
+//! The time of a node of a timing tree: when it starts, how one play maps to its progress and
+//! what it leaves when it ends (ECMA-376 Part 1, 19.5; SMIL's timing model, which the standard
+//! follows), inside the containers whose attributes shape the time it sees.
 //!
-//! Times are milliseconds from the start of the step or trigger sequence the node plays in.
+//! Times are milliseconds. A node's own are its parent's; a behaviour's are those of the step or
+//! trigger sequence it plays in.
 
 use std::f64::consts::PI;
 use std::sync::Arc;
@@ -25,57 +26,50 @@ pub enum Repeat {
     Indefinite,
 }
 
-/// A node's time: its start and the shape of its plays.
+/// The end of a node that lasts until the next click (`p:endCondLst` with `evt="onNext"`): it
+/// plays through its step and stops when the step after it starts.
+pub const NEXT_CLICK: f64 = f64::INFINITY;
+
+/// The start of a node its containers never let play.
+pub const NEVER: f64 = f64::INFINITY;
+
+/// How the second half of a play that reverses (`autoRev`) runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reverse {
+    /// Back through the first half.
+    Back,
+    /// With nothing played. PowerPoint 16.114 took back what the children of a click step had
+    /// changed at the turn and played them again only with the next first half
+    /// (`testing/powerpoint-probes/time-dials`).
+    Blank,
+}
+
+/// A node's time in its parent's: its start and the shape of its plays. A container's children
+/// see the time within its play, as a behaviour's value follows the progress through it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Timing {
-    /// The start, in ms.
+    /// The start.
     pub begin: f64,
-    /// One play's length (`dur`); `None` for `indefinite`.
+    /// One play's length (`dur`, or for a container of none what its children last); `None` when
+    /// a play does not end.
     pub simple: Option<f64>,
     pub repeat: Repeat,
     /// The most the repeats may last (`repeatDur`), in the node's own time.
     pub repeat_dur: Option<f64>,
-    /// Whether each play runs forwards then backwards (`autoRev`).
-    pub auto_rev: bool,
+    /// Whether each play runs forwards, then as long again in reverse (`autoRev`).
+    pub reverse: Option<Reverse>,
     /// The share of a play spent speeding up (`accel`) and slowing down (`decel`).
     pub accel: f64,
     pub decel: f64,
-    /// The speed (`spd`): 1 plays at the stated pace.
+    /// The speed (`spd`): 1 plays at the stated pace, and a speed below 0 plays from the end to
+    /// the beginning, where the node then stands.
     pub speed: f64,
     pub fill: Fill,
-    /// The end an ancestor imposes, and whether the values it cuts hold after it.
-    pub cut: Option<(f64, Fill)>,
-    /// The acceleration of an ancestor (`accel`, `decel` on an effect's `p:par`, as
-    /// PowerPoint writes them for a motion path), which reshapes the time its children see.
-    pub warp: Option<Warp>,
-    /// The repeats of an ancestor (`repeatCount`, `repeatDur` on an effect's `p:par`, as
-    /// PowerPoint writes them for a repeated effect), which play its children again.
-    pub looped: Option<Loop>,
+    /// When something other than its own length ends the node (`p:endCondLst`, a sibling of an
+    /// exclusive group), in its parent's time; [`NEXT_CLICK`] for the next click.
+    pub cut: Option<f64>,
     /// The node's time filter (`tmFilter`), which bends each play's progress.
     pub filter: Option<TimeFilter>,
-    /// An ancestor's time filter (`tmFilter` on an effect's `p:par`), which bends the time its
-    /// children see.
-    pub bend: Option<Bend>,
-}
-
-/// An ancestor's time filter: over `length` ms from `begin`, its children see the time
-/// `begin + length * filter((t - begin) / length)`.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Bend {
-    pub begin: f64,
-    pub length: f64,
-    pub filter: TimeFilter,
-}
-
-impl Bend {
-    /// The time the children see at `t`.
-    #[must_use]
-    pub fn apply(&self, t: f64) -> f64 {
-        if self.length <= 0.0 || t <= self.begin || t >= self.begin + self.length {
-            return t;
-        }
-        self.begin + self.length * self.filter.apply((t - self.begin) / self.length)
-    }
 }
 
 /// A time filter (`tmFilter`): points `(time, progress)` across one play, both 0 to 1, in
@@ -131,55 +125,26 @@ impl TimeFilter {
         }
         points.last().map_or(u, |&(_, p)| p)
     }
-}
 
-/// An ancestor's repeats: from `begin`, its children see the time within the current play
-/// of `period` ms, until `until` (the last play's end; `None` repeats until something else ends
-/// it).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Loop {
-    pub begin: f64,
-    pub period: f64,
-    pub until: Option<f64>,
-}
-
-impl Loop {
-    /// The time the children see at `t`; a time ending a play is seen as that play's end.
-    #[must_use]
-    pub fn apply(&self, t: f64) -> f64 {
-        if t <= self.begin || self.period <= 0.0 {
-            return t;
-        }
-        let t = self.until.map_or(t, |u| t.min(u));
-        let elapsed = t - self.begin;
-        let within = elapsed % self.period;
-        if within == 0.0 {
-            self.begin + self.period
-        } else {
-            self.begin + within
-        }
+    /// The highest progress a play has come to by `u`.
+    fn highest(&self, u: f64) -> f64 {
+        self.0
+            .iter()
+            .take_while(|&&(t, _)| t <= u)
+            .fold(self.apply(u), |highest, &(_, p)| highest.max(p))
     }
-}
 
-/// An ancestor's acceleration: over `length` ms from `begin`, its children see the time
-/// `begin + length * ease((t - begin) / length)`.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Warp {
-    pub begin: f64,
-    pub length: f64,
-    pub accel: f64,
-    pub decel: f64,
-}
-
-impl Warp {
-    /// The time the children see at `t`.
-    #[must_use]
-    pub fn apply(&self, t: f64) -> f64 {
-        if self.length <= 0.0 || t <= self.begin || t >= self.begin + self.length {
-            return t;
+    /// The first place of a play whose progress reaches `p`; `None` when none does.
+    fn first(&self, p: f64) -> Option<f64> {
+        let points = &self.0;
+        let &(first_t, first_p) = points.first()?;
+        if p <= first_p {
+            return Some(first_t);
         }
-        let u = (t - self.begin) / self.length;
-        self.begin + self.length * ease(u, self.accel, self.decel)
+        points.windows(2).find_map(|pair| {
+            let ((t0, p0), (t1, p1)) = (pair[0], pair[1]);
+            (p > p0 && p <= p1).then(|| t0 + (t1 - t0) * (p - p0) / (p1 - p0))
+        })
     }
 }
 
@@ -188,7 +153,9 @@ impl Warp {
 pub enum Phase {
     /// Not started.
     Before,
-    /// Playing, at this progress through its play (0 to 1, after `accel` and `decel`).
+    /// Playing, at this progress through its play: 0 to 1 after `accel`, `decel` and its time
+    /// filter, or below 0 for a node that had started when its container's time filter took the
+    /// time back before its start.
     Active(f64),
     /// Ended, holding this progress.
     Held(f64),
@@ -208,141 +175,422 @@ impl Phase {
     }
 }
 
+/// The time a container shows its children.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Shown {
+    at: f64,
+    /// The latest time its play has come to so far.
+    reached: f64,
+    /// Whether the container has ended, its children standing where they are.
+    stands: bool,
+}
+
+impl Shown {
+    /// The time `t`, passing.
+    fn passing(t: f64) -> Self {
+        Self {
+            at: t,
+            reached: t,
+            stands: false,
+        }
+    }
+}
+
+/// Where a node's own clock stands: the time since its start, its repeats counted on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Clock {
+    Before,
+    Running(f64),
+    Stopped(f64),
+    Gone,
+}
+
 impl Timing {
     /// A node starting at `begin` that plays once for `simple` ms and holds.
     #[must_use]
     pub fn once(begin: f64, simple: f64) -> Self {
         Self {
-            begin,
             simple: Some(simple),
+            ..Self::open(begin)
+        }
+    }
+
+    /// A node starting at `begin` that plays on, at the stated pace, until something ends it.
+    #[must_use]
+    pub fn open(begin: f64) -> Self {
+        Self {
+            begin,
+            simple: None,
             repeat: Repeat::Count(1.0),
             repeat_dur: None,
-            auto_rev: false,
+            reverse: None,
             accel: 0.0,
             decel: 0.0,
             speed: 1.0,
             fill: Fill::Hold,
             cut: None,
-            warp: None,
-            looped: None,
             filter: None,
-            bend: None,
         }
+    }
+
+    /// The same time, `by` ms later.
+    fn delay(&mut self, by: f64) {
+        self.begin += by;
+        self.cut = self.cut.map(|c| c + by);
+    }
+
+    /// Whether a container of this time does no more to its children than start them `begin`
+    /// later.
+    #[must_use]
+    pub fn only_starts(&self) -> bool {
+        *self == Self::open(self.begin)
+    }
+
+    /// Whether the node plays once, forwards and at a steady pace.
+    fn straight(&self) -> bool {
+        self.repeat == Repeat::Count(1.0)
+            && self.repeat_dur.is_none()
+            && self.reverse.is_none()
+            && self.speed >= 0.0
+            && self.accel <= 0.0
+            && self.decel <= 0.0
+            && self.filter.is_none()
+    }
+
+    /// The parent's time `own` ms of the node's own take.
+    fn paced(&self, own: f64) -> f64 {
+        own / self.speed.abs().max(f64::MIN_POSITIVE)
     }
 
     /// One play's length with its reverse half, in the node's own time.
     fn iteration(&self) -> Option<f64> {
-        self.simple.map(|d| if self.auto_rev { 2.0 * d } else { d })
+        let halves = if self.reverse.is_some() { 2.0 } else { 1.0 };
+        self.simple.map(|d| halves * d)
     }
 
     /// The active duration in the node's own time; `None` when it has no end of its own.
-    fn active_local(&self) -> Option<f64> {
-        let iteration = self.iteration()?;
-        let repeated = match self.repeat {
-            Repeat::Count(n) => Some(iteration * n.max(0.0)),
-            Repeat::Indefinite => None,
+    fn active(&self) -> Option<f64> {
+        let repeated = match (self.iteration(), self.repeat) {
+            (Some(iteration), Repeat::Count(n)) => Some(iteration * n.max(0.0)),
+            _ => None,
         };
         match (repeated, self.repeat_dur) {
             (Some(a), Some(b)) => Some(a.min(b)),
-            (Some(a), None) => Some(a),
-            (None, b) => b,
+            (a, b) => a.or(b),
         }
     }
 
-    /// When the node's active time ends, cut by its ancestors; `None` when nothing ends it.
+    /// When the node ends; `None` when nothing ends it.
     #[must_use]
     pub fn end(&self) -> Option<f64> {
-        let own = match self.looped {
-            Some(l) => l.until,
-            None => self
-                .active_local()
-                .map(|a| self.begin + a / self.speed.max(f64::MIN_POSITIVE)),
-        };
+        let own = self.active().map(|a| self.begin + self.paced(a));
         match (own, self.cut) {
-            (Some(a), Some((c, _))) => Some(a.min(c)),
-            (Some(a), None) => Some(a),
-            (None, Some((c, _))) => Some(c),
-            (None, None) => None,
+            (Some(a), Some(c)) => Some(a.min(c)),
+            (a, c) => a.or(c),
         }
+    }
+
+    /// When the first play ends, or the node before it.
+    #[must_use]
+    pub fn first_end(&self) -> f64 {
+        let play = self.begin + self.paced(self.simple.unwrap_or(0.0));
+        self.end().map_or(play, |e| e.min(play))
+    }
+
+    /// The latest time its container has shown the node before something ended it.
+    fn come_to(&self, shown: Shown) -> f64 {
+        self.cut.map_or(shown.reached, |c| c.min(shown.reached))
+    }
+
+    /// The node's own clock at the time `shown`: one that has started goes on below 0 when its
+    /// container's time goes back before its start.
+    fn clock(&self, shown: Shown) -> Clock {
+        if self.come_to(shown) < self.begin {
+            return Clock::Before;
+        }
+        let cut = self.cut.filter(|c| shown.at >= *c);
+        let at = cut.unwrap_or(shown.at);
+        let own = if at.is_finite() {
+            (at - self.begin) * self.speed.abs()
+        } else {
+            // The next click comes at a time the position does not hold: a node it finds playing
+            // holds where a whole play leaves it.
+            self.active().or(self.simple).unwrap_or(f64::INFINITY)
+        };
+        let ended = self.active().filter(|a| own >= *a);
+        match (ended.or(cut.map(|_| own)), self.fill) {
+            (Some(_), Fill::Remove) => Clock::Gone,
+            (Some(own), Fill::Hold) => Clock::Stopped(own),
+            (None, _) if at.is_infinite() => Clock::Stopped(own),
+            (None, _) => Clock::Running(own),
+        }
+    }
+
+    /// The node's phase at `t`.
+    #[cfg(test)]
+    #[must_use]
+    pub fn phase(&self, t: f64) -> Phase {
+        self.phase_in(Shown::passing(t))
+    }
+
+    /// The node's phase at the time its container shows.
+    fn phase_in(&self, shown: Shown) -> Phase {
+        match self.clock(shown) {
+            Clock::Before => Phase::Before,
+            Clock::Running(own) if shown.stands => Phase::Held(self.progress(own, false)),
+            Clock::Running(own) => Phase::Active(self.progress(own, false)),
+            Clock::Stopped(own) => Phase::Held(self.progress(own, true)),
+            Clock::Gone => Phase::Gone,
+        }
+    }
+
+    /// The time the node shows its children at the time `shown`; the node's phase when it shows
+    /// them none, before it starts, once it has gone, and for one played from its end, whose
+    /// children never start (PowerPoint 16.114, `testing/powerpoint-probes/time-dials`).
+    ///
+    /// A node that has ended shows the time its last play ends at, its time filter aside: there
+    /// the children of an effect whose filter had taken them back to its start stood at their
+    /// ends.
+    fn children(&self, shown: Shown) -> Result<Shown, Phase> {
+        let (own, ended) = match self.clock(shown) {
+            Clock::Before => return Err(Phase::Before),
+            Clock::Gone => return Err(Phase::Gone),
+            _ if self.speed < 0.0 => return Err(Phase::Before),
+            Clock::Running(own) => (own, false),
+            Clock::Stopped(own) => (own, true),
+        };
+        let stands = ended || shown.stands;
+        let latest = if ended {
+            own
+        } else {
+            own.max((self.come_to(shown) - self.begin) * self.speed)
+        };
+        let Some(simple) = self.simple else {
+            return Ok(Shown {
+                at: own,
+                reached: latest,
+                stands,
+            });
+        };
+        if self.reverse == Some(Reverse::Blank) && self.half(own, ended).1 {
+            return Err(Phase::Gone);
+        }
+        let at = if ended {
+            simple * self.place(own, true)
+        } else {
+            simple * self.progress(own, false)
+        };
+        let reached = match &self.filter {
+            Some(filter) if !ended && !self.half(latest, false).1 => {
+                simple * filter.highest(self.place(latest, false))
+            }
+            _ => at,
+        };
+        Ok(Shown {
+            at,
+            reached: reached.max(at),
+            stands,
+        })
+    }
+
+    /// How far `own` ms into the node's active time is into its half of a play, 0 to 1, and
+    /// whether that half is the reverse one; `at_end` for the time the node ends at, where a
+    /// whole number of plays ends at the end of the last one.
+    fn half(&self, own: f64, at_end: bool) -> (f64, bool) {
+        let (Some(simple), Some(iteration)) = (self.simple, self.iteration()) else {
+            return (0.0, false);
+        };
+        if simple <= 0.0 {
+            return (1.0, false);
+        }
+        let mut within = own.max(0.0) % iteration;
+        if at_end && within == 0.0 && own > 0.0 {
+            within = iteration;
+        }
+        // The turn itself is the reverse half's.
+        if self.reverse.is_some() && within >= simple {
+            ((within - simple) / simple, true)
+        } else {
+            ((within / simple).min(1.0), false)
+        }
+    }
+
+    /// The place in its play the node stands at `own` ms into its active time, 0 to 1 after its
+    /// acceleration and deceleration, its time filter aside.
+    fn place(&self, own: f64, at_end: bool) -> f64 {
+        let (part, reverse) = self.half(own, at_end);
+        let u = if reverse == (self.speed < 0.0) {
+            part
+        } else {
+            1.0 - part
+        };
+        ease(u, self.accel, self.decel)
+    }
+
+    /// The progress `own` ms into the node's active time, which goes on below 0 before its
+    /// start; `at_end` as for [`Self::half`].
+    fn progress(&self, own: f64, at_end: bool) -> f64 {
+        match self.simple {
+            None => 0.0,
+            Some(simple) if own < 0.0 && simple > 0.0 => own / simple,
+            Some(_) => {
+                let place = self.place(own, at_end);
+                self.filter.as_ref().map_or(place, |f| f.apply(place))
+            }
+        }
+    }
+
+    /// The first time the node's children see the time `inner`; [`NEVER`] when they do not.
+    #[must_use]
+    pub fn first(&self, inner: f64) -> f64 {
+        if self.speed < 0.0 {
+            return NEVER;
+        }
+        let own = match self.simple {
+            _ if inner <= 0.0 => 0.0,
+            None => inner,
+            Some(simple) if inner > simple => return NEVER,
+            Some(simple) => {
+                let reached = inner / simple;
+                let eased = match &self.filter {
+                    Some(filter) => match filter.first(reached) {
+                        Some(u) => u,
+                        None => return NEVER,
+                    },
+                    None => reached,
+                };
+                simple * unease(eased, self.accel, self.decel)
+            }
+        };
+        let at = self.begin + self.paced(own);
+        if self.end().is_some_and(|e| at > e) {
+            NEVER
+        } else {
+            at
+        }
+    }
+
+    /// When a child that ends at `inner` in the node's time changes for the last time.
+    #[must_use]
+    pub fn last(&self, inner: Option<f64>) -> Option<f64> {
+        let ends = inner
+            .filter(|inner| self.straight() && self.simple.is_none_or(|s| *inner <= s))
+            .map(|inner| self.begin + self.paced(inner));
+        match (ends, self.end()) {
+            (Some(ends), None) => Some(ends),
+            (Some(ends), Some(end)) if self.fill == Fill::Hold => Some(ends.min(end)),
+            (_, end) => end,
+        }
+    }
+
+    /// Takes what shapes one unit's play out of the time of an effect played unit by unit
+    /// (`p:iterate`), whose play of its children lasts `play`: its stated length, its
+    /// acceleration and deceleration and its time filter. The rest shapes the whole run.
+    /// `None` when a unit plays the children as they are.
+    pub fn take_unit(&mut self, play: Option<f64>) -> Option<Self> {
+        let stated = self.simple.take();
+        let unit = Self {
+            simple: stated.or(play),
+            accel: std::mem::take(&mut self.accel),
+            decel: std::mem::take(&mut self.decel),
+            filter: self.filter.take(),
+            ..Self::open(0.0)
+        };
+        (stated.is_some() || !unit.straight()).then_some(unit)
+    }
+}
+
+/// A node's time inside the containers that shape it. PowerPoint gives every time node a clock
+/// of its own, which its repeats, reversal, speed, acceleration and time filter drive, and the
+/// node's children read that clock: a container played again starts its children anew, one played
+/// back plays them back, one that stops holds them where they stand (PowerPoint 16.114,
+/// `testing/powerpoint-probes/time-dials`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Nested {
+    own: Timing,
+    /// The containers, outermost first.
+    above: Vec<Arc<Timing>>,
+    begin: f64,
+    first_end: f64,
+    end: Option<f64>,
+}
+
+impl Nested {
+    /// A node of the time `own`, inside no container that shapes it.
+    #[must_use]
+    pub fn new(own: Timing) -> Self {
+        Self {
+            begin: own.begin,
+            first_end: own.first_end(),
+            end: own.end(),
+            above: Vec::new(),
+            own,
+        }
+    }
+
+    /// Puts the node inside `container`: its times so far are the container's own, and become
+    /// those of the container's parent.
+    pub fn put_in(&mut self, container: &Arc<Timing>) {
+        self.begin = container.first(self.begin);
+        self.first_end = container.first(self.first_end).min(container.first_end());
+        self.end = container.last(self.end);
+        self.above.insert(0, Arc::clone(container));
+    }
+
+    /// Starts the node `by` ms later.
+    pub fn delay(&mut self, by: f64) {
+        match self.above.first_mut() {
+            Some(outer) => Arc::make_mut(outer).delay(by),
+            None => self.own.delay(by),
+        }
+        self.begin += by;
+        self.first_end += by;
+        self.end = self.end.map(|e| e + by);
+    }
+
+    /// The node's own time.
+    #[must_use]
+    pub fn own(&self) -> &Timing {
+        &self.own
+    }
+
+    /// When the node first starts; [`NEVER`] when its containers end before it.
+    #[must_use]
+    pub fn begin(&self) -> f64 {
+        self.begin
+    }
+
+    /// When the node's first play ends.
+    #[must_use]
+    pub fn first_end(&self) -> f64 {
+        self.first_end
+    }
+
+    /// When the node changes for the last time: its end, or that of the last play of a
+    /// container; [`NEXT_CLICK`] for one the next click ends, `None` when nothing ends it.
+    #[must_use]
+    pub fn end(&self) -> Option<f64> {
+        self.end
+    }
+
+    /// Whether the next click ends the node or a container above it.
+    #[must_use]
+    pub fn lasts_until_next_click(&self) -> bool {
+        let waits = |t: &Timing| t.cut == Some(NEXT_CLICK);
+        waits(&self.own) || self.above.iter().any(|t| waits(t))
     }
 
     /// The node's phase at `t`.
     #[must_use]
     pub fn phase(&self, t: f64) -> Phase {
-        // An ancestor's cut is in the ancestor's time, before its repeats and acceleration. A
-        // node stopped by the next click holds where a whole play leaves it.
-        if let Some((cut, fill)) = self.cut
-            && t >= cut
-        {
-            let at = if cut.is_finite() {
-                cut
-            } else {
-                self.begin + self.simple.unwrap_or(0.0) / self.speed.max(f64::MIN_POSITIVE)
-            };
-            return match (self.inner_phase(at), fill) {
-                (Phase::Before, _) => Phase::Before,
-                (_, Fill::Remove) => Phase::Gone,
-                (Phase::Active(p) | Phase::Held(p), Fill::Hold) => Phase::Held(p),
-                (Phase::Gone, Fill::Hold) => Phase::Gone,
-            };
+        let mut shown = Shown::passing(t);
+        for container in &self.above {
+            match container.children(shown) {
+                Ok(inner) => shown = inner,
+                Err(phase) => return phase,
+            }
         }
-        self.inner_phase(t)
-    }
-
-    /// The phase at `t` past the ancestors' repeats and acceleration.
-    fn inner_phase(&self, t: f64) -> Phase {
-        let t = self.looped.map_or(t, |l| l.apply(t));
-        let t = match self.warp {
-            Some(w) if t.is_finite() => w.apply(t),
-            _ => t,
-        };
-        let t = match &self.bend {
-            Some(b) if t.is_finite() => b.apply(t),
-            _ => t,
-        };
-        if t < self.begin {
-            return Phase::Before;
-        }
-        self.phase_uncut(t)
-    }
-
-    fn phase_uncut(&self, t: f64) -> Phase {
-        let local = (t - self.begin) * self.speed;
-        let active = self.active_local();
-        if let Some(a) = active
-            && local >= a
-        {
-            return match self.fill {
-                Fill::Remove => Phase::Gone,
-                Fill::Hold => Phase::Held(self.progress_at(a, true)),
-            };
-        }
-        Phase::Active(self.progress_at(local, false))
-    }
-
-    /// The progress `local` ms into the node's active time; `at_end` for the value it ends
-    /// on, where a whole number of plays ends at the end of the last one.
-    fn progress_at(&self, local: f64, at_end: bool) -> f64 {
-        let (Some(simple), Some(iteration)) = (self.simple, self.iteration()) else {
-            return 0.0;
-        };
-        if simple <= 0.0 {
-            return 1.0;
-        }
-        let mut within = local % iteration;
-        if at_end && within == 0.0 && local > 0.0 {
-            within = iteration;
-        }
-        let mut u = within / simple;
-        if self.auto_rev && u > 1.0 {
-            u = 2.0 - u;
-        }
-        self.eased(u.clamp(0.0, 1.0))
-    }
-
-    fn eased(&self, u: f64) -> f64 {
-        let eased = ease(u, self.accel, self.decel);
-        self.filter.as_ref().map_or(eased, |f| f.apply(eased))
+        self.own.phase_in(shown)
     }
 }
 
@@ -352,9 +600,8 @@ impl Timing {
 ///
 /// PowerPoint 16.114 eases every time node this way, not with SMIL's steady acceleration: in
 /// the speeding ramp the progress is `v/2 * (u - a/pi * sin(pi u / a))`, in the middle
-/// `v a/2 + v (u - a)`, and the slowing ramp mirrors the first, with `v = 1 / (1 - (a + b)/2)`
-/// Measured on a motion path
-/// played by word with `accel` and `decel` of 50 % over 600 ms: PowerPoint's movie frames at
+/// `v a/2 + v (u - a)`, and the slowing ramp mirrors the first, with `v = 1 / (1 - (a + b)/2)`.
+/// Measured on a motion path played by word with `accel` and `decel` of 50 % over 600 ms: PowerPoint's movie frames at
 /// 175, 179, 188, 205, 231, 266, 309, 358 and 410 px, this ease within 0.6 px of each.
 fn ease(u: f64, a: f64, b: f64) -> f64 {
     let a = a.clamp(0.0, 1.0);
@@ -373,6 +620,24 @@ fn ease(u: f64, a: f64, b: f64) -> f64 {
         1.0 - ramp(1.0 - u, b)
     };
     p.clamp(0.0, 1.0)
+}
+
+/// The place of a play [`ease`] takes to `p`.
+fn unease(p: f64, a: f64, b: f64) -> f64 {
+    if a <= 0.0 && b <= 0.0 {
+        return p;
+    }
+    let (mut low, mut high) = (0.0, 1.0);
+    // The ease rises throughout, so halving finds the place; 52 halves are a double's precision.
+    for _ in 0..52 {
+        let middle = (low + high) / 2.0;
+        if ease(middle, a, b) < p {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    high
 }
 
 #[cfg(test)]
@@ -398,7 +663,7 @@ mod tests {
     fn repeats_reverses_and_speed_shape_the_progress() {
         let t = Timing {
             repeat: Repeat::Count(2.5),
-            auto_rev: true,
+            reverse: Some(Reverse::Back),
             ..Timing::once(0.0, 100.0)
         };
         assert_eq!(t.end(), Some(500.0));
@@ -482,35 +747,161 @@ mod tests {
         assert_eq!(both.phase(1000.0), Phase::Held(1.0));
     }
 
+    /// Asserts that `nested` plays at `ms` as far as `progress`, but for rounding.
+    fn plays(nested: &Nested, ms: f64, progress: f64) {
+        let Phase::Active(p) = nested.phase(ms) else {
+            panic!("{ms} ms: {:?}", nested.phase(ms));
+        };
+        assert!((p - progress).abs() < 1e-9, "{ms} ms: {p}");
+    }
+
+    /// `own` inside `container`.
+    fn inside(own: Timing, container: Timing) -> Nested {
+        let mut nested = Nested::new(own);
+        nested.put_in(&Arc::new(container));
+        nested
+    }
+
     #[test]
-    fn an_ancestors_acceleration_reshapes_its_childrens_time() {
-        let t = Timing {
-            warp: Some(Warp {
-                begin: 0.0,
-                length: 1000.0,
+    fn a_containers_acceleration_reshapes_its_childrens_time() {
+        let t = inside(
+            Timing::once(0.0, 1000.0),
+            Timing {
                 accel: 0.5,
                 decel: 0.5,
-            }),
-            ..Timing::once(0.0, 1000.0)
-        };
+                ..Timing::once(0.0, 1000.0)
+            },
+        );
         let p = |ms| t.phase(ms).progress().expect("plays");
         assert!((p(250.0) - (0.25 - 0.5 / PI)).abs() < 1e-12);
         assert!((p(500.0) - 0.5).abs() < 1e-12);
         assert_eq!(t.phase(1000.0), Phase::Held(1.0));
+        assert_eq!((t.begin(), t.end()), (0.0, Some(1000.0)));
     }
 
     #[test]
-    fn an_ancestor_cuts_and_holds_or_removes() {
-        let held = Timing {
-            cut: Some((300.0, Fill::Hold)),
+    fn a_container_that_ends_holds_or_takes_its_children() {
+        let stops = |fill| Timing {
+            cut: Some(300.0),
+            fill,
+            ..Timing::open(0.0)
+        };
+        let held = inside(Timing::once(0.0, 1000.0), stops(Fill::Hold));
+        assert_eq!(held.end(), Some(300.0));
+        assert_eq!(held.phase(200.0), Phase::Active(0.2));
+        assert_eq!(held.phase(500.0), Phase::Held(0.3));
+        let gone = inside(Timing::once(0.0, 1000.0), stops(Fill::Remove));
+        assert_eq!(gone.phase(500.0), Phase::Gone);
+        // A child that would start once the container has ended never does.
+        let late = inside(Timing::once(400.0, 1000.0), stops(Fill::Hold));
+        assert_eq!(late.begin(), NEVER);
+        assert_eq!(late.phase(5_000.0), Phase::Before);
+    }
+
+    #[test]
+    fn a_container_plays_its_children_again_back_and_slower() {
+        // A child of 1 s that starts 500 ms into its container's play.
+        let child = || Timing::once(500.0, 1000.0);
+        let again = inside(
+            child(),
+            Timing {
+                repeat: Repeat::Count(2.5),
+                ..Timing::once(100.0, 1500.0)
+            },
+        );
+        assert_eq!((again.begin(), again.end()), (600.0, Some(3850.0)));
+        assert_eq!(again.phase(1100.0), Phase::Active(0.5));
+        assert_eq!(again.phase(1700.0), Phase::Before);
+        assert_eq!(again.phase(3850.0), Phase::Held(0.25));
+        let back = inside(
+            child(),
+            Timing {
+                reverse: Some(Reverse::Back),
+                ..Timing::once(100.0, 1500.0)
+            },
+        );
+        plays(&back, 2100.0, 0.5);
+        assert_eq!(back.phase(3100.0), Phase::Before);
+        let slow = inside(
+            child(),
+            Timing {
+                speed: 0.5,
+                ..Timing::once(100.0, 1500.0)
+            },
+        );
+        assert_eq!((slow.begin(), slow.end()), (1100.0, Some(3100.0)));
+        assert_eq!(slow.phase(2100.0), Phase::Active(0.5));
+    }
+
+    #[test]
+    fn a_speed_below_0_plays_a_node_from_its_end_and_a_containers_children_not_at_all() {
+        let back = Timing {
+            speed: -2.0,
+            ..Timing::once(100.0, 1000.0)
+        };
+        assert_eq!(back.end(), Some(600.0));
+        assert_eq!(back.phase(100.0), Phase::Active(1.0));
+        assert_eq!(back.phase(350.0), Phase::Active(0.5));
+        assert_eq!(back.phase(600.0), Phase::Held(0.0));
+        let inner = inside(Timing::once(0.0, 1000.0), back);
+        assert_eq!(inner.begin(), NEVER);
+        for ms in [100.0, 350.0, 600.0] {
+            assert_eq!(inner.phase(ms), Phase::Before, "{ms}");
+        }
+    }
+
+    #[test]
+    fn a_time_filter_that_goes_back_takes_a_containers_child_back_past_its_start() {
+        let filter = TimeFilter::parse("0,0; .5,1; 1,0").expect("reads");
+        let t = inside(
+            Timing::once(500.0, 1000.0),
+            Timing {
+                filter: Some(filter),
+                ..Timing::once(0.0, 1500.0)
+            },
+        );
+        assert_eq!(t.begin(), 250.0);
+        assert_eq!(t.phase(200.0), Phase::Before);
+        plays(&t, 500.0, 0.5);
+        plays(&t, 1000.0, 0.5);
+        plays(&t, 1400.0, -0.3);
+        assert_eq!(t.phase(1500.0), Phase::Held(1.0));
+    }
+
+    #[test]
+    fn a_click_step_that_reverses_shows_nothing_of_its_children_on_the_way_back() {
+        let t = inside(
+            Timing::once(500.0, 1000.0),
+            Timing {
+                reverse: Some(Reverse::Blank),
+                repeat: Repeat::Count(1.5),
+                ..Timing::once(0.0, 1500.0)
+            },
+        );
+        plays(&t, 1000.0, 0.5);
+        assert_eq!(t.phase(2000.0), Phase::Gone);
+        plays(&t, 4000.0, 0.5);
+        assert_eq!(t.phase(4500.0), Phase::Gone);
+    }
+
+    #[test]
+    fn a_node_the_next_click_stops_holds_a_whole_play() {
+        let turns = Timing {
+            repeat: Repeat::Indefinite,
             ..Timing::once(0.0, 1000.0)
         };
-        assert_eq!(held.end(), Some(300.0));
-        assert_eq!(held.phase(500.0), Phase::Held(0.3));
-        let gone = Timing {
-            cut: Some((300.0, Fill::Remove)),
-            ..held
+        let until_click = |own: Timing| Timing {
+            cut: Some(NEXT_CLICK),
+            ..own
         };
-        assert_eq!(gone.phase(500.0), Phase::Gone);
+        let own = Nested::new(until_click(turns.clone()));
+        assert!(own.lasts_until_next_click());
+        assert_eq!(own.phase(2_250.0), Phase::Active(0.25));
+        assert_eq!(own.phase(NEXT_CLICK), Phase::Held(1.0));
+        // The same with the click ending the container.
+        let above = inside(turns, until_click(Timing::open(0.0)));
+        assert!(above.lasts_until_next_click());
+        assert_eq!(above.phase(2_250.0), Phase::Active(0.25));
+        assert_eq!(above.phase(NEXT_CLICK), Phase::Held(1.0));
     }
 }

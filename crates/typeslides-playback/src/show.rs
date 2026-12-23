@@ -17,7 +17,7 @@ use crate::laser::time_offset;
 use crate::settings::ShowSetup;
 use crate::sound::sound_length;
 use crate::state::TriggerAt;
-use crate::targets::shape_text;
+use crate::targets::{holds, shape_text};
 use crate::timeline::{self, Unplayed};
 use crate::transition::Transition;
 use crate::{NextChange, SlideTimeline, ms};
@@ -933,10 +933,12 @@ fn placed(media: &[(u32, String, MediaCall)], clicks: &[u32]) -> Vec<TimedCall> 
 /// 2.3.3.16, 2.3.3.31) holds, times in ms after its transition ended, with what of the list the
 /// plan does not play; `None` for a slide without one. A record of the next click
 /// (`p14:triggerEvt type="onNext"`) starts the next click step at its time, as PowerPoint 16.114's
-/// movie replayed one (`testing/powerpoint-probes/narration`), and a click on a shape
+/// movie replayed one (`testing/powerpoint-probes/narration`); the movie left out one whose `objId`
+/// names nothing on the slide (`testing/powerpoint-probes/time-dials`). A click on a shape
 /// (`type="onClick"`, its `objId`) starts that shape's trigger sequence at its time, as the movie
-/// replayed one 1 s into a slide (`testing/powerpoint-probes/recorded-triggers`); a null record marks a time
-/// and starts nothing. A previous-slide record and the media records are reported.
+/// replayed one 1 s into a slide (`testing/powerpoint-probes/recorded-triggers`), and a media
+/// record calls its object at its time; a null record marks a time and starts nothing. A
+/// previous-slide record is reported.
 fn event_clicks(slide: &Slide) -> Option<Recorded> {
     use typeslides_model::schema::p14::ShowEventRecordListChoiceChoice as E;
     let list = slide
@@ -946,6 +948,11 @@ fn event_clicks(slide: &Slide) -> Option<Recorded> {
         .ext
         .iter()
         .find_map(|e| e.show_evt_lst.as_deref())?;
+    let tree = slide
+        .slide
+        .c_sld
+        .as_deref()
+        .and_then(|c| c.sp_tree.as_deref());
     let mut clicks = Vec::new();
     let mut triggers = Vec::new();
     let mut media = Vec::new();
@@ -960,15 +967,16 @@ fn event_clicks(slide: &Slide) -> Option<Recorded> {
         match record {
             E::TriggerEvt(t) => {
                 let at = t.time.as_deref().and_then(time_offset);
-                match (&t.type_, at) {
-                    (Some(p::TLTriggerEvent::OnNext), Some(at)) => {
-                        clicks.push(ms_of(at));
+                match (&t.type_, at, t.obj_id) {
+                    (Some(p::TLTriggerEvent::OnNext), Some(at), Some(id)) => {
+                        if tree.is_some_and(|tree| holds(tree, id)) {
+                            clicks.push(ms_of(at));
+                        }
                     }
-                    (Some(p::TLTriggerEvent::OnClick), Some(at)) if t.obj_id.is_some() => {
-                        let shape = t.obj_id.map(|id| id.to_string()).unwrap_or_default();
-                        triggers.push((ms_of(at), shape));
+                    (Some(p::TLTriggerEvent::OnClick), Some(at), Some(id)) => {
+                        triggers.push((ms_of(at), id.to_string()));
                     }
-                    (Some(p::TLTriggerEvent::OnNext | p::TLTriggerEvent::OnClick), _) => {
+                    (Some(p::TLTriggerEvent::OnNext | p::TLTriggerEvent::OnClick), ..) => {
                         report("a recorded click whose time or shape does not read");
                     }
                     _ => report("a recorded event other than a click (the previous slide)"),

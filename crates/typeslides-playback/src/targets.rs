@@ -390,11 +390,36 @@ pub(crate) fn shape_text(deck: &Deck, index: usize, spid: &str) -> Option<ShapeT
 fn find_shape<'a>(group: &'a p::GroupShape, spid: &str) -> Option<&'a p::Shape> {
     group.choice.iter().find_map(|child| match child {
         p::GroupShapeChoiceChoice::Sp(s) => {
-            let id = s.nv_sp_pr.as_deref()?.c_nv_pr.as_deref()?.id?;
-            (id.to_string() == spid).then_some(s.as_ref())
+            (id_of(child)?.to_string() == spid).then_some(s.as_ref())
         }
         p::GroupShapeChoiceChoice::GrpSp(g) => find_shape(g, spid),
         _ => None,
+    })
+}
+
+/// The `p:cNvPr@id` of a shape tree's child.
+fn id_of(child: &p::GroupShapeChoiceChoice) -> Option<i64> {
+    let c_nv_pr = match child {
+        p::GroupShapeChoiceChoice::Sp(s) => s.nv_sp_pr.as_deref()?.c_nv_pr.as_deref()?,
+        p::GroupShapeChoiceChoice::Pic(s) => s.nv_pic_pr.as_deref()?.c_nv_pr.as_deref()?,
+        p::GroupShapeChoiceChoice::GraphicFrame(s) => {
+            s.nv_graphic_frame_pr.as_deref()?.c_nv_pr.as_deref()?
+        }
+        p::GroupShapeChoiceChoice::CxnSp(s) => s.nv_cxn_sp_pr.as_deref()?.c_nv_pr.as_deref()?,
+        p::GroupShapeChoiceChoice::GrpSp(g) => g.nv_grp_sp_pr.as_deref()?.c_nv_pr.as_deref()?,
+        p::GroupShapeChoiceChoice::ContentPart(c) => {
+            c.nv_content_part_pr.as_deref()?.c_nv_pr.as_deref()?
+        }
+        p::GroupShapeChoiceChoice::ContentPart14(_) => return None,
+    };
+    c_nv_pr.id
+}
+
+/// Whether `id` names something in `group` or in a group inside it.
+pub(crate) fn holds(group: &p::GroupShape, id: i64) -> bool {
+    group.choice.iter().any(|child| {
+        id_of(child) == Some(id)
+            || matches!(child, p::GroupShapeChoiceChoice::GrpSp(g) if holds(g, id))
     })
 }
 
@@ -427,22 +452,15 @@ pub(crate) struct Inherited {
 
 /// The `p:ph` of a shape tree's child, and its `p:cNvPr@id`.
 fn placeholder_of(child: &p::GroupShapeChoiceChoice) -> Option<(i64, &p::Placeholder)> {
-    let (c_nv_pr, nv_pr) = match child {
-        p::GroupShapeChoiceChoice::Sp(s) => {
-            let nv = s.nv_sp_pr.as_deref()?;
-            (nv.c_nv_pr.as_deref()?, nv.nv_pr.as_deref()?)
-        }
-        p::GroupShapeChoiceChoice::Pic(s) => {
-            let nv = s.nv_pic_pr.as_deref()?;
-            (nv.c_nv_pr.as_deref()?, nv.nv_pr.as_deref()?)
-        }
+    let nv_pr = match child {
+        p::GroupShapeChoiceChoice::Sp(s) => s.nv_sp_pr.as_deref()?.nv_pr.as_deref()?,
+        p::GroupShapeChoiceChoice::Pic(s) => s.nv_pic_pr.as_deref()?.nv_pr.as_deref()?,
         p::GroupShapeChoiceChoice::GraphicFrame(s) => {
-            let nv = s.nv_graphic_frame_pr.as_deref()?;
-            (nv.c_nv_pr.as_deref()?, nv.nv_pr.as_deref()?)
+            s.nv_graphic_frame_pr.as_deref()?.nv_pr.as_deref()?
         }
         _ => return None,
     };
-    Some((c_nv_pr.id?, nv_pr.ph.as_deref()?))
+    Some((id_of(child)?, nv_pr.ph.as_deref()?))
 }
 
 /// The id of the slide's placeholder standing for `ph`: the one of the same index, else the one

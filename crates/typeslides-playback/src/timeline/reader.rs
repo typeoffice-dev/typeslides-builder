@@ -2,21 +2,73 @@
 //! the effects, each node timed from its step's start.
 
 use std::collections::BTreeMap;
+use std::ops::Range;
+use std::sync::Arc;
 
 use typecore_model::resolve::Palette;
 use typeslides_model::schema::p;
 
-use super::starts::{begin_of, fill_of, simple_ms, starts_with_slide, trigger_start};
-use super::{Behaviour, Step, TextRange, Timeline, Trigger, UnitTarget, Unplayed, end_of};
-use crate::ends::{self, EndBy};
+use super::starts::{begin_of, fill_of, repeats_of, simple_ms, starts_with_slide, trigger_start};
+use super::{Behaviour, Step, TextRange, Timeline, Trigger, UnitTarget, Unplayed};
+use crate::ends::{self, EndBy, NodeTime, NodeTimes};
 use crate::graphic::GraphicTarget;
 use crate::targets::ShapeText;
-use crate::time::{Bend, Fill, Loop, TimeFilter, Warp};
+use crate::time::{Fill, Reverse, TimeFilter, Timing};
 
 pub(super) fn children(ctn: &p::TLCommonTimeNodeData) -> &[p::TimeNodeListChoiceChoice] {
     ctn.child_tn_lst
         .as_deref()
         .map_or(&[][..], |l| &l.choice[..])
+}
+
+/// How a container plays its children.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    /// `p:par`: side by side.
+    Parallel,
+    /// `p:seq`: one after another.
+    Sequence,
+    /// `p:excl`: one at a time.
+    Exclusive,
+    /// The `p:par` a click starts: its children side by side, played forwards only.
+    Click,
+}
+
+/// A child a container has read: when it plays, what it leaves when it ends, and its behaviours
+/// among those read.
+struct Turn {
+    time: NodeTime,
+    fill: Fill,
+    behaviours: Range<usize>,
+}
+
+/// Ends each child of an exclusive group (`p:excl`) when another starts after it: PowerPoint
+/// 16.114 stopped the child playing where it stood, its `fill` keeping or removing what it had
+/// changed, and did not take it up again once the later one had ended
+/// (`testing/powerpoint-probes/time-dials`). Of two starting together the later one plays.
+fn take_turns(turns: &mut [Turn], out: &mut [Behaviour]) {
+    let begins: Vec<f64> = turns.iter().map(|turn| turn.time.begin).collect();
+    for (i, turn) in turns.iter_mut().enumerate() {
+        let begin = turn.time.begin;
+        let stop = begins
+            .iter()
+            .enumerate()
+            .filter(|&(j, &other)| other > begin || (other == begin && j > i))
+            .map(|(_, &other)| other)
+            .reduce(f64::min);
+        let Some(stop) = stop.filter(|s| turn.time.end.is_none_or(|e| *s < e)) else {
+            continue;
+        };
+        turn.time.end = Some(stop);
+        let stopped = Arc::new(Timing {
+            cut: Some(stop),
+            fill: turn.fill,
+            ..Timing::open(0.0)
+        });
+        for b in &mut out[turn.behaviours.clone()] {
+            b.time.put_in(&stopped);
+        }
+    }
 }
 
 /// What an effect node tells the behaviours under it.
@@ -131,7 +183,8 @@ impl Reader<'_> {
     /// One child of a sequence, read as a step that starts at 0.
     fn step(&mut self, child: &p::TimeNodeListChoiceChoice) -> Step {
         let mut step = Step::default();
-        let mut ids = BTreeMap::new();
+        let mut times = NodeTimes::default();
+        let context = Context::default();
         match child {
             p::TimeNodeListChoiceChoice::Par(par) => {
                 if let Some(ctn) = par.c_tn.as_deref() {
@@ -139,309 +192,232 @@ impl Reader<'_> {
                     self.container(
                         ctn,
                         (0.0, 0.0),
-                        None,
-                        &mut ids,
+                        Kind::Click,
+                        &mut times,
                         &mut step.behaviours,
-                        &Context::default(),
-                        false,
+                        &context,
                     );
                 }
             }
-            other => self.node(
-                other,
-                0.0,
-                None,
-                &mut ids,
-                &mut step.behaviours,
-                &Context::default(),
-            ),
+            other => {
+                self.node(other, 0.0, &mut times, &mut step.behaviours, &context);
+            }
         }
         step
     }
 
-    /// A time node of a step, its parent starting at `parent`.
+    /// A time node of a container that starts at `parent`, and when it starts and ends; `None`
+    /// for one that does not start in its step.
     pub(super) fn node(
         &mut self,
         node: &p::TimeNodeListChoiceChoice,
         parent: f64,
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
+        times: &mut NodeTimes,
         out: &mut Vec<Behaviour>,
         context: &Context,
-    ) {
+    ) -> Option<NodeTime> {
         use p::TimeNodeListChoiceChoice as N;
-        let (ctn, sequential) = match node {
-            N::Par(n) => (n.c_tn.as_deref(), false),
-            N::Seq(n) => (n.c_tn.as_deref(), true),
-            N::Excl(n) => {
-                self.unplayed(None, "p:excl, played as p:par");
-                (n.c_tn.as_deref(), false)
-            }
-            N::Anim(b) => return self.anim(b, parent, cut, ids, out, context),
-            N::Set(b) => return self.set(b, parent, cut, ids, out, context),
-            N::AnimEffect(b) => return self.effect(b, parent, cut, ids, out, context),
-            N::AnimMotion(b) => return self.motion(b, parent, cut, ids, out, context),
-            N::AnimRot(b) => return self.rotate(b, parent, cut, ids, out, context),
-            N::AnimScale(b) => return self.scale(b, parent, cut, ids, out, context),
-            N::AnimClr(b) => return self.colour(b, parent, cut, ids, out, context),
-            N::Cmd(b) => return self.command(b, parent, cut, ids, out, context),
+        let kind = match node {
+            N::Par(_) => Kind::Parallel,
+            N::Seq(_) => Kind::Sequence,
+            N::Excl(_) => Kind::Exclusive,
             // An effect's sound starts with its node; a media node aimed at a shape states how
             // its media plays (`sound`), and the commands play it.
-            N::Audio(a) => return self.effect_sound(a, parent, ids, out),
-            N::Video(_) => return,
+            N::Audio(audio) => {
+                self.effect_sound(audio, parent, times, out);
+                return None;
+            }
+            N::Video(_) => return None,
+            _ => return self.behaviour(node, parent, times, out, context),
         };
-        let Some(ctn) = ctn else {
-            return;
-        };
-        let Some(begin) = begin_of(ctn.st_cond_lst.as_deref(), parent, ids) else {
-            return;
-        };
-        self.container(ctn, (parent, begin), cut, ids, out, context, sequential);
+        let ctn = ends::time_node(node)?;
+        let begin = self.begin(ctn, parent, times, None)?;
+        let end = self.container(ctn, (parent, begin), kind, times, out, context);
+        Some(NodeTime { begin, end })
     }
 
-    /// The children of a container starting at `begin`, its parent at `parent`.
-    #[allow(clippy::too_many_arguments)]
-    fn container(
+    /// When a node of a container that starts at `parent` starts; `None`, reported, for one that
+    /// waits for an event. `target` is the shape the node changes.
+    pub(super) fn begin(
+        &mut self,
+        ctn: &p::TLCommonTimeNodeData,
+        parent: f64,
+        times: &NodeTimes,
+        target: Option<&str>,
+    ) -> Option<f64> {
+        let begin = begin_of(ctn.st_cond_lst.as_deref(), parent, times);
+        if begin.is_none() {
+            self.unplayed(target, "a node that waits for an event to start");
+        }
+        begin
+    }
+
+    /// The time `ctn` states for a node that starts at `begin` in a container that starts at
+    /// `parent`. `target` is the shape the node changes.
+    pub(super) fn timing(
         &mut self,
         ctn: &p::TLCommonTimeNodeData,
         (parent, begin): (f64, f64),
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
-        out: &mut Vec<Behaviour>,
-        context: &Context,
-        sequential: bool,
-    ) {
-        let mut context = context.clone();
-        if let Some(class) = &ctn.preset_class {
-            context.class = Some(class.clone());
-        }
-        let own = simple_ms(ctn.dur.as_ref());
-        let fill = fill_of(ctn.fill.as_ref(), own.is_some());
-        let (ended, unread) = ends::end_by(ctn.end_cond_lst.as_deref(), parent, ids);
+        times: &NodeTimes,
+        target: Option<&str>,
+    ) -> Timing {
+        let (ended, unread) = ends::end_by(ctn.end_cond_lst.as_deref(), parent, times);
         if let Some(what) = unread {
-            self.unplayed(None, what);
+            self.unplayed(target, what);
         }
-        if matches!(ended, EndBy::NextClick)
-            && (ctn.repeat_count.is_some() || ctn.repeat_dur.is_some())
-        {
+        // A node repeating until the next click stops where the click finds it, a time the
+        // position does not hold; it rests where its first play ends.
+        if ended == EndBy::NextClick && (ctn.repeat_count.is_some() || ctn.repeat_dur.is_some()) {
             self.unplayed(
-                None,
+                target,
                 "a node repeating until the next click, held where its first play ends once the \
                  click comes",
             );
         }
-        let own_end = match (own.map(|d| begin + d), ended.at()) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
-        };
-        let own_cut = own_end.map(|e| (e, fill));
-        let child_cut = match (cut, own_cut) {
-            (Some(a), Some(b)) => Some(if b.0 < a.0 { b } else { a }),
-            (a, b) => a.or(b),
-        };
-        let first = out.len();
-        let entrances_before = self.first_effects.clone();
-        let mut at = begin;
-        let mut child_ends = Vec::new();
-        for child in children(ctn) {
-            let before = out.len();
-            self.node(child, at, child_cut, ids, out, &context);
-            if out.len() > before {
-                child_ends.push(end_of(&out[before..]));
+        let filter = ctn.tm_filter.as_deref().and_then(|text| {
+            let filter = TimeFilter::parse(text);
+            if filter.is_none() {
+                self.unplayed(target, "a time filter (tmFilter) that does not read");
             }
-            if sequential {
-                at = end_of(&out[before..]).unwrap_or(at).max(at);
-            }
-        }
-        // A container of no length of its own repeating (`repeatCount`, `repeatDur`, which
-        // PowerPoint writes on an effect's p:par) plays its children again, each play as long
-        // as they last.
-        let simple_end = end_of(&out[first..]);
-        let mut period = None;
-        if own.is_none()
-            && (ctn.repeat_count.is_some() || ctn.repeat_dur.is_some())
-            && let Some(simple_end) = simple_end
-            && simple_end > begin
-        {
-            let length = simple_end - begin;
-            let count = match &ctn.repeat_count {
-                Some(p::TLTime::Integer(n)) => Some(*n as f64 / 1000.0 * length),
-                Some(_) => None,
-                None => Some(length),
-            };
-            let limit = match &ctn.repeat_dur {
-                Some(p::TLTime::Integer(d)) => Some(*d as f64),
-                _ => None,
-            };
-            let lasts = match (count, limit) {
-                (Some(a), Some(b)) => Some(a.min(b)),
-                (a, b) => a.or(b),
-            };
-            let looped = Loop {
-                begin,
-                period: length,
-                until: lasts.map(|l| begin + l),
-            };
-            for b in &mut out[first..] {
-                if b.timing.looped.is_some() {
-                    self.unplayed(
-                        None,
-                        "repeats on two nested containers, played as the outer one",
-                    );
-                }
-                b.timing.looped = Some(looped);
-            }
-            period = Some(length);
-        }
-        // A container of no length of its own ends as its p:endSync says, and cuts the
-        // children still playing then.
-        let synced = match ctn.end_sync.as_deref() {
-            // An end condition at the next click leaves the children's own end to p:endSync.
-            Some(sync) if own.is_none() && !matches!(ended, EndBy::At(_)) => {
-                let (end, unread) = ends::synced(sync, &child_ends, ids);
-                if let Some(what) = unread {
-                    self.unplayed(None, what);
-                }
-                if let Some(end) = end {
-                    for b in &mut out[first..] {
-                        if b.timing.cut.is_none_or(|(c, _)| end < c) {
-                            b.timing.cut = Some((end, fill));
-                        }
-                    }
-                }
-                end
-            }
-            _ => None,
-        };
-        // The length acceleration spreads over: the container's play, not the next click that
-        // may stop it.
-        let played_end = own
-            .map(|d| begin + d)
-            .or(synced)
-            .or_else(|| end_of(&out[first..]));
-        let accel = ctn.accel.map_or(0.0, |a| a.0 as f64 / 100_000.0);
-        let decel = ctn.decel.map_or(0.0, |d| d.0 as f64 / 100_000.0);
-        if (accel > 0.0 || decel > 0.0)
-            && let Some(length) = period.or(played_end.map(|e| e - begin))
-        {
-            let warp = Warp {
-                begin,
-                length,
-                accel,
-                decel,
-            };
-            let mut nested = false;
-            for b in &mut out[first..] {
-                nested |= b.timing.warp.is_some();
-                b.timing.warp = Some(warp);
-            }
-            if nested {
-                self.unplayed(
-                    None,
-                    "acceleration on two nested containers, played as the outer one",
-                );
-            }
-        }
-        // A time filter on a container (PowerPoint keeps one on an effect's p:par and plays
-        // it, `testing/vrt/cases/playback-trees`) bends the time its children see, over one play.
-        if let Some(text) = ctn.tm_filter.as_deref() {
-            match (
-                TimeFilter::parse(text),
-                period.or(played_end.map(|e| e - begin)),
-            ) {
-                (Some(filter), Some(length)) => {
-                    let bend = Bend {
-                        begin,
-                        length,
-                        filter,
-                    };
-                    for b in &mut out[first..] {
-                        if b.timing.bend.is_some() {
-                            self.unplayed(
-                                None,
-                                "time filters on two nested containers, played as the outer one",
-                            );
-                        }
-                        b.timing.bend = Some(bend.clone());
-                    }
-                }
-                _ => self.unplayed(None, "a time filter (tmFilter) that does not read"),
-            }
-        }
-        // A container that plays its children unit by unit (`p:iterate`) accelerates each
-        // unit's play, and removes their values when the last unit ends: PowerPoint 16.114 moved
-        // each word of a motion path by word with the effect's accel and decel over the word's
-        // own play, and held a font colour by word with fill="remove" on every word until the
-        // last one ended (`testing/vrt/cases/playback-iterated`).
-        if let Some(iterate) = ctn.iterate.as_deref() {
-            self.iterate(iterate, begin, out, first, &entrances_before);
-        }
-        let end = match (own_end, synced) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
-        }
-        .or_else(|| end_of(&out[first..]));
-        if ctn.spd.is_some_and(|s| s.0 != 100_000) || ctn.auto_rev == Some(true) {
-            self.unplayed(None, "speed or reversal on a container (p:par, p:seq)");
-        }
-        if fill == Fill::Remove
-            && let Some(end) = end
-        {
-            for b in &mut out[first..] {
-                if b.timing.cut.is_none_or(|(c, _)| end < c) {
-                    b.timing.cut = Some((end, Fill::Remove));
-                }
-            }
-        }
-        if let Some(id) = ctn.id {
-            ids.insert(id, (begin, end));
-        }
-        if let Some(after) = ctn.sub_tn_lst.as_deref() {
-            for node in &after.choice {
-                self.after_effect(node, begin, cut, ids, out, &context);
-            }
+            filter
+        });
+        let (repeat, repeat_dur) = repeats_of(ctn);
+        Timing {
+            begin,
+            simple: simple_ms(ctn.dur.as_ref()),
+            repeat,
+            repeat_dur,
+            reverse: (ctn.auto_rev == Some(true)).then_some(Reverse::Back),
+            accel: ctn.accel.map_or(0.0, |a| a.0 as f64 / 100_000.0),
+            decel: ctn.decel.map_or(0.0, |d| d.0 as f64 / 100_000.0),
+            speed: ctn.spd.map_or(1.0, |s| s.0 as f64 / 100_000.0),
+            fill: fill_of(ctn),
+            cut: ended.at(),
+            filter,
         }
     }
 
-    /// A node of an effect's `p:subTnLst` (an after effect: hide after the effect, hide or dim
-    /// on the next click), the effect beginning at `begin`. One timed from the effect
+    /// A container starting at `begin`, its own container at `parent`: its children are read
+    /// into `out`, and its end is returned.
+    ///
+    /// A container that states no more than its start hands its children its own container's
+    /// time. One that repeats, reverses, changes the pace, ends at a time of its own or takes its
+    /// children's values with it has a clock of its own, which its children read.
+    fn container(
+        &mut self,
+        ctn: &p::TLCommonTimeNodeData,
+        (parent, begin): (f64, f64),
+        kind: Kind,
+        times: &mut NodeTimes,
+        out: &mut Vec<Behaviour>,
+        context: &Context,
+    ) -> Option<f64> {
+        let mut context = context.clone();
+        if let Some(class) = &ctn.preset_class {
+            context.class = Some(class.clone());
+        }
+        let mut timing = self.timing(ctn, (parent, begin), times, None);
+        if kind == Kind::Click {
+            timing.reverse = timing.reverse.map(|_| Reverse::Blank);
+        }
+        let own_clock = !timing.only_starts() || ctn.end_sync.is_some();
+        let entrances_before = ctn.iterate.as_deref().map(|_| self.first_effects.clone());
+        let first = out.len();
+        let start = if own_clock {
+            times.enter(begin);
+            0.0
+        } else {
+            begin
+        };
+        let mut at = start;
+        let mut played = Vec::new();
+        for child in children(ctn) {
+            let from = out.len();
+            let Some(time) = self.node(child, at, times, out, &context) else {
+                continue;
+            };
+            if kind == Kind::Sequence {
+                at = time.end.filter(|e| e.is_finite()).unwrap_or(at).max(at);
+            }
+            played.push(Turn {
+                time,
+                fill: ends::time_node(child).map_or(Fill::Hold, fill_of),
+                behaviours: from..out.len(),
+            });
+        }
+        if kind == Kind::Exclusive {
+            take_turns(&mut played, out);
+        }
+        let ends: Vec<Option<f64>> = played
+            .iter()
+            .map(|turn| turn.time.end.filter(|e| e.is_finite()))
+            .collect();
+        // One play lasts until the last child ends.
+        let last = ends
+            .iter()
+            .try_fold(start, |last, end| end.map(|e| last.max(e)));
+        let mut play = last.map(|last| last - start);
+        // A container of no length of its own plays as long as its p:endSync says, else as its
+        // children last.
+        if let Some(sync) = ctn.end_sync.as_deref()
+            && timing.simple.is_none()
+        {
+            let (end, unread) = ends::synced(sync, &ends, times);
+            if let Some(what) = unread {
+                self.unplayed(None, what);
+            }
+            play = end.or(play);
+        }
+        if let (Some(iterate), Some(before)) = (ctn.iterate.as_deref(), &entrances_before) {
+            play = self.iterate(iterate, play, &mut timing, out, first, before);
+        }
+        let end = if own_clock {
+            timing.simple = timing.simple.or(play);
+            times.leave(&timing);
+            let end = timing.end();
+            let timing = Arc::new(timing);
+            for b in &mut out[first..] {
+                b.time.put_in(&timing);
+            }
+            end
+        } else {
+            play.map(|play| begin + play)
+        };
+        times.note(ctn.id, NodeTime { begin, end });
+        if let Some(after) = ctn.sub_tn_lst.as_deref() {
+            for node in &after.choice {
+                self.after_effect(node, begin, times, out, &context);
+            }
+        }
+        end
+    }
+
+    /// A node of an effect's `p:subTnLst` (its sound, or an after effect: hide after the effect,
+    /// hide or dim on the next click), the effect beginning at `begin`. One timed from the effect
     /// (`masterRel="sameClick"`, PowerPoint's for 「애니메이션 후 숨기기」, starting when the
     /// effect ends) plays in the effect's step; one waiting for the next click
-    /// (`masterRel="nextClick"`) plays from the start of the step that click starts.
+    /// (`masterRel="nextClick"`) plays from the start of the step that click starts. PowerPoint
+    /// 16.114 played no after effect of another `masterRel` (`lastClick`) or of none
+    /// (`testing/powerpoint-probes/time-dials`).
     fn after_effect(
         &mut self,
         node: &p::TimeNodeListChoiceChoice,
         begin: f64,
-        cut: Option<(f64, Fill)>,
-        ids: &mut BTreeMap<i64, (f64, Option<f64>)>,
+        times: &mut NodeTimes,
         out: &mut Vec<Behaviour>,
         context: &Context,
     ) {
-        match ends::master_rel(node) {
-            Some(p::TLTimeNodeMasterRelation::NextClick) => {
+        match (node, ends::master_rel(node)) {
+            (_, Some(p::TLTimeNodeMasterRelation::NextClick)) => {
                 let mut later = Vec::new();
-                self.node(node, 0.0, None, &mut BTreeMap::new(), &mut later, context);
+                self.node(node, 0.0, &mut NodeTimes::default(), &mut later, context);
                 self.next_click.extend(later);
             }
-            Some(p::TLTimeNodeMasterRelation::LastClick) => {
-                self.unplayed(
-                    None,
-                    "an after effect timed from the last click (masterRel=\"lastClick\"), \
-                     played with its effect",
-                );
-                self.node(node, begin, cut, ids, out, context);
+            (p::TimeNodeListChoiceChoice::Audio(_), _)
+            | (_, Some(p::TLTimeNodeMasterRelation::SameClick)) => {
+                self.node(node, begin, times, out, context);
             }
-            Some(p::TLTimeNodeMasterRelation::Unknown(_)) => {
-                self.unplayed(
-                    None,
-                    "an after effect timed from a click the schema does not list, played with its \
-                     effect",
-                );
-                self.node(node, begin, cut, ids, out, context);
-            }
-            Some(p::TLTimeNodeMasterRelation::SameClick) | None => {
-                self.node(node, begin, cut, ids, out, context);
-            }
+            _ => {}
         }
     }
 }
