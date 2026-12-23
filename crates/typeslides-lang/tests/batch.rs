@@ -319,6 +319,13 @@ fn a_settings_file_that_does_not_fit_the_deck_is_batch_invalid_at_the_place_it_n
             "없는상사",
         ),
         (SETTINGS.replace("{회사명}", "{고객}"), "name"),
+        (
+            SETTINGS.replace(
+                "\"client\": \"회사명\"",
+                "\"amount\": { \"column\": \"매출\", \"format\": \"#,##0\" }",
+            ),
+            "amount",
+        ),
         (SETTINGS.replace("\"name\"", "\"title\""), "title"),
     ];
     for (settings, at) in cases {
