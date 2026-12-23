@@ -281,10 +281,17 @@
       "type": "string"
     },
     "Fix": {
-      "description": "A fix: the source edits that make it and whether it may be applied unasked.",
+      "description": "A fix: what it does (its kind and the values the kind's text names), the source edits that\nmake it and whether it may be applied unasked. `title` is derived: the kind's English text\nwith the values, made when the fix is, so the record reads alone; a reader that shows the\nfix in another language makes its text from `kind` and `args`.",
       "properties": {
         "applicability": {
           "$ref": "#/$defs/Applicability"
+        },
+        "args": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The values the kind's text names, by name: source text shown as written (a prop's name,\na value, a path).",
+          "type": "object"
         },
         "edits": {
           "items": {
@@ -292,17 +299,26 @@
           },
           "type": "array"
         },
+        "kind": {
+          "$ref": "#/$defs/FixKind",
+          "description": "What the fix does."
+        },
         "title": {
-          "description": "What the fix does, in a few words.",
+          "description": "Derived: the kind's English text with `args`.",
           "type": "string"
         }
       },
       "required": [
+        "kind",
         "title",
         "edits",
         "applicability"
       ],
       "type": "object"
+    },
+    "FixKind": {
+      "description": "What the fix does, as a kebab-case identifier from the closed list of fix kinds (the shared kinds and the product's).",
+      "type": "string"
     },
     "Measured": {
       "description": "What a `layout-` diagnostic measured with.",

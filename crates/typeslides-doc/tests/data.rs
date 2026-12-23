@@ -271,7 +271,7 @@ fn a_csv_that_does_not_decode_is_data_encoding_with_the_encodings_that_do() {
     let fix = encoding[0]
         .fixes
         .iter()
-        .find(|f| f.title.ends_with("euc-kr"))
+        .find(|f| f.args.get("encoding").is_some_and(|e| e == "euc-kr"))
         .expect("a fix naming euc-kr");
     assert_eq!(fix.edits[0].text, ", { encoding: \"euc-kr\" }");
     // With the option the deck reads the file.
