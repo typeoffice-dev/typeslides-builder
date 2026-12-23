@@ -99,7 +99,7 @@ impl ProductLang for SlidesLang {
         Memo::new(Arc::new(Slides), Arc::new(Slides))
     }
 
-    fn checks(&self) -> Box<dyn ProductChecks> {
+    fn checks(&self) -> Box<dyn ProductChecks + Send> {
         Box::new(SlidesChecks::default())
     }
 
