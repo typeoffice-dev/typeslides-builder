@@ -10,6 +10,7 @@ use typecore_registry::{Node, Source};
 
 use super::slide_of;
 use crate::Slides;
+use crate::slides::said;
 use typecore_lsp::LineIndex;
 use typecore_lsp::{
     Server, add, at, current, edit_of, invalid, literal_text, node_of, nodes, prop_str, value_at,
@@ -25,28 +26,23 @@ pub(crate) fn rename(
     let Some(at) = at(server, &pos.text_document.uri, pos.position) else {
         return Ok(None);
     };
-    let (deck, _) = server.deck(&at.root).ok_or_else(|| invalid("no deck"))?;
-    let snapshot = deck.good().ok_or_else(|| {
-        (
-            ErrorCode::ContentModified,
-            "the deck is not built yet".to_string(),
-        )
-    })?;
-    let tree = snapshot.tree.as_ref().ok_or_else(|| {
-        (
-            ErrorCode::RequestFailed,
-            "the deck does not evaluate".to_string(),
-        )
-    })?;
-    let index = deck.index(&at.path).ok_or_else(|| {
-        (
-            ErrorCode::ContentModified,
-            "the file does not parse".to_string(),
-        )
-    })?;
-    let v =
-        value_at(&index, at.offset).ok_or_else(|| invalid("no key or id is at the position"))?;
-    let old = literal_text(&v.literal).ok_or_else(|| invalid("no key or id is at the position"))?;
+    let language = server.language();
+    let refused = |key| said(key, Vec::new()).text(language);
+    let (deck, _) = server
+        .deck(&at.root)
+        .ok_or_else(|| invalid(refused("rename-no-deck")))?;
+    let snapshot = deck
+        .good()
+        .ok_or_else(|| (ErrorCode::ContentModified, refused("rename-not-built")))?;
+    let tree = snapshot
+        .tree
+        .as_ref()
+        .ok_or_else(|| (ErrorCode::RequestFailed, refused("rename-not-evaluated")))?;
+    let index = deck
+        .index(&at.path)
+        .ok_or_else(|| (ErrorCode::ContentModified, refused("rename-not-parsed")))?;
+    let v = value_at(&index, at.offset).ok_or_else(|| invalid(refused("rename-nothing-here")))?;
+    let old = literal_text(&v.literal).ok_or_else(|| invalid(refused("rename-nothing-here")))?;
     let tag = index.elements[v.element].tag.clone();
     let is = |name: &str| tag == Tag::Runtime(name.to_string());
     // (node, attribute, object key or list) to rewrite.
@@ -72,12 +68,8 @@ pub(crate) fn rename(
             sites.push((n, "slides"));
         }
     } else if matches!(v.attribute.as_str(), "key" | "target" | "anchor") {
-        let here = node_of(deck, &snapshot, &index, &at.path, v.element).ok_or_else(|| {
-            (
-                ErrorCode::ContentModified,
-                "the element is not in the last build".to_string(),
-            )
-        })?;
+        let here = node_of(deck, &snapshot, &index, &at.path, v.element)
+            .ok_or_else(|| (ErrorCode::ContentModified, refused("rename-not-in-build")))?;
         let slide = slide_of(tree, here).unwrap_or(tree);
         for n in nodes(slide, &|n| n.key.as_deref() == Some(&old)) {
             sites.push((n, "key"));
@@ -88,7 +80,13 @@ pub(crate) fn rename(
             }
         }
     } else {
-        return Err(invalid(format!("{} is not a key or an id", v.attribute)));
+        return Err(invalid(
+            said(
+                "rename-not-a-name",
+                vec![("attribute", v.attribute.clone())],
+            )
+            .text(language),
+        ));
     }
     let mut changes: Vec<(Uri, Vec<TextEdit>)> = Vec::new();
     let mut seen: Vec<(String, Range<usize>)> = Vec::new();
@@ -104,10 +102,15 @@ pub(crate) fn rename(
         if ranges.is_empty() && element.attribute(attr).is_some() && attr != "slides" {
             return Err((
                 ErrorCode::RequestFailed,
-                format!(
-                    "{attr} at {}:{} is not written as a literal; rename it there",
-                    source.file, source.line
-                ),
+                said(
+                    "rename-not-literal",
+                    vec![
+                        ("attribute", attr.to_string()),
+                        ("file", source.file.clone()),
+                        ("line", source.line.to_string()),
+                    ],
+                )
+                .text(language),
             ));
         }
         for r in ranges {
@@ -128,10 +131,7 @@ pub(crate) fn rename(
                 ..s
             };
             let Some(now) = current(deck, &snapshot, &s) else {
-                return Err((
-                    ErrorCode::ContentModified,
-                    "an edit since the last build went through a place to rename".to_string(),
-                ));
+                return Err((ErrorCode::ContentModified, refused("rename-edited")));
             };
             if seen.contains(&(source.file.clone(), now.clone())) {
                 continue;

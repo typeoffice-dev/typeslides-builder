@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use lsp_client::{Client, quarterly, uri};
 use serde_json::{Value, json};
+use typecore_lsp::Options;
 
 const CARET: &str = "/*|*/";
 
@@ -85,7 +86,8 @@ fn run_case(dir: &Path) -> Value {
         files.insert(path, bytes);
     }
     let init = case.get("initialization").cloned().unwrap_or(json!({}));
-    let mut c = Client::start(files, init);
+    let locale = case.get("locale").and_then(Value::as_str);
+    let mut c = Client::start_in(files, init, Options::default(), locale);
     c.open(&file);
     c.built();
     let doc = json!({ "uri": uri(&file) });

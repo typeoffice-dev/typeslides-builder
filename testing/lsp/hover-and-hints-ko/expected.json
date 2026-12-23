@@ -1,0 +1,36 @@
+{
+  "hover": {
+    "contents": {
+      "kind": "markdown",
+      "value": "**TextBox** → Shape `Presentation[0]/Section[1]/Slide[\"cover\"]/TextBox[1]`\n\n위치 2, 6 · 6 × 2 cm (배치: 자체 위치)\n\n5줄, 상자에 들어가는 줄 수 2 (3줄 넘침)\n\n크기 18pt(the default에서 상속)\n\n12pt에서 상자에 맞음"
+    },
+    "range": {
+      "end": {
+        "character": 14,
+        "line": 6
+      },
+      "start": {
+        "character": 7,
+        "line": 6
+      }
+    }
+  },
+  "inlayHints": [
+    {
+      "label": "31.33 × 3.18 cm · 1줄",
+      "paddingLeft": true,
+      "position": {
+        "character": 13,
+        "line": 5
+      }
+    },
+    {
+      "label": "6 × 2 cm · 5줄 · 3줄 넘침",
+      "paddingLeft": true,
+      "position": {
+        "character": 75,
+        "line": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "file": "slides/cover.tsx",
+  "requests": [
+    "hover",
+    "inlayHints"
+  ],
+  "locale": "ko"
+}
