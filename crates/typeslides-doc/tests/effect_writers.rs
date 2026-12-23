@@ -1,0 +1,144 @@
+//! Which child of a slide's `Animate` writes each effect of the slide's timing
+//! (`AnimateSource::writers`), read from slides as they build: effects that play by paragraph,
+//! sequences a click on a shape starts written among the slide's own effects, and the effects a
+//! narration, its strokes and a picture with a sound add to them.
+
+use crate::common;
+
+use common::plan_deck::{PLAN, quarterly};
+use typecore_doc::Files;
+use typeslides_author::edit::{AnimateSource, animate_source, sequence};
+use typeslides_doc::{DeckModel, ENTRY, build};
+use typeslides_model::effects::{EffectRow, slide_rows};
+
+/// Shapes with text of their own, one with a fill, and a picture that plays a sound.
+const SHAPES: &str = r#"
+      <TextBox key="list" frame={{ x: "1cm", y: "5cm", width: "9cm", height: "4cm" }} fill={{ scheme: "accent1" }}>
+        <P>First</P>
+        <P>Second</P>
+        <P>Third</P>
+      </TextBox>
+      <TextBox key="note" frame={{ x: "11cm", y: "5cm", width: "9cm", height: "2cm" }}>Note</TextBox>
+      <TextBox key="button" frame={{ x: "11cm", y: "9cm", width: "9cm", height: "2cm" }}>Button</TextBox>
+      <Picture key="tone" src="img/logo.png" audio={{ src: "media/tone.mp3", duration: 1.044 }} descr="Tone" frame={{ x: "18cm", y: "12cm", width: "1.5cm", height: "1.5cm" }} />"#;
+
+/// The strokes of a recording, one drawn 1.2 seconds in.
+const STROKES: &[u8] = br##"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<iact:actions xmlns:iact="http://schemas.microsoft.com/office/powerpoint/2014/inkAction" lengthUnit="cm" timeUnit="ms"><inkml:definitions xmlns:inkml="http://www.w3.org/2003/InkML"><inkml:context xml:id="ctx0"><inkml:inkSource xml:id="inkSrc0"><inkml:traceFormat><inkml:channel name="X" type="integer" units="cm"/><inkml:channel name="Y" type="integer" units="cm"/></inkml:traceFormat></inkml:inkSource></inkml:context><inkml:brush xml:id="br0"><inkml:brushProperty name="width" value="0.05292" units="cm"/><inkml:brushProperty name="height" value="0.05292" units="cm"/><inkml:brushProperty name="color" value="#FF0000"/></inkml:brush></inkml:definitions><iact:action type="add" startTime="1200"><iact:property name="dataType"/><iact:actionData xml:id="d0"><inkml:trace xmlns:inkml="http://www.w3.org/2003/InkML" xml:id="stk0" contextRef="#ctx0" brushRef="#br0">1000 1000, 3000 2000</inkml:trace></iact:actionData></iact:action></iact:actions>"##;
+
+/// A narration with the strokes drawn while it was recorded.
+const NARRATION: &str = r#"<Narration src="media/tone.mp3" recorded={4} ink={{ src: "media/strokes.xml", frame: { x: "1cm", y: "1cm", width: "2cm", height: "1cm" } }} />"#;
+
+/// The quarterly deck whose plan slide holds [`SHAPES`] and `body`.
+fn deck(body: &str) -> Files {
+    let mut files = quarterly();
+    let slide = format!(
+        "import {{ Animate, Appear, Fade, FadeOut, Narration, P, Picture, Slide, Spin, TextBox, Wipe, Zoom }} from \"@typeslides/components\";\n\
+         import {{ Kept }} from \"@typeslides/components/preserved\";\n\n\
+         export default function Plan() {{\n  return (\n    <Slide layout=\"title-content\" key=\"plan\">{SHAPES}\n{body}\n    </Slide>\n  );\n}}\n"
+    );
+    files.insert(PLAN.into(), slide.into_bytes());
+    files.insert("media/strokes.xml".into(), STROKES.to_vec());
+    files.insert(
+        "media/narration/icon.png".into(),
+        include_bytes!("../../../testing/decks/quarterly/img/logo.png").to_vec(),
+    );
+    files
+}
+
+/// The effects the plan slide writes and the ones its timing holds, once built.
+fn effects(files: &Files) -> (AnimateSource, Vec<EffectRow>) {
+    let built = build(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let slides = &DeckModel::of(&built).deck.slides;
+    let index = slides
+        .iter()
+        .position(|s| s.key.contains("plan"))
+        .expect("the plan slide");
+    let source = built.sites.units[index]
+        .source
+        .clone()
+        .expect("the slide is written in a module");
+    let text = String::from_utf8(files[PLAN].clone()).unwrap();
+    let animate = animate_source(PLAN, &text, &source)
+        .unwrap()
+        .expect("the slide writes its effects");
+    let timing = slides[index].slide.timing.as_deref();
+    (animate, timing.map(slide_rows).unwrap_or_default())
+}
+
+/// The component that writes each effect of the timing, and its place among the children.
+fn written(animate: &AnimateSource, rows: &[EffectRow]) -> Option<Vec<Option<(String, usize)>>> {
+    let writers = animate.writers(rows)?;
+    Some(
+        writers
+            .into_iter()
+            .map(|w| w.map(|place| (animate.effects[place].component.clone(), place)))
+            .collect(),
+    )
+}
+
+#[test]
+fn every_effect_of_the_timing_names_the_child_that_writes_it() {
+    let files = deck(&format!(
+        r#"      {NARRATION}
+      <Animate>
+        <Appear target="note" start="withPrevious" />
+        <Spin target="note" trigger="button" />
+        <Fade target="list" build="paragraph" />
+        <Wipe target="button" trigger="note" />
+        <Kept effect={{{{ cTn: {{ presetClass: "entr", presetId: 3, presetSubtype: 10, fill: "hold", stCondLst: {{ cond: {{ delay: 0 }} }}, childTnLst: {{ set: {{ cBhvr: {{ cTn: {{ dur: 1, fill: "hold" }}, tgtEl: {{ spTgt: {{ spid: "note" }} }}, attrNameLst: {{ attrName: ["style.visibility"] }} }}, to: {{ strVal: {{ val: "visible" }} }} }} }} }} }}}} />
+        <Zoom target="list" trigger="button" />
+        <FadeOut target="list" build="paragraph" start="afterPrevious" />
+      </Animate>"#
+    ));
+    let (animate, rows) = effects(&files);
+    let child = |component: &str, place: usize| Some((component.to_string(), place));
+    let mut expected = vec![None, child("Appear", 0), None];
+    // The box's fill, then its three paragraphs.
+    expected.extend(vec![child("Fade", 2); 4]);
+    expected.push(child("Kept", 4));
+    expected.extend(vec![child("FadeOut", 6); 4]);
+    // The sequences stand in the order their shapes come first among the children.
+    expected.extend([child("Spin", 1), child("Zoom", 5), child("Wipe", 3)]);
+    // The picture plays its sound on a click.
+    expected.push(None);
+    assert_eq!(written(&animate, &rows), Some(expected), "{rows:#?}");
+
+    assert_eq!(sequence(&animate.effects, 2), [0, 2, 4, 6]);
+    assert_eq!(sequence(&animate.effects, 5), [1, 5]);
+    assert_eq!(sequence(&animate.effects, 3), [3]);
+    assert!(sequence(&animate.effects, 7).is_empty());
+}
+
+#[test]
+fn a_timing_that_does_not_hold_what_the_children_write_names_none() {
+    let (_, rows) = effects(&deck(
+        r#"      <Animate>
+        <Fade target="note" />
+        <Zoom target="note" />
+      </Animate>"#,
+    ));
+    let read = |body: &str| effects(&deck(body)).0;
+    let turned = read(
+        r#"      <Animate>
+        <Zoom target="note" />
+        <Fade target="note" />
+      </Animate>"#,
+    );
+    assert_eq!(turned.writers(&rows), None);
+    let longer = read(
+        r#"      <Animate>
+        <Fade target="note" />
+        <Zoom target="note" />
+        <Zoom target="list" />
+      </Animate>"#,
+    );
+    assert_eq!(longer.writers(&rows), None);
+    // A trigger that is computed names no sequence.
+    let computed = read(
+        r#"      <Animate>
+        <Fade target="note" trigger={["but", "ton"].join("")} />
+      </Animate>"#,
+    );
+    assert_eq!(computed.writers(&rows[..1]), None);
+}
