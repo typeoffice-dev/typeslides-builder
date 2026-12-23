@@ -2,13 +2,11 @@
 //! 「일괄 생성」). The checking and the incremental builds are `typecore_lang::batch`;
 //! this file reads the folder, writes the files and prints the report.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use typecore_doc::Built;
-use typecore_doc::DocumentFaces;
-use typecore_doc::Files;
+use typecore_doc::{Built, DocumentFaces, Files, FolderStanding, folder_standing};
 use typecore_font::AppFonts;
 use typecore_lang::batch::{
     BatchOptions, BatchReport, BatchSink, FileOutcome, OutputFormat, RowStatus,
@@ -118,38 +116,6 @@ pub fn help(language: Language) -> String {
         .map(|n| language.say(&format!("batch-help-{n}"), &[]))
         .collect::<Vec<_>>()
         .join("\n")
-}
-
-/// `path` made absolute and cleaned of `.` and `..`, with the part that exists resolved
-/// through symbolic links, so a link into the deck folder is a folder inside it.
-fn resolved(path: &Path) -> PathBuf {
-    let mut clean = PathBuf::new();
-    let absolute = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        std::env::current_dir().unwrap_or_default().join(path)
-    };
-    for part in absolute.components() {
-        match part {
-            Component::ParentDir => {
-                clean.pop();
-            }
-            Component::CurDir => {}
-            other => clean.push(other.as_os_str()),
-        }
-    }
-    let mut missing = Vec::new();
-    let mut base = clean.clone();
-    while !base.exists() {
-        match base.file_name().map(|n| n.to_os_string()) {
-            Some(name) => missing.push(name),
-            None => return clean,
-        }
-        base.pop();
-    }
-    let mut out = base.canonicalize().unwrap_or(base);
-    out.extend(missing.iter().rev());
-    out
 }
 
 /// Writes files into a folder.
@@ -308,6 +274,33 @@ fn print_text(report: &BatchReport, language: Language, check: bool) {
     say!("{line}");
 }
 
+/// The folder the files of the deck folder `root` go to: `chosen`, the one `--out` names, or
+/// `settings`, the one the settings name, a path from the deck folder. Neither is inside the
+/// deck folder, through a link too, and the settings' stays in the folder that holds it.
+fn output_folder(
+    root: &Path,
+    chosen: Option<&str>,
+    settings: Option<&str>,
+) -> Result<PathBuf, Box<Diagnostic>> {
+    let (out, (dir, standing)) = match (chosen, settings) {
+        (Some(out), _) => (out, folder_standing(root, Path::new(out))),
+        (None, Some(out)) => (out, folder_standing(root, &root.join(out))),
+        // The run itself says what is wrong with settings that name no folder.
+        (None, None) => return Ok(PathBuf::new()),
+    };
+    match standing {
+        FolderStanding::Inside => Err(Box::new(out_inside_folder_problem(out))),
+        FolderStanding::Beyond if chosen.is_none() => Err(Box::new(
+            Diagnostic::new(
+                Code::BatchInvalid,
+                format!("`out` is `{out}`, which resolves beyond the folder that holds the deck folder; pass --out for another place"),
+            )
+            .actual(out),
+        )),
+        FolderStanding::Beside | FolderStanding::Beyond => Ok(dir),
+    }
+}
+
 /// `typeslides batch <deck-folder> [--check] [--rows <from>-<to>] [--only <key>...]
 /// [--existing overwrite|skip] [--out <folder>] [--include-held <key>...]
 /// [--ui-language en|ko] [--json]`.
@@ -379,39 +372,15 @@ pub fn run(args: &[String]) -> ExitCode {
         .get(BATCH)
         .and_then(|b| serde_json::from_slice::<BatchFile>(b).ok())
         .map(|s| s.out);
-    let target = match (&cli.options.out, &settings_out) {
-        (Some(out), _) => Some(PathBuf::from(out)),
-        (None, Some(out)) => Some(root.join(out)),
-        (None, None) => None,
-    };
-    let dir = target.as_deref().map(resolved);
-    let deck_dir = resolved(root);
-    let inside = dir.as_ref().is_some_and(|d| d.starts_with(&deck_dir));
-    // A folder the settings name, through a link too, stays beside the deck folder.
-    let beyond = cli.options.out.is_none()
-        && dir.as_ref().is_some_and(|d| {
-            deck_dir
-                .parent()
-                .is_some_and(|beside| !d.starts_with(beside))
-        });
-    let report = if beyond {
-        let shown = settings_out.clone().unwrap_or_default();
-        BatchReport::stopped(vec![
-            Diagnostic::new(
-                Code::BatchInvalid,
-                format!("`out` is `{shown}`, which resolves beyond the folder that holds the deck folder; pass --out for another place"),
-            )
-            .actual(shown),
-        ])
-    } else if inside {
-        let shown = cli.options.out.clone().or(settings_out).unwrap_or_default();
-        BatchReport::stopped(vec![out_inside_folder_problem(&shown)])
-    } else {
-        let mut sink = Folder {
-            dir: dir.unwrap_or_default(),
-            fonts: fonts.clone(),
-        };
-        batch(&files, fonts.as_ref(), &cli.options, &mut sink)
+    let report = match output_folder(root, cli.options.out.as_deref(), settings_out.as_deref()) {
+        Ok(dir) => {
+            let mut sink = Folder {
+                dir,
+                fonts: fonts.clone(),
+            };
+            batch(&files, fonts.as_ref(), &cli.options, &mut sink)
+        }
+        Err(problem) => BatchReport::stopped(vec![*problem]),
     };
     if cli.json {
         if let Err(e) = print_json(&report) {
@@ -462,22 +431,6 @@ mod tests {
                 assert!(keys.contains(&key.as_str()), "{key} in {language:?}");
             }
         }
-    }
-
-    #[test]
-    fn a_folder_reached_through_a_link_into_the_deck_is_inside_it() {
-        let temp =
-            std::env::temp_dir().join(format!("typeslides-batch-resolved-{}", std::process::id()));
-        let deck = temp.join("deck");
-        std::fs::create_dir_all(&deck).expect("creates");
-        #[cfg(unix)]
-        {
-            std::os::unix::fs::symlink(&deck, temp.join("link")).expect("links");
-            assert!(resolved(&temp.join("link/out")).starts_with(resolved(&deck)));
-        }
-        assert!(!resolved(&temp.join("elsewhere")).starts_with(resolved(&deck)));
-        assert!(resolved(&deck.join("out/../out2")).starts_with(resolved(&deck)));
-        std::fs::remove_dir_all(&temp).expect("removes");
     }
 
     /// The `new` deck with a cover reading one variable, a face in its `fonts/`, the batch

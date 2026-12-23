@@ -436,7 +436,7 @@ prop 단위 수정안은 진단의 원문 위치에서 요소를 다시 읽어(`
 | `library-version-unknown` | 오류 | `library` | `library`에 고정한 버전이 registry에 없음 | 없음 | 아니요 |
 | `library-text-missing` | 경고(`typeslides check-designs`) | `library` | 패키지가 다룬다고 밝힌 언어의 화면 문구에 레코드의 키가 없거나, 레코드에 없는 키가 남음([component-model.md](component-model.md) 「화면 문구」). `expected`는 언어와 키다 | 없음 | 아니요 |
 | `kit-invalid` | 오류 | `library` | 키트 레코드가 규칙을 어김(`typeslides kit check`: 없는 계약, 겹치는 `replaces`, 없는 `defaults`, 공개하지 않은 버전, 마스터 컴포넌트, 범위 밖의 import), 또는 덱의 키트 복사본이 읽히지 않거나 `kits`의 버전과 다름([component-model.md](component-model.md) 「키트」). `actual`은 이유의 식별자, `expected`는 그 이유가 담는 값이다 | 없음 | 아니요 |
-| `batch-invalid` | 오류(`typeslides batch`) | `data` | `batch.json`이 스키마에 맞지 않거나, 모르는 변수, 머리글에 없는 열, 수 변수의 대응에 쓴 `format`, 덱 폴더 안의 `out`, `only`에 없는 키([deck-inputs.md](deck-inputs.md) 「일괄 생성」) | 없음 | 아니요 |
+| `batch-invalid` | 오류(`typeslides batch`) | `data` | `batch.json`이 스키마에 맞지 않거나, 모르는 변수, 머리글에 없는 열, 수 변수의 대응에 쓴 `format`, 여러 조합의 `name`에 없는 `{변형}`, 이름이 같은 조합, 덱 폴더 안의 `out`, `only`에 없는 키([deck-inputs.md](deck-inputs.md) 「일괄 생성」) | 없음 | 아니요 |
 | `batch-value-type` | 오류(`typeslides batch`, 행마다) | `data` | 행 값을 변수 종류로 바꿀 수 없음 | 없음 | 아니요 |
 | `batch-name-duplicate` | 오류(`typeslides batch`, 행마다) | `data` | 다른 행과 같은 파일 이름을 만드는 행. `expected`는 다른 행의 번호([deck-inputs.md](deck-inputs.md) 「일괄 생성」) | 없음 | 아니요 |
 | `batch-range-below` | 경고(`typeslides batch`) | `data` | 셀 범위 바로 아래에 값이 있는 행이 있음 | 없음 | 아니요 |
