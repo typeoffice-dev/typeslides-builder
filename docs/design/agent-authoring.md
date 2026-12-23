@@ -1219,7 +1219,8 @@ apply_edit(edits: SourceEdit[] | AstEdit[], expect?: { slide, keys, content })
 | `automatic` | 없음. 계산한 값이다 |
 
 응답은 칩과 함께 리터럴의 원문 위치(줄과 열)와 바이트 범위(`literal_of`가 찾은 범위로, 따옴표와 백틱을 포함한다)를
-담는다.
+담는다. 값 없이 이름만 쓴 prop(`<Box group>`)은 그 요소가 `true`로 쓴 값이므로 칩은 리터럴과 같은 규칙으로 정하고,
+리터럴이 없으므로 원문 위치와 바이트 범위는 담지 않는다.
 
 칩 하나를 구할 때는 고른 값에 필요한 부분만 읽는다. 편집기나 세션이 `SourceIndex`를 쥐고 빌드마다 평가한 트리와
 바뀐 파일로 갱신하며(`SourceIndex::update`), 질의는 그 색인을 읽는다(`SourceIndex::value_source`). 색인은

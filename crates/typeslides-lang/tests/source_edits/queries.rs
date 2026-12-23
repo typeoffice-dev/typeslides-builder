@@ -110,6 +110,33 @@ fn queries_answer_blocks_value_sources_and_prop_types() {
     assert!(component_props(&SLIDES_LANG, &files, KPI, "Missing").is_err());
 }
 
+/// A prop given by its name alone is `true` as its element says it, with no literal to name;
+/// in a component's definition it is that of every run, as a literal is.
+#[test]
+fn a_prop_given_by_its_name_alone_is_written_at_its_element() {
+    let mut files = deck();
+    let plan = text(&files, PLAN)
+        .replace("<Box key=\"row\" ", "<Box key=\"row\" group ")
+        .replace(
+            "{ITEMS.map((it, i) => (",
+            "{ITEMS.map((it) => (\n        <Box key={`${it.label}-box`} group={it.value === \"320\"} />\n      ))}\n      {ITEMS.map((it, i) => (",
+        );
+    files.insert(PLAN.into(), plan.into_bytes());
+    let kpi = text(&files, KPI).replace("<TextBox key={label}", "<TextBox group key={label}");
+    files.insert(KPI.into(), kpi.into_bytes());
+    let t = tree(&files);
+    let source = |key: &str| {
+        let element = node(&t, key).path.to_string();
+        value_source(&SLIDES_LANG, &files, &t, &element, &["group".into()]).unwrap()
+    };
+    let row = source("row");
+    assert_eq!(row.chip, Chip::Set);
+    assert_eq!((row.written, row.range, row.form), (None, None, None));
+    assert_eq!(source("Single").chip, Chip::Shared { uses: 3 });
+    // An expression that comes out `true` is computed.
+    assert_eq!(source("Profit-box").chip, Chip::Automatic);
+}
+
 #[test]
 fn the_deck_context_lists_the_variables_and_the_build_checks_their_module() {
     let mut files = deck();
