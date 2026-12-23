@@ -8,7 +8,9 @@ use typecore_font::AppFonts;
 use typeslides_registry::batch::{BatchFile, BatchFormat};
 // The shared batch run is named as the deck's own is.
 use typecore_lang::batch::batch as core_batch;
-use typecore_lang::batch::{BatchOptions, BatchReport, BatchSettings, BatchSink, OutputFormat};
+use typecore_lang::batch::{
+    BatchOptions, BatchReport, BatchRun, BatchSettings, BatchSink, OutputFormat,
+};
 
 use crate::ast::SLIDES_LANG;
 
@@ -65,4 +67,14 @@ pub fn batch(
     sink: &mut dyn BatchSink,
 ) -> BatchReport {
     core_batch(&SLIDES_LANG, files, fonts, options, sink)
+}
+
+/// The batch run of the deck `files`, taken one row at a time ([`BatchRun::step`]); the report
+/// of a run stopped before any row when the settings or the data cannot be read.
+pub fn batch_run(
+    files: &Files,
+    fonts: Option<&Arc<AppFonts>>,
+    options: &BatchOptions,
+) -> Result<BatchRun, Box<BatchReport>> {
+    BatchRun::new(&SLIDES_LANG, files, fonts, options)
 }

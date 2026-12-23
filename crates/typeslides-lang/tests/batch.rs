@@ -12,14 +12,14 @@ use typecore_doc::DocumentFaces;
 use typecore_doc::{Files, is_module};
 use typecore_lang::batch::read_table;
 use typecore_lang::batch::{
-    BatchOptions, BatchReport, BatchSink, FileOutcome, OutputFormat, RowStatus,
+    BatchOptions, BatchReport, BatchSink, FileOutcome, OutputFormat, RowStatus, prepare,
 };
 use typecore_registry::batch::BatchExisting;
 use typeslides_doc::{
     CONFIG, Code, ENTRY, Severity, VariantSelection, export_pptx, export_variant, read_folder,
     write_pptx,
 };
-use typeslides_lang::{batch, batch_format};
+use typeslides_lang::{SLIDES_LANG, batch, batch_format, batch_run};
 use typeslides_registry::batch::{BATCH, BatchFormat};
 
 use common::app_fonts;
@@ -189,6 +189,74 @@ fn each_row_makes_the_file_a_full_build_of_its_values_makes() {
     let (again, second) = run(&files);
     assert_eq!(again, report, "the same input gives the same report");
     assert!(second.files == sink.files, "and the same files");
+}
+
+/// A run stepped one row at a time counts its rows as it goes and ends with the report and the
+/// files of the run made in one call: what a window showing the run's progress steps through.
+#[test]
+fn a_run_stepped_row_by_row_reports_its_progress_and_ends_as_one_call_does() {
+    let files = with_settings(SETTINGS, CUSTOMERS);
+    let (whole, made) = run(&files);
+    let fonts = app_fonts();
+    let mut run = batch_run(&files, Some(&fonts), &BatchOptions::default())
+        .unwrap_or_else(|report| panic!("the run starts: {report:#?}"));
+    let mut sink = Memory::default();
+    assert_eq!(run.progress(), (0, 3));
+    let mut rows = Vec::new();
+    while let Some(row) = run.step(&mut sink) {
+        rows.push(row);
+        assert_eq!(run.progress(), (rows.len(), 3));
+        assert_eq!(sink.files.len(), rows.len(), "a step writes its row's file");
+    }
+    assert_eq!(run.finish(rows), whole);
+    assert!(sink.files == made.files);
+}
+
+/// A run stopped between two rows leaves the files of the rows done and reports those alone.
+#[test]
+fn a_run_stopped_between_rows_reports_the_rows_done() {
+    let files = with_settings(SETTINGS, CUSTOMERS);
+    let (whole, _) = run(&files);
+    let fonts = app_fonts();
+    let mut run = batch_run(&files, Some(&fonts), &BatchOptions::default())
+        .unwrap_or_else(|report| panic!("the run starts: {report:#?}"));
+    let mut sink = Memory::default();
+    let first = run.step(&mut sink).expect("a row");
+    let report = run.finish(vec![first]);
+    assert_eq!(report.rows[..], whole.rows[..1]);
+    assert_eq!((report.written, sink.files.len()), (1, 1));
+}
+
+/// What a screen previewing a row builds: the variables module with the row's values, a value
+/// that does not go in left as the document has it and named.
+#[test]
+fn a_rows_module_holds_its_values_and_names_the_ones_that_do_not_go_in() {
+    let settings = SETTINGS.replace(
+        "\"client\": \"회사명\"",
+        "\"client\": \"회사명\", \"amount\": \"매출\"",
+    );
+    let data = "회사명,일자,매출\n한빛상사,2026-10-01,1200\n미래물산,2026-11-15,많음\n";
+    let prepared = prepare(
+        &SLIDES_LANG,
+        &with_settings(&settings, data),
+        &BatchOptions::default(),
+    )
+    .expect("the settings read");
+    let module = |row: usize| {
+        prepared
+            .row_module(&prepared.table.rows[row])
+            .expect("the settings map variables")
+    };
+    let good = module(0);
+    assert_eq!(good.path, VARIABLES);
+    assert!(good.problems.is_empty(), "{:?}", good.problems);
+    assert!(good.text.contains("export const client = \"한빛상사\";"));
+    assert!(good.text.contains("export const amount = 1200;"));
+    let bad = module(1);
+    assert!(bad.text.contains("export const client = \"미래물산\";"));
+    assert!(bad.text.contains("export const amount = 1;"));
+    let named: Vec<_> = bad.problems.iter().map(|d| d.code).collect();
+    assert_eq!(named, [Code::BatchValueType]);
 }
 
 #[test]
