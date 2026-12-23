@@ -36,14 +36,24 @@ pub(super) struct Read {
     own: Timing,
     gaps: f64,
     counted: Option<Length>,
+    /// Whether what it plays goes on after its own end.
+    open: bool,
 }
 
 impl Reader<'_> {
     /// Keeps the container `ctn`, whose own time is `own` and one of whose passes plays `turns`.
-    pub(super) fn keep(&mut self, ctn: &p::TLCommonTimeNodeData, own: &Timing, turns: Turns) {
+    /// One with a clock of its own (`clock`) ends what it holds when it ends itself.
+    pub(super) fn keep(
+        &mut self,
+        ctn: &p::TLCommonTimeNodeData,
+        own: &Timing,
+        turns: Turns,
+        clock: bool,
+    ) {
         let Some(id) = ctn.id else {
             return;
         };
+        let open = turns.open && !clock;
         let count = match &ctn.repeat_count {
             Some(p::TLTime::Integer(n)) => Some(*n as f64 / 1000.0),
             Some(p::TLTime::TLTimeIndefinite(_)) => None,
@@ -59,12 +69,16 @@ impl Reader<'_> {
         });
         self.read.push(Read {
             id,
-            own: own.clone(),
+            own: Timing {
+                simple: own.simple.filter(|_| !open),
+                ..own.clone()
+            },
             gaps: match own.simple {
                 Some(pass) if pass > 0.0 => turns.stated / pass,
                 _ => 0.0,
             },
             counted,
+            open,
         });
     }
 
@@ -82,9 +96,14 @@ impl Reader<'_> {
                 own,
                 gaps,
                 counted,
+                open,
             } = read;
             let Some(&time) = times.get(&id) else {
                 continue;
+            };
+            let time = NodeTime {
+                end: time.end.filter(|_| !open),
+                ..time
             };
             self.spans.insert(
                 id,

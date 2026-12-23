@@ -654,7 +654,7 @@ impl Reader<'_> {
         };
         play = turns.play;
         timing.simple = timing.simple.or(play);
-        self.keep(ctn, &timing, turns);
+        self.keep(ctn, &timing, turns, own_clock);
         let end = if own_clock {
             times.leave(&timing);
             let end = timing.end();
