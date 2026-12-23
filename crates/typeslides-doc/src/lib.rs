@@ -88,7 +88,8 @@ pub use narration::{
 };
 pub use placed::{DESCRIBED_WORDS, KeptPlaces, place_diagnostics, slide_nodes};
 pub use plan::{
-    PLAN, PlanCheck, PlanMemo, body_text, check_plan, compare_plan, read_plan, slide_title,
+    PLAN, PlanCheck, PlanMemo, body_text, check_plan, compare_plan, planned_as, read_plan,
+    slide_title, title_shape,
 };
 pub use recorded_ink::{RecordedStroke, ink_actions, ink_frame};
 pub use review::{
