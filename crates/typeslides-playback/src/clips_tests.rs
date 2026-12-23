@@ -184,6 +184,21 @@ fn an_effect_without_an_end_ends_no_group_and_reaches_past_its_start() {
     assert_eq!(nth(step, 1).passes(0.0, 1000.0).count(), 5);
 }
 
+/// Letters given a value that stays come one after another, and the effect goes on after the last.
+#[test]
+fn letters_that_keep_what_they_are_given_have_a_clip_without_an_end() {
+    let deck = opened(&root("testing/vrt/cases/playback-iterated/deck.pptx"));
+    let clips = SlideTimeline::read(&deck, 2)
+        .expect("the slide reads")
+        .clips();
+    let step = &clips.steps[1];
+    let letters = nth(step, 0);
+    assert_eq!((letters.end, letters.pass), (ClipEnd::SlideEnd, None));
+    // PowerPoint counts no time for a value that stays: eight letters, 100 ms from one to the next.
+    assert_eq!(letters.counted.map(|length| length.ms), Some(700.0));
+    assert_eq!(step.groups[0].end, 700.0);
+}
+
 #[test]
 fn an_effect_that_waits_for_an_event_has_no_clip() {
     let waiting = turn(20, 3, "withEffect", "", 0, 300).replace(

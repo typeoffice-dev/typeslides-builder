@@ -35,6 +35,9 @@ pub(super) struct Turns {
     /// What of it the gaps between the turns take where they are stated in ms: it stays as it is
     /// when the effect takes longer.
     pub stated: f64,
+    /// Whether what a turn plays has no end of its own: `play` then says when the last turn
+    /// starts.
+    pub open: bool,
 }
 
 impl Turns {
@@ -44,6 +47,7 @@ impl Turns {
             play,
             breaks: 0.0,
             stated: 0.0,
+            open: false,
         }
     }
 }
@@ -131,7 +135,8 @@ impl Reader<'_> {
         if iterate.backwards == Some(true) {
             each.reverse();
         }
-        let length = timing.simple.or(play).unwrap_or(0.0);
+        let one = timing.simple.or(play);
+        let length = one.unwrap_or(0.0);
         let (gap, in_ms) = match iterate.choice.as_ref() {
             Some(p::TLIterateDataChoiceChoice::TmAbs(t)) => match t.val {
                 Some(p::TLTime::Integer(ms)) => (ms as f64, true),
@@ -180,6 +185,7 @@ impl Reader<'_> {
             play: Some(together),
             breaks: gap * breaks as f64,
             stated: if in_ms { together - length } else { 0.0 },
+            open: one.is_none(),
         }
     }
 
