@@ -126,7 +126,7 @@ pub(super) fn repeats_of(ctn: &p::TLCommonTimeNodeData) -> (Repeat, Option<f64>)
 /// What a node leaves when it ends (`fill`): what it changed for `hold` and `freeze`, nothing for
 /// any other and for a node that states none (PowerPoint 16.114 took back what a behaviour, an
 /// effect, a group and a click step without `fill` had changed as each ended,
-/// `testing/powerpoint-probes/time-dials`).
+/// `testing/powerpoint-probes/time-dials`). [`stays_with_parent`] is the exception.
 pub(super) fn fill_of(ctn: &p::TLCommonTimeNodeData) -> Fill {
     match &ctn.fill {
         Some(p::TLTimeNodeFillType::Hold | p::TLTimeNodeFillType::Freeze) => Fill::Hold,
@@ -137,4 +137,13 @@ pub(super) fn fill_of(ctn: &p::TLCommonTimeNodeData) -> Fill {
         )
         | None => Fill::Remove,
     }
+}
+
+/// Whether the container `ctn` keeps what its children changed until its own container ends: one
+/// that states how often it plays and no `fill` that holds. PowerPoint 16.114 left what an effect
+/// and a group with a `repeatCount` had changed until the group or the step around it ended, with
+/// a `dur` or without, and for good where that did not end; one with a `repeatDur`, an `autoRev` or
+/// a `spd` alone lost it at its own end (`testing/powerpoint-probes/time-dials`).
+pub(super) fn stays_with_parent(ctn: &p::TLCommonTimeNodeData) -> bool {
+    ctn.repeat_count.is_some() && fill_of(ctn) == Fill::Remove
 }

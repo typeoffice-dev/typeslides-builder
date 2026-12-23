@@ -71,7 +71,7 @@ impl Reader<'_> {
         let action = match node {
             N::Set(b) => self.set(b, &target, context),
             N::Anim(b) => self.anim(b, &target),
-            N::AnimEffect(b) => self.effect(b, &target),
+            N::AnimEffect(b) => filtered(b),
             N::AnimMotion(b) => self.motion(b, &target),
             N::AnimRot(b) => Some(rotate(b)),
             N::AnimScale(b) => Some(scale(b)),
@@ -353,23 +353,6 @@ impl Reader<'_> {
         });
     }
 
-    /// The filter an effect draws its target through; `None` for one PowerPoint shows the target
-    /// whole for. Its property list (`prLst`) changes nothing (PowerPoint 16.114 drew a fade, a
-    /// wipe and a dissolve the same with an `opacity` of 0.5, of 0 and with none,
-    /// `testing/powerpoint-probes/time-dials`).
-    fn effect(&mut self, b: &p::TLAnimateEffectBehavior, target: &str) -> Option<Action> {
-        let filter = b.filter.as_deref().and_then(FilterSpec::first)?;
-        let entering = match &b.transition {
-            Some(p::TLAnimateEffectTransition::In) | None => true,
-            Some(p::TLAnimateEffectTransition::Out) => false,
-            Some(_) => {
-                self.unplayed(Some(target), "p:animEffect with transition=\"none\"");
-                return None;
-            }
-        };
-        Some(Action::Filter { filter, entering })
-    }
-
     fn motion(&mut self, b: &p::TLAnimateMotionBehavior, target: &str) -> Option<Action> {
         // `rAng` and `p:rCtr` are the editor's record of a path turned on the slide; the path's
         // points are already written turned, and PowerPoint 16.114 moves the shape along them
@@ -501,6 +484,18 @@ impl Reader<'_> {
     fn colour_of(&self, c: Option<&a::Color3>) -> Option<ResolvedColor> {
         self.palette?.resolve(c?.choice.as_ref()?).ok()
     }
+}
+
+/// The filter an effect draws its target through; `None` for one PowerPoint shows the target whole
+/// for. One leaving (`transition="out"`) hides the target as it runs; any other shows it, one of no
+/// direction (`none`, or none stated) alike and whatever the effect's class. Its property list
+/// (`prLst`) changes nothing: PowerPoint 16.114 drew a fade, a wipe and a dissolve the same with an
+/// `opacity` of 0.5, of 0 and with none (`testing/powerpoint-probes/time-dials`).
+fn filtered(b: &p::TLAnimateEffectBehavior) -> Option<Action> {
+    Some(Action::Filter {
+        filter: b.filter.as_deref().and_then(FilterSpec::first)?,
+        entering: b.transition != Some(p::TLAnimateEffectTransition::Out),
+    })
 }
 
 /// A turn (`p:animRot`).

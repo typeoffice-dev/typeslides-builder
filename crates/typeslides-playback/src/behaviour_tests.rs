@@ -100,7 +100,10 @@ fn a_property_list_changes_nothing_and_an_unknown_filter_shows_the_shape_whole()
         play(r#"transition="in" filter="fade" prLst="opacity: 0.5""#),
         plain
     );
-    assert_eq!(play(r#"filter="fade""#), plain, "it enters by default");
+    for transition in ["", r#"transition="none""#] {
+        let shown = play(&format!(r#"{transition} filter="fade""#));
+        assert_eq!(shown, plain, "{transition:?} enters");
+    }
     assert_eq!(play(r#"transition="in" filter="image;fade""#), plain);
     for filter in ["wipe", "nothing", "image", ""] {
         let whole = play(&format!(r#"transition="in" filter="{filter}""#));

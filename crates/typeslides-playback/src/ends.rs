@@ -229,15 +229,20 @@ pub(crate) fn behaviour(node: &p::TimeNodeListChoiceChoice) -> Option<&p::TLComm
     }
 }
 
-/// The common time node (`p:cTn`) of a container or a behaviour; `None` for a media node.
-pub(crate) fn time_node(node: &p::TimeNodeListChoiceChoice) -> Option<&p::TLCommonTimeNodeData> {
+/// The common time node (`p:cTn`) of a container; `None` for a behaviour and a media node.
+pub(crate) fn container(node: &p::TimeNodeListChoiceChoice) -> Option<&p::TLCommonTimeNodeData> {
     use p::TimeNodeListChoiceChoice as N;
     match node {
         N::Par(n) => n.c_tn.as_deref(),
         N::Seq(n) => n.c_tn.as_deref(),
         N::Excl(n) => n.c_tn.as_deref(),
-        _ => behaviour(node)?.c_tn.as_deref(),
+        _ => None,
     }
+}
+
+/// The common time node (`p:cTn`) of a container or a behaviour; `None` for a media node.
+pub(crate) fn time_node(node: &p::TimeNodeListChoiceChoice) -> Option<&p::TLCommonTimeNodeData> {
+    container(node).or_else(|| behaviour(node)?.c_tn.as_deref())
 }
 
 /// The `masterRel` of a node in an effect's `p:subTnLst`: what its start is timed from.

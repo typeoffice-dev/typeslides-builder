@@ -8,7 +8,9 @@ use std::sync::Arc;
 use typecore_model::resolve::Palette;
 use typeslides_model::schema::p;
 
-use super::starts::{begin_of, fill_of, repeats_of, simple_ms, starts_with_slide, trigger_start};
+use super::starts::{
+    begin_of, fill_of, repeats_of, simple_ms, starts_with_slide, stays_with_parent, trigger_start,
+};
 use super::{Behaviour, Step, TextRange, Timeline, Trigger, UnitTarget, Unplayed};
 use crate::ends::{self, EndBy, NodeTime, NodeTimes};
 use crate::graphic::GraphicTarget;
@@ -302,7 +304,8 @@ impl Reader<'_> {
     ///
     /// A container that states no more than its start hands its children its own container's
     /// time. One that repeats, reverses, changes the pace, ends at a time of its own or takes its
-    /// children's values with it has a clock of its own, which its children read.
+    /// children's values with it, or whose end takes a child's, has a clock of its own, which its
+    /// children read.
     fn container(
         &mut self,
         ctn: &p::TLCommonTimeNodeData,
@@ -319,8 +322,14 @@ impl Reader<'_> {
         let mut timing = self.timing(ctn, (parent, begin), times, None);
         if kind == Kind::Click {
             timing.reverse = timing.reverse.map(|_| Reverse::Blank);
+        } else if stays_with_parent(ctn) {
+            timing.fill = Fill::WithParent;
         }
-        let own_clock = !timing.only_starts() || ctn.end_sync.is_some();
+        let own_clock = !timing.only_starts()
+            || ctn.end_sync.is_some()
+            || children(ctn)
+                .iter()
+                .any(|child| ends::container(child).is_some_and(stays_with_parent));
         let entrances_before = ctn.iterate.as_deref().map(|_| self.first_effects.clone());
         let first = out.len();
         let start = if own_clock {
