@@ -157,7 +157,7 @@
 - DateTime: { idx?: number; format?: string; frame?: Frame; geometry?: Geometry; fill?: Fill; line?: Line; name?: string; tags?: Tags; shape?: Residue<ShapeProps> } +item
 - Field: the schema props of `a:CT_TextField`
 - Footer: { idx?: number; frame?: Frame; geometry?: Geometry; fill?: Fill; line?: Line; name?: string; tags?: Tags; shape?: Residue<ShapeProps> } +item
-- Footnote: { id?: string }
+- Footnote: { id?: string } +props of `a:CT_RegularTextRun`
 - Footnotes: { size?: FontSize; color?: Color; frame?: Frame; name?: string; shape?: Residue<ShapeProps> } +item
 - KeyMessage: { fill?: Fill; color?: Color; size?: FontSize; frame?: Frame; name?: string; design?: "band" | "subtle"; shape?: Residue<ShapeProps> } +item
 - KpiTile: { label: string | number; value: string | number; delta?: string; trend?: "up" | "down" | "flat"; valueSize?: FontSize; design?: "basic" | "headline"; upColor?: Color; downColor?: Color } +item
@@ -166,7 +166,7 @@
 - Quote: { source: string | number; size?: FontSize; design?: "block" } +item
 - R: the schema props of `a:CT_RegularTextRun`
 - SlideNumber: { idx?: number; frame?: Frame; geometry?: Geometry; fill?: Fill; line?: Line; name?: string; tags?: Tags; shape?: Residue<ShapeProps> } +item
-- SlideRef: { to: string; format?: string }
+- SlideRef: { to: string; format?: string } +props of `a:CT_RegularTextRun`
 - SourceList: { title?: string; size?: FontSize; color?: Color; frame?: Frame; name?: string; shape?: Residue<ShapeProps> } +item
 - SourceNote: { size?: FontSize; color?: Color; frame?: Frame; name?: string; design?: "basic"; shape?: Residue<ShapeProps> } +item
 - Subtitle: { frame?: Frame; geometry?: Geometry; fill?: Fill; line?: Line; name?: string; tags?: Tags; shape?: Residue<ShapeProps> } +item

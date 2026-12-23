@@ -14851,6 +14851,10 @@
     },
     "name": "Footnote",
     "props": {
+      "omit": [
+        "t",
+        "href"
+      ],
       "props": [
         {
           "description": "The footnote's name; a footnote of the same id (or, with none, the same text) has the same number.",
@@ -14858,7 +14862,8 @@
           "type": "string"
         }
       ],
-      "source": "declared"
+      "schemaType": "a:CT_RegularTextRun",
+      "source": "declaredOver"
     },
     "related": [
       "Footnotes",
@@ -18657,7 +18662,9 @@
             "text",
             "R",
             "Br",
-            "Field"
+            "Field",
+            "Footnote",
+            "SlideRef"
           ],
           "description": "Text and runs, set in the component's run props.",
           "min": 1,
@@ -30819,7 +30826,9 @@
             "text",
             "R",
             "Br",
-            "Field"
+            "Field",
+            "Footnote",
+            "SlideRef"
           ],
           "description": "Text and runs, set in the component's run props.",
           "min": 1,
@@ -30902,7 +30911,9 @@
             "text",
             "R",
             "Br",
-            "Field"
+            "Field",
+            "Footnote",
+            "SlideRef"
           ],
           "description": "Text and runs, set in the component's run props.",
           "min": 1,
@@ -35702,6 +35713,10 @@
     },
     "name": "SlideRef",
     "props": {
+      "omit": [
+        "t",
+        "href"
+      ],
       "props": [
         {
           "deckValues": "slideKey",
@@ -35717,7 +35732,8 @@
           "type": "string"
         }
       ],
-      "source": "declared"
+      "schemaType": "a:CT_RegularTextRun",
+      "source": "declaredOver"
     },
     "related": [
       "Agenda",
@@ -36181,7 +36197,9 @@
             "text",
             "R",
             "Br",
-            "Field"
+            "Field",
+            "Footnote",
+            "SlideRef"
           ],
           "description": "Text and runs, set in the component's run props.",
           "min": 1,
@@ -40579,7 +40597,9 @@
             "text",
             "R",
             "Br",
-            "Field"
+            "Field",
+            "Footnote",
+            "SlideRef"
           ],
           "description": "Text and runs, set in the component's run props.",
           "min": 1,

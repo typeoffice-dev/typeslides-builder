@@ -5,7 +5,8 @@
 
 use std::collections::BTreeMap;
 
-use super::{Call, Expanded, Scope, js, node, num, obj, read_structure, text};
+use super::{Call, Expanded, Scope, deep_merge, js, node, num, obj, read_structure, text};
+use crate::lint::FILLS;
 use crate::structure::{Answer, FootnoteId, StructureRead, footnote_text};
 use typecore_registry::node::{Child, Node, Prop};
 use typecore_registry::{Code, Diagnostic};
@@ -32,9 +33,32 @@ fn run(props: BTreeMap<String, Prop>, value: &str) -> Child {
 }
 
 /// A footnote's number as a raised run of `props`.
-fn mark(mut props: BTreeMap<String, Prop>, number: &str) -> Node {
-    props.insert("rPr".to_string(), obj([("baseline", text(SUPERSCRIPT))]));
-    node("R", props, vec![Child::Text(number.to_string())])
+fn mark(props: BTreeMap<String, Prop>, number: &str) -> Node {
+    let raised = BTreeMap::from([("rPr".to_string(), obj([("baseline", text(SUPERSCRIPT))]))]);
+    node(
+        "R",
+        deep_merge(props, raised),
+        vec![Child::Text(number.to_string())],
+    )
+}
+
+/// How the run a call writes looks: the run's own props the call states, what remains of its
+/// props once its own are taken.
+fn look(call: Call<'_>) -> Result<BTreeMap<String, Prop>, String> {
+    match call.props.get("rPr") {
+        None | Some(Prop::Null | Prop::Object(_)) => Ok(call.props),
+        Some(_) => Err("rPr is an object of a run's schema props".into()),
+    }
+}
+
+/// `look` in the solid color `color`, whatever fill it states.
+fn colored(mut look: BTreeMap<String, Prop>, color: &str) -> BTreeMap<String, Prop> {
+    look.remove("fill");
+    if let Some(Prop::Object(schema)) = look.get_mut("rPr") {
+        schema.retain(|name, _| !FILLS.contains(&name.as_str()));
+    }
+    look.insert("color".to_string(), text(color));
+    look
 }
 
 /// A paragraph of a footnote list: the raised number, then the text.
@@ -163,9 +187,9 @@ pub(crate) fn footnote_id(call: &Node) -> Option<FootnoteId> {
     }
 }
 
-/// A footnote's mark: its number, raised, as a run. Its `id` (or, with none, its text)
-/// names it, and a footnote of the same name has the same number. Expanded outside a deck,
-/// the mark is `*`.
+/// A footnote's mark: its number, raised, as a run that looks as the call states. Its `id`
+/// (or, with none, its text) names it, and a footnote of the same name has the same number.
+/// Expanded outside a deck, the mark is `*`.
 pub(super) fn footnote(mut call: Call<'_>) -> Expanded {
     let value = footnote_text(&node("Footnote", BTreeMap::new(), call.children.to_vec()));
     let id = match call.take("id") {
@@ -174,10 +198,11 @@ pub(super) fn footnote(mut call: Call<'_>) -> Expanded {
         None if value.is_empty() => return Err("holds its footnote's text".into()),
         None => FootnoteId::Text(value),
     };
-    match call.structure(StructureRead::Footnote(id)) {
-        Answer::Footnote(Some(number)) => Ok(mark(BTreeMap::new(), &number.to_string())),
-        _ => Ok(mark(BTreeMap::new(), OUTSIDE)),
-    }
+    let number = match call.structure(StructureRead::Footnote(id)) {
+        Answer::Footnote(Some(number)) => number.to_string(),
+        _ => OUTSIDE.to_string(),
+    };
+    Ok(mark(look(call)?, &number))
 }
 
 /// What a footnote's mark and a slide reference's number show outside a deck.
@@ -233,7 +258,8 @@ pub(super) fn source_list(mut call: Call<'_>) -> Expanded {
 const NO_SLIDE_COLOR: &str = "#C42B1C";
 
 /// The number and title of the slide of `to`, in `format` (`{n}` and `{title}` replaced,
-/// `"{n}"` by default), as a run that jumps to that slide. A key no slide of the deck has
+/// `"{n}"` by default), as a run that looks as the call states and jumps to that slide. A key
+/// no slide of the deck has
 /// (reported `reference-dangling` by the structure's checks) writes in red, in the deck's
 /// language, that there is no such slide; a call outside a deck writes `*` for the number and
 /// no title. Neither jumps.
@@ -250,16 +276,14 @@ pub(super) fn slide_ref(mut call: Call<'_>) -> Expanded {
     };
     let shown = |number: &str, title: &str| format.replace("{n}", number).replace("{title}", title);
     let (props, shown) = match call.structure(StructureRead::Slide(to.clone())) {
-        Answer::Slide(Some((number, title))) => (
-            BTreeMap::from([("href".to_string(), text(&format!("slide:{to}")))]),
-            shown(&number.to_string(), &title),
-        ),
+        Answer::Slide(Some((number, title))) => {
+            let mut props = look(call)?;
+            props.insert("href".to_string(), text(&format!("slide:{to}")));
+            (props, shown(&number.to_string(), &title))
+        }
         _ => match call.structure(StructureRead::NoSlide) {
-            Answer::Words(Some(words)) => (
-                BTreeMap::from([("color".to_string(), text(NO_SLIDE_COLOR))]),
-                words.to_string(),
-            ),
-            _ => (BTreeMap::new(), shown(OUTSIDE, "")),
+            Answer::Words(Some(words)) => (colored(look(call)?, NO_SLIDE_COLOR), words.to_string()),
+            _ => (look(call)?, shown(OUTSIDE, "")),
         },
     };
     Ok(node("R", props, vec![Child::Text(shown)]))

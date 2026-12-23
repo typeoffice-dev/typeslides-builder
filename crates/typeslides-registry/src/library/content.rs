@@ -7,8 +7,9 @@ use std::collections::BTreeMap;
 use super::{Call, Expanded, js, node, num, obj, text};
 use typecore_registry::node::{Child, Node, Prop};
 
-/// Runs of `children` with `run` under each run's own props: text becomes a run, a run
-/// keeps what it states, a break or a field stays.
+/// Runs of `children` with `run` under each run's own props: text becomes a run, a run keeps
+/// what it states, and so do a footnote and a slide reference, which expand to runs of their
+/// own; a break or a field stays.
 fn styled(children: &[Child], run: &BTreeMap<String, Prop>) -> Result<Vec<Child>, String> {
     children
         .iter()
@@ -18,7 +19,7 @@ fn styled(children: &[Child], run: &BTreeMap<String, Prop>) -> Result<Vec<Child>
                 run.clone(),
                 vec![Child::Text(t.clone())],
             ))),
-            Child::Node(n) if n.component == "R" => {
+            Child::Node(n) if matches!(n.component.as_str(), "R" | "Footnote" | "SlideRef") => {
                 let mut props = run.clone();
                 props.extend(n.props.clone());
                 Ok(Child::from(Node {
@@ -26,15 +27,7 @@ fn styled(children: &[Child], run: &BTreeMap<String, Prop>) -> Result<Vec<Child>
                     ..Node::clone(n)
                 }))
             }
-            // A footnote and a slide reference expand to runs of their own.
-            Child::Node(n)
-                if matches!(
-                    n.component.as_str(),
-                    "Br" | "Field" | "Footnote" | "SlideRef"
-                ) =>
-            {
-                Ok(c.clone())
-            }
+            Child::Node(n) if matches!(n.component.as_str(), "Br" | "Field") => Ok(c.clone()),
             Child::Node(n) => Err(format!("takes text and runs, not a {}", n.component)),
         })
         .collect()

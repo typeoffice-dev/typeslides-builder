@@ -6,7 +6,7 @@
 
 use crate::common;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
@@ -162,6 +162,23 @@ fn run_of(xml: &str, shown: &str) -> (Option<String>, bool) {
     (color, link)
 }
 
+/// What the properties of the run of `xml` whose text is `shown` state as attributes.
+fn stated(xml: &str, shown: &str) -> BTreeMap<String, String> {
+    let doc = roxmltree::Document::parse(xml).unwrap();
+    doc.descendants()
+        .filter(|n| n.has_tag_name("r"))
+        .find(|r| {
+            r.children()
+                .any(|c| c.has_tag_name("t") && c.text() == Some(shown))
+        })
+        .unwrap_or_else(|| panic!("no run says {shown:?}: {xml}"))
+        .children()
+        .filter(|c| c.has_tag_name("rPr"))
+        .flat_map(|pr| pr.attributes())
+        .map(|a| (a.name().to_string(), a.value().to_string()))
+        .collect()
+}
+
 fn texts(runs: &[(String, bool, Option<String>)]) -> String {
     runs.iter().map(|r| r.0.as_str()).collect()
 }
@@ -207,6 +224,152 @@ fn a_slide_reference_writes_the_number_and_title_and_jumps_there() {
         texts(&note[0])
     );
     assert!(xml.contains("ppaction://hlinksldjump"));
+}
+
+/// The deck whose footnote and slide reference state how they look.
+fn looking() -> Files {
+    let mut files = deck();
+    edit(
+        &mut files,
+        "slides/contents.tsx",
+        "<Footnote id=\"filings\">",
+        "<Footnote id=\"filings\" size=\"14pt\" bold rPr={{ spc: 100 }}>",
+    );
+    edit(
+        &mut files,
+        "slides/contents.tsx",
+        "<SlideRef key=\"ref\"",
+        "<SlideRef key=\"ref\" italic size=\"14pt\" fill=\"#1F4E79\" rPr={{ spc: 100 }}",
+    );
+    files
+}
+
+#[test]
+fn a_footnote_and_a_slide_reference_take_a_run_s_look_beside_what_they_write() {
+    let files = looking();
+    let xml = slide_with(&files, "차례");
+    let of = |pairs: &[(&str, &str)]| -> BTreeMap<String, String> {
+        pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+            .collect()
+    };
+    assert_eq!(
+        stated(&xml, "1"),
+        of(&[
+            ("sz", "1400"),
+            ("b", "1"),
+            ("spc", "100"),
+            ("baseline", "30000")
+        ])
+    );
+    assert_eq!(
+        stated(&xml, "8쪽 요약"),
+        of(&[("sz", "1400"), ("i", "1"), ("spc", "100")])
+    );
+    assert_eq!(run_of(&xml, "8쪽 요약"), (Some("1F4E79".to_string()), true));
+}
+
+#[test]
+fn a_component_that_styles_its_text_styles_the_footnote_and_the_reference_in_it() {
+    let mut files = deck();
+    edit(
+        &mut files,
+        "slides/contents.tsx",
+        "<Footnotes",
+        "<SourceNote size=\"9pt\" name=\"origin\" frame={{ x: \"20cm\", y: \"15cm\", width: \"10cm\", height: \"1cm\" }}>Filed<Footnote id=\"filings\">Company filings</Footnote>, see <SlideRef to=\"summary\" bold /></SourceNote>\n      <Footnotes",
+    );
+    edit(
+        &mut files,
+        "slides/contents.tsx",
+        "SlideRef,",
+        "SlideRef, SourceNote,",
+    );
+    let xml = slide_with(&files, "차례");
+    let doc = roxmltree::Document::parse(&xml).unwrap();
+    let named = doc
+        .descendants()
+        .find(|n| n.has_tag_name("cNvPr") && n.attribute("name") == Some("origin"))
+        .and_then(|n| n.ancestors().find(|a| a.has_tag_name("sp")))
+        .unwrap_or_else(|| panic!("{xml}"));
+    let runs: Vec<(Option<&str>, Option<&str>, Option<&str>)> = named
+        .descendants()
+        .filter(|n| n.has_tag_name("rPr"))
+        .map(|pr| {
+            (
+                pr.attribute("sz"),
+                pr.attribute("baseline"),
+                pr.attribute("b"),
+            )
+        })
+        .collect();
+    assert_eq!(
+        runs,
+        [
+            (Some("900"), None, None),
+            (Some("900"), Some("30000"), None),
+            (Some("900"), None, None),
+            (Some("900"), None, Some("1")),
+        ]
+    );
+}
+
+#[test]
+fn a_reference_to_no_slide_is_red_whatever_fill_it_states() {
+    let mut files = looking();
+    edit(
+        &mut files,
+        "slides/contents.tsx",
+        "to=\"summary\"",
+        "to=\"sumary\"",
+    );
+    let xml = slide_with(&files, "차례");
+    assert_eq!(
+        run_of(&xml, "#No such slide"),
+        (Some("C42B1C".to_string()), false)
+    );
+    assert_eq!(
+        stated(&xml, "#No such slide").get("sz").map(String::as_str),
+        Some("1400")
+    );
+}
+
+#[test]
+fn a_slide_reference_takes_no_link_and_no_text_of_a_run() {
+    for (stating, prop) in [("href=\"https://example.com\"", "href"), ("t=\"7\"", "t")] {
+        let mut files = deck();
+        edit(
+            &mut files,
+            "slides/contents.tsx",
+            "<SlideRef key=\"ref\"",
+            &format!("<SlideRef key=\"ref\" {stating}"),
+        );
+        let Err(DocError::Model(found)) = build(&files, ENTRY, None) else {
+            panic!("{prop} is taken");
+        };
+        let d = found
+            .iter()
+            .find(|d| d.code == Code::PropUnknown)
+            .unwrap_or_else(|| panic!("{found:?}"));
+        assert_eq!(d.prop.as_deref(), Some(prop));
+    }
+    // A size written as a bare number is reported as a run's is.
+    let mut files = deck();
+    edit(
+        &mut files,
+        "slides/contents.tsx",
+        "<SlideRef key=\"ref\"",
+        "<SlideRef key=\"ref\" size={14}",
+    );
+    let Err(DocError::Model(found)) = build(&files, ENTRY, None) else {
+        panic!("a bare size is taken");
+    };
+    assert!(
+        found
+            .iter()
+            .any(|d| d.code == Code::UnitMissing && d.prop.as_deref() == Some("size")),
+        "{found:?}"
+    );
 }
 
 #[test]

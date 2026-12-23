@@ -233,10 +233,10 @@ const metrics = data("data/지표.json");
 | 컴포넌트 | props | 전개 |
 | --- | --- | --- |
 | `Agenda` | `highlight`(`"current"` 기본 · 섹션 이름 · `"none"`), `numbered`, `pageNumbers`, 글자 props | 섹션마다 문단 하나인 글상자. 강조한 섹션은 굵게 쓴다. `"current"`는 이 슬라이드가 속한 섹션이다. `numbered`는 문단에 `arabicPeriod` 자동 번호를, `pageNumbers`는 이름 뒤에 탭과 그 섹션 첫 슬라이드의 번호를 쓴다 |
-| `Footnote` | `id`(선택), 자식 글자 | 글자 안의 위 첨자(`baseline` 30%) 번호 런. 같은 아이디(없으면 같은 글자)는 같은 번호다 |
+| `Footnote` | `id`(선택), 런 props, 자식 글자 | 글자 안의 위 첨자(`baseline` 30%) 번호 런. 같은 아이디(없으면 같은 글자)는 같은 번호다 |
 | `Footnotes` | 글자 props | 이 슬라이드에 나온 각주마다 문단 하나인 글상자: 위 첨자 번호와 글자 |
 | `SourceList` | `title`, 글자 props | 덱의 모든 각주를 번호 순서로 쓴 글상자. `title`이 있으면 첫 문단에 굵게 쓴다 |
-| `SlideRef` | `to`(슬라이드 키), `format`(`{n}`, `{title}`을 담은 글자, 기본 `"{n}"`) | 대상 슬라이드의 번호와 제목을 넣은 글자. 런에 그 슬라이드로 가는 `a:hlinkClick`(`ppaction://hlinksldjump`)을 쓴다 |
+| `SlideRef` | `to`(슬라이드 키), `format`(`{n}`, `{title}`을 담은 글자, 기본 `"{n}"`), 런 props | 대상 슬라이드의 번호와 제목을 넣은 글자. 런에 그 슬라이드로 가는 `a:hlinkClick`(`ppaction://hlinksldjump`)을 쓴다 |
 
 - 글자 props는 `size`와 `color`이고 모든 런에 쓴다. `Agenda`, `Footnotes`, `SourceList`는 `TextBox`처럼 `frame`, `name`과
   잔여 `shape`을 받는다.
@@ -245,6 +245,9 @@ const metrics = data("data/지표.json");
 - `SlideRef`의 `to`가 덱에 없는 키면 `format`과 관계없이 붉은색(`#C42B1C`) 「#참조 없음」을 쓰고 하이퍼링크를 쓰지 않는다. 이
   글자는 덱이 선언한 텍스트 언어(`defaultTextStyle`의 `lang`)로 쓰고, 선언이 없거나 빌더에 그 언어의 문구가 없으면 영어(「#No such
   slide」)로 쓴다. 문구는 `typeslides-registry`의 `strings/<언어>/structure.ftl`에 있다.
+- `Footnote`와 `SlideRef`의 런 props는 `R`의 props에서 글자(`t`)와 하이퍼링크(`href`)를 뺀 것이다(`size`, `bold`, `color`, `rPr` 등).
+  번호 런의 서식이 되며, 위 첨자(`baseline`)와 「#참조 없음」의 붉은색은 런 props에 쓴 값보다 우선한다. 글자의 서식을 정하는
+  컴포넌트(`QuoteBlock`, `SourceNote` 등)에 든 두 컴포넌트는 `R`처럼 그 서식을 받는다.
 - 덱 밖에서 전개한 호출(디자인 미리 보기)은 빈 덱 구조를 읽는다. `Footnote`의 번호와 `SlideRef`의 번호는 `*`로 쓰고, `SlideRef`는
   하이퍼링크를 쓰지 않는다.
 - PPTX에는 계산한 글자와 하이퍼링크가 남는다. PPTX에 슬라이드 참조 필드가 없으므로 PowerPoint에서 순서를 바꾸면 숫자는 그대로다.

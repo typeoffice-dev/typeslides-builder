@@ -1,7 +1,8 @@
 //! The records of the library components: what each one takes, what it expands to and
 //! what it fixes there. Their expansions are in `crate::library`. A component whose
 //! expansion's root is a schema component takes that root's schema props only through its
-//! `shape` prop, as residue (`docs/design/agent-authoring.md`, authoring-tier props).
+//! `shape` prop, as residue; one that expands to a run takes the run's own props
+//! (`docs/design/agent-authoring.md`, authoring-tier props).
 
 use super::effect_props::{DIRECTED_EFFECT_PROPS, EFFECT_PROPS, KEPT_PROPS};
 use super::*;
@@ -105,6 +106,16 @@ const RUN_TEXT_PROPS: [PropMeta; 2] = [
         "The text color of every run.",
     ),
 ];
+
+/// The props of a structure component that writes one run: `declared` beside the run's own,
+/// which say how its text looks, without its text and its link, which the component writes.
+const fn run_with(declared: &'static [PropMeta]) -> PropSource {
+    PropSource::DeclaredOver {
+        over: "a:CT_RegularTextRun",
+        omit: &["t", "href"],
+        declared,
+    }
+}
 
 /// A structure component that writes a text box of what it reads of the deck structure.
 const fn structure_list(
@@ -288,6 +299,8 @@ const TEXT_RUNS: &[Slot] = &[Slot {
         Accept::Component("R"),
         Accept::Component("Br"),
         Accept::Component("Field"),
+        Accept::Component("Footnote"),
+        Accept::Component("SlideRef"),
     ],
     min: 1,
     max: None,
@@ -690,7 +703,7 @@ pub(crate) const RECORDS: &[Record] = &[
             instead: &[("a source line under one chart", "SourceNote")],
         }),
         children: ChildRule::Text,
-        props: PropSource::Declared(&[optional(
+        props: run_with(&[optional(
             "id",
             STRING,
             "The footnote's name; a footnote of the same id (or, with none, the same text) has the same number.",
@@ -744,7 +757,7 @@ pub(crate) const RECORDS: &[Record] = &[
             instead: &[("a link to an address or a file", "R")],
         }),
         children: ChildRule::None,
-        props: PropSource::Declared(&[
+        props: run_with(&[
             required("to", STRING, "The key of the slide referred to.").deck(DeckValues::SlideKey),
             optional(
                 "format",

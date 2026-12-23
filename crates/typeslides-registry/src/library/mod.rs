@@ -7,10 +7,10 @@
 //! deck builder expands it before it reads the tree, so a library prop's error is reported
 //! at the call the author wrote. The `shape` prop is residue: schema props of the
 //! expansion's root, deep-merged over what the expansion writes, `null` deleting the value
-//! it lands on. A layout prop goes to the root as it is, and any other prop the component
-//! does not declare is refused; an expansion that reads a prop its record does not declare
-//! fails, so a record states every prop its expansion takes. [`Registry::raise`] goes the
-//! other way.
+//! it lands on. A layout prop goes to the root as it is, a component whose props are over a
+//! type's takes that type's and writes them itself, and any other prop the component does not
+//! declare is refused; an expansion that reads a prop its record does not declare fails, so a
+//! record states every prop its expansion takes. [`Registry::raise`] goes the other way.
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -18,6 +18,7 @@ use std::sync::Arc;
 
 use crate::Registry;
 use crate::contract::DESIGN_PROP;
+use crate::convenience::CONVENIENCE;
 use crate::deck::SLOTTED;
 use crate::deck::resite::Moves;
 use crate::deck_components::{DeckComponents, Spliced};
@@ -33,6 +34,7 @@ use typecore_registry::node::{
 };
 use typecore_registry::queries::Accepted;
 use typecore_registry::steps::yield_now;
+use typecore_registry::write::prop_names;
 use typecore_registry::{Code, Diagnostic, Severity};
 
 mod animate;
@@ -418,6 +420,27 @@ fn layout_props(record: &Record) -> Vec<&'static str> {
 }
 
 impl Registry {
+    /// The props a call of `record`'s component takes of the type its own props are over: the
+    /// type's schema props and their convenience forms, without the ones the record leaves out;
+    /// none for a component whose props are declared alone.
+    fn over_props(&self, record: &Record) -> Vec<String> {
+        let PropSource::DeclaredOver { over, omit, .. } = record.props else {
+            return Vec::new();
+        };
+        let schema = self.type_of(over).map(|ty| prop_names(&ty));
+        CONVENIENCE
+            .iter()
+            .filter(|(ct, ..)| *ct == over)
+            .map(|(_, name, ..)| (*name).to_string())
+            .chain(
+                schema
+                    .iter()
+                    .flat_map(|names| names.iter().map(|(name, _)| name.clone())),
+            )
+            .filter(|name| !omit.contains(&name.as_str()))
+            .collect()
+    }
+
     /// Every prop a call of `component`'s own tag drawn through its design `design` takes:
     /// the roles written as props, the settings, `design`, the drawing design's settings and
     /// the layout props the component hands its expansion's root. `None` for a component or
@@ -582,8 +605,9 @@ impl Registry {
         if let Some(record) = record(&call.component) {
             let names = names.clone().unwrap_or_default();
             let layout_names = layout_props(record);
+            let over = self.over_props(record);
             for (k, v) in &call.props {
-                if names.contains(&k.as_str()) {
+                if names.contains(&k.as_str()) || over.contains(k) {
                     continue;
                 }
                 if !layout_names.contains(&k.as_str()) {
@@ -597,7 +621,11 @@ impl Registry {
                         }
                         None => String::new(),
                     };
-                    let offered = names.iter().chain(&layout_names).copied();
+                    let offered = names
+                        .iter()
+                        .chain(&layout_names)
+                        .copied()
+                        .chain(over.iter().map(String::as_str));
                     return Err(Box::new(
                         Diagnostic::new(
                             Code::PropUnknown,

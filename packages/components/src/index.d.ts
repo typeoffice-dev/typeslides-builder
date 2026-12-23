@@ -543,7 +543,7 @@ export declare const Footer: S.Component<{
  * Use when: A sentence or figure cites a source or needs a note shown at the slide's foot.
  * Instead: `SourceNote` for a source line under one chart.
  */
-export declare const Footnote: S.Component<{
+export declare const Footnote: S.Component<Omit<S.RProps, "t" | "href" | "children"> & {
   /** The footnote's name; a footnote of the same id (or, with none, the same text) has the same number. */
   id?: string;
   children?: S.TypeSlidesText;
@@ -883,7 +883,7 @@ export declare const SlideNumber: S.Component<{
  * Use when: Text points the reader at another slide ("see slide 12") and follows it when slides move.
  * Instead: `R` for a link to an address or a file.
  */
-export declare const SlideRef: S.Component<{
+export declare const SlideRef: S.Component<Omit<S.RProps, "t" | "href" | "children"> & {
   /** The key of the slide referred to. */
   to: string;
   /**
