@@ -6,7 +6,7 @@ use typeslides_lang::SLIDES_LANG;
 use typeslides_lang::{BlockKind, blocks, built, describe_deck, layout_report, run};
 use typeslides_registry::Registry;
 
-use crate::*;
+use crate::source_edits::*;
 
 #[test]
 fn queries_answer_blocks_value_sources_and_prop_types() {

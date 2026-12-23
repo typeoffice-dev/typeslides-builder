@@ -7,7 +7,7 @@
 //! built-in layouts carry Microsoft's definitions, so they stay outside it: the second
 //! test replays them from `TYPESLIDES_SMARTART_BUILTIN` when that names their folder.
 
-mod common;
+use crate::common;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

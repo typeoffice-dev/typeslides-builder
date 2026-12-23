@@ -2,7 +2,7 @@
 //! the same work, and reports its slides one step after another, so an owner running it between
 //! frames shows the count moving.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

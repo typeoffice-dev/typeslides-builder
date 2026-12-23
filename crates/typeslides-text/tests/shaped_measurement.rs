@@ -5,7 +5,7 @@
 //! The face is the bundled DejaVu Sans, whose `kern` table closes `A`
 //! and `V` by 131 of its 2048 units.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

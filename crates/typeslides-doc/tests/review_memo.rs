@@ -3,7 +3,7 @@
 //! builds gives the findings the review of each build from nothing gives, in the same order,
 //! and reads again only the slides the build wrote again.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

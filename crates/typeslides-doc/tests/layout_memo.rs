@@ -1,7 +1,7 @@
 //! The memoized layout equals the full layout of the same files, and lays out and draws
 //! again only the slides an edit reaches.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -359,7 +359,10 @@ fn a_presentation_config_or_font_change_lays_out_every_slide() {
         .build(&files, ENTRY, None, &changed(&[]))
         .unwrap_or_else(|e| panic!("{e}"));
     assert!(estimated == build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}")));
-    assert_eq!(crate::did(before, common::counts(&memo)), Did(3, 0, 2, 0));
+    assert_eq!(
+        crate::layout_memo::did(before, common::counts(&memo)),
+        Did(3, 0, 2, 0)
+    );
     // Another app font set: the same faces, read again.
     let other = common::app_fonts();
     assert!(!Arc::ptr_eq(&fonts, &other));

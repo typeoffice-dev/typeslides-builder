@@ -20,7 +20,7 @@ use typeslides_doc::{
 };
 use typeslides_render::{RenderOptions, TextFonts, render_slide};
 
-mod common;
+use crate::common;
 
 use common::named_slides::{Did, deck, did, step, uses};
 

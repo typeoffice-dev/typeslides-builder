@@ -1,7 +1,7 @@
 //! A finished deck folder scored as a run's last deck and judged against its task:
 //! `typeslides-eval score-deck` and the starting decks `typeslides-eval start-deck` writes.
 
-mod common;
+use crate::common;
 
 use std::path::PathBuf;
 use std::process::Command;

@@ -5,6 +5,7 @@ edition = "2024"
 license = "MIT"
 publish = false
 description = "PowerPoint's own renders: a deck to PDF through the local PowerPoint's save as PDF, the PDF to slide PNGs through pdftocairo, and the comparison of a deck's renders with its written copy's."
+autotests = false
 
 # Standalone, like testing/roundtrip: it drives PowerPoint and poppler and is never part of
 # the workspace's tests. Run with `cargo run --manifest-path testing/reference/Cargo.toml`.
@@ -37,3 +38,7 @@ module_name_repetitions = "allow"
 must_use_candidate = "allow"
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

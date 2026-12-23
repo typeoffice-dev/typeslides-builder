@@ -4,7 +4,7 @@
 //! The library holds one version of every component, so the updates that carry a call across a
 //! rename are tested on the library's functions (`typeslides-lang`, tests/versions.rs).
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

@@ -2,7 +2,7 @@
 //! a deck exported and imported back, its slide's module still marked, gives each kind of item
 //! with edits that apply, and a second query of the same deck finds no slide again.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use typeslides_lang::SLIDES_LANG;

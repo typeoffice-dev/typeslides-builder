@@ -6,7 +6,7 @@
 //! when the JSX runtime draws its samples, a design that places its body at a frame fails
 //! `design-placement`, and the committed catalogs are the ones the designs' drawings give.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

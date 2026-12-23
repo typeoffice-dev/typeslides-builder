@@ -6,7 +6,7 @@
 //! The faces are the app font set's Carlito (standing in for Calibri) and its four Noto
 //! Sans CJK faces, whose cells differ from Carlito's.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

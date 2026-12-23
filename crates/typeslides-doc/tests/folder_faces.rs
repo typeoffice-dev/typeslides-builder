@@ -1,7 +1,7 @@
 //! A font the author puts in the deck folder's `fonts/` measures the text set in its
 //! typeface, after the deck's embedded faces and before the app font set.
 
-mod common;
+use crate::common;
 
 use common::{
     eot, files, first_width, fixture_face, font_deck, font_deck_of, lay_out_in_app_fonts, test_face,

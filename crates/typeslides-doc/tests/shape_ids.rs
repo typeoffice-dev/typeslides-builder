@@ -1,7 +1,7 @@
 //! Shape numbers (`p:cNvPr@id`): a shape that states its number keeps it, and every other
 //! shape takes the number its provenance gives, moved on when a stated number has it.
 
-mod common;
+use crate::common;
 
 use common::{n, theme};
 use typecore_doc::Files;

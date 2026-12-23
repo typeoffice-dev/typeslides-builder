@@ -15,7 +15,7 @@ use typeslides_lang::{
     LayoutChangePlan, LayoutChoice, Treatment, layout_change_edits, layout_change_plan,
 };
 
-mod common;
+use crate::common;
 use common::applied;
 
 /// The example master's layouts, each with a slide that fills every placeholder it has.

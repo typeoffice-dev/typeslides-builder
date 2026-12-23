@@ -2,8 +2,8 @@
 //! on a deck with fonts of its own parse none of them again, whether the deck is unchanged or
 //! edited between them (`docs/design/agent-authoring.md`, processing order).
 
-mod common;
-mod lsp_client;
+use crate::common;
+use crate::lsp_client;
 
 use lsp_client::{Client, quarterly};
 use serde_json::json;

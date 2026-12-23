@@ -3,7 +3,7 @@
 //! its own namespaces, and the model's tables are the shared family's followed by the
 //! presentation's.
 
-mod typecore;
+use crate::typecore;
 
 use std::collections::BTreeSet;
 use std::fs;

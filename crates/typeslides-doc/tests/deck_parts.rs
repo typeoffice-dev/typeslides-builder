@@ -3,7 +3,7 @@
 //! package the built deck writes equals the one the deck read back writes, the way
 //! `testing/roundtrip`'s `decks --components` compares them.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::path::{Path, PathBuf};

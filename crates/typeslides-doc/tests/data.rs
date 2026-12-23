@@ -3,7 +3,7 @@
 //! the reference is written with what it could have meant, and an edit to a data file through
 //! the memo, which writes again only the slide that reads it and equals the full build.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::io::{Cursor, Write};

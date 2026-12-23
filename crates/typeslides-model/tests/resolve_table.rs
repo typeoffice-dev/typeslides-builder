@@ -1,7 +1,7 @@
 //! Table style parts against the cells PowerPoint filled
 //! (`testing/powerpoint-probes/table-style-parts`).
 
-mod common;
+use crate::common;
 
 use common::Fixture;
 use typecore_model::resolve::Fill;

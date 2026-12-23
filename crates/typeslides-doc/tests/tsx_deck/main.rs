@@ -18,8 +18,7 @@ mod metadata;
 mod preserved_and_geometry;
 mod sketch;
 mod transitions;
-#[path = "../../../typeslides-model/tests/typecore/mod.rs"]
-mod typecore;
+use crate::common::typecore;
 
 /// A file of `testing/powerpoint-probes`, without its final newline.
 fn probe(path: &str) -> String {

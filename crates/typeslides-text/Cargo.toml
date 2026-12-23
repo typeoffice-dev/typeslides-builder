@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+autotests = false
 
 [lints]
 workspace = true
@@ -74,3 +75,7 @@ harness = false
 name = "autofit_need_probe"
 path = "tests/autofit_need_probe/main.rs"
 harness = false
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

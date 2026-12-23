@@ -123,7 +123,7 @@ find testing/corpus/decks testing/consistency/decks -name '*.pptx' | LC_ALL=C so
 mkdir -p target/roundtrip-out
 cargo run --release --manifest-path testing/roundtrip/Cargo.toml --bin typeslides-roundtrip -- \
   target/decks.txt target/roundtrip-report.json --out target/roundtrip-out
-cargo nextest run -p typeslides-doc --test tsx_deck --test node_deck   # writes target/tmp/{quarterly,node-deck}.pptx
+cargo nextest run -p typeslides-doc tsx_deck:: node_deck::   # writes target/tmp/{quarterly,node-deck}.pptx
 python3 testing/feature-deck/build.py check   # needs a release typeslides and TYPECORE_FONTS
 mkdir -p target/authored && cp target/tmp/quarterly.pptx target/tmp/node-deck.pptx \
   testing/feature-deck/feature-deck.pptx testing/feature-deck/variants/*/*.pptx target/authored/

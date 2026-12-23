@@ -2,7 +2,7 @@
 //! report, whether the slides alone are measured or, where a kept review finding needs every
 //! slide, all of them; and the incremental path answers the same after an edit.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::sync::Arc;

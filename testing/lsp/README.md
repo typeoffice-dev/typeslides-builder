@@ -16,4 +16,4 @@ answer is compared with `expected.json`, URIs written from the deck folder (`dec
 build and checks that the diagnostic it was offered for is gone.
 
 Record a new or changed case with `TYPECORE_LSP_RECORD=1 cargo nextest run -p
-typeslides-lang --test lsp_cases`, then read the `expected.json` diff before committing it.
+typeslides-lang lsp_cases::`, then read the `expected.json` diff before committing it.

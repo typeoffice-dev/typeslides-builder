@@ -1,8 +1,7 @@
 //! The inheritance resolver against decks written as XML parts: each case states a chain
 //! and checks the effective value and the stage that set it.
 
-#[path = "../common/mod.rs"]
-mod common;
+use crate::common;
 mod frames;
 mod tables_and_fonts;
 

@@ -1,7 +1,7 @@
 //! `typeslides batch` (`docs/design/deck-inputs.md`, 「일괄 생성」): one file for each row of a data
 //! file, each checked first by one incremental build of the row's variables.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::io::Write as _;

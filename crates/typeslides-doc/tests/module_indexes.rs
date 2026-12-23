@@ -4,7 +4,7 @@
 //! Read by position, a held index answers what a parse answers, over every module of the
 //! feature deck and of the quarterly deck.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::sync::Arc;

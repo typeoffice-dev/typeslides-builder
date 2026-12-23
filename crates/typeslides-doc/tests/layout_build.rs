@@ -1,7 +1,7 @@
 //! A built deck laid out: frames written into the parts, groups, autofit, overflow,
 //! pictures in proportion, masters before slides.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

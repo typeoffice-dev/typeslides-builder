@@ -1,7 +1,7 @@
 //! Schema colours resolved against a scope's theme colour scheme and colour map, with
 //! `phClr` standing for a style reference's colour.
 
-mod common;
+use crate::common;
 
 use common::*;
 use typecore_color::{

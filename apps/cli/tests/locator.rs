@@ -2,7 +2,7 @@
 //! locator names in a deck folder and in a PPTX file, after the slides are reordered, and in
 //! `typeslides watch`; a locator that matches nothing exits 1 with the `locator` error.
 
-mod common;
+use crate::common;
 
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::path::Path;

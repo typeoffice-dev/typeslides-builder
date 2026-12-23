@@ -3,7 +3,7 @@
 //! composition typed key by key into the words of every text element of them, each key's
 //! element drawn alone ([`render_composing`]) with and without the memo.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

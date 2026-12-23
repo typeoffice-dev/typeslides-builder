@@ -4,7 +4,7 @@
 //! pass. Each deck is laid out in a thread of its own and must finish within
 //! [`DEADLINE`].
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::sync::mpsc;

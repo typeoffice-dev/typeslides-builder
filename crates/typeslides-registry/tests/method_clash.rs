@@ -4,8 +4,7 @@
 //! the methods of every inherent `impl Registry` block of both crates and fails on a name both
 //! define.
 
-#[path = "../../typeslides-model/tests/typecore/mod.rs"]
-mod typecore;
+use crate::typecore;
 
 use std::collections::BTreeSet;
 use std::fs;

@@ -2,7 +2,7 @@
 //! every command that measures or draws text before it reads its input, with the first file
 //! that did not read, and writes nothing.
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};

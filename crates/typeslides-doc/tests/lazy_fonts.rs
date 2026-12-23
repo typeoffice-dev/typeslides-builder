@@ -2,7 +2,7 @@
 //! with the first face of the set only and fetches what `AppFonts::pending` names, build
 //! after build, ends up with the files the text walked to and no others.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::io;

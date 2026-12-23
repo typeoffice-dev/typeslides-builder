@@ -2,7 +2,7 @@
 //! diagnostics, layout report), and the map from each shape-tree element to where it was
 //! written that they place their records with.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::io::{Cursor, Read, Write};

@@ -1,7 +1,7 @@
 //! The language server's analysis of one edit, with the layout report and the deck context
 //! wanted, reads again only the slide the edit wrote: as many slides in a deck ten times larger.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

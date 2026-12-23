@@ -1,7 +1,7 @@
 //! An authored `Picture` of each format whose header states a size keeps the proportions
 //! of its file inside a `Box`.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

@@ -7,7 +7,7 @@
 //! each slide is one expansion the registry takes from the build before, and the counters of
 //! a replay show an edit expanding the slide it changes and taking the others.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 

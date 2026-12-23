@@ -2,7 +2,7 @@
 //! act on the deck, its edits are recorded as a session that replays, and it stops on
 //! `finish` or at its budget.
 
-mod common;
+use crate::common;
 
 use std::path::PathBuf;
 

@@ -4,7 +4,7 @@
 //! the export draws what the build drew, and the export imported again states those values,
 //! which the build keeps: the second build draws the same slide in the same frames.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::sync::Arc;

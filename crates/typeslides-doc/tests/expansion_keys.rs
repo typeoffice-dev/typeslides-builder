@@ -2,7 +2,7 @@
 //! writer tells them apart by where they are written: two of them stating one key are
 //! `key-duplicate`, placed at the call.
 
-mod common;
+use crate::common;
 
 use common::{frame, theme};
 use typecore_doc::Files;

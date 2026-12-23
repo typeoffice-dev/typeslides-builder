@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::io::{Cursor, Read};
 use std::path::Path;
 
-mod common;
+use crate::common;
 
 use common::{frame, list, n, placeholder, theme};
 use typecore_doc::Files;

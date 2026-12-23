@@ -13,8 +13,7 @@ use typecore_package::CryptoError;
 use typecore_package::Unlocking;
 use typeslides_pptx::{PptxError, disassemble, read, read_unlocked, unlock};
 
-#[path = "../../../testing/package-files/compound_file.rs"]
-mod compound_file;
+use crate::compound_file;
 
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/package-files/binary")

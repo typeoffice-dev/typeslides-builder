@@ -3,7 +3,7 @@
 //! `typeslides kit apply` writes the kit's copy into a new deck's folder, its folders made, and `--none`
 //! takes the copy out of it again.
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

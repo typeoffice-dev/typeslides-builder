@@ -15,7 +15,7 @@ use typeslides_lang::{MakeComponent, MakeInto, make_component_edits};
 use typeslides_registry::Registry;
 use typeslides_registry::contract::RoleKind;
 
-mod common;
+use crate::common;
 use common::{applied, valid};
 use typeslides_registry::PRESENTATION_COMPONENTS;
 

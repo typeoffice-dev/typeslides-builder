@@ -1,7 +1,7 @@
 //! The language server over the in-memory connection, on the quarterly deck: what each
 //! request answers, and that a build's positions follow the edits made after it.
 
-mod lsp_client;
+use crate::lsp_client;
 
 use lsp_client::{Client, quarterly, uri};
 use serde_json::{Value, json};

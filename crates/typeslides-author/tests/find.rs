@@ -128,7 +128,7 @@ fn a_position_where_no_element_starts_answers_none_and_a_broken_source_its_synta
 #[test]
 fn the_runtime_positions_of_a_transformed_source_find_their_elements() {
     // The position the transform hands the runtime for each element is where it starts.
-    let js = crate::transform("deck.tsx", DECK).unwrap();
+    let js = crate::find::transform("deck.tsx", DECK).unwrap();
     for (needle, line) in [("<Slide", 4), ("<Shape frame", 5), ("<Shape>", 6)] {
         assert!(js.contains(&format!("lineNumber: {line}")), "{js}");
         let found = element_at("deck.tsx", DECK, &at(DECK, needle)).unwrap();

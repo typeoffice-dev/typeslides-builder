@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+autotests = false
 
 [lints]
 workspace = true
@@ -18,3 +19,7 @@ serde_json.workspace = true
 typeslides-registry.workspace = true
 typecore-author.workspace = true
 typecore-registry.workspace = true
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

@@ -11,7 +11,7 @@ use typeslides_model::deck::Deck;
 use typeslides_model::read_part;
 use typeslides_model::resolve::Scope;
 
-mod common;
+use crate::common;
 
 /// A deck and an extended chart part, which [`Held::data`] reads.
 struct Held {

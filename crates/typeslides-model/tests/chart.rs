@@ -1,7 +1,7 @@
 //! The chart reader on its plot, chart space and axes (SlideGlance 1's chart parser
 //! tests over the typed schema).
 
-mod chart_common;
+use crate::chart_common;
 
 use chart_common::{RED_LINE, fill_rgb, first_run, line_rgb, plot, space, space_under, width};
 use typecore_color::Rgb;

@@ -3,7 +3,7 @@
 //! as any master the deck imports, what the copy breaks is `kit-invalid`, and one edit of a
 //! copy's file builds again only what reads it.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

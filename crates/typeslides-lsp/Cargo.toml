@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+autotests = false
 
 [lints]
 workspace = true
@@ -28,3 +29,11 @@ lsp-types.workspace = true
 
 [dev-dependencies]
 typecore-alloc-count.workspace = true
+
+[[test]]
+name = "all"
+path = "tests/all.rs"
+
+[[test]]
+name = "lsp_memory"
+path = "tests/lsp_memory.rs"

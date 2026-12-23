@@ -2,8 +2,7 @@
 //! read back as the same parts, whose lists point at the right parts, and whose bytes are
 //! the same every time.
 
-#[path = "../../typeslides-model/tests/typecore/mod.rs"]
-mod typecore;
+use crate::typecore;
 
 use std::collections::BTreeMap;
 use std::path::Path;

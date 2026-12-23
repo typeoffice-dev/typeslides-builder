@@ -10,8 +10,7 @@
 //! every character 10 px and a space 5 px, 1 px wider than what was meant to fit, so the
 //! next character is the first that does not, as it was in PowerPoint's faces.
 
-#[path = "../../typeslides-model/tests/typecore/mod.rs"]
-mod typecore;
+use crate::common::typecore;
 
 use serde_json::Value;
 use typecore_font::text_measurer::{FontStyle, TextMeasurer};

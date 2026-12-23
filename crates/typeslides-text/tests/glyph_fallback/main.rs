@@ -23,8 +23,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 mod linked_and_glyphs;
 mod placed_lines;
-#[path = "../../../typeslides-model/tests/typecore/mod.rs"]
-mod typecore;
+use crate::common::typecore;
 
 const SIZE_PT: f64 = 24.0;
 

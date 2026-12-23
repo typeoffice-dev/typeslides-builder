@@ -3,7 +3,7 @@
 //! build equals the full build. The slides are in a section, so each is one expansion the
 //! registry keeps from the build before.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

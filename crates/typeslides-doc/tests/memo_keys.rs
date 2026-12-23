@@ -2,7 +2,7 @@
 //! reaches only the slides written in it, and a font under `fonts/` is read and parsed once
 //! per content. Every build equals the full build of the same files.
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 use typeslides_doc::DeckError;

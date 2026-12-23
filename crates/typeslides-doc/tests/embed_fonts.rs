@@ -2,7 +2,7 @@
 //! presentation states them, which faces it refuses, and that the package reads back with the
 //! faces it wrote.
 
-mod common;
+use crate::common;
 
 use common::{app_fonts, files, fixture_face, font_deck_of, lay_out_in_app_fonts};
 use typecore_doc::Built;

@@ -7,7 +7,7 @@
 //! app set's Noto Sans CJK faces, whose ideographs and syllables take a full em as
 //! PowerPoint's faces do.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

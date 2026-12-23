@@ -2,7 +2,7 @@
 //! drawn as waiting rather than in another face, the deck names the group with its slides,
 //! and fetching the group lays out and draws again only the slides that waited for it.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::io;

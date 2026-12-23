@@ -15,7 +15,7 @@
 //! of the characters that are meant to fit, plus half a pixel, so the
 //! next character is the first that does not.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

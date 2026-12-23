@@ -9,8 +9,7 @@ use typeslides_model::deck::Deck;
 use typeslides_model::read_part;
 use typeslides_model::resolve::Scope;
 
-#[path = "../common/mod.rs"]
-mod common;
+use crate::common;
 
 /// The colour scheme SlideGlance 1's parser tests read under.
 pub const SCHEME: [(&str, &str); 12] = [

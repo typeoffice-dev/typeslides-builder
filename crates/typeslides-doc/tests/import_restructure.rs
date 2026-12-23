@@ -16,7 +16,7 @@ use typeslides_doc::{
 };
 use typeslides_doc::{Imported, evaluate};
 
-mod common;
+use crate::common;
 
 fn repository(path: &str) -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

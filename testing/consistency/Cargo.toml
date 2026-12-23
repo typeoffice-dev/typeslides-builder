@@ -5,6 +5,7 @@ edition = "2024"
 license = "MIT"
 publish = false
 description = "Hashes every pipeline stage's output for a set of decks, drawn slides included, to compare across platforms"
+autotests = false
 
 [workspace]
 members = [".", "wasm"]
@@ -47,3 +48,7 @@ unsafe_code = "forbid"
 # The raster backend draws every position of a show; unoptimized it takes minutes a deck.
 [profile.dev.package."*"]
 opt-level = 2
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

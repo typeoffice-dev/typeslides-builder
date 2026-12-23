@@ -2,7 +2,7 @@
 //! command that writes into the deck's own folder moves it to `.typeslides/` and its `.gitignore`
 //! lines with it, and the deck builds from what it held.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::process::{Command, Output};

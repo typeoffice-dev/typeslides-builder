@@ -18,10 +18,8 @@ use typeslides_doc::{
 use typeslides_playback::{Input, Position, ShowPlan, SlideSummary};
 use typeslides_pptx::{Merge, MergeError};
 
-#[path = "common/merged.rs"]
-mod merged;
-#[path = "common/narrated.rs"]
-mod narrated;
+use crate::merged;
+use crate::narrated;
 
 use merged::touched_by_edit;
 use narrated::{entry, narrated, two_click_deck};

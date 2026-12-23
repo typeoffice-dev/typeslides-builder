@@ -1,7 +1,7 @@
 //! Shape properties through placeholders and the theme's formats; the color map, the
 //! background and the master-shape switch through the parts.
 
-mod common;
+use crate::common;
 
 use common::*;
 use std::sync::Arc;

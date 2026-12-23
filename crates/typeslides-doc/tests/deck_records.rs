@@ -3,7 +3,7 @@
 //! none, and the memoized build equals the full build. This file holds one test, so the count
 //! of the process-wide record cache is its own.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

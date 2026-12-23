@@ -2,7 +2,7 @@
 //! slides, one slide's text edited, builds again that slide alone and walks with the lint
 //! rules only what the edit wrote, and the memoized build equals the full build.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

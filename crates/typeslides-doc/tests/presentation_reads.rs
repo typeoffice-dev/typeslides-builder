@@ -2,7 +2,7 @@
 //! each field of `p:presentation` changed alone either answers that every slide is redrawn
 //! ([`presentation_redraws`]), or leaves every slide of the feature deck drawn as before.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::sync::Arc;

@@ -4,7 +4,7 @@
 //! is, their roles are paired with placeholders from the design tree, and an edit re-reads only
 //! the pattern whose files it changes.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};

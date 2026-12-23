@@ -17,8 +17,7 @@ use typeslides_doc::{
 };
 use typeslides_pptx::{MergeError, set_slide_ink};
 
-#[path = "common/merged.rs"]
-mod merged;
+use crate::merged;
 
 use merged::{touched_by_edit, without_signature};
 use typeslides_doc::InkChange;

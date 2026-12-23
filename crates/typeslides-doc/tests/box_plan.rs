@@ -1,7 +1,7 @@
 //! `Box` and item props: what the registry writes into the shape tree and the layout
 //! plan it hands on.
 
-mod common;
+use crate::common;
 
 use common::theme;
 use typecore_doc::Files;

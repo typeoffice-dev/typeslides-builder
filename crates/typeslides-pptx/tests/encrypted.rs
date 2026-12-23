@@ -8,8 +8,7 @@ use std::path::Path;
 
 use typeslides_pptx::{PptxError, read};
 
-#[path = "../../../testing/package-files/compound_file.rs"]
-mod compound_file;
+use crate::compound_file;
 
 use compound_file::compound_file;
 

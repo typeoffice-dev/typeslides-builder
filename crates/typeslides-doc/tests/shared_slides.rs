@@ -3,7 +3,7 @@
 //! out by a `Box` so the layout's reuse is the path taken; edits repeated keep what the memo
 //! and the builds hold flat; and every build equals the full build of the same files.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;

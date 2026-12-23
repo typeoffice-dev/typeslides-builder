@@ -361,7 +361,8 @@ fn a_partly_transparent_picture_is_corrected() {
     let mut sources = with_box(&format!(
         r#"<Picture key="box" {FRAME} src="img/alpha.png" corrections={{{{ brightness: "20%" }}}} />"#
     ));
-    let alpha = crate::typecore::read("powerpoint-probes/picture-corrections/saved/alpha.png");
+    let alpha =
+        crate::tsx_deck::typecore::read("powerpoint-probes/picture-corrections/saved/alpha.png");
     sources.insert("img/alpha.png".into(), alpha.clone());
     let bytes = export_pptx(&sources, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     let c = Corrections {

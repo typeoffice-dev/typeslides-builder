@@ -1,6 +1,6 @@
 //! Data label number formats as PowerPoint draws them.
 
-mod chart_common;
+use crate::chart_common;
 
 use chart_common::plot;
 

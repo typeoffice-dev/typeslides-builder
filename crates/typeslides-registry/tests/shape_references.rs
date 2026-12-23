@@ -4,8 +4,7 @@
 //! (`ST_ShapeID`, `ST_DrawingElementId`) is in the table, or is marked as one that names no
 //! shape of its part. A type the table lacks fails here.
 
-#[path = "../../typeslides-model/tests/typecore/mod.rs"]
-mod typecore;
+use crate::typecore;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

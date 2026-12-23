@@ -1,7 +1,7 @@
 //! `typeslides upgrade-components` imports TypeSlides' packages where a deck imports TypeSlides's
 //! names, and `--check` says an update is waiting while one does.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::process::{Command, Output};
