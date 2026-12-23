@@ -107,5 +107,13 @@ fn a_template_import_writes_no_slides() {
     assert!(deck.join("masters").is_dir());
     assert!(!deck.join("slides").exists());
     let entry = std::fs::read_to_string(deck.join("deck.tsx")).expect("deck.tsx");
-    assert!(!entry.contains("<Slide"), "{entry}");
+    // The notes master's `SlideNumber` begins with the same letters.
+    let slide = |at: usize| {
+        let after = entry[at + "<Slide".len()..].chars().next();
+        !after.is_some_and(|c| c.is_ascii_alphanumeric())
+    };
+    assert!(
+        !entry.match_indices("<Slide").any(|(at, _)| slide(at)),
+        "{entry}"
+    );
 }
