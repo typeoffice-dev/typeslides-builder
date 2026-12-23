@@ -54,13 +54,14 @@ def in_triggers(name, variants, events, start=100, **case):
     return Case(name, tree.timing(*sequences), events=[*clicks, *events], **case)
 
 
-def media_node(node):
-    """The sound's media node, as PowerPoint writes it beside the main sequence."""
+def media_node(node, stops=("onStopAudio",)):
+    """The sound's media node, as PowerPoint writes it beside the main sequence, ended by the events
+    `stops` of the slide."""
+    conds = "".join(f'<p:cond evt="{evt}" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>' for evt in stops)
     return (
         f'<p:audio><p:cMediaNode vol="80000"><p:cTn id="{node}" fill="hold" display="0"><p:stCondLst>'
-        '<p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl>'
-        f'<p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:spTgt spid="{SOUND}"/></p:tgtEl>'
-        "</p:cMediaNode></p:audio>"
+        f'<p:cond delay="indefinite"/></p:stCondLst><p:endCondLst>{conds}</p:endCondLst></p:cTn><p:tgtEl>'
+        f'<p:spTgt spid="{SOUND}"/></p:tgtEl></p:cMediaNode></p:audio>'
     )
 
 
