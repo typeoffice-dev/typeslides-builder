@@ -25,6 +25,11 @@ fn edit(files: &mut Files, path: &str, from: &str, to: &str) {
     files.insert(path.into(), text.replacen(from, to, 1).into_bytes());
 }
 
+/// `paths` told changed.
+fn told(paths: &[&str]) -> Changed {
+    Changed::Files(paths.iter().map(|p| p.to_string()).collect::<BTreeSet<_>>())
+}
+
 /// What is checked of a memoized build beside its evaluated tree.
 #[derive(Clone, Copy, PartialEq)]
 enum Check {
@@ -39,13 +44,7 @@ enum Check {
 /// module and how many modules the others ran again.
 fn same(memo: &mut Memo, files: &Files, changed: &[&str], check: Check) -> (u64, u64) {
     let before = memo.work();
-    let changed = Changed::Files(
-        changed
-            .iter()
-            .map(|p| p.to_string())
-            .collect::<BTreeSet<_>>(),
-    );
-    let built = memo.build(files, ENTRY, None, &changed);
+    let built = memo.build(files, ENTRY, None, &told(changed));
     let full = evaluate(files, ENTRY).expect("the deck evaluates");
     assert!(
         memo.evaluated() == Some(&full),
@@ -143,6 +142,51 @@ fn every_edit_evaluates_as_the_full_evaluation_on_the_quarterly_deck() {
     );
 
     // Nothing that evaluates changed: the kept engine answers with every module kept.
+    assert_eq!(same(&mut memo, &files, &[], Check::Build), (0, 0));
+}
+
+/// A step breaks one module and changes another; the builds after it are told of other files.
+#[test]
+fn a_module_left_broken_fails_every_build_and_its_repair_takes_in_what_changed_meanwhile() {
+    let mut files = deck("decks/quarterly");
+    let mut memo = Memo::default();
+    memo.build(&files, ENTRY, None, &Changed::All).unwrap();
+    let summary = files["slides/summary.tsx"].clone();
+    edit(
+        &mut files,
+        "slides/summary.tsx",
+        "요약</Title>",
+        "요약</Title",
+    );
+    edit(
+        &mut files,
+        "slides/results.tsx",
+        "분기 실적</Title>",
+        "연간 실적</Title>",
+    );
+    let mut fails = |files: &Files, paths: &[&str]| {
+        let built = memo.build(files, ENTRY, None, &told(paths));
+        assert!(
+            built.is_err(),
+            "told of {paths:?}, a module does not transform"
+        );
+    };
+    fails(&files, &["slides/summary.tsx", "slides/results.tsx"]);
+    fails(&files, &[]);
+    fails(&files, &[".typeslides/plan.json"]);
+    edit(
+        &mut files,
+        "slides/cover.tsx",
+        "분기 보고</Title>",
+        "연간 보고</Title>",
+    );
+    fails(&files, &["slides/cover.tsx"]);
+    files.insert("slides/summary.tsx".into(), summary);
+    assert_eq!(
+        same(&mut memo, &files, &["slides/summary.tsx"], Check::Build),
+        (0, 2),
+        "the two modules changed while it was broken run again"
+    );
     assert_eq!(same(&mut memo, &files, &[], Check::Build), (0, 0));
 }
 
