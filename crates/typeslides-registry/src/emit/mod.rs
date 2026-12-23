@@ -30,6 +30,7 @@ pub use catalog::CARD_CHARS;
 pub use deck_types::deck_types;
 pub use fields::Field;
 pub use library::{DrawnDesign, generated_library, library_catalog};
+pub(crate) use prelude::declared_values;
 use prelude::*;
 use ts::{SCHEMA, children_kinds, children_type, qualify};
 

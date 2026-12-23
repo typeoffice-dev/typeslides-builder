@@ -23,6 +23,7 @@ mod effect_props;
 pub(crate) mod library;
 mod primitives;
 pub(crate) mod structure;
+mod values;
 
 pub(crate) use effect_props::EFFECT_PROPS;
 pub use primitives::{AREAS, Area};
