@@ -261,6 +261,126 @@ fn a_time_filter_that_goes_back_ends_a_behaviour_there_and_a_container_at_its_ch
 }
 
 #[test]
+fn a_child_goes_back_past_its_start_through_every_container_a_filter_plays_back() {
+    let folded = r#" tmFilter="0,0; .5,1; 1,0""#;
+    // The effect's play goes back within the group's, and forwards again from there.
+    stands(
+        Levels {
+            effect: folded,
+            group: folded,
+            ..Levels::default()
+        },
+        &[
+            (132, 2.8),
+            (364, 95.2),
+            (395, 91.6),
+            (660, -14.0),
+            (825, -20.0),
+            (859, -6.8),
+            (1122, 98.8),
+            (1155, 88.0),
+            (1385, -4.4),
+            (1485, -44.0),
+            (1519, 100.0),
+        ],
+    );
+    // The effect plays twice in a group whose filter goes back over both plays.
+    stands(
+        Levels {
+            effect: r#" repeatCount="2000""#,
+            group: folded,
+            ..Levels::default()
+        },
+        &[
+            (726, 95.2),
+            (900, 0.0),
+            (1484, 97.0),
+            (1518, 96.4),
+            (2046, -9.2),
+            (2244, -48.8),
+            (2276, 94.6),
+            (2804, -11.0),
+            (2969, -44.0),
+            (3003, 100.0),
+        ],
+    );
+    // A filter of the behaviour's own keeps it at its first point there.
+    stands(
+        Levels {
+            behaviour: folded,
+            effect: folded,
+            ..Levels::default()
+        },
+        &[
+            (264, 5.6),
+            (495, 98.0),
+            (725, 9.6),
+            (759, 3.6),
+            (990, 96.0),
+            (1024, 90.8),
+            (1400, 0.0),
+            (1500, 0.0),
+        ],
+    );
+}
+
+#[test]
+fn a_child_a_reversal_has_taken_back_to_its_start_stands_there_until_the_next_turn() {
+    let (back, twice) = (r#" autoRev="1""#, r#" repeatCount="2000""#);
+    // The group's reverse half goes back over the effect's own first: its child, back at its
+    // start there, plays again only over the effect's forward half.
+    stands(
+        Levels {
+            effect: back,
+            group: back,
+            ..Levels::default()
+        },
+        &[
+            (1485, 98.5),
+            (1518, 98.2),
+            (2542, 0.0),
+            (3600, 0.0),
+            (4000, 0.0),
+            (4490, 0.0),
+            (4553, 94.6),
+            (5478, 2.2),
+            (6000, 0.0),
+        ],
+    );
+    // The turn of the time is the end of the filter's play, the behaviour's start.
+    stands(
+        Levels {
+            effect: r#" tmFilter="0,0; .5,1; 1,0" autoRev="1""#,
+            ..Levels::default()
+        },
+        &[
+            (726, 95.2),
+            (1485, -47.0),
+            (1518, 0.0),
+            (2250, 0.0),
+            (3500, 0.0),
+        ],
+    );
+    // A behaviour that plays more than once stands at the end of a play.
+    stands(
+        Levels {
+            behaviour: twice,
+            effect: back,
+            ..Levels::default()
+        },
+        &[
+            (1486, 98.5),
+            (2476, 97.5),
+            (2507, 99.2),
+            (3531, 96.9),
+            (4487, 1.2),
+            (4521, 100.0),
+            (6000, 100.0),
+        ],
+    );
+}
+
+#[test]
 fn a_click_steps_reversal_takes_back_what_its_children_changed() {
     let once = Levels {
         click: r#" autoRev="1""#,
@@ -320,6 +440,68 @@ fn a_node_that_states_no_fill_leaves_nothing_behind() {
             "{fill}"
         );
     }
+}
+
+#[test]
+fn a_repeated_container_that_states_no_fill_stands_until_the_one_around_it_ends() {
+    let group = |id: u32,
+                 spid: u32,
+                 (degrees, ms): (u32, u32),
+                 (on_group, on_effect): (&str, &str)| {
+        let effect = format!(
+            r#" presetID="8" presetClass="emph" presetSubtype="0"{on_effect} nodeType="withEffect""#
+        );
+        let turned = turn(id + 2, spid, (degrees, ms, 0), "");
+        container(
+            "par",
+            id,
+            "0",
+            on_group,
+            &container("par", id + 1, "0", &effect, &turned),
+        )
+    };
+    let step = |groups: &str| timeline(&container("par", 3, "indefinite", "", groups), "");
+    let ends = |tl: &SlideTimeline, last: &[(u32, f64)]| {
+        for &(ms, degrees) in last {
+            assert_eq!(angle(tl, At::step(1, ms), "2"), degrees, "{ms}");
+        }
+    };
+    let twice = r#" fill="remove" repeatCount="2000""#;
+    let twice_long = r#" fill="remove" repeatCount="2000" dur="1000""#;
+    let longer = group(20, 3, (250, 5000), ("", ""));
+    for attrs in [twice, twice_long] {
+        // On a group beside one that plays on, and on an effect whose group ends with it.
+        let beside = step(&format!(
+            "{}{longer}",
+            group(10, 2, (100, 1000), (attrs, ""))
+        ));
+        ends(
+            &beside,
+            &[(1900, 90.0), (2000, 100.0), (4990, 100.0), (5000, 0.0)],
+        );
+        assert_eq!(angle(&beside, At::step(2, 0), "2"), 0.0);
+        let alone = step(&format!(
+            "{}{longer}",
+            group(10, 2, (100, 1000), ("", attrs))
+        ));
+        ends(&alone, &[(1900, 90.0), (2000, 0.0), (4990, 0.0)]);
+    }
+    // A length, a reversal or a speed alone takes the values at the container's own end.
+    for attrs in [r#" repeatDur="2000""#, r#" autoRev="1""#, r#" spd="50000""#] {
+        let attrs = format!(r#" fill="remove"{attrs}"#);
+        let beside = step(&format!(
+            "{}{longer}",
+            group(10, 2, (100, 1000), (&attrs, ""))
+        ));
+        ends(&beside, &[(2000, 0.0), (4990, 0.0)]);
+    }
+    // Beside one without an end nothing takes them.
+    let endless = group(20, 3, (100, 1000), ("", r#" repeatCount="indefinite""#));
+    let kept = step(&format!(
+        "{}{endless}",
+        group(10, 2, (100, 1000), (twice, ""))
+    ));
+    ends(&kept, &[(2000, 100.0), (9000, 100.0)]);
 }
 
 #[test]

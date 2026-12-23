@@ -13,6 +13,9 @@ use std::sync::Arc;
 pub enum Fill {
     /// The end value holds (`hold`, `freeze`).
     Hold,
+    /// The end value holds until the node's container ends, and goes then even where the container
+    /// holds its own.
+    WithParent,
     /// The value goes when the node ends (`remove`, `transition`).
     Remove,
 }
@@ -126,12 +129,13 @@ impl TimeFilter {
         points.last().map_or(u, |&(_, p)| p)
     }
 
-    /// The highest progress a play has come to by `u`.
-    fn highest(&self, u: f64) -> f64 {
-        self.0
-            .iter()
-            .take_while(|&&(t, _)| t <= u)
-            .fold(self.apply(u), |highest, &(_, p)| highest.max(p))
+    /// The lowest and the highest progress of a play between its places `from` and `to`.
+    fn extremes(&self, from: f64, to: f64) -> (f64, f64) {
+        let (first, last) = (self.apply(from), self.apply(to));
+        self.0.iter().filter(|&&(t, _)| t > from && t < to).fold(
+            (first.min(last), first.max(last)),
+            |(low, high), &(_, p)| (low.min(p), high.max(p)),
+        )
     }
 
     /// The first place of a play whose progress reaches `p`; `None` when none does.
@@ -181,6 +185,8 @@ struct Shown {
     at: f64,
     /// The latest time its play has come to so far.
     reached: f64,
+    /// While the play runs in reverse, the earliest time it has come back to.
+    back: Option<f64>,
     /// Whether the container has ended, its children standing where they are.
     stands: bool,
 }
@@ -191,6 +197,7 @@ impl Shown {
         Self {
             at: t,
             reached: t,
+            back: None,
             stands: false,
         }
     }
@@ -202,6 +209,8 @@ enum Clock {
     Before,
     Running(f64),
     Stopped(f64),
+    /// Played back to its start by a container that reverses, which ends it there.
+    Returned,
     Gone,
 }
 
@@ -303,10 +312,20 @@ impl Timing {
     }
 
     /// The node's own clock at the time `shown`: one that has started goes on below 0 when its
-    /// container's time goes back before its start.
+    /// container's time filter takes the time back before its start, and ends there when its
+    /// container reverses, not to play again before the container turns once more.
     fn clock(&self, shown: Shown) -> Clock {
         if self.come_to(shown) < self.begin {
             return Clock::Before;
+        }
+        // Whether nothing is left of the node once it has ended.
+        let leaves = match self.fill {
+            Fill::Hold => false,
+            Fill::WithParent => shown.stands,
+            Fill::Remove => true,
+        };
+        if shown.back.is_some_and(|earliest| earliest <= self.begin) {
+            return if leaves { Clock::Gone } else { Clock::Returned };
         }
         let cut = self.cut.filter(|c| shown.at >= *c);
         let at = cut.unwrap_or(shown.at);
@@ -318,11 +337,11 @@ impl Timing {
             self.active().or(self.simple).unwrap_or(f64::INFINITY)
         };
         let ended = self.active().filter(|a| own >= *a);
-        match (ended.or(cut.map(|_| own)), self.fill) {
-            (Some(_), Fill::Remove) => Clock::Gone,
-            (Some(own), Fill::Hold) => Clock::Stopped(own),
-            (None, _) if at.is_infinite() => Clock::Stopped(own),
-            (None, _) => Clock::Running(own),
+        match ended.or(cut.map(|_| own)) {
+            Some(_) if leaves => Clock::Gone,
+            Some(own) => Clock::Stopped(own),
+            None if at.is_infinite() => Clock::Stopped(own),
+            None => Clock::Running(own),
         }
     }
 
@@ -340,8 +359,17 @@ impl Timing {
             Clock::Running(own) if shown.stands => Phase::Held(self.progress(own, false)),
             Clock::Running(own) => Phase::Active(self.progress(own, false)),
             Clock::Stopped(own) => Phase::Held(self.progress(own, true)),
+            Clock::Returned => Phase::Held(self.returned()),
             Clock::Gone => Phase::Gone,
         }
+    }
+
+    /// The progress a node played back to its start holds: that of its start, or for one that
+    /// plays more than once the end of a play.
+    fn returned(&self) -> f64 {
+        let play = self.iteration().unwrap_or(0.0);
+        let again = self.active().is_none_or(|active| active > play);
+        self.progress(if again { play } else { 0.0 }, again)
     }
 
     /// The time the node shows its children at the time `shown`; the node's phase when it shows
@@ -352,27 +380,31 @@ impl Timing {
     /// the children of an effect whose filter had taken them back to its start stood at their
     /// ends.
     fn children(&self, shown: Shown) -> Result<Shown, Phase> {
-        let (own, ended) = match self.clock(shown) {
+        let (own, ended, stands) = match self.clock(shown) {
             Clock::Before => return Err(Phase::Before),
             Clock::Gone => return Err(Phase::Gone),
             _ if self.speed < 0.0 => return Err(Phase::Before),
-            Clock::Running(own) => (own, false),
-            Clock::Stopped(own) => (own, true),
+            Clock::Running(own) => (own, false, shown.stands),
+            Clock::Stopped(own) => (own, true, true),
+            Clock::Returned => (0.0, false, true),
         };
-        let stands = ended || shown.stands;
+        let into = |at: f64| (at - self.begin) * self.speed;
         let latest = if ended {
             own
         } else {
-            own.max((self.come_to(shown) - self.begin) * self.speed)
+            own.max(into(self.come_to(shown)))
         };
+        let earliest = shown.back.map(|back| into(back).clamp(0.0, own.max(0.0)));
         let Some(simple) = self.simple else {
             return Ok(Shown {
                 at: own,
                 reached: latest,
+                back: earliest,
                 stands,
             });
         };
-        if self.reverse == Some(Reverse::Blank) && self.half(own, ended).1 {
+        let (part, reverse) = self.half(own, ended);
+        if self.reverse == Some(Reverse::Blank) && reverse {
             return Err(Phase::Gone);
         }
         let at = if ended {
@@ -380,17 +412,36 @@ impl Timing {
         } else {
             simple * self.progress(own, false)
         };
-        let reached = match &self.filter {
-            Some(filter) if !ended && !self.half(latest, false).1 => {
-                simple * filter.highest(self.place(latest, false))
-            }
-            _ => at,
+        // How far through this half of a play the node has come, 0 to 1, and in time that runs
+        // in reverse how far it has come back.
+        let opens = own.max(0.0) - part * simple;
+        let share = |at: f64| match simple > 0.0 {
+            true => ((at - opens) / simple).clamp(0.0, 1.0),
+            false => 1.0,
         };
+        let place = |u: f64| ease(if reverse { 1.0 - u } else { u }, self.accel, self.decel);
+        let ends = (place(earliest.map_or(0.0, share)), place(share(latest)));
+        let (low, high) = self.stretch(ends.0.min(ends.1), ends.0.max(ends.1));
         Ok(Shown {
             at,
-            reached: reached.max(at),
+            reached: match (reverse, ended) {
+                (true, _) => simple * self.stretch(0.0, 1.0).1,
+                (false, true) => at,
+                (false, false) => (simple * high).max(at),
+            },
+            back: (reverse || earliest.is_some()).then(|| match ended {
+                true => at,
+                false => (simple * low).min(at),
+            }),
             stands,
         })
+    }
+
+    /// The lowest and the highest progress of a play between its places `from` and `to`.
+    fn stretch(&self, from: f64, to: f64) -> (f64, f64) {
+        self.filter
+            .as_ref()
+            .map_or((from, to), |filter| filter.extremes(from, to))
     }
 
     /// How far `own` ms into the node's active time is into its half of a play, 0 to 1, and
@@ -428,11 +479,11 @@ impl Timing {
     }
 
     /// The progress `own` ms into the node's active time, which goes on below 0 before its
-    /// start; `at_end` as for [`Self::half`].
+    /// start unless a time filter of its own starts it; `at_end` as for [`Self::half`].
     fn progress(&self, own: f64, at_end: bool) -> f64 {
         match self.simple {
             None => 0.0,
-            Some(simple) if own < 0.0 && simple > 0.0 => own / simple,
+            Some(simple) if own < 0.0 && simple > 0.0 && self.filter.is_none() => own / simple,
             Some(_) => {
                 let place = self.place(own, at_end);
                 self.filter.as_ref().map_or(place, |f| f.apply(place))
@@ -478,7 +529,7 @@ impl Timing {
             .map(|inner| self.begin + self.paced(inner));
         match (ends, self.end()) {
             (Some(ends), None) => Some(ends),
-            (Some(ends), Some(end)) if self.fill == Fill::Hold => Some(ends.min(end)),
+            (Some(ends), Some(end)) if self.fill != Fill::Remove => Some(ends.min(end)),
             (_, end) => end,
         }
     }
@@ -533,7 +584,11 @@ impl Nested {
     pub fn put_in(&mut self, container: &Arc<Timing>) {
         self.begin = container.first(self.begin);
         self.first_end = container.first(self.first_end).min(container.first_end());
-        self.end = container.last(self.end);
+        let outermost = self.above.first().map_or(&self.own, |outer| &**outer);
+        self.end = match outermost.fill {
+            Fill::WithParent => container.end(),
+            Fill::Hold | Fill::Remove => container.last(self.end),
+        };
         self.above.insert(0, Arc::clone(container));
     }
 
@@ -821,7 +876,9 @@ mod tests {
             },
         );
         plays(&back, 2100.0, 0.5);
-        assert_eq!(back.phase(3100.0), Phase::Before);
+        // Played back to its start, the child stands there.
+        plays(&back, 2600.0, 0.0);
+        assert_eq!(back.phase(3100.0), Phase::Held(0.0));
         let slow = inside(
             child(),
             Timing {
