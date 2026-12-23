@@ -92,7 +92,7 @@ pub(crate) const SLIDE_INK_BYTES: usize = 64 * 1024 * 1024;
 
 /// The trace points one slide may read, 24 bytes a point: twelve megabytes
 /// at most, released when the part is drawn.
-pub(crate) const SLIDE_INK_POINTS: usize = 500_000;
+pub const SLIDE_INK_POINTS: usize = 500_000;
 
 /// The samples of fitted curves ([`curve`]) one slide may draw in all, whatever number of parts
 /// and traces hold them: each part draws within [`MAX_RENDERED_POINTS`] of what is left.

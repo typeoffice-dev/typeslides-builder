@@ -3183,6 +3183,7 @@ version = "0.1.0-preview.17"
 dependencies = [
  "gif",
  "libm",
+ "quick-xml",
  "typecore-color",
  "typecore-draw",
  "typecore-font",
