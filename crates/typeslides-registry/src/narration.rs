@@ -4,11 +4,14 @@
 //! assembly lowers a `Narration` into it, and the narration edit of an imported slide writes it
 //! into the slide's literal form.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::ops::Range;
 
-use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
+use typecore_model::ids::UNSIGNED_INT_MAX;
 use typecore_model::relationship::Relationship;
 use typecore_ooxml::{Opaque, read_fragment, write_fragment};
+use typecore_registry::keys::is_shape_number;
+use typecore_registry::node::{Child, Node, Prop};
 use typeslides_model::deck::INK_ACTION_RELATIONSHIP;
 use typeslides_model::schema::p;
 
@@ -147,26 +150,164 @@ pub fn cmd_target(cmd: &p::TLCommandBehavior) -> Option<String> {
 
 pub const NAMESPACES: &str = r#"xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main""#;
 
-/// `count` time node identifiers under `timing` does not hold, in order.
-pub fn free_node_ids(timing: &p::SlideTiming, count: usize) -> Result<VecDeque<u64>, String> {
-    let xml = write_fragment(timing, "p:timing");
-    let mut used: BTreeSet<u64> = xml
-        .match_indices("<p:cTn ")
+/// Where the elements `tag` of `xml` state `attribute`: the range of each value, in the order the
+/// elements stand.
+fn stated(xml: &str, tag: &str, attribute: &str) -> Vec<Range<usize>> {
+    let open = format!("<{tag} ");
+    let named = format!(" {attribute}=\"");
+    xml.match_indices(&open)
         .filter_map(|(at, _)| {
-            let tag = &xml[at..xml[at..].find('>').map_or(xml.len(), |e| at + e)];
-            let start = tag.find(" id=\"")? + 5;
-            let end = tag[start..].find('"')? + start;
-            tag[start..end].parse::<u64>().ok()
+            let close = xml[at..].find('>').map_or(xml.len(), |e| at + e);
+            let start = at + xml[at..close].find(&named)? + named.len();
+            let end = start + xml[start..close].find('"')?;
+            Some(start..end)
         })
+        .collect()
+}
+
+/// The numbers the time nodes of `timing` state.
+pub fn node_ids(timing: &p::SlideTiming) -> BTreeSet<u64> {
+    let xml = write_fragment(timing, "p:timing");
+    stated(&xml, "p:cTn", "id")
+        .into_iter()
+        .filter_map(|id| xml[id].parse().ok())
+        .collect()
+}
+
+/// The first `count` time node numbers `timing` does not hold, in order.
+pub fn free_node_ids(timing: &p::SlideTiming, count: usize) -> Result<VecDeque<u64>, String> {
+    let used = node_ids(timing);
+    let free: VecDeque<u64> = (1..=UNSIGNED_INT_MAX)
+        .filter(|id| !used.contains(id))
+        .take(count)
         .collect();
-    let mut out = VecDeque::new();
-    for _ in 0..count {
-        let id = next_free(&used, 1, UNSIGNED_INT_MAX)
-            .ok_or_else(|| String::from("the timing holds every time node number"))?;
-        used.insert(id);
-        out.push_back(id);
+    if free.len() < count {
+        return Err(String::from("the timing holds every time node number"));
     }
-    Ok(out)
+    Ok(free)
+}
+
+/// `timing` with its time nodes numbered from 1 in the order they stand, and each condition that
+/// waits for a node (`p:tn`) naming it by its new number, as PowerPoint numbers every timing it
+/// saves. The nodes `kept` numbers keep them and the others take the ones it leaves free: nodes
+/// taken out of a timing PowerPoint numbered and put back have the numbers they had. A timing in
+/// which two nodes state one number is left as it is: which of them a condition names is not
+/// known.
+pub fn numbered_in_order(
+    timing: &p::SlideTiming,
+    kept: &BTreeSet<u64>,
+) -> Result<p::SlideTiming, String> {
+    let xml = write_fragment(timing, "p:timing");
+    let nodes = stated(&xml, "p:cTn", "id");
+    let stated_once: BTreeSet<&str> = nodes.iter().map(|at| &xml[at.clone()]).collect();
+    if stated_once.len() != nodes.len() {
+        return Ok(timing.clone());
+    }
+    let mut free = (1..=UNSIGNED_INT_MAX).filter(|number| !kept.contains(number));
+    let numbers: BTreeMap<&str, u64> = nodes
+        .iter()
+        .map(|at| &xml[at.clone()])
+        .filter(|number| !number.parse().is_ok_and(|n| kept.contains(&n)))
+        .zip(&mut free)
+        .collect();
+    let mut places: Vec<Range<usize>> = nodes;
+    places.extend(stated(&xml, "p:tn", "val"));
+    places.sort_by_key(|at| at.start);
+    let mut out = String::with_capacity(xml.len());
+    let mut from = 0;
+    for at in places {
+        // A condition that waits for a node the timing does not hold keeps what it names.
+        if let Some(number) = numbers.get(&xml[at.clone()]) {
+            out.push_str(&xml[from..at.start]);
+            out.push_str(&number.to_string());
+            from = at.end;
+        }
+    }
+    out.push_str(&xml[from..]);
+    read_fragment(out.as_bytes()).map_err(|e| e.0)
+}
+
+/// Numbers that stand for the shapes a timing names by key while the timing is read on its own:
+/// the writer resolves a key among the shapes of the part it writes, and a timing alone has none.
+#[derive(Debug, Default)]
+pub(crate) struct StandIns {
+    /// The key each number stands for.
+    keys: BTreeMap<String, String>,
+    /// The shape numbers the timing states, which stand for themselves.
+    stated: BTreeSet<String>,
+}
+
+impl StandIns {
+    /// `node`, a slide's timing, with each shape it names by key named by a number, and the
+    /// numbers.
+    pub(crate) fn numbering(node: &Node) -> (Node, StandIns) {
+        let mut out = node.clone();
+        let mut stand_ins = StandIns::default();
+        each_shape(&mut out, &mut |shape| {
+            if is_shape_number(shape) {
+                stand_ins.stated.insert(shape.clone());
+            }
+        });
+        each_shape(&mut out, &mut |shape| {
+            if !is_shape_number(shape) {
+                *shape = stand_ins.number(shape);
+            }
+        });
+        (out, stand_ins)
+    }
+
+    /// The number that stands for the shape of `key`.
+    pub(crate) fn number(&mut self, key: &str) -> String {
+        if let Some((number, _)) = self.keys.iter().find(|(_, k)| *k == key) {
+            return number.clone();
+        }
+        // From the last number a shape can have down, past those the timing states: a slide's
+        // shapes are numbered from the first.
+        let taken = |n: &String| self.keys.contains_key(n) || self.stated.contains(n);
+        let number = (1..=UNSIGNED_INT_MAX)
+            .rev()
+            .map(|n| n.to_string())
+            .find(|n| !taken(n))
+            .unwrap_or_default();
+        self.keys.insert(number.clone(), key.to_string());
+        number
+    }
+
+    /// Names each shape of `node` a number stands for by its key again.
+    pub(crate) fn name(&self, node: &mut Node) {
+        each_shape(node, &mut |shape| {
+            if let Some(key) = self.keys.get(shape) {
+                shape.clone_from(key);
+            }
+        });
+    }
+}
+
+/// Calls `each` with every shape `node` and what it holds name (`spid`).
+fn each_shape(node: &mut Node, each: &mut dyn FnMut(&mut String)) {
+    for value in node.props.values_mut() {
+        each_shape_in(value, each);
+    }
+    for child in &mut node.children {
+        if let Child::Node(n) = child {
+            each_shape(n, each);
+        }
+    }
+}
+
+fn each_shape_in(value: &mut Prop, each: &mut dyn FnMut(&mut String)) {
+    match value {
+        Prop::Object(entries) => {
+            for (name, v) in entries.iter_mut() {
+                match v {
+                    Prop::String(shape) if name == "spid" => each(shape),
+                    other => each_shape_in(other, each),
+                }
+            }
+        }
+        Prop::List(items) => items.iter_mut().for_each(|v| each_shape_in(v, each)),
+        _ => {}
+    }
 }
 
 /// `timing` with the narration of the shape `spid` added, played at `volume` (100000 is the
@@ -174,7 +315,7 @@ pub fn free_node_ids(timing: &p::SlideTiming, count: usize) -> Result<VecDeque<u
 /// previous one in step 0 of the main sequence, which it makes when the slide has none, and
 /// the narration audio node under the root. The play command lasts `length`, the recording's
 /// length as an `ST_UniversalTimeOffset`, or 1 ms where it is not known, as PowerPoint for Mac's
-/// recording writes it.
+/// recording writes it. The nodes it writes take numbers `timing` leaves free.
 pub fn add_narration(
     timing: &mut p::SlideTiming,
     spid: &str,
@@ -182,8 +323,8 @@ pub fn add_narration(
     muted: bool,
     length: Option<&str>,
 ) -> Result<(), String> {
-    // The identifiers the nodes written below take: a root, a sequence, a group, an effect, a
-    // command, a step and the audio.
+    // The identifiers the nodes written below take: a root, a sequence, a step, a group, an
+    // effect, a command and the audio.
     let mut free = free_node_ids(timing, 7)?;
     let mut id = || free.pop_front().unwrap_or_default();
     let length = length.unwrap_or("1");
@@ -208,60 +349,57 @@ pub fn add_narration(
             .choice
             .insert(0, p::TimeNodeListChoiceChoice::Seq(Box::new(seq)));
     }
-    let (group, effect, command) = (id(), id(), id());
-    let effect_par = format!(
-        r#"<p:par {NAMESPACES}><p:cTn id="{group}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="{effect}" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="afterEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{command}" dur="{length}" fill="hold"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>"#
-    );
-    let effect_par: p::TLTimeNodeParallel =
-        read_fragment(effect_par.as_bytes()).map_err(|e| e.0)?;
-    let step_id = id();
-    let audio_id = id();
     let root = root_ctn_mut(timing).ok_or("no timing root")?;
-    let children = root.child_tn_lst.get_or_insert_with(Box::default);
-    let main = children
-        .choice
-        .iter_mut()
-        .find_map(|c| match c {
-            p::TimeNodeListChoiceChoice::Seq(s) if is_main(s) => s.c_tn.as_deref_mut(),
-            _ => None,
-        })
+    let main = root
+        .child_tn_lst
+        .as_deref_mut()
+        .and_then(main_sequence_mut)
         .ok_or("no main sequence")?;
     let main_id = main.id.unwrap_or(0);
     let steps = main.child_tn_lst.get_or_insert_with(Box::default);
-    let first_is_step0 = steps.choice.first().is_some_and(is_step_zero);
-    if first_is_step0 {
-        if let Some(p::TimeNodeListChoiceChoice::Par(step)) = steps.choice.first_mut()
-            && let Some(ctn) = step.c_tn.as_deref_mut()
-        {
-            ctn.child_tn_lst
-                .get_or_insert_with(Box::default)
-                .choice
-                .insert(0, p::TimeNodeListChoiceChoice::Par(Box::new(effect_par)));
-        }
-    } else {
+    if !steps.choice.first().is_some_and(is_step_zero) {
         let step = format!(
-            r#"<p:par {NAMESPACES}><p:cTn id="{step_id}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="{main_id}"/></p:cond></p:stCondLst><p:childTnLst/></p:cTn></p:par>"#
+            r#"<p:par {NAMESPACES}><p:cTn id="{}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="{main_id}"/></p:cond></p:stCondLst><p:childTnLst/></p:cTn></p:par>"#,
+            id()
         );
-        let mut step: p::TLTimeNodeParallel = read_fragment(step.as_bytes()).map_err(|e| e.0)?;
-        if let Some(ctn) = step.c_tn.as_deref_mut() {
-            ctn.child_tn_lst
-                .get_or_insert_with(Box::default)
-                .choice
-                .push(p::TimeNodeListChoiceChoice::Par(Box::new(effect_par)));
-        }
+        let step: p::TLTimeNodeParallel = read_fragment(step.as_bytes()).map_err(|e| e.0)?;
         steps
             .choice
             .insert(0, p::TimeNodeListChoiceChoice::Par(Box::new(step)));
     }
+    let (group, effect, command, audio) = (id(), id(), id(), id());
+    let played = format!(
+        r#"<p:par {NAMESPACES}><p:cTn id="{group}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="{effect}" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="afterEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{command}" dur="{length}" fill="hold"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>"#
+    );
+    let played: p::TLTimeNodeParallel = read_fragment(played.as_bytes()).map_err(|e| e.0)?;
+    let Some(p::TimeNodeListChoiceChoice::Par(step)) = steps.choice.first_mut() else {
+        return Err("no step that starts with the slide".to_string());
+    };
+    step.c_tn
+        .as_deref_mut()
+        .ok_or("no step")?
+        .child_tn_lst
+        .get_or_insert_with(Box::default)
+        .choice
+        .insert(0, p::TimeNodeListChoiceChoice::Par(Box::new(played)));
     let mute = if muted { r#" mute="1""# } else { "" };
     let audio = format!(
-        r#"<p:audio {NAMESPACES} isNarration="1"><p:cMediaNode vol="{volume}"{mute} showWhenStopped="0"><p:cTn id="{audio_id}" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cMediaNode></p:audio>"#
+        r#"<p:audio {NAMESPACES} isNarration="1"><p:cMediaNode vol="{volume}"{mute} showWhenStopped="0"><p:cTn id="{audio}" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cMediaNode></p:audio>"#
     );
     let audio: p::TLMediaNodeAudio = read_fragment(audio.as_bytes()).map_err(|e| e.0)?;
-    children
+    root.child_tn_lst
+        .get_or_insert_with(Box::default)
         .choice
         .push(p::TimeNodeListChoiceChoice::Audio(Box::new(audio)));
     Ok(())
+}
+
+/// The main sequence's time node among the timing root's children `list`.
+fn main_sequence_mut(list: &mut p::TimeNodeList) -> Option<&mut p::TLCommonTimeNodeData> {
+    list.choice.iter_mut().find_map(|c| match c {
+        p::TimeNodeListChoiceChoice::Seq(s) if is_main(s) => s.c_tn.as_deref_mut(),
+        _ => None,
+    })
 }
 
 /// `timing`, which holds the slide's narration ([`add_narration`]), with the entrance PowerPoint
@@ -285,12 +423,7 @@ pub fn add_recorded_ink(timing: &mut p::SlideTiming, spid: &str) -> Result<(), S
     let main = root
         .child_tn_lst
         .as_deref_mut()
-        .and_then(|l| {
-            l.choice.iter_mut().find_map(|c| match c {
-                p::TimeNodeListChoiceChoice::Seq(s) if is_main(s) => s.c_tn.as_deref_mut(),
-                _ => None,
-            })
-        })
+        .and_then(main_sequence_mut)
         .ok_or("no main sequence")?;
     let steps = main.child_tn_lst.as_deref_mut().ok_or("no step")?;
     let Some(p::TimeNodeListChoiceChoice::Par(step)) =
@@ -448,4 +581,83 @@ fn xml_escaped(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('"', "&quot;")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A slide's timing with the narration of shape 4, its strokes in shape 5 and a click effect of
+    /// shape 2, its nodes numbered in the order they stand.
+    fn narrated() -> p::SlideTiming {
+        let at_once = r#"<p:stCondLst><p:cond delay="0"/></p:stCondLst>"#;
+        let shape = |number: u32| format!(r#"<p:tgtEl><p:spTgt spid="{number}"/></p:tgtEl>"#);
+        let play = |id: u32, number: u32| {
+            format!(
+                r#"<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{id}" dur="1" fill="hold"/>{}</p:cBhvr></p:cmd>"#,
+                shape(number)
+            )
+        };
+        let show = |id: u32, number: u32| {
+            format!(
+                r#"<p:set><p:cBhvr><p:cTn id="{id}" dur="1" fill="hold">{at_once}</p:cTn>{}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>"#,
+                shape(number)
+            )
+        };
+        let group = |id: u32, effect: &str, plays: &str| {
+            format!(
+                r#"<p:par><p:cTn id="{id}" fill="hold">{at_once}<p:childTnLst><p:par><p:cTn id="{}" {effect}>{at_once}<p:childTnLst>{plays}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>"#,
+                id + 1
+            )
+        };
+        let sound = group(
+            4,
+            r#"presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="afterEffect""#,
+            &play(6, 4),
+        );
+        let strokes = group(
+            7,
+            r#"presetID="59" presetClass="entr" presetSubtype="0" fill="hold" nodeType="withEffect""#,
+            &format!("{}{}", show(9, 5), play(10, 5)),
+        );
+        let click = group(
+            12,
+            r#"presetID="1" presetClass="entr" presetSubtype="0" fill="hold" nodeType="clickEffect""#,
+            &show(14, 2),
+        );
+        let xml = format!(
+            r#"<p:timing {NAMESPACES}><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst><p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst>{sound}{strokes}</p:childTnLst></p:cTn></p:par><p:par><p:cTn id="11" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>{click}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq><p:audio isNarration="1"><p:cMediaNode vol="80000" showWhenStopped="0"><p:cTn id="15" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn>{}</p:cMediaNode></p:audio></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>"#,
+            shape(4)
+        );
+        read_fragment(xml.as_bytes()).unwrap()
+    }
+
+    #[test]
+    fn a_narration_put_back_takes_the_numbers_it_had() {
+        let whole = narrated();
+        let mut timing = whole.clone();
+        remove_narration(&mut timing, "4");
+        assert_eq!(narration_target(&timing), None);
+        let kept = node_ids(&timing);
+        add_narration(&mut timing, "4", VOLUME, false, None).unwrap();
+        let timing = numbered_in_order(&timing, &kept).unwrap();
+        assert_eq!(
+            write_fragment(&timing, "p:timing"),
+            write_fragment(&whole, "p:timing")
+        );
+    }
+
+    #[test]
+    fn nodes_numbered_in_order_take_the_conditions_that_name_them_along() {
+        let xml = write_fragment(&narrated(), "p:timing");
+        // With the space before it, so that the shape an effect names (`spid`) stays.
+        let shuffled = xml
+            .replace(r#" id="2""#, r#" id="40""#)
+            .replace(r#"<p:tn val="2"/>"#, r#"<p:tn val="40"/>"#)
+            .replace(r#" id="7""#, r#" id="2""#);
+        assert_ne!(shuffled, xml);
+        let timing: p::SlideTiming = read_fragment(shuffled.as_bytes()).unwrap();
+        let numbered = numbered_in_order(&timing, &BTreeSet::new()).unwrap();
+        assert_eq!(write_fragment(&numbered, "p:timing"), xml);
+    }
 }

@@ -11,8 +11,8 @@ use std::io::{Cursor, Read};
 use narrated::{narrated, two_click_deck};
 use typecore_doc::Files;
 use typeslides_doc::{
-    ENTRY, Narration, NarrationAudio, build, export_pptx, has_narration, import_pptx,
-    narration_edit, recording_clear_edit, timing_clear_edit,
+    ENTRY, ImportOptions, Narration, NarrationAudio, build, export_pptx, has_narration,
+    import_pptx, import_pptx_with_options, narration_edit, recording_clear_edit, timing_clear_edit,
 };
 
 fn narration() -> Narration {
@@ -88,6 +88,35 @@ fn a_narration_recorded_again_on_its_imported_slide_lowers_to_the_same_package()
             String::from_utf8_lossy(&b[name])
         );
     }
+}
+
+/// An import that restructures the deck leaves the shapes' numbers out, and the slide's timing
+/// names them by key alone.
+#[test]
+fn a_restructured_slide_with_effects_takes_a_narration() {
+    let imported = import_pptx_with_options(&two_click_deck(), &ImportOptions::default())
+        .unwrap()
+        .files;
+    let written = |files: &Files| {
+        String::from_utf8(parts(&export(files))["ppt/slides/slide1.xml"].clone()).unwrap()
+    };
+    let before = written(&imported);
+    let slide = written(&recorded(&imported, Some(&narration())));
+    assert_eq!(slide.matches(r#"isNarration="1""#).count(), 1, "{slide}");
+    for (effect, spid) in before.split(r#"<p:spTgt spid=""#).skip(1).enumerate() {
+        let spid = spid.split('"').next().unwrap();
+        let named = format!(r#"<p:spTgt spid="{spid}"/>"#);
+        assert_eq!(
+            slide.matches(&named).count(),
+            before.matches(&named).count(),
+            "the shape of behaviour {effect}: {slide}"
+        );
+    }
+    assert_eq!(
+        slide.matches("<p:spTgt ").count(),
+        before.matches("<p:spTgt ").count() + 2,
+        "the play command and the audio: {slide}"
+    );
 }
 
 #[test]

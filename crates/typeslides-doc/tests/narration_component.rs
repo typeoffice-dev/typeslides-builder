@@ -39,13 +39,18 @@ fn narrated(narration: &str) -> Files {
 
 /// The place of the plan slide among the deck's slides.
 fn plan_index(files: &Files) -> usize {
+    slide_index(files, "plan")
+}
+
+/// The place among the deck's slides of the one whose key holds `key`.
+fn slide_index(files: &Files, key: &str) -> usize {
     let built = build(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     DeckModel::of(&built)
         .deck
         .slides
         .iter()
-        .position(|s| s.key.contains("plan"))
-        .expect("the plan slide")
+        .position(|s| s.key.contains(key))
+        .unwrap_or_else(|| panic!("the slide {key}"))
 }
 
 #[test]
@@ -118,6 +123,66 @@ fn a_narration_plays_beside_the_slides_effects_and_its_transition() {
             "a recorded slide's transition: {slide}"
         );
     }
+}
+
+/// The effects keep the shapes they act on and the narration plays before them all, its picture
+/// named by the play command and the audio node. The time nodes are numbered in the order they
+/// stand, as PowerPoint numbers every timing it saves (measured with PowerPoint 16.114).
+#[test]
+fn a_recording_over_a_slide_with_effects_plays_beside_them() {
+    let files = quarterly();
+    let index = slide_index(&files, "motion");
+    let part = format!("ppt/slides/slide{}.xml", index + 1);
+    let written = |files: &Files| {
+        entry(
+            &export_pptx(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}")),
+            &part,
+        )
+    };
+    let before = written(&files);
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let take = Narration {
+        audio: b"RIFF....WAVEfmt take".to_vec(),
+        format: NarrationAudio::Wav,
+        duration_ms: 4200,
+        clicks_ms: vec![1500],
+        ink: Vec::new(),
+    };
+    let edit = narration_edit(&built, &files, index, Some(&take)).unwrap_or_else(|e| panic!("{e}"));
+    let slide = written(&edited(&files, &edit));
+
+    let picture = values(&slide, "<p:cNvPr ", "id").pop().expect("a shape");
+    let targets = values(&slide, "<p:spTgt ", "spid");
+    let (narrated, kept): (Vec<&str>, Vec<&str>) = targets.iter().partition(|t| **t == picture);
+    assert_eq!(kept, values(&before, "<p:spTgt ", "spid"), "{slide}");
+    assert_eq!(narrated.len(), 2, "the play command and the audio: {slide}");
+    assert_eq!(targets.first(), Some(&picture), "{slide}");
+    assert_eq!(
+        values(&slide, "<p:bldP ", "spid"),
+        values(&before, "<p:bldP ", "spid"),
+        "{slide}"
+    );
+    let numbers = values(&slide, "<p:cTn ", "id");
+    let in_order: Vec<String> = (1..=numbers.len()).map(|n| n.to_string()).collect();
+    assert_eq!(numbers, in_order, "{slide}");
+    // What starts with the slide waits for the main sequence, the second node.
+    assert!(!values(&slide, "<p:tn ", "val").is_empty(), "{slide}");
+    assert!(
+        values(&slide, "<p:tn ", "val").iter().all(|n| *n == "2"),
+        "{slide}"
+    );
+}
+
+/// The value of `attribute` on each element of `xml` that `open` starts, in the order they stand.
+fn values<'x>(xml: &'x str, open: &str, attribute: &str) -> Vec<&'x str> {
+    let named = format!("{attribute}=\"");
+    xml.split(open)
+        .skip(1)
+        .filter_map(|rest| {
+            let tag = rest.split('>').next()?;
+            tag.split(&named).nth(1)?.split('"').next()
+        })
+        .collect()
 }
 
 #[test]
