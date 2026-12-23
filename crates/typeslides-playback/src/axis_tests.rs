@@ -53,11 +53,16 @@ fn in_recorded_time_the_axis_is_where_the_show_stands_at_every_millisecond() {
     let axis = whole_axis(&plan, true);
     let ms = SCALE.second / 1000.0;
     let mut at = plan.start();
-    let mut x = 0.0;
+    let (mut x, mut clock) = (0.0, 0.0);
     let mut clicks = 0;
     while let Some(slide) = slide_of(&at) {
         let drawn = axis.x(slide, &at).expect("a place on the axis");
         assert!((drawn - x).abs() < 1e-6, "{at:?} is at {drawn}, not {x}");
+        let read = axis.clock_at(slide, &at).expect("a time on the ruler");
+        assert!(
+            (read - clock).abs() < 1e-6,
+            "{at:?} is read {read}, not {clock}"
+        );
         // In the middle of the millisecond, or of the wait the show stands in.
         assert_eq!(axis.at(x + ms / 2.0), Some((slide, at.clone())));
         let waits = match at {
@@ -72,9 +77,11 @@ fn in_recorded_time_the_axis_is_where_the_show_stands_at_every_millisecond() {
         if waits {
             clicks += 1;
             x += SCALE.wait;
+            clock = 0.0;
             at = plan.next(&at, Input::Click);
         } else {
             x += ms;
+            clock += 1.0;
             at = plan.next(&at, Input::Elapsed(1));
         }
     }
@@ -280,6 +287,22 @@ fn the_ruler_counts_anew_behind_a_wait() {
     // The first slide leaves by itself: the ruler runs on into the second.
     assert_eq!(ruled(1), [4000.0, 4000.0, 0.0, 1000.0, 1000.0]);
     assert_eq!(ruled(2), [0.0, 0.0]);
+    let clock = |place: usize, slide: usize, step: usize, t: u32| {
+        axis.clock_at(
+            place,
+            &Position::Step {
+                slide,
+                step,
+                t,
+                shown: 0,
+            },
+        )
+    };
+    assert_eq!(clock(0, 0, 1, 250), Some(250.0), "a quarter second behind");
+    assert_eq!(clock(0, 0, 1, 9000), Some(1000.0), "past the step's end");
+    assert_eq!(clock(0, 0, 2, 2500), Some(2500.0), "in what is left of it");
+    assert_eq!(clock(1, 1, 0, 0), Some(4000.0));
+    assert_eq!(clock(1, 0, 0, 0), None, "a position of another slide");
 }
 
 #[test]
