@@ -1,12 +1,14 @@
-//! The quarterly deck with extra text written on its plan slide, and the changed-file set a
-//! memoized build is told.
+//! The quarterly deck with extra text written on its plan slide or with other slides in place
+//! of its own, and the changed-file set a memoized build is told.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 use typecore_doc::Changed;
 use typecore_doc::Files;
-use typeslides_doc::read_folder;
+use typeslides_doc::{CONFIG, ENTRY, read_folder};
+
+use super::pin;
 
 /// The quarterly test deck's files.
 pub fn quarterly() -> Files {
@@ -29,6 +31,22 @@ pub fn with_plan(first: &str, extra: &str) -> Files {
         plan.replace(TITLE, &format!("{TITLE}{extra}\n"))
     );
     files.insert(PLAN.into(), plan.into_bytes());
+    files
+}
+
+/// The quarterly deck's master with `slides` as its slides, every module marked imported so
+/// no lint rule speaks, and `config` as its deck config.
+pub fn written(slides: &str, config: &str) -> Files {
+    let mut files = quarterly();
+    let entry = format!(
+        "// typecore: imported\n\
+         import {{ BarChart, Box, ChevronSteps, GraphicFrame, P, Picture, Presentation, R, Shape, Slide, SmartArt, Table, TableCell, TableColumn, TableRow, TextBox }} from \"@typeslides/components\";\n\
+         import {{ CorporateMaster }} from \"./masters/corporate\";\n\
+         export default (\n  <Presentation slideSize={{{{ width: \"33.867cm\", height: \"19.05cm\" }}}}>\n    <CorporateMaster />\n{slides}\n  </Presentation>\n);\n"
+    );
+    files.insert(ENTRY.into(), entry.into_bytes());
+    files.insert(CONFIG.into(), config.as_bytes().to_vec());
+    pin(&mut files);
     files
 }
 

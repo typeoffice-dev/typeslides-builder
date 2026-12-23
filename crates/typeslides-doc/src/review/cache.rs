@@ -17,8 +17,7 @@ use super::access::Checked;
 use super::calls::CallIndex;
 use super::inventory::Text;
 use super::stored;
-use crate::DeckModel;
-use typecore_doc::Files;
+use crate::{DeckModel, DocumentFiles};
 use typecore_doc::FontsSeen;
 
 /// The texts of a deck's slides as the last [`Inventory::read_with`](super::Inventory::read_with)
@@ -78,8 +77,8 @@ pub(super) struct TextCache {
 /// One text's measurement.
 #[derive(Clone)]
 pub(super) struct MeasuredText {
-    /// The text as measured, its rectangle relative to its frame's origin and its runs left
-    /// out: both are read from the shape where the text is placed.
+    /// The text as measured, its rectangle relative to its frame's origin, its runs and its
+    /// anchor left out: they are read from the shape where the text is placed.
     pub text: Text,
     /// What its measuring asked for and was answered, in the order it arrived.
     pub rows: Vec<FontSubstitution>,
@@ -191,7 +190,12 @@ pub(super) struct SlideTexts {
 impl InventoryCache {
     /// Forgets every slide when an input every slide reads differs from the one measured,
     /// and the slides `built` no longer holds.
-    pub(super) fn prepare(&mut self, built: &Built, files: &Files, fonts: Option<&Arc<AppFonts>>) {
+    pub(super) fn prepare(
+        &mut self,
+        built: &Built,
+        files: &dyn DocumentFiles,
+        fonts: Option<&Arc<AppFonts>>,
+    ) {
         let deck_model = DeckModel::of(built);
         let deck = &deck_model.deck;
         let same = self.deck.as_mut().is_some_and(|k| {

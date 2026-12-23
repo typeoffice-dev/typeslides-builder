@@ -23,8 +23,8 @@ use typecore_registry::layout::PlanNode;
 use typecore_registry::sites::ShapeSite;
 use typecore_registry::steps::yield_now;
 use typecore_text::applied::script_fonts;
-use typecore_text::body::MeasureContext;
-use typecore_text::{EquationFace, PlacedLine};
+use typecore_text::body::{MeasureContext, TextFlow};
+use typecore_text::{BlockAnchor, EquationFace, PlacedLine};
 use typeslides_model::element::presentation;
 use typeslides_model::resolve::{Background, Placed, Scope};
 use typeslides_model::schema::p;
@@ -35,9 +35,8 @@ use crate::layout::text_leaf::{TextLeaf, leaf_of, measure_lines};
 use crate::layout::{
     EMU_PER_PX, Faces, equation_face_source, measurer, reporting_resolver, slide_size,
 };
-use crate::{DeckModel, layout_placed};
+use crate::{DeckModel, DocumentFiles, layout_placed};
 use typecore_doc::DocumentFaces;
-use typecore_doc::Files;
 
 use super::access::{self, Checks};
 use super::cache::{InventoryCache, TextCache, TextKey};
@@ -94,6 +93,9 @@ pub(super) struct Text {
     /// step and the paragraph's largest drawn size, both in points.
     pub pitches: Vec<(usize, f64, f64)>,
     pub runs: Vec<Run>,
+    /// Where its lines are held in the box, for lines that stand one under another; `None` for
+    /// words that run down, whose lines stand side by side.
+    pub anchor: Option<BlockAnchor>,
     /// The substituted families whose rows in the extracted table break the text at other
     /// places than the faces that draw it do, both measured unkerned, each with the lines
     /// the family's row gives and the lines the faces give.
@@ -117,7 +119,8 @@ pub(super) struct Item<'d> {
     pub kind: Kind,
     /// The frame on the slide; `None` for an element that states none.
     pub frame: Option<Rect>,
-    pub rotated: bool,
+    /// The element's own turn, clockwise, in 60,000ths of a degree; 0 for one not turned.
+    pub turn: i64,
     /// Whether the element is flipped across either axis.
     pub flipped: bool,
     /// A shape's preset geometry (`rect`, `roundRect`).
@@ -194,7 +197,7 @@ impl Measure {
     /// where their content is unchanged.
     pub(super) fn new(
         built: &Built,
-        files: &Files,
+        files: &dyn DocumentFiles,
         fonts: Option<&Arc<AppFonts>>,
         folder: &mut DocumentFaces,
     ) -> Measure {
@@ -214,7 +217,7 @@ impl Measure {
 /// embedded faces taken from `folder` where their content is unchanged.
 pub(super) fn slides<'d>(
     built: &'d Built,
-    files: &Files,
+    files: &dyn DocumentFiles,
     fonts: Option<&Arc<AppFonts>>,
     folder: &mut DocumentFaces,
 ) -> Vec<Slide<'d>> {
@@ -258,7 +261,7 @@ pub(super) fn substituted(asked: &[Vec<FontSubstitution>], built: &Built) -> Vec
 #[allow(clippy::too_many_arguments)]
 pub(super) fn read<'d>(
     built: &'d Built,
-    files: &Files,
+    files: &dyn DocumentFiles,
     fonts: Option<&Arc<AppFonts>>,
     rows: bool,
     folder: &mut DocumentFaces,
@@ -308,7 +311,7 @@ impl Runs {
     /// their content is unchanged.
     pub(super) fn begin(
         built: &Built,
-        files: &Files,
+        files: &dyn DocumentFiles,
         fonts: Option<&Arc<AppFonts>>,
         folder: &mut DocumentFaces,
         cache: &mut InventoryCache,
@@ -368,7 +371,7 @@ impl Runs {
     pub(super) fn slides<'d>(
         &self,
         built: &'d Built,
-        files: &Files,
+        files: &dyn DocumentFiles,
         fonts: Option<&Arc<AppFonts>>,
         folder: &mut DocumentFaces,
         cache: &mut InventoryCache,
@@ -834,7 +837,7 @@ impl<'d> Walk<'_, 'd, '_> {
                         site,
                         kind: Kind::Group,
                         frame,
-                        rotated: xfrm.and_then(|x| x.rot).is_some_and(|r| r.0 != 0),
+                        turn: xfrm.and_then(|x| x.rot).map_or(0, |r| r.0),
                         flipped: xfrm.is_some_and(|x| {
                             x.flip_h.unwrap_or(false) || x.flip_v.unwrap_or(false)
                         }),
@@ -865,7 +868,7 @@ impl<'d> Walk<'_, 'd, '_> {
                     site,
                     kind: Kind::Other,
                     frame: None,
-                    rotated: false,
+                    turn: 0,
                     flipped: false,
                     preset: None,
                     graphic: None,
@@ -910,7 +913,7 @@ impl<'d> Walk<'_, 'd, '_> {
         &self,
         node: Placed<'d>,
         mapping: Mapping,
-    ) -> (Option<Rect>, bool, (bool, bool), Option<Rect>) {
+    ) -> (Option<Rect>, bool, (i64, bool), Option<Rect>) {
         let applied = self.scope.transform(node);
         let rect = applied
             .as_ref()
@@ -919,10 +922,10 @@ impl<'d> Walk<'_, 'd, '_> {
         let own = applied
             .as_ref()
             .is_some_and(|x| matches!(x.source, Source::Own));
-        let rotated = applied
+        let turn = applied
             .as_ref()
             .and_then(|x| x.value.rot)
-            .is_some_and(|r| r.0 != 0);
+            .map_or(0, |r| r.0);
         let flipped = applied
             .as_ref()
             .is_some_and(|x| x.value.flip_h.unwrap_or(false) || x.value.flip_v.unwrap_or(false));
@@ -932,7 +935,7 @@ impl<'d> Walk<'_, 'd, '_> {
             .inherited_transform(node)
             .and_then(|x| xfrm_rect(x.value))
             .map(|(x, y, w, h)| mapping.rect(x, y, w, h));
-        (rect, own, (rotated, flipped), inherited)
+        (rect, own, (turn, flipped), inherited)
     }
 
     fn placed(
@@ -944,13 +947,13 @@ impl<'d> Walk<'_, 'd, '_> {
         mapping: Mapping,
         fill: Paint,
     ) -> Item<'d> {
-        let (frame, own_frame, (rotated, flipped), inherited_frame) = self.frame_of(node, mapping);
+        let (frame, own_frame, (turn, flipped), inherited_frame) = self.frame_of(node, mapping);
         Item {
             location,
             site,
             kind,
             frame,
-            rotated,
+            turn,
             flipped,
             preset: preset_of(node),
             graphic: graphic_of(node),
@@ -1049,9 +1052,7 @@ impl<'d> Walk<'_, 'd, '_> {
                 keep_row(&mut self.rows, row.clone());
             }
             self.installed.extend(&kept.installed);
-            text.rect.x += frame.x;
-            text.rect.y += frame.y;
-            text.runs = runs(self.scope, sp, text.font_scale, self.palette, self.map);
+            self.place(&mut text, sp, &leaf, frame);
             return Some(text);
         }
         if let Some(jobs) = self.jobs.as_mut() {
@@ -1079,11 +1080,19 @@ impl<'d> Walk<'_, 'd, '_> {
         }
         self.installed.extend(&installed);
         let mut text = kept.clone();
+        self.place(&mut text, sp, &leaf, frame);
+        self.texts.insert(key, kept, rows, installed);
+        Some(text)
+    }
+
+    /// Places a measured text in the `frame` of `sp`, whose body is `leaf`, with what is read of
+    /// the shape rather than measured: its runs and where its lines are held.
+    fn place(&self, text: &mut Text, sp: &p::Shape, leaf: &TextLeaf, frame: Rect) {
         text.rect.x += frame.x;
         text.rect.y += frame.y;
         text.runs = runs(self.scope, sp, text.font_scale, self.palette, self.map);
-        self.texts.insert(key, kept, rows, installed);
-        Some(text)
+        let request = &leaf.frame.request;
+        text.anchor = (request.flow == TextFlow::Across).then_some(request.anchor);
     }
 }
 
@@ -1106,8 +1115,8 @@ pub(super) struct TextJobs {
 }
 
 /// The text measured from `leaf` in a frame `w` by `h` EMU at the origin with `ctx`, its runs
-/// left out: both are read from the shape where the text is placed. A text read for
-/// `fitting` has no fitting size searched for.
+/// and its anchor left out: they are read from the shape where the text is placed. A text read
+/// for `fitting` has no fitting size searched for.
 fn measure_text(
     leaf: &TextLeaf,
     w: i64,
@@ -1234,6 +1243,7 @@ fn measure_text(
             fonts,
             pitches,
             runs: Vec::new(),
+            anchor: None,
             named_lines: Vec::new(),
             key,
         }

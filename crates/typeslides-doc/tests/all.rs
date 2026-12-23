@@ -78,6 +78,7 @@ mod module_indexes;
 mod narration_component;
 mod narration_import;
 mod node_deck;
+mod overflows;
 mod package_kind;
 mod palette_memo;
 mod picture_bullets;

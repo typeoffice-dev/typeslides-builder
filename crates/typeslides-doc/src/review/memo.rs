@@ -133,7 +133,7 @@ impl SlideReview {
 }
 
 /// What a build's text was measured with.
-fn measured(model: &DeckModel) -> Measured {
+pub(super) fn measured(model: &DeckModel) -> Measured {
     if model.layout.estimated {
         Measured::Estimate
     } else {

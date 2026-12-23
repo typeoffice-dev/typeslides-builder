@@ -395,7 +395,7 @@ fn alignment(slide: &Slide<'_>, policy: &DeckPolicy, out: &mut Found) {
     let mut by_parent: BTreeMap<&[usize], Vec<(usize, Rect)>> = BTreeMap::new();
     for (n, item) in slide.items.iter().enumerate() {
         if matches!(item.kind, Kind::Other)
-            || item.rotated
+            || item.turn != 0
             || slide.laid_out.contains(&item.location)
         {
             continue;

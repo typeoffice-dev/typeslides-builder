@@ -58,7 +58,7 @@ fn with_measured(mut d: Diagnostic, measured: Measured) -> Diagnostic {
 }
 
 /// `layout-overflow`: text that needs more lines than its box holds.
-fn overflow(slide: &Slide<'_>, item: &Item<'_>, measured: Measured, out: &mut Found) {
+pub(super) fn overflow(slide: &Slide<'_>, item: &Item<'_>, measured: Measured, out: &mut Found) {
     let Some(text) = item
         .text
         .as_ref()
