@@ -196,7 +196,11 @@ fn safe_fixes_pass(mistake: &Mistake, fonts: &Arc<AppFonts>) -> Result<(), Faile
         .map(|f| {
             format!(
                 "{} {:?}: {:?} {:?} {:?}",
-                f.diagnostic.code, f.fix.title, f.differences, f.brought_in, f.unjudged
+                f.diagnostic.code,
+                f.fix.title(),
+                f.differences,
+                f.brought_in,
+                f.unjudged
             )
         })
         .collect();

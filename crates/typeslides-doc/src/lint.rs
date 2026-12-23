@@ -10,6 +10,8 @@ use typecore_registry::{
     Applicability, Child, Code, Diagnostic, ElementPath, Fix, Node, PathMap, Profile, Profiles,
     Prop, SourceEdit,
 };
+
+use crate::fix_kinds::WRITE_COMPONENT;
 use typeslides_model::deck::Deck;
 use typeslides_registry::meta::{PropSource, TsType};
 use typeslides_registry::{Registry, SlideMemo};
@@ -332,9 +334,10 @@ fn library_first_own(
             && let Some(source) = &node.source
             && (source.end_line, source.end_column) > (source.line, source.column)
         {
-            d = d.fix(Fix {
-                title: format!("write <{}>", call.component),
-                edits: vec![SourceEdit {
+            d = d.fix(Fix::new(
+                WRITE_COMPONENT,
+                &[("component", &call.component)],
+                vec![SourceEdit {
                     file: source.file.clone(),
                     line: source.line,
                     column: source.column,
@@ -344,8 +347,8 @@ fn library_first_own(
                     create: false,
                     delete: false,
                 }],
-                applicability: Applicability::MaybeIncorrect,
-            });
+                Applicability::MaybeIncorrect,
+            ));
         }
         out.push(d);
     }

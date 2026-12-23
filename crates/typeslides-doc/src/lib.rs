@@ -18,6 +18,7 @@ mod cleanup;
 mod components;
 mod config;
 mod embed_fonts;
+pub mod fix_kinds;
 mod hidden;
 mod import;
 mod ink;
