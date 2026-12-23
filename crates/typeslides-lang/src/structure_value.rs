@@ -2,8 +2,9 @@
 //! ([`ProductLang::structure_value`](typecore_lang::ProductLang::structure_value)): `items.<i>`
 //! of an `Agenda` is the name of its section `i`, written at that `Section`'s `name`;
 //! `items.<i>` of a `Footnotes` or a `SourceList` is the text of its footnote `i`, written as
-//! the first `Footnote` of that footnote's children; `items.<i>.number` of these, `number` of
-//! a `Footnote` and `text` of a `SlideRef` are computed from the structure.
+//! the children of the first of that footnote's `Footnote`s that state one; `items.<i>.number`
+//! of these, `number` of a `Footnote` and `text` of a `SlideRef` are computed from the
+//! structure.
 
 use typecore_lang::StructureValue;
 use typecore_registry::{Child, Node, Prop};
@@ -84,12 +85,14 @@ fn slide_of<'t>(tree: &'t Node, node: &Node) -> Option<&'t Node> {
     walk(tree, node, None).flatten()
 }
 
-/// The first `Footnote` of `entry`'s identity in the deck, in tree order.
+/// The `Footnote` that states the text of `entry`: the first of its identity in the deck, in
+/// tree order, with a text.
 fn first_footnote<'t>(tree: &'t Node, entry: &FootnoteEntry) -> Option<&'t Node> {
     if tree.component == "Footnote" {
+        let text = footnote_text(tree);
         let named = match tree.props.get("id") {
-            Some(Prop::String(id)) => entry.id.as_deref() == Some(id),
-            _ => entry.id.is_none() && footnote_text(tree) == entry.text,
+            Some(Prop::String(id)) => entry.id.as_deref() == Some(id) && !text.is_empty(),
+            _ => entry.id.is_none() && text == entry.text,
         };
         if named {
             return Some(tree);

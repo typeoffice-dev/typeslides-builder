@@ -240,7 +240,8 @@ const metrics = data("data/지표.json");
 
 - 글자 props는 `size`와 `color`이고 모든 런에 쓴다. `Agenda`, `Footnotes`, `SourceList`는 `TextBox`처럼 `frame`, `name`과
   잔여 `shape`을 받는다.
-- 각주 번호는 슬라이드 순서대로, 슬라이드 안에서는 도형 트리 순서대로 매긴다. 아이디가 같은 각주의 글자는 처음 나온 것의 글자다.
+- 각주 번호는 슬라이드 순서대로, 슬라이드 안에서는 도형 트리 순서대로 매긴다. 아이디가 같은 각주의 글자는 그 가운데 글자를 쓴 첫
+  각주의 글자다.
 - 섹션이 없는 덱의 `Agenda`는 빈 목록으로 전개한다. 이름으로 지정한 `highlight`가 있으면 아래 「진단」의 경고를 낸다.
 - `SlideRef`의 `to`가 덱에 없는 키면 `format`과 관계없이 붉은색(`#C42B1C`) 「#참조 없음」을 쓰고 하이퍼링크를 쓰지 않는다. 이
   글자는 덱이 선언한 텍스트 언어(`defaultTextStyle`의 `lang`)로 쓰고, 선언이 없거나 빌더에 그 언어의 문구가 없으면 영어(「#No such
@@ -276,10 +277,12 @@ const metrics = data("data/지표.json");
 | 요소 | 값 경로 | 출처 |
 | --- | --- | --- |
 | `Agenda` | `items.<i>` | 섹션 `i`의 `Section` `name` 리터럴 |
-| `Footnotes`, `SourceList` | `items.<i>` | 목록 `i`번째 각주의, 덱에서 처음 나온 `Footnote`의 글자 리터럴 |
+| `Footnotes`, `SourceList` | `items.<i>` | 목록 `i`번째 각주의 `Footnote` 가운데 덱에서 처음으로 글자를 쓴 것의 글자 리터럴 |
 | `Agenda`, `Footnotes`, `SourceList` | `items.<i>.number` | 계산 값 |
 | `Footnote` | `number` | 계산 값 |
 | `SlideRef` | `text` | 계산 값 |
+
+`Agenda`, `Footnotes`, `SourceList`가 쓴 글에서 계산한 번호가 놓인 문단과 문자 범위는 `typeslides_registry::structure::written_numbers`가 돌려준다.
 
 ### 진단
 
