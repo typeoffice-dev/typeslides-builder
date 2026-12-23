@@ -71,6 +71,7 @@ pub use slide::{
     chart_point_key, insert_buttons, insert_glyph, letter_key, master_page_count, master_page_key,
     master_page_of_slide, master_page_placeholders, master_pages, paragraph_key, render_composing,
     render_element, render_layout, render_master_composing, render_master_page,
-    render_notes_master_composing, render_notes_master_page, render_slide, slide_size, word_key,
+    render_notes_master_composing, render_notes_master_page, render_slide, slide_number,
+    slide_size, word_key,
 };
 pub use typecore_render::text::{Composed, Faces, TextFonts};

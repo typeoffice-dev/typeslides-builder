@@ -25,6 +25,7 @@ pub(crate) mod tree;
 pub(crate) mod walker;
 
 pub use element::{render_composing, render_element};
+pub use fields::slide_number;
 pub use insert_marks::{InsertButton, InsertSizes, insert_buttons};
 pub use layout_icons::{InsertGlyph, insert_glyph};
 pub use master_page::{
