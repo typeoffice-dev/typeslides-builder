@@ -1,46 +1,94 @@
 //! A recording's strokes (`docs/design/playback.md` 「녹음한 잉크」): the content parts of a
 //! slide's shape tree related to an ink action file (`iact:actions`), each `add` action of the
-//! file one stroke with the time it was drawn, from the start of the slide's timeline after its
-//! transition. A show that plays the recorded times draws each stroke only from its own time on.
+//! file one stroke with the time it was started at, from the start of the slide's timeline after
+//! its transition, and the time each of its points was drawn at. A show that plays the recorded
+//! times draws each stroke along them.
 //!
-//! Bound: the content parts of one slide's own shape tree, each file read once when the slide's
-//! strokes are asked for and once more for each set of strokes held back; nothing is kept
-//! between slides.
+//! Bound: the content parts of one slide's own shape tree, their files read once within the
+//! points a slide's drawing reads ([`SLIDE_INK_POINTS`]). A position draws again only the
+//! strokes under way: a finished one is a copy of its drawing, and the finished ones stand in a
+//! group of their own under the ones under way, so that a canvas drawing the list in layers
+//! rasterises them again only when another has joined them.
 
 use std::borrow::Cow;
 use std::ops::Range;
-use std::sync::Arc;
 
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
-use typecore_model::ink::{InkTrace, MAX_INKML_BYTES, read_inkml};
-use typecore_model::relationship::{RelTarget, Relationship};
-use typecore_model::schema::a;
-use typecore_ooxml::{Angle, Emu, attribute_value};
+use typecore_draw::{DisplayList, DrawError, Group, Item, NodeKey, Opacity};
+use typecore_model::ink::{MAX_INKML_BYTES, TimedTrace, read_timed_inkml};
+use typecore_model::relationship::RelTarget;
+use typecore_ooxml::attribute_value;
 use typeslides_model::deck::{Deck, INK_ACTION_RELATIONSHIP};
 use typeslides_model::schema::p;
-use typeslides_render::SLIDE_INK_POINTS;
+use typeslides_render::{PartStrokes, SLIDE_INK_POINTS};
 
-/// The recorded content parts of one slide.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct RecordedInk {
+/// What the key of the group that draws a part's strokes from the one under way on ends in, under
+/// the part's own.
+const UNDER_WAY: &str = "under-way";
+
+/// The recorded strokes of one slide, drawn at any time of its recording.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct RecordedInk {
     parts: Vec<RecordedPart>,
 }
 
-/// One content part of recorded strokes: its place in the slide's shape tree, its file, and the
-/// ms each of its strokes starts at, in the file's order.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// One content part of recorded strokes.
+#[derive(Clone, Debug, PartialEq)]
 struct RecordedPart {
-    place: usize,
-    path: String,
-    strokes: Vec<u32>,
+    /// The key of the group that draws the part ([`crate::targets`]).
+    key: String,
+    ink: PartStrokes,
+    /// Each stroke the part draws, in the file's order.
+    strokes: Vec<RecordedStroke>,
+}
+
+/// One recorded stroke: when it is drawn, and its drawing once it is finished.
+#[derive(Clone, Debug, PartialEq)]
+struct RecordedStroke {
+    times: StrokeTimes,
+    /// How many points the stroke has.
+    points: usize,
+    /// The whole stroke; `None` for one a pen with no size draws.
+    whole: Option<Item>,
+}
+
+/// When a stroke is drawn, in ms from the start of the slide's timeline.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct StrokeTimes {
+    start: u32,
+    /// The ms from the start each point is drawn at, none before the one before it; empty for a
+    /// stroke whose file states no times for its points, drawn whole at its start.
+    points: Vec<u32>,
+}
+
+impl StrokeTimes {
+    /// How many of the stroke's `count` points are drawn at `shown`.
+    fn drawn(&self, shown: u32, count: usize) -> usize {
+        match shown.checked_sub(self.start) {
+            None => 0,
+            Some(_) if self.points.is_empty() => count,
+            Some(into) => self.points.partition_point(|at| *at <= into),
+        }
+    }
+
+    /// The next time after `shown` at which more of the stroke is drawn.
+    fn next(&self, shown: u32) -> Option<u32> {
+        let Some(into) = shown.checked_sub(self.start) else {
+            return Some(self.start);
+        };
+        let next = self.points.partition_point(|at| *at <= into);
+        self.points
+            .get(next)
+            .map(|at| self.start.saturating_add(*at))
+            .filter(|at| *at > shown)
+    }
 }
 
 impl RecordedInk {
     /// The recorded strokes of the slide at `index` of `deck`; none for a slide that holds no
     /// content part related to an ink action file, or whose files cannot be read.
-    #[must_use]
-    pub fn of(deck: &Deck, index: usize) -> Self {
+    pub(crate) fn of(deck: &Deck, index: usize) -> Self {
         let Some(slide) = deck.slides.get(index) else {
             return Self::default();
         };
@@ -52,253 +100,186 @@ impl RecordedInk {
         else {
             return Self::default();
         };
-        let parts = tree
-            .choice
-            .iter()
-            .enumerate()
-            .filter_map(|(place, child)| {
-                let p::GroupShapeChoiceChoice::ContentPart(part) = child else {
-                    return None;
-                };
-                let rel = part
-                    .r_id
-                    .as_deref()
-                    .and_then(|id| slide.rels.iter().find(|rel| rel.id == id))
-                    .filter(|rel| rel.kind == INK_ACTION_RELATIONSHIP)?;
-                let RelTarget::Asset(path) = &rel.target else {
-                    return None;
-                };
-                let bytes = deck.assets.load(path).ok()?;
-                let strokes: Vec<u32> = actions(&bytes)?.iter().filter_map(|a| a.at).collect();
-                (!strokes.is_empty()).then(|| RecordedPart {
-                    place,
-                    path: path.clone(),
-                    strokes,
+        let mut budget = SLIDE_INK_POINTS;
+        let mut parts = Vec::new();
+        for (place, child) in tree.choice.iter().enumerate() {
+            let p::GroupShapeChoiceChoice::ContentPart(part) = child else {
+                continue;
+            };
+            let Some(path) = part
+                .r_id
+                .as_deref()
+                .and_then(|id| slide.rels.iter().find(|rel| rel.id == id))
+                .filter(|rel| rel.kind == INK_ACTION_RELATIONSHIP)
+                .and_then(|rel| match &rel.target {
+                    RelTarget::Asset(path) => Some(path),
+                    _ => None,
                 })
-            })
-            .collect();
+            else {
+                continue;
+            };
+            let Ok(bytes) = deck.assets.load(path) else {
+                continue;
+            };
+            let read = read_timed_inkml(&bytes, budget);
+            budget = budget.saturating_sub(read.iter().map(|(_, t)| t.trace.points.len()).sum());
+            parts.extend(RecordedPart::of(
+                format!("{}/{place}", slide.key),
+                part,
+                &bytes,
+                read,
+            ));
+        }
         Self { parts }
     }
 
-    /// Whether the slide holds no recorded stroke.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.parts.is_empty()
+    /// The keys of the groups that draw the slide's recorded strokes.
+    pub(crate) fn keys(&self) -> impl Iterator<Item = &str> {
+        self.parts.iter().map(|part| part.key.as_str())
     }
 
-    /// How many of the slide's strokes have not started `shown` ms into its timeline.
-    #[must_use]
-    pub fn waiting(&self, shown: u32) -> usize {
+    /// The next time after `shown` at which more of a stroke is drawn; `None` once every stroke
+    /// is drawn whole.
+    pub(crate) fn next(&self, shown: u32) -> Option<u32> {
         self.parts
             .iter()
             .flat_map(|part| &part.strokes)
-            .filter(|at| **at > shown)
-            .count()
-    }
-
-    /// The next time after `shown` at which a stroke starts.
-    #[must_use]
-    pub fn next_change(&self, shown: u32) -> Option<u32> {
-        self.parts
-            .iter()
-            .flat_map(|part| &part.strokes)
-            .copied()
-            .filter(|at| *at > shown)
+            .filter_map(|stroke| stroke.times.next(shown))
             .min()
     }
 
-    /// `deck` with the slide at `index` drawn as it stands `shown` ms into its timeline: a part
-    /// none of whose strokes has started taken out of the shape tree, and a part some of whose
-    /// strokes have started related to a copy of its file holding those strokes alone, its frame
-    /// narrowed to where they were drawn in the whole part. The slide goes under its key with
-    /// `mark` and the count of strokes waiting after it, so each set held back is drawn under a
-    /// key of its own. `None` when no stroke waits.
-    #[must_use]
-    pub fn held(&self, deck: &Deck, index: usize, shown: u32, mark: &str) -> Option<Deck> {
-        let waiting = self.waiting(shown);
-        if waiting == 0 {
-            return None;
-        }
-        let mut out = deck.clone();
-        let slide = Arc::make_mut(out.slides.get_mut(index)?);
-        slide.key.push_str(mark);
-        slide.key.push_str(&waiting.to_string());
-        let mut gone = Vec::new();
+    /// Draws the strokes in `list`, a drawing of the slide, as they stand `shown` ms into its
+    /// timeline: one not started is left out and one under way is drawn up to the last of its
+    /// points drawn by then. A part all of whose strokes are drawn whole stays as it is.
+    pub(crate) fn draw(&self, list: &mut DisplayList, shown: u32) -> Result<(), DrawError> {
         for part in &self.parts {
-            let started = part.strokes.iter().filter(|at| **at <= shown).count();
-            if started == part.strokes.len() {
+            if part.strokes.iter().all(|s| s.times.next(shown).is_none()) {
                 continue;
             }
-            let started = (started > 0)
-                .then(|| started_strokes(deck, &part.path, shown))
-                .flatten();
-            let place = slide
-                .slide
-                .c_sld
-                .as_deref_mut()
-                .and_then(|c| c.sp_tree.as_deref_mut())
-                .and_then(|tree| tree.choice.get_mut(part.place));
-            let (Some((bytes, frame)), Some(p::GroupShapeChoiceChoice::ContentPart(element))) =
-                (started, place)
-            else {
-                gone.push(part.place);
-                continue;
-            };
-            let Some(xfrm) = element.xfrm.as_deref_mut() else {
-                gone.push(part.place);
-                continue;
-            };
-            frame.narrow(xfrm);
-            let path = held_path(&part.path, waiting);
-            let id = format!(
-                "{}{mark}{waiting}",
-                element.r_id.as_deref().unwrap_or_default()
-            );
-            out.assets.insert(path.clone(), bytes);
-            slide.rels.push(Relationship {
-                id: id.clone(),
-                kind: INK_ACTION_RELATIONSHIP,
-                target: RelTarget::Asset(path),
-            });
-            element.r_id = Some(id);
+            let (mut finished, over) = part.items(shown)?;
+            let place = list.items.iter().position(|item| draws(item, &part.key));
+            if let Some(place) = place
+                && !finished.is_empty()
+                && !over.is_empty()
+                && let Item::Group(group) = &mut list.items[place]
+                && draws_apart(group)
+            {
+                group.items = Vec::new();
+                let mut top = group.clone();
+                top.key = Some(NodeKey::new(format!("{}/{UNDER_WAY}", part.key))?);
+                top.items = over;
+                group.items = finished;
+                list.items.insert(place + 1, Item::Group(top));
+            } else if let Some(group) = keyed(&mut list.items, &part.key) {
+                finished.extend(over);
+                group.items = finished;
+            }
         }
-        if let Some(tree) = slide
-            .slide
-            .c_sld
-            .as_deref_mut()
-            .and_then(|c| c.sp_tree.as_deref_mut())
-        {
-            gone.sort_unstable();
-            gone.dedup();
-            for place in gone.into_iter().rev() {
-                if place < tree.choice.len() {
-                    tree.choice.remove(place);
+        Ok(())
+    }
+}
+
+impl RecordedPart {
+    /// The content part `part`, drawn by the group `key`, whose ink action file `bytes` holds the
+    /// strokes `read`; `None` for a file that is no ink action file and for a part that draws
+    /// nothing, or whose strokes cannot be drawn, which the slide's own drawing reports.
+    fn of(
+        key: String,
+        part: &p::ContentPart,
+        bytes: &[u8],
+        read: Vec<(usize, TimedTrace)>,
+    ) -> Option<Self> {
+        let actions = actions(bytes)?;
+        let mut times = Vec::with_capacity(read.len());
+        let mut traces = Vec::with_capacity(read.len());
+        // The strokes and the actions that hold them come in the file's order.
+        let mut from = 0;
+        for (start, stroke) in read {
+            while actions.get(from).is_some_and(|a| a.range.end <= start) {
+                from += 1;
+            }
+            // A stroke no `add` action times stands from the slide's start.
+            let at = actions
+                .get(from)
+                .filter(|a| a.range.contains(&start))
+                .and_then(|a| a.at);
+            times.push(match at {
+                Some(start) => StrokeTimes {
+                    start,
+                    points: stroke.times,
+                },
+                None => StrokeTimes::default(),
+            });
+            traces.push(stroke.trace);
+        }
+        let ink = PartStrokes::new(part, traces)?;
+        let strokes = ink
+            .points()
+            .zip(times)
+            .enumerate()
+            .map(|(index, (points, times))| {
+                Ok(RecordedStroke {
+                    times,
+                    points,
+                    whole: ink.drawn(index, points)?,
+                })
+            })
+            .collect::<Result<Vec<_>, DrawError>>()
+            .ok()?;
+        Some(Self { key, ink, strokes })
+    }
+
+    /// What the part draws `shown` ms into the slide's timeline: the strokes finished before the
+    /// first one that is not, and what is drawn over them.
+    fn items(&self, shown: u32) -> Result<(Vec<Item>, Vec<Item>), DrawError> {
+        let (mut finished, mut over) = (Vec::new(), Vec::new());
+        let mut all = true;
+        for (index, stroke) in self.strokes.iter().enumerate() {
+            let drawn = stroke.times.drawn(shown, stroke.points);
+            all &= drawn >= stroke.points;
+            if all {
+                finished.extend(stroke.whole.clone());
+            } else if drawn >= stroke.points {
+                over.extend(stroke.whole.clone());
+            } else if drawn > 0 {
+                over.extend(self.ink.drawn(index, drawn)?);
+            }
+        }
+        Ok((finished, over))
+    }
+}
+
+/// Whether `item` is the group keyed `key`.
+fn draws(item: &Item, key: &str) -> bool {
+    matches!(item, Item::Group(group) if group.key.as_ref().is_some_and(|k| k.as_str() == key))
+}
+
+/// Whether two groups like `group` draw what one of them holding the items of both draws: it does
+/// nothing to its items as one picture.
+fn draws_apart(group: &Group) -> bool {
+    group.opacity == Opacity::OPAQUE
+        && group.clip.is_none()
+        && group.mask.is_none()
+        && group.filter.is_none()
+}
+
+/// The group keyed `key` of `items`, which a position may have wrapped in groups with no key.
+fn keyed<'i>(items: &'i mut [Item], key: &str) -> Option<&'i mut Group> {
+    for item in items {
+        let Item::Group(group) = item else {
+            continue;
+        };
+        match group.key.as_ref().map(|k| k.as_str() == key) {
+            Some(true) => return Some(group),
+            Some(false) => {}
+            None => {
+                if let Some(found) = keyed(&mut group.items, key) {
+                    return Some(found);
                 }
             }
         }
-        Some(out)
     }
-}
-
-/// The path a copy of the file at `path` holding the strokes started is kept at while `waiting`
-/// strokes of the slide wait: the file's name with the count before its extension.
-fn held_path(path: &str, waiting: usize) -> String {
-    match path.rsplit_once('.') {
-        Some((stem, extension)) if !extension.contains('/') => {
-            format!("{stem}.held{waiting}.{extension}")
-        }
-        _ => format!("{path}.held{waiting}"),
-    }
-}
-
-/// The ink action file at `path` of `deck` with the `add` actions that start after `shown` left
-/// out, and how the frame of the part narrows to the strokes left; `None` when the file cannot
-/// be read or none of its strokes is left.
-fn started_strokes(deck: &Deck, path: &str, shown: u32) -> Option<(Vec<u8>, Narrowing)> {
-    let bytes = deck.assets.load(path).ok()?;
-    let mut kept = Vec::with_capacity(bytes.len());
-    let mut from = 0;
-    for action in actions(&bytes)? {
-        if action.at.is_some_and(|at| at > shown) {
-            kept.extend_from_slice(bytes.get(from..action.range.start)?);
-            from = action.range.end;
-        }
-    }
-    kept.extend_from_slice(bytes.get(from..)?);
-    let frame = narrowing(&bytes, &kept)?;
-    Some((kept, frame))
-}
-
-/// How the frame of a part whose file is `all` narrows to the strokes of `kept`, each file read
-/// within the points the renderer reads of one slide ([`SLIDE_INK_POINTS`]), so the boxes are the
-/// ones the renderer stretches onto the frames and a file of any size is read in bounded time.
-fn narrowing(all: &[u8], kept: &[u8]) -> Option<Narrowing> {
-    Narrowing::of(
-        &read_inkml(all, SLIDE_INK_POINTS),
-        &read_inkml(kept, SLIDE_INK_POINTS),
-    )
-}
-
-/// The box around the strokes left within the box around every stroke of the part: the
-/// renderer stretches the box around a part's points onto its frame, so a part drawn with
-/// fewer strokes keeps them in place only on the frame narrowed to theirs.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Narrowing {
-    all: [f64; 4],
-    kept: [f64; 4],
-}
-
-impl Narrowing {
-    fn of(all: &[InkTrace], kept: &[InkTrace]) -> Option<Self> {
-        Some(Self {
-            all: bounds(all)?,
-            kept: bounds(kept)?,
-        })
-    }
-
-    /// `xfrm` narrowed from the box around every stroke to the box around the strokes left,
-    /// moved so that a turned part turns the strokes about the whole part's centre.
-    fn narrow(&self, xfrm: &mut a::Transform2D) {
-        let [x0, y0, x1, y1] = self.all;
-        let [k0, l0, k1, l1] = self.kept;
-        // `Emu` holds whole EMU; the frame's values stay within the slide's i64 range.
-        #[allow(clippy::cast_precision_loss)]
-        let emu = |v: Option<Emu>| v.map_or(0.0, |e| e.0 as f64);
-        let off = xfrm.off.as_deref();
-        let ext = xfrm.ext.as_deref();
-        let (ox, oy) = (emu(off.and_then(|o| o.x)), emu(off.and_then(|o| o.y)));
-        let (cx, cy) = (emu(ext.and_then(|e| e.cx)), emu(ext.and_then(|e| e.cy)));
-        let scale = |span: f64, size: f64| {
-            let scale = size / span;
-            if span > 0.0 && scale.is_finite() {
-                scale
-            } else {
-                0.0
-            }
-        };
-        let (sx, sy) = (scale(x1 - x0, cx), scale(y1 - y0, cy));
-        let mut nx = ox + (k0 - x0) * sx;
-        let mut ny = oy + (l0 - y0) * sy;
-        let (nw, nh) = ((k1 - k0) * sx, (l1 - l0) * sy);
-        // The renderer turns a part about its frame's centre; the narrowed frame's centre is
-        // another point, so the frame moves by how the turn carries the centres apart.
-        #[allow(clippy::cast_precision_loss)]
-        let turn = xfrm.rot.map_or(0.0, |r: Angle| r.0 as f64 / 60_000.0);
-        if turn != 0.0 {
-            let (dx, dy) = (
-                nx + nw / 2.0 - (ox + cx / 2.0),
-                ny + nh / 2.0 - (oy + cy / 2.0),
-            );
-            let (sin, cos) = libm::sincos(turn.to_radians());
-            nx += cos * dx - sin * dy - dx;
-            ny += sin * dx + cos * dy - dy;
-        }
-        // Rounded to whole EMU, within the frame's own range.
-        #[allow(clippy::cast_possible_truncation)]
-        let whole = |v: f64| Emu(libm::round(v) as i64);
-        xfrm.off = Some(Box::new(a::Point2D {
-            x: Some(whole(nx)),
-            y: Some(whole(ny)),
-            ..Default::default()
-        }));
-        xfrm.ext = Some(Box::new(a::PositiveSize2D {
-            cx: Some(whole(nw.max(0.0))),
-            cy: Some(whole(nh.max(0.0))),
-            ..Default::default()
-        }));
-    }
-}
-
-/// The box around every point of `traces`, `[min x, min y, max x, max y]` in EMU; `None` for no
-/// point.
-fn bounds(traces: &[InkTrace]) -> Option<[f64; 4]> {
-    let mut points = traces.iter().flat_map(|t| t.points.iter());
-    let first = points.next()?;
-    let mut b = [first.x, first.y, first.x, first.y];
-    for p in points {
-        b = [b[0].min(p.x), b[1].min(p.y), b[2].max(p.x), b[3].max(p.y)];
-    }
-    b.iter().all(|v| v.is_finite()).then_some(b)
+    None
 }
 
 /// One `iact:action` of an ink action file: where it stands in the file's bytes, and the ms its
@@ -386,6 +367,9 @@ fn stroke_time(e: &BytesStart<'_>) -> Option<u32> {
 mod tests {
     use std::fmt::Write as _;
 
+    use typecore_model::schema::a;
+    use typecore_ooxml::Emu;
+
     use super::*;
 
     const FILE: &[u8] = br#"<?xml version="1.0"?><iact:actions xmlns:iact="http://schemas.microsoft.com/office/powerpoint/2014/inkAction" timeUnit="ms"><inkml:definitions xmlns:inkml="http://www.w3.org/2003/InkML"/><iact:action type="add" startTime="4200"><iact:actionData><inkml:trace xmlns:inkml="http://www.w3.org/2003/InkML">0 0, 1000 1000</inkml:trace></iact:actionData></iact:action><iact:action type="add" startTime="2643"><iact:actionData><inkml:trace xmlns:inkml="http://www.w3.org/2003/InkML">2000 0, 3000 500</inkml:trace></iact:actionData></iact:action><iact:action type="remove" startTime="10"/></iact:actions>"#;
@@ -415,115 +399,148 @@ mod tests {
     }
 
     #[test]
-    fn strokes_wait_each_until_its_own_time() {
-        let ink = RecordedInk {
-            parts: vec![
-                RecordedPart {
-                    place: 2,
-                    path: "ink/a.xml".into(),
-                    strokes: vec![2643, 6481, 10930],
-                },
-                RecordedPart {
-                    place: 5,
-                    path: "ink/b.xml".into(),
-                    strokes: vec![900],
-                },
-            ],
+    fn a_stroke_grows_point_by_point_along_its_times() {
+        let stroke = StrokeTimes {
+            start: 1000,
+            points: vec![0, 4, 8, 40],
         };
-        assert_eq!(ink.waiting(0), 4);
-        assert_eq!(ink.waiting(900), 3);
-        assert_eq!(ink.waiting(6481), 1);
-        assert_eq!(ink.waiting(10930), 0);
-        assert_eq!(ink.next_change(0), Some(900));
-        assert_eq!(ink.next_change(900), Some(2643));
-        assert_eq!(ink.next_change(2643), Some(6481));
-        assert_eq!(ink.next_change(6481), Some(10930));
-        assert_eq!(ink.next_change(10930), None);
+        let drawn = [0, 999, 1000, 1003, 1004, 1039, 1040, 9000].map(|t| stroke.drawn(t, 4));
+        assert_eq!(drawn, [0, 0, 1, 1, 2, 3, 4, 4]);
+        let next = [0, 999, 1000, 1004, 1008, 1039, 1040, 9000].map(|t| stroke.next(t));
+        assert_eq!(
+            next,
+            [
+                Some(1000),
+                Some(1000),
+                Some(1004),
+                Some(1008),
+                Some(1040),
+                Some(1040),
+                None,
+                None
+            ]
+        );
+        // One whose file times no point is drawn whole at its start.
+        let whole = StrokeTimes {
+            start: 1000,
+            points: Vec::new(),
+        };
+        assert_eq!([999, 1000].map(|t| whole.drawn(t, 7)), [0, 7]);
+        assert_eq!([999, 1000].map(|t| whole.next(t)), [Some(1000), None]);
+        // A time past the longest a slide's timeline holds is its last.
+        let far = StrokeTimes {
+            start: u32::MAX - 1,
+            points: vec![0, 90],
+        };
+        assert_eq!(far.next(u32::MAX - 1), Some(u32::MAX));
+        assert_eq!(far.next(u32::MAX), None);
+    }
+
+    /// A content part framed 100 by 100 px.
+    fn framed() -> p::ContentPart {
+        let side = Some(Emu(952_500));
+        p::ContentPart {
+            xfrm: Some(Box::new(a::Transform2D {
+                ext: Some(Box::new(a::PositiveSize2D {
+                    cx: side,
+                    cy: side,
+                    ..Default::default()
+                })),
+                ..Default::default()
+            })),
+            ..Default::default()
+        }
+    }
+
+    /// The part `framed` holding the file `bytes`, read within `points`.
+    fn part(bytes: &[u8], points: usize) -> RecordedPart {
+        let read = read_timed_inkml(bytes, points);
+        RecordedPart::of("s/0".to_owned(), &framed(), bytes, read).expect("a part")
     }
 
     #[test]
-    fn a_narrowed_frame_keeps_the_strokes_left_where_they_were() {
-        let frame = Narrowing {
-            all: [0.0, 0.0, 3000.0, 1000.0],
-            kept: [2000.0, 0.0, 3000.0, 500.0],
-        };
-        let mut xfrm = a::Transform2D {
-            off: Some(Box::new(a::Point2D {
-                x: Some(Emu(100)),
-                y: Some(Emu(200)),
-                ..Default::default()
-            })),
-            ext: Some(Box::new(a::PositiveSize2D {
-                cx: Some(Emu(6000)),
-                cy: Some(Emu(2000)),
-                ..Default::default()
-            })),
-            ..Default::default()
-        };
-        frame.narrow(&mut xfrm);
-        let off = xfrm.off.as_deref().unwrap();
-        let ext = xfrm.ext.as_deref().unwrap();
-        assert_eq!((off.x, off.y), (Some(Emu(4100)), Some(Emu(200))));
-        assert_eq!((ext.cx, ext.cy), (Some(Emu(2000)), Some(Emu(1000))));
-        // Turned a half turn about the whole frame's centre (3100, 1200), the narrowed frame's
-        // centre (5100, 700) lands at (1100, 1700): the frame moves there.
-        let mut turned = a::Transform2D {
-            rot: Some(Angle(180 * 60_000)),
-            ..xfrm.clone()
-        };
-        turned.off = Some(Box::new(a::Point2D {
-            x: Some(Emu(100)),
-            y: Some(Emu(200)),
-            ..Default::default()
-        }));
-        turned.ext = Some(Box::new(a::PositiveSize2D {
-            cx: Some(Emu(6000)),
-            cy: Some(Emu(2000)),
-            ..Default::default()
-        }));
-        frame.narrow(&mut turned);
-        let off = turned.off.as_deref().unwrap();
-        assert_eq!((off.x, off.y), (Some(Emu(100)), Some(Emu(1200))));
+    fn strokes_take_the_time_of_the_action_that_holds_them_whatever_the_file_leaves_out() {
+        // The second action's stroke has no point and the last stroke is in no `add` action.
+        let file = br#"<iact:actions xmlns:iact="x" xmlns:k="http://www.w3.org/2003/InkML"><iact:action type="add" startTime="100"><k:trace>0 0, 10 0</k:trace></iact:action><iact:action type="add" startTime="200"><k:trace></k:trace></iact:action><iact:action type="add" startTime="300"><k:trace>0 10, 10 10</k:trace><k:trace>5 5</k:trace></iact:action><iact:action type="other"><k:trace>0 0, 10 10</k:trace></iact:action></iact:actions>"#;
+        let part = part(file, 100);
+        assert_eq!(
+            part.strokes
+                .iter()
+                .map(|s| s.times.start)
+                .collect::<Vec<_>>(),
+            [100, 300, 300, 0]
+        );
+        assert_eq!(
+            [0, 100, 299, 300].map(|t| {
+                let (finished, over) = part.items(t).unwrap();
+                finished.len() + over.len()
+            }),
+            [1, 2, 2, 4]
+        );
     }
 
-    /// An ink action file of one `add` action per trace, a millisecond apart.
-    fn file_of(traces: &[&str]) -> Vec<u8> {
-        let mut file = String::from(
-            r#"<iact:actions xmlns:iact="http://schemas.microsoft.com/office/powerpoint/2014/inkAction" xmlns:inkml="http://www.w3.org/2003/InkML" timeUnit="ms">"#,
-        );
-        for (at, trace) in traces.iter().enumerate() {
-            write!(
-                file,
-                r#"<iact:action type="add" startTime="{at}"><iact:actionData><inkml:trace>{trace}</inkml:trace></iact:actionData></iact:action>"#
-            )
-            .unwrap();
+    /// An ink action file of two strokes, each of three points 10 ms apart: the first started at
+    /// 100 ms, the second at 300 ms.
+    const TWO: &[u8] = br##"<iact:actions xmlns:iact="x" xmlns:k="http://www.w3.org/2003/InkML"><k:definitions><k:context xml:id="c"><k:inkSource xml:id="s"><k:traceFormat><k:channel name="X" type="integer" units="cm"/><k:channel name="Y" type="integer" units="cm"/><k:channel name="T" type="integer" units="dev"/></k:traceFormat></k:inkSource></k:context></k:definitions><iact:action type="add" startTime="100"><k:trace contextRef="#c">0 0 0, 900 0 10, 900 900 20</k:trace></iact:action><iact:action type="add" startTime="300"><k:trace contextRef="#c">0 900 0, 400 500 10, 0 100 20</k:trace></iact:action></iact:actions>"##;
+
+    /// A group keyed `key` drawing nothing.
+    fn group(key: &str) -> Group {
+        Group {
+            key: Some(NodeKey::new(key).unwrap()),
+            ..Group::new(Vec::new())
         }
-        file.push_str("</iact:actions>");
-        file.into_bytes()
+    }
+
+    /// What `ink` makes of the slide's `items` at `shown`.
+    fn drawn(ink: &RecordedInk, items: &[Group], shown: u32) -> Vec<Item> {
+        let mut list = DisplayList::new(100.0, 100.0).unwrap();
+        list.items = items.iter().cloned().map(Item::Group).collect();
+        ink.draw(&mut list, shown).unwrap();
+        list.validate().expect("a valid list");
+        list.items
+    }
+
+    #[test]
+    fn the_finished_strokes_stay_as_they_are_while_the_next_one_grows() {
+        let ink = RecordedInk {
+            parts: vec![part(TWO, 100)],
+        };
+        let items = [group("s/0"), group("s/1")];
+        let one = drawn(&ink, &items, 120);
+        assert_eq!(one.len(), 2, "the finished stroke in the part's group");
+        let mut before: Option<Item> = None;
+        for shown in [300, 310] {
+            let two = drawn(&ink, &items, shown);
+            assert_eq!(two.len(), 3, "the growing stroke in a group of its own");
+            assert_eq!([&two[0], &two[2]], [&one[0], &one[1]], "at {shown}");
+            assert_ne!(before.as_ref(), Some(&two[1]), "it grows at {shown}");
+            before = Some(two[1].clone());
+        }
+        // A group that draws its items as one picture keeps every stroke.
+        let faded = Group {
+            opacity: Opacity::new(0.5).unwrap(),
+            ..group("s/0")
+        };
+        let one = drawn(&ink, &[faded], 310);
+        assert!(matches!(&one[..], [Item::Group(g)] if g.items.len() == 2));
     }
 
     #[test]
     fn a_file_past_the_points_a_slide_reads_is_read_to_that_bound_alone() {
-        // A short stroke, one of more points than a slide reads, and a last one far away: the
-        // read ends inside the second, so the box holds nothing of the third.
-        let mut long = String::from("0 0");
-        for i in 1..=SLIDE_INK_POINTS {
-            write!(long, ", {} {}", i % 5000, i % 3000).unwrap();
-        }
-        let (near, far) = ("1000 1000, 2000 1500", "90000 90000, 91000 91000");
-        let frame = narrowing(&file_of(&[near, &long, far]), &file_of(&[near])).expect("narrowed");
-        let box_of = |trace| bounds(&read_inkml(&file_of(&[trace]), SLIDE_INK_POINTS)).unwrap();
-        assert_eq!(frame.kept, box_of(near));
-        assert_eq!(frame.all, box_of("0 0, 4999 2999"));
-        assert!(frame.all[2] < box_of(far)[0]);
-    }
-
-    #[test]
-    fn a_held_file_name_keeps_its_extension() {
-        assert_eq!(
-            held_path("ink/inkAction1.xml", 2),
-            "ink/inkAction1.held2.xml"
+        let mut file = String::from(
+            r#"<iact:actions xmlns:iact="x" xmlns:k="http://www.w3.org/2003/InkML"><iact:action type="add" startTime="1"><k:trace>0 0, 9 9</k:trace></iact:action><iact:action type="add" startTime="2"><k:trace>0 0"#,
         );
-        assert_eq!(held_path("ink/a.b/inkAction", 1), "ink/a.b/inkAction.held1");
+        for i in 1..=SLIDE_INK_POINTS {
+            write!(file, ", {} {}", i % 5000, i % 3000).unwrap();
+        }
+        file.push_str(
+            r#"</k:trace></iact:action><iact:action type="add" startTime="3"><k:trace>90000 90000, 91000 91000</k:trace></iact:action></iact:actions>"#,
+        );
+        let part = part(file.as_bytes(), SLIDE_INK_POINTS);
+        assert_eq!(
+            part.strokes.iter().map(|s| s.points).collect::<Vec<_>>(),
+            [2, SLIDE_INK_POINTS - 2],
+            "the read ends inside the second stroke"
+        );
     }
 }

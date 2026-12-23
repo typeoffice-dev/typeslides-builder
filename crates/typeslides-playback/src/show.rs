@@ -518,7 +518,9 @@ impl ShowPlan {
         };
         let own = match route.at(at) {
             Some(at) if self.animations => timeline.next_change(&at),
-            _ => NextChange::Settled,
+            // The recorded strokes are drawn along the recording whether effects play or not.
+            Some(at) => timeline.next_stroke(&at),
+            None => NextChange::Settled,
         };
         let stage = self.stage(at, route.stage().cloned());
         let due = self

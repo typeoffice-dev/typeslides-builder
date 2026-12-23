@@ -56,7 +56,9 @@ use typecore_draw::{
     DrawError, Fill, FillRule, Group, Item, LineCap, LineJoin, NodeKey, Paint, PathBuilder,
     PathItem, Point, Stroke,
 };
-use typecore_model::ink::{InkEffect, InkPoint, InkRasterOp, InkTip, InkTrace, read_inkml};
+use typecore_model::ink::{
+    InkBrush, InkEffect, InkPoint, InkRasterOp, InkTip, InkTrace, read_inkml,
+};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_ooxml::value::Emu;
 use typeslides_model::deck::{Deck, INK_ACTION_RELATIONSHIP};
@@ -90,7 +92,7 @@ const MAX_TIP_PX: f64 = 5_376.0;
 /// however large a file: every part may name the same one.
 pub(crate) const SLIDE_INK_BYTES: usize = 64 * 1024 * 1024;
 
-/// The trace points one slide may read, 24 bytes a point: twelve megabytes
+/// The trace points one slide may read, 32 bytes a point: sixteen megabytes
 /// at most, released when the part is drawn.
 pub const SLIDE_INK_POINTS: usize = 500_000;
 
@@ -283,43 +285,131 @@ pub(crate) fn strokes_within(
     correction: f64,
     samples: &mut usize,
 ) -> Result<Option<Vec<Item>>, DrawError> {
-    let Some(map) = Mapping::of(traces, w, h) else {
+    let Some(rule) = PartRule::of(traces, (w, h), correction, *samples) else {
         return Ok(None);
     };
-    let correction = if correction.is_finite() && correction > 0.0 {
-        correction
-    } else {
-        1.0
-    };
-    let traces = &traces[..traces.len().min(MAX_RENDERED_TRACES)];
-    let total: usize = traces.iter().map(|t| t.points.len()).sum();
-    let stride = total.div_ceil(MAX_RENDERED_POINTS).max(1);
-    // A part holding a highlighter stroke is drawn at half opacity as a whole: every stroke in
-    // it, the highlighter's and the pen's alike.
-    let highlighted = traces
-        .iter()
-        .any(|t| t.brush.raster_op == InkRasterOp::MaskPen);
-    let part_samples = MAX_RENDERED_POINTS.min(*samples);
-    let fitted_kept: usize = traces
-        .iter()
-        .filter(|t| t.brush.fit_to_curve)
-        .map(|t| kept_points(t.points.len(), stride))
-        .sum();
     let mut items = Vec::new();
-    for trace in traces {
-        let share =
-            (part_samples * kept_points(trace.points.len(), stride)).div_ceil(fitted_kept.max(1));
+    for trace in &traces[..traces.len().min(MAX_RENDERED_TRACES)] {
         let mut used = 0;
-        items.extend(trace_item(
-            trace,
-            &map,
-            correction,
-            (stride, highlighted),
-            (share, &mut used),
-        )?);
+        items.extend(rule.item(&trace.brush, &trace.points, &mut used)?);
         *samples = samples.saturating_sub(used);
     }
     Ok(Some(items))
+}
+
+/// How a part draws each of its strokes, read off all of them: where the points land in the
+/// frame, how they are thinned and faded, and the samples its fitted curves share.
+#[derive(Clone, Debug, PartialEq)]
+struct PartRule {
+    map: Mapping,
+    correction: f64,
+    stride: usize,
+    /// A part holding a highlighter stroke is drawn at half opacity as a whole: every stroke in
+    /// it, the highlighter's and the pen's alike.
+    highlighted: bool,
+    samples: usize,
+    /// The points the part's fitted strokes keep, in proportion to which they share the samples.
+    fitted: usize,
+}
+
+impl PartRule {
+    /// The rule of the part of `traces` in a `w` by `h` frame, its fitted curves drawn within
+    /// `samples`; `None` for traces holding no point.
+    fn of(
+        traces: &[InkTrace],
+        (w, h): (f64, f64),
+        correction: f64,
+        samples: usize,
+    ) -> Option<Self> {
+        let map = Mapping::of(traces, w, h)?;
+        let traces = &traces[..traces.len().min(MAX_RENDERED_TRACES)];
+        let total: usize = traces.iter().map(|t| t.points.len()).sum();
+        let stride = total.div_ceil(MAX_RENDERED_POINTS).max(1);
+        Some(Self {
+            map,
+            correction: if correction.is_finite() && correction > 0.0 {
+                correction
+            } else {
+                1.0
+            },
+            stride,
+            highlighted: traces
+                .iter()
+                .any(|t| t.brush.raster_op == InkRasterOp::MaskPen),
+            samples: MAX_RENDERED_POINTS.min(samples),
+            fitted: traces
+                .iter()
+                .filter(|t| t.brush.fit_to_curve)
+                .map(|t| kept_points(t.points.len(), stride))
+                .sum(),
+        })
+    }
+
+    /// The stroke of `brush` through `points`; the samples of its fitted curve are added to
+    /// `used`. `None` for no point and for a pen with no size.
+    fn item(
+        &self,
+        brush: &InkBrush,
+        points: &[InkPoint],
+        used: &mut usize,
+    ) -> Result<Option<Item>, DrawError> {
+        let share =
+            (self.samples * kept_points(points.len(), self.stride)).div_ceil(self.fitted.max(1));
+        trace_item(
+            (brush, points),
+            &self.map,
+            self.correction,
+            (self.stride, self.highlighted),
+            (share, used),
+        )
+    }
+}
+
+/// The strokes of a content part in the slide's own shape tree, each drawn up to a point of its
+/// own: a stroke under way stands, thinned and faded, where the finished one stands in the whole
+/// part (playback.md 「녹음한 잉크」).
+///
+/// Memory: the strokes' points, which whoever reads them bounds ([`SLIDE_INK_POINTS`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PartStrokes {
+    strokes: Vec<InkTrace>,
+    rule: PartRule,
+}
+
+impl PartStrokes {
+    /// The strokes `traces` of the content part `part`; `None` for a part with no frame and for
+    /// traces holding no point.
+    #[must_use]
+    pub fn new(part: &p::ContentPart, traces: Vec<InkTrace>) -> Option<Self> {
+        let frame = Frame::of(part.xfrm.as_deref()?);
+        let rule = PartRule::of(&traces, (frame.w, frame.h), 1.0, SLIDE_INK_SAMPLES)?;
+        Some(Self {
+            strokes: traces,
+            rule,
+        })
+    }
+
+    /// How many points each stroke has, in the order the part draws them.
+    pub fn points(&self) -> impl Iterator<Item = usize> + '_ {
+        self.strokes
+            .iter()
+            .take(MAX_RENDERED_TRACES)
+            .map(|t| t.points.len())
+    }
+
+    /// The stroke at `index` drawn up to its first `points` points, in the frame's pixels;
+    /// `None` for no point and for a pen with no size.
+    ///
+    /// # Errors
+    ///
+    /// [`DrawError`] when an outline the stroke makes is refused.
+    pub fn drawn(&self, index: usize, points: usize) -> Result<Option<Item>, DrawError> {
+        let Some(stroke) = self.strokes.get(index) else {
+            return Ok(None);
+        };
+        let points = &stroke.points[..points.min(stroke.points.len())];
+        self.rule.item(&stroke.brush, points, &mut 0)
+    }
 }
 
 /// How many of `n` points a stride keeps: every `stride`-th and the last.
@@ -481,6 +571,7 @@ fn ink_assets_in(
 }
 
 /// From a point in EMU to the frame's pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct Mapping {
     min_x: f64,
     min_y: f64,
@@ -542,27 +633,27 @@ pub(crate) fn pressure_scale(pressure: f64) -> f64 {
     0.25 + 1.5 * pressure.clamp(0.0, 1.0)
 }
 
-/// How much the tip is scaled at a point: the pressure's effect.
-fn tip_scale(trace: &InkTrace, p: &InkPoint) -> f64 {
-    if trace.brush.ignore_pressure {
+/// How much the tip of `brush` is scaled at a point of `pressure`.
+fn tip_scale(brush: &InkBrush, pressure: Option<f64>) -> f64 {
+    if brush.ignore_pressure {
         return 1.0;
     }
-    p.pressure.map_or(1.0, pressure_scale)
+    pressure.map_or(1.0, pressure_scale)
 }
 
-/// The points a `fitToCurve` trace is drawn along: the curve fitted to the points `stride` keeps,
-/// as at most `share` samples with the tip scale at each. A trace the fit leaves alone (fewer than
-/// two distinct points, or no share) keeps the points. The samples drawn are added to `used`.
+/// The points a `fitToCurve` stroke of `brush` through `points` is drawn along: the curve fitted
+/// to the points `stride` keeps, as at most `share` samples with the tip scale at each. A stroke
+/// the fit leaves alone (fewer than two distinct points, or no share) keeps the points. The
+/// samples drawn are added to `used`.
 fn fitted_points(
-    trace: &InkTrace,
+    (brush, points): (&InkBrush, &[InkPoint]),
     map: &Mapping,
     correction: f64,
     stride: usize,
     (share, used): (usize, &mut usize),
 ) -> Vec<((f64, f64), f64)> {
-    let last = trace.points.len().saturating_sub(1);
-    let raw: Vec<(f64, f64, Option<f64>)> = trace
-        .points
+    let last = points.len().saturating_sub(1);
+    let raw: Vec<(f64, f64, Option<f64>)> = points
         .iter()
         .enumerate()
         .filter(|(index, _)| index % stride == 0 || *index == last)
@@ -571,38 +662,33 @@ fn fitted_points(
             (x, y, p.pressure)
         })
         .collect();
-    let scale_of = |pressure: Option<f64>| {
-        if trace.brush.ignore_pressure {
-            1.0
-        } else {
-            pressure.map_or(1.0, pressure_scale)
-        }
-    };
     let fit = if share == 0 {
         None
     } else {
         curve::fit(&raw, curve::FIT_DENSITY / correction, share)
     };
     let Some(curve::Fit { samples, .. }) = fit else {
-        return raw.iter().map(|&(x, y, p)| ((x, y), scale_of(p))).collect();
+        return raw
+            .iter()
+            .map(|&(x, y, p)| ((x, y), tip_scale(brush, p)))
+            .collect();
     };
     *used += samples.len();
     samples
         .iter()
-        .map(|s| ((s.x, s.y), scale_of(s.pressure)))
+        .map(|s| ((s.x, s.y), tip_scale(brush, s.pressure)))
         .collect()
 }
 
-/// One trace, in frame pixels: a stroked line for a round pen of one size,
-/// else the shape its tip sweeps, filled.
+/// One stroke of `brush` through `points`, in frame pixels: a stroked line for a round pen of
+/// one size, else the shape its tip sweeps, filled.
 fn trace_item(
-    trace: &InkTrace,
+    (brush, points): (&InkBrush, &[InkPoint]),
     map: &Mapping,
     correction: f64,
     (stride, highlighted): (usize, bool),
     fit: (usize, &mut usize),
 ) -> Result<Option<Item>, DrawError> {
-    let brush = &trace.brush;
     let [red, green, blue] = brush.color;
     let mut opacity = 1.0 - f64::from(brush.transparency) / 255.0;
     if highlighted {
@@ -612,7 +698,7 @@ fn trace_item(
         opacity *= PENCIL_COVERAGE;
     }
     let color = ResolvedColor::new(Rgb::new(red, green, blue), opacity.clamp(0.0, 1.0));
-    let has_pressure = trace.points.iter().any(|p| p.pressure.is_some());
+    let has_pressure = points.iter().any(|p| p.pressure.is_some());
     // A round tip is a circle: of the width where the builder reads a pressure or draws a
     // highlighter part, else of the larger side.
     let round_side = if highlighted || has_pressure {
@@ -636,15 +722,14 @@ fn trace_item(
         return Ok(None);
     }
     let points: Vec<((f64, f64), f64)> = if brush.fit_to_curve {
-        fitted_points(trace, map, correction, stride, fit)
+        fitted_points((brush, points), map, correction, stride, fit)
     } else {
-        let last = trace.points.len().saturating_sub(1);
-        trace
-            .points
+        let last = points.len().saturating_sub(1);
+        points
             .iter()
             .enumerate()
             .filter(|(index, _)| index % stride == 0 || *index == last)
-            .map(|(_, p)| (map.at(p), tip_scale(trace, p)))
+            .map(|(_, p)| (map.at(p), tip_scale(brush, p.pressure)))
             .collect()
     };
     let Some(&((x0, y0), _)) = points.first() else {

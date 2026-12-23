@@ -14,6 +14,8 @@ use typeslides_doc::{
     DeckModel, ENTRY, Narration, NarrationAudio, NarrationEdit, build, export_pptx, has_narration,
     narration_edit, recording_clear_edit, timing_clear_edit,
 };
+use typeslides_model::deck::Deck;
+use typeslides_playback::{At, NextChange, SlideTimeline};
 
 fn entry(bytes: &[u8], name: &str) -> String {
     let mut z = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
@@ -598,13 +600,20 @@ fn a_narrations_ink_lowers_as_the_content_part_powerpoint_saves() {
     assert_eq!(kept, ACTIONS, "the file is written as it stands");
     let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     let deck = &DeckModel::of(&built).deck;
-    let ink = typeslides_playback::RecordedInk::of(deck, index);
-    assert_eq!(ink.next_change(0), Some(1200));
+    assert_eq!(next_stroke(deck, index, 0), NextChange::At(1200));
+}
+
+/// When more of the strokes recorded on the slide at `index` of `deck` is drawn after `at` ms.
+fn next_stroke(deck: &Deck, index: usize, at: u32) -> NextChange {
+    SlideTimeline::read(deck, index)
+        .unwrap()
+        .with_recorded_ink(deck, index)
+        .next_stroke(&At::step(0, at).with_recorded(at))
 }
 
 /// A recording with strokes writes them on an authored slide as the narration's `ink`: the ink
 /// action file beside the recording and the box around the strokes, which the deck lowers to the
-/// content part a show holds back until the stroke's time.
+/// content part a show draws point by point from the stroke's time.
 #[test]
 fn a_recording_with_strokes_writes_them_as_the_narrations_ink() {
     use typecore_model::ink::{InkBrush, InkPoint, InkTrace};
@@ -628,6 +637,7 @@ fn a_recording_with_strokes_writes_them_as_the_narrations_ink() {
                 at: None,
                 brush: InkBrush::default(),
             },
+            times: vec![0, 240],
         }],
     };
     let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
@@ -644,6 +654,7 @@ fn a_recording_with_strokes_writes_them_as_the_narrations_ink() {
     assert!(file.contains(r#"startTime="1800""#), "{file}");
     let built = build(&written, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     let deck = &DeckModel::of(&built).deck;
-    let ink = typeslides_playback::RecordedInk::of(deck, index);
-    assert_eq!(ink.next_change(0), Some(1800));
+    assert_eq!(next_stroke(deck, index, 0), NextChange::At(1800));
+    assert_eq!(next_stroke(deck, index, 1800), NextChange::At(2040));
+    assert_eq!(next_stroke(deck, index, 2040), NextChange::Settled);
 }

@@ -81,8 +81,8 @@ impl Route {
     }
 
     /// Where the timeline of the slide shown stands at the position `at` this route led to: its
-    /// step, the trigger sequences it has started and what has come on it. `None` while no slide
-    /// stands (a transition, the show's end).
+    /// step, the trigger sequences it has started, what has come on it and how far its recording
+    /// has played. `None` while no slide stands (a transition, the show's end).
     #[must_use]
     pub fn at(&self, at: &Position) -> Option<At> {
         let Position::Step {
@@ -114,6 +114,7 @@ impl Route {
             t,
             triggers,
             course: Some(course),
+            recorded: Some(shown),
         })
     }
 

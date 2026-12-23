@@ -152,7 +152,7 @@ pub use lanes::{Taken, pack};
 pub use laser::LaserTraces;
 pub use media_length::narration_end;
 pub use motion::{advances_after, has_motion};
-pub use recorded_ink::RecordedInk;
+use recorded_ink::RecordedInk;
 pub use redraw::{Redraw, SlideRedraw};
 pub use route::Route;
 pub use settings::{ShowSettings, ShowSetup, ShowSlides};
@@ -265,6 +265,8 @@ pub struct SlideTimeline {
     /// Whether the slide is entered by a morph by word or by letter, which moves the words or
     /// letters of both slides one by one (`docs/design/playback.md`, 「모핑」).
     morph_units: bool,
+    /// The strokes drawn along the slide's recording ([`SlideTimeline::with_recorded_ink`]).
+    ink: RecordedInk,
 }
 
 impl SlideTimeline {
@@ -300,6 +302,7 @@ impl SlideTimeline {
             targets,
             size: slide_size(deck),
             seed: 0,
+            ink: RecordedInk::default(),
         })
     }
 
@@ -343,6 +346,7 @@ impl SlideTimeline {
             targets,
             size: slide_size(deck),
             seed: 0,
+            ink: RecordedInk::default(),
         }))
     }
 
@@ -353,6 +357,29 @@ impl SlideTimeline {
     pub fn with_seed(mut self, seed: u64) -> Self {
         self.seed = seed;
         self
+    }
+
+    /// This timeline with the strokes recorded on the slide, the one at `index` of `deck` it was
+    /// read from, drawn along the times they were drawn at, up to how far a position says the
+    /// recording has played ([`At::recorded`]): for a show that plays the recorded times. A
+    /// timeline read draws every stroke whole at every position. Reads the slide's ink action
+    /// files, in time proportional to the points of its recorded strokes.
+    #[must_use]
+    pub fn with_recorded_ink(mut self, deck: &Deck, index: usize) -> Self {
+        self.ink = RecordedInk::of(deck, index);
+        self
+    }
+
+    /// The keys of the groups that draw the strokes the timeline draws along their times.
+    pub fn recorded_keys(&self) -> impl Iterator<Item = &str> {
+        self.ink.keys()
+    }
+
+    /// Whether every recorded stroke is drawn whole at `at`.
+    #[must_use]
+    pub fn strokes_whole(&self, at: &At) -> bool {
+        at.recorded
+            .is_none_or(|shown| self.ink.next(shown).is_none())
     }
 
     /// How many steps the slide has: step 0 (what plays when it starts, possibly nothing)
@@ -620,6 +647,19 @@ impl SlideTimeline {
         (Cow::Owned(targets), missing)
     }
 
+    /// When more of a recorded stroke is drawn after `at`; [`NextChange::Settled`] once every
+    /// stroke is drawn whole.
+    #[must_use]
+    pub fn next_stroke(&self, at: &At) -> NextChange {
+        let next = at
+            .recorded
+            .and_then(|shown| Some(self.ink.next(shown)?.saturating_sub(shown)));
+        match next {
+            Some(wait) => NextChange::At(at.t.saturating_add(wait)),
+            None => NextChange::Settled,
+        }
+    }
+
     /// What changes next after `at`, in the step's time.
     #[must_use]
     pub fn next_change(&self, at: &At) -> NextChange {
@@ -648,9 +688,11 @@ impl SlideTimeline {
                 }
             }
         }
-        match next {
-            Some(wait) => NextChange::At(ms(f64::from(at.t) + wait)),
-            None => NextChange::Settled,
+        let next = next.map(|wait| ms(f64::from(at.t) + wait));
+        match (next, self.next_stroke(at)) {
+            (Some(n), NextChange::At(stroke)) => NextChange::At(n.min(stroke)),
+            (Some(n), _) => NextChange::At(n),
+            (None, stroke) => stroke,
         }
     }
 }
@@ -744,9 +786,12 @@ fn played(
     };
     state.approximated.sort();
     state.approximated.dedup();
-    let (list, skipped_apply) =
+    let (mut list, skipped_apply) =
         apply::apply(restyled.as_ref().unwrap_or(&rest.list), &targets, &state)?;
     skipped.extend(skipped_apply);
+    if let Some(shown) = at.recorded {
+        timeline.ink.draw(&mut list, shown)?;
+    }
     Ok(Played {
         frame: Frame {
             list,

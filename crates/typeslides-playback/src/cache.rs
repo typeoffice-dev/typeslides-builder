@@ -17,6 +17,8 @@ pub const HELD: usize = 4;
 pub struct Timelines {
     held: Vec<(String, Arc<SlideTimeline>)>,
     seed: u64,
+    /// Whether the timelines draw the slides' recorded strokes along their times.
+    recorded: bool,
 }
 
 impl Timelines {
@@ -29,8 +31,18 @@ impl Timelines {
     #[must_use]
     pub fn seeded(seed: u64) -> Self {
         Self {
-            held: Vec::new(),
             seed,
+            ..Self::default()
+        }
+    }
+
+    /// Reads the timelines with the slides' recorded strokes from now on, or without: a show
+    /// that plays the recorded times draws the strokes along them
+    /// ([`SlideTimeline::with_recorded_ink`]). A change drops the timelines held.
+    pub fn set_recorded(&mut self, recorded: bool) {
+        if self.recorded != recorded {
+            self.recorded = recorded;
+            self.held.clear();
         }
     }
 
@@ -52,7 +64,11 @@ impl Timelines {
             self.held.push(entry);
             return Ok(timeline);
         }
-        let timeline = Arc::new(SlideTimeline::read(deck, index)?.with_seed(self.seed));
+        let read = SlideTimeline::read(deck, index)?.with_seed(self.seed);
+        let timeline = Arc::new(match self.recorded {
+            true => read.with_recorded_ink(deck, index),
+            false => read,
+        });
         self.held.push((key.to_owned(), timeline.clone()));
         if self.held.len() > HELD {
             self.held.remove(0);

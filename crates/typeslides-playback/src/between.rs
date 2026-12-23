@@ -1,6 +1,8 @@
 //! The picture of a slide change at a time: the outgoing slide at the end of its last step and
-//! the incoming slide at its start, composed through the incoming slide's transition. A morph
-//! pairs the two slides' elements, which each slide's timeline holds.
+//! the incoming slide at its start, composed through the incoming slide's transition. A recorded
+//! stroke is whole on the outgoing slide and not started on the incoming one, whose recording
+//! plays from the transition's end. A morph pairs the two slides' elements, which each slide's
+//! timeline holds.
 
 use typeslides_model::deck::Deck;
 
@@ -111,7 +113,12 @@ fn composed(
         &last_position(from.timeline),
         from_redraw,
     )?;
-    let incoming = played(into.rest, into.timeline, &At::step(0, 0), into_redraw)?;
+    let incoming = played(
+        into.rest,
+        into.timeline,
+        &At::step(0, 0).with_recorded(0),
+        into_redraw,
+    )?;
     let mut played = match kind.kind {
         TransitionKind::Morph(option) => {
             let u = if kind.duration == 0 {
