@@ -338,6 +338,7 @@ end_column }`이고, `jsxDEV`는 노드에 함수 컴포넌트 호출의 위치(
 | `override-redundant` | `frame` 지우기 | `spPr/xfrm` |
 | `override-redundant` | `size` 지우기 | `txBody` |
 | `hex-theme` | 색이 같은 테마 슬롯이 하나일 때 `{ scheme: <슬롯> }` | `**/srgbClr`, `**/schemeClr` |
+| `import-renamed` | 이전 패키지 이름을 지금 이름으로 바꾸기 | 없음. 진단 요소 없이 두 모델 전체를 비교한다 |
 
 prop 단위 수정안은 진단의 원문 위치에서 요소를 다시 읽어(`element_at`) 그 prop의 특성이나 리터럴 범위로
 만든다. `prop-unknown`은 가까운 prop 이름마다 이름 바꾸기(선택), `unit-missing`은 덱의 작성 단위나 그 값

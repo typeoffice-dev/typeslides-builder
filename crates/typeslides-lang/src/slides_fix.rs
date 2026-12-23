@@ -96,4 +96,53 @@ mod tests {
             results[0].differences
         );
     }
+
+    /// The quarterly deck with the motion slide importing the package by its earlier name.
+    fn earlier_name_deck() -> (Files, Files) {
+        let written = read_folder(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"),
+        )
+        .expect("the quarterly deck reads");
+        let mut files = written.clone();
+        let text = String::from_utf8(files[MOTION].clone()).expect("UTF-8");
+        let text = text.replace("@typeslides/components", "@slideglance/components");
+        files.insert(MOTION.into(), text.into_bytes());
+        (written, files)
+    }
+
+    #[test]
+    fn the_fix_of_an_earlier_package_name_is_applied_without_an_element_at_it() {
+        let (written, files) = earlier_name_deck();
+        let (outcome, fixed) = fix_deck(&files, ENTRY, None);
+        let result = outcome
+            .fixes
+            .iter()
+            .find(|r| r.diagnostic.code == Code::ImportRenamed)
+            .expect("the earlier name is reported");
+        assert!(result.applied, "{result:#?}");
+        assert_eq!(fixed.expect("a fix was applied")[MOTION], written[MOTION]);
+    }
+
+    #[test]
+    fn a_fix_with_no_declared_path_that_changes_the_model_is_not_applied() {
+        let (_, files) = earlier_name_deck();
+        let base = run(&files, ENTRY, None);
+        let mut d = base
+            .report
+            .diagnostics
+            .iter()
+            .find(|d| d.code == Code::ImportRenamed)
+            .map(|d| Diagnostic::clone(d))
+            .expect("the earlier name is reported");
+        d.fixes[0].edits.push(edit_of(
+            &files,
+            "x: \"19cm\", y: \"5cm\", width: \"4cm\"",
+            "x: \"19cm\", y: \"5cm\", width: \"5cm\"",
+        ));
+        let run = |f: &Files| run(f, ENTRY, None);
+        let (results, fixed) = apply_safe_fixes(&SLIDES_LANG, &files, &run, &base, &[d]);
+        assert!(fixed.is_none());
+        assert!(!results[0].applied);
+        assert!(!results[0].differences.is_empty(), "{results:#?}");
+    }
 }
