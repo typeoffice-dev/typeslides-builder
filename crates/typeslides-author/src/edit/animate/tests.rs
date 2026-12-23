@@ -1,0 +1,362 @@
+use super::*;
+use typecore_author::position;
+
+const SLIDE: &str = "export default (\n  <Slide key=\"a\">\n    <Shape key=\"one\" />\n    <Shape key=\"two\" />\n    <Animate>\n      <Fade target=\"one\" />\n      <FlyIn target=\"two\" start=\"withPrevious\" from=\"left\" />\n      <Wipe target=\"one\" start=\"afterPrevious\" duration={2} />\n    </Animate>\n  </Slide>\n);\n";
+const PLAIN: &str =
+    "export default (\n  <Slide key=\"a\">\n    <Shape key=\"one\" />\n  </Slide>\n);\n";
+
+fn slide(source: &str) -> Source {
+    let offset = source.find("<Slide").unwrap();
+    let (line, column) = position(source, offset);
+    Source {
+        file: "deck.tsx".into(),
+        line,
+        column,
+        end_line: line,
+        end_column: column,
+    }
+}
+
+fn run(source: &str, patches: Vec<Patch>) -> String {
+    apply(source, &patches)
+}
+
+#[test]
+fn the_effects_are_read_in_order() {
+    let a = animate_source("deck.tsx", SLIDE, &slide(SLIDE))
+        .unwrap()
+        .unwrap();
+    let names: Vec<_> = a.effects.iter().map(|e| e.component.as_str()).collect();
+    assert_eq!(names, ["Fade", "FlyIn", "Wipe"]);
+    assert_eq!(a.effects[1].start.as_deref(), Some("withPrevious"));
+    assert_eq!(a.effects[1].target.as_deref(), Some("two"));
+    assert_eq!(a.effects[1].from.as_deref(), Some("left"));
+    assert_eq!(a.effects[2].duration, Some(2.0));
+    assert_eq!(a.effects[2].delay, Some(0.0));
+    assert!(
+        animate_source("deck.tsx", PLAIN, &slide(PLAIN))
+            .unwrap()
+            .is_none()
+    );
+}
+
+const PLAYED: &str = "<Slide>\n  <Animate>\n    <Fade target=\"a\" repeat={2} autoReverse speed=\"50%\" />\n    <Zoom target=\"b\" trigger=\"a\" repeat=\"untilNextClick\" rewind={false} accel={slow} />\n  </Animate>\n</Slide>\n";
+
+#[test]
+fn every_prop_an_effect_writes_is_read_with_its_literal() {
+    let a = animate_source("deck.tsx", PLAYED, &slide(PLAYED))
+        .unwrap()
+        .unwrap();
+    let written = |i: usize| -> Vec<(&str, Option<&EffectValue>)> {
+        a.effects[i]
+            .props
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_ref()))
+            .collect()
+    };
+    let text = |s: &str| EffectValue::Text(s.to_string());
+    assert_eq!(
+        written(0),
+        [
+            // An attribute without a value is true.
+            ("autoReverse", Some(&EffectValue::Flag(true))),
+            ("repeat", Some(&EffectValue::Number(2.0))),
+            ("speed", Some(&text("50%"))),
+            ("target", Some(&text("a"))),
+        ]
+    );
+    assert_eq!(
+        written(1),
+        [
+            // A computed value is no literal.
+            ("accel", None),
+            ("repeat", Some(&text("untilNextClick"))),
+            ("rewind", Some(&EffectValue::Flag(false))),
+            ("target", Some(&text("b"))),
+            ("trigger", Some(&text("a"))),
+        ]
+    );
+    assert_eq!(a.effects[0].trigger(), None);
+    assert_eq!(a.effects[1].trigger(), Some("a"));
+}
+
+#[test]
+fn a_flag_and_a_trigger_are_written_on_the_effect() {
+    let at = slide(PLAYED);
+    let set = |i, name, v: Option<EffectValue>| {
+        run(
+            PLAYED,
+            set_effect_prop("deck.tsx", PLAYED, &at, i, name, v.as_ref()).unwrap(),
+        )
+    };
+    assert_eq!(
+        set(0, "rewind", Some(EffectValue::Flag(true))),
+        PLAYED.replace("speed=\"50%\" />", "speed=\"50%\" rewind={true} />")
+    );
+    assert_eq!(
+        set(0, "autoReverse", Some(EffectValue::Flag(false))),
+        PLAYED.replace(" autoReverse ", " autoReverse={false} ")
+    );
+    assert_eq!(
+        set(1, "trigger", None),
+        PLAYED.replace(" trigger=\"a\"", "")
+    );
+    assert!(set_effect_prop("deck.tsx", PLAYED, &at, 1, "accel", None).is_err());
+}
+
+const KEPT_SLIDE: &str = "<Slide>\n  <Animate>\n    <Fade target=\"a\" />\n    <Kept effect={{ cTn: { presetClass: \"emph\", presetId: 8 } }} start=\"withPrevious\" />\n  </Animate>\n</Slide>\n";
+
+#[test]
+fn a_kept_effect_is_read_among_the_effects_and_changes_only_its_order_start_and_trigger() {
+    let at = slide(KEPT_SLIDE);
+    let a = animate_source("deck.tsx", KEPT_SLIDE, &at)
+        .unwrap()
+        .unwrap();
+    let names: Vec<_> = a.effects.iter().map(|e| e.component.as_str()).collect();
+    assert_eq!(names, ["Fade", KEPT]);
+    assert_eq!(a.effects[1].start.as_deref(), Some("withPrevious"));
+    let started = run(
+        KEPT_SLIDE,
+        set_effect_prop(
+            "deck.tsx",
+            KEPT_SLIDE,
+            &at,
+            1,
+            "start",
+            Some(&EffectValue::Text("afterPrevious".into())),
+        )
+        .unwrap(),
+    );
+    assert!(started.contains("start=\"afterPrevious\" />"), "{started}");
+    let triggered = run(
+        KEPT_SLIDE,
+        set_effect_prop(
+            "deck.tsx",
+            KEPT_SLIDE,
+            &at,
+            1,
+            "trigger",
+            Some(&EffectValue::Text("b".into())),
+        )
+        .unwrap(),
+    );
+    assert!(
+        triggered.contains("start=\"withPrevious\" trigger=\"b\" />"),
+        "{triggered}"
+    );
+    for name in ["duration", "delay", "from", "repeat", "speed"] {
+        assert!(
+            set_effect_prop(
+                "deck.tsx",
+                KEPT_SLIDE,
+                &at,
+                1,
+                name,
+                Some(&EffectValue::Number(1.0))
+            )
+            .is_err(),
+            "{name}"
+        );
+    }
+    let moved = run(
+        KEPT_SLIDE,
+        move_effect("deck.tsx", KEPT_SLIDE, &at, 1, 0).unwrap(),
+    );
+    assert!(
+        moved.find("<Kept").unwrap() < moved.find("<Fade").unwrap(),
+        "{moved}"
+    );
+}
+
+#[test]
+fn removing_the_middle_effect_leaves_the_rest_as_written() {
+    let out = run(
+        SLIDE,
+        remove_effect("deck.tsx", SLIDE, &slide(SLIDE), 1).unwrap(),
+    );
+    assert_eq!(
+        out,
+        SLIDE.replace(
+            "      <FlyIn target=\"two\" start=\"withPrevious\" from=\"left\" />\n",
+            ""
+        )
+    );
+}
+
+#[test]
+fn removing_the_first_effect_leaves_the_next_effects_start_as_written() {
+    let src = "<Slide>\n  <Animate>\n    <Fade target=\"a\" />\n    <Wipe target=\"b\" start=\"afterPrevious\" duration={2} />\n  </Animate>\n</Slide>\n";
+    let out = run(src, remove_effect("deck.tsx", src, &slide(src), 0).unwrap());
+    assert_eq!(
+        out,
+        "<Slide>\n  <Animate>\n    <Wipe target=\"b\" start=\"afterPrevious\" duration={2} />\n  </Animate>\n</Slide>\n"
+    );
+}
+
+#[test]
+fn removing_the_last_effect_removes_animate() {
+    let src = "<Slide>\n  <Shape key=\"a\" />\n  <Animate>\n    <Fade target=\"a\" />\n  </Animate>\n</Slide>\n";
+    let out = run(src, remove_effect("deck.tsx", src, &slide(src), 0).unwrap());
+    assert_eq!(out, "<Slide>\n  <Shape key=\"a\" />\n</Slide>\n");
+}
+
+#[test]
+fn an_effect_moves_later_and_earlier() {
+    let src = "<Slide>\n  <Animate>\n    <Fade target=\"a\" />\n    <Zoom target=\"b\" start=\"withPrevious\" />\n    <Split target=\"c\" />\n  </Animate>\n</Slide>\n";
+    let later = run(
+        src,
+        move_effect("deck.tsx", src, &slide(src), 1, 2).unwrap(),
+    );
+    assert_eq!(
+        later,
+        "<Slide>\n  <Animate>\n    <Fade target=\"a\" />\n    <Split target=\"c\" />\n    <Zoom target=\"b\" start=\"withPrevious\" />\n  </Animate>\n</Slide>\n"
+    );
+    let earlier = run(
+        src,
+        move_effect("deck.tsx", src, &slide(src), 2, 0).unwrap(),
+    );
+    assert_eq!(
+        earlier,
+        "<Slide>\n  <Animate>\n    <Split target=\"c\" />\n    <Fade target=\"a\" />\n    <Zoom target=\"b\" start=\"withPrevious\" />\n  </Animate>\n</Slide>\n"
+    );
+    assert!(
+        move_effect("deck.tsx", src, &slide(src), 1, 1)
+            .unwrap()
+            .is_empty()
+    );
+    // The effect moved ahead of a click effect keeps its own start; being first, it starts
+    // with the slide.
+    let first = run(
+        src,
+        move_effect("deck.tsx", src, &slide(src), 1, 0).unwrap(),
+    );
+    assert_eq!(
+        first,
+        "<Slide>\n  <Animate>\n    <Zoom target=\"b\" start=\"withPrevious\" />\n    <Fade target=\"a\" />\n    <Split target=\"c\" />\n  </Animate>\n</Slide>\n"
+    );
+}
+
+#[test]
+fn props_are_set_replaced_and_taken_out() {
+    let s = slide(SLIDE);
+    let set = |i, name, v: Option<EffectValue>| {
+        run(
+            SLIDE,
+            set_effect_prop("deck.tsx", SLIDE, &s, i, name, v.as_ref()).unwrap(),
+        )
+    };
+    assert_eq!(
+        set(1, "start", Some(EffectValue::Text("afterPrevious".into()))),
+        SLIDE.replace("start=\"withPrevious\"", "start=\"afterPrevious\"")
+    );
+    // The first effect may start with the slide.
+    assert_eq!(
+        set(0, "start", Some(EffectValue::Text("afterPrevious".into()))),
+        SLIDE.replacen(
+            "<Fade target=\"one\" />",
+            "<Fade target=\"one\" start=\"afterPrevious\" />",
+            1
+        )
+    );
+    assert_eq!(
+        set(2, "duration", Some(EffectValue::Number(0.5))),
+        SLIDE.replace("duration={2}", "duration={0.5}")
+    );
+    assert_eq!(
+        set(1, "from", Some(EffectValue::Text("top".into()))),
+        SLIDE.replace("from=\"left\"", "from=\"top\"")
+    );
+    assert_eq!(set(2, "duration", None), SLIDE.replace(" duration={2}", ""));
+    assert!(set_effect_prop("deck.tsx", SLIDE, &s, 5, "start", None).is_err());
+    let computed =
+        "<Slide>\n  <Animate>\n    <Fade target=\"a\" duration={d} />\n  </Animate>\n</Slide>\n";
+    assert!(set_effect_prop("deck.tsx", computed, &slide(computed), 0, "duration", None).is_err());
+}
+
+#[test]
+fn an_effect_is_added_in_a_new_or_existing_animate() {
+    let s = slide(SLIDE);
+    let out = run(
+        SLIDE,
+        add_effect("deck.tsx", SLIDE, &s, Some(1), "Wipe", "two", Some("top")).unwrap(),
+    );
+    assert!(
+        out.contains(
+            "<Fade target=\"one\" />\n      <Wipe target=\"two\" from=\"top\" />\n      <FlyIn"
+        ),
+        "{out}"
+    );
+    let out = run(
+        SLIDE,
+        add_effect("deck.tsx", SLIDE, &s, None, "Zoom", "two", Some("top")).unwrap(),
+    );
+    assert!(
+        out.contains("<Zoom target=\"two\" />\n    </Animate>"),
+        "{out}"
+    );
+    let p = slide(PLAIN);
+    let out = run(
+        PLAIN,
+        add_effect("deck.tsx", PLAIN, &p, None, "Fade", "one", None).unwrap(),
+    );
+    assert_eq!(
+        out,
+        "import { Animate, Fade } from \"@typeslides/components\";\nexport default (\n  <Slide key=\"a\">\n    <Shape key=\"one\" />\n    <Animate>\n      <Fade target=\"one\" />\n    </Animate>\n  </Slide>\n);\n"
+    );
+    assert!(add_effect("deck.tsx", PLAIN, &p, None, "Box", "one", None).is_err());
+    // An added first effect leaves the old first effect after it, which starts as written.
+    let src = "<Slide>\n  <Animate>\n    <Fade target=\"a\" start=\"onClick\" />\n  </Animate>\n</Slide>\n";
+    let out = run(
+        src,
+        add_effect("deck.tsx", src, &slide(src), Some(0), "Zoom", "b", None).unwrap(),
+    );
+    assert!(
+        out.contains("<Slide>\n  <Animate>\n    <Zoom target=\"b\" />\n    <Fade"),
+        "{out}"
+    );
+}
+
+#[test]
+fn an_effect_for_a_keyless_shape_writes_its_key_in_the_same_patch() {
+    let src = "export default (\n  <Slide>\n    <Shape name=\"Total\" />\n  </Slide>\n);\n";
+    let shape = {
+        let o = src.find("<Shape").unwrap();
+        let (line, column) = position(src, o);
+        Source {
+            file: "deck.tsx".into(),
+            line,
+            column,
+            end_line: line,
+            end_column: column,
+        }
+    };
+    let patches =
+        add_effect_for_shape("deck.tsx", src, &slide(src), &shape, None, "Fade", None).unwrap();
+    assert_eq!(patches.len(), 1);
+    let out = run(src, patches);
+    assert!(
+        out.contains("<Shape key=\"total\" name=\"Total\" />"),
+        "{out}"
+    );
+    assert!(out.contains("<Fade target=\"total\" />"), "{out}");
+    assert!(out.starts_with("import { Animate, Fade }"), "{out}");
+    // A shape that has a key is used as it is.
+    let keyed = "export default (\n  <Slide>\n    <Shape key=\"x\" />\n  </Slide>\n);\n";
+    let o = keyed.find("<Shape").unwrap();
+    let (line, column) = position(keyed, o);
+    let at = Source {
+        file: "deck.tsx".into(),
+        line,
+        column,
+        end_line: line,
+        end_column: column,
+    };
+    let out = run(
+        keyed,
+        add_effect_for_shape("deck.tsx", keyed, &slide(keyed), &at, None, "Fade", None).unwrap(),
+    );
+    assert!(
+        out.contains("<Fade target=\"x\" />") && !out.contains("x-2"),
+        "{out}"
+    );
+}
