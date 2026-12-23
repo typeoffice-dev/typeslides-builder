@@ -92,6 +92,8 @@ mod condition_tests;
 #[cfg(test)]
 mod container_tests;
 #[cfg(test)]
+mod follow_tests;
+#[cfg(test)]
 mod graphic_tests;
 #[cfg(test)]
 mod input_tests;
@@ -154,7 +156,7 @@ pub use recorded_ink::RecordedInk;
 pub use redraw::{Redraw, SlideRedraw};
 pub use route::Route;
 pub use settings::{ShowSettings, ShowSetup, ShowSlides};
-pub use show::{Input, Position, ShowKind, ShowPlan};
+pub use show::{Followed, Input, Position, ShowKind, ShowPlan};
 use slide_timing::SlideTiming;
 pub use sound::{
     Bookmark, CaptionTrack, EffectSound, LinkFeedback, MediaEnds, MediaKind, MediaObject,

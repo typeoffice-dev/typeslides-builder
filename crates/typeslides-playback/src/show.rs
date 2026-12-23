@@ -3,7 +3,11 @@
 //! back, a jump, time passing) moves the show. Nothing here reads a clock: time comes in as
 //! [`Input::Elapsed`].
 
+mod follow;
+
 use std::collections::BTreeSet;
+
+pub use follow::Followed;
 
 use typecore_draw::Jump;
 use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
