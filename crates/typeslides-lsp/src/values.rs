@@ -5,30 +5,29 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-use lsp_types::{CompletionItem, CompletionItemKind, CompletionTextEdit, TextEdit};
+use lsp_types::CompletionItemKind;
 use typecore_author::{Literal, LiteralRange, StructureIndex, Tag, Value};
 use typeslides_registry::Registry;
 use typeslides_registry::meta::{DeckValues, PropSource};
 
 use crate::Slides;
 use crate::slides::said;
-use typecore_lsp::LineIndex;
-use typecore_lsp::{Deck, ProductCompletion, attribute_text, component_of};
-use typecore_model::language::Language;
+use typecore_lsp::{
+    CompletionContext, CompletionEntry, ProductCompletion, attribute_text, component_of,
+};
 
 /// The values the deck gives the prop whose value holds `offset`, where its record names
 /// where they come from.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn deck_values(
-    deck: &mut Deck<Slides>,
-    product: &Slides,
-    path: &str,
-    index: &StructureIndex,
-    text: &str,
-    lines: &LineIndex,
-    offset: usize,
-    language: Language,
-) -> Option<Vec<CompletionItem>> {
+pub(crate) fn deck_values(c: CompletionContext<'_, Slides>) -> Option<Vec<CompletionEntry>> {
+    let CompletionContext {
+        documents,
+        product,
+        path,
+        index,
+        text: _,
+        offset,
+        language,
+    } = c;
     let (element, attribute) = index.elements.iter().enumerate().find_map(|(i, e)| {
         e.ranges
             .attributes
@@ -39,7 +38,7 @@ pub(crate) fn deck_values(
     let value = attribute.value.as_ref()?;
     // The innermost literal holding the offset, and the object key it stands under.
     let (literal, key) = literal_at(value, offset, None)?;
-    let component = component_of(deck, path, index, element, product).ok()?;
+    let component = component_of(documents, path, index, element, product).ok()?;
     let source = if key.as_deref() == Some("scheme") {
         Some(DeckValues::ThemeColor)
     } else if key.is_none() {
@@ -47,21 +46,18 @@ pub(crate) fn deck_values(
     } else {
         None
     }?;
-    let snapshot = deck.good()?;
+    let snapshot = documents.good()?;
     let context = snapshot.context.as_ref()?;
     let quoted = matches!(literal.value, Literal::String(_));
     let replace = if quoted {
-        lines.range(
-            text,
-            literal.range.start + 1
-                ..literal
-                    .range
-                    .end
-                    .saturating_sub(1)
-                    .max(literal.range.start + 1),
-        )
+        literal.range.start + 1
+            ..literal
+                .range
+                .end
+                .saturating_sub(1)
+                .max(literal.range.start + 1)
     } else {
-        lines.range(text, literal.range.clone())
+        literal.range.clone()
     };
     let slide_layout =
         || enclosing_slide(index, element).and_then(|s| attribute_text(index, s, "layout"));
@@ -166,13 +162,16 @@ pub(crate) fn deck_values(
         values
             .into_iter()
             .enumerate()
-            .map(|(i, (value, detail))| CompletionItem {
+            .map(|(i, (value, detail))| CompletionEntry {
                 label: value.clone(),
-                kind: Some(CompletionItemKind::VALUE),
+                kind: CompletionItemKind::VALUE,
                 detail: (!detail.is_empty()).then_some(detail),
-                sort_text: Some(format!("{i:04}")),
-                text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(replace, value))),
-                ..CompletionItem::default()
+                sort_text: format!("{i:04}"),
+                filter_text: None,
+                replace: replace.clone(),
+                text: value,
+                snippet: false,
+                also: Vec::new(),
             })
             .collect(),
     )
@@ -223,9 +222,5 @@ pub(crate) fn enclosing_slide(index: &StructureIndex, element: usize) -> Option<
 /// A presentation's: slide layout ids, a placeholder's `type` and `idx`, and the other values
 /// a deck gives a prop.
 pub const PRESENTATION_COMPLETION: ProductCompletion<Slides> = ProductCompletion {
-    complete: |c| {
-        deck_values(
-            c.deck, c.product, c.path, c.index, c.text, c.lines, c.offset, c.language,
-        )
-    },
+    complete: deck_values,
 };

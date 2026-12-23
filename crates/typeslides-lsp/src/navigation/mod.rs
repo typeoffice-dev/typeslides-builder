@@ -4,22 +4,26 @@
 //! key, and the deck's structure as symbols, over the server's positions.
 
 mod rename;
+#[cfg(feature = "server")]
+mod server;
+#[cfg(feature = "server")]
 mod symbols;
 
 use std::ptr;
 
-use lsp_server::ErrorCode;
-use lsp_types::{GotoDefinitionParams, GotoDefinitionResponse};
 use typecore_registry::Node;
 
 use crate::Slides;
 use crate::values::enclosing_slide;
 use typecore_lsp::{
-    Server, at, attribute_text, component_of, literal_text, node_of, nodes, prop_number, prop_str,
-    tag_location, value_at,
+    Documents, Place, attribute_text, component_of, literal_text, node_of, nodes, prop_number,
+    prop_str, tag_place, value_at,
 };
 
-pub(crate) use rename::rename;
+pub use rename::rename_at;
+#[cfg(feature = "server")]
+pub(crate) use server::{definition, rename};
+#[cfg(feature = "server")]
 pub(crate) use symbols::{document_symbols, workspace_symbols};
 
 /// The slide node holding a node of the tree.
@@ -29,35 +33,20 @@ pub(crate) fn slide_of<'t>(tree: &'t Node, target: &Node) -> Option<&'t Node> {
         .find(|s| !nodes(s, &|n| ptr::eq(n, target)).is_empty())
 }
 
-/// Where a deck value written at the position is defined: a slide layout, a placeholder of
-/// the slide's layout, the theme, a keyed element of the slide, a slide.
-pub(crate) fn definition(
-    server: &mut Server<'_, Slides>,
-    p: GotoDefinitionParams,
-) -> Result<Option<GotoDefinitionResponse>, (ErrorCode, String)> {
-    let pos = p.text_document_position_params;
-    let Some(at) = at(server, &pos.text_document.uri, pos.position) else {
-        return Ok(None);
-    };
-    let Some((deck, product)) = server.deck(&at.root) else {
-        return Ok(None);
-    };
-    let Some(snapshot) = deck.good() else {
-        return Ok(None);
-    };
-    let Some(tree) = snapshot.tree.as_ref() else {
-        return Ok(None);
-    };
-    let Some(index) = deck.index(&at.path) else {
-        return Ok(None);
-    };
-    let Some(v) = value_at(&index, at.offset) else {
-        return Ok(None);
-    };
-    let Some(value) = literal_text(&v.literal) else {
-        return Ok(None);
-    };
-    let component = component_of(deck, &at.path, &index, v.element, product).unwrap_or_default();
+/// Where a deck value written at byte `offset` of the module at `path` is defined: a slide
+/// layout, a placeholder of the slide's layout, the theme, a keyed element of the slide, a slide.
+pub fn definition_at(
+    docs: &mut Documents<Slides>,
+    product: &Slides,
+    path: &str,
+    offset: usize,
+) -> Option<Place> {
+    let snapshot = docs.good()?;
+    let tree = snapshot.tree.as_ref()?;
+    let index = docs.index(path)?;
+    let v = value_at(&index, offset)?;
+    let value = literal_text(&v.literal)?;
+    let component = component_of(docs, path, &index, v.element, product).unwrap_or_default();
     let target: Option<&Node> = match (v.key.as_deref(), v.attribute.as_str()) {
         (Some("scheme"), _) => nodes(tree, &|n| n.component == "Theme").into_iter().next(),
         (None, "layout") => layout_node(tree, &value),
@@ -74,7 +63,7 @@ pub(crate) fn definition(
             })
         }
         (None, "target" | "anchor") => {
-            let here = node_of(deck, &snapshot, &index, &at.path, v.element);
+            let here = node_of(docs, &snapshot, &index, path, v.element);
             here.and_then(|h| slide_of(tree, h)).and_then(|s| {
                 nodes(s, &|n| n.key.as_deref() == Some(value.as_str()))
                     .into_iter()
@@ -88,10 +77,8 @@ pub(crate) fn definition(
         .next(),
         _ => None,
     };
-    let Some(source) = target.and_then(|n| n.source.clone()) else {
-        return Ok(None);
-    };
-    Ok(tag_location(deck, &snapshot, &source).map(GotoDefinitionResponse::Scalar))
+    let source = target.and_then(|n| n.source.clone())?;
+    tag_place(docs, &snapshot, &source)
 }
 
 fn layout_node<'t>(tree: &'t Node, id: &str) -> Option<&'t Node> {

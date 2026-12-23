@@ -38,7 +38,7 @@ base64.workspace = true
 typeslides-registry = { workspace = true, features = ["package"] }
 typecore-registry.workspace = true
 typeslides-lsp = { workspace = true }
-typecore-lsp.workspace = true
+typecore-lsp = { workspace = true, features = ["server"] }
 lsp-server = { workspace = true }
 lsp-types = { workspace = true }
 libtest-mimic = { workspace = true }

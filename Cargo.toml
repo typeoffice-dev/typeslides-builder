@@ -44,10 +44,10 @@ typecore-script = { git = "https://github.com/typeoffice-dev/typecore", rev = "5
 typeslides-script = { path = "crates/typeslides-script", version = "0.1.0-preview.17" }
 typecore-doc = { git = "https://github.com/typeoffice-dev/typecore", rev = "579466dcdc08389b26fd753b6e70764626f70c0a" }
 typecore-lang = { git = "https://github.com/typeoffice-dev/typecore", rev = "579466dcdc08389b26fd753b6e70764626f70c0a" }
-typecore-lsp = { git = "https://github.com/typeoffice-dev/typecore", rev = "579466dcdc08389b26fd753b6e70764626f70c0a" }
+typecore-lsp = { git = "https://github.com/typeoffice-dev/typecore", rev = "579466dcdc08389b26fd753b6e70764626f70c0a", default-features = false }
 typeslides-doc = { path = "crates/typeslides-doc", version = "0.1.0-preview.17" }
 typeslides-lang = { path = "crates/typeslides-lang", version = "0.1.0-preview.17" }
-typeslides-lsp = { path = "crates/typeslides-lsp", version = "0.1.0-preview.17" }
+typeslides-lsp = { path = "crates/typeslides-lsp", version = "0.1.0-preview.17", default-features = false }
 typecore-draw = { git = "https://github.com/typeoffice-dev/typecore", rev = "579466dcdc08389b26fd753b6e70764626f70c0a" }
 typecore-image = { git = "https://github.com/typeoffice-dev/typecore", rev = "579466dcdc08389b26fd753b6e70764626f70c0a" }
 typecore-render = { git = "https://github.com/typeoffice-dev/typecore", rev = "579466dcdc08389b26fd753b6e70764626f70c0a" }
