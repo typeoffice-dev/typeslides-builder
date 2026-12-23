@@ -101,7 +101,6 @@
       "type": "string"
     },
     "only": {
-      "default": [],
       "description": "The keys of the rows to check and write; every row when none is named.",
       "items": {
         "type": "string"
@@ -125,7 +124,6 @@
       "type": "object"
     },
     "variants": {
-      "default": [],
       "description": "Document variant combinations (axis to choice id); each row makes one file per\ncombination. Without any, each row makes one file of the deck's default variants.",
       "items": {
         "additionalProperties": {

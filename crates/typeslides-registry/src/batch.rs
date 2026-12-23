@@ -24,7 +24,7 @@ pub struct BatchFile {
     pub variables: BTreeMap<String, BatchVariable>,
     /// Document variant combinations (axis to choice id); each row makes one file per
     /// combination. Without any, each row makes one file of the deck's default variants.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub variants: Vec<BTreeMap<String, String>>,
     /// The file name without its extension: `{column}` becomes the row's value in that column,
     /// `{변형}` the combination's name. Characters a file name cannot hold become `_`.
@@ -38,8 +38,19 @@ pub struct BatchFile {
     #[serde(default)]
     pub existing: BatchExisting,
     /// The keys of the rows to check and write; every row when none is named.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub only: Vec<String>,
+}
+
+impl BatchFile {
+    /// The settings as the file holds them, a list with nothing in it left out.
+    ///
+    /// # Errors
+    ///
+    /// The settings do not write as JSON.
+    pub fn written(&self) -> serde_json::Result<String> {
+        serde_json::to_string_pretty(self).map(|text| format!("{text}\n"))
+    }
 }
 
 fn default_formats() -> Vec<BatchFormat> {
@@ -94,6 +105,24 @@ mod tests {
         assert_eq!(file.existing, BatchExisting::Overwrite);
         let unknown = text.replace("\"out\"", "\"to\": 1, \"out\"");
         assert!(serde_json::from_str::<BatchFile>(&unknown).is_err());
+        // What an app writes holds every part the file was opened with.
+        let written = file.written().expect("writes");
+        let again: BatchFile = serde_json::from_str(&written).expect("settings");
+        assert_eq!(again, file);
+    }
+
+    #[test]
+    fn a_list_with_nothing_in_it_is_left_out_of_the_file_written() {
+        let text = r#"{ "rows": { "file": "a.csv", "key": "k" }, "name": "{k}", "out": "../out" }"#;
+        let file: BatchFile = serde_json::from_str(text).expect("settings");
+        let written = file.written().expect("writes");
+        for left_out in ["variants", "only", "range"] {
+            assert!(!written.contains(left_out), "{left_out}: {written}");
+        }
+        assert_eq!(
+            serde_json::from_str::<BatchFile>(&written).expect("settings"),
+            file
+        );
     }
 
     #[test]
