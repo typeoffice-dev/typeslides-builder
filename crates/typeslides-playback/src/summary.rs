@@ -1,0 +1,283 @@
+//! What the show's plan keeps of one slide (`docs/design/playback.md`, 「슬라이드의 진행」): its
+//! steps and trigger sequences with their lengths, its transition, when it moves on, and what was
+//! recorded with it.
+
+use std::borrow::Cow;
+
+use typeslides_model::deck::Deck;
+use typeslides_model::schema::p;
+
+use crate::clock::{CallPlace, MediaCall, TimedCall};
+use crate::course::{Awaited, Came, Course};
+use crate::input::TriggerEvent;
+use crate::ms;
+use crate::recorded::Recorded;
+use crate::slide_timing::SlideTiming;
+use crate::stage::{Rules, Stage};
+use crate::timeline::{Step, Timeline, Unplayed};
+use crate::transition::Transition;
+
+/// How long a step of a sequence plays, in ms.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Length {
+    /// When it ends, from its start; `None` for one that plays until something ends it, or in
+    /// which something may still start.
+    pub end: Option<u32>,
+    /// When what has started in it has ended; `None` for one that plays until something ends it.
+    pub rest: Option<u32>,
+    /// How long after the end of the step before it it starts by itself; `None` for one that
+    /// waits for a click.
+    pub after: Option<u32>,
+}
+
+impl Length {
+    fn of(step: &Step) -> Self {
+        let rest = step.end.or_else(|| {
+            step.behaviours.iter().try_fold(0.0_f64, |rest, b| {
+                b.time.end().filter(|e| e.is_finite()).map(|e| rest.max(e))
+            })
+        });
+        Self {
+            end: step.end.map(ms),
+            rest: rest.map(ms),
+            after: step.after.map(ms),
+        }
+    }
+}
+
+/// How long everything of a slide plays.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Lengths {
+    pub steps: Vec<Length>,
+    /// What plays beside the sequences, from the slide's start.
+    pub beside: Length,
+    /// The clicks of each trigger sequence.
+    pub triggers: Vec<Vec<Length>>,
+}
+
+impl Lengths {
+    fn of(timeline: &Timeline) -> Self {
+        Self {
+            steps: timeline.steps.iter().map(Length::of).collect(),
+            beside: Length::of(&timeline.beside),
+            triggers: timeline
+                .triggers
+                .iter()
+                .map(|t| t.clicks.iter().map(Length::of).collect())
+                .collect(),
+        }
+    }
+}
+
+/// What the event of a trigger sequence does once the sequence has started (`p:cTn@restart`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Restart {
+    /// It starts the sequence again from its first step.
+    Always,
+    /// It starts the next step, and the first again once the last has ended.
+    WhenNotActive,
+    /// It starts the next step, and nothing once the last has ended.
+    Never,
+}
+
+impl Restart {
+    /// `restart` states nothing as `always` does ([MS-OI29500], the default of `p:cTn@restart`).
+    fn of(restart: Option<&p::TLTimeNodeRestartType>) -> Self {
+        match restart {
+            Some(p::TLTimeNodeRestartType::WhenNotActive) => Self::WhenNotActive,
+            Some(p::TLTimeNodeRestartType::Never) => Self::Never,
+            _ => Self::Always,
+        }
+    }
+}
+
+/// What the plan keeps of one slide. The lengths are those the slide plays before anything its
+/// nodes wait for has come.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SlideSummary {
+    /// The slide's key.
+    pub key: String,
+    /// When each step settles, from its start; `None` for one that plays until ended.
+    pub step_ends: Vec<Option<u32>>,
+    /// The transition into the slide.
+    pub transition: Option<Transition>,
+    /// Whether a click moves past the slide's last step (`advClick`).
+    pub advance_on_click: bool,
+    /// How long after its transition the slide moves on by itself (`advTm`).
+    pub advance_after: Option<u32>,
+    /// Whether the show skips it (`p:sld@show="0"`).
+    pub hidden: bool,
+    /// Each trigger sequence's shape (`p:spTgt@spid`) and how many clicks it plays.
+    pub triggers: Vec<(String, usize)>,
+    /// The event each trigger sequence starts on, sequence for sequence with `triggers`.
+    pub trigger_events: Vec<TriggerEvent>,
+    /// When each click of each trigger sequence settles, from its start, sequence for sequence
+    /// with `triggers`; `None` for a click that plays until ended.
+    pub trigger_click_ends: Vec<Vec<Option<u32>>>,
+    /// When each click was recorded (the slide's event list, else its `TIMING` tag), in ms after
+    /// its transition ended: the `k`th time moves the show on as its `k`th click does when the
+    /// show uses timings. A record past the slide's last step starts nothing.
+    pub recorded: Vec<u32>,
+    /// The recorded media events of the slide's event list (`p14:playEvt`, `p14:pauseEvt`,
+    /// `p14:resumeEvt`, `p14:stopEvt`, `p14:seekEvt`) as media calls, each placed in the step the
+    /// recorded inputs have started by its time and timed from that step's start.
+    pub recorded_media: Vec<TimedCall>,
+    /// What of the slide's show the plan reads and does not play.
+    pub unplayed: Vec<Unplayed>,
+    /// The recorded inputs in time order: the next clicks of `recorded`, the steps back and the
+    /// inputs on shapes.
+    pub(crate) records: Vec<Came>,
+    /// What each trigger sequence's event does once it has started.
+    pub(crate) restarts: Vec<Restart>,
+    /// Whether going back plays the last step a click started again
+    /// (`p:seq@prevAc="skipTimed"`).
+    pub(crate) skips_timed: bool,
+    /// The lengths of the steps, before anything the slide's nodes wait for has come.
+    lengths: Lengths,
+    /// The timing of a slide whose nodes wait for something, which is read again once it comes.
+    timing: Option<SlideTiming>,
+}
+
+impl SlideSummary {
+    /// The summary of the slide at `index` of `deck`.
+    #[must_use]
+    pub fn of(deck: &Deck, index: usize) -> Option<Self> {
+        let slide = deck.slides.get(index)?;
+        // The steps' ends do not depend on colours: the palette is not read.
+        let timing = SlideTiming::read(deck, index, None, None);
+        let read = &timing.timeline;
+        let lengths = Lengths::of(read);
+        let t = slide.slide.transition.as_deref();
+        let Recorded {
+            inputs,
+            media,
+            unplayed,
+        } = Recorded::of(deck, slide);
+        let ends = |steps: &[Length]| steps.iter().map(|step| step.end).collect::<Vec<_>>();
+        let mut out = Self {
+            key: slide.key.clone(),
+            step_ends: ends(&lengths.steps),
+            transition: Transition::of(t, &slide.key),
+            advance_on_click: t.and_then(|t| t.adv_click).unwrap_or(true),
+            advance_after: t
+                .and_then(|t| t.adv_tm.as_deref())
+                .and_then(|a| a.trim().parse::<u32>().ok()),
+            hidden: slide.slide.show == Some(false),
+            triggers: read
+                .triggers
+                .iter()
+                .map(|t| (t.shape.clone(), t.clicks.len()))
+                .collect(),
+            trigger_events: read.triggers.iter().map(|t| t.event.clone()).collect(),
+            trigger_click_ends: lengths.triggers.iter().map(|clicks| ends(clicks)).collect(),
+            recorded: inputs
+                .iter()
+                .filter(|came| came.what == Awaited::Next)
+                .map(|came| came.at)
+                .collect(),
+            recorded_media: Vec::new(),
+            unplayed,
+            records: inputs,
+            restarts: read
+                .triggers
+                .iter()
+                .map(|t| Restart::of(t.restart.as_ref()))
+                .collect(),
+            skips_timed: read.skips_timed,
+            lengths,
+            timing: None,
+        };
+        out.timing = timing.waits().then_some(timing);
+        out.recorded_media = out.placed(&media);
+        Some(out)
+    }
+
+    /// Whether something of the slide waits for an input on a shape: a trigger sequence, or a node
+    /// that starts or ends with one.
+    #[must_use]
+    pub fn awaits_input(&self) -> bool {
+        let awaited = self.timing.iter().flat_map(|t| &t.timeline.awaits);
+        let nodes = awaited.filter_map(|awaited| match awaited {
+            Awaited::On(fired) => Some(&fired.event),
+            _ => None,
+        });
+        let mut events = self.trigger_events.iter().chain(nodes);
+        events.any(|event| !event.from_media())
+    }
+
+    pub(crate) fn steps(&self) -> usize {
+        self.step_ends.len().max(1)
+    }
+
+    /// The time at which step `step` stands when the show comes to it from after it: its end, or
+    /// its start for one that plays until something ends it.
+    pub(crate) fn settles(&self, step: usize) -> u32 {
+        let length = self.lengths.steps.get(step);
+        length.and_then(|step| step.rest).unwrap_or(0)
+    }
+
+    /// Whether a click starts step `step`: step 0 starts with the slide and a timed one by itself.
+    fn on_click(&self, step: usize) -> bool {
+        let length = self.lengths.steps.get(step);
+        step > 0 && length.is_some_and(|step| step.after.is_none())
+    }
+
+    /// How many of the steps up to `step` a click starts.
+    pub(crate) fn clicks_to(&self, step: usize) -> usize {
+        (1..=step).filter(|step| self.on_click(*step)).count()
+    }
+
+    /// The last of the steps up to `step` that a click starts.
+    pub(crate) fn last_clicked(&self, step: usize) -> Option<usize> {
+        (1..=step).rev().find(|step| self.on_click(*step))
+    }
+
+    /// The lengths of the slide's steps with what has come on it.
+    pub(crate) fn lengths(&self, course: &Course) -> Cow<'_, Lengths> {
+        match &self.timing {
+            Some(timing) => Cow::Owned(Lengths::of(&timing.at(Some(course)))),
+            None => Cow::Borrowed(&self.lengths),
+        }
+    }
+
+    /// Whether a node of the slide waits for `what`, with what has come on it.
+    pub(crate) fn awaits(&self, course: &Course, what: &Awaited) -> bool {
+        self.timing
+            .as_ref()
+            .is_some_and(|timing| timing.at(Some(course)).awaits.contains(what))
+    }
+
+    /// The recorded media events `media` as media calls: an event falls in the step the recorded
+    /// inputs have started by its time, timed from that step's start, so a click that comes
+    /// earlier than the recorded one keeps the media with its step. Where the record steps back,
+    /// a step may start twice, and the events keep their times on the slide.
+    fn placed(&self, media: &[(u32, String, MediaCall)]) -> Vec<TimedCall> {
+        let on_slide = self
+            .records
+            .iter()
+            .any(|came| came.what == Awaited::Previous);
+        let rules = Rules {
+            timings: true,
+            animations: true,
+        };
+        let mut stage = Stage::standing(0, self, 0, 0, 0);
+        media
+            .iter()
+            .map(|(at, spid, call)| {
+                let (place, from) = if on_slide {
+                    (CallPlace::Slide, 0)
+                } else {
+                    stage.elapse(self, rules, at.saturating_sub(stage.now()));
+                    (CallPlace::Step(stage.step()), stage.started())
+                };
+                TimedCall {
+                    place,
+                    at: (i64::from(*at) - from) as f64,
+                    spid: spid.clone(),
+                    call: *call,
+                    length: None,
+                }
+            })
+            .collect()
+    }
+}

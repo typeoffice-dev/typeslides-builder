@@ -1,16 +1,20 @@
 //! What a running show remembers of the way it came (`docs/design/playback.md`,
-//! 「슬라이드의 진행」): the custom show a link started, where that show returns to, and the slide viewed
-//! before the one shown. The plan itself stays a function of the deck; a viewer owns one
-//! [`Route`] per running show and passes it to [`ShowPlan::next_routed`] with every input.
+//! 「슬라이드의 진행」, 「슬라이드에서 일어난 일」): the custom show a link started, where that show
+//! returns to, the slide viewed before the one shown, and what has come on the slide shown. The
+//! plan itself stays a function of the deck; a viewer owns one [`Route`] per running show and
+//! passes it to [`ShowPlan::next_routed`] and [`ShowPlan::fire`] with every input.
 //!
-//! Bound: a route holds one custom show's slide list (as long as the show lists slides) and
-//! two positions; it is dropped when the show ends. Only an order that lists a slide twice is
-//! copied into a run, once per jump.
+//! Bound: a route holds one custom show's slide list (as long as the show lists slides), two
+//! positions and the slide shown; it is dropped when the show ends. Only an order that lists a
+//! slide twice is copied into a run, once per jump.
 
 use typecore_draw::Jump;
 use typeslides_render::CUSTOM_SHOW;
 
+use crate::course::Course;
 use crate::show::{Input, Move, Position, ShowPlan};
+use crate::stage::Stage;
+use crate::state::{At, TriggerAt};
 
 /// A custom show being played from a link.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,11 +46,13 @@ impl CustomRun {
     }
 }
 
-/// The way a running show came: the custom show playing and the slide viewed before.
+/// The way a running show came: the custom show playing, the slide viewed before, and what the
+/// slide shown has started and heard.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Route {
     custom: Option<CustomRun>,
     last_viewed: Option<usize>,
+    stage: Option<Stage>,
 }
 
 impl Route {
@@ -73,13 +79,54 @@ impl Route {
     pub fn custom_show(&self) -> Option<&[usize]> {
         self.custom.as_ref().map(|c| c.slides.as_slice())
     }
-}
 
-/// The slide a position shows.
-fn slide_of(at: &Position) -> Option<usize> {
-    match at {
-        Position::Step { slide, .. } | Position::Transition { slide, .. } => Some(*slide),
-        Position::End => None,
+    /// Where the timeline of the slide shown stands at the position `at` this route led to: its
+    /// step, the trigger sequences it has started and what has come on it. `None` while no slide
+    /// stands (a transition, the show's end).
+    #[must_use]
+    pub fn at(&self, at: &Position) -> Option<At> {
+        let Position::Step {
+            slide,
+            step,
+            t,
+            shown,
+        } = *at
+        else {
+            return None;
+        };
+        let course = match self.stage.as_ref().filter(|stage| stage.slide() == slide) {
+            Some(stage) => stage.course_at(step, t, shown),
+            None => Course::standing(step, t, shown),
+        };
+        let triggers = course
+            .triggers
+            .iter()
+            .filter_map(|(sequence, runs)| {
+                Some(TriggerAt {
+                    sequence: *sequence,
+                    click: runs.len().checked_sub(1)?,
+                    t: runs.last()?.since(shown)? as u32,
+                })
+            })
+            .collect();
+        Some(At {
+            step,
+            t,
+            triggers,
+            course: Some(course),
+        })
+    }
+
+    pub(crate) fn stage(&self) -> Option<&Stage> {
+        self.stage.as_ref()
+    }
+
+    pub(crate) fn take_stage(&mut self) -> Option<Stage> {
+        self.stage.take()
+    }
+
+    pub(crate) fn keep(&mut self, stage: Stage) {
+        self.stage = Some(stage);
     }
 }
 
@@ -89,10 +136,10 @@ impl ShowPlan {
     /// from (`return=true`) or ends the show; the last slide viewed is the slide shown before
     /// the current one, however the show reached it.
     pub fn next_routed(&self, at: &Position, route: &mut Route, input: Input) -> Position {
-        let from = slide_of(at);
-        let to = self.routed(at, route, input, from);
-        let reached = slide_of(&to);
-        if reached != from
+        let from = at.slide();
+        let mut stage = self.stage(at, route.take_stage());
+        let to = self.routed(at, route, &mut stage, input, from);
+        if to.slide() != from
             && let Some(from) = from
         {
             route.last_viewed = Some(from);
@@ -100,6 +147,8 @@ impl ShowPlan {
         if to == Position::End {
             route.custom = None;
         }
+        // The slide the show came to by another way than its own steps is stood on anew.
+        route.stage = stage.filter(|stage| stage.position() == to);
         to
     }
 
@@ -107,6 +156,7 @@ impl ShowPlan {
         &self,
         at: &Position,
         route: &mut Route,
+        stage: &mut Option<Stage>,
         input: Input,
         from: Option<usize>,
     ) -> Position {
@@ -132,7 +182,7 @@ impl ShowPlan {
                     own: false,
                     back: back.then(|| self.settled(at)),
                 });
-                self.next(at, Input::Go(first))
+                self.go(at, first)
             }
             Input::Jump(Jump::LastViewed) => match route.last_viewed {
                 Some(slide) => {
@@ -142,30 +192,29 @@ impl ShowPlan {
                             None => route.custom = None,
                         }
                     }
-                    self.next(at, Input::Go(slide))
+                    self.go(at, slide)
                 }
                 None => at.clone(),
             },
-            Input::Jump(
-                Jump::Part(_) | Jump::First | Jump::Last | Jump::End | Jump::Product { .. },
-            )
-            | Input::Go(_) => {
-                let to = self.next(at, input);
-                let last = input == Input::Jump(Jump::Last);
-                route.custom = self.own_run(slide_of(&to), last);
+            Input::Go(slide) => {
+                let to = self.go(at, slide);
+                route.custom = self.own_run(to.slide(), false);
                 to
             }
-            Input::Jump(Jump::Next) => match (from, &route.custom) {
-                (Some(slide), Some(run)) if run.slides.contains(&slide) => {
-                    self.custom_after(at, route, slide)
-                }
-                _ => self.next(at, input),
-            },
-            Input::Jump(Jump::Previous) => match (from, &route.custom) {
-                (Some(slide), Some(run)) if run.slides.contains(&slide) => {
-                    self.custom_before(at, route, slide)
-                }
-                _ => self.next(at, input),
+            Input::Jump(
+                jump
+                @ (Jump::Part(_) | Jump::First | Jump::Last | Jump::End | Jump::Product { .. }),
+            ) => {
+                let to = self.jump(at, jump);
+                route.custom = self.own_run(to.slide(), jump == Jump::Last);
+                to
+            }
+            Input::Jump(jump @ (Jump::Next | Jump::Previous)) => match (from, &route.custom) {
+                (Some(slide), Some(run)) if run.slides.contains(&slide) => match jump {
+                    Jump::Next => self.custom_after(at, route, slide),
+                    _ => self.custom_before(at, route, slide),
+                },
+                _ => self.jump(at, jump),
             },
             Input::Click | Input::Back | Input::Elapsed(_) => {
                 let in_run = from.is_some_and(|slide| {
@@ -176,7 +225,11 @@ impl ShowPlan {
                 });
                 // A move within a slide (a step, a transition ending) is the plan's; a move off a
                 // custom show's slide follows the custom show instead, even to the same slide.
-                match self.moved(at, input) {
+                let moved = self.moved(at, stage, input);
+                if !matches!(moved, Move::Within(_)) {
+                    *stage = None;
+                }
+                match moved {
                     Move::Within(to) => to,
                     Move::Leave(slide) if in_run => self.custom_after(at, route, slide),
                     Move::Back(slide, _) if in_run => self.custom_before(at, route, slide),
@@ -191,18 +244,18 @@ impl ShowPlan {
     /// end of the show.
     fn custom_after(&self, at: &Position, route: &mut Route, slide: usize) -> Position {
         let Some(run) = route.custom.as_mut() else {
-            return self.next(at, Input::Jump(Jump::Next));
+            return self.leave(slide);
         };
         let here = run.place_of(slide);
         match run.slides.get(here + 1).copied() {
             Some(next) => {
                 run.at = here + 1;
-                self.next(at, Input::Go(next))
+                self.go(at, next)
             }
             None if run.own && self.looping() => match run.slides.first().copied() {
                 Some(first) => {
                     run.at = 0;
-                    self.next(at, Input::Go(first))
+                    self.go(at, first)
                 }
                 None => Position::End,
             },
@@ -218,13 +271,13 @@ impl ShowPlan {
     /// where it is, as PowerPoint 16.114's does.
     fn custom_before(&self, at: &Position, route: &mut Route, slide: usize) -> Position {
         let Some(run) = route.custom.as_mut() else {
-            return self.next(at, Input::Back);
+            return at.clone();
         };
         let here = run.place_of(slide);
         match here.checked_sub(1) {
             Some(i) => {
                 run.at = i;
-                self.ended(run.slides[i])
+                self.last_of(run.slides[i])
             }
             None => at.clone(),
         }
@@ -272,22 +325,7 @@ impl ShowPlan {
         }
     }
 
-    /// Slide `slide` at the end of its last step.
-    fn ended(&self, slide: usize) -> Position {
-        let step = self
-            .slide(slide)
-            .map_or(0, |s| s.step_ends.len().max(1) - 1);
-        Position::Step {
-            slide,
-            step,
-            t: self.step_settles(slide, step),
-            shown: 0,
-        }
-    }
-
     fn step_settles(&self, slide: usize, step: usize) -> u32 {
-        self.slide(slide)
-            .and_then(|s| s.step_ends.get(step).copied().flatten())
-            .unwrap_or(0)
+        self.slide(slide).map_or(0, |s| s.settles(step))
     }
 }

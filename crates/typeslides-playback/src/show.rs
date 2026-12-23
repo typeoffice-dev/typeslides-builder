@@ -1,26 +1,22 @@
 //! The show's plan (`docs/design/playback.md`, 「슬라이드의 진행」): the order slides play in
-//! from the deck's show settings (`p:showPr`), each slide's steps and transition, and where an
-//! input (a click, back, a jump, time passing) moves the show. Nothing here reads a clock: time
-//! comes in as [`Input::Elapsed`].
+//! from the deck's show settings (`p:showPr`), each slide's summary, and where an input (a click,
+//! back, a jump, time passing) moves the show. Nothing here reads a clock: time comes in as
+//! [`Input::Elapsed`].
 
 use std::collections::BTreeSet;
 
 use typecore_draw::Jump;
 use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
-use typeslides_model::deck::{Deck, SLIDE_RELATIONSHIP, Slide, TAGS_RELATIONSHIP};
+use typeslides_model::deck::{Deck, SLIDE_RELATIONSHIP};
 use typeslides_model::schema::p;
-use typeslides_render::CUSTOM_SHOW;
 
-use crate::clock::{CallPlace, MediaCall, TimedCall};
-use crate::input::{Fired, TriggerEvent};
-use crate::laser::time_offset;
+use crate::clock::TimedCall;
+use crate::input::Fired;
+use crate::route::Route;
 use crate::settings::ShowSetup;
-use crate::sound::sound_length;
-use crate::state::TriggerAt;
-use crate::targets::{holds, shape_text};
-use crate::timeline::{self, Unplayed};
-use crate::transition::Transition;
-use crate::{NextChange, SlideTimeline, ms};
+use crate::stage::{Heard, MediaCue, Rules, Stage};
+use crate::summary::SlideSummary;
+use crate::{NextChange, SlideTimeline};
 
 /// How the show runs (`p:present`, `p:browse`, `p:kiosk`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,133 +28,6 @@ pub enum ShowKind {
     /// Runs by itself and loops; clicks do not move it, and after `restart` ms without input
     /// it starts again from the first slide.
     Kiosk { restart: Option<u32> },
-}
-
-/// What the plan keeps of one slide.
-#[derive(Clone, Debug, PartialEq)]
-pub struct SlideSummary {
-    /// The slide's key.
-    pub key: String,
-    /// When each step settles, from its start; `None` for one that plays until ended.
-    pub step_ends: Vec<Option<u32>>,
-    /// The transition into the slide.
-    pub transition: Option<Transition>,
-    /// Whether a click moves past the slide's last step (`advClick`).
-    pub advance_on_click: bool,
-    /// How long after its transition the slide moves on by itself (`advTm`).
-    pub advance_after: Option<u32>,
-    /// Whether the show skips it (`p:sld@show="0"`).
-    pub hidden: bool,
-    /// Each trigger sequence's shape (`p:spTgt@spid`) and how many clicks it plays.
-    pub triggers: Vec<(String, usize)>,
-    /// The event each trigger sequence starts on, sequence for sequence with `triggers`.
-    pub trigger_events: Vec<TriggerEvent>,
-    /// When each click of each trigger sequence settles, from its start, sequence for sequence
-    /// with `triggers`; `None` for a click that plays until ended.
-    pub trigger_click_ends: Vec<Vec<Option<u32>>>,
-    /// When each click was recorded (the slide's event list, else its `TIMING` tag), in ms after
-    /// its transition ended: the `k`th time starts click step `k + 1` when the show uses timings.
-    /// A record past the slide's last click step is not played.
-    pub recorded: Vec<u32>,
-    /// The recorded clicks on trigger shapes (`p14:triggerEvt type="onClick"` of the slide's event
-    /// list): when, in ms after its transition ended, and on which shape (`p:cNvPr@id`), in time
-    /// order. Each starts that shape's trigger sequence at its time when the show uses timings.
-    pub recorded_triggers: Vec<(u32, String)>,
-    /// The recorded media events of the slide's event list (`p14:playEvt`, `p14:pauseEvt`,
-    /// `p14:resumeEvt`, `p14:stopEvt`, `p14:seekEvt`) as media calls, each placed in the click
-    /// step the recorded clicks have started by its time and timed from that step's start.
-    pub recorded_media: Vec<TimedCall>,
-    /// What of the slide's show the plan reads and does not play.
-    pub unplayed: Vec<Unplayed>,
-}
-
-impl SlideSummary {
-    /// The summary of the slide at `index` of `deck`.
-    #[must_use]
-    pub fn of(deck: &Deck, index: usize) -> Option<Self> {
-        let slide = deck.slides.get(index)?;
-        // The steps' ends do not depend on colours: the palette is not read.
-        let mut read = timeline::read(
-            slide.slide.timing.as_deref(),
-            &mut |spid| shape_text(deck, index, spid),
-            None,
-        );
-        timeline::hold_for_sounds(&mut read, &|rel| sound_length(deck, index, rel));
-        let t = slide.slide.transition.as_deref();
-        let (mut recorded, mut unplayed) = match recorded_clicks(deck, slide) {
-            Ok(times) => (times, Vec::new()),
-            Err(what) => (Vec::new(), vec![Unplayed { target: None, what }]),
-        };
-        let mut recorded_triggers = Vec::new();
-        let mut media = Vec::new();
-        if let Some(Recorded {
-            clicks,
-            triggers,
-            media: calls,
-            unplayed: left,
-        }) = event_clicks(slide)
-        {
-            unplayed.extend(left);
-            recorded_triggers = triggers;
-            media = calls;
-            if !clicks.is_empty() {
-                if !recorded.is_empty() {
-                    unplayed.push(Unplayed {
-                        target: None,
-                        what: "a slide recording its clicks both in an event list and in a TIMING \
-                               tag: the event list's are played",
-                    });
-                }
-                recorded = clicks;
-            }
-        }
-        Some(Self {
-            key: slide.key.clone(),
-            step_ends: read.steps.iter().map(|s| s.end.map(ms)).collect(),
-            transition: Transition::of(t, &slide.key),
-            advance_on_click: t.and_then(|t| t.adv_click).unwrap_or(true),
-            advance_after: t
-                .and_then(|t| t.adv_tm.as_deref())
-                .and_then(|a| a.trim().parse::<u32>().ok()),
-            hidden: slide.slide.show == Some(false),
-            triggers: read
-                .triggers
-                .iter()
-                .map(|t| (t.shape.clone(), t.clicks.len()))
-                .collect(),
-            trigger_events: read.triggers.iter().map(|t| t.event.clone()).collect(),
-            trigger_click_ends: read
-                .triggers
-                .iter()
-                .map(|t| t.clicks.iter().map(|c| c.end.map(ms)).collect())
-                .collect(),
-            // A click recorded past the slide's last click step starts nothing, so its media
-            // events stay in the last step.
-            recorded_media: placed(
-                &media,
-                &recorded[..recorded.len().min(read.steps.len().saturating_sub(1))],
-            ),
-            recorded,
-            recorded_triggers,
-            unplayed,
-        })
-    }
-
-    /// When the click that ends `step` was recorded, if it was and the show uses timings.
-    fn recorded_after(&self, step: usize, use_timings: bool) -> Option<u32> {
-        if !use_timings || step + 1 >= self.steps() {
-            return None;
-        }
-        self.recorded.get(step).copied()
-    }
-
-    fn steps(&self) -> usize {
-        self.step_ends.len().max(1)
-    }
-
-    fn settles(&self, step: usize) -> u32 {
-        self.step_ends.get(step).copied().flatten().unwrap_or(0)
-    }
 }
 
 /// A place in the show.
@@ -181,6 +50,26 @@ pub enum Position {
     },
     /// After the last slide.
     End,
+}
+
+impl Position {
+    /// Slide `slide` at the start of its first step.
+    fn start_of(slide: usize) -> Self {
+        Self::Step {
+            slide,
+            step: 0,
+            t: 0,
+            shown: 0,
+        }
+    }
+
+    /// The slide shown.
+    pub(crate) fn slide(&self) -> Option<usize> {
+        match self {
+            Self::Step { slide, .. } | Self::Transition { slide, .. } => Some(*slide),
+            Self::End => None,
+        }
+    }
 }
 
 /// What moves the show.
@@ -413,12 +302,7 @@ impl ShowPlan {
         if has && self.animations {
             Position::Transition { slide, from, t: 0 }
         } else {
-            Position::Step {
-                slide,
-                step: 0,
-                t: 0,
-                shown: 0,
-            }
+            Position::start_of(slide)
         }
     }
 
@@ -469,7 +353,7 @@ impl ShowPlan {
     }
 
     /// The last step of `slide` at its end.
-    fn last_of(&self, slide: usize) -> Position {
+    pub(crate) fn last_of(&self, slide: usize) -> Position {
         let s = self.slides.get(slide);
         let step = s.map_or(0, |s| s.steps() - 1);
         Position::Step {
@@ -487,255 +371,194 @@ impl ShowPlan {
         }
     }
 
-    /// Where `input` moves the show from `at`.
+    /// Where `input` moves the show from `at`, nothing else being known of the way there
+    /// ([`ShowPlan::next_routed`] keeps it).
     #[must_use]
     pub fn next(&self, at: &Position, input: Input) -> Position {
-        match input {
-            Input::Elapsed(_) | Input::Click | Input::Back => match self.moved(at, input) {
-                Move::Within(to) | Move::Back(_, to) => to,
-                Move::Leave(slide) => self.leave(slide),
-            },
-            Input::Go(index) => {
-                if index >= self.slides.len() {
-                    return at.clone();
-                }
-                let from = match at {
-                    Position::Step { slide, .. } | Position::Transition { slide, .. } => {
-                        Some(*slide)
-                    }
-                    Position::End => None,
-                };
-                self.enter(index, from)
-            }
-            Input::Jump(jump) => {
-                let current = match at {
-                    Position::Step { slide, .. } | Position::Transition { slide, .. } => {
-                        Some(*slide)
-                    }
-                    Position::End => None,
-                };
-                let target = match jump {
-                    Jump::Part(n) => Some(n.get() as usize - 1),
-                    Jump::Next => return current.map_or(Position::End, |c| self.leave(c)),
-                    Jump::Previous => current.and_then(|c| self.before(c)),
-                    Jump::First => self.order.first().copied(),
-                    Jump::Last => self.order.last().copied(),
-                    Jump::End => return Position::End,
-                    // Without a route there is no slide viewed before
-                    // ([`ShowPlan::next_routed`] keeps one).
-                    Jump::LastViewed => None,
-                    Jump::Product {
-                        kind: CUSTOM_SHOW,
-                        id,
-                        ..
-                    } => self.custom_show(id).and_then(|s| s.first().copied()),
-                    // A move of another product's kind is not the show's.
-                    Jump::Product { .. } => None,
-                };
-                match target {
-                    Some(t) => self.next(at, Input::Go(t)),
-                    None => at.clone(),
-                }
-            }
+        self.next_routed(at, &mut Route::new(), input)
+    }
+
+    /// The show going from `at` to the slide `index` of the deck.
+    pub(crate) fn go(&self, at: &Position, index: usize) -> Position {
+        if index >= self.slides.len() {
+            return at.clone();
+        }
+        self.enter(index, at.slide())
+    }
+
+    /// Where a link's move takes the show from `at` in its own order.
+    pub(crate) fn jump(&self, at: &Position, jump: Jump) -> Position {
+        let current = at.slide();
+        let target = match jump {
+            Jump::Part(n) => Some(n.get() as usize - 1),
+            Jump::Next => return current.map_or(Position::End, |c| self.leave(c)),
+            Jump::Previous => current.and_then(|c| self.before(c)),
+            Jump::First => self.order.first().copied(),
+            Jump::Last => self.order.last().copied(),
+            Jump::End => return Position::End,
+            // The route knows the slide viewed before, and a custom show's.
+            Jump::LastViewed | Jump::Product { .. } => None,
+        };
+        match target {
+            Some(t) => self.go(at, t),
+            None => at.clone(),
         }
     }
 
-    /// Where a click, back or `Elapsed` input takes the show from `at`: a place on the slide, or
-    /// off it, which [`ShowPlan::next`] follows by the order and a route by its own list.
-    pub(crate) fn moved(&self, at: &Position, input: Input) -> Move {
-        match input {
-            Input::Elapsed(dt) => self.elapse(at, dt),
-            Input::Click => {
-                if matches!(self.kind, ShowKind::Kiosk { .. }) {
-                    return Move::Within(at.clone());
-                }
-                match *at {
-                    Position::Transition { slide, .. } => Move::Within(Position::Step {
-                        slide,
-                        step: 0,
-                        t: 0,
-                        shown: 0,
-                    }),
-                    Position::Step {
-                        slide, step, shown, ..
-                    } => {
-                        let Some(s) = self.slides.get(slide) else {
-                            return Move::Within(Position::End);
-                        };
-                        if step + 1 < s.steps() {
-                            Move::Within(Position::Step {
-                                slide,
-                                step: step + 1,
-                                t: 0,
-                                shown,
-                            })
-                        } else if s.advance_on_click {
-                            Move::Leave(slide)
-                        } else {
-                            Move::Within(at.clone())
-                        }
-                    }
-                    Position::End => Move::Within(Position::End),
-                }
-            }
-            Input::Back => match *at {
-                Position::Transition {
-                    slide,
-                    from: Some(from),
-                    ..
-                } => Move::Back(slide, self.last_of(from)),
-                Position::Transition {
-                    slide, from: None, ..
-                } => Move::Within(self.last_of(slide)),
-                Position::Step {
-                    slide, step, shown, ..
-                } if step > 0 => Move::Within(Position::Step {
-                    slide,
-                    step: step - 1,
-                    t: self.slides.get(slide).map_or(0, |s| s.settles(step - 1)),
-                    shown,
-                }),
-                Position::Step { slide, .. } => Move::Back(
-                    slide,
-                    match self.before(slide) {
-                        Some(previous) => self.last_of(previous),
-                        None => at.clone(),
-                    },
-                ),
-                Position::End => Move::Within(match self.order.last() {
-                    Some(&last) => self.last_of(last),
-                    None => Position::End,
-                }),
-            },
-            Input::Go(_) | Input::Jump(_) => Move::Within(self.next(at, input)),
+    /// How the show plays its slides' times.
+    pub(crate) fn rules(&self) -> Rules {
+        Rules {
+            timings: self.use_timings,
+            animations: self.animations,
         }
     }
 
-    fn elapse(&self, at: &Position, dt: u32) -> Move {
-        match *at {
-            Position::Transition { slide, from, t } => {
-                let duration = self
-                    .slides
-                    .get(slide)
-                    .and_then(|s| s.transition)
-                    .map_or(0, |t| t.duration);
+    /// The slide `at` stands on, with what `known`, the stage a route kept, tells of it; `None`
+    /// for a position that is on no slide yet.
+    pub(crate) fn stage(&self, at: &Position, known: Option<Stage>) -> Option<Stage> {
+        let Position::Step {
+            slide,
+            step,
+            t,
+            shown,
+        } = *at
+        else {
+            return None;
+        };
+        Some(match known.filter(|stage| stage.slide() == slide) {
+            Some(stage) => stage.brought_to(step, t, shown),
+            None => Stage::standing(slide, self.slides.get(slide)?, step, t, shown),
+        })
+    }
+
+    /// Where a click, back or time passing takes the show from `at`, moving `stage` with it: a
+    /// place on the slide, or off it, which a route follows by its own list.
+    pub(crate) fn moved(&self, at: &Position, stage: &mut Option<Stage>, input: Input) -> Move {
+        match (at, input) {
+            (Position::Transition { slide, from, t }, Input::Elapsed(dt)) => {
+                let transition = self.slides.get(*slide).and_then(|s| s.transition);
+                let duration = transition.map_or(0, |t| t.duration);
                 let t = t.saturating_add(dt);
                 if t < duration {
-                    return Move::Within(Position::Transition { slide, from, t });
+                    return Move::Within(Position::Transition {
+                        slide: *slide,
+                        from: *from,
+                        t,
+                    });
                 }
-                let over = t - duration;
-                self.elapse(
-                    &Position::Step {
-                        slide,
-                        step: 0,
-                        t: 0,
-                        shown: 0,
-                    },
-                    over,
-                )
+                let entered = Position::start_of(*slide);
+                *stage = self.stage(&entered, None);
+                self.moved(&entered, stage, Input::Elapsed(t - duration))
             }
-            Position::Step {
-                slide,
-                step,
-                t,
-                shown,
-            } => {
-                let (mut step, mut t, shown) =
-                    (step, t.saturating_add(dt), shown.saturating_add(dt));
-                let Some(s) = self.slides.get(slide) else {
-                    return Move::Within(Position::End);
-                };
-                // Each recorded click reached starts its step at its time, as a click would.
-                while let Some(at) = s.recorded_after(step, self.use_timings) {
-                    if shown < at {
-                        break;
-                    }
-                    step += 1;
-                    t = shown - at;
-                }
-                let moved = Position::Step {
-                    slide,
-                    step,
-                    t,
-                    shown,
-                };
-                let last = step + 1 >= s.steps();
-                let settled = !self.animations || t >= s.settles(step);
-                match s.advance_after {
-                    Some(after) if self.use_timings && last && settled && shown >= after => {
-                        Move::Leave(slide)
-                    }
-                    _ => Move::Within(moved),
-                }
+            (Position::Transition { slide, .. }, Input::Click) => match self.kind {
+                ShowKind::Kiosk { .. } => Move::Within(at.clone()),
+                _ => Move::Within(Position::start_of(*slide)),
+            },
+            (Position::Transition { slide, from, .. }, Input::Back) => match from {
+                Some(from) => Move::Back(*slide, self.last_of(*from)),
+                None => Move::Within(self.last_of(*slide)),
+            },
+            (Position::Step { slide, .. }, _) => match (self.slides.get(*slide), stage) {
+                (Some(s), Some(stage)) => self.moved_on(at, s, stage, input),
+                _ => Move::Within(Position::End),
+            },
+            (Position::End, Input::Back) => {
+                let last = self.order.last();
+                Move::Within(last.map_or(Position::End, |&last| self.last_of(last)))
             }
-            Position::End => Move::Within(Position::End),
+            (Position::End, Input::Click | Input::Elapsed(_)) => Move::Within(Position::End),
+            (_, Input::Go(index)) => Move::Within(self.go(at, index)),
+            (_, Input::Jump(jump)) => Move::Within(self.jump(at, jump)),
         }
     }
 
-    /// When the show next changes after `at` with `timeline` the shown slide's: a viewer draws
-    /// again only then.
-    #[must_use]
-    pub fn wake(&self, at: &Position, timeline: &SlideTimeline) -> NextChange {
-        match *at {
-            Position::Transition { .. } => NextChange::Moving,
-            Position::End => NextChange::Settled,
-            Position::Step {
-                slide,
-                step,
-                t,
-                shown,
-            } => {
-                let own = if self.animations {
-                    timeline.next_change(&crate::At::step(step, t))
-                } else {
-                    NextChange::Settled
-                };
-                if own == NextChange::Moving {
-                    return NextChange::Moving;
-                }
-                let Some(s) = self.slides.get(slide) else {
-                    return own;
-                };
-                // A recorded click on a trigger shape still to come wakes the show at its time.
-                let own = match s
-                    .recorded_triggers
-                    .iter()
-                    .find(|(at, _)| self.use_timings && *at > shown)
-                {
-                    Some((at, _)) => {
-                        let click = t.saturating_add(at - shown);
-                        match own {
-                            NextChange::At(a) => NextChange::At(a.min(click)),
-                            NextChange::Settled => NextChange::At(click),
-                            NextChange::Moving => NextChange::Moving,
-                        }
-                    }
-                    None => own,
-                };
-                if let Some(at) = s.recorded_after(step, self.use_timings) {
-                    let click = t.saturating_add(at.saturating_sub(shown));
-                    return match own {
-                        NextChange::At(a) => NextChange::At(a.min(click)),
-                        _ => NextChange::At(click),
-                    };
-                }
-                let advance = match s.advance_after {
-                    Some(after) if self.use_timings && step + 1 >= s.steps() => {
-                        let settles = if self.animations { s.settles(step) } else { 0 };
-                        // The time into the step at which both the slide's time is up and the
-                        // step has settled.
-                        Some(settles.max(t.saturating_add(after.saturating_sub(shown))))
-                    }
-                    _ => None,
-                };
-                match (own, advance) {
-                    (NextChange::At(a), Some(b)) => NextChange::At(a.min(b)),
-                    (NextChange::At(a), None) => NextChange::At(a),
-                    (_, Some(b)) => NextChange::At(b),
-                    (other, None) => other,
+    /// Where a click, back or time passing takes the show from the slide `stage` stands on,
+    /// whose summary is `s` and whose place is `at`.
+    fn moved_on(&self, at: &Position, s: &SlideSummary, stage: &mut Stage, input: Input) -> Move {
+        let slide = stage.slide();
+        match input {
+            Input::Elapsed(dt) => {
+                if stage.elapse(s, self.rules(), dt) {
+                    return Move::Leave(slide);
                 }
             }
+            Input::Click if matches!(self.kind, ShowKind::Kiosk { .. }) => {}
+            Input::Click if stage.step() + 1 >= s.steps() && s.advance_on_click => {
+                return Move::Leave(slide);
+            }
+            Input::Click => stage.click(s),
+            Input::Back if stage.step() == 0 => {
+                let before = self.before(slide);
+                let to = before.map_or_else(|| at.clone(), |before| self.last_of(before));
+                return Move::Back(slide, to);
+            }
+            Input::Back => stage.back(s),
+            Input::Go(index) => return Move::Within(self.go(at, index)),
+            Input::Jump(jump) => return Move::Within(self.jump(at, jump)),
         }
+        Move::Within(stage.position())
+    }
+
+    /// When the show next changes after `at`, which `route` led to, with `timeline` the shown
+    /// slide's: a viewer draws again only then.
+    #[must_use]
+    pub fn wake(&self, at: &Position, route: &Route, timeline: &SlideTimeline) -> NextChange {
+        let Position::Step {
+            slide, t, shown, ..
+        } = *at
+        else {
+            return match at {
+                Position::Transition { .. } => NextChange::Moving,
+                _ => NextChange::Settled,
+            };
+        };
+        let own = match route.at(at) {
+            Some(at) if self.animations => timeline.next_change(&at),
+            _ => NextChange::Settled,
+        };
+        let stage = self.stage(at, route.stage().cloned());
+        let due = self
+            .slides
+            .get(slide)
+            .zip(stage)
+            .and_then(|(s, stage)| stage.wakes(s, self.rules()));
+        let Some(due) = due.filter(|_| own != NextChange::Moving) else {
+            return own;
+        };
+        // The slide's clock and the step's run together.
+        let wait = u32::try_from(due - i64::from(shown)).unwrap_or(0);
+        let due = t.saturating_add(wait);
+        NextChange::At(match own {
+            NextChange::At(own) => own.min(due),
+            _ => due,
+        })
+    }
+
+    /// Delivers `fired`, an input on a shape of the slide shown or an event of its media
+    /// ([`crate::MediaClock::advance`]), to the slide `at` stands on, `route` keeping what it
+    /// starts and ends. The trigger sequence waiting for it takes it; an input no sequence takes
+    /// is the show's own (a click moves the show on). What a slide started ends when the show
+    /// leaves it.
+    pub fn fire(&self, at: &Position, route: &mut Route, fired: &Fired) -> Heard {
+        let stage = self.stage(at, route.take_stage());
+        let (Some(mut stage), Some(s)) = (stage, at.slide().and_then(|s| self.slides.get(s)))
+        else {
+            return Heard::No;
+        };
+        let heard = stage.fire(s, self.rules(), fired);
+        route.keep(stage);
+        heard
+    }
+
+    /// What the show did on the slide `at` stands on that its media has not been told yet, in
+    /// order, each with how many ms before `at` it happened.
+    pub fn take_cues(&self, at: &Position, route: &mut Route) -> Vec<(MediaCue, u32)> {
+        let Some(mut stage) = self.stage(at, route.take_stage()) else {
+            return Vec::new();
+        };
+        let cues = stage.take_cues();
+        route.keep(stage);
+        cues
     }
 
     /// The recorded media events of slide `slide` as media calls of its click steps; none when the
@@ -748,110 +571,6 @@ impl ShowPlan {
         }
     }
 
-    /// The recorded clicks on trigger shapes of slide `slide` whose time falls after `from` and no
-    /// later than `to` ms after its transition ended, as clicks ([`Fired::click`]) with their
-    /// times; none when the show leaves the recorded times aside.
-    #[must_use]
-    pub fn recorded_triggers(&self, slide: usize, from: u32, to: u32) -> Vec<(u32, Fired)> {
-        if !self.use_timings {
-            return Vec::new();
-        }
-        self.slides.get(slide).map_or_else(Vec::new, |s| {
-            s.recorded_triggers
-                .iter()
-                .filter(|(at, _)| *at > from && *at <= to)
-                .map(|(at, spid)| (*at, Fired::click(spid)))
-                .collect()
-        })
-    }
-
-    /// The trigger sequences played on slide `slide` after a click on the shape `spid`, those
-    /// played before being `played` ([`ShowPlan::fire`] with a click).
-    #[must_use]
-    pub fn click_shape(
-        &self,
-        slide: usize,
-        played: &[TriggerAt],
-        spid: &str,
-    ) -> Option<Vec<TriggerAt>> {
-        self.started(slide, played, &Fired::click(spid))
-    }
-
-    /// The trigger sequences played on slide `slide` after the input `fired`, those played
-    /// before being `played`: the input starts the sequence waiting for that event on that
-    /// shape, or its next step when it has started, the step playing then ending at once; on its
-    /// last step it ends that step at once if it still plays, and leaves it otherwise. `Ok(None)` when no trigger sequence of the slide waits for it, and the input is the
-    /// show's own (a click moves the show on; a pointer event does nothing). The sequences a slide
-    /// played end when the show leaves it.
-    ///
-    /// A media event (`onMediaBookmark`, `onStopAudio`) comes from the media clock
-    /// ([`crate::MediaClock::advance`]).
-    #[must_use]
-    pub fn fire(
-        &self,
-        slide: usize,
-        played: &[TriggerAt],
-        fired: &Fired,
-    ) -> Option<Vec<TriggerAt>> {
-        self.started(slide, played, fired)
-    }
-
-    fn started(&self, slide: usize, played: &[TriggerAt], fired: &Fired) -> Option<Vec<TriggerAt>> {
-        let summary = self.slides.get(slide)?;
-        let sequence = summary
-            .triggers
-            .iter()
-            .zip(&summary.trigger_events)
-            .position(|((shape, _), event)| *shape == fired.spid && *event == fired.event)?;
-        let clicks = summary.triggers[sequence].1;
-        let mut out: Vec<TriggerAt> = played.to_vec();
-        let click = match out.iter().position(|t| t.sequence == sequence) {
-            Some(at) => {
-                let next = out[at].click + 1;
-                if next >= clicks {
-                    // PowerPoint 16.114 ended a trigger's last click still playing when its shape
-                    // was clicked again, and played nothing more (testing/vrt/cases/playback-triggers,
-                    // trigger-again-last).
-                    let end = summary
-                        .trigger_click_ends
-                        .get(sequence)
-                        .and_then(|c| c.get(out[at].click))
-                        .copied()
-                        .flatten();
-                    if let Some(end) = end {
-                        out[at].t = out[at].t.max(end);
-                    }
-                    return Some(out);
-                }
-                out.remove(at);
-                next
-            }
-            None => 0,
-        };
-        if clicks == 0 {
-            return Some(out);
-        }
-        // The sequence started last goes last: its values win over the earlier ones'.
-        out.push(TriggerAt {
-            sequence,
-            click,
-            t: 0,
-        });
-        Some(out)
-    }
-
-    /// `played` after `dt` ms.
-    #[must_use]
-    pub fn elapse_triggers(played: &[TriggerAt], dt: u32) -> Vec<TriggerAt> {
-        played
-            .iter()
-            .map(|t| TriggerAt {
-                t: t.t.saturating_add(dt),
-                ..t.clone()
-            })
-            .collect()
-    }
-
     /// How long a kiosk show waits for input before it starts again; `None` for other shows.
     #[must_use]
     pub fn restart_after(&self) -> Option<u32> {
@@ -860,209 +579,6 @@ impl ShowPlan {
             _ => None,
         }
     }
-}
-
-/// The tag a recording keeps a slide's click times in (`docs/design/playback.md`,
-/// 「기록한 클릭 시간」).
-const TIMING_TAG: &str = "TIMING";
-
-/// The click times the slide's `TIMING` tag records, in ms after its transition ended; none
-/// when it holds no such tag, and the reason when its value is not a list of seconds.
-fn recorded_clicks(deck: &Deck, slide: &Slide) -> Result<Vec<u32>, &'static str> {
-    let Some(r_id) = slide
-        .slide
-        .c_sld
-        .as_deref()
-        .and_then(|c| c.cust_data_lst.as_deref())
-        .and_then(|l| l.tags.as_deref())
-        .and_then(|t| t.r_id.as_deref())
-    else {
-        return Ok(Vec::new());
-    };
-    let tags = slide
-        .rels
-        .iter()
-        .find(|r| r.id == r_id && r.kind == TAGS_RELATIONSHIP)
-        .and_then(|r| match r.target {
-            RelTarget::Product(ProductTarget::Part(i)) => deck.tags.get(i),
-            _ => None,
-        });
-    let Some(value) = tags.and_then(|l| {
-        l.tag
-            .iter()
-            .find(|t| t.name.as_deref() == Some(TIMING_TAG))
-            .and_then(|t| t.val.as_deref())
-    }) else {
-        return Ok(Vec::new());
-    };
-    timing_tag(value).ok_or("a TIMING tag whose value is not a list of seconds")
-}
-
-/// What a slide's recorded event list holds that the plan plays.
-struct Recorded {
-    /// The next-click times, in ms after the transition ended, in time order.
-    clicks: Vec<u32>,
-    /// The clicks on trigger shapes: time and `p:cNvPr@id`, in time order.
-    triggers: Vec<(u32, String)>,
-    /// The media events: time, the media object's `p:cNvPr@id` and the call, in time order.
-    media: Vec<(u32, String, MediaCall)>,
-    unplayed: Vec<Unplayed>,
-}
-
-/// The recorded media events `media` as media calls of the click steps the recorded clicks
-/// `clicks` start: an event at `t` falls in the step of the last click recorded at or before
-/// `t`, timed from that click.
-fn placed(media: &[(u32, String, MediaCall)], clicks: &[u32]) -> Vec<TimedCall> {
-    media
-        .iter()
-        .map(|(at, spid, call)| {
-            let step = clicks.iter().filter(|c| **c <= *at).count();
-            let from = if step == 0 { 0 } else { clicks[step - 1] };
-            TimedCall {
-                place: CallPlace::Step(step),
-                at: f64::from(at - from),
-                spid: spid.clone(),
-                call: *call,
-                length: None,
-            }
-        })
-        .collect()
-}
-
-/// What a slide's recorded event list (`p14:showEvtLst` in its extension list, [MS-PPTX]
-/// 2.3.3.16, 2.3.3.31) holds, times in ms after its transition ended, with what of the list the
-/// plan does not play; `None` for a slide without one. A record of the next click
-/// (`p14:triggerEvt type="onNext"`) starts the next click step at its time, as PowerPoint 16.114's
-/// movie replayed one (`testing/powerpoint-probes/narration`); the movie left out one whose `objId`
-/// names nothing on the slide (`testing/powerpoint-probes/time-dials`). A click on a shape
-/// (`type="onClick"`, its `objId`) starts that shape's trigger sequence at its time, as the movie
-/// replayed one 1 s into a slide (`testing/powerpoint-probes/recorded-triggers`), and a media
-/// record calls its object at its time; a null record marks a time and starts nothing. A
-/// previous-slide record is reported.
-fn event_clicks(slide: &Slide) -> Option<Recorded> {
-    use typeslides_model::schema::p14::ShowEventRecordListChoiceChoice as E;
-    let list = slide
-        .slide
-        .ext_lst
-        .as_deref()?
-        .ext
-        .iter()
-        .find_map(|e| e.show_evt_lst.as_deref())?;
-    let tree = slide
-        .slide
-        .c_sld
-        .as_deref()
-        .and_then(|c| c.sp_tree.as_deref());
-    let mut clicks = Vec::new();
-    let mut triggers = Vec::new();
-    let mut media = Vec::new();
-    let mut unplayed = Vec::new();
-    let mut report = |what: &'static str| {
-        let u = Unplayed { target: None, what };
-        if !unplayed.contains(&u) {
-            unplayed.push(u);
-        }
-    };
-    for record in &list.choice {
-        match record {
-            E::TriggerEvt(t) => {
-                let at = t.time.as_deref().and_then(time_offset);
-                match (&t.type_, at, t.obj_id) {
-                    (Some(p::TLTriggerEvent::OnNext), Some(at), Some(id)) => {
-                        if tree.is_some_and(|tree| holds(tree, id)) {
-                            clicks.push(ms_of(at));
-                        }
-                    }
-                    (Some(p::TLTriggerEvent::OnClick), Some(at), Some(id)) => {
-                        triggers.push((ms_of(at), id.to_string()));
-                    }
-                    (Some(p::TLTriggerEvent::OnNext | p::TLTriggerEvent::OnClick), ..) => {
-                        report("a recorded click whose time or shape does not read");
-                    }
-                    _ => report("a recorded event other than a click (the previous slide)"),
-                }
-            }
-            E::NullEvt(_) => {}
-            E::PlayEvt(r) | E::StopEvt(r) | E::PauseEvt(r) | E::ResumeEvt(r) => {
-                let call = match record {
-                    E::PlayEvt(_) => MediaCall::PlayFrom(0.0),
-                    E::StopEvt(_) => MediaCall::Stop,
-                    E::PauseEvt(_) => MediaCall::Pause,
-                    _ => MediaCall::Resume,
-                };
-                match (r.time.as_deref().and_then(time_offset), r.obj_id) {
-                    (Some(at), Some(id)) => media.push((ms_of(at), id.to_string(), call)),
-                    _ => report("a recorded media event whose time or object does not read"),
-                }
-            }
-            E::SeekEvt(r) => {
-                let to = r.seek.as_deref().and_then(time_offset);
-                match (r.time.as_deref().and_then(time_offset), r.obj_id, to) {
-                    (Some(at), Some(id), Some(to)) => {
-                        media.push((ms_of(at), id.to_string(), MediaCall::Seek(to)));
-                    }
-                    _ => report("a recorded media event whose time or object does not read"),
-                }
-            }
-        }
-    }
-    clicks.sort_unstable();
-    triggers.sort_by_key(|(at, _)| *at);
-    media.sort_by_key(|(at, _, _)| *at);
-    Some(Recorded {
-        clicks,
-        triggers,
-        media,
-        unplayed,
-    })
-}
-
-/// A recorded time in whole ms, within `u32`.
-fn ms_of(at: f64) -> u32 {
-    at.round().clamp(0.0, f64::from(u32::MAX)) as u32
-}
-
-/// The click times a `TIMING` value (`|3.1|3`: seconds since the slide's start, then since the
-/// click before) records, in ms since the slide's start; `None` when it is not that form.
-pub(crate) fn timing_tag(value: &str) -> Option<Vec<u32>> {
-    let mut cells = value.split('|');
-    if !cells.next()?.is_empty() {
-        return None;
-    }
-    let mut at = 0u32;
-    cells
-        .map(|cell| {
-            at = at.checked_add(seconds_ms(cell.trim())?)?;
-            Some(at)
-        })
-        .collect()
-}
-
-/// A decimal count of seconds in ms, rounded half up at the fourth decimal.
-fn seconds_ms(cell: &str) -> Option<u32> {
-    let (whole, fraction) = cell.split_once('.').unwrap_or((cell, ""));
-    if whole.is_empty() && fraction.is_empty() {
-        return None;
-    }
-    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
-    if !digits(whole) || !digits(fraction) {
-        return None;
-    }
-    let whole: u32 = if whole.is_empty() {
-        0
-    } else {
-        whole.parse().ok()?
-    };
-    let mut ms = 0u32;
-    let mut scale = 100u32;
-    for b in fraction.bytes().take(3) {
-        ms += u32::from(b - b'0') * scale;
-        scale /= 10;
-    }
-    if fraction.as_bytes().get(3).is_some_and(|&b| b >= b'5') {
-        ms += 1;
-    }
-    whole.checked_mul(1000)?.checked_add(ms)
 }
 
 /// The slides the show plays: the range or custom show `p:showPr` names, else every slide,

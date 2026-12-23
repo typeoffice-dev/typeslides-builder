@@ -9,6 +9,7 @@
 //! is reported ([`Unplayed`]), never dropped silently.
 
 mod behaviours;
+mod conditions;
 mod iterate;
 mod reader;
 mod starts;
@@ -24,14 +25,16 @@ use typeslides_model::timing::repaired_by_powerpoint;
 
 use crate::clock::MediaCall;
 use crate::colour::{ColourBy, ColourSpace};
-use crate::ends::NodeTimes;
+use crate::course::{Awaited, Course};
+use crate::ends;
 use crate::filter::FilterSpec;
 use crate::formula::Formula;
 use crate::graphic::GraphicTarget;
 use crate::input::TriggerEvent;
 use crate::targets::ShapeText;
 use crate::time::Nested;
-use reader::{Context, Reader, children, hidden_when_stopped};
+use conditions::Standing;
+use reader::{Found, Reader, children, hidden_when_stopped};
 
 /// Something of a slide's timing the playback reads and does not play.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -217,26 +220,47 @@ pub(crate) struct Behaviour {
 pub(crate) struct Step {
     pub behaviours: Vec<Behaviour>,
     /// When the step's last behaviour ends, from the step's start; `None` when one plays
-    /// until something else ends it.
+    /// until something else ends it, or a node may still start.
     pub end: Option<f64>,
+    /// How long after the end of the step before it the step starts by itself, in ms; `None`
+    /// for one that waits for a click.
+    pub after: Option<f64>,
+    /// Whether the step, already moved on from, plays on: it had no end when the click came, or
+    /// its sequence plays every step on.
+    pub runs_on: bool,
+}
+
+impl Step {
+    /// Takes the end of the step's behaviours; `open` when a node may still start. One that lasts
+    /// until the next click ends at no time the step knows.
+    fn settle(&mut self, open: bool) {
+        self.end = if open {
+            None
+        } else {
+            self.behaviours.iter().try_fold(0.0_f64, |end, b| {
+                b.time.end().filter(|e| e.is_finite()).map(|e| end.max(e))
+            })
+        };
+    }
+
+    /// Plays `other` with this step.
+    fn join(&mut self, other: Step) {
+        self.behaviours.extend(other.behaviours);
+        self.end = self.end.zip(other.end).map(|(a, b)| a.max(b));
+        self.runs_on |= other.runs_on;
+    }
 }
 
 /// Holds each step, and each click of a trigger sequence, until the effect sounds it plays have
 /// played their files out: PowerPoint 16.114's movie kept a slide whose effect sound played 4 s
 /// for those 4 s past its `advTm` of 3 s, and started the next click only after it
-/// (`testing/powerpoint-probes/effect-sound`). `length` answers a sound's length by its
+/// (`testing/powerpoint-probes/effect-sound`). `lengths` holds each sound's length by its
 /// relationship; a sound of no known length holds nothing.
-pub(crate) fn hold_for_sounds(timeline: &mut Timeline, length: &dyn Fn(&str) -> Option<f64>) {
-    let steps = timeline.steps.iter_mut().chain(
-        timeline
-            .triggers
-            .iter_mut()
-            .flat_map(|t| t.clicks.iter_mut()),
-    );
-    for step in steps {
+pub(crate) fn hold_for_sounds(timeline: &mut Timeline, lengths: &BTreeMap<String, f64>) {
+    for step in timeline.each_step_mut() {
         for b in &step.behaviours {
             if b.action == Action::Command(MediaCall::Sound)
-                && let Some(len) = length(&b.target)
+                && let Some(len) = lengths.get(&b.target)
             {
                 let end = b.time.begin() + len;
                 step.end = step.end.map(|e| e.max(end));
@@ -253,6 +277,8 @@ pub(crate) struct Trigger {
     pub shape: String,
     /// The event on it each step waits for.
     pub event: TriggerEvent,
+    /// What the event does once the sequence has started.
+    pub restart: Option<p::TLTimeNodeRestartType>,
     pub clicks: Vec<Step>,
 }
 
@@ -315,6 +341,20 @@ pub(crate) struct Timeline {
     /// from 1 is the k-th click.
     pub steps: Vec<Step>,
     pub triggers: Vec<Trigger>,
+    /// What plays beside the sequences, from the slide's start for as long as it is shown.
+    pub beside: Step,
+    /// What nodes of the slide wait for while the show runs: the timeline is read again with
+    /// what came of it.
+    pub awaits: BTreeSet<Awaited>,
+    /// Whether a node is timed by one of another step, which starts at a time only the show
+    /// tells.
+    pub linked: bool,
+    /// Whether moving on from a step does other than take it to its end (`p:seq` without
+    /// `nextAc="seek"`), so what it leaves depends on when the show moved on.
+    pub leaves_steps: bool,
+    /// Whether the show going back plays the last step a click started again, the timed ones after
+    /// it taken back with it (`p:seq@prevAc="skipTimed"`).
+    pub skips_timed: bool,
     /// The shapes whose first effect is an entrance, which start hidden.
     pub entering: BTreeSet<String>,
     /// The media shapes a media node under the root draws only while they play
@@ -332,186 +372,165 @@ pub(crate) struct Timeline {
     pub unplayed: Vec<Unplayed>,
 }
 
-/// Reads `timing`; `text` answers the text of a shape an effect plays word by word or letter
-/// by letter, by `p:cNvPr@id`, and `palette` resolves the colours it names.
+impl Timeline {
+    /// Every step, click of a trigger sequence and what plays beside them.
+    fn each_step_mut(&mut self) -> impl Iterator<Item = &mut Step> {
+        self.steps
+            .iter_mut()
+            .chain(self.triggers.iter_mut().flat_map(|t| t.clicks.iter_mut()))
+            .chain(std::iter::once(&mut self.beside))
+    }
+
+    /// The effect sounds the slide plays, by their relationship.
+    pub(crate) fn sounds(&self) -> impl Iterator<Item = &str> {
+        self.steps
+            .iter()
+            .chain(self.triggers.iter().flat_map(|t| &t.clicks))
+            .chain(std::iter::once(&self.beside))
+            .flat_map(|step| &step.behaviours)
+            .filter(|b| b.action == Action::Command(MediaCall::Sound))
+            .map(|b| b.target.as_str())
+    }
+
+    /// Whether the slide plays otherwise once something has come on it.
+    pub(crate) fn waits(&self) -> bool {
+        self.linked || self.leaves_steps || !self.awaits.is_empty()
+    }
+}
+
+/// The timing of one part of a slide: its master's, its layout's or its own.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Part<'t> {
+    pub timing: &'t p::SlideTiming,
+    /// What the slide knows the part's shapes by; `None` for the slide's own part.
+    pub names: Option<&'t BTreeMap<String, String>>,
+}
+
+impl<'t> Part<'t> {
+    fn roots(&self) -> &'t [p::TimeNodeListChoiceChoice] {
+        self.timing
+            .tn_lst
+            .as_deref()
+            .map_or(&[][..], |l| &l.choice[..])
+    }
+}
+
+/// The most times a slide's parts are read for the nodes timed by ones read after them. Each
+/// reading places one more of a run of nodes that each wait for a later one.
+const MOST_READINGS: usize = 8;
+
+/// Reads the parts of a slide, its master's before its layout's before its own: the steps 0 of
+/// all of them play together, and the clicks of an earlier part come before those of a later one
+/// (PowerPoint 16.114 played a layout's click before the slide's,
+/// `testing/powerpoint-probes/timing-tree`).
+///
+/// `course` is what has come on the slide; without it nothing that waits for something has
+/// started or ended. `text` answers the text of a shape an effect plays word by word or letter by
+/// letter, by the id the slide knows it by, and `palette` resolves the colours the parts name.
 pub(crate) fn read(
-    timing: Option<&p::SlideTiming>,
+    parts: &[Part<'_>],
+    course: Option<&Course>,
     text: &mut dyn FnMut(&str) -> Option<ShapeText>,
     palette: Option<&Palette>,
 ) -> Timeline {
-    let mut out = Timeline {
-        steps: vec![Step::default()],
-        ..Timeline::default()
+    let mut before = Found {
+        texts: BTreeMap::new(),
+        standing: Standing::default(),
+        again: false,
     };
-    let Some(timing) = timing else {
-        return out;
-    };
-    // PowerPoint checks a slide's timing right after reading it and drops the whole tree when
-    // the check fails, so the slide plays without effects (docs/design/playback.md,
-    // 「시퀀스와 단계」).
-    if repaired_by_powerpoint(timing).is_some() {
-        out.unplayed.push(Unplayed {
-            target: None,
-            what: "a timing tree PowerPoint drops on open: the slide plays without its timing",
-        });
+    let mut readings = 1;
+    loop {
+        let events = course.map_or(&[][..], |c| &c.events[..]);
+        let mut reader = Reader::new(text, palette, events, before);
+        let mut out = read_once(parts, course, &mut reader);
+        let found = reader.found();
+        if found.again && readings < MOST_READINGS {
+            before = found;
+            readings += 1;
+            continue;
+        }
+        out.entering = reader
+            .first_effects
+            .into_iter()
+            .filter_map(|(spid, entr)| entr.then_some(spid))
+            .collect();
+        out.awaits = reader.awaits;
+        out.linked = reader.linked;
+        out.ranges = reader.ranges;
+        out.units = reader.units;
+        out.graphics = reader.graphics;
+        out.texts = found
+            .texts
+            .into_iter()
+            .filter_map(|(spid, text)| Some((spid, text?)))
+            .collect();
+        out.unplayed = reader.unplayed;
+        out.unplayed.sort();
+        out.unplayed.dedup();
         return out;
     }
-    let mut reader = Reader::new(text, palette);
-    let roots = timing.tn_lst.as_deref().map_or(&[][..], |l| &l.choice[..]);
-    for root in roots {
-        let p::TimeNodeListChoiceChoice::Par(root) = root else {
-            reader.unplayed(None, "a timing tree whose root is not a p:par");
+}
+
+fn read_once<'t>(parts: &[Part<'t>], course: Option<&Course>, reader: &mut Reader<'t>) -> Timeline {
+    let mut out = Timeline {
+        steps: vec![Step {
+            end: Some(0.0),
+            ..Step::default()
+        }],
+        beside: Step {
+            end: Some(0.0),
+            ..Step::default()
+        },
+        ..Timeline::default()
+    };
+    for (index, part) in parts.iter().enumerate() {
+        // PowerPoint checks a slide's timing right after reading it and drops the whole tree when
+        // the check fails, so the slide plays without effects (docs/design/playback.md,
+        // 「시퀀스와 단계」).
+        if repaired_by_powerpoint(part.timing).is_some() {
+            reader.unplayed(
+                None,
+                "a timing tree PowerPoint drops on open: the slide plays without its timing",
+            );
             continue;
-        };
-        let Some(ctn) = root.c_tn.as_deref() else {
-            continue;
-        };
-        for child in children(ctn) {
-            if let Some(spid) = hidden_when_stopped(child) {
-                out.unshown.insert(spid);
-            }
-            match child {
-                p::TimeNodeListChoiceChoice::Seq(seq) => reader.sequence(seq, &mut out),
-                other => {
-                    // A node beside the sequences plays with the slide's start: read it into
-                    // step 0.
-                    let mut step = std::mem::take(&mut out.steps[0]);
-                    reader.node(
-                        other,
-                        0.0,
-                        &mut NodeTimes::default(),
-                        &mut step.behaviours,
-                        &Context::default(),
-                    );
-                    out.steps[0] = step;
+        }
+        reader.enter(index, part);
+        let mut beside = Vec::new();
+        for root in part.roots() {
+            let (p::TimeNodeListChoiceChoice::Par(_), Some(ctn)) = (root, ends::container(root))
+            else {
+                reader.unplayed(None, "a timing tree whose root is not a p:par");
+                continue;
+            };
+            reader.lasting.extend(ctn.id.map(|id| (index, id)));
+            for child in children(ctn) {
+                if part.names.is_none()
+                    && let Some(spid) = hidden_when_stopped(child)
+                {
+                    out.unshown.insert(spid);
+                }
+                let p::TimeNodeListChoiceChoice::Seq(seq) = child else {
+                    beside.push(child);
+                    continue;
+                };
+                let Some(ctn) = seq.c_tn.as_deref() else {
+                    continue;
+                };
+                match ctn.node_type {
+                    Some(p::TLTimeNodeType::MainSeq) => {
+                        reader.main_sequence(seq, ctn, course, &mut out);
+                    }
+                    Some(p::TLTimeNodeType::InteractiveSeq) => {
+                        reader.trigger_sequence(seq, ctn, course, &mut out);
+                    }
+                    _ => reader.unplayed(
+                        None,
+                        "a sequence that is neither the main sequence nor a trigger sequence",
+                    ),
                 }
             }
         }
+        out.beside.join(reader.beside(&beside));
     }
-    for step in out
-        .steps
-        .iter_mut()
-        .chain(out.triggers.iter_mut().flat_map(|t| t.clicks.iter_mut()))
-    {
-        step.end = end_of(&step.behaviours);
-    }
-    out.entering = reader
-        .first_effects
-        .into_iter()
-        .filter_map(|(spid, entr)| entr.then_some(spid))
-        .collect();
-    out.ranges = reader.ranges;
-    out.units = reader.units;
-    out.texts = reader
-        .texts
-        .into_iter()
-        .filter_map(|(spid, text)| Some((spid, text?)))
-        .collect();
-    out.graphics = reader.graphics;
-    out.unplayed = reader.unplayed;
-    out.unplayed.sort();
-    out.unplayed.dedup();
     out
-}
-
-/// When the last of `behaviours` ends; `None` when one has no end or lasts until the next click.
-fn end_of(behaviours: &[Behaviour]) -> Option<f64> {
-    behaviours.iter().try_fold(0.0_f64, |end, b| {
-        b.time.end().filter(|e| e.is_finite()).map(|e| end.max(e))
-    })
-}
-
-/// `own`, a slide's timeline, after `inherited`, the timeline of its layout or master: the
-/// inherited step 0 plays with the slide's step 0, and the inherited clicks come before the
-/// slide's own (PowerPoint 16.114 played a layout's click before the slide's,
-/// `testing/powerpoint-probes/timing-tree`). Each inherited behaviour's target is renamed
-/// through `rename` (a layout shape's id to the slide's id for it) and left out when it names
-/// nothing the slide draws.
-pub(crate) fn inherit(
-    own: Timeline,
-    mut inherited: Timeline,
-    rename: &dyn Fn(&str) -> Option<String>,
-) -> Timeline {
-    let lift = inherited
-        .steps
-        .iter()
-        .chain(inherited.triggers.iter().flat_map(|t| t.clicks.iter()))
-        .flat_map(|s| s.behaviours.iter())
-        .map(|b| b.order)
-        .max()
-        .unwrap_or(0);
-    let renamed = |step: Step| -> Step {
-        let behaviours: Vec<Behaviour> = step
-            .behaviours
-            .into_iter()
-            .filter_map(|mut b| {
-                b.target = rename(&b.target)?;
-                Some(b)
-            })
-            .collect();
-        let end = end_of(&behaviours);
-        Step { behaviours, end }
-    };
-    let raise = |mut step: Step| -> Step {
-        for b in &mut step.behaviours {
-            b.order += lift;
-        }
-        step
-    };
-    let mut own_steps = own.steps.into_iter().map(raise);
-    let mut inherited_steps = std::mem::take(&mut inherited.steps)
-        .into_iter()
-        .map(renamed);
-    let mut first = inherited_steps.next().unwrap_or_default();
-    if let Some(own_first) = own_steps.next() {
-        first.behaviours.extend(own_first.behaviours);
-        first.end = end_of(&first.behaviours);
-    }
-    let mut steps = vec![first];
-    steps.extend(inherited_steps);
-    steps.extend(own_steps);
-    let mut triggers: Vec<Trigger> = inherited
-        .triggers
-        .into_iter()
-        .filter_map(|t| {
-            Some(Trigger {
-                shape: rename(&t.shape)?,
-                event: t.event,
-                clicks: t.clicks.into_iter().map(renamed).collect(),
-            })
-        })
-        .collect();
-    triggers.extend(own.triggers.into_iter().map(|t| Trigger {
-        shape: t.shape,
-        event: t.event,
-        clicks: t.clicks.into_iter().map(raise).collect(),
-    }));
-    let mut entering: BTreeSet<String> = inherited
-        .entering
-        .iter()
-        .filter_map(|s| rename(s))
-        .collect();
-    entering.extend(own.entering);
-    let mut unplayed = own.unplayed;
-    unplayed.extend(inherited.unplayed);
-    if !inherited.ranges.is_empty() || !inherited.units.is_empty() || !inherited.graphics.is_empty()
-    {
-        unplayed.push(Unplayed {
-            target: None,
-            what: "a layout's or a master's effect on a part of a shape, a chart or a diagram",
-        });
-    }
-    unplayed.sort();
-    unplayed.dedup();
-    Timeline {
-        steps,
-        triggers,
-        entering,
-        unshown: own.unshown,
-        ranges: own.ranges,
-        units: own.units,
-        texts: own.texts,
-        graphics: own.graphics,
-        unplayed,
-    }
 }

@@ -12,9 +12,10 @@
 //! PowerPoint picks anew on every run, so the frame shows one of those picks.
 //!
 //! A case whose references hold `show.json` instead was played as a slide show
-//! (`testing/reference slideshow`): each picture is a still state, named with the trigger
-//! sequences played so far, and is stale when its deck or the PowerPoint build differs. The boxes
-//! a picture names as `chrome` (the show's control bar) are left out of its comparison.
+//! (`testing/reference slideshow`): each picture is what the slide shows after the inputs the
+//! record names, replayed through the show's plan, and is stale when its deck or the PowerPoint
+//! build differs. The boxes a picture names as `chrome` (the show's control bar) are left out of
+//! its comparison.
 
 use std::collections::BTreeMap;
 use std::error::Error;
@@ -28,8 +29,8 @@ use typecore_font::FontFace;
 use typeslides_model::deck::Deck;
 use typeslides_playback::transition::Transition;
 use typeslides_playback::{
-    At, Fired, Frame, Input, Position, ShowPlan, SlidePicture, SlideRedraw, SlideTimeline,
-    TriggerAt, play_redrawn, transition_into, transition_into_as,
+    At, Fired, Frame, Heard, Input, Position, Route, ShowPlan, SlidePicture, SlideRedraw,
+    SlideTimeline, play_redrawn, transition_into, transition_into_as,
 };
 use typeslides_render::{RenderOptions, render_slide};
 
@@ -194,8 +195,6 @@ struct Wanted {
     step: Option<usize>,
     t: u32,
     moving: bool,
-    /// The trigger sequences played so far (a slide show's pictures name them).
-    triggers: Vec<TriggerAt>,
     /// How much later than its times a slide-show picture's moment can be, in ms (the time
     /// between asking for the capture and getting it back); 0 for a movie frame.
     window: u32,
@@ -212,6 +211,8 @@ struct Wanted {
 enum ShowInput {
     /// The right arrow: the show's next step.
     Right,
+    /// The left arrow: a step back.
+    Left,
     /// A press on the shape of `p:cNvPr@id` `spid`.
     Click(String),
 }
@@ -238,6 +239,7 @@ fn shows(record: &Value) -> Result<BTreeMap<usize, Played>, Box<dyn Error>> {
             match input["do"].as_str().ok_or("an input with no kind")? {
                 "start" => {}
                 "right" => inputs.push((ms, ShowInput::Right)),
+                "left" => inputs.push((ms, ShowInput::Left)),
                 "click" => {
                     let spid = input["spid"].as_str().ok_or("a click with no spid")?;
                     inputs.push((ms, ShowInput::Click(spid.to_owned())));
@@ -252,44 +254,41 @@ fn shows(record: &Value) -> Result<BTreeMap<usize, Played>, Box<dyn Error>> {
 }
 
 /// Where the show of slide `slide` (from 1) stands `at` ms after it started, having played
-/// `inputs`: its step, the ms into it and the trigger sequences played, as the show plan moves.
+/// `inputs`, as the show plan moves.
 fn replayed(
     plan: &ShowPlan,
     slide: usize,
     inputs: &[(u32, ShowInput)],
     at: u32,
-) -> Result<(usize, u32, Vec<TriggerAt>), Box<dyn Error>> {
+) -> Result<At, Box<dyn Error>> {
     let index = slide.checked_sub(1).ok_or("slide 0")?;
+    let mut route = Route::new();
     let mut position = Position::Step {
         slide: index,
         step: 0,
         t: 0,
         shown: 0,
     };
-    let mut triggers: Vec<TriggerAt> = Vec::new();
     let mut now = 0;
-    let mut elapse = |position: &mut Position, triggers: &mut Vec<TriggerAt>, until: u32| {
-        let dt = until.saturating_sub(now);
-        *position = plan.next(position, Input::Elapsed(dt));
-        *triggers = ShowPlan::elapse_triggers(triggers, dt);
-        now = until.max(now);
-    };
     for (when, input) in inputs.iter().filter(|(when, _)| *when <= at) {
-        elapse(&mut position, &mut triggers, *when);
-        match input {
-            ShowInput::Right => position = plan.next(&position, Input::Click),
-            ShowInput::Click(spid) => match plan.fire(index, &triggers, &Fired::click(spid)) {
-                Some(played) => triggers = played,
-                None => position = plan.next(&position, Input::Click),
-            },
+        position = plan.next_routed(&position, &mut route, Input::Elapsed(when - now));
+        now = *when;
+        let moves = match input {
+            ShowInput::Right => Some(Input::Click),
+            ShowInput::Left => Some(Input::Back),
+            ShowInput::Click(spid) => {
+                let heard = plan.fire(&position, &mut route, &Fired::click(spid));
+                (heard != Heard::Taken).then_some(Input::Click)
+            }
+        };
+        if let Some(input) = moves {
+            position = plan.next_routed(&position, &mut route, input);
         }
     }
-    elapse(&mut position, &mut triggers, at);
-    match position {
-        Position::Step {
-            slide: s, step, t, ..
-        } if s == index => Ok((step, t, triggers)),
-        other => Err(format!("the show of slide {slide} left it: {other:?}").into()),
+    position = plan.next_routed(&position, &mut route, Input::Elapsed(at - now));
+    match (&position, route.at(&position)) {
+        (Position::Step { slide: s, .. }, Some(at)) if *s == index => Ok(at),
+        _ => Err(format!("the show of slide {slide} left it: {position:?}").into()),
     }
 }
 
@@ -325,34 +324,12 @@ fn wanted(movie: &Value) -> Result<Vec<Wanted>, Box<dyn Error>> {
                 t,
                 inputs,
                 moving: f["moving"].as_bool().unwrap_or(false),
-                triggers: triggers(&f["triggers"])?,
                 chrome: chrome(&f["chrome"])?,
                 window: f["window_ms"]
                     .as_u64()
                     .map(u32::try_from)
                     .transpose()?
                     .unwrap_or(0),
-            })
-        })
-        .collect()
-}
-
-/// A frame's trigger sequences: `[{"sequence", "click", "t"}...]`, none when absent.
-fn triggers(value: &Value) -> Result<Vec<TriggerAt>, Box<dyn Error>> {
-    let Some(list) = value.as_array() else {
-        return Ok(Vec::new());
-    };
-    list.iter()
-        .map(|t| {
-            let field = |name: &str| {
-                t[name]
-                    .as_u64()
-                    .ok_or_else(|| format!("a trigger with no {name}"))
-            };
-            Ok(TriggerAt {
-                sequence: usize::try_from(field("sequence")?)?,
-                click: usize::try_from(field("click")?)?,
-                t: u32::try_from(field("t")?)?,
             })
         })
         .collect()
@@ -429,17 +406,22 @@ fn slides(deck: &Deck, options: &RenderOptions<'_>) -> Result<Slides, Box<dyn Er
     Ok(Slides { rest, timelines })
 }
 
-/// The drawings of slide `slide` (1-based) at step `step` and `t` with the trigger sequences
-/// `triggers` played, or of the transition into it: one, or for a `p:random` slide one per
-/// transition PowerPoint may pick.
+/// What a frame shows of a slide.
+enum Moment {
+    /// The slide at a position of its timeline.
+    Step(At),
+    /// The transition into it, this many ms in.
+    Change(u32),
+}
+
+/// The drawings of slide `slide` (1-based) at `moment`: one, or for the transition of a
+/// `p:random` slide one per transition PowerPoint may pick.
 fn draw(
     deck: &Deck,
     options: &RenderOptions<'_>,
     s: &Slides,
     slide: usize,
-    step: Option<usize>,
-    t: u32,
-    triggers: &[TriggerAt],
+    moment: &Moment,
 ) -> Result<Vec<Frame>, Box<dyn Error>> {
     let index = slide.checked_sub(1).ok_or("slide 0")?;
     let rest = s.rest.get(index).ok_or("no such slide")?;
@@ -449,17 +431,11 @@ fn draw(
         index: i,
         options: s.timelines[i].drawing(options),
     };
-    match step {
-        Some(k) => {
-            let at = At {
-                triggers: triggers.to_vec(),
-                ..At::step(k, t)
-            };
-            Ok(vec![
-                play_redrawn(rest, timeline, &at, &redraw(index))?.frame,
-            ])
-        }
-        None => {
+    match *moment {
+        Moment::Step(ref at) => Ok(vec![
+            play_redrawn(rest, timeline, at, &redraw(index))?.frame,
+        ]),
+        Moment::Change(t) => {
             let picture = |i: usize| SlidePicture {
                 rest: &s.rest[i],
                 timeline: &s.timelines[i],
@@ -566,45 +542,29 @@ pub fn run_case(
     let mut rows = Vec::new();
     for w in wanted(&movie)? {
         let reference = read_png(&references.join(&w.file))?;
-        // A slide-show picture shows some moment of its window: every elapsed time it names
-        // (the step's and each trigger sequence's) is later by the same amount.
-        let shifts: Vec<u32> = if w.window > 0 {
+        // A slide-show picture shows some moment of its window.
+        let times: Vec<u32> = if w.window > 0 {
             (0..=w.window / WINDOW_STEP)
-                .map(|k| k * WINDOW_STEP)
-                .chain([w.window])
+                .map(|k| w.t + k * WINDOW_STEP)
+                .chain([w.t + w.window])
                 .collect()
+        } else if w.moving {
+            vec![w.t, w.t.saturating_sub(HALF_FRAME), w.t + HALF_FRAME]
         } else {
-            vec![0]
-        };
-        let times: Vec<(u32, u32)> = if w.moving && w.window == 0 {
-            vec![
-                (w.t, 0),
-                (w.t.saturating_sub(HALF_FRAME), 0),
-                (w.t + HALF_FRAME, 0),
-            ]
-        } else {
-            shifts.iter().map(|&d| (w.t + d, d)).collect()
+            vec![w.t]
         };
         let mut best: Option<(Difference, u32, Rgba)> = None;
-        for (t, shift) in times {
-            let (step, t, triggers) = match &w.inputs {
-                Some(inputs) => {
-                    let (step, t, triggers) = replayed(&plan, w.slide, inputs, t)?;
-                    (Some(step), t, triggers)
-                }
-                None => (
-                    w.step,
-                    t,
-                    w.triggers
-                        .iter()
-                        .map(|tr| TriggerAt {
-                            t: tr.t + shift,
-                            ..tr.clone()
-                        })
-                        .collect(),
-                ),
+        for t in times {
+            let moment = match (&w.inputs, w.step) {
+                (Some(inputs), _) => Moment::Step(replayed(&plan, w.slide, inputs, t)?),
+                (None, Some(step)) => Moment::Step(At::step(step, t)),
+                (None, None) => Moment::Change(t),
             };
-            for frame in draw(&deck, &options, &s, w.slide, step, t, &triggers)? {
+            let t = match &moment {
+                Moment::Step(at) => at.t,
+                Moment::Change(t) => *t,
+            };
+            for frame in draw(&deck, &options, &s, w.slide, &moment)? {
                 let ours = masked(on_white_at(&frame, reference.width)?, &reference, &w.chrome);
                 let diff = difference_above(&reference, &ours, NOISE);
                 if best
@@ -642,29 +602,9 @@ mod tests {
     use serde_json::json;
 
     use typeslides_model::deck::Deck;
-    use typeslides_playback::ShowPlan;
+    use typeslides_playback::{ShowPlan, SlideTimeline, TriggerAt};
 
-    use super::{NOISE, Rgba, ShowInput, TriggerAt, difference_above, masked, replayed, wanted};
-
-    #[test]
-    fn a_slide_show_picture_names_the_triggers_played() {
-        let show = json!({"frames": [
-            {"file": "show-1.png", "input": "start", "slide": 1, "step": 0, "t": 0, "triggers": []},
-            {"file": "show-3.png", "input": "click 1 on the trigger shape", "slide": 1, "step": 1,
-             "t": 1000, "triggers": [{"sequence": 0, "click": 0, "t": 1000}]},
-        ]});
-        let frames = wanted(&show).expect("reads");
-        assert!(frames[0].triggers.is_empty());
-        assert_eq!(
-            frames[1].triggers,
-            vec![TriggerAt {
-                sequence: 0,
-                click: 0,
-                t: 1000
-            }]
-        );
-        assert!(!frames[1].moving, "a still state");
-    }
+    use super::{NOISE, Rgba, ShowInput, difference_above, masked, replayed, wanted};
 
     #[test]
     fn a_chrome_box_is_left_out_and_the_rest_of_the_picture_compared() {
@@ -709,42 +649,49 @@ mod tests {
             (3000, ShowInput::Click("3".into())),
             (3400, ShowInput::Click("3".into())),
         ];
+        let stands = |inputs: &[(u32, ShowInput)], at: u32| {
+            let at = replayed(&plan, 1, inputs, at).expect("replays");
+            (at.step, at.t, at.triggers)
+        };
+        let turned = |t: u32| {
+            vec![TriggerAt {
+                sequence: 0,
+                click: 0,
+                t,
+            }]
+        };
         // Before any input: step 0.
-        let (step, t, triggers) = replayed(&plan, 1, &inputs, 500).expect("replays");
-        assert_eq!((step, t, triggers.len()), (0, 500, 0));
+        assert_eq!(stands(&inputs, 500), (0, 500, Vec::new()));
         // The trigger plays 300 ms in; the main step keeps its time.
-        let (step, t, triggers) = replayed(&plan, 1, &inputs, 3300).expect("replays");
-        assert_eq!((step, t), (1, 2300));
-        assert_eq!(
-            triggers,
-            vec![TriggerAt {
-                sequence: 0,
-                click: 0,
-                t: 300
-            }]
-        );
-        // Clicked again 400 ms in, the turn ends at once: 1000 ms, and 100 ms on.
-        let (_, _, triggers) = replayed(&plan, 1, &inputs, 3500).expect("replays");
-        assert_eq!(
-            triggers,
-            vec![TriggerAt {
-                sequence: 0,
-                click: 0,
-                t: 1100
-            }]
-        );
-        // A press elsewhere than a trigger is the show's own click.
-        let away = vec![(1000, ShowInput::Click("2".into()))];
-        let (step, _, _) = replayed(&plan, 1, &away, 1200).expect("replays");
-        assert_eq!(step, 1);
+        assert_eq!(stands(&inputs, 3300), (1, 2300, turned(300)));
+        // Clicked again 400 ms in, the turn ends at once and stays so.
+        let timeline = SlideTimeline::read(&deck, 0).expect("reads");
+        let at = replayed(&plan, 1, &inputs, 3500).expect("replays");
+        assert!((timeline.state(&at).shapes["4"].rot - 90.0).abs() < 1e-9);
+        // A press elsewhere than a trigger is the show's own click, and the left arrow undoes it.
+        let away = [(1000, ShowInput::Click("2".into())), (1500, ShowInput::Left)];
+        assert_eq!(stands(&away, 1200).0, 1);
+        assert_eq!(stands(&away, 1700).0, 0);
     }
 
     #[test]
-    fn a_movie_frame_plays_no_trigger_and_a_broken_one_is_refused() {
-        let movie = json!({"frames": [{"file": "s1-k0-t0.png", "slide": 1, "step": 0, "t": 0}]});
-        assert!(wanted(&movie).expect("reads")[0].triggers.is_empty());
-        let broken = json!({"frames": [{"file": "a.png", "slide": 1, "step": 0, "t": 0,
-            "triggers": [{"sequence": 0, "t": 5}]}]});
-        assert!(wanted(&broken).is_err(), "a trigger with no click");
+    fn a_shows_inputs_are_read_in_order_and_an_unknown_one_is_refused() {
+        let show = json!({"shows": [{"slide": 1, "inputs": [{"do": "start", "at": 0.0},
+            {"do": "right", "at": 1.5}, {"do": "click", "at": 1.0, "spid": "3"},
+            {"do": "left", "at": 2.0}]}], "frames": [{"file": "a.png", "slide": 1,
+            "captured_at": 2.5}]});
+        let frame = &wanted(&show).expect("reads")[0];
+        assert_eq!(frame.t, 2500);
+        assert_eq!(
+            frame.inputs,
+            Some(vec![
+                (1000, ShowInput::Click("3".into())),
+                (1500, ShowInput::Right),
+                (2000, ShowInput::Left),
+            ])
+        );
+        let unknown = json!({"shows": [{"slide": 1, "inputs": [{"do": "wave", "at": 0.5}]}],
+            "frames": []});
+        assert!(wanted(&unknown).is_err());
     }
 }

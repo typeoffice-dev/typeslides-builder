@@ -10,14 +10,15 @@ use typeslides_model::schema::p;
 use typeslides_render::{RenderOptions, render_slide, slide_fragment};
 
 use crate::filter::{FilterSpec, WHEEL_SPOKES, fan_spokes};
+use crate::stage_tests::Running;
 use crate::state::ActiveFilter;
 use crate::transition::Transition;
 use crate::{
-    At, Frame, Input, NextChange, PlaybackError, Position, ShowPlan, SlidePicture, SlideTimeline,
-    Timelines, play, transition, transition_into,
+    At, Frame, Heard, Input, NextChange, PlaybackError, Position, Route, ShowPlan, SlidePicture,
+    SlideTimeline, Timelines, TriggerAt, play, transition, transition_into,
 };
 
-const NS: &str = r#"xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main""#;
+pub(crate) const NS: &str = r#"xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main""#;
 
 /// A box `spid` at `(x, y, w, h)` in points, filled `rgb`.
 fn rect(spid: u32, (x, y, w, h): (i64, i64, i64, i64), rgb: &str) -> String {
@@ -689,6 +690,7 @@ fn the_show_plan_moves_by_clicks_time_and_back() {
                 t: 1200,
                 shown: 1200
             },
+            &Route::new(),
             &tl
         ),
         NextChange::At(2000)
@@ -699,7 +701,7 @@ fn the_show_plan_moves_by_clicks_time_and_back() {
 fn a_trigger_sequence_plays_on_a_click_on_its_shape() {
     // A trigger sequence: a click on box 2 fades in box 3, a second click spins it.
     let trigger = format!(
-        r#"<p:seq concurrent="1" nextAc="seek"><p:cTn id="50" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq"><p:stCondLst><p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="2"/></p:tgtEl></p:cond></p:stCondLst><p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync><p:childTnLst><p:par><p:cTn id="51" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="52" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par><p:par><p:cTn id="61" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="62" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>"#,
+        r#"<p:seq concurrent="1" nextAc="seek"><p:cTn id="50" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq"><p:stCondLst><p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="2"/></p:tgtEl></p:cond></p:stCondLst><p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync><p:childTnLst><p:par><p:cTn id="51" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="52" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par><p:par><p:cTn id="61" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="62" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>"#,
         fade(70, 3, 1000),
         spin(80, 3)
     );
@@ -709,65 +711,33 @@ fn a_trigger_sequence_plays_on_a_click_on_its_shape() {
             r#"<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>{trigger}</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>"#
         ),
     );
-    let d = deck(&[xml]);
-    let tl = SlideTimeline::read(&d, 0).expect("reads");
-    assert_eq!(tl.trigger_shapes(), vec!["2"]);
-    assert!(
-        !tl.state(&At::step(0, 0)).shapes["3"].visible,
-        "a trigger's entrance starts hidden"
-    );
-    let plan = ShowPlan::new(&d);
+    let mut show = Running::on(&deck(&[xml]));
+    assert_eq!(show.timeline.trigger_shapes(), vec!["2"]);
+    let box_3 = |show: &Running| show.timeline.state(&show.place()).shapes["3"].clone();
+    assert!(!box_3(&show).visible, "a trigger's entrance starts hidden");
+    assert_eq!(show.press(3), Heard::No, "box 3 starts no sequence");
+    assert_eq!(show.press(2), Heard::Taken, "box 2 starts one");
     assert_eq!(
-        plan.click_shape(0, &[], "3"),
-        None,
-        "box 3 starts no sequence"
-    );
-    let first = plan.click_shape(0, &[], "2").expect("box 2 starts one");
-    assert_eq!(
-        first,
-        vec![crate::TriggerAt {
+        show.place().triggers,
+        vec![TriggerAt {
             sequence: 0,
             click: 0,
             t: 0
         }]
     );
-    let later = ShowPlan::elapse_triggers(&first, 500);
-    let at = At {
-        step: 0,
-        t: 0,
-        triggers: later.clone(),
-    };
-    assert_eq!(tl.state(&at).shapes["3"].filters, vec![fading(0.5, false)]);
-    let second = plan.click_shape(0, &later, "2").expect("the next click");
-    let spun = At {
-        step: 0,
-        t: 0,
-        triggers: ShowPlan::elapse_triggers(&second, 250),
-    };
-    let s = &tl.state(&spun).shapes["3"];
+    show.wait(500);
+    assert_eq!(box_3(&show).filters, vec![fading(0.5, false)]);
+    show.press(2);
+    show.wait(250);
+    let s = box_3(&show);
     assert!(
         s.visible && s.filters.is_empty() && (s.rot - 90.0).abs() < 1e-9,
         "{s:?}"
     );
-    // A click on the shape while the last click plays ends it at once; once it has ended a click
-    // leaves the sequences as they are.
-    let ended = plan
-        .click_shape(0, &ShowPlan::elapse_triggers(&second, 250), "2")
-        .expect("taken by the sequence");
-    assert_eq!(
-        ended,
-        vec![crate::TriggerAt {
-            sequence: 0,
-            click: 1,
-            t: 1000
-        }],
-        "the spin jumps to its end"
-    );
-    assert_eq!(
-        plan.click_shape(0, &ended, "2"),
-        Some(ended.clone()),
-        "past the last click nothing more plays"
-    );
+    // A click on the shape while the last click plays ends it at once.
+    assert_eq!(show.press(2), Heard::Taken);
+    assert!((box_3(&show).rot - 360.0).abs() < 1e-9, "the spin's end");
+    assert_eq!(show.wakes(), NextChange::Settled);
 }
 
 #[test]
@@ -1246,4 +1216,11 @@ fn an_effect_alone_plays_at_once_over_the_other_shapes_as_drawn() {
             .expect("reads")
             .is_none()
     );
+}
+
+/// The canvas draws a slide's timeline on its workers.
+#[test]
+fn a_timeline_is_shared_between_threads() {
+    fn shared<T: Send + Sync>() {}
+    shared::<SlideTimeline>();
 }

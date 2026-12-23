@@ -1,18 +1,20 @@
 //! The media clock (`docs/design/playback.md`, 「미디어 시계」): which media plays, from which
 //! point of its file and at which gain, on the show clock. The viewer tells the clock when a
-//! slide, a step or a trigger click starts and when a shape's media or hyperlink is clicked;
-//! the clock answers the commands for the player of decision D4 and the media events
-//! (`onMediaBookmark`, `onStopAudio`) the show plan fires. Nothing the clock holds changes
-//! what a position draws: a media file opening late or stalling moves no slide state.
+//! slide is entered, what the show does on it ([`MediaCue`]) and when a shape's media or
+//! hyperlink is clicked; the clock answers the commands for the player of decision D4 and the
+//! media events (a bookmark passed, the media's node beginning and ending) the show plan fires.
+//! Nothing the clock holds changes what a position draws: a media file opening late or stalling
+//! moves no slide state.
 
 use std::collections::BTreeMap;
 
 use crate::LONGEST_MS;
 use crate::input::{Fired, TriggerEvent};
 use crate::sound::{
-    Bookmark, CaptionTrack, EffectSound, MediaKind, MediaObject, MediaSource, SlideSound,
-    TransitionSound,
+    Bookmark, CaptionTrack, EffectSound, MediaEnds, MediaKind, MediaObject, MediaSource,
+    SlideSound, TransitionSound,
 };
+use crate::stage::MediaCue;
 
 /// A command of `p:cmd type="call"` to a media object (ECMA-376 Part 1, 19.5.20 and
 /// [MS-PPTX]'s media commands).
@@ -25,7 +27,13 @@ pub enum MediaCall {
     TogglePause,
     Pause,
     Resume,
+    /// `stop`: the media stops, and its media node ends when the media would have played out: an
+    /// effect waiting for the end of a sound of 4 s that a command stopped after 1.5 s started
+    /// after the 4 s (PowerPoint 16.114's movie, measured).
     Stop,
+    /// A recorded stop (`p14:stopEvt`), as the show's media controls stop a media: it stops and its
+    /// media node ends.
+    End,
     /// An effect's sound (`p:sndTgt`): the slide's sound file whose relationship the call's
     /// `spid` names plays once, beside the sounds already playing (PowerPoint 16.114's movie,
     /// measured: a second effect sound a second later sounds with the first).
@@ -67,6 +75,8 @@ impl MediaCall {
 /// Where in a slide's timing a media call is: a main sequence step or a trigger click.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CallPlace {
+    /// Beside the sequences, from the slide's start.
+    Slide,
     /// Step `k`: 0 for what plays when the slide starts, `k` for the k-th click.
     Step(usize),
     /// Click `click` (from 0) of trigger sequence `sequence`.
@@ -204,6 +214,8 @@ struct Playing {
     object: MediaObject,
     /// The file's length, when a play command stated it.
     length: Option<f64>,
+    /// Where the call that plays it is; `None` for one a person plays.
+    place: Option<CallPlace>,
     /// The show time `base` was taken at.
     started: u64,
     /// The time played into the repeated span (unwrapped) at `started`.
@@ -292,6 +304,15 @@ impl Playing {
     }
 }
 
+/// A media object that was stopped while its media node still plays.
+#[derive(Clone, Debug)]
+struct Silent {
+    place: Option<CallPlace>,
+    /// When the media would have played out; `None` for one of no known end.
+    until: Option<u64>,
+    ends: MediaEnds,
+}
+
 #[derive(Clone, Debug)]
 struct Pending {
     at: u64,
@@ -306,12 +327,14 @@ pub struct MediaClock {
     slide: Option<(usize, SlideSound, Vec<TimedCall>)>,
     /// The slides the show has entered.
     ordinal: u64,
-    /// The main sequence step started last.
+    /// The main sequence step started last, and whether any has.
     step: usize,
+    begun: bool,
     /// Whether the show plays recorded narrations (`p:showPr@showNarration`).
     narrations: bool,
     pending: Vec<Pending>,
     playing: BTreeMap<PlayerId, Playing>,
+    silent: BTreeMap<PlayerId, Silent>,
     /// The effect sounds playing (transition and hyperlink sounds), with whether they repeat.
     sounds: BTreeMap<PlayerId, bool>,
     /// How many effect sounds (`p:sndTgt`) the show has started.
@@ -333,8 +356,9 @@ impl MediaClock {
     /// are over stops, and the transition's sound plays.
     pub fn enter(&mut self, slide: usize, sound: SlideSound, calls: Vec<TimedCall>, now: u64) {
         self.ordinal += 1;
-        self.step = 0;
+        (self.step, self.begun) = (0, false);
         self.pending.clear();
+        self.silent.clear();
         let ordinal = self.ordinal;
         let over: Vec<PlayerId> = self
             .playing
@@ -365,58 +389,141 @@ impl MediaClock {
         }
     }
 
-    /// Step `step` of the slide shown starts at `now`. A step before the one shown (the
-    /// show going back) stops the slide's media first.
+    /// Step `step` of the slide shown starts at `now`.
     pub fn step(&mut self, step: usize, now: u64) {
-        let Some(slide) = self.slide.as_ref().map(|s| s.0) else {
+        if self.slide.is_none() {
             return;
-        };
-        if step < self.step {
-            let ids: Vec<PlayerId> = self
-                .playing
-                .keys()
-                .filter(|id| matches!(id, PlayerId::Media { slide: s, .. } if *s == slide))
-                .cloned()
-                .collect();
-            for id in ids {
-                self.stop(&id, now, false);
-            }
         }
+        // The step before it leaves what it had not called yet; what plays beside the sequences
+        // starts with the slide's first step and goes on through the others.
+        self.advance_calls(now);
         self.step = step;
         self.pending
             .retain(|p| !matches!(p.call.place, CallPlace::Step(_)));
-        let Some((_, _, calls)) = &self.slide else {
+        self.start(CallPlace::Step(step), now);
+        if !std::mem::replace(&mut self.begun, true) && step == 0 {
+            self.start(CallPlace::Slide, now);
+        }
+    }
+
+    /// The steps of the main sequence from `step` on are taken back at `now`: the media they had
+    /// started stops, and what they had not called yet stays uncalled.
+    fn taken_back(&mut self, step: usize, now: u64) {
+        let Some(shown) = self.slide.as_ref().map(|s| s.0) else {
             return;
         };
-        let due: Vec<Pending> = calls
+        self.advance_calls(now);
+        let theirs = |id: &PlayerId, place: Option<CallPlace>| {
+            matches!(id, PlayerId::Media { slide, .. } if *slide == shown)
+                && matches!(place, Some(CallPlace::Step(k)) if k >= step)
+        };
+        let stopped: Vec<PlayerId> = self
+            .playing
             .iter()
-            .filter(|c| c.place == CallPlace::Step(step))
-            .map(|c| Pending {
-                at: later(now, c.at),
-                slide,
-                call: c.clone(),
-            })
+            .filter(|(id, p)| theirs(id, p.place))
+            .map(|(id, _)| id.clone())
             .collect();
-        self.pending.extend(due);
+        for id in stopped {
+            self.stop(&id, now, false);
+        }
+        self.silent.retain(|id, s| !theirs(id, s.place));
+        self.pending
+            .retain(|p| !matches!(p.call.place, CallPlace::Step(k) if k >= step));
+        self.step = step.saturating_sub(1);
     }
 
     /// Click `click` of trigger sequence `sequence` starts at `now`.
     pub fn trigger(&mut self, sequence: usize, click: usize, now: u64) {
+        self.start(CallPlace::Trigger { sequence, click }, now);
+    }
+
+    /// What the show did on the slide shown `ago` ms before `now`
+    /// ([`crate::ShowPlan::take_cues`]).
+    pub fn cue(&mut self, cue: MediaCue, ago: u32, now: u64) {
+        let at = now.saturating_sub(u64::from(ago));
+        match cue {
+            MediaCue::Step(step) => self.step(step, at),
+            MediaCue::Stands(step) => self.stand_in(step, at, now),
+            MediaCue::Trigger { sequence, click } => self.trigger(sequence, click, at),
+            MediaCue::Next => {
+                self.advance_calls(at);
+                self.end_on(at, |ends| ends.next);
+            }
+            MediaCue::Previous => {
+                self.advance_calls(at);
+                self.end_on(at, |ends| ends.previous);
+            }
+            MediaCue::TakenBack(step) => self.taken_back(step, at),
+        }
+    }
+
+    /// The show came at `now` to step `step`, which started at `start`: its calls are carried out as
+    /// of their own times, and a file they left playing starts at the point it has reached by `now`,
+    /// where its length tells that point.
+    fn stand_in(&mut self, step: usize, start: u64, now: u64) {
+        self.step(step, start);
+        let told = self.events.len();
+        self.advance_calls(now);
+        for event in &mut self.events[told..] {
+            let MediaEvent::Player(PlayerCommand::Start { id, from, gain, .. }) = event else {
+                continue;
+            };
+            if let Some(p) = self.playing.get_mut(id).filter(|p| p.span().is_some()) {
+                p.last_gain = p.gain(now);
+                (*from, *gain) = (p.file_at(now), p.last_gain);
+            }
+        }
+    }
+
+    /// The calls of `place` come from `now` on, each at its time.
+    fn start(&mut self, place: CallPlace, now: u64) {
         let Some((slide, _, calls)) = &self.slide else {
             return;
         };
         let slide = *slide;
-        let place = CallPlace::Trigger { sequence, click };
-        let due: Vec<Pending> = calls
+        let due = calls.iter().filter(|c| c.place == place);
+        self.pending.extend(due.map(|c| Pending {
+            at: later(now, c.at),
+            slide,
+            call: c.clone(),
+        }));
+    }
+
+    /// Ends the media nodes that end, as `ends` tells, with an event of the slide at `now`.
+    fn end_on(&mut self, now: u64, ends: fn(&MediaEnds) -> bool) {
+        for id in self.playing_with(ends) {
+            self.stop(&id, now, true);
+        }
+        let ended: Vec<PlayerId> = self
+            .silent
             .iter()
-            .filter(|c| c.place == place)
-            .map(|c| Pending {
-                at: later(now, c.at),
-                slide,
-                call: c.clone(),
-            })
+            .filter(|(_, s)| ends(&s.ends))
+            .map(|(id, _)| id.clone())
             .collect();
-        self.pending.extend(due);
+        for id in ended {
+            self.silent.remove(&id);
+            self.tell_end(&id);
+        }
+    }
+
+    /// The media playing whose node ends as `ends` tells.
+    fn playing_with(&self, ends: fn(&MediaEnds) -> bool) -> Vec<PlayerId> {
+        self.playing
+            .iter()
+            .filter(|(_, p)| ends(&p.object.ends))
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
+    /// Applies the calls due by `now`, each at its own time, so a play that came between two
+    /// frames starts where it would have.
+    fn advance_calls(&mut self, now: u64) {
+        self.pending.sort_by_key(|p| p.at);
+        let due = self.pending.iter().take_while(|p| p.at <= now).count();
+        let calls: Vec<Pending> = self.pending.drain(..due).collect();
+        for p in calls {
+            self.apply(p.slide, &p.call, Some(p.call.place), p.at);
+        }
     }
 
     /// The media object `spid` of the slide shown is clicked with no trigger sequence
@@ -433,7 +540,7 @@ impl MediaClock {
             length: None,
         };
         let slide = *slide;
-        self.apply(slide, &call, now);
+        self.apply(slide, &call, None, now);
     }
 
     /// The hyperlink of shape `spid` is clicked (or, `hover`, the pointer moves onto the
@@ -542,7 +649,7 @@ impl MediaClock {
         }
     }
 
-    /// The controls stop `id` at `now`, which sends `onStopAudio` for it.
+    /// The controls stop `id` at `now`, which ends its media node.
     pub fn stop_media(&mut self, id: &PlayerId, now: u64) {
         self.stop(id, now, true);
     }
@@ -587,17 +694,20 @@ impl MediaClock {
 
     /// The commands and media events due by `now`, in the order they come.
     pub fn advance(&mut self, now: u64) -> Vec<MediaEvent> {
-        self.pending.sort_by_key(|p| p.at);
-        let due = self.pending.iter().take_while(|p| p.at <= now).count();
-        let calls: Vec<Pending> = self.pending.drain(..due).collect();
-        for p in calls {
-            // A call is applied at its own time, so a play that came between two frames
-            // starts where it would have.
-            self.apply(p.slide, &p.call, p.at);
-        }
+        self.advance_calls(now);
         let ids: Vec<PlayerId> = self.playing.keys().cloned().collect();
         for id in ids {
             self.bring(&id, now);
+        }
+        let over: Vec<PlayerId> = self
+            .silent
+            .iter()
+            .filter(|(_, s)| s.until.is_some_and(|until| until <= now))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in over {
+            self.silent.remove(&id);
+            self.tell_end(&id);
         }
         std::mem::take(&mut self.events)
     }
@@ -606,7 +716,10 @@ impl MediaClock {
     /// or a fade's next step. `None` when nothing is due.
     #[must_use]
     pub fn next_change(&self, now: u64) -> Option<u64> {
-        let mut next = self.pending.iter().map(|p| p.at).min();
+        let calls = self.pending.iter().map(|p| p.at);
+        let mut next = calls
+            .chain(self.silent.values().filter_map(|s| s.until))
+            .min();
         let mut earliest = |t: u64| next = Some(next.map_or(t, |n| n.min(t)));
         for p in self.playing.values() {
             if p.paused.is_some() {
@@ -660,6 +773,7 @@ impl MediaClock {
         }
         self.stop_sounds();
         self.pending.clear();
+        self.silent.clear();
         std::mem::take(&mut self.events)
     }
 
@@ -684,7 +798,9 @@ impl MediaClock {
         }
     }
 
-    fn apply(&mut self, slide: usize, call: &TimedCall, at: u64) {
+    /// Carries out `call` at `at`, `place` telling where it stands in the slide's timing; `None`
+    /// for a person's.
+    fn apply(&mut self, slide: usize, call: &TimedCall, place: Option<CallPlace>, at: u64) {
         match call.call {
             MediaCall::Sound => {
                 let effect = self
@@ -704,6 +820,9 @@ impl MediaClock {
             }
             MediaCall::StopSounds => {
                 self.stop_sounds();
+                for id in self.playing_with(|ends| ends.sounds_stopped) {
+                    self.silence(&id, at);
+                }
                 return;
             }
             _ => {}
@@ -714,19 +833,27 @@ impl MediaClock {
         };
         let paused = self.playing.get(&id).map(|p| p.paused.is_some());
         match (call.call, paused) {
-            (MediaCall::PlayFrom(from), _) => self.play(slide, call, from, at),
-            (MediaCall::TogglePause, None) => self.play(slide, call, 0.0, at),
+            (MediaCall::PlayFrom(from), _) => self.play(slide, call, place, from, at),
+            (MediaCall::TogglePause, None) => self.play(slide, call, place, 0.0, at),
             (MediaCall::TogglePause, Some(paused)) => self.set_paused(&id, !paused, at),
             (MediaCall::Pause, Some(_)) => self.set_paused(&id, true, at),
             (MediaCall::Resume, Some(_)) => self.set_paused(&id, false, at),
-            (MediaCall::Stop, Some(_)) => self.stop(&id, at, true),
-            (MediaCall::Pause | MediaCall::Resume | MediaCall::Stop, None) => {}
+            (MediaCall::Stop, Some(_)) => self.silence(&id, at),
+            (MediaCall::End, Some(_)) => self.stop(&id, at, true),
+            (MediaCall::Pause | MediaCall::Resume | MediaCall::Stop | MediaCall::End, None) => {}
             (MediaCall::Seek(to), Some(_)) => self.seek(&id, to, at),
             (MediaCall::Seek(_), None) | (MediaCall::Sound | MediaCall::StopSounds, _) => {}
         }
     }
 
-    fn play(&mut self, slide: usize, call: &TimedCall, from: f64, at: u64) {
+    fn play(
+        &mut self,
+        slide: usize,
+        call: &TimedCall,
+        place: Option<CallPlace>,
+        from: f64,
+        at: u64,
+    ) {
         let Some((_, sound, calls)) = &self.slide else {
             return;
         };
@@ -747,6 +874,7 @@ impl MediaClock {
             slide,
             spid: call.spid.clone(),
         };
+        self.silent.remove(&id);
         if self.playing.contains_key(&id) {
             self.stop(&id, at, false);
         }
@@ -754,6 +882,7 @@ impl MediaClock {
         let looped = object.plays.is_none() && object.trim == (0.0, 0.0);
         let playing = Playing {
             length,
+            place,
             started: at,
             base,
             paused: None,
@@ -775,24 +904,56 @@ impl MediaClock {
             captions: playing.object.captions.clone(),
         };
         self.events.push(MediaEvent::Player(command));
+        self.events.push(MediaEvent::Fired {
+            slide,
+            fired: Fired {
+                spid: call.spid.clone(),
+                event: TriggerEvent::MediaBegan,
+            },
+        });
         let mut playing = playing;
         playing.last_gain = gain;
         self.playing.insert(id, playing);
     }
 
-    /// Stops `id`; `fires` sends `onStopAudio` for it.
+    /// Stops `id`; `fires` sends the end of its media node.
     fn stop(&mut self, id: &PlayerId, _at: u64, fires: bool) {
         if self.playing.remove(id).is_none() {
             return;
         }
         self.events
             .push(MediaEvent::Player(PlayerCommand::Stop { id: id.clone() }));
-        if fires && let PlayerId::Media { slide, spid } = id {
+        if fires {
+            self.tell_end(id);
+        }
+    }
+
+    /// Stops `id` at `at`, its media node playing on until the media would have played out.
+    fn silence(&mut self, id: &PlayerId, at: u64) {
+        let Some(p) = self.playing.get(id) else {
+            return;
+        };
+        let left = p
+            .span()
+            .zip(p.object.plays)
+            .map(|(span, plays)| span * plays - p.played(at));
+        let silent = Silent {
+            place: p.place,
+            until: left.map(|left| later(at, left.ceil())),
+            ends: p.object.ends,
+        };
+        self.stop(id, at, false);
+        self.silent.insert(id.clone(), silent);
+    }
+
+    /// Tells that the media node of `id` ended.
+    fn tell_end(&mut self, id: &PlayerId) {
+        if let PlayerId::Media { slide, spid } = id {
             self.events.push(MediaEvent::Fired {
                 slide: *slide,
                 fired: Fired {
                     spid: spid.clone(),
-                    event: TriggerEvent::MediaStopped,
+                    event: TriggerEvent::MediaEnded,
                 },
             });
         }

@@ -1,0 +1,201 @@
+//! One slide's timing read from its deck: the parts it plays (its master's, its layout's and its
+//! own) as one timeline, and that timeline read again with what has come on the slide when its
+//! nodes wait for something (`docs/design/playback.md`, 「슬라이드에서 일어난 일」).
+//!
+//! Bound: a slide whose nodes wait for something keeps a copy of its timing trees and the two
+//! timelines read last; any other slide keeps its one timeline.
+
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+use std::ops::Deref;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use typecore_model::resolve::Palette;
+use typeslides_model::deck::Deck;
+use typeslides_model::schema::p;
+
+use crate::course::Course;
+use crate::placeholders;
+use crate::sound::sound_length;
+use crate::targets::{Inherited, ShapeText, inherited, shape_text, timings_above};
+use crate::timeline::{self, Part, Timeline};
+
+/// The most timelines a slide keeps for what has come on it: the one of the position shown and
+/// the one of a position previewed beside it.
+const KEPT: usize = 2;
+
+/// The timing of one part, with what the slide knows the part's shapes by (`None` for the slide's
+/// own).
+type PartTiming = (p::SlideTiming, Option<BTreeMap<String, String>>);
+
+/// What a slide's timeline is read from again.
+#[derive(Debug)]
+struct Source {
+    parts: Vec<PartTiming>,
+    texts: BTreeMap<String, ShapeText>,
+    palette: Option<Palette>,
+    /// How long the sounds its effects play last, by relationship.
+    sounds: BTreeMap<String, f64>,
+    /// The timelines read last, the latest at the end, and what had come for each.
+    read: Mutex<Vec<(Course, Arc<Timeline>)>>,
+}
+
+impl PartialEq for Source {
+    fn eq(&self, other: &Self) -> bool {
+        self.parts == other.parts
+            && self.texts == other.texts
+            && self.palette == other.palette
+            && self.sounds == other.sounds
+    }
+}
+
+/// One slide's timing.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct SlideTiming {
+    /// As it plays before anything its nodes wait for has come.
+    pub timeline: Timeline,
+    /// What it is read from again; `None` for a slide whose nodes wait for nothing.
+    source: Option<Arc<Source>>,
+}
+
+/// A slide's timeline at a position.
+pub(crate) enum AtCourse<'t> {
+    Rest(&'t Timeline),
+    Read(Arc<Timeline>),
+}
+
+impl Deref for AtCourse<'_> {
+    type Target = Timeline;
+
+    fn deref(&self) -> &Timeline {
+        match self {
+            Self::Rest(timeline) => timeline,
+            Self::Read(timeline) => timeline,
+        }
+    }
+}
+
+impl SlideTiming {
+    /// The timing of the slide at `index` of `deck`, its colours resolved in `palette`. `shapes`
+    /// is what the slide shows of its layout and master, when it has been read.
+    pub(crate) fn read(
+        deck: &Deck,
+        index: usize,
+        palette: Option<Palette>,
+        shapes: Option<&Inherited>,
+    ) -> Self {
+        let Some(slide) = deck.slides.get(index) else {
+            return Self::of(deck, index, &[], palette);
+        };
+        let (master, layout) = timings_above(deck, slide);
+        let read = (shapes.is_none() && (master.is_some() || layout.is_some()))
+            .then(|| inherited(deck, index))
+            .flatten();
+        let text = &mut |spid: &str| shape_text(deck, index, spid);
+        let mut timings = Vec::new();
+        if let Some(shapes) = shapes.or(read.as_ref()) {
+            for (timing, names) in [(master, &shapes.master), (layout, &shapes.layout)] {
+                let timing = timing.map(|timing| placeholders::from_above(timing, names, text));
+                timings.extend(timing.map(|timing| (Cow::Owned(timing), Some(names))));
+            }
+        }
+        if let Some(timing) = slide.slide.timing.as_deref() {
+            timings.push((placeholders::on_slide(timing, text), None));
+        }
+        let parts: Vec<Part<'_>> = timings
+            .iter()
+            .map(|(timing, names)| Part {
+                timing,
+                names: *names,
+            })
+            .collect();
+        Self::of(deck, index, &parts, palette)
+    }
+
+    /// The timing `timing` alone on the slide at `index` of `deck`.
+    pub(crate) fn alone(
+        deck: &Deck,
+        index: usize,
+        timing: &p::SlideTiming,
+        palette: Option<Palette>,
+    ) -> Self {
+        let part = Part {
+            timing,
+            names: None,
+        };
+        Self::of(deck, index, &[part], palette)
+    }
+
+    fn of(deck: &Deck, index: usize, parts: &[Part<'_>], palette: Option<Palette>) -> Self {
+        let mut timeline = timeline::read(
+            parts,
+            None,
+            &mut |spid| shape_text(deck, index, spid),
+            palette.as_ref(),
+        );
+        let sounds: BTreeMap<String, f64> = timeline
+            .sounds()
+            .filter_map(|rel| Some((rel.to_owned(), sound_length(deck, index, rel)?)))
+            .collect();
+        timeline::hold_for_sounds(&mut timeline, &sounds);
+        let source = timeline.waits().then(|| {
+            Arc::new(Source {
+                parts: parts
+                    .iter()
+                    .map(|part| (part.timing.clone(), part.names.cloned()))
+                    .collect(),
+                texts: timeline.texts.clone(),
+                palette,
+                sounds,
+                read: Mutex::default(),
+            })
+        });
+        Self { timeline, source }
+    }
+
+    /// Whether something of the slide waits for what comes while the show runs.
+    pub(crate) fn waits(&self) -> bool {
+        self.source.is_some()
+    }
+
+    /// The timeline with what has come on the slide, or as it plays before anything has.
+    pub(crate) fn at(&self, course: Option<&Course>) -> AtCourse<'_> {
+        match (&self.source, course) {
+            (Some(source), Some(course)) => AtCourse::Read(source.read(course)),
+            _ => AtCourse::Rest(&self.timeline),
+        }
+    }
+}
+
+impl Source {
+    fn read(&self, course: &Course) -> Arc<Timeline> {
+        let mut read = self.read.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(at) = read.iter().position(|(of, _)| of.same_as(course)) {
+            let entry = read.remove(at);
+            let timeline = Arc::clone(&entry.1);
+            read.push(entry);
+            return timeline;
+        }
+        let parts: Vec<Part<'_>> = self
+            .parts
+            .iter()
+            .map(|(timing, names)| Part {
+                timing,
+                names: names.as_ref(),
+            })
+            .collect();
+        let mut timeline = timeline::read(
+            &parts,
+            Some(course),
+            &mut |spid| self.texts.get(spid).cloned(),
+            self.palette.as_ref(),
+        );
+        timeline::hold_for_sounds(&mut timeline, &self.sounds);
+        let timeline = Arc::new(timeline);
+        read.push((course.clone(), Arc::clone(&timeline)));
+        if read.len() > KEPT {
+            read.remove(0);
+        }
+        timeline
+    }
+}

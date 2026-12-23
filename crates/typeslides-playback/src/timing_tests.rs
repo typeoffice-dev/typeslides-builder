@@ -8,9 +8,12 @@ use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
 use typeslides_model::deck::{Deck, TAGS_RELATIONSHIP};
 use typeslides_model::schema::p;
 
-use crate::show::timing_tag;
+use crate::course::Awaited;
+use crate::recorded::timing_tag;
 use crate::tests::{deck, fade, timing, two_boxes};
-use crate::{Input, NextChange, Position, ShowPlan, SlideTimeline};
+use crate::{
+    CallPlace, Fired, Input, MediaCall, NextChange, Position, Route, ShowPlan, SlideTimeline,
+};
 
 const FADE: &str =
     r#"<p:transition spd="slow" advClick="0" advTm="5000" p14:dur="1000"><p:fade/></p:transition>"#;
@@ -151,10 +154,11 @@ fn the_next_change_is_the_next_record() {
     let d = tagged("|1.5|2", 2, CUT);
     let plan = ShowPlan::new(&d);
     let tl = SlideTimeline::read(&d, 0).expect("reads");
-    assert_eq!(plan.wake(&plan.start(), &tl), NextChange::At(1500));
+    let wakes = |at: &Position| plan.wake(at, &Route::new(), &tl);
+    assert_eq!(wakes(&plan.start()), NextChange::At(1500));
     let settled = after(&plan, &plan.start(), 2600);
     assert_eq!(step_of(&settled), (1, 1100));
-    assert_eq!(plan.wake(&settled, &tl), NextChange::At(2000));
+    assert_eq!(wakes(&settled), NextChange::At(2000));
 }
 
 #[test]
@@ -216,7 +220,7 @@ fn a_narration_picture_is_not_drawn_in_the_show() {
 }
 
 /// `xml` (a `p:sld`) with the recorded event list `records` in its extension list.
-fn with_events(xml: &str, records: &str) -> String {
+pub(crate) fn with_events(xml: &str, records: &str) -> String {
     xml.replacen(
         "</p:sld>",
         &format!(
@@ -273,30 +277,48 @@ fn a_recorded_next_click_that_names_nothing_on_the_slide_starts_no_step() {
 }
 
 #[test]
-fn an_event_list_wins_over_a_timing_tag_and_its_records_it_does_not_play_are_reported() {
+fn an_event_list_wins_over_a_timing_tag_and_a_record_that_is_no_input_is_reported() {
     let mut d = tagged("|1.5|2", 2, CUT);
     let slide = Arc::make_mut(&mut d.slides[0]);
-    let xml = r#"<p14:triggerEvt type="onNext" time="700" objId="2"/><p14:triggerEvt type="onClick" time="900" objId="3"/><p14:triggerEvt type="onPrev" time="950" objId="2"/><p14:playEvt time="1000" objId="4"/>"#;
+    let xml = r#"<p14:triggerEvt type="onNext" time="700" objId="2"/><p14:triggerEvt type="onClick" time="900" objId="3"/><p14:triggerEvt type="onPrev" time="950" objId="2"/><p14:triggerEvt type="onBegin" time="960" objId="2"/><p14:playEvt time="1000" objId="4"/>"#;
     let events = evented(xml, 2);
     slide.slide.ext_lst = events.slides[0].slide.ext_lst.clone();
     let plan = ShowPlan::new(&d);
     let summary = plan.slide(0).expect("a slide");
     assert_eq!(summary.recorded, vec![700]);
-    assert_eq!(summary.recorded_triggers, vec![(900, "3".to_owned())]);
+    let inputs: Vec<(u32, Awaited)> = summary
+        .records
+        .iter()
+        .map(|came| (came.at, came.what.clone()))
+        .collect();
+    assert_eq!(
+        inputs,
+        vec![
+            (700, Awaited::Next),
+            (900, Awaited::On(Fired::click("3"))),
+            (950, Awaited::Previous),
+        ]
+    );
     let reported: Vec<&str> = summary.unplayed.iter().map(|u| u.what).collect();
     assert!(
         reported.iter().any(|w| w.contains("TIMING")),
         "{reported:?}"
     );
     assert!(
-        reported.iter().any(|w| w.contains("other than a click")),
+        reported.iter().any(|w| w.contains("no input of the show")),
         "{reported:?}"
     );
     assert!(
         !reported.iter().any(|w| w.contains("media event")),
         "a recorded media event is played: {reported:?}"
     );
-    assert_eq!(summary.recorded_media.len(), 1);
+    // Where the record steps back, a step may start twice: its media keeps its time on the slide.
+    let media: Vec<(CallPlace, f64)> = summary
+        .recorded_media
+        .iter()
+        .map(|call| (call.place, call.at))
+        .collect();
+    assert_eq!(media, vec![(CallPlace::Slide, 1000.0)]);
 }
 
 #[test]
@@ -324,7 +346,6 @@ fn recorded_media_events_play_in_the_step_their_time_falls_in() {
     // PowerPoint 16.114's movie played a sound recorded as played at 1000 ms, paused at 2000,
     // resumed at 2500 and stopped at 3500 at those times
     // (testing/powerpoint-probes/recorded-triggers, media.py).
-    use crate::{CallPlace, MediaCall};
     let d = evented(
         r#"<p14:stopEvt time="300" objId="4"/><p14:triggerEvt type="onNext" time="700" objId="2"/><p14:playEvt time="1000" objId="4"/><p14:seekEvt time="1200" objId="4" seek="500"/><p14:pauseEvt time="2000" objId="4"/><p14:resumeEvt time="2500" objId="4"/>"#,
         1,
@@ -340,7 +361,7 @@ fn recorded_media_events_play_in_the_step_their_time_falls_in() {
     assert_eq!(
         calls,
         vec![
-            (CallPlace::Step(0), 300.0, "4", MediaCall::Stop),
+            (CallPlace::Step(0), 300.0, "4", MediaCall::End),
             (CallPlace::Step(1), 300.0, "4", MediaCall::PlayFrom(0.0)),
             (CallPlace::Step(1), 500.0, "4", MediaCall::Seek(500.0)),
             (CallPlace::Step(1), 1300.0, "4", MediaCall::Pause),
@@ -353,7 +374,6 @@ fn recorded_media_events_play_in_the_step_their_time_falls_in() {
 
 #[test]
 fn a_media_event_after_a_click_past_the_last_step_stays_in_the_last_step() {
-    use crate::{CallPlace, MediaCall};
     let d = evented(
         r#"<p14:triggerEvt type="onNext" time="700" objId="2"/><p14:triggerEvt type="onNext" time="900" objId="2"/><p14:playEvt time="1000" objId="4"/>"#,
         1,

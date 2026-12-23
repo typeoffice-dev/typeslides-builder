@@ -9,3 +9,34 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
 
 - The embedding API declared: `ShowPlan`, `Position`, `Input`, `SlideTimeline`, `Timelines`, `At`,
   `play` and `transition`.
+- `At::course` and `Route::at`: what has come on the slide shown (the next clicks, the clicks on its
+  shapes, its media's events), which effects that wait for it start and end with. A `Route` keeps it
+  and answers the `At` to draw.
+- `ShowPlan::take_cues` and `MediaClock::cue`: the steps, trigger clicks, next clicks and steps back
+  the media follows, each with how long ago it happened. The media of a step the show comes to after
+  its start (`MediaCue::Stands`) plays from where it has come by then.
+- `TriggerEvent::MediaBegan` and `TriggerEvent::MediaEnded`, which `MediaClock` sends as the time node
+  of a sound or a video starts and ends.
+- `MediaObject::ends`: the events that end a sound's or a video's time node (`MediaEnds`).
+- `MediaCall::End`: ends the node of a sound or a video with it, as a recorded stop does.
+- `SlideSummary::awaits_input`: whether something of the slide waits for an input on a shape.
+
+### Changed
+
+- `At` has the field `course`. A literal takes the other fields from `At::step`; without a course a
+  position draws as before.
+- `ShowPlan::fire` takes the position and the `Route` instead of the slide and the trigger sequences
+  played, and answers whether a sequence takes the input (`Heard`). The route keeps the trigger
+  sequences: `ShowPlan::click_shape`, `ShowPlan::elapse_triggers` and `ShowPlan::recorded_triggers`
+  are gone, and `Input::Elapsed` replays what was recorded.
+- `ShowPlan::wake` takes the `Route`.
+- `Input::Back` takes back the step the show stands in alone: the step before it stands at its end, and
+  one that has none plays on where a `Route` knows when it started.
+- `MediaCall::Stop` silences a sound or a video, whose node lasts until it would have played out:
+  `TriggerEvent::MediaEnded` comes then. `TriggerEvent::MediaStopped` is gone.
+- `MediaClock::step` no longer stops what a later step had started; `MediaCue::TakenBack`, given to
+  `MediaClock::cue`, does.
+- `SlideSummary::recorded_triggers` is gone; `SlideSummary::step_ends` holds an entry for step 0 of a
+  slide without effects, `Some(0)`.
+- `SlideTimeline` holds the slide's `p:timing`: a crate that shares one between threads states
+  `#![recursion_limit = "256"]`, as one that shares a `Deck` does.

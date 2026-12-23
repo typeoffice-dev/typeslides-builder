@@ -1,19 +1,20 @@
-//! What ends a time node other than its own length (`docs/design/playback.md`, 「시간 노드의
-//! 시각」): its end conditions (`p:endCondLst`), the children a container waits for
-//! (`p:endSync`), and the click an after effect waits for (`masterRel` of a node in an effect's
-//! `p:subTnLst`).
+//! The times of the nodes of a timing tree as they are read, the end a container takes from its
+//! children (`p:endSync`; `docs/design/playback.md`, 「시간 노드의 시각」), and what a node of any
+//! kind states about its time.
 
 use std::collections::BTreeMap;
 
 use typeslides_model::schema::p;
 
-use crate::time::{NEXT_CLICK, Timing};
+use crate::time::Timing;
 
 /// When a node starts and ends, in the time of the container it stands in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct NodeTime {
     pub begin: f64,
     /// No end for a node nothing in its step ends, [`NEXT_CLICK`] for one the next click ends.
+    ///
+    /// [`NEXT_CLICK`]: crate::time::NEXT_CLICK
     pub end: Option<f64>,
 }
 
@@ -34,9 +35,18 @@ impl NodeTimes {
         }
     }
 
+    /// How long after its strand's start the innermost container of a time of its own starts.
+    pub(crate) fn inside(&self) -> f64 {
+        self.outside.iter().map(|(_, begin)| begin).sum()
+    }
+
+    /// The times of the nodes read, once every container has been left.
+    pub(crate) fn into_read(self) -> BTreeMap<i64, NodeTime> {
+        self.read
+    }
+
     /// The time of the node `id`, when it has been read.
-    pub(crate) fn of(&self, id: Option<i64>) -> Option<NodeTime> {
-        let id = id?;
+    pub(crate) fn of(&self, id: i64) -> Option<NodeTime> {
         if let Some(time) = self.read.get(&id) {
             return Some(*time);
         }
@@ -72,96 +82,6 @@ impl NodeTimes {
     }
 }
 
-/// When an end condition ends a node.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum EndBy {
-    /// Nothing in the conditions ends it.
-    Nothing,
-    /// At this time, from the step's start.
-    At(f64),
-    /// At the next click (`evt="onNext"`): the node plays until the step ends.
-    NextClick,
-}
-
-impl EndBy {
-    /// The time the node ends at, when a condition gives one: [`NEXT_CLICK`] for the next
-    /// click, which ends the node when the step after it starts.
-    pub(crate) fn at(self) -> Option<f64> {
-        match self {
-            Self::At(t) => Some(t),
-            Self::NextClick => Some(NEXT_CLICK),
-            Self::Nothing => None,
-        }
-    }
-}
-
-/// A condition's delay in ms; `None` for `indefinite` or one that does not read.
-fn delay_of(cond: &p::TLTimeCondition) -> Option<f64> {
-    match &cond.delay {
-        Some(p::TLTime::Integer(d)) => Some(*d as f64),
-        Some(p::TLTime::TLTimeIndefinite(_) | p::TLTime::Unknown(_)) => None,
-        None => Some(0.0),
-    }
-}
-
-/// When the end conditions `conds` end a node whose parent began at `parent`, the nodes read
-/// so far timed in `times`; and what of them the playback does not play.
-///
-/// A condition with a delay alone ends the node that long after its parent's begin, as a
-/// delay alone starts one (PowerPoint 16.114 ended an effect starting 500 ms into its group with
-/// `delay="1300"` at 1300 ms into the group: `testing/vrt/cases/playback-trees`); one naming a node
-/// (`p:tn`) that long after that node's begin (`onBegin`, `begin`) or end (`onEnd`, `end`);
-/// `onNext` at the next click, where the node holds what a whole play leaves (PowerPoint
-/// 16.114: `testing/vrt/cases/playback-conditions`). Of several, the earliest time ends it.
-pub(crate) fn end_by(
-    conds: Option<&p::TLTimeConditionList>,
-    parent: f64,
-    times: &NodeTimes,
-) -> (EndBy, Option<&'static str>) {
-    let Some(conds) = conds else {
-        return (EndBy::Nothing, None);
-    };
-    let mut at: Option<f64> = None;
-    let mut next_click = false;
-    let mut unplayed = None;
-    for cond in &conds.cond {
-        let Some(delay) = delay_of(cond) else {
-            continue;
-        };
-        let time = match (cond.evt.as_ref(), &cond.choice) {
-            (None, None) => Some(parent + delay),
-            (
-                Some(p::TLTriggerEvent::OnBegin | p::TLTriggerEvent::Begin),
-                Some(p::TLTimeConditionChoiceChoice::Tn(tn)),
-            ) => times.of(tn.val).map(|n| n.begin + delay),
-            (
-                Some(p::TLTriggerEvent::OnEnd | p::TLTriggerEvent::End),
-                Some(p::TLTimeConditionChoiceChoice::Tn(tn)),
-            ) => times.of(tn.val).and_then(|n| n.end).map(|e| e + delay),
-            (Some(p::TLTriggerEvent::OnNext), _) => {
-                next_click = true;
-                None
-            }
-            _ => {
-                unplayed = Some(
-                    "an end condition the playback does not play (onPrev, a click on a shape, \
-                     media, a node not yet timed)",
-                );
-                None
-            }
-        };
-        if let Some(t) = time {
-            at = Some(at.map_or(t, |a| a.min(t)));
-        }
-    }
-    let ended = match (at, next_click) {
-        (Some(t), _) => EndBy::At(t),
-        (None, true) => EndBy::NextClick,
-        (None, false) => EndBy::Nothing,
-    };
-    (ended, unplayed)
-}
-
 /// When a container whose children end at `children` (in document order, `None` for one that
 /// does not end by itself) ends by its `p:endSync`; `None` when it waits for a child that does
 /// not end, or the condition is one the playback does not read (the second value says so).
@@ -173,7 +93,10 @@ pub(crate) fn synced(
     children: &[Option<f64>],
     times: &NodeTimes,
 ) -> (Option<f64>, Option<&'static str>) {
-    let delay = delay_of(sync).unwrap_or(0.0);
+    let delay = match &sync.delay {
+        Some(p::TLTime::Integer(ms)) => *ms as f64,
+        Some(p::TLTime::TLTimeIndefinite(_) | p::TLTime::Unknown(_)) | None => 0.0,
+    };
     let end = match (&sync.evt, &sync.choice) {
         (
             Some(p::TLTriggerEvent::End | p::TLTriggerEvent::OnEnd) | None,
@@ -198,8 +121,9 @@ pub(crate) fn synced(
         (
             Some(p::TLTriggerEvent::End | p::TLTriggerEvent::OnEnd) | None,
             Some(p::TLTimeConditionChoiceChoice::Tn(tn)),
-        ) => times
-            .of(tn.val)
+        ) => tn
+            .val
+            .and_then(|id| times.of(id))
             .and_then(|n| n.end)
             .filter(|e| e.is_finite()),
         _ => {

@@ -1,10 +1,11 @@
 //! The state of a slide's shapes at a position (`docs/design/playback.md`, 「위치마다 그리는
 //! 상태」): every shape starts at rest, hidden when its first effect is an entrance; the
-//! steps before the current one are evaluated at their end, the current one at its time, and
-//! each trigger sequence played so far at its own time. Of two behaviours writing one
-//! property, the one that started later wins, and `additive="sum"` adds to the value beneath.
+//! steps before the current one are evaluated at their end, but for one that had none when the
+//! show moved on, which plays on; the current one is evaluated at its time, and each trigger
+//! sequence played so far at its own. Of two behaviours writing one property, the one that
+//! started later wins, and `additive="sum"` adds to the value beneath.
 //!
-//! The state depends on the position alone, never on how the show reached it.
+//! The state depends on the position alone, what has come on the slide included ([`Course`]).
 
 use std::collections::BTreeMap;
 
@@ -12,6 +13,7 @@ use typecore_color::ResolvedColor;
 
 use crate::clock::MediaCall;
 use crate::colour::{ColourSpace, ColourStep, colour};
+use crate::course::{Course, Run};
 use crate::filter::FilterSpec;
 use crate::formula::{Draws, Inputs};
 use crate::path::along;
@@ -30,6 +32,11 @@ pub struct At {
     pub t: u32,
     /// The trigger sequences played so far, in the order they were started.
     pub triggers: Vec<TriggerAt>,
+    /// What has come on the slide, as the route of a running show keeps it
+    /// ([`crate::Route::at`]), which `step`, `t` and `triggers` then agree with. Without it the
+    /// steps before `step` stand at their ends, and nothing that waits for an event has started
+    /// or ended.
+    pub course: Option<Course>,
 }
 
 impl At {
@@ -39,7 +46,7 @@ impl At {
         Self {
             step,
             t,
-            triggers: Vec::new(),
+            ..Self::default()
         }
     }
 }
@@ -199,6 +206,121 @@ fn passed(b: &Behaviour, settled: f64) -> f64 {
     }
 }
 
+/// A step, or a click of a trigger sequence, a position has started.
+pub(crate) struct Started<'t> {
+    pub step: &'t Step,
+    /// The time into it; `None` for one the show moved on from, which stands at its end.
+    pub t: Option<f64>,
+    /// Its place among those started: the values of a later one win.
+    rank: usize,
+    /// For one that stands at its end, the time what nothing ends has played for.
+    slide: Option<f64>,
+}
+
+impl Started<'_> {
+    /// Whether something in a step that stands at its end plays on, which nothing ends.
+    pub(crate) fn plays_on(&self) -> bool {
+        self.slide.is_some() && self.step.behaviours.iter().any(|b| b.time.end().is_none())
+    }
+
+    /// The time each of its behaviours is evaluated at.
+    fn times(&self) -> impl Iterator<Item = (&Behaviour, f64)> {
+        let settled = settled(self.step);
+        self.step.behaviours.iter().map(move |b| {
+            let t = match (self.t, self.slide) {
+                (Some(t), _) => t,
+                (None, Some(t)) if b.time.end().is_none() => t,
+                (None, _) => passed(b, settled),
+            };
+            (b, t)
+        })
+    }
+}
+
+/// Every step and every click of a trigger sequence `at` has started, and what plays beside them.
+pub(crate) fn started<'t>(timeline: &'t Timeline, at: &At) -> Vec<Started<'t>> {
+    let mut out = Vec::new();
+    let course = at.course.as_ref();
+    let slide = course.map(|course| f64::from(course.now));
+    // What plays beside the sequences started with the slide, as step 0 did.
+    out.push(Started {
+        step: &timeline.beside,
+        t: match (course, at.step) {
+            (Some(course), _) => Some(f64::from(course.now)),
+            (None, 0) => Some(f64::from(at.t)),
+            (None, _) => None,
+        },
+        rank: 0,
+        slide,
+    });
+    // How long ago a step started that plays on: one the show moved on from that had no end.
+    let plays_on = |step: &Step, run: Option<&Run>| -> Option<f64> {
+        let run = run?;
+        if step.runs_on || step.end.is_none() {
+            run.since(course?.now)
+        } else {
+            None
+        }
+    };
+    for (k, step) in timeline
+        .steps
+        .iter()
+        .enumerate()
+        .take(at.step.saturating_add(1))
+    {
+        let run = course.and_then(|course| course.steps.get(k));
+        let over = k < at.step || run.is_some_and(|run| run.passed.is_some());
+        out.push(Started {
+            step,
+            t: if over {
+                plays_on(step, run)
+            } else {
+                Some(f64::from(at.t))
+            },
+            rank: k,
+            slide,
+        });
+    }
+    let mut rank = timeline.steps.len();
+    let mut click = |step: &'t Step, t: Option<f64>| {
+        out.push(Started {
+            step,
+            t,
+            rank,
+            slide: None,
+        });
+        rank += 1;
+    };
+    match course {
+        Some(course) => {
+            for (sequence, runs) in &course.triggers {
+                let Some(sequence) = timeline.triggers.get(*sequence) else {
+                    continue;
+                };
+                for (step, run) in sequence.clicks.iter().zip(runs) {
+                    let t = match run.passed {
+                        Some(_) => plays_on(step, Some(run)),
+                        None => run.since(course.now),
+                    };
+                    click(step, t);
+                }
+            }
+        }
+        None => {
+            for trigger in &at.triggers {
+                let Some(sequence) = timeline.triggers.get(trigger.sequence) else {
+                    continue;
+                };
+                let clicks = sequence.clicks.iter().enumerate();
+                for (c, step) in clicks.take(trigger.click.saturating_add(1)) {
+                    click(step, (c == trigger.click).then(|| f64::from(trigger.t)));
+                }
+            }
+        }
+    }
+    out
+}
+
 /// The state at `at` of the shapes `timeline` targets.
 pub(crate) fn state(
     timeline: &Timeline,
@@ -207,51 +329,17 @@ pub(crate) fn state(
     seed: u64,
     at: &At,
 ) -> SlideState {
-    let mut pending = Vec::new();
-    for (k, step) in timeline
-        .steps
+    let steps = started(timeline, at);
+    let mut pending: Vec<Pending<'_>> = steps
         .iter()
-        .enumerate()
-        .take(at.step.saturating_add(1))
-    {
-        let t = if k < at.step {
-            settled(step)
-        } else {
-            f64::from(at.t)
-        };
-        let past = k < at.step;
-        pending.extend(step.behaviours.iter().map(|b| Pending {
-            rank: k,
-            t: if past { passed(b, t) } else { t },
-            behaviour: b,
-        }));
-    }
-    let main_ranks = timeline.steps.len();
-    let mut rank = main_ranks;
-    for trigger in &at.triggers {
-        let Some(sequence) = timeline.triggers.get(trigger.sequence) else {
-            continue;
-        };
-        for (c, click) in sequence
-            .clicks
-            .iter()
-            .enumerate()
-            .take(trigger.click.saturating_add(1))
-        {
-            let t = if c < trigger.click {
-                settled(click)
-            } else {
-                f64::from(trigger.t)
-            };
-            let past = c < trigger.click;
-            pending.extend(click.behaviours.iter().map(|b| Pending {
-                rank,
-                t: if past { passed(b, t) } else { t },
-                behaviour: b,
-            }));
-            rank += 1;
-        }
-    }
+        .flat_map(|started| {
+            started.times().map(|(behaviour, t)| Pending {
+                rank: started.rank,
+                t,
+                behaviour,
+            })
+        })
+        .collect();
     // Later starts win: by sequence, then start, then document order.
     pending.sort_by(|a, b| {
         (a.rank, a.behaviour.time.begin(), a.behaviour.order)
@@ -356,6 +444,7 @@ pub(crate) fn state(
             // (PowerPoint 16.114, `testing/powerpoint-probes/time-dials`), an entrance that ran
             // to its end the shape whole, through no filter.
             Action::Filter { filter, entering } => {
+                let progress = progress.max(0.0);
                 let whole = *entering && progress >= 1.0;
                 if !whole || matches!(b.time.phase(p.t), Phase::Active(_)) {
                     shape.filters.push(ActiveFilter {
@@ -510,7 +599,9 @@ fn interpolate(
         )),
         (_, v) => v,
     };
-    if calc == Calc::Discrete || progress < first.at {
+    // Before a first key inside the play the value is that key's. A play taken back before its
+    // start goes on along its first stretch.
+    if calc == Calc::Discrete || (progress < first.at && first.at > 0.0) {
         return formula(here, key, draws);
     }
     let Some(next) = next else {

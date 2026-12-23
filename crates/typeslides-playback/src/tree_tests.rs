@@ -196,7 +196,7 @@ fn a_time_filter_on_an_effect_bends_the_time_of_its_behaviours() {
 }
 
 #[test]
-fn a_repeat_until_the_next_click_plays_until_the_step_ends_and_is_reported() {
+fn a_repeat_until_the_next_click_plays_until_the_step_ends() {
     let ends = r#"<p:endCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst>"#;
     let tl = timeline(&[
         vec![emphasis(
@@ -217,16 +217,10 @@ fn a_repeat_until_the_next_click_plays_until_the_step_ends_and_is_reported() {
     assert_eq!(tl.step_end(1), None, "nothing in the step ends it");
     // A turn is drawn by its angle within the current play: 2.25 plays show a quarter turn.
     assert!((turned(&tl, At::step(1, 2250), "2") - 90.0).abs() < 1e-9);
-    // The next click holds it; where depends on when the click came, which a position does
-    // not hold, so it rests where its first play ends.
+    // The next click holds it; where depends on when the click came, which a position alone
+    // does not tell, so it rests where its first play ends.
     assert!((turned(&tl, At::step(2, 0), "2") - 360.0).abs() < 1e-9);
-    assert!(
-        tl.unplayed()
-            .iter()
-            .any(|u| u.what.contains("until the next click")),
-        "{:?}",
-        tl.unplayed()
-    );
+    assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
 }
 
 /// The layout and master timing deck of the playback VRT

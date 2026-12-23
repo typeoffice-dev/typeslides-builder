@@ -1,10 +1,8 @@
-//! When the nodes of a timing tree start, how long and how often they play and what they leave
-//! (`p:stCondLst`, `dur`, `repeatCount`, `repeatDur`, `fill`).
+//! Which steps wait for a click, how long and how often the nodes of a timing tree play and what
+//! they leave (`dur`, `repeatCount`, `repeatDur`, `fill`).
 
 use typeslides_model::schema::p;
 
-use crate::ends::NodeTimes;
-use crate::input::TriggerEvent;
 use crate::time::{Fill, Repeat};
 
 /// Whether the main sequence's child `child` starts with the slide: a start condition other
@@ -30,69 +28,6 @@ pub(super) fn starts_with_slide(child: &p::TimeNodeListChoiceChoice, main: Optio
             _ => false,
         }
     })
-}
-
-/// The shape a trigger sequence starts on and the event it waits for: the first start condition
-/// naming a shape (`p:spTgt`) with a pointer or sound event, or a media bookmark (`p14:bmkTgt`).
-pub(super) fn trigger_start(ctn: &p::TLCommonTimeNodeData) -> Option<(String, TriggerEvent)> {
-    ctn.st_cond_lst.as_deref()?.cond.iter().find_map(|c| {
-        let evt = c.evt.as_ref()?;
-        let p::TLTimeConditionChoiceChoice::TgtEl(t) = c.choice.as_ref()? else {
-            return None;
-        };
-        match (evt, t.choice.as_ref()?) {
-            (p::TLTriggerEvent::OnMediaBookmark, p::TLTimeTargetElementChoiceChoice::BmkTgt(b)) => {
-                Some((
-                    b.spid?.to_string(),
-                    TriggerEvent::MediaBookmark(b.bmk_name.clone()?),
-                ))
-            }
-            (evt, p::TLTimeTargetElementChoiceChoice::SpTgt(sp)) => {
-                Some((sp.spid.clone()?, TriggerEvent::on_shape(evt)?))
-            }
-            _ => None,
-        }
-    })
-}
-
-/// When a node with start conditions `conds` starts, its parent starting at `parent`; the
-/// earliest condition that does not wait for an event outside the step. `None` when every one
-/// waits (a click, a trigger, a media bookmark).
-pub(super) fn begin_of(
-    conds: Option<&p::TLTimeConditionList>,
-    parent: f64,
-    times: &NodeTimes,
-) -> Option<f64> {
-    let Some(conds) = conds else {
-        return Some(parent);
-    };
-    conds
-        .cond
-        .iter()
-        .filter_map(|c| {
-            let delay = match &c.delay {
-                Some(p::TLTime::Integer(d)) => *d as f64,
-                Some(p::TLTime::TLTimeIndefinite(_)) => return None,
-                Some(p::TLTime::Unknown(_)) => return None,
-                None => 0.0,
-            };
-            match (c.evt.as_ref(), &c.choice) {
-                (None, None) => Some(parent + delay),
-                (
-                    Some(p::TLTriggerEvent::OnBegin | p::TLTriggerEvent::Begin),
-                    Some(p::TLTimeConditionChoiceChoice::Tn(tn)),
-                ) => Some(times.of(tn.val).map_or(parent, |n| n.begin) + delay),
-                (Some(p::TLTriggerEvent::OnBegin | p::TLTriggerEvent::Begin), None) => {
-                    Some(parent + delay)
-                }
-                (
-                    Some(p::TLTriggerEvent::OnEnd | p::TLTriggerEvent::End),
-                    Some(p::TLTimeConditionChoiceChoice::Tn(tn)),
-                ) => times.of(tn.val).and_then(|n| n.end).map(|e| e + delay),
-                _ => None,
-            }
-        })
-        .reduce(f64::min)
 }
 
 /// One play's length in ms; `None` for `indefinite` or none stated.

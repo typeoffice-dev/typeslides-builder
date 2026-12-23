@@ -27,6 +27,9 @@
 //! to that slide's time nodes; the other slides' timelines and every shape's drawn group are
 //! reused ([`Timelines::invalidate`], [`ShowPlan::update`]).
 
+// A slide's timing trees reach the schema's math types, whose auto traits nest past the default.
+#![recursion_limit = "256"]
+
 mod alone;
 mod animated;
 mod apply;
@@ -35,6 +38,7 @@ mod cache;
 mod captions;
 mod clock;
 pub mod colour;
+mod course;
 mod ends;
 mod error;
 pub mod filter;
@@ -47,15 +51,20 @@ mod laser;
 mod morph;
 mod noise;
 mod path;
+mod placeholders;
+mod recorded;
 mod recorded_ink;
 mod redraw;
 mod route;
 mod settings;
 mod show;
+mod slide_timing;
 mod soft;
 mod solid;
 mod sound;
+mod stage;
 mod state;
+mod summary;
 mod targets;
 mod texture;
 mod time;
@@ -83,9 +92,13 @@ mod morph_tests;
 #[cfg(test)]
 mod paragraph_tests;
 #[cfg(test)]
+mod placeholder_tests;
+#[cfg(test)]
 mod rand_tests;
 #[cfg(test)]
 mod route_tests;
+#[cfg(test)]
+mod stage_tests;
 #[cfg(test)]
 mod target_kinds_tests;
 #[cfg(test)]
@@ -116,6 +129,7 @@ pub use captions::{Cue, Cues};
 pub use clock::{
     CallPlace, MediaCall, MediaClock, MediaEvent, MediaState, PlayerCommand, PlayerId, TimedCall,
 };
+pub use course::Course;
 pub use error::{PlaybackError, Skipped};
 pub use input::{Fired, TriggerEvent};
 pub use laser::LaserTraces;
@@ -123,12 +137,15 @@ pub use recorded_ink::RecordedInk;
 pub use redraw::{Redraw, SlideRedraw};
 pub use route::Route;
 pub use settings::{ShowSettings, ShowSetup, ShowSlides};
-pub use show::{Input, Position, ShowKind, ShowPlan, SlideSummary};
+pub use show::{Input, Position, ShowKind, ShowPlan};
+use slide_timing::SlideTiming;
 pub use sound::{
-    Bookmark, CaptionTrack, EffectSound, LinkFeedback, MediaKind, MediaObject, MediaSource,
-    SlideSound, TransitionSound,
+    Bookmark, CaptionTrack, EffectSound, LinkFeedback, MediaEnds, MediaKind, MediaObject,
+    MediaSource, SlideSound, TransitionSound,
 };
+pub use stage::{Heard, MediaCue};
 pub use state::{ActiveFilter, At, ShapeState, SlideState, Style, TriggerAt};
+pub use summary::SlideSummary;
 pub use targets::{Rest, Target};
 use time::NEVER;
 pub use timeline::Unplayed;
@@ -215,7 +232,7 @@ pub enum NextChange {
 /// One slide's timing, read once and asked for every position of the slide.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SlideTimeline {
-    timeline: timeline::Timeline,
+    timing: SlideTiming,
     targets: BTreeMap<String, Target>,
     /// The elements of the slide's own shape tree, which a morph into or out of it pairs.
     elements: Vec<morph::Element>,
@@ -241,40 +258,11 @@ impl SlideTimeline {
         let palette = Scope::slide(deck, index)
             .ok()
             .and_then(|s| s.palette().ok());
-        let mut timeline = timeline::read(
-            slide.slide.timing.as_deref(),
-            &mut |spid| targets::shape_text(deck, index, spid),
-            palette.as_ref(),
-        );
-        timeline::hold_for_sounds(&mut timeline, &|rel| sound::sound_length(deck, index, rel));
         let mut targets = targets::targets(deck, index);
         let elements = morph::elements(deck, index, &targets);
-        // A layout's and a master's own timing plays on the slide before the slide's: the
-        // master's, then the layout's, then the slide's clicks. Their effects by word or letter
-        // are reported (`timeline::inherit`), so their shapes' texts are not read.
-        if let Some(inherited) = targets::inherited(deck, index) {
-            let parts = deck.masters.iter().find_map(|m| {
-                m.layouts
-                    .iter()
-                    .find(|l| l.key == slide.layout)
-                    .map(|l| (m.master.timing.as_deref(), l.layout.timing.as_deref()))
-            });
-            if let Some((master_timing, layout_timing)) = parts {
-                if layout_timing.is_some() {
-                    let layout = timeline::read(layout_timing, &mut |_| None, palette.as_ref());
-                    timeline = timeline::inherit(timeline, layout, &|id| {
-                        inherited.layout.get(id).cloned()
-                    });
-                }
-                if master_timing.is_some() {
-                    let master = timeline::read(master_timing, &mut |_| None, palette.as_ref());
-                    timeline = timeline::inherit(timeline, master, &|id| {
-                        inherited.master.get(id).cloned()
-                    });
-                }
-            }
-            targets.extend(inherited.targets);
-        }
+        let inherited = targets::inherited(deck, index);
+        let timing = SlideTiming::read(deck, index, palette, inherited.as_ref());
+        targets.extend(inherited.map(|shown| shown.targets).unwrap_or_default());
         let morph_units = matches!(
             Transition::of(slide.slide.transition.as_deref(), &slide.key).map(|t| t.kind),
             Some(TransitionKind::Morph(
@@ -282,7 +270,7 @@ impl SlideTimeline {
             ))
         );
         Ok(Self {
-            timeline,
+            timing,
             elements,
             morph_units,
             targets,
@@ -319,15 +307,11 @@ impl SlideTimeline {
         let palette = Scope::slide(deck, index)
             .ok()
             .and_then(|s| s.palette().ok());
-        let timeline = timeline::read(
-            Some(&timing),
-            &mut |spid| targets::shape_text(deck, index, spid),
-            palette.as_ref(),
-        );
+        let timing = SlideTiming::alone(deck, index, &timing, palette);
         let targets = targets::targets(deck, index);
         let elements = morph::elements(deck, index, &targets);
         Ok(Some(Self {
-            timeline,
+            timing,
             elements,
             morph_units: false,
             targets,
@@ -349,18 +333,19 @@ impl SlideTimeline {
     /// and one per click.
     #[must_use]
     pub fn steps(&self) -> usize {
-        self.timeline.steps.len()
+        self.timing.timeline.steps.len()
     }
 
     /// When step `step` has settled, in whole ms from its start (rounded up); `None` when one
     /// of its behaviours plays until something else ends it, or there is no such step.
     #[must_use]
     pub fn step_end(&self, step: usize) -> Option<u32> {
-        let end = self.timeline.steps.get(step)?.end?;
+        let end = self.timing.timeline.steps.get(step)?.end?;
         Some(ms(end))
     }
 
-    /// The media calls of the slide's timing (`p:cmd type="call"`), in timing order.
+    /// The media calls of the slide's timing (`p:cmd type="call"`), in timing order: those of its
+    /// steps, those that play beside its sequences, and those of its trigger sequences.
     #[must_use]
     pub fn media_calls(&self) -> Vec<TimedCall> {
         let calls = |place: CallPlace, step: &timeline::Step| {
@@ -383,11 +368,13 @@ impl SlideTimeline {
                 })
                 .collect::<Vec<_>>()
         };
+        let timeline = &self.timing.timeline;
         let mut out = Vec::new();
-        for (k, step) in self.timeline.steps.iter().enumerate() {
+        for (k, step) in timeline.steps.iter().enumerate() {
             out.extend(calls(CallPlace::Step(k), step));
         }
-        for (sequence, trigger) in self.timeline.triggers.iter().enumerate() {
+        out.extend(calls(CallPlace::Slide, &timeline.beside));
+        for (sequence, trigger) in timeline.triggers.iter().enumerate() {
             for (click, step) in trigger.clicks.iter().enumerate() {
                 out.extend(calls(CallPlace::Trigger { sequence, click }, step));
             }
@@ -398,7 +385,8 @@ impl SlideTimeline {
     /// The shapes whose event starts a trigger sequence, by sequence.
     #[must_use]
     pub fn trigger_shapes(&self) -> Vec<&str> {
-        self.timeline
+        self.timing
+            .timeline
             .triggers
             .iter()
             .map(|t| t.shape.as_str())
@@ -408,7 +396,12 @@ impl SlideTimeline {
     /// The event each trigger sequence starts on, by sequence.
     #[must_use]
     pub fn trigger_events(&self) -> Vec<&TriggerEvent> {
-        self.timeline.triggers.iter().map(|t| &t.event).collect()
+        self.timing
+            .timeline
+            .triggers
+            .iter()
+            .map(|t| &t.event)
+            .collect()
     }
 
     /// Whether an effect of the slide targets a range of a shape's paragraphs: its slide at
@@ -417,7 +410,7 @@ impl SlideTimeline {
     /// [`RenderOptions::text_ranges`]: typeslides_render::RenderOptions::text_ranges
     #[must_use]
     pub fn draws_text_ranges(&self) -> bool {
-        !self.timeline.ranges.is_empty() || self.draws_text_units()
+        !self.timing.timeline.ranges.is_empty() || self.draws_text_units()
     }
 
     /// Whether an effect of the slide targets words or letters of a shape's text (`p:iterate`,
@@ -426,7 +419,7 @@ impl SlideTimeline {
     /// [`RenderOptions::text_units`]: typeslides_render::RenderOptions::text_units
     #[must_use]
     pub fn draws_text_units(&self) -> bool {
-        !self.timeline.units.is_empty()
+        !self.timing.timeline.units.is_empty()
     }
 
     /// `options` with the text and chart grouping the slide's effects target turned on
@@ -475,7 +468,8 @@ impl SlideTimeline {
     /// them) plays; `None` when the slide has no such sequence.
     #[must_use]
     pub fn trigger_clicks(&self, sequence: usize) -> Option<usize> {
-        self.timeline.triggers.get(sequence).map(|t| t.clicks.len())
+        let sequence = self.timing.timeline.triggers.get(sequence);
+        sequence.map(|t| t.clicks.len())
     }
 
     /// Whether an effect of the slide targets a part of a chart: its slide at rest is then
@@ -484,7 +478,7 @@ impl SlideTimeline {
     /// [`RenderOptions::graphic_parts`]: typeslides_render::RenderOptions::graphic_parts
     #[must_use]
     pub fn draws_graphic_parts(&self) -> bool {
-        !self.timeline.graphics.is_empty()
+        !self.timing.timeline.graphics.is_empty()
     }
 
     /// The shapes the slide's effects can target, by `p:cNvPr@id`.
@@ -496,14 +490,15 @@ impl SlideTimeline {
     /// What of the slide's timing the playback reads and does not play.
     #[must_use]
     pub fn unplayed(&self) -> &[Unplayed] {
-        &self.timeline.unplayed
+        &self.timing.timeline.unplayed
     }
 
     /// The state of the slide's shapes at `at`. A range of a shape's paragraphs is left out:
     /// its box is the one the slide's drawing gives it ([`SlideTimeline::state_in`]).
     #[must_use]
     pub fn state(&self, at: &At) -> SlideState {
-        state::state(&self.timeline, &self.targets, self.size, self.seed, at)
+        let timeline = self.timing.at(at.course.as_ref());
+        state::state(&timeline, &self.targets, self.size, self.seed, at)
     }
 
     /// The state at `at` of the slide's shapes and of the ranges of their paragraphs `rest`,
@@ -521,7 +516,8 @@ impl SlideTimeline {
         missing: Vec<Unplayed>,
         at: &At,
     ) -> SlideState {
-        let mut state = state::state(&self.timeline, targets, self.size, self.seed, at);
+        let timeline = self.timing.at(at.course.as_ref());
+        let mut state = state::state(&timeline, targets, self.size, self.seed, at);
         if !missing.is_empty() {
             state.approximated.extend(missing);
             state.approximated.sort();
@@ -533,16 +529,14 @@ impl SlideTimeline {
     /// The shapes the slide's effects target and the ranges of their paragraphs `rest` draws,
     /// and a report of each range it does not draw apart.
     fn targets_in(&self, rest: &Frame) -> (Cow<'_, BTreeMap<String, Target>>, Vec<Unplayed>) {
-        if self.timeline.ranges.is_empty()
-            && self.timeline.units.is_empty()
-            && self.timeline.graphics.is_empty()
-        {
+        let timeline = &self.timing.timeline;
+        if timeline.ranges.is_empty() && timeline.units.is_empty() && timeline.graphics.is_empty() {
             return (Cow::Borrowed(&self.targets), Vec::new());
         }
         let mut targets = self.targets.clone();
         let mut missing = Vec::new();
         let boxes = targets::BoxIndex::of(&rest.text_ranges);
-        for (id, unit) in &self.timeline.units {
+        for (id, unit) in &timeline.units {
             let found = self
                 .targets
                 .get(&unit.shape)
@@ -558,7 +552,7 @@ impl SlideTimeline {
                 }),
             }
         }
-        for (id, range) in &self.timeline.ranges {
+        for (id, range) in &timeline.ranges {
             let found = self
                 .targets
                 .get(&range.shape)
@@ -574,7 +568,7 @@ impl SlideTimeline {
                 }),
             }
         }
-        for (id, part) in &self.timeline.graphics {
+        for (id, part) in &timeline.graphics {
             let found = self
                 .targets
                 .get(&part.shape)
@@ -593,34 +587,27 @@ impl SlideTimeline {
         (Cow::Owned(targets), missing)
     }
 
-    /// What changes next after `at`.
+    /// What changes next after `at`, in the step's time.
     #[must_use]
     pub fn next_change(&self, at: &At) -> NextChange {
-        let t = f64::from(at.t);
+        let timeline = self.timing.at(at.course.as_ref());
+        // How long after `at` the next behaviour starts.
         let mut next: Option<f64> = None;
-        let sequences = self
-            .timeline
-            .steps
-            .get(at.step)
-            .into_iter()
-            .map(|s| (s, t))
-            .chain(at.triggers.iter().filter_map(|tr| {
-                let click = self
-                    .timeline
-                    .triggers
-                    .get(tr.sequence)?
-                    .clicks
-                    .get(tr.click)?;
-                Some((click, f64::from(tr.t)))
-            }));
-        for (step, t) in sequences {
-            for b in &step.behaviours {
+        for started in state::started(&timeline, at) {
+            let Some(t) = started.t else {
+                if started.plays_on() {
+                    return NextChange::Moving;
+                }
+                continue;
+            };
+            for b in &started.step.behaviours {
                 let begin = b.time.begin();
                 if begin == NEVER {
                     continue;
                 }
                 if begin > t {
-                    next = Some(next.map_or(begin, |n| n.min(begin)));
+                    let wait = begin - t;
+                    next = Some(next.map_or(wait, |n| n.min(wait)));
                     continue;
                 }
                 if b.time.end().is_none_or(|e| e > t) {
@@ -629,7 +616,7 @@ impl SlideTimeline {
             }
         }
         match next {
-            Some(n) => NextChange::At(ms(n)),
+            Some(wait) => NextChange::At(ms(f64::from(at.t) + wait)),
             None => NextChange::Settled,
         }
     }
@@ -695,7 +682,7 @@ fn played(
             let (list, skipped_redraw) = redraw::redrawn(
                 &rest.list,
                 &mut faces,
-                &timeline.timeline,
+                &timeline.timing.timeline,
                 &targets,
                 &state,
                 redraw,
@@ -733,11 +720,13 @@ fn played(
 /// The last step of `timeline` at its end: the picture a slide leaves when the show moves on.
 #[must_use]
 pub fn last_position(timeline: &SlideTimeline) -> At {
+    let read = &timeline.timing.timeline;
     let step = timeline.steps().saturating_sub(1);
-    let t = timeline
-        .timeline
-        .steps
-        .get(step)
-        .map_or(0, |s| ms(state::settled(s)));
-    At::step(step, t)
+    let settled = read.steps.get(step).map_or(0.0, state::settled);
+    // What plays beside the sequences started with step 0.
+    let beside = match step {
+        0 => state::settled(&read.beside),
+        _ => 0.0,
+    };
+    At::step(step, ms(settled.max(beside)))
 }

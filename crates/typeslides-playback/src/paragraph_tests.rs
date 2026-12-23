@@ -22,7 +22,7 @@ fn app_font_dir() -> PathBuf {
 
 /// The slide at `index` drawn at rest with the app font set, its paragraphs in groups of their
 /// own when `ranges`.
-fn rest(deck: &Deck, index: usize, ranges: bool) -> Frame {
+pub(crate) fn rest(deck: &Deck, index: usize, ranges: bool) -> Frame {
     with_fonts(|text| {
         let options = RenderOptions {
             text: Some(text),
