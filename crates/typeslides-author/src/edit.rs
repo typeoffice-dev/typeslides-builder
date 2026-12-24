@@ -7,8 +7,9 @@ mod hidden;
 mod ink;
 
 pub use animate::{
-    AnimateSource, EffectEdit, EffectSource, EffectValue, KEPT, add_effect, add_effect_for_shape,
-    animate_source, edit_effects, move_effect, remove_effect, sequence, set_effect_prop,
+    AnimateSource, EffectCopy, EffectEdit, EffectSource, EffectValue, KEPT, add_effect,
+    add_effect_for_shape, animate_source, copy_effects, copy_effects_for_shape, edit_effects,
+    move_effect, remove_effect, sequence, set_effect_prop,
 };
 pub use hidden::set_slide_hidden;
 pub use ink::{
