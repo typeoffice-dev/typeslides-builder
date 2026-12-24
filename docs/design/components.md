@@ -358,16 +358,19 @@ cycle, tx, sp)으로 작성한 자체 정의를 파일에 쓴다. 그림 캐시�
 ### 하이퍼링크
 
 `Shape`, `Picture`, `Connector`, `GraphicFrame`의 `hyperlink`와 `R`의 `href`는 같은 값을 받아 그 요소의
-`a:hlinkClick`으로 쓴다. 그룹은 링크를 받지 않는다. PowerPoint 16.114도 그룹을 선택하면 「하이퍼링크」를 흐리게
+`a:hlinkClick`으로 쓴다. 네 컴포넌트의 `hoverHyperlink`도 같은 값을 받아, 쇼에서 포인터를 요소 위로 옮기면 따라가는
+`a:hlinkHover`로 쓴다. 그룹은 링크를 받지 않는다. PowerPoint 16.114도 그룹을 선택하면 「하이퍼링크」를 흐리게
 표시한다.
 
-| 값 | 쓰는 `a:hlinkClick` |
+| 값 | 쓰는 `a:hlinkClick`이나 `a:hlinkHover` |
 | --- | --- |
 | 문자열 또는 `{ to, tooltip }` | `to`가 주소, 덱 파일, `slide:<키>`이면 그 대상을 가리키는 관계를 쓴다. 슬라이드에는 `action="ppaction://hlinksldjump"`를 더한다 |
 | `{ jump, tooltip }` | `jump`는 `first` · `last` · `next` · `previous` · `lastViewed` · `end`이고, 빈 `r:id`와 `action="ppaction://hlinkshowjump?jump=firstslide"`(차례로 `lastslide` · `nextslide` · `previousslide` · `lastslideviewed` · `endshow`)로 쓴다 |
 | `{ show, back, tooltip }` | `show`는 사용자 지정 쇼의 `p:custShow@id`다. 빈 `r:id`와 `action="ppaction://customshow?id=<show>"`로 쓰고, `back`이면 `&return=true`를 더해, 사용자 지정 쇼가 끝나면 링크가 있던 슬라이드를 다시 표시한다 |
 | `{ jump: "none" }` | 아무것도 하지 않는 클릭이다. 빈 `r:id`와 `action="ppaction://noaction"`으로 쓴다. PowerPoint 16.114는 동작을 정하지 않은 실행 단추에 이 링크를 쓴다(측정) |
 | `highlight` | 객체로 쓴 모든 링크가 받는다. `true`이면 클릭하는 동안 눌린 모양을 보이는 `highlightClick="1"`을 더하고, `false`(기본값)이면 쓰지 않는다. PowerPoint 16.114는 그리는 실행 단추마다 이 값을 쓴다(측정) |
+| `sound` | 객체로 쓴 모든 링크가 받는다. 링크를 따라갈 때 재생할 덱 폴더의 WAV 파일이고, 파일 이름을 `name`으로 붙인 `a:snd`로 쓴다 |
+| `stopSound` | 객체로 쓴 모든 링크가 받는다. `true`이면 재생하던 소리를 멈추는 `endSnd="1"`을 더한다. `sound`와 함께 쓸 수 없다 |
 
 덱 파일을 가리키는 링크는 그 파일을 패키지에 넣지 않고, 덱 폴더에서 본 파일 경로를 대상으로 하는 외부 관계(`TargetMode="External"`)로
 쓴다. 파일이 덱 폴더에 없어도 링크는 쓴다. PowerPoint 16.114도 파일 링크를 이렇게 쓰고, 다른 폴더에 저장해도 상대 경로를 쓴 그대로
