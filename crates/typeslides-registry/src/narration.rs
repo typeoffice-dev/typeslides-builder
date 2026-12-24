@@ -79,6 +79,12 @@ pub fn root_ctn_mut(timing: &mut p::SlideTiming) -> Option<&mut p::TLCommonTimeN
 /// `timing` without the narration of the shape `spid`: its audio node and every effect
 /// whose behaviours all target it, and the step-0 groups and steps left empty.
 pub fn remove_narration(timing: &mut p::SlideTiming, spid: &str) {
+    remove_media(timing, spid, true);
+}
+
+/// `timing` without what plays the sound of the shape `spid`, a narration or another sound as
+/// `narration` says.
+pub(crate) fn remove_media(timing: &mut p::SlideTiming, spid: &str, narration: bool) {
     let Some(root) = root_ctn_mut(timing) else {
         return;
     };
@@ -87,7 +93,7 @@ pub fn remove_narration(timing: &mut p::SlideTiming, spid: &str) {
     };
     list.choice.retain(|c| match c {
         p::TimeNodeListChoiceChoice::Audio(a) => {
-            !(a.is_narration == Some(true) && media_spid(a).as_deref() == Some(spid))
+            (a.is_narration == Some(true)) != narration || media_spid(a).as_deref() != Some(spid)
         }
         _ => true,
     });

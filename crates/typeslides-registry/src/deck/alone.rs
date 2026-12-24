@@ -16,7 +16,7 @@ use crate::tags;
 
 /// The slots of a slide whose children its own part holds; its notes and its comments are parts of
 /// their own.
-const OWN_SLOTS: &[&str] = &["fields", "shapes", "timing", "narration"];
+const OWN_SLOTS: &[&str] = &["fields", "shapes", "timing", "narration", "sounds"];
 
 /// A slide as it is written on its own.
 #[derive(Debug, Clone, PartialEq)]
@@ -32,9 +32,9 @@ pub struct SlideAlone {
 impl Registry {
     /// What `slide`, a slide of a presentation whose slides are `size` (EMU) and that states
     /// `language` for text that states none, writes on its own: its library calls expanded, its
-    /// narration lowered. An element the deck builder lifts into a part of its own (a chart, a
-    /// diagram) stands in it as a shape of its key. `preserved` holds the deck's preserved files
-    /// by deck path.
+    /// narration and its sounds lowered. An element the deck builder lifts into a part of its own
+    /// (a chart, a diagram) stands in it as an empty graphic frame of its key. `preserved` holds
+    /// the deck's preserved files by deck path.
     ///
     /// # Errors
     ///

@@ -13,9 +13,12 @@ use crate::Registry;
 use crate::builds::{Shapes, add_build_list};
 use crate::convenience;
 use crate::deck::{default_shape_tree, part_defaults};
+use crate::narration::StandIns;
+use crate::sound::{add_sounds, timing_added};
 use typecore_registry::diagnostic::Diagnostic;
 use typecore_registry::node::{Child, Node, Prop, Shared, object};
 use typecore_registry::write::Writer;
+use typeslides_model::schema::p;
 
 /// What a part's shape tree writes, as P1 compares it: the tree's XML, and the canonical
 /// form of each entry the deck builder lifts into a part of its own, in document order.
@@ -62,8 +65,8 @@ impl Registry {
     ///
     /// An entry the deck builder lifts into a part of its own (a chart, a diagram) stands in
     /// the tree as an empty graphic frame of its key, so references to it resolve and an effect
-    /// on it is built as one; its own content is
-    /// compared in its canonical form ([`ShapeTreeProof::lifted`]).
+    /// on it is built as one; its own content is compared in its canonical form
+    /// ([`ShapeTreeProof::lifted`]).
     pub fn shape_tree_xml(
         &self,
         entries: &[Child],
@@ -105,7 +108,9 @@ impl Registry {
     /// timing's references to shapes resolved among the entries. R9 keeps a call where this
     /// equals what the slide writes with the timing it replaces. The call's timing takes the
     /// build list the deck builder gives it, which an imported timing that states none never
-    /// matches. `language` is the deck's own ([`text_language`](crate::text_language)).
+    /// matches. A `Sound` call among the entries, keyed and framed, stands as the picture it lowers
+    /// to and plays in the timing as the deck builder adds it. `language` is the deck's own
+    /// ([`text_language`](crate::text_language)).
     pub fn slide_timing_xml(
         &self,
         entries: &[Child],
@@ -116,6 +121,9 @@ impl Registry {
         // The lifted entries stand in the slide as empty frames of their key; their forms are
         // not compared here.
         let mut slide = Node::new("Slide");
+        let Some((entries, sounds)) = self.lowered_sounds(entries) else {
+            return Err(Vec::new());
+        };
         slide.children = entries.iter().map(|c| self.stub_lifted(c, None)).collect();
         let timing_component = self.component_name("p:CT_SlideTiming");
         slide.children.push(match timing_call {
@@ -130,13 +138,30 @@ impl Registry {
             return Err(Vec::new());
         };
         // The deck builder gives a call's timing the build list of the shapes it targets.
-        if matches!(timing_call, Child::Node(n) if n.component == "Animate") {
+        let animated = matches!(timing_call, Child::Node(n) if n.component == "Animate");
+        if animated {
             let shapes = Shapes::of(self, &slide.children, language);
             let problems = add_build_list(&mut timing, &shapes);
             if !problems.is_empty() {
                 let at = Node::clone(&timing);
                 return Err(problems.into_iter().map(|p| p.at(&at)).collect());
             }
+        }
+        if !sounds.is_empty() {
+            let (numbered, stand_ins) = StandIns::numbering(&timing);
+            let Some((model, _)) = self.model_of(&numbered, "p:CT_SlideTiming", "p:timing") else {
+                return Err(Vec::new());
+            };
+            let add = |timing: &mut p::SlideTiming, shapes: &mut StandIns| {
+                let keyed = sounds.iter().map(|(key, sound)| (key.as_str(), sound));
+                match add_sounds(keyed, timing, shapes)?.pop() {
+                    Some((_, why)) => Err(why),
+                    None => Ok(()),
+                }
+            };
+            timing = timing_added(self, model, stand_ins, !animated, add)
+                .map_err(|_| Vec::new())?
+                .into();
         }
         timing.component = timing_component;
         let mut tree = Node::new(self.component_name("p:CT_GroupShape"));

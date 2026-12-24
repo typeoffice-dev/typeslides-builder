@@ -2,15 +2,13 @@
 //! (`docs/design/playback.md` 「소리」): the picture that carries the file, in its place among the
 //! slide's shapes, and what plays it in the slide's timing.
 
-use std::collections::BTreeMap;
-
 use typecore_registry::diagnostic::{Code, Problem};
 use typecore_registry::node::{Child, Node, Prop};
 
 use super::Builder;
-use crate::media_nodes::media_picture_xml;
-use crate::narration::{ICON_SIDE, xml_escaped};
-use crate::sound::Sound;
+use super::narration::Narrated;
+use crate::narration::ICON_SIDE;
+use crate::sound::{Sound, add_sounds};
 
 /// A sound whose picture stands among the slide's shapes: its call, the key of the picture and
 /// what it plays.
@@ -49,27 +47,20 @@ impl Builder<'_> {
             .key
             .clone()
             .unwrap_or_else(|| format!("sound-{slide_key}-{}", index + 1));
-        let frame = node.props.get("frame").filter(|f| !matches!(f, Prop::Null));
-        let centred = if frame.is_none() {
+        let framed = node
+            .props
+            .get("frame")
+            .is_some_and(|f| !matches!(f, Prop::Null));
+        let centred = if framed {
+            None
+        } else {
             let (cx, cy) = self.slide_size;
             self.deck_reads.slide_size = Some((cx, cy));
             let (x, y) = ((cx - ICON_SIDE) / 2, (cy - ICON_SIDE) / 2);
             Some((x, y, ICON_SIDE, ICON_SIDE))
-        } else {
-            None
         };
-        let targets = BTreeMap::from([
-            ("rIdAudio".to_string(), Prop::String(sound.src.clone())),
-            ("rIdMedia".to_string(), Prop::String(sound.src.clone())),
-            ("rIdIcon".to_string(), Prop::String(sound.icon.clone())),
-        ]);
-        let mut named = format!(r#"name="{}""#, xml_escaped(sound.name()));
-        if let Some(descr) = &sound.descr {
-            named.push_str(&format!(r#" descr="{}""#, xml_escaped(descr)));
-        }
-        let xml = media_picture_xml(&named, centred, &sound.settings_xml());
-        let mut picture = match self.registry.node_from_xml("p:CT_Picture", &xml, &targets) {
-            Ok((picture, _)) => picture,
+        let picture = match sound.picture(self.registry, node, &key, centred) {
+            Ok(picture) => picture,
             Err(e) => {
                 self.finding(
                     Code::ValueInvalid,
@@ -79,17 +70,55 @@ impl Builder<'_> {
                 return None;
             }
         };
-        if let Some(frame) = frame {
-            picture.props.insert("frame".to_string(), frame.clone());
-        }
-        picture.key = Some(key.clone());
-        picture.source = node.source.clone();
-        picture.path = node.path.clone();
         shapes.push(Child::from(picture));
         Some(Placed {
             call: node.clone(),
             key,
             sound,
         })
+    }
+
+    /// `timing` of the slide `slide_key` with what plays `sounds` and then its narration, as
+    /// [`Builder::timing_with`] adds to one: all of it at once, so that nodes taken out of a timing
+    /// and put back have the numbers they had. A sound the timing cannot hold is left out, with a
+    /// finding at its call.
+    pub(super) fn timing_with_media(
+        &mut self,
+        sounds: &[Placed],
+        narration: Option<(&Node, &Narrated)>,
+        slide_key: &str,
+        timing: Option<Node>,
+        component: &str,
+        as_written: bool,
+    ) -> Option<Node> {
+        let Some(first) = narration
+            .map(|(call, _)| call)
+            .or(sounds.first().map(|placed| &placed.call))
+        else {
+            return timing;
+        };
+        let before = timing.clone();
+        let mut refused = Vec::new();
+        let made = self.timing_with(first, timing, component, as_written, |timing, shapes| {
+            let keyed = sounds
+                .iter()
+                .map(|placed| (placed.key.as_str(), &placed.sound));
+            refused = add_sounds(keyed, timing, shapes)?;
+            // The narration goes in last, as a recording over a slide that has sounds does.
+            narration.map_or(Ok(()), |(_, narrated)| narrated.add_to(timing, shapes))
+        });
+        for (at, why) in &refused {
+            let placed = &sounds[*at];
+            self.finding(
+                Code::ValueInvalid,
+                &placed.call,
+                format!("slide {slide_key:?}: the sound {:?}: {why}", placed.key),
+            );
+        }
+        if narration.is_none() && refused.len() == sounds.len() {
+            before
+        } else {
+            made
+        }
     }
 }

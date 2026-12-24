@@ -341,6 +341,11 @@ const SOUND_PROPS: &[PropMeta] = &[
         "The picture it is drawn as, in the deck's files.",
     )
     .default("\"media/sound/icon.png\""),
+    advanced(
+        "name",
+        STRING,
+        "The icon's name in the selection pane; its file's when absent.",
+    ),
     advanced("descr", STRING, "The icon's alternative text."),
 ];
 

@@ -2,19 +2,26 @@
 //! read into values, the settings its media states and the nodes that play it, written as
 //! PowerPoint 16.114 writes a sound it inserts.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use typecore_registry::node::{Node, Prop};
+use typecore_ooxml::write_fragment;
+use typecore_registry::node::{Child, Node, Prop};
 use typeslides_model::schema::p;
 
+use crate::Registry;
 use crate::media_nodes::{
-    MediaNode, PlayEffect, add_media_node, group_of, groups_with_slide, held, main_steps, parallel,
-    play_effect_xml,
+    MediaNode, PlayEffect, add_media_node, group_of, groups_with_slide, held, main_steps,
+    media_picture_xml, parallel, play_effect_xml,
 };
 use crate::narration::{
-    NAMESPACES, Trim, free_node_ids, is_step_zero, media_spid, root_children, trim_xml, xml_escaped,
+    NAMESPACES, StandIns, Trim, free_node_ids, is_step_zero, media_spid, node_ids,
+    numbered_in_order, root_children, trim_xml, xml_escaped,
 };
 use crate::times::{ms_of, time_of};
+
+mod raise;
+
+pub use raise::RaisedSound;
 
 /// The picture a sound is drawn as where the author names none.
 pub const ICON: &str = "media/sound/icon.png";
@@ -22,12 +29,18 @@ pub const ICON: &str = "media/sound/icon.png";
 /// The volume a sound plays at without one, PowerPoint's for a sound it inserts.
 const DEFAULT_VOLUME: f64 = 0.8;
 
+/// The most time nodes a sound adds to a timing: a root, a sequence, a step, a group, an effect, a
+/// command and the audio.
+const NODES: usize = 7;
+
 /// A sound as its author wrote it.
 #[derive(Debug)]
 pub(crate) struct Sound {
     /// The file and the icon, in the deck's files.
     pub(crate) src: String,
     pub(crate) icon: String,
+    /// The name of its picture, its file's without one.
+    name: Option<String>,
     /// The alternative text of its picture.
     pub(crate) descr: Option<String>,
     /// The file's length (`ST_UniversalTimeOffset`).
@@ -60,6 +73,10 @@ struct Start {
     step: usize,
     delay: i64,
 }
+
+/// The entries of a slide with the pictures of its sounds in their places, and the sounds, each with
+/// the key of its picture.
+pub(crate) type LoweredSounds = (Vec<Child>, Vec<(String, Sound)>);
 
 /// Why a prop cannot be taken: its name and what it has to be.
 pub(crate) type Refused = (&'static str, String);
@@ -220,6 +237,66 @@ pub fn unseen_sounds(timing: &p::SlideTiming) -> BTreeSet<String> {
         .collect()
 }
 
+/// The name of the file at `path`, without its folder and its extension.
+fn file_stem(path: &str) -> &str {
+    let file = path.rsplit('/').next().unwrap_or(path);
+    match file.rsplit_once('.') {
+        Some((name, _)) if !name.is_empty() => name,
+        _ => file,
+    }
+}
+
+impl Registry {
+    /// `entries`, a slide's shape-tree entries, with each `Sound` call that has a key and a frame
+    /// as the picture that carries it, and the sounds with the keys of their pictures, in order.
+    /// `None` where one cannot be lowered.
+    pub(crate) fn lowered_sounds(&self, entries: &[Child]) -> Option<LoweredSounds> {
+        let mut sounds = Vec::new();
+        let entries = entries
+            .iter()
+            .map(|entry| match entry {
+                Child::Node(call) if call.component == "Sound" => {
+                    let sound = Sound::read(call).ok()?;
+                    let key = call.key.clone()?;
+                    stated(call, "frame")?;
+                    let picture = sound.picture(self, call, &key, None).ok()?;
+                    sounds.push((key, sound));
+                    Some(Child::from(picture))
+                }
+                other => Some(other.clone()),
+            })
+            .collect::<Option<Vec<Child>>>()?;
+        Some((entries, sounds))
+    }
+}
+
+/// `timing` with what `add` adds to it, which names a shape by its number in the stand-ins. Its
+/// time nodes are numbered in the order they stand; a timing `as_written` in the slide's schema
+/// prop keeps the numbers it states, and the added nodes take free ones.
+///
+/// # Errors
+///
+/// Why the nodes could not be added.
+pub(crate) fn timing_added(
+    registry: &Registry,
+    mut timing: p::SlideTiming,
+    mut stand_ins: StandIns,
+    as_written: bool,
+    add: impl FnOnce(&mut p::SlideTiming, &mut StandIns) -> Result<(), String>,
+) -> Result<Node, String> {
+    let kept = if as_written {
+        node_ids(&timing)
+    } else {
+        BTreeSet::new()
+    };
+    add(&mut timing, &mut stand_ins)?;
+    let made = numbered_in_order(&timing, &kept)?;
+    let xml = write_fragment(&made, "p:timing");
+    let (mut written, _) = registry.node_from_xml("p:CT_SlideTiming", &xml, &BTreeMap::new())?;
+    stand_ins.name(&mut written);
+    Ok(written)
+}
+
 impl Sound {
     /// The sound the `Sound` call `node` states.
     ///
@@ -229,11 +306,12 @@ impl Sound {
     pub(crate) fn read(node: &Node) -> Result<Self, Refused> {
         let src = file(node, "src")?.ok_or(("src", "names a file of the deck".to_string()))?;
         let icon = file(node, "icon")?.unwrap_or_else(|| ICON.to_string());
-        let descr = match stated(node, "descr") {
-            None => None,
-            Some(Prop::String(text)) => Some(text.clone()),
-            Some(_) => return Err(("descr", "is a text".to_string())),
+        let text = |prop: &'static str| match stated(node, prop) {
+            None => Ok(None),
+            Some(Prop::String(text)) => Ok(Some(text.clone())),
+            Some(_) => Err((prop, "is a text".to_string())),
         };
+        let (name, descr) = (text("name")?, text("descr")?);
         let length = stated(node, "length")
             .map(|p| {
                 time_of(p).ok_or((
@@ -271,6 +349,7 @@ impl Sound {
         Ok(Sound {
             src,
             icon,
+            name,
             descr,
             trim,
             fade,
@@ -290,13 +369,43 @@ impl Sound {
         })
     }
 
-    /// The name PowerPoint gives the sound's picture: its file's, without the extension.
+    /// The name of the sound's picture: its author's, else its file's without the extension, as
+    /// PowerPoint names one.
     pub(crate) fn name(&self) -> &str {
-        let file = self.src.rsplit('/').next().unwrap_or(&self.src);
-        match file.rsplit_once('.') {
-            Some((name, _)) if !name.is_empty() => name,
-            _ => file,
+        self.name.as_deref().unwrap_or_else(|| file_stem(&self.src))
+    }
+
+    /// The picture that carries the sound of the call `node`, keyed `key`: where the call says, in
+    /// the box `frame` (x, y, cx, cy in EMU) where it says nothing.
+    ///
+    /// # Errors
+    ///
+    /// Why the picture could not be written.
+    pub(crate) fn picture(
+        &self,
+        registry: &Registry,
+        node: &Node,
+        key: &str,
+        frame: Option<(i64, i64, i64, i64)>,
+    ) -> Result<Node, String> {
+        let targets = BTreeMap::from([
+            ("rIdAudio".to_string(), Prop::String(self.src.clone())),
+            ("rIdMedia".to_string(), Prop::String(self.src.clone())),
+            ("rIdIcon".to_string(), Prop::String(self.icon.clone())),
+        ]);
+        let mut named = format!(r#"name="{}""#, xml_escaped(self.name()));
+        if let Some(descr) = &self.descr {
+            named.push_str(&format!(r#" descr="{}""#, xml_escaped(descr)));
         }
+        let xml = media_picture_xml(&named, frame, &self.settings_xml());
+        let (mut picture, _) = registry.node_from_xml("p:CT_Picture", &xml, &targets)?;
+        if let Some(frame) = stated(node, "frame") {
+            picture.props.insert("frame".to_string(), frame.clone());
+        }
+        picture.key = Some(key.to_string());
+        picture.source = node.source.clone();
+        picture.path = node.path.clone();
+        Ok(picture)
     }
 
     /// What the picture's `p14:media` holds, in the schema's order.
@@ -329,14 +438,18 @@ impl Sound {
 
     /// Adds what plays the sound of the shape `spid` to `timing`: the effect in the step it
     /// starts in and its media node. In a step that already plays something the effect starts
-    /// with the step's first; a step after the last is made for it.
+    /// with the step's first; a step after the last is made for it. Its time nodes are numbered
+    /// from `free`, which holds at least [`NODES`] numbers of no node of `timing`.
     ///
     /// # Errors
     ///
-    /// Why the timing cannot hold it: a step past the one after the last, or no numbers left.
-    pub(crate) fn add_to(&self, timing: &mut p::SlideTiming, spid: &str) -> Result<(), String> {
-        // A root, a sequence, a step, a group, an effect, a command and the audio.
-        let mut free = free_node_ids(timing, 7)?;
+    /// Why the timing cannot hold it: a step past the one after the last.
+    fn add_to(
+        &self,
+        timing: &mut p::SlideTiming,
+        spid: &str,
+        free: &mut VecDeque<u64>,
+    ) -> Result<(), String> {
         let mut id = || free.pop_front().unwrap_or_default();
         let (main_id, steps) = main_steps(timing, &mut id)?;
         let groups = match self.start.step {
@@ -363,6 +476,26 @@ impl Sound {
         }
         add_media_node(timing, audio, spid, &self.node)
     }
+}
+
+/// Adds what plays `sounds`, each beside the key of its shape, to `timing` in their order, and
+/// gives the ones it cannot hold by their place among them, each with why. The numbers the nodes
+/// take are read off the timing once, whatever the count of the sounds.
+///
+/// # Errors
+///
+/// The timing has no numbers left.
+pub(crate) fn add_sounds<'s>(
+    sounds: impl ExactSizeIterator<Item = (&'s str, &'s Sound)>,
+    timing: &mut p::SlideTiming,
+    shapes: &mut StandIns,
+) -> Result<Vec<(usize, String)>, String> {
+    let mut free = free_node_ids(timing, NODES * sounds.len())?;
+    let refused = sounds.enumerate().filter_map(|(at, (key, sound))| {
+        let added = sound.add_to(timing, &shapes.number(key), &mut free);
+        added.err().map(|why| (at, why))
+    });
+    Ok(refused.collect())
 }
 
 /// The groups of the click step `step` of `steps`, counted from 1, made where it is the one after
@@ -396,7 +529,6 @@ fn groups_of_click<'t>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use typecore_ooxml::write_fragment;
     use typecore_registry::node::object;
 
     fn sound() -> Node {
@@ -407,7 +539,8 @@ mod tests {
         let mut timing = p::SlideTiming::default();
         for (index, call) in calls.iter().enumerate() {
             let sound = Sound::read(call).map_err(|(prop, why)| format!("{prop} {why}"))?;
-            sound.add_to(&mut timing, &(index + 4).to_string())?;
+            let mut free = free_node_ids(&timing, NODES)?;
+            sound.add_to(&mut timing, &(index + 4).to_string(), &mut free)?;
         }
         Ok(write_fragment(&timing, "p:timing"))
     }

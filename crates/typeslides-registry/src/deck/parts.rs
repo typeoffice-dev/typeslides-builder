@@ -311,30 +311,10 @@ impl Builder<'_> {
             e.message = format!("slide {key:?}: {}", e.message);
             self.writer.report(e);
         }
-        let mut timing = match (&narration, &narrated) {
-            (Some((n, _)), Some(narrated)) => self.timing_with(
-                n,
-                timing,
-                &timing_component,
-                timing_prop,
-                |timing, shapes| narrated.add_to(timing, shapes),
-            ),
-            _ => timing,
-        };
-        for placed in &sounds {
-            timing = self.timing_with(
-                &placed.call,
-                timing,
-                &timing_component,
-                timing_prop,
-                |timing, shapes| {
-                    placed
-                        .sound
-                        .add_to(timing, &shapes.number(&placed.key))
-                        .map_err(|e| format!("slide {key:?}: the sound {:?}: {e}", placed.key))
-                },
-            );
-        }
+        let recorded = narration.as_ref().map(|(n, _)| n).zip(narrated.as_ref());
+        let component = &timing_component;
+        let timing =
+            self.timing_with_media(&sounds, recorded, &key, timing, component, timing_prop);
         if let Some(timing) = timing {
             tree.children.push(Child::from(timing));
         }

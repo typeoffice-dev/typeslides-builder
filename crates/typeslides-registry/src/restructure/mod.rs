@@ -94,6 +94,8 @@ pub enum Rewrite {
     /// R15: a slide's recorded narration, its picture, time nodes, times and records, as
     /// `Narration`.
     Narration,
+    /// R9a: a sound of a slide, its picture and what plays it, as `Sound`.
+    Sounds,
     /// R9: a slide's timing as `Animate` and its presets.
     Animate,
     /// R10: paragraph and run values a slide's text states equal to what it inherits.
@@ -132,6 +134,7 @@ impl Rewrite {
         Rewrite::DataTable,
         Rewrite::Charts,
         Rewrite::Narration,
+        Rewrite::Sounds,
         Rewrite::Animate,
         Rewrite::ThemeColors,
         Rewrite::SharedStyles,
@@ -161,6 +164,7 @@ impl Rewrite {
             Rewrite::DataTable => "R7",
             Rewrite::Charts => "R8",
             Rewrite::Narration => "R15",
+            Rewrite::Sounds => "R9a",
             Rewrite::Animate => "R9",
             Rewrite::Inherited => "R10",
             Rewrite::ThemeColors => "R11a",

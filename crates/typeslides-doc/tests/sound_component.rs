@@ -5,7 +5,9 @@ use crate::common;
 
 use common::plan_deck::{PLAN, changed, with_plan};
 use typecore_doc::{Changed, Files};
-use typeslides_doc::{DeckModel, ENTRY, Memo, build};
+use typeslides_doc::{
+    DeckModel, ENTRY, ImportOptions, Memo, build, export_pptx, import_pptx_with_options,
+};
 use typeslides_playback::SlideSound;
 
 /// The quarterly deck with `sounds` on its plan slide, their files beside it.
@@ -73,4 +75,79 @@ fn a_sounds_edit_builds_its_slide_alone() {
     let full = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     assert!(after == full, "the memoized build is not the full one");
     assert_eq!(memo.work().parts.parts_built, slides + 1);
+}
+
+#[test]
+fn an_imported_sound_is_its_call_again_and_the_effects_beside_it_are_components() {
+    let files = sounding(
+        r#"      <SG.Animate><SG.Fade target="steps" /></SG.Animate>
+      <SG.Sound key="rain" src="media/sound/rain.mp3" length={12} trim={{ start: 1 }} volume={0.4} loop slides={3} hideInShow start={{ step: 2 }} />"#,
+    );
+    let package = export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let imported = import_pptx_with_options(&package, &ImportOptions::default()).unwrap();
+    let applied = |code: &str| {
+        let counts = imported.report.rewrites.get(code);
+        counts.map_or(0, |c| c.applied)
+    };
+    assert_eq!(applied("R9a"), 1, "{}", imported.report);
+    let module = (imported.files.iter())
+        .filter(|(path, _)| path.ends_with(".tsx"))
+        .map(|(_, bytes)| String::from_utf8_lossy(bytes))
+        .find(|text| text.contains("<Sound"))
+        .expect("the slide's sound");
+    assert!(module.contains("<Animate"), "{module}");
+    assert!(!module.contains("timing="), "{module}");
+    let again = export_pptx(&imported.files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let deck = |package: &[u8]| {
+        let files = import_pptx_with_options(package, &ImportOptions::default()).unwrap();
+        files.files
+    };
+    assert_eq!(deck(&again), imported.files);
+}
+
+/// A narration is read before the sounds of its slide and added after them, so a slide with both
+/// comes back as both calls.
+#[test]
+fn a_sound_and_the_narration_of_its_slide_come_back_as_their_calls() {
+    let mut files = sounding(
+        r#"      <SG.Sound key="rain" src="media/sound/rain.mp3" length={12} volume={0.4} />
+      <SG.Narration key="voice" src="media/sound/rain.mp3" recorded={5} length={5} />
+      <SG.Sound key="bell" src="media/sound/rain.mp3" length={12} start={{ step: 1 }} />"#,
+    );
+    let icon = files["media/sound/icon.png"].clone();
+    files.insert("media/narration/icon.png".into(), icon);
+    let package = export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let imported = import_pptx_with_options(&package, &ImportOptions::default()).unwrap();
+    let applied = |code: &str| imported.report.rewrites[code].applied;
+    assert_eq!(
+        (applied("R15"), applied("R9a")),
+        (1, 2),
+        "{}",
+        imported.report
+    );
+    let again = export_pptx(&imported.files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let read = import_pptx_with_options(&again, &ImportOptions::default()).unwrap();
+    assert_eq!(read.files, imported.files);
+}
+
+/// Each sound of a slide is proved by the whole slide, so a file with very many could ask for the
+/// square of their count: the ones past the limit stay as they were read, and nothing is lost.
+#[test]
+fn a_slide_of_very_many_sounds_is_read_within_its_limit() {
+    const SOUNDS: usize = 60;
+    let calls: Vec<String> = (0..SOUNDS)
+        .map(|i| {
+            format!(r#"      <SG.Sound key="s{i}" src="media/sound/rain.mp3" length={{12}} />"#)
+        })
+        .collect();
+    let files = sounding(&calls.join("\n"));
+    let package = export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let imported = import_pptx_with_options(&package, &ImportOptions::default()).unwrap();
+    let sounds = &imported.report.rewrites["R9a"];
+    let past = &sounds.reasons["more sounds than a slide of its size is proved for"];
+    assert!(sounds.applied > 0, "{}", imported.report);
+    assert_eq!(sounds.applied + past, SOUNDS, "{}", imported.report);
+    let again = export_pptx(&imported.files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let read = import_pptx_with_options(&again, &ImportOptions::default()).unwrap();
+    assert_eq!(read.files, imported.files);
 }

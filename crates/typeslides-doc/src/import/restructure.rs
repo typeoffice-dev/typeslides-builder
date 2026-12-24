@@ -10,7 +10,7 @@
 
 use std::collections::BTreeMap;
 
-use typecore_registry::{Child, Diagnostic, Node};
+use typecore_registry::{Child, Diagnostic, Node, Prop};
 use typeslides_registry::restructure::{
     Keeps, LIFTED_COMPONENTS, LiftedForms, PART_COMPONENTS, Rewrite, SHAPE_COMPONENTS,
     ShapeTreeProof,
@@ -23,6 +23,10 @@ use crate::lint::within_residue;
 use crate::same::same_part_xml;
 use typecore_doc::Files;
 use typecore_doc::Tier;
+
+/// How much of a slide's XML the proofs of its sounds write in all, in bytes: each sound is proved
+/// by the whole slide, so a slide of very many keeps the ones past it as they were read.
+const SOUNDS_PROVED: usize = 2 << 20;
 
 /// The library components each library rewrite writes.
 fn writes(rewrite: Rewrite, component: &str) -> bool {
@@ -137,6 +141,9 @@ impl<'a> Restructurer<'a> {
         for (entry, &i) in entries.into_iter().zip(&at) {
             out.children[i] = entry;
         }
+        if part.component == "Slide" && self.rewrites.contains(&Rewrite::Sounds) {
+            out = self.sounds(out, &at, report);
+        }
         if part.component == "Slide" && self.rewrites.contains(&Rewrite::Animate) {
             out = self.timing(out, &at, report);
         }
@@ -192,6 +199,72 @@ impl<'a> Restructurer<'a> {
         written.rels == original.rels
             && written.tags == original.tags
             && same_part_xml(&original.xml, &written.xml, &self.tier)
+    }
+
+    /// R9a: each sound of a slide as a `Sound` call in the place of its picture, kept when the
+    /// slide writes the same with it: the call takes what plays it out of the slide's timing, so
+    /// that R9 reads the effects left. `at` holds the indexes of the slide's shape-tree entries.
+    fn sounds(&self, slide: Node, at: &[usize], report: &mut ImportReport) -> Node {
+        let (r, language) = (self.registry, self.language.as_deref());
+        let Some(timing) = slide.props.get("timing").cloned() else {
+            return slide;
+        };
+        let shapes = r.sound_shapes(&timing);
+        if shapes.is_empty() {
+            return slide;
+        }
+        // A narration adds its nodes after those of the sounds, so a slide that has one is written
+        // whole.
+        let narrated = holds_narration(&slide);
+        let written = |entries: &[Child], timing: Option<&Prop>| {
+            if narrated {
+                let form = with_entries(&slide, at, entries, timing);
+                return self.alone(&form).ok();
+            }
+            let nothing = Prop::Object(BTreeMap::new());
+            let timing = r.timing_node(timing.unwrap_or(&nothing))?;
+            let xml = r.slide_timing_xml(entries, &timing, &self.preserved, language);
+            Some(SlideAlone {
+                xml: xml.ok()?,
+                rels: Vec::new(),
+                tags: Vec::new(),
+            })
+        };
+        let mut entries: Vec<Child> = at.iter().map(|&i| slide.children[i].clone()).collect();
+        let Some(original) = written(&entries, Some(&timing)) else {
+            for _ in shapes {
+                report.count(Rewrite::Sounds).keep("P1");
+            }
+            return slide;
+        };
+        let within = SOUNDS_PROVED / original.xml.len().max(1);
+        let mut timing = Some(timing);
+        for (tried, shape) in shapes.into_iter().enumerate() {
+            let Some(now) = &timing else {
+                break;
+            };
+            if tried >= within {
+                report
+                    .count(Rewrite::Sounds)
+                    .keep("more sounds than a slide of its size is proved for");
+                continue;
+            }
+            let Some(raised) = r.raise_sound(&shape, now, &entries) else {
+                report
+                    .count(Rewrite::Sounds)
+                    .keep("a sound Sound does not write");
+                continue;
+            };
+            let form = written(&raised.entries, raised.timing.as_ref());
+            if form.is_some_and(|form| form == original) {
+                entries = raised.entries;
+                timing = raised.timing;
+                report.count(Rewrite::Sounds).applied += 1;
+            } else {
+                report.count(Rewrite::Sounds).keep("P1");
+            }
+        }
+        with_entries(&slide, at, &entries, timing.as_ref())
     }
 
     /// R9: a slide's timing as an `Animate` call when the call writes the timing whole,
@@ -413,6 +486,19 @@ pub(super) fn holds_narration(slide: &Node) -> bool {
         .children
         .iter()
         .any(|c| matches!(c, Child::Node(n) if n.component == "Narration"))
+}
+
+/// `slide` with `entries` as its shape-tree entries, which stand at `at`, and `timing` as its timing.
+fn with_entries(slide: &Node, at: &[usize], entries: &[Child], timing: Option<&Prop>) -> Node {
+    let mut out = slide.clone();
+    for (entry, &i) in entries.iter().zip(at) {
+        out.children[i] = entry.clone();
+    }
+    match timing {
+        Some(timing) => out.props.insert("timing".to_string(), timing.clone()),
+        None => out.props.remove("timing"),
+    };
+    out
 }
 
 /// Every shape-tree element of `entries` in document order, a group before its children.
