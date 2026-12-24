@@ -335,7 +335,7 @@ export default function Results() {
 | `Shape` | 도형(`p:sp`) | `frame`, `geometry`(프리셋 토큰과 조정값 또는 사용자 지정 도형), `fill`, `line`, `effects`, `scene3d`, `shape3d`, `style`, `body`(본문 속성), `listStyle`, `placeholder`, `hyperlink`, `textBox`, 자식 문단 |
 | `Group` | 그룹(`p:grpSp`) | `frame`, `fill`, `effects`, 자식 도형 |
 | `Picture` | 그림(`p:pic`) | `frame`, `src`(그림 자산, 미디어의 포스터 프레임이나 아이콘), `crop`, `corrections`(그림 수정: 밝기 · 대비 · 채도 · 온도와 수정한 그림), `fillMode`, `effects`, `video`(미디어 자산 경로), `audio`(경로 또는 `{ src, duration }`), `placeholder`, `hyperlink`. 미디어의 자막 트랙은 `nvPicPr.nvPr`의 `p14:media` 확장에 두고, 트랙의 `rEmbed`는 WebVTT 파일의 덱 경로, `rLink`는 주소다 |
-| `Connector` | 연결선(`p:cxnSp`) | `frame`, `geometry`, `line`, `from`과 `to`(`{ shape, site }`: 같은 파트 도형의 키와 그 연결 지점 번호. `stCxn` · `endCxn`의 `id`로 쓴다), `hyperlink` |
+| `Connector` | 연결선(`p:cxnSp`) | `frame`, `geometry`, `line`, `from`과 `to`(`{ shape, site }`: 같은 파트 도형의 키와 그 연결 지점 번호. `stCxn` · `endCxn`의 `id`로 쓴다), `hyperlink`. `from`과 `to`를 모두 쓰면 `frame`을 생략할 수 있고, 그때는 빌드가 경로를 정한다(「배치와 절대 좌표」의 연결선) |
 | `Table`, `TableColumn`, `TableRow`, `TableCell` | 표, 표 열, 표 행, 표 셀 | 표 스타일 ID와 플래그, 열 너비, 행 높이, 셀의 `gridSpan` · `rowSpan` · `hMerge` · `vMerge` · 셀 속성 · 문단 |
 | `Chart` | 차트 파트와 그래픽 프레임 | `frame`, 차트 공간 속성, 자식 `CPlotArea`(차트 종류별 그룹과 계열, 축), 범례, 제목, 자식 `ChartStyle`(차트 스타일 파트), `ColorStyle`(차트 색 파트), `CdrDrawing`(차트 위에 그리는 차트 안 도형(`c:userShapes`) 파트). `userShapes` prop은 받지 않는다 |
 | `ExtendedChart` | 확장 차트 파트(`cx:chartSpace`)와 그래픽 프레임 | `frame`, `name`, 확장 차트 공간 속성(`chartData`, `chart`), 자식 `ChartStyle`(차트 스타일 파트), `ColorStyle`(차트 색 파트) |
@@ -706,10 +706,23 @@ props 이름은 taffy `Style` 필드에 대응하는 CSS 속성 이름을 camelC
   빌드가 최종 크기에서 텍스트를 다시 측정하고 넘친 높이를 에이전트용 배치 정보에 기록한다.
 - **그룹**: 작성한 `Group`의 자식 좌표계는 그룹의 위치, 크기와 같게 쓴다(`a:chOff` = `a:off`,
   `a:chExt` = `a:ext`).
-- **연결선**: 배치가 놓은 연결선 가운데 양 끝(`a:stCxn`, `a:endCxn`)이 같은 파트의 도형에 붙은 것은 두
-  연결 지점을 양 끝으로 하는 상자로 다시 쓴다. 직선 연결선은 끝 지점이 있는 쪽으로 상자를 뒤집고(`flipH`,
-  `flipV`), 꺾인 연결선과 곡선 연결선은 시작 지점이 위나 아래를 향하면 첫 구간이 세로가 되도록 상자를 90도
-  돌려 쓴다. `frame`으로 상자를 작성한 연결선은 그대로 둔다.
+- **연결선**: `from`과 `to`로 양 끝을 도형에 연결하고 `frame`을 쓰지 않은 연결선은 빌드가 두 연결 지점 사이의 경로를
+  계산해 상자와 기하를 쓴다. `Box` 안, 그룹 안, 슬라이드에 바로 놓은 연결선에 모두 적용하며, 도형의 위치는 배치가 정한
+  상자, 작성한 `frame`, 개체 틀이 상속한 위치에서 읽는다. 연결선과 도형이 서로 다른 그룹에 있으면 연결선이 있는 그룹의
+  좌표로 바꿔 계산한다. 도형을 옮기는 편집은 그 도형의 `frame`만 고치고, 연결선의 경로는 그 슬라이드를 다시 빌드할 때
+  새로 정해진다.
+  - 직선 연결선은 두 연결 지점을 잇는 상자에 쓰고, 끝 지점이 있는 쪽으로 상자를 뒤집는다(`flipH`, `flipV`).
+  - 꺾인 연결선과 곡선 연결선은 PowerPoint 16.114가 도형을 옮길 때 다시 정하는 경로로 쓴다(연결선 2,016개로 측정).
+    `geometry`에 쓴 프리셋은 꺾인 선인지 곡선인지만 정하고, 구간 수에 따라 `bentConnector2`~`bentConnector5`(곡선은
+    `curvedConnector2`~`curvedConnector5`) 가운데 하나로 쓴다. 연결선은 도형에서 0.25인치 떨어진 곳에서 처음 꺾이고, 돌아서
+    지나는 도형과도 0.25인치를 띄운다. 두 도형 사이의 틈을 지나는 구간은 틈의 가운데에 놓인다. 연결 지점의 방향은 프리셋이
+    정한 각도에 도형의 뒤집기와 회전을 더해 가장 가까운 90도로 맞추고, 도형이 차지하는 영역은 회전하기 전의 상자로 계산한다.
+    가운데(50%)에 있는 꺾임은 조정값으로 쓰지 않는다. 높이나 너비가 0인 상자에는 꺾임을 비율로 쓸 수 없으므로 1포인트를
+    준다. 서로 마주 보는 두 지점의 높이가 같으면 꺾임이 없는 직선이므로 높이 0으로 쓴다.
+  - `geometry`에 조정값을 함께 쓴 연결선은 프리셋과 조정값을 그대로 두고 상자만 두 지점 사이로 쓴다.
+  - `frame`을 쓴 연결선과 한쪽 끝만 연결한 연결선은 작성한 상자를 그대로 쓴다. 발표자 노트, 노트 마스터, 유인물 마스터,
+    대체 콘텐츠의 도형 트리는 배치하지 않으므로 그 안의 연결선은 `frame`을 써야 하고, 쓰지 않으면 `required-missing`이다.
+    도형에 없는 연결 지점 번호는 `reference-dangling`이다.
 - **쌓임 순서**: 원문의 자식 순서가 도형 트리 순서다.
 - **반올림**: [model.md](model.md) 「단위」의 규칙을 따른다.
 - **편집**: 배치 결과는 출처가 없는 계산 값이다. `Box` 안의 요소를 화면에서 옮기면 순서, 그리드 위치,

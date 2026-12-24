@@ -12,7 +12,7 @@ use typecore_model::element::OwnFrame;
 use typecore_registry::layout::{ITEM_PROPS, PlanKey, PlanNode};
 use typecore_registry::node::ElementPath;
 use typecore_registry::{Child, Node, Prop, Source};
-use typeslides_doc::{DeckModel, layout_placed};
+use typeslides_doc::{DeckModel, computed_frames};
 use typeslides_model::element::presentation;
 use typeslides_model::schema::p;
 use typeslides_registry::kinds::SLIDE;
@@ -196,7 +196,7 @@ pub fn preview_frame(built: &Built) -> Option<Frame> {
         let children = root.into_iter().flat_map(|root| &root.children);
         children.filter_map(|key| p.laid.frames.get(key).copied())
     });
-    let placed = layout_placed(built, slide);
+    let placed = computed_frames(built, slide);
     let shapes = model.deck.slides[slide].slide.c_sld.as_deref();
     let shapes = shapes.and_then(|c| c.sp_tree.as_deref());
     let own = shapes

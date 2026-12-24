@@ -18,6 +18,7 @@ mod chartex_forms;
 mod child_rules;
 mod clipboard;
 mod comment_sites;
+mod connector_routes;
 mod corpus_components;
 mod corpus_equations;
 mod corrected_pictures;

@@ -122,7 +122,7 @@ use typecore_layout::{Laid, NodeKind};
 pub use typecore_model::assets::{AssetError, DocumentFiles, FileBytes};
 use typecore_package::{CryptoError, Question};
 use typecore_registry::layout::{LayoutPlan, PartPlan, PlanKey, PlanNode};
-use typecore_registry::part::{PartHash, PartIndex, PartOrder};
+use typecore_registry::part::{PartHash, PartId, PartIndex, PartOrder};
 use typecore_registry::sites::Sites;
 pub use typecore_registry::steps;
 use typecore_registry::steps::{block_on, yield_now};
@@ -662,7 +662,8 @@ pub fn with_deck(built: Built, deck: Arc<Deck>) -> Built {
 }
 
 /// The shape-tree locations of the elements the layout places on the slide at `index` of
-/// `built`: the leaves of its layout plan, which a `Box` or item props place.
+/// `built`: the leaves of its layout plan, which a `Box` or item props place, without the
+/// connectors the build routes ([`routed_connectors`]).
 pub fn layout_placed(built: &Built, index: usize) -> BTreeSet<Vec<usize>> {
     fn leaves(node: &PlanNode, out: &mut BTreeSet<Vec<usize>>) {
         match &node.kind {
@@ -675,6 +676,39 @@ pub fn layout_placed(built: &Built, index: usize) -> BTreeSet<Vec<usize>> {
     let mut out = BTreeSet::new();
     if let Some(part) = slide_plan(built, index) {
         leaves(&part.root, &mut out);
+        out.retain(|location| !part.routes.contains_key(location));
+    }
+    out
+}
+
+/// The shape-tree locations of the connectors of `part` (a slide, a slide layout or a master of
+/// `built`) that the build routes between the shapes they name: those that state no frame. No
+/// layout holds them, so they are stacked and grouped as any other element.
+pub fn routed_connectors(built: &Built, part: &PartId) -> BTreeSet<Vec<usize>> {
+    let order = built.parts.order();
+    built
+        .plan
+        .part(order, part.kind, &part.key)
+        .or_else(|| {
+            // The plans of the parts that are no slide stand before the slides'.
+            built
+                .plan
+                .parts
+                .iter()
+                .take_while(|p| order.position(p.part.kind, &p.part.key).is_none())
+                .find(|p| p.of(part.kind, &part.key))
+        })
+        .map(|plan| plan.routes.clone())
+        .unwrap_or_default()
+}
+
+/// The shape-tree locations of the elements of the slide at `index` of `built` whose frames the
+/// build works out, so that no value of the source states them: those the layout places
+/// ([`layout_placed`]) and the connectors routed ([`routed_connectors`]).
+pub fn computed_frames(built: &Built, index: usize) -> BTreeSet<Vec<usize>> {
+    let mut out = layout_placed(built, index);
+    if let Some(part) = slide_plan(built, index) {
+        out.extend(part.routes.iter().cloned());
     }
     out
 }

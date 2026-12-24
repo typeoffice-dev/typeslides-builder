@@ -31,8 +31,8 @@ use typecore_author::edit::Patch;
 use typecore_doc::{Difference, Files, ValueOrigin};
 use typecore_registry::{Child, Node, Prop, SourceEdit};
 use typeslides_doc::{
-    DeckModel, ElementDiff, ElementName, EmuBox, FieldChange, SlideDiff, element_frame,
-    layout_placed,
+    DeckModel, ElementDiff, ElementName, EmuBox, FieldChange, SlideDiff, computed_frames,
+    element_frame,
 };
 
 use crate::build_diff::BuildSources;
@@ -108,7 +108,8 @@ pub struct ElementChanges {
     pub values: Vec<ValueChange>,
     /// Its order among the elements beside it, where that changed.
     pub order: Option<OrderChange>,
-    /// Its frame in the other build and now, where the layout gives it and it changed.
+    /// Its frame in the other build and now, where a layout or a connector's route gives it and it
+    /// changed.
     pub placed: Option<(EmuBox, EmuBox)>,
     /// Whether it differs though its JSX, its order and its frame do not: in what it is drawn
     /// with, such as the version of its component, a file it shows or a number counted.
@@ -238,11 +239,12 @@ fn put_back<'v>(
     })
 }
 
-/// The box around what the layout places of `drawn` in the other build and now, where it changed.
+/// The box around what a layout or a connector's route places of `drawn` in the other build and
+/// now, where it changed.
 fn placed(slides: &Slides<'_>, slide: &str, drawn: &[&ElementDiff]) -> Option<(EmuBox, EmuBox)> {
     let (now, then) = (slides.now.built, slides.then.built);
     let (i, j) = (index(then, slide)?, index(now, slide)?);
-    let laid = layout_placed(now, j);
+    let laid = computed_frames(now, j);
     let mut around: Option<(EmuBox, EmuBox)> = None;
     for changed in drawn
         .iter()

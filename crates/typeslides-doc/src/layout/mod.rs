@@ -710,6 +710,11 @@ fn measure_part(
     if matches!(part, PartRef::Slide(_)) && !plan.fits.is_empty() {
         writes.extend(free::fit_requested(&scope, tree, &plan.fits, &mut ctx)?);
     }
+    // The connectors between the shapes whose frames are known now.
+    if !plan.routes.is_empty() {
+        let routed = connectors::route_writes(&scope, tree, part, &plan.routes, &writes)?;
+        writes.extend(routed);
+    }
     // The sketched paths of the shapes whose frames are written now, at those frames.
     if !plan.sketches.is_empty() {
         let sketched = sketch::sketch_writes(&scope, tree, part, &plan.sketches, &writes)?;

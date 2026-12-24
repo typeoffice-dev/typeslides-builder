@@ -267,6 +267,7 @@ impl Moves {
                 .map(|(k, v)| Some((self.plan_key(k)?, v.clone())))
                 .collect::<Option<_>>()?,
             fits: plan.fits.clone(),
+            routes: plan.routes.clone(),
             sketches: plan.sketches.clone(),
         })
     }

@@ -35,7 +35,7 @@ use crate::layout::text_leaf::{TextLeaf, leaf_of, measure_lines};
 use crate::layout::{
     EMU_PER_PX, Faces, equation_face_source, measurer, reporting_resolver, slide_size,
 };
-use crate::{DeckModel, DocumentFiles, layout_placed};
+use crate::{DeckModel, DocumentFiles, computed_frames};
 use typecore_doc::DocumentFaces;
 
 use super::access::{self, Checks};
@@ -171,7 +171,7 @@ pub(super) struct Slide<'d> {
     pub background: Paint,
     /// Every element, in drawing order.
     pub items: Vec<Item<'d>>,
-    /// The locations a `Box` or item props laid out.
+    /// The locations the layout placed: by a `Box`, by item props or by a connector's route.
     pub laid_out: BTreeSet<Vec<usize>>,
     /// The slide's layout tree, when anything on it is laid out.
     pub plan: Option<&'d PlanNode>,
@@ -551,7 +551,7 @@ fn read_slides<'d>(
             .plan
             .part(built.parts.order(), SLIDE, &slide.key)
             .map(|p| &p.root);
-        let laid_out = layout_placed(built, index);
+        let laid_out = computed_frames(built, index);
         let background = match scope.background().map(|b| b.value) {
             Some(Background::Properties(props)) => {
                 let fill = props.fill_properties.as_ref().map(|f| Themed {

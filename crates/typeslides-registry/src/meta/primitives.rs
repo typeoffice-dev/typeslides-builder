@@ -305,7 +305,7 @@ pub(crate) const OVERRIDES: &[Override] = &[
         ct: "p:CT_Connector",
         summary: "A line or connector, which can join two shapes by key.",
         guidance: Some(Guidance {
-            use_when: "A line or an arrow, or a connector that follows two shapes it joins.",
+            use_when: "A line or an arrow, or a connector that follows two shapes it joins: with from and to and no frame, the build routes it from one to the other.",
             instead: &[("a straight outline around a shape", "Shape")],
         }),
         related: &["Shape", "Group"],

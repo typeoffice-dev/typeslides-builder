@@ -123,8 +123,9 @@ pub struct ElementReport {
     pub location: Vec<usize>,
     /// `shape`, `picture`, `frame`, `connector`, `group` or `other`.
     pub kind: String,
-    /// What placed it: `layout` (a `Box` or item props), `frame` (its own frame) or
-    /// `placeholder` (the frame its placeholder inherits).
+    /// What placed it: `layout` (a `Box`, item props or a connector's route between the
+    /// shapes it joins), `frame` (its own frame) or `placeholder` (the frame its placeholder
+    /// inherits).
     pub placed_by: String,
     /// `type` and `idx` of a placeholder.
     pub placeholder: Option<(String, Option<i64>)>,

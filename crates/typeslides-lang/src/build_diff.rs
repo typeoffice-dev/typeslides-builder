@@ -20,7 +20,7 @@ use typecore_registry::{Child, Node, Prop, Source};
 use typecore_units::authored::{emu_per, length_emu};
 use typecore_units::js;
 use typeslides_author::{data_of, index};
-use typeslides_doc::{DeckDiff, DeckModel, ElementName, deck_diff, layout_placed};
+use typeslides_doc::{DeckDiff, DeckModel, ElementName, computed_frames, deck_diff};
 
 use typecore_lang::ast::ops::reader;
 use typecore_lang::ast::{AstEdit, node_at};
@@ -48,7 +48,7 @@ pub fn deck_diff_of(before: &Built, after: &BuildSources<'_>) -> DeckDiff {
         else {
             continue;
         };
-        let placed = layout_placed(after.built, index);
+        let placed = computed_frames(after.built, index);
         for element in &mut slide.changed {
             let laid = placed.contains(&element.after.location);
             for field in &mut element.fields {

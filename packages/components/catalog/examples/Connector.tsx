@@ -10,7 +10,6 @@ export default function Example() {
       <Connector
         key="arrow"
         geometry="straightConnector1"
-        frame={{ x: "8cm", y: "7.5cm", width: "6cm", height: "0cm" }}
         line={{ width: "1.5pt", color: { scheme: "tx1" } }}
         from={{ shape: "from", site: 3 }}
         to={{ shape: "to", site: 1 }}

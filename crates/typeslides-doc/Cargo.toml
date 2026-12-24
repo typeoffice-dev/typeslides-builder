@@ -24,6 +24,7 @@ typecore-text.workspace = true
 typeslides-text.workspace = true
 typecore-math.workspace = true
 typecore-layout.workspace = true
+typecore-draw.workspace = true
 typecore-ooxml.workspace = true
 typeslides-registry.workspace = true
 typecore-registry.workspace = true

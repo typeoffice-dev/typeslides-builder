@@ -114,7 +114,7 @@ impl Builder<'_> {
                 Child::Text(_) => false,
             });
         let shapes = self.lift(&shapes);
-        self.report_unsized_sketches(ct, &shapes);
+        self.report_unlaid(ct, &shapes);
         // Measured on masters and layouts only (testing/powerpoint-probes/placeholders).
         let shapes = if ["p:CT_SlideMaster", "p:CT_SlideLayout"].contains(&ct) {
             self.with_placeholder_bodies(shapes)
@@ -454,20 +454,29 @@ impl Registry {
 }
 
 impl Builder<'_> {
-    /// Reports each shape among `shapes` (the shape-tree entries of a part of type `ct`) whose
-    /// sketched path only a layout can write ([`sketch_awaits_layout`]) where no layout writes
-    /// it: on a notes page, a notes master or a handout master, which no layout visits, and
-    /// inside alternate content, whose branches no layout addresses. Such a shape would be
-    /// written with a custom geometry holding no path.
-    fn report_unsized_sketches(&mut self, ct: &str, shapes: &[Child]) {
-        fn walk(group: &str, laid: bool, shapes: &[Child], out: &mut Vec<Node>) {
+    /// Reports each element among `shapes` (the shape-tree entries of a part of type `ct`) that
+    /// only a layout can finish where none reaches it: on a notes page, a notes master or a
+    /// handout master, which no layout visits, and inside alternate content, whose branches no
+    /// layout addresses. A shape whose sketched path awaits its size ([`sketch_awaits_layout`])
+    /// would be written with a custom geometry holding no path, and an authored connector the
+    /// build routes ([`awaits_route`]) without a box.
+    fn report_unlaid(&mut self, ct: &str, shapes: &[Child]) {
+        fn walk(
+            (group, connector): (&str, &str),
+            laid: bool,
+            shapes: &[Child],
+            out: &mut Vec<Node>,
+        ) {
             for child in shapes {
                 let Child::Node(n) = child else { continue };
+                let names = (group, connector);
                 if n.component == group {
-                    walk(group, laid, &n.children, out);
+                    walk(names, laid, &n.children, out);
                 } else if [ALTERNATE_CONTENT, CHOICE, FALLBACK].contains(&n.component.as_str()) {
-                    walk(group, false, &n.children, out);
-                } else if !laid && sketch_awaits_layout(n) {
+                    walk(names, false, &n.children, out);
+                } else if !laid
+                    && (sketch_awaits_layout(n) || n.component == connector && awaits_route(n))
+                {
                     out.push(Node::clone(n));
                 }
             }
@@ -477,17 +486,21 @@ impl Builder<'_> {
             "p:CT_NotesSlide" | "p:CT_NotesMaster" | "p:CT_HandoutMaster"
         );
         let group = self.registry.component_name("p:CT_GroupShape");
+        let connector = self.registry.component_name("p:CT_Connector");
         let mut found = Vec::new();
-        walk(&group, laid, shapes, &mut found);
+        walk((&group, &connector), laid, shapes, &mut found);
         for node in found {
-            self.finding(
-                Code::RequiredMissing,
-                &node,
+            let message = if sketch_awaits_layout(&node) {
                 "a sketched shape here states its frame, with its height: its sketched path is \
                  written at that size, since no layout sizes a shape on a notes page, a notes or \
                  handout master, or in alternate content"
-                    .to_owned(),
-            );
+            } else if self.writer.profile(node.source.as_ref()) == Some(Profile::Authored) {
+                "a connector here states its frame: no layout routes it between its shapes on a \
+                 notes page, a notes or handout master, or in alternate content"
+            } else {
+                continue;
+            };
+            self.finding(Code::RequiredMissing, &node, message.to_owned());
         }
     }
 }

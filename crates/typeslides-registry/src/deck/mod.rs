@@ -12,6 +12,7 @@ use imbl::OrdMap;
 
 use typecore_layout::{LayoutNode, NodeKind};
 use typecore_model::assets::{AssetError, DocumentFiles, FileBytes};
+use typecore_model::geometry::preset;
 use typecore_model::held::Held;
 use typecore_model::ids::guid;
 use typecore_model::parts::{Chart, ChartDrawing, Diagram, ExtendedChart, Workbook};
@@ -515,6 +516,66 @@ impl Builder<'_> {
         out
     }
 
+    /// Reports each connector at `routes` that names a connection site the preset of the shape
+    /// at that end does not have (`reference-dangling`): it states no frame, so there is
+    /// nothing to draw it at. The sites of a geometry drawn from paths or inherited are known
+    /// to the layout alone, which refuses such a connector itself.
+    fn report_missing_sites(
+        &mut self,
+        group: &str,
+        shapes: &[Child],
+        routes: &BTreeSet<Vec<usize>>,
+    ) {
+        if routes.is_empty() {
+            return;
+        }
+        let mut presets: BTreeMap<&str, &str> = BTreeMap::new();
+        let mut ends: Vec<(&Node, &'static str, &str, f64)> = Vec::new();
+        each_element(group, shapes, &mut Vec::new(), &mut |location, node| {
+            if routes.contains(location) {
+                ends.extend(["from", "to"].into_iter().filter_map(|prop| {
+                    let Prop::Object(end) = node.props.get(prop)? else {
+                        return None;
+                    };
+                    match (end.get("shape")?, end.get("site")?) {
+                        (Prop::String(shape), Prop::Number(site)) => {
+                            Some((node, prop, shape.as_str(), *site))
+                        }
+                        _ => None,
+                    }
+                }));
+            } else if let Some(key) = node.key.as_deref()
+                && let Some(preset) = stated_preset(node)
+            {
+                presets.insert(key, preset);
+            }
+        });
+        for (node, prop, shape, site) in ends {
+            let Some(definition) = presets.get(shape).and_then(|name| preset(name)) else {
+                continue;
+            };
+            let sites = definition
+                .connection_sites(1.0, 1.0, &BTreeMap::new())
+                .len();
+            if site < sites as f64 {
+                continue;
+            }
+            self.writer.report(
+                Diagnostic::new(
+                    Code::ReferenceDangling,
+                    format!(
+                        "{prop}: the shape {shape:?} is a {} and has no connection site {site}",
+                        definition.name
+                    ),
+                )
+                .prop(prop)
+                .actual(site.to_string())
+                .expected((0..sites).map(|i| i.to_string()))
+                .at(node),
+            );
+        }
+    }
+
     /// Takes the `Box`es out of a part's shapes, recording the part's layout tree under
     /// the slide-root container props it inherits.
     fn laid_out(
@@ -577,6 +638,9 @@ impl Builder<'_> {
         let fits = fit_requests(&shapes);
         let group = self.registry.component_name("p:CT_GroupShape");
         let sketches = sketch_requests(&group, &shapes, expansion.root.as_ref(), &fits);
+        let connector = self.registry.component_name("p:CT_Connector");
+        let routes = route_requests(&group, &connector, &shapes);
+        self.report_missing_sites(&group, &shapes, &routes);
         // A sketched shape the layout fits to its text takes its path from the layout, after
         // the fit, and from nothing before it. A shape no evaluation placed has no element path
         // to be told apart by, and takes the registry's path as well.
@@ -596,7 +660,7 @@ impl Builder<'_> {
             }
         }
         let root = expansion.root.or_else(|| {
-            (!fits.is_empty() || !sketches.is_empty()).then(|| {
+            (!fits.is_empty() || !routes.is_empty() || !sketches.is_empty()).then(|| {
                 LayoutNode::container(
                     PlanKey {
                         source: root_source,
@@ -620,6 +684,7 @@ impl Builder<'_> {
                     .map(|(key, area)| (key, PlanArea::new(area)))
                     .collect(),
                 fits,
+                routes,
                 sketches,
             });
             self.plan.parts.push(plan);
@@ -936,10 +1001,78 @@ fn sketch_awaits_layout(node: &Node) -> bool {
     !framed || fits_text
 }
 
+/// The preset `node` states as its geometry, by its name.
+fn stated_preset(node: &Node) -> Option<&str> {
+    match node.props.get("geometry")? {
+        Prop::String(name) => Some(name),
+        Prop::Object(o) => match o.get("preset")? {
+            Prop::String(name) => Some(name),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Hands `each` every element among `shapes` (the entries of a shape tree or of the group at
+/// `location`, `group` naming the group component) that is no group, with its location, counted
+/// as [`Builder::record_sites`] counts it.
+fn each_element<'n>(
+    group: &str,
+    shapes: &'n [Child],
+    location: &mut Vec<usize>,
+    each: &mut impl FnMut(&[usize], &'n Node),
+) {
+    let mut next = 0;
+    for child in shapes {
+        let Child::Node(n) = child else { continue };
+        if n.component == "Preserved" {
+            continue;
+        }
+        location.push(next);
+        next += 1;
+        if n.component == group {
+            each_element(group, &n.children, location, each);
+        } else {
+            each(location, n);
+        }
+        location.pop();
+    }
+}
+
+/// Whether `node`, a connector, names a shape at both ends and states no frame: the build
+/// routes it between the two, so an edit that moves one of them writes the shape alone.
+fn awaits_route(node: &Node) -> bool {
+    let nested = |path: [&str; 2]| match node.props.get(path[0]) {
+        Some(Prop::Object(o)) => o.get(path[1]),
+        _ => None,
+    };
+    let ends = nested(["nvCxnSpPr", "cNvCxnSpPr"]);
+    let named = |prop: &str, element: &str| {
+        node.props.contains_key(prop)
+            || matches!(ends, Some(Prop::Object(o)) if o.contains_key(element))
+    };
+    named("from", "stCxn")
+        && named("to", "endCxn")
+        && !node.props.contains_key("frame")
+        && nested(["spPr", "xfrm"]).is_none()
+}
+
+/// The connectors among `shapes` (a part's shape-tree entries, `connector` naming the
+/// component) that the build routes ([`awaits_route`]).
+fn route_requests(group: &str, connector: &str, shapes: &[Child]) -> BTreeSet<Vec<usize>> {
+    let mut out = BTreeSet::new();
+    each_element(group, shapes, &mut Vec::new(), &mut |location, node| {
+        if node.component == connector && awaits_route(node) {
+            out.insert(location.to_vec());
+        }
+    });
+    out
+}
+
 /// The shapes among `shapes` (a part's shape-tree entries, `group` naming the group
 /// component) whose line asks for a sketch and whose size the build sets or that state none:
 /// the leaves of `root`, the shapes of `fits`, and those whose path only a layout can write
-/// ([`sketch_awaits_layout`]). Locations are counted as [`Builder::record_sites`] counts them.
+/// ([`sketch_awaits_layout`]).
 fn sketch_requests(
     group: &str,
     shapes: &[Child],
@@ -954,39 +1087,19 @@ fn sketch_requests(
             NodeKind::Container(children) => children.iter().for_each(|c| leaves(c, out)),
         }
     }
-    fn walk(
-        group: &str,
-        shapes: &[Child],
-        location: &mut Vec<usize>,
-        out: &mut Vec<(Vec<usize>, bool)>,
-    ) {
-        let mut next = 0;
-        for child in shapes {
-            let Child::Node(n) = child else { continue };
-            if n.component == "Preserved" {
-                continue;
-            }
-            location.push(next);
-            next += 1;
-            if n.component == group {
-                walk(group, &n.children, location, out);
-            } else if convenience::sketch_requested(&n.props) {
-                out.push((location.clone(), sketch_awaits_layout(n)));
-            }
-            location.pop();
-        }
-    }
     let mut laid = BTreeSet::new();
     if let Some(root) = root {
         leaves(root, &mut laid);
     }
-    let mut sketched = Vec::new();
-    walk(group, shapes, &mut Vec::new(), &mut sketched);
-    sketched
-        .into_iter()
-        .filter(|(location, awaits)| *awaits || laid.contains(location) || fits.contains(location))
-        .map(|(location, _)| location)
-        .collect()
+    let mut out = BTreeSet::new();
+    each_element(group, shapes, &mut Vec::new(), &mut |location, node| {
+        if convenience::sketch_requested(&node.props)
+            && (sketch_awaits_layout(node) || laid.contains(location) || fits.contains(location))
+        {
+            out.insert(location.to_vec());
+        }
+    });
+    out
 }
 
 #[cfg(test)]

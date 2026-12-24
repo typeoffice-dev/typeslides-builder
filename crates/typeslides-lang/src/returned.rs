@@ -13,7 +13,7 @@ use typecore_registry::layout::{BOX, is_item_prop};
 use typecore_registry::{Child, Node};
 use typeslides_author::print_element;
 use typeslides_doc::{
-    DeckModel, ElementName, EmuBox, SlideChange, deck_diff, element_frame, layout_placed,
+    DeckModel, ElementName, EmuBox, SlideChange, computed_frames, deck_diff, element_frame,
 };
 use typeslides_registry::Registry;
 
@@ -131,7 +131,7 @@ pub fn pptx_changes(
         ) else {
             continue;
         };
-        let placed = layout_placed(now.built, index);
+        let placed = computed_frames(now.built, index);
         let slide_path = now
             .built
             .sites

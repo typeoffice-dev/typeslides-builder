@@ -29,6 +29,13 @@ pub(super) enum Write {
         location: Vec<usize>,
         xfrm: a::Transform2D,
     },
+    /// A connector's box between the two shapes it names, and the geometry of its route when
+    /// the build chooses its turns.
+    Connector {
+        location: Vec<usize>,
+        xfrm: a::Transform2D,
+        geometry: Option<a::ShapePropertiesChoiceChoice>,
+    },
     /// The settings a shrinking text takes (`a:normAutofit`).
     NormalFit {
         location: Vec<usize>,
@@ -113,8 +120,6 @@ pub(super) fn apply(
         location: location.to_vec(),
     };
     let tree = tree_of_mut(deck, part).ok_or_else(|| missing(&[]))?;
-    // The connectors placed here, routed between their sites once every frame is written.
-    let mut connectors = Vec::new();
     for write in writes {
         match write {
             Write::Element { location, frame } => {
@@ -127,8 +132,7 @@ pub(super) fn apply(
                         place(&mut s.sp_pr.get_or_insert_with(Box::default).xfrm, frame)
                     }
                     p::GroupShapeChoiceChoice::CxnSp(s) => {
-                        place(&mut s.sp_pr.get_or_insert_with(Box::default).xfrm, frame);
-                        connectors.push(location);
+                        place(&mut s.sp_pr.get_or_insert_with(Box::default).xfrm, frame)
                     }
                     p::GroupShapeChoiceChoice::GraphicFrame(s) => place(&mut s.xfrm, frame),
                     p::GroupShapeChoiceChoice::GrpSp(g) => {
@@ -189,6 +193,21 @@ pub(super) fn apply(
                 };
                 s.sp_pr.get_or_insert_with(Box::default).xfrm = Some(Box::new(xfrm));
             }
+            Write::Connector {
+                location,
+                xfrm,
+                geometry,
+            } => {
+                let Some(p::GroupShapeChoiceChoice::CxnSp(c)) = entry_at_mut(tree, &location)
+                else {
+                    return Err(missing(&location));
+                };
+                let sp_pr = c.sp_pr.get_or_insert_with(Box::default);
+                sp_pr.xfrm = Some(Box::new(xfrm));
+                if let Some(geometry) = geometry {
+                    sp_pr.choice = Some(geometry);
+                }
+            }
             Write::Sketch { location, geometry } => {
                 let sp_pr = match entry_at_mut(tree, &location) {
                     Some(p::GroupShapeChoiceChoice::Sp(s)) => &mut s.sp_pr,
@@ -226,6 +245,5 @@ pub(super) fn apply(
             }
         }
     }
-    super::connectors::route(tree, &connectors);
     Ok(())
 }
