@@ -9,12 +9,14 @@ use std::collections::BTreeSet;
 use std::ops::Range;
 
 use typecore_author::Value;
-use typecore_author::edit::{EditError, Patch, fail, lifted, reindent, whole_lines};
+use typecore_author::edit::{EditError, Patch, fail, import_name, lifted, reindent, whole_lines};
 use typecore_registry::Source;
+use typeslides_registry::effect_presets;
 
 use super::source::{KEPT, Written};
 use super::value::EffectValue;
 use super::{KEPT_EDITS, apply, diff, effect_at};
+use crate::{RUNTIME_SOURCE, is_component_source};
 
 /// A change of the effects a slide writes, each named by its place before the change.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -23,12 +25,14 @@ pub struct EffectChange {
     pub order: Vec<usize>,
     /// The props that change: the effect, the prop and its value, none to take it out.
     pub sets: Vec<(usize, String, Option<EffectValue>)>,
+    /// The effects written as another component; their props change by `sets` alone.
+    pub kinds: Vec<(usize, String)>,
 }
 
 impl EffectChange {
     /// Whether it changes nothing.
     pub fn is_empty(&self) -> bool {
-        self.order.is_empty() && self.sets.is_empty()
+        self.order.is_empty() && self.sets.is_empty() && self.kinds.is_empty()
     }
 
     /// Where the effect at `place` stands once the change is made.
@@ -41,6 +45,7 @@ impl EffectChange {
     /// effects in the places they stood at among themselves.
     pub fn join(&mut self, other: Self) {
         self.sets.extend(other.sets);
+        self.kinds.extend(other.kinds);
         if self.order.is_empty() {
             self.order = other.order;
             return;
@@ -58,7 +63,8 @@ impl EffectChange {
 /// # Errors
 ///
 /// An order that does not name each effect once, an effect that is not there, a prop the source
-/// computes, and a prop of an effect kept as imported other than its start and its trigger.
+/// computes, a prop of an effect kept as imported other than its start and its trigger, and
+/// another component for a kept effect or one that is not an effect component.
 pub fn change_effects(
     path: &str,
     source: &str,
@@ -80,6 +86,9 @@ pub fn change_effects(
     for (index, name, value) in &change.sets {
         let patch = prop_patch(path, source, &written, *index, name, value.as_ref())?;
         own[*index].extend(patch);
+    }
+    for (index, component) in &change.kinds {
+        own[*index].extend(kind_patches(path, source, &written, *index, component)?);
     }
     let stay = staying(&change.order);
     let stays = |index: &usize| change.order.is_empty() || stay.contains(index);
@@ -131,7 +140,49 @@ pub fn change_effects(
         };
         patches.push(Patch::insert(path, at, text));
     }
-    Ok(diff(path, source, &apply(source, &patches)))
+    let mut edited = apply(source, &patches);
+    for (_, component) in &change.kinds {
+        let import = import_name(
+            path,
+            &edited,
+            component,
+            RUNTIME_SOURCE,
+            &is_component_source,
+        )?;
+        if let Some(import) = import {
+            edited = apply(&edited, &[import]);
+        }
+    }
+    Ok(diff(path, source, &edited))
+}
+
+/// The patches that write effect `index` as `component`: its name where it opens, and where it
+/// closes in a tag of its own.
+fn kind_patches(
+    path: &str,
+    source: &str,
+    written: &Written,
+    index: usize,
+    component: &str,
+) -> Result<Vec<Patch>, EditError> {
+    let effect = effect_at(path, &written.animate, index)?;
+    if effect.component == KEPT {
+        return fail(format!(
+            "{path}: effect {index} is kept as imported and takes no other component"
+        ));
+    }
+    if !effect_presets().any(|preset| preset.name == component) {
+        return fail(format!("{component} is not an effect component"));
+    }
+    let opens = written.element(index).name_range.clone();
+    let text = &source[effect.range.clone()];
+    let closes = (!text.ends_with("/>"))
+        .then(|| text.rfind("</"))
+        .flatten()
+        .map(|at| effect.range.start + at + 2)
+        .map(|at| at..at + effect.component.len());
+    let names = [Some(opens), closes].into_iter().flatten();
+    Ok(names.map(|at| Patch::new(path, at, component)).collect())
 }
 
 /// The byte where the line holding `at` starts.

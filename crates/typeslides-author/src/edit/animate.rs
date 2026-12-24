@@ -17,22 +17,21 @@ mod writers;
 use std::slice;
 
 use typecore_author::edit::{
-    EditError, Patch, ensure_element_key, fail, import_name, insert_child, move_element,
-    whole_lines,
+    EditError, Patch, ensure_element_key, fail, move_element, whole_lines,
 };
 use typecore_author::offset;
 use typecore_registry::{KeyRules, Source};
 use typeslides_registry::effect_presets;
 
 pub use change::{EffectChange, change_effects};
-pub use copy::{EffectCopy, copy_effects, copy_effects_for_shape};
+pub use copy::{EffectCopy, PastedOn, paste_effects};
 pub use source::{AnimateSource, EffectSource, KEPT, animate_source};
 pub use value::EffectValue;
 pub use writers::sequence;
 
-use source::{Written, module_of, slide_element};
+use source::Written;
 
-use crate::{RUNTIME_SOURCE, is_component_source, presentation};
+use crate::presentation;
 
 /// The props of a [`KEPT`] an edit writes.
 const KEPT_EDITS: &[&str] = &["start", "trigger"];
@@ -155,10 +154,23 @@ pub fn set_effect_prop(
     value: Option<&EffectValue>,
 ) -> Result<Vec<Patch>, EditError> {
     let change = EffectChange {
-        order: Vec::new(),
         sets: vec![(index, name.to_string(), value.cloned())],
+        ..EffectChange::default()
     };
     change_effects(path, source, slide, &change)
+}
+
+/// The effect component `component` as an effect added writes it: `from` only where it takes a side.
+fn added(component: &str, from: Option<&str>) -> Result<EffectCopy, EditError> {
+    let Some(preset) = effect_presets().find(|p| p.name == component) else {
+        return fail(format!("{component} is not an effect component"));
+    };
+    let side = from.filter(|_| preset.directional);
+    let side = side.map(|side| ("from".to_string(), EffectValue::Text(side.to_string())));
+    Ok(EffectCopy {
+        component: component.to_string(),
+        props: side.into_iter().collect(),
+    })
 }
 
 /// Adds effect component `component` for the shape keyed `target` at `index` of the slide's
@@ -173,76 +185,9 @@ pub fn add_effect(
     target: &str,
     from: Option<&str>,
 ) -> Result<Vec<Patch>, EditError> {
-    let Some(preset) = effect_presets().find(|p| p.name == component) else {
-        return fail(format!("{component} is not an effect component"));
-    };
-    let mut props = String::new();
-    if let (true, Some(side)) = (preset.directional, from) {
-        props = format!(" from=\"{side}\"");
-    }
-    let effect = EffectCopy::new(component, props);
-    write_effects(path, source, slide, index, &[], &[effect], target)
-}
-
-/// Writes `effects` for the shape keyed `target`, one after another from `index` of the slide's
-/// `Animate` on (last for none), writing `Animate` as the slide's last child when it has none, and
-/// takes out the effects `replaced`; `index` is none where any is replaced.
-fn write_effects(
-    path: &str,
-    source: &str,
-    slide: &Source,
-    index: Option<usize>,
-    replaced: &[usize],
-    effects: &[EffectCopy],
-    target: &str,
-) -> Result<Vec<Patch>, EditError> {
-    if target.contains(['"', '\n']) {
-        return fail(format!("{target} cannot be written as a shape key"));
-    }
-    if effects.is_empty() {
-        return Ok(Vec::new());
-    }
-    let written: Vec<String> = effects.iter().map(|effect| effect.tsx(target)).collect();
-    let mut added = source.to_string();
-    let animate = animate_source(path, source, slide)?;
-    match &animate {
-        Some(animate) => {
-            if index.is_some_and(|i| i > animate.effects.len()) {
-                return fail(format!("{path}: no place {index:?} among the effects"));
-            }
-            // Each goes inside the `Animate`, which keeps where it starts.
-            for (place, tsx) in written.iter().enumerate() {
-                let index = index.map(|i| i + place);
-                let patch = insert_child(path, &added, animate.range.start, index, tsx)?;
-                added = apply(&added, &[patch]);
-            }
-            // The effects written stand after those replaced, whose places hold.
-            let mut ranges = Vec::new();
-            for &index in replaced {
-                let effect = effect_at(path, animate, index)?;
-                ranges.push(Patch::new(path, whole_lines(source, &effect.range), ""));
-            }
-            added = apply(&added, &ranges);
-        }
-        None => {
-            let module = module_of(path, source)?;
-            let slide_el = slide_element(&module, slide)?;
-            let animate = format!("<Animate>\n  {}\n</Animate>", written.join("\n  "));
-            let patch = insert_child(path, source, slide_el.range.start, None, &animate)?;
-            added = apply(source, &[patch]);
-        }
-    }
-    let names: &[&str] = match animate {
-        Some(_) => &[],
-        None => &["Animate"],
-    };
-    let components = effects.iter().map(EffectCopy::component);
-    for name in names.iter().copied().chain(components) {
-        if let Some(p) = import_name(path, &added, name, RUNTIME_SOURCE, &is_component_source)? {
-            added = apply(&added, &[p]);
-        }
-    }
-    Ok(diff(path, source, &added))
+    let effect = added(component, from)?;
+    let on = PastedOn::Key(target.to_string());
+    paste_effects(path, source, slide, index, &[], &[effect], &on)
 }
 
 /// [`add_effect`] for the element of the slide's own source that starts at `shape`, which is
@@ -258,20 +203,20 @@ pub fn add_effect_for_shape(
     component: &str,
     from: Option<&str>,
 ) -> Result<Vec<Patch>, EditError> {
-    for_shape(path, source, slide, shape, |keyed, key| {
-        add_effect(path, keyed, slide, index, component, key, from)
-    })
+    let effect = added(component, from)?;
+    let on = PastedOn::Written(shape.clone());
+    paste_effects(path, source, slide, index, &[], &[effect], &on)
 }
 
-/// The patch `write` makes of the source with a `key` on the element that starts at `shape`,
-/// the key it is given among it.
-fn for_shape(
+/// `source` with a key on the element of the slide's own source that starts at `shape`, and that
+/// key. The element must stand in the slide element's source, after its start, so the slide's
+/// position holds.
+fn keyed(
     path: &str,
     source: &str,
     slide: &Source,
     shape: &Source,
-    write: impl FnOnce(&str, &str) -> Result<Vec<Patch>, EditError>,
-) -> Result<Vec<Patch>, EditError> {
+) -> Result<(String, String), EditError> {
     if shape.file != path || slide.file != path {
         return fail(format!(
             "{path}: the shape and the slide are not both written here"
@@ -289,8 +234,7 @@ fn for_shape(
     if let Some(p) = &keyed.patch {
         keyed_source = apply(source, slice::from_ref(p));
     }
-    let edited = apply(&keyed_source, &write(&keyed_source, &keyed.key)?);
-    Ok(diff(path, source, &edited))
+    Ok((keyed_source, keyed.key))
 }
 
 /// One change to a slide's effects, as the animation pane asks for it.
@@ -321,19 +265,13 @@ pub enum EffectEdit {
         shape: Source,
         from: Option<String>,
     },
-    /// Writes effects of another shape for the shape keyed `target`, after the slide's effects and
-    /// in place of the effects `replaced`.
-    Copy {
-        copies: Vec<EffectCopy>,
+    /// Writes `effects` at `index` (last for none), in the order they stand, in place of the
+    /// effects `replaced`.
+    Paste {
+        index: Option<usize>,
         replaced: Vec<usize>,
-        target: String,
-    },
-    /// Writes effects of another shape for the element written at `shape`, giving it a key
-    /// first when it has none, as one change.
-    CopyForShape {
-        copies: Vec<EffectCopy>,
-        replaced: Vec<usize>,
-        shape: Source,
+        effects: Vec<EffectCopy>,
+        on: PastedOn,
     },
 }
 
@@ -378,16 +316,12 @@ pub fn edit_effects(
             component,
             from.as_deref(),
         ),
-        EffectEdit::Copy {
-            copies,
+        EffectEdit::Paste {
+            index,
             replaced,
-            target,
-        } => copy_effects(path, source, slide, replaced, copies, target),
-        EffectEdit::CopyForShape {
-            copies,
-            replaced,
-            shape,
-        } => copy_effects_for_shape(path, source, slide, shape, replaced, copies),
+            effects,
+            on,
+        } => paste_effects(path, source, slide, *index, replaced, effects, on),
     }
 }
 

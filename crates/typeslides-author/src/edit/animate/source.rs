@@ -8,7 +8,6 @@ use typecore_author::{ChildPart, ElementRanges, IndexedModule, Literal, Value};
 use typecore_registry::Source;
 use typeslides_registry::effect_presets;
 
-use super::copy::EffectCopy;
 use super::value::EffectValue;
 use crate::presentation;
 
@@ -30,9 +29,8 @@ pub struct EffectSource {
     pub from: Option<String>,
     /// Every prop it writes: the value of a literal, none for a computed one.
     pub props: BTreeMap<String, Option<EffectValue>>,
-    /// What writes it again for another shape; none for a kept effect, whose time node names its
-    /// own shape, and for one with a prop the source computes.
-    pub copy: Option<EffectCopy>,
+    /// Whether it takes props from elsewhere with a spread, which `props` does not hold.
+    pub spread: bool,
 }
 
 impl EffectSource {
@@ -175,8 +173,20 @@ fn effect(path: &str, source: &str, e: &ElementRanges) -> Result<EffectSource, E
             .iter()
             .map(|a| (a.name.clone(), EffectValue::of(source, a.value.as_ref())))
             .collect(),
-        copy: EffectCopy::of(source, e),
+        spread: spreads(source, e),
     })
+}
+
+/// Whether the tag of `e` in `source` holds a spread: what stands between its attributes shows it,
+/// since none of them is one.
+fn spreads(source: &str, e: &ElementRanges) -> bool {
+    let children = e.children.as_ref();
+    let end = children.map_or(e.range.end, |children| children.start);
+    let starts = e.attributes.iter().map(|a| a.range.start).chain([end]);
+    let ends = [e.name_range.end].into_iter();
+    let ends = ends.chain(e.attributes.iter().map(|a| a.range.end));
+    ends.zip(starts)
+        .any(|(from, to)| source[from..to].contains("..."))
 }
 
 fn number_of(value: Option<&Value>) -> Option<f64> {

@@ -381,6 +381,7 @@ fn effects_change_their_props_and_their_order_in_one_patch() {
                 Some(EffectValue::Text("withPrevious".into())),
             ),
         ],
+        kinds: Vec::new(),
     };
     let text = changed(FOUR, &change).unwrap();
     let after = animate_source("deck.tsx", &text, &slide(&text))
@@ -415,7 +416,7 @@ fn only_the_effects_that_leave_their_run_are_written_elsewhere() {
     // The first goes last: the three after it keep every byte of theirs.
     let change = EffectChange {
         order: vec![1, 2, 3, 0],
-        sets: Vec::new(),
+        ..EffectChange::default()
     };
     let text = changed(FOUR, &change).unwrap();
     let kept = &FOUR[FOUR.find("    {/*").unwrap()..FOUR.find("  </Animate>").unwrap()];
@@ -430,14 +431,108 @@ fn only_the_effects_that_leave_their_run_are_written_elsewhere() {
 fn a_change_that_names_an_effect_twice_or_one_that_is_not_there_is_refused() {
     let ordered = |order: Vec<usize>| EffectChange {
         order,
-        sets: Vec::new(),
+        ..EffectChange::default()
     };
     assert!(changed(FOUR, &ordered(vec![0, 1, 2])).is_err());
     assert!(changed(FOUR, &ordered(vec![0, 1, 1, 3])).is_err());
     assert!(changed(FOUR, &ordered(vec![0, 1, 2, 4])).is_err());
     let outside = EffectChange {
-        order: Vec::new(),
         sets: vec![(4, "delay".into(), None)],
+        ..EffectChange::default()
     };
     assert!(changed(FOUR, &outside).is_err());
+}
+
+#[test]
+fn an_effect_takes_another_component_with_its_props_in_one_patch() {
+    let change = EffectChange {
+        sets: vec![
+            (1, "from".into(), None),
+            (1, "duration".into(), Some(EffectValue::Number(0.5))),
+        ],
+        kinds: vec![(1, "Split".into())],
+        ..EffectChange::default()
+    };
+    let text = changed(FOUR, &change).unwrap();
+    let after = animate_source("deck.tsx", &text, &slide(&text))
+        .unwrap()
+        .unwrap();
+    assert_eq!(after.effects[1].component, "Split");
+    assert_eq!(after.effects[1].target.as_deref(), Some("b"));
+    assert_eq!(after.effects[1].from, None);
+    assert_eq!(after.effects[1].duration, Some(0.5));
+    let import = text.lines().next().unwrap();
+    assert!(
+        import.starts_with("import") && import.contains("Split"),
+        "{text}"
+    );
+    // One written with a closing tag is renamed in both.
+    let closed = FOUR.replace("<Fade target=\"a\" />", "<Fade target=\"a\"></Fade>");
+    let change = EffectChange {
+        kinds: vec![(0, "Wipe".into())],
+        ..EffectChange::default()
+    };
+    let text = changed(&closed, &change).unwrap();
+    assert!(text.contains("<Wipe target=\"a\"></Wipe>"), "{text}");
+    let unknown = EffectChange {
+        kinds: vec![(0, "Shape".into())],
+        ..EffectChange::default()
+    };
+    assert!(changed(FOUR, &unknown).is_err());
+}
+
+#[test]
+fn copied_effects_are_written_again_in_their_order() {
+    let effects = animate_source("deck.tsx", SLIDE, &slide(SLIDE))
+        .unwrap()
+        .unwrap()
+        .effects;
+    let copies: Vec<EffectCopy> = effects[1..]
+        .iter()
+        .filter_map(EffectSource::copied)
+        .collect();
+    assert_eq!(copies.len(), 2);
+    let out = run(
+        SLIDE,
+        paste_effects(
+            "deck.tsx",
+            SLIDE,
+            &slide(SLIDE),
+            Some(1),
+            &[],
+            &copies,
+            &PastedOn::Own,
+        )
+        .unwrap(),
+    );
+    let after = animate_source("deck.tsx", &out, &slide(&out))
+        .unwrap()
+        .unwrap();
+    let names: Vec<_> = after.effects.iter().map(|e| e.component.as_str()).collect();
+    assert_eq!(names, ["Fade", "FlyIn", "Wipe", "FlyIn", "Wipe"]);
+    assert_eq!(after.effects[1].props, effects[1].props);
+    // A slide without effects takes its `Animate` with them.
+    let out = run(
+        PLAIN,
+        paste_effects(
+            "deck.tsx",
+            PLAIN,
+            &slide(PLAIN),
+            None,
+            &[],
+            &copies,
+            &PastedOn::Key("one".into()),
+        )
+        .unwrap(),
+    );
+    let after = animate_source("deck.tsx", &out, &slide(&out))
+        .unwrap()
+        .unwrap();
+    let targets: Vec<_> = after.effects.iter().map(|e| e.target.as_deref()).collect();
+    assert_eq!(targets, [Some("one"), Some("one")]);
+    // What the source computes cannot be written again.
+    let computed = animate_source("deck.tsx", PLAYED, &slide(PLAYED))
+        .unwrap()
+        .unwrap();
+    assert!(computed.effects[1].copied().is_none());
 }
