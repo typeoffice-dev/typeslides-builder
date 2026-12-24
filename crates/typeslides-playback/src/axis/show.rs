@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::sums::Sums;
 use super::{AxisScale, Passed, Piece, PieceKind, Segment};
-use crate::show::{Position, ShowPlan, SlideSummary};
+use crate::show::{Position, ShowPlan};
+use crate::summary::SlideSummary;
 
 /// The axis of a show.
 ///
@@ -79,7 +80,10 @@ impl ShowAxis {
         let mut any = false;
         let played = order.into_iter().filter_map(|slide| plan.slide(slide));
         for summary in played.filter(|summary| !summary.hidden) {
-            let clicks = summary.step_ends.len().saturating_sub(1);
+            let steps = summary.step_ends.len().saturating_sub(1);
+            let clicks = (0..steps)
+                .filter(|step| summary.follows(*step).is_none())
+                .count();
             clicked |= clicks > 0 && !summary.recorded.is_empty();
             waits |= summary.recorded.len() < clicks || summary.advance_after.is_none();
             any = true;
@@ -415,36 +419,43 @@ impl ShowAxis {
         let steps = summary.step_ends.len().max(1);
         // The time since the transition ended, a wait of no recorded length left out.
         let mut shown = 0.0;
+        let mut clicks = summary.recorded.iter().filter(|_| recorded).peekable();
         for step in 0..steps {
             let ends = summary.step_ends.get(step).copied().flatten();
-            let clicked = (recorded && step + 1 < steps)
-                .then(|| summary.recorded.get(step).copied())
-                .flatten()
-                .map(f64::from);
-            // A click recorded before the effects had ended cut them short.
             let runs = ends.map_or(0.0, f64::from);
+            // How long the next step waits before it starts by itself.
+            let follows = summary.follows(step).map(f64::from);
+            let clicked = clicks
+                .next_if(|at| {
+                    let due = follows.map(|after| shown + runs + after);
+                    step + 1 < steps && due.is_none_or(|due| f64::from(**at) < due)
+                })
+                .map(|at| f64::from(*at));
+            // A click recorded before the effects had ended cut them short.
             let run = clicked.map_or(runs, |at| runs.min((at - shown).max(0.0)));
             out.run(step, run, scale);
             shown += run;
             if step + 1 == steps {
                 break;
             }
-            match clicked {
+            match (clicked, follows) {
                 // A click that came while the effects still played was not waited for.
-                Some(at) if at <= shown => {}
-                Some(at) => {
+                (Some(at), _) if at <= shown => {}
+                (Some(at), _) => {
                     out.push(PieceKind::Wait, step, at - shown, scale.width(at - shown));
                     shown = at;
                 }
-                None => out.push(PieceKind::Wait, step, 0.0, scale.wait),
+                (None, Some(after)) => {
+                    out.rest(step, after, scale);
+                    shown += after;
+                }
+                (None, None) => out.push(PieceKind::Wait, step, 0.0, scale.wait),
             }
         }
         out.settles = shown;
         let step = steps - 1;
-        if let Some(rest) = after.map(|after| f64::from(after) - shown)
-            && rest > 0.0
-        {
-            out.push(PieceKind::Rest, step, rest, scale.width(rest));
+        if let Some(rest) = after.map(|after| f64::from(after) - shown) {
+            out.rest(step, rest, scale);
         }
         let drawn = out.width() - left;
         if !recorded && drawn < scale.slide {

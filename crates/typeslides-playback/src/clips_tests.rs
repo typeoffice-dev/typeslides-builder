@@ -273,6 +273,7 @@ fn a_step_settles_when_its_last_clip_ends() {
                     CallPlace::Trigger { sequence, click } => {
                         summary.trigger_click_ends[sequence][click]
                     }
+                    CallPlace::Slide => panic!("a step plays beside the sequences"),
                 };
                 if step.clips().next().is_none() {
                     continue;
@@ -300,6 +301,7 @@ fn at(step: &StepClips, t: u32) -> At {
             triggers: vec![TriggerAt { sequence, click, t }],
             ..At::step(0, u32::MAX)
         },
+        CallPlace::Slide => panic!("a step plays beside the sequences"),
     }
 }
 

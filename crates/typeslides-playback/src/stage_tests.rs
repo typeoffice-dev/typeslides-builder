@@ -524,6 +524,12 @@ fn timed_steps(tree: &Tree, first: &str) -> String {
     (2..).zip(&starts).map(step).collect()
 }
 
+/// A slide of steps that start at 0, right after it, 500 ms later, at the next click and right
+/// after that one, each 1000 ms long.
+pub(crate) fn timed_slide() -> String {
+    dials(&timed_steps(&Tree::default(), WITH_SLIDE), "")
+}
+
 #[test]
 fn a_step_that_states_a_time_starts_by_itself_after_the_step_before_it() {
     let mut show = running(&timed_steps(&Tree::default(), WITH_SLIDE), "");
