@@ -8,8 +8,8 @@ use kurbo::{BezPath, Shape};
 use sha2::{Digest, Sha256};
 use typecore_model::geometry::{
     Contour, EditError, EditPath, HandleSide, MergeOp, Merged, NodeKind, NodeRef, PathCommand,
-    PathFill, ScribbleRule, Segment, SegmentKind, SegmentRef, custom, merge, polygon, preset,
-    scribble,
+    PathFill, ScribbleRule, Segment, SegmentKind, SegmentRef, Stroke, curve, custom, freeform,
+    merge, polygon, preset, scribble,
 };
 use typecore_model::schema::a;
 use typecore_ooxml::write_fragment;
@@ -174,11 +174,11 @@ fn a_rectangle_shows_four_corners_joined_by_straight_segments() {
     let path = preset("rect").unwrap().edit_path(100.0, 50.0, &none());
     let nodes = path.nodes();
     assert_eq!(nodes.len(), 4);
-    assert!(
-        nodes
-            .iter()
-            .all(|n| n.kind == NodeKind::Corner && n.before.is_none() && n.after.is_none())
-    );
+    assert!(nodes.iter().all(|n| n.kind == NodeKind::Corner));
+    // The handles stand on the edges, a third of the way along each.
+    let (before, after) = (nodes[1].before.unwrap(), nodes[1].after.unwrap());
+    assert!(close(before, (200.0 / 3.0, 0.0)), "{before:?}");
+    assert!(close(after, (100.0, 50.0 / 3.0)), "{after:?}");
     for s in 0..4 {
         let r = SegmentRef {
             part: 0,
@@ -255,33 +255,100 @@ fn a_handle_moves_its_opposite_as_the_vertex_kind_says() {
     assert_eq!(corner.nodes()[1].before, base.nodes()[1].before);
 }
 
-#[test]
-fn a_vertex_added_on_a_curve_leaves_the_path_drawn_as_it_was() {
-    let base = preset("ellipse").unwrap().edit_path(200.0, 100.0, &none());
-    let mut path = base.clone();
+/// A quarter of an ellipse of 4 × 3 in, its vertices from the left one clockwise, with what is done
+/// to the segment from the top to the right one; the segments the path is left with, in EMU.
+fn quarter(edit: impl Fn(&mut EditPath, SegmentRef)) -> (Contour, [(f64, f64); 4]) {
+    let (w, h) = (3_657_600.0, 2_743_200.0);
+    let mut path = preset("ellipse").unwrap().edit_path(w, h, &none());
+    let sides = [(0.0, h / 2.0), (w / 2.0, 0.0), (w, h / 2.0), (w / 2.0, h)];
     let r = SegmentRef {
         part: 0,
         contour: 0,
         segment: 1,
     };
-    let added = path.insert_node(r, 0.25).unwrap();
-    assert_eq!(added, node(0, 0, 2));
-    assert_eq!(path.nodes().len(), 5);
-    assert_eq!(path.nodes()[2].kind, NodeKind::Smooth);
-    // Every point of the old second segment lies on one of the two new ones.
-    let seg = base.parts[0].contours[0].segments[1];
-    let from = base.parts[0].contours[0].segments[0].end();
-    let new = &path.parts[0].contours[0];
-    for i in 0..=8 {
-        let t = f64::from(i) / 8.0;
-        let p = seg.point_at(from, t);
-        let on = if t <= 0.25 {
-            new.segments[1].point_at(from, t / 0.25)
-        } else {
-            new.segments[2].point_at(new.segments[1].end(), (t - 0.25) / 0.75)
-        };
-        assert!(close(p, on), "{p:?} != {on:?} at {t}");
+    edit(&mut path, r);
+    (path.parts[0].contours[0].clone(), sides)
+}
+
+/// A sixth of the way from `a` to `b`, as a distance on each axis.
+fn sixth(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
+    ((b.0 - a.0) / 6.0, (b.1 - a.1) / 6.0)
+}
+
+fn moved(p: (f64, f64), by: (f64, f64), times: f64) -> (f64, f64) {
+    (p.0 + by.0 * times, p.1 + by.1 * times)
+}
+
+#[test]
+fn a_vertex_added_on_a_curve_bends_it_anew() {
+    let (c, [left, top, right, bottom]) = quarter(|path, r| {
+        let added = path.insert_node(r, 0.5).unwrap();
+        assert_eq!(added, node(0, 0, 2));
+        assert_eq!(path.nodes()[2].kind, NodeKind::Smooth);
+    });
+    let (untouched, _) = quarter(|_, _| ());
+    let place = c.node(2).unwrap();
+    let handle = |i, side| c.handle(i, side).unwrap();
+    let was = |i, side| untouched.handle(i, side).unwrap();
+    assert!(close(place, untouched.segments[1].point_at(top, 0.5)));
+    // Each bends along the line between the vertices beside it; the one before the added vertex on
+    // the side of the added one alone.
+    let (at_top, at_place, at_right) =
+        (sixth(left, place), sixth(top, right), sixth(place, bottom));
+    for (i, side, wants) in [
+        (1, HandleSide::Before, was(1, HandleSide::Before)),
+        (1, HandleSide::After, moved(top, at_top, 1.0)),
+        (2, HandleSide::Before, moved(place, at_place, -1.0)),
+        (2, HandleSide::After, moved(place, at_place, 1.0)),
+        (3, HandleSide::Before, moved(right, at_right, -1.0)),
+        (3, HandleSide::After, moved(right, at_right, 1.0)),
+        (4, HandleSide::Before, was(3, HandleSide::Before)),
+    ] {
+        assert!(
+            close(handle(i, side), wants),
+            "{i} {side:?}: {:?} for {wants:?}",
+            handle(i, side)
+        );
     }
+}
+
+#[test]
+fn a_curve_dragged_bends_about_the_vertex_it_gains() {
+    let by = (444_000.0, -310_000.0);
+    let (c, [left, top, right, bottom]) = quarter(|path, r| {
+        assert_eq!(path.pull_segment(r, 0.5, by), Ok(node(0, 0, 2)));
+    });
+    let (untouched, _) = quarter(|_, _| ());
+    let pressed = untouched.segments[1].point_at(top, 0.5);
+    let place = moved(pressed, by, 1.0);
+    assert!(close(c.node(2).unwrap(), place));
+    // The vertex after it bends as it did for the place that was pressed.
+    let (at_top, at_place, at_right) = (
+        sixth(left, place),
+        sixth(top, right),
+        sixth(pressed, bottom),
+    );
+    for (i, at, along) in [(1, top, at_top), (2, place, at_place), (3, right, at_right)] {
+        for (side, times) in [(HandleSide::Before, -1.0), (HandleSide::After, 1.0)] {
+            let (is, wants) = (c.handle(i, side).unwrap(), moved(at, along, times));
+            assert!(close(is, wants), "{i} {side:?}: {is:?} for {wants:?}");
+        }
+    }
+}
+
+#[test]
+fn a_curve_taken_out_opens_the_contour_and_leaves_the_last_curve_its_controls() {
+    let (c, [_, top, right, _]) = quarter(|path, r| path.delete_segment(r).unwrap());
+    let (untouched, _) = quarter(|_, _| ());
+    assert_eq!((c.closed, c.segments.len()), (false, 3));
+    assert!(close(c.start, right), "{:?} for {right:?}", c.start);
+    let (Segment::Curve { control2, end, .. }, Segment::Curve { control2: was, .. }) =
+        (c.segments[2], untouched.segments[0])
+    else {
+        panic!("{c:?}");
+    };
+    assert!(close(end, (top.0 + 91_440.0, top.1 + 91_440.0)));
+    assert!(close(control2, was));
 }
 
 #[test]
@@ -306,8 +373,6 @@ fn a_deleted_vertex_joins_its_segments() {
 
 #[test]
 fn a_corner_made_smooth_turns_its_handles_onto_one_line() {
-    // Sides of 120 and 60: the handles the two edges take differ in length until the vertex
-    // is made smooth.
     let mut path = preset("rect").unwrap().edit_path(120.0, 60.0, &none());
     path.set_kind(node(0, 0, 1), NodeKind::Smooth).unwrap();
     let n = path.nodes()[1];
@@ -322,6 +387,93 @@ fn a_corner_made_smooth_turns_its_handles_onto_one_line() {
     assert_eq!(n.kind, NodeKind::Smooth);
 }
 
+/// The rectangle 4 by 3 in at (3, 2) in and what each row of the point menus wrote of it in
+/// PowerPoint 16.114, in inches (`testing/powerpoint-probes/shape-editing`).
+#[test]
+fn the_rows_write_a_rectangle_as_powerpoint_does() {
+    const INCH: f64 = 914_400.0;
+    let rect = preset("rect")
+        .unwrap()
+        .edit_path(4.0 * INCH, 3.0 * INCH, &none());
+    let segment = |segment: usize| SegmentRef {
+        part: 0,
+        contour: 0,
+        segment,
+    };
+    let curve = |control1, control2, end| Segment::Curve {
+        control1,
+        control2,
+        end,
+    };
+    let line = |end| Segment::Line { end };
+    let top = curve((2.0 / 3.0, -0.5), (10.0 / 3.0, -0.5), (4.0, 0.0));
+    let (right, bottom) = (line((4.0, 3.0)), line((0.0, 3.0)));
+    let left = curve((-2.0 / 3.0, 2.5), (-2.0 / 3.0, 0.5), (0.0, 0.0));
+    let opened = curve((0.0, 2.0), (0.1, 0.1), (0.1, 0.1));
+    let pulled = curve((2.0 / 3.0, 0.0), (4.0 / 3.0, -0.5), (2.0, -0.5));
+
+    type Row = Box<dyn Fn(&mut EditPath)>;
+    let rows: [(Row, (f64, f64), Vec<Segment>); 6] = [
+        (
+            Box::new(move |p| p.set_segment(segment(0), SegmentKind::Curved).unwrap()),
+            (0.0, 0.0),
+            vec![top, right, bottom, line((0.0, 0.0))],
+        ),
+        (
+            Box::new(|p| p.set_kind(node(0, 0, 0), NodeKind::Smooth).unwrap()),
+            (0.0, 0.0),
+            vec![top, right, bottom, left],
+        ),
+        (
+            Box::new(|p| p.set_kind(node(0, 0, 0), NodeKind::Straight).unwrap()),
+            (0.0, 0.0),
+            vec![line((4.0, 0.0)), right, bottom, line((0.0, 0.0))],
+        ),
+        (
+            Box::new(|p| p.open_at(node(0, 0, 0)).unwrap()),
+            (0.0, 0.0),
+            vec![line((4.0, 0.0)), right, bottom, opened],
+        ),
+        (
+            Box::new(move |p| p.delete_segment(segment(0)).unwrap()),
+            (4.0, 0.0),
+            vec![right, bottom, opened],
+        ),
+        (
+            Box::new(move |p| {
+                p.pull_segment(segment(0), 0.5, (0.0, -0.5 * INCH)).unwrap();
+            }),
+            (0.0, 0.0),
+            vec![pulled, line((4.0, 0.0)), right, bottom, line((0.0, 0.0))],
+        ),
+    ];
+    let points = |s: &Segment| match *s {
+        Segment::Line { end } => vec![end],
+        Segment::Curve {
+            control1,
+            control2,
+            end,
+        } => vec![control1, control2, end],
+    };
+    for (i, (row, start, wants)) in rows.iter().enumerate() {
+        let mut path = rect.clone();
+        row(&mut path);
+        let c = &path.parts[0].contours[0];
+        let inches = |p: (f64, f64)| (p.0 / INCH, p.1 / INCH);
+        assert!(close(inches(c.start), *start), "row {i}: {:?}", c.start);
+        assert_eq!(c.kinds.len(), c.node_count(), "row {i}");
+        assert_eq!(c.segments.len(), wants.len(), "row {i}");
+        for (is, want) in c.segments.iter().zip(wants) {
+            let (is, want) = (points(is), points(want));
+            assert_eq!(is.len(), want.len(), "row {i}");
+            assert!(
+                is.iter().zip(&want).all(|(a, b)| close(inches(*a), *b)),
+                "row {i}: {is:?} for {want:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn a_segment_turns_between_straight_and_curved() {
     let mut path = preset("rect").unwrap().edit_path(90.0, 90.0, &none());
@@ -334,8 +486,8 @@ fn a_segment_turns_between_straight_and_curved() {
     assert_eq!(
         path.parts[0].contours[0].segments[0],
         Segment::Curve {
-            control1: (30.0, 0.0),
-            control2: (60.0, 0.0),
+            control1: (15.0, -15.0),
+            control2: (75.0, -15.0),
             end: (90.0, 0.0)
         }
     );
@@ -353,12 +505,44 @@ fn a_contour_opens_at_a_vertex_and_closes_again() {
     let c = &path.parts[0].contours[0];
     assert!(!c.closed);
     assert_eq!(c.start, (100.0, 100.0));
-    assert_eq!(c.segments.last().unwrap().end(), (100.0, 100.0));
+    // The two ends stand a tenth of an inch apart on each axis.
+    let last = c.segments.last().unwrap().end();
+    assert_eq!(last, (100.0 + 91_440.0, 100.0 + 91_440.0));
     assert_eq!(path.nodes().len(), 5);
     assert_eq!(path.open_at(node(0, 0, 0)), Err(EditError::AlreadyThere));
     path.close(0, 0).unwrap();
     assert!(path.parts[0].contours[0].closed);
+    assert_eq!(path.nodes().len(), 5);
+    // Ends put on one place close as one vertex.
+    let mut path = preset("rect").unwrap().edit_path(100.0, 100.0, &none());
+    path.open_at(node(0, 0, 2)).unwrap();
+    path.move_node(node(0, 0, 4), (100.0, 100.0)).unwrap();
+    path.close(0, 0).unwrap();
     assert_eq!(path.nodes().len(), 4);
+}
+
+#[test]
+fn a_segment_goes_from_a_closed_contour_alone() {
+    let mut path = preset("rect").unwrap().edit_path(100.0, 60.0, &none());
+    let segment = |segment: usize| SegmentRef {
+        part: 0,
+        contour: 0,
+        segment,
+    };
+    assert_eq!(path.delete_segment(segment(4)), Err(EditError::NotFound));
+    path.delete_segment(segment(3)).unwrap();
+    let c = &path.parts[0].contours[0];
+    assert_eq!((c.segments.len(), c.kinds.len(), c.closed), (3, 4, false));
+    assert_eq!(c.start, (0.0, 0.0));
+    // Open now, it keeps every segment it has.
+    let open = path.clone();
+    for s in 0..3 {
+        assert_eq!(
+            path.delete_segment(segment(s)),
+            Err(EditError::AlreadyThere)
+        );
+    }
+    assert_eq!(path, open);
 }
 
 #[test]
@@ -708,6 +892,59 @@ fn a_scribbles_straight_stretch_is_a_line() {
         path.parts[0].contours[0].segments,
         vec![Segment::Line { end: (100.0, 40.0) }]
     );
+}
+
+#[test]
+fn a_curve_bends_at_each_point_along_the_line_between_its_neighbours() {
+    let points = [(0.0, 60.0), (60.0, 0.0), (120.0, 60.0), (60.0, 120.0)];
+    let (at, path) = curve(&points, true).unwrap();
+    let contour = &path.parts[0].contours[0];
+    assert!(contour.closed);
+    assert_eq!(contour.segments.len(), 4);
+    // At every point the controls stand a sixth of its neighbours' line, 120 long, to each side:
+    // level at the top and the bottom, upright at the two sides.
+    let corner = |p: (f64, f64)| (p.0 - at.0, p.1 - at.1);
+    let controls = |i: usize| match contour.segments[i] {
+        Segment::Curve {
+            control1, control2, ..
+        } => (control1, control2),
+        Segment::Line { .. } => panic!("{contour:?}"),
+    };
+    assert!(close(controls(0).1, corner((40.0, 0.0))), "{contour:?}");
+    assert!(close(controls(1).0, corner((80.0, 0.0))), "{contour:?}");
+    assert!(close(controls(1).1, corner((120.0, 40.0))), "{contour:?}");
+    assert!(close(controls(3).1, corner((0.0, 80.0))), "{contour:?}");
+    assert!(close(controls(0).0, corner((0.0, 40.0))), "{contour:?}");
+    assert!(curve(&[(1.0, 1.0), (1.0, 1.0)], false).is_none());
+}
+
+#[test]
+fn a_freeform_joins_clicks_with_lines_and_simplifies_its_drags_alone() {
+    let along: Vec<(f64, f64)> = (0..=40)
+        .map(|i| {
+            let t = f64::from(i) / 40.0 * std::f64::consts::PI;
+            (200.0 - 100.0 * libm::cos(t), 100.0 - 100.0 * libm::sin(t))
+        })
+        .collect();
+    let strokes = [
+        Stroke::To((100.0, 100.0)),
+        Stroke::Along(along),
+        Stroke::To((400.0, 100.0)),
+    ];
+    let rule = screen_rule(1.0, 0.25);
+    let ((x, y), path) = freeform((0.0, 100.0), &strokes, &rule, false).unwrap();
+    assert!((x - 0.0).abs() < 1e-6 && y.abs() < 1.5, "{x} {y}");
+    let contour = &path.parts[0].contours[0];
+    let line = |s: &Segment| matches!(s, Segment::Line { .. });
+    let last = contour.segments.len() - 1;
+    assert!(line(&contour.segments[0]) && line(&contour.segments[last]));
+    assert!(!contour.segments[1..last].iter().any(line), "{contour:?}");
+    assert!(last > 1 && last < 20, "{last} segments");
+    // Closed, a line leads back to the first point.
+    let (_, path) = freeform((0.0, 100.0), &strokes, &rule, true).unwrap();
+    let contour = &path.parts[0].contours[0];
+    assert!(contour.closed);
+    assert!(close(contour.segments[last + 1].end(), contour.start));
 }
 
 /// The scribble of the PowerPoint reading (`shape-editing`, freeform speeds and zooms) in EMU:

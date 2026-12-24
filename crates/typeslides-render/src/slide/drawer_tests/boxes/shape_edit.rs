@@ -1,6 +1,8 @@
 //! Shape editing answers on the slide: point editing and merge contours of a drawn element,
 //! the handles of a text warp, and a picture's crop, answered and drawn before it is built.
 
+use std::collections::BTreeMap;
+
 use typecore_draw::{Affine, Group, Item, Point, Rect};
 use typecore_model::geometry::{MergeOp, NodeKind, merge};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
@@ -82,6 +84,38 @@ fn a_warp_handle_stands_on_the_path_the_words_bend_onto() {
 }
 
 #[test]
+fn a_warps_outline_is_the_path_its_values_bend_the_words_onto() {
+    let fonts = Fonts::new();
+    let r = drawn(
+        Fixture {
+            slide: warped(
+                "",
+                r#"<a:prstTxWarp prst="textArchUp"><a:avLst/></a:prstTxWarp>"#,
+            ),
+            ..Fixture::default()
+        },
+        Some(&fonts),
+    );
+    let e = &r.elements[0];
+    let ends = |adj: f64| {
+        let outline = e.warp_outline_with(&[("adj".to_string(), adj)].into());
+        let [part] = outline.as_slice() else {
+            panic!("one path: {outline:?}")
+        };
+        assert!(!part.closed);
+        (part.points[0], *part.points.last().unwrap())
+    };
+    // The default arch runs from the middle of the box's left edge over its top to the right's.
+    let (start, end) = ends(10_800_000.0);
+    assert!(close(start, (0.0, 100.0)), "{start:?}");
+    assert!(close(end, (400.0, 100.0)), "{end:?}");
+    // At 270 degrees it goes all the way round from the middle of the top edge.
+    let (start, end) = ends(16_200_000.0);
+    assert!(close(start, (200.0, 0.0)), "{start:?}");
+    assert!(close(end, (200.0, 0.0)), "{end:?}");
+}
+
+#[test]
 fn a_body_with_no_warp_has_no_warp_handles() {
     let fonts = Fonts::new();
     let r = drawn(
@@ -93,6 +127,7 @@ fn a_body_with_no_warp_has_no_warp_handles() {
     );
     assert!(r.elements[0].warp.is_none());
     assert!(r.elements[0].warp_handles().is_empty());
+    assert!(r.elements[0].warp_outline_with(&BTreeMap::new()).is_empty());
 }
 
 #[test]
