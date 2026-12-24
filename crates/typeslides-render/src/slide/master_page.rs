@@ -19,12 +19,14 @@
 //!
 //! The view lists the pages in the order of [`master_pages`]: each master, then its layouts.
 
-use typecore_draw::{DisplayList, Rect};
+use std::mem;
+
+use typecore_draw::{DisplayList, Item, Rect};
 use typecore_font::DrawingFonts;
 use typecore_model::relationship::Relationship;
 use typecore_render::element_style::{Composing, ElementStyle};
 use typecore_render::error::RenderError;
-use typecore_render::units::emu_px;
+use typecore_render::transform::Frame;
 use typeslides_model::deck::Deck;
 use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
@@ -34,7 +36,8 @@ use super::fields::template_fields;
 use super::prompts::PromptPage;
 use super::walker::Walker;
 use super::{
-    RenderOptions, Rendered, SlidePart, background, deck_renderer, prompts, slide_size, tree,
+    RenderOptions, Rendered, Renderer, SlidePart, background, deck_renderer, prompts, slide_size,
+    tree,
 };
 use crate::deck_resources::DeckResources;
 use crate::frame_shapes::FrameDrawings;
@@ -232,31 +235,12 @@ fn draw(
 ) -> Result<Rendered, RenderError> {
     let (width, height) = slide_size(deck);
     let own = Own::of(deck, page)?;
-    let own_tree = own.tree();
-    let master = &deck.masters[page.master()];
-    // The master's shapes under a layout's own, as a slide on that layout shows them.
-    let under = if own.shows_master {
-        Some((
-            Scope::master(deck, page.master()).map_err(resolve_failure)?,
-            master.master.c_sld.as_deref(),
-        ))
-    } else {
-        None
-    };
-    let prompted = own_tree.map_or_else(Vec::new, |t| {
+    let prompted = own.tree().map_or_else(Vec::new, |t| {
         prompts::prompted(t, PromptPage::Template, options.ui_language)
     });
-
     let resources = DeckResources(deck);
     let mut frame_shapes = FrameDrawings::default();
-    if let Some((scope, c_sld)) = &under
-        && let Some(tree) = c_sld.and_then(|c| c.sp_tree.as_deref())
-    {
-        frame_shapes.collect(&resources, scope, &master.rels, tree);
-    }
-    if let Some(tree) = own_tree {
-        frame_shapes.collect(&resources, &own.scope, own.rels, tree);
-    }
+    collect_frames(deck, page, &resources, &mut frame_shapes)?;
     let walker = Walker::new(Some(&frame_shapes), options);
     let mut r = deck_renderer(
         deck,
@@ -267,15 +251,85 @@ fn draw(
         template_fields(options.timestamp),
     );
     r.frame_content = Some(&walker);
+    let items = page_items(&mut r, &walker, deck, page, &prompted)?;
+    r.finish(items)
+}
 
-    let mut items = background::draw(&mut r, walker.colour, &own.scope, own_tree, width, height)?;
-    if let Some((scope, Some(c_sld))) = under {
+/// The master's shapes a layout's page shows under its own, as a slide on that layout shows them:
+/// their scope and their slide data. `None` for a master's page and for a layout that hides them.
+fn under<'a>(
+    deck: &'a Deck,
+    page: MasterPage,
+    own: &Own<'a>,
+) -> Result<Option<(Scope<'a>, &'a p::CommonSlideData)>, RenderError> {
+    if !own.shows_master {
+        return Ok(None);
+    }
+    let scope = Scope::master(deck, page.master()).map_err(resolve_failure)?;
+    let c_sld = deck.masters[page.master()].master.c_sld.as_deref();
+    Ok(c_sld.map(|c_sld| (scope, c_sld)))
+}
+
+/// Adds the shapes every chart and diagram frame of the page `page` draws to `frames`, which a
+/// renderer drawing the page draws its frames through ([`Renderer::frame_content`]).
+pub(super) fn collect_frames<'a>(
+    deck: &'a Deck,
+    page: MasterPage,
+    resources: &DeckResources<'a>,
+    frames: &mut FrameDrawings<'a>,
+) -> Result<(), RenderError> {
+    let own = Own::of(deck, page)?;
+    if let Some((scope, c_sld)) = under(deck, page, &own)?
+        && let Some(tree) = c_sld.sp_tree.as_deref()
+    {
+        frames.collect(resources, &scope, &deck.masters[page.master()].rels, tree);
+    }
+    if let Some(tree) = own.tree() {
+        frames.collect(resources, &own.scope, own.rels, tree);
+    }
+    Ok(())
+}
+
+/// The items of the page `page` at the slide's size: its background, its master's shapes under a
+/// layout's, then its own, the ones `prompted` names showing their prompts. `r` may be drawing
+/// another page (the slide image of the notes master): the page's palette and background stand in
+/// for that page's while it is drawn.
+pub(super) fn page_items<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    deck: &'a Deck,
+    page: MasterPage,
+    prompted: &'a [(usize, p::GroupShapeChoiceChoice)],
+) -> Result<Vec<Item>, RenderError> {
+    let own = Own::of(deck, page)?;
+    let outer_palette = mem::replace(&mut r.palette, own.scope.palette()?);
+    let outer_background = r.background.take();
+    let items = own_items(r, walker, deck, page, &own, prompted);
+    r.palette = outer_palette;
+    r.background = outer_background;
+    items
+}
+
+/// The items [`page_items`] draws, with the page's palette set.
+fn own_items<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    deck: &'a Deck,
+    page: MasterPage,
+    own: &Own<'a>,
+    prompted: &'a [(usize, p::GroupShapeChoiceChoice)],
+) -> Result<Vec<Item>, RenderError> {
+    let (width, height) = slide_size(deck);
+    let own_tree = own.tree();
+    let master = &deck.masters[page.master()];
+    let mut items = background::draw(r, walker.colour, &own.scope, own_tree, width, height)?;
+    if let Some((scope, c_sld)) = under(deck, page, own)? {
         let part = SlidePart::new(scope, &master.key, &master.rels, false);
         if let Some(tree) = c_sld.sp_tree.as_deref() {
-            items.extend(tree::draw_tree(&mut r, &walker, &part, tree)?);
+            items.extend(tree::draw_tree(r, walker, &part, tree)?);
         }
         if let Some(controls) = c_sld.controls.as_deref() {
-            items.extend(tree::draw_controls(&mut r, &part, controls)?);
+            items.extend(tree::draw_controls(r, &part, controls)?);
         }
     }
     // The page's own part: its placeholders are what the page is for, so they are drawn and
@@ -293,25 +347,21 @@ fn draw(
             }
             match prompted.iter().find(|(place, _)| *place == at) {
                 Some((_, prompt)) => items.extend(prompts::draw_prompted(
-                    &mut r,
-                    &walker,
+                    r,
+                    walker,
                     &part,
                     &place,
                     (child, prompt),
                     &key,
                 )?),
-                None => {
-                    items.extend(tree::draw_child(
-                        &mut r, &walker, &part, &place, child, &key,
-                    )?);
-                }
+                None => items.extend(tree::draw_child(r, walker, &part, &place, child, &key)?),
             }
         }
     }
     if let Some(controls) = own.c_sld.and_then(|c| c.controls.as_deref()) {
-        items.extend(tree::draw_controls(&mut r, &part, controls)?);
+        items.extend(tree::draw_controls(r, &part, controls)?);
     }
-    r.finish(items)
+    Ok(items)
 }
 
 /// What a placeholder offers to insert, which the slide master view shows as buttons at its
@@ -363,6 +413,8 @@ pub struct PagePlaceholder {
     /// position and size, else its layout's or its master's placeholder's. `None` when none
     /// of them states one.
     pub frame: Option<Rect>,
+    /// How far it is turned about the middle of its box, clockwise, in degrees.
+    pub rotation: f64,
     /// Whether the view outlines it: its geometry resolves, its own or the one its master's
     /// placeholder states. A placeholder with no geometry takes no outline (PowerPoint 16.114,
     /// measured).
@@ -381,6 +433,19 @@ pub fn master_page_placeholders(deck: &Deck, page: MasterPage) -> Vec<PagePlaceh
     let Some(tree) = own.tree() else {
         return Vec::new();
     };
+    placeholders_of(&own.scope, own.key, tree)
+        .into_iter()
+        .map(|(_, placeholder)| placeholder)
+        .collect()
+}
+
+/// The placeholders of `tree`, the shape tree of the part keyed `key`, in the order they are
+/// drawn, each with its type.
+pub(super) fn placeholders_of<'a>(
+    scope: &Scope<'a>,
+    key: &str,
+    tree: &'a p::GroupShape,
+) -> Vec<(Option<p::PlaceholderType>, PagePlaceholder)> {
     tree.choice
         .iter()
         .enumerate()
@@ -389,40 +454,36 @@ pub fn master_page_placeholders(deck: &Deck, page: MasterPage) -> Vec<PagePlaceh
             let (node, outlined, shape) = match child {
                 p::GroupShapeChoiceChoice::Sp(shape) => (
                     Placed::Shape(shape),
-                    own.scope.shape_properties(shape).geometry.is_some(),
+                    scope.shape_properties(shape).geometry.is_some(),
                     true,
                 ),
                 p::GroupShapeChoiceChoice::Pic(picture) => (
                     Placed::Picture(picture),
-                    own.scope.picture_properties(picture).geometry.is_some(),
+                    scope.picture_properties(picture).geometry.is_some(),
                     false,
                 ),
                 _ => return None,
             };
-            let placeholder = node.placeholder()?;
-            Some(PagePlaceholder {
-                key: format!("{}/{at}", own.key),
-                frame: frame(&own.scope, node),
+            let kind = node.placeholder()?.type_.clone();
+            let frame = frame(scope, node);
+            let placeholder = PagePlaceholder {
+                key: format!("{key}/{at}"),
+                frame: frame.map(|f| Rect::new(f.x, f.y, f.w, f.h)),
+                rotation: frame.map_or(0.0, |f| f.rotation),
                 outlined,
                 // A picture standing in a placeholder has taken what it offered.
-                offer: shape
-                    .then(|| InsertOffer::of(placeholder.type_.as_ref()))
-                    .flatten(),
-            })
+                offer: shape.then(|| InsertOffer::of(kind.as_ref())).flatten(),
+            };
+            Some((kind, placeholder))
         })
         .collect()
 }
 
-/// The box the placeholder `node` takes in `scope`, in px.
-fn frame<'a>(scope: &Scope<'a>, node: Placed<'a>) -> Option<Rect> {
+/// The frame the placeholder `node` takes in `scope`; none where the frame states no position
+/// or no size.
+fn frame<'a>(scope: &Scope<'a>, node: Placed<'a>) -> Option<Frame> {
     let xfrm = scope.transform(node)?.value;
-    let (off, ext) = (xfrm.off.as_deref()?, xfrm.ext.as_deref()?);
-    Some(Rect::new(
-        emu_px(off.x),
-        emu_px(off.y),
-        emu_px(ext.cx),
-        emu_px(ext.cy),
-    ))
+    (xfrm.off.is_some() && xfrm.ext.is_some()).then(|| Frame::of(xfrm))
 }
 
 /// The pages of the slide master view of `deck`, in the order its list shows them: each
@@ -620,6 +681,31 @@ mod tests {
             [
                 Some(Rect::new(20.0, 30.0, 200.0, 40.0)),
                 Some(Rect::new(10.0, 60.0, 300.0, 200.0)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_turned_placeholder_has_its_box_before_the_turn_and_how_far_it_is_turned() {
+        let turned = "<p:sp><p:nvSpPr><p:cNvPr id=\"2\" name=\"s2\"/><p:cNvSpPr/><p:nvPr>\
+                      <p:ph type=\"title\"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm rot=\"5400000\">\
+                      <a:off x=\"95250\" y=\"190500\"/><a:ext cx=\"952500\" cy=\"381000\"/>\
+                      </a:xfrm></p:spPr></p:sp>";
+        let deck = Fixture {
+            layout: turned.to_owned() + &rect_shape(3, (0, 60, 200, 40), TITLE, ""),
+            ..Fixture::default()
+        }
+        .deck();
+        let placed: Vec<(Option<Rect>, f64)> =
+            master_page_placeholders(&deck, MasterPage::Layout(0, 0))
+                .into_iter()
+                .map(|p| (p.frame, p.rotation))
+                .collect();
+        assert_eq!(
+            placed,
+            [
+                (Some(Rect::new(10.0, 20.0, 100.0, 40.0)), 90.0),
+                (Some(Rect::new(0.0, 60.0, 200.0, 40.0)), 0.0),
             ]
         );
     }

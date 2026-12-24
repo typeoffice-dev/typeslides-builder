@@ -5,10 +5,11 @@
 //! writes them. The caller names that language in [`Unlocking::language`](typecore_package::Unlocking::language); nothing here
 //! reads the environment. The texts are resources, one Fluent-syntax file a language under
 //! `strings/<tag>/repair.ftl` (each message keyed by a stable identifier), embedded and read once;
-//! the theme is `strings/default-theme.xml` with the three messages of a language filled in.
+//! the theme is the model's ([`default_theme_part`]).
 
 use typecore_model::language::{Catalog, Language};
 use typecore_package::RepairDate;
+use typeslides_model::default_theme::default_theme_part;
 
 /// A language the repair's own text is provided in: the builder's [`Language`].
 pub type RepairLanguage = Language;
@@ -50,14 +51,11 @@ impl RepairText for RepairLanguage {
     }
 
     fn default_theme(self) -> String {
-        self.theme_named(self.text("theme-name"))
+        default_theme_part(self, None)
     }
 
     fn theme_named(self, name: &str) -> String {
-        include_str!("../strings/default-theme.xml")
-            .replace("{theme-name}", name)
-            .replace("{theme-major-font}", self.text("theme-major-font"))
-            .replace("{theme-minor-font}", self.text("theme-minor-font"))
+        default_theme_part(self, Some(name))
     }
 }
 
@@ -77,7 +75,7 @@ mod tests {
     }
 
     #[test]
-    fn every_language_holds_the_same_messages_and_a_theme_of_its_own() {
+    fn every_language_holds_the_same_messages() {
         let english = CATALOG.keys(RepairLanguage::English);
         assert!(!english.is_empty());
         for language in RepairLanguage::ALL {
@@ -90,15 +88,6 @@ mod tests {
                 "{}",
                 language.tag()
             );
-            let theme = language.default_theme();
-            assert!(
-                theme.contains("<a:themeElements>") && !theme.contains("{theme-"),
-                "{theme}"
-            );
         }
-        assert_ne!(
-            RepairLanguage::English.default_theme(),
-            RepairLanguage::Korean.default_theme()
-        );
     }
 }

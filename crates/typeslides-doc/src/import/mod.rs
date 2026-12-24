@@ -34,7 +34,10 @@ use typeslides_pptx::{Disassembled, Package, PptxError};
 use typeslides_registry::{Registry, missing_custom_shows};
 
 pub use clip::{ImportedClip, WEB_SLIDES, import_clip};
-pub use default_master::{default_master, inserted_layout_name, inserted_theme_name};
+pub use default_master::{
+    default_master, default_page_master, default_page_placeholder, default_placeholder,
+    inserted_layout_name, inserted_theme_name,
+};
 pub(crate) use forms::form_of as element_form;
 pub(crate) use inherited::omit_in as omit_inherited_in;
 pub use metrics::ImportMetrics;

@@ -19,6 +19,7 @@ name-placeholder-clipArt = 온라인 이미지 개체 틀
 name-placeholder-dgm = SmartArt 개체 틀
 name-placeholder-media = 미디어 개체 틀
 name-placeholder-sldImg = 슬라이드 이미지 개체 틀
+name-placeholder-notes = 슬라이드 노트 개체 틀
 name-placeholder-vertical-title = 세로 제목
 name-placeholder-vertical-body = 세로 텍스트 개체 틀
 name-text-box = TextBox

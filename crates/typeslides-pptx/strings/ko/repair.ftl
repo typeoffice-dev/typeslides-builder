@@ -15,14 +15,14 @@ placeholder-text = 텍스트 개체 틀
 placeholder-date = 날짜 개체 틀
 placeholder-footer = 바닥글 개체 틀
 placeholder-number = 슬라이드 번호 개체 틀
-theme-name = Office 테마
-theme-major-font = 맑은 고딕
-theme-minor-font = 맑은 고딕
 end-attributes = lang="ko-KR" altLang="en-US"
 date-format = {yyyy}. {M}. {d}.
 inserted-theme-name = 디자인 사용자 지정
 inserted-layout-name = 사용자 지정 레이아웃
 subtitle-prompt = 클릭하여 마스터 부제목 스타일 편집
+placeholder-header = 머리글 개체 틀
+placeholder-slide-image = 슬라이드 이미지 개체 틀
+placeholder-notes = 슬라이드 노트 개체 틀
 placeholder-subtitle = 부제목
 placeholder-content = 내용 개체 틀
 placeholder-picture = 그림 개체 틀

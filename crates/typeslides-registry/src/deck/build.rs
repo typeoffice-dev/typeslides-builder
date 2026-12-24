@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use super::index::Outside;
 use super::*;
 use crate::deck_components::DeckComponents;
-use crate::kinds::{HANDOUT_MASTER, HANDOUT_MASTER_KEY, NOTES_MASTER, NOTES_MASTER_KEY, SLIDE};
+use crate::kinds::{PageMaster, SLIDE};
 use crate::kits;
 use crate::library::ExpandedTree;
 use crate::library::pins::{self, Pins};
@@ -15,6 +15,7 @@ use typecore_registry::authored::AuthoredNumbers;
 use typecore_registry::node::Children;
 use typecore_registry::sites::{UnitTable, listed_at};
 use typecore_registry::steps::{block_on, yield_now};
+use typeslides_model::page_master::{default_notes_page_master, first_theme};
 
 /// Builds a deck from the tree its sources evaluated to, or reports why it cannot.
 /// `files` are the deck folder's files by deck path; the deck takes those its parts refer
@@ -263,13 +264,15 @@ async fn build(
             "notesMaster" => {
                 let at = b.sites.shapes.mark();
                 notes_master = Some(b.notes_master(n));
-                let id = PartId::new(NOTES_MASTER, NOTES_MASTER_KEY);
+                let id = PageMaster::Notes.id();
+                b.sites.roots.insert(id.clone(), Site::from(&**n));
                 page_master_runs.push((id, b.sites.shapes.since(at)));
             }
             "handoutMaster" => {
                 let at = b.sites.shapes.mark();
                 deck.handout_master = Some(b.handout_master(n));
-                let id = PartId::new(HANDOUT_MASTER, HANDOUT_MASTER_KEY);
+                let id = PageMaster::Handout.id();
+                b.sites.roots.insert(id.clone(), Site::from(&**n));
                 page_master_runs.push((id, b.sites.shapes.since(at)));
             }
             "presentationProperties" => {
@@ -461,19 +464,17 @@ async fn build(
         // slide and notes page sizes are known.
         let empty = Node::new("NotesMaster");
         let mut nm = b.notes_master(&empty);
-        nm.theme = deck
-            .masters
-            .first()
-            .map(|m| m.theme.clone())
-            .unwrap_or_default();
+        (nm.theme, nm.theme_rels) = first_theme(&deck);
         notes_master = Some(nm);
     }
     deck.notes_master = notes_master;
 
     let mut props = root.props.clone();
-    props
-        .entry("notesSz".into())
-        .or_insert_with(default_notes_size);
+    if !props.contains_key("notesSize") {
+        props
+            .entry("notesSz".into())
+            .or_insert_with(default_notes_size);
+    }
     if let Some(package) = props.remove("package") {
         (deck.package_kind, deck.strict) = b.package(&package, root.source.as_ref());
     }
@@ -557,7 +558,7 @@ async fn build(
     }
     deck.presentation_rels = presentation_rels;
     if default_notes_master {
-        match notes_master::default_notes_page_master(&deck) {
+        match default_notes_page_master(&deck) {
             Ok(master) => {
                 if let Some(nm) = deck.notes_master.as_mut() {
                     nm.master = master;

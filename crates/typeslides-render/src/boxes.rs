@@ -6,16 +6,17 @@ mod tests;
 
 use typecore_registry::sites::{ShapeSite, Sites};
 use typeslides_model::deck::Deck;
-use typeslides_registry::kinds::SLIDE;
+use typeslides_registry::kinds::{PageMaster, SLIDE};
 use typeslides_registry::layout::PartRef;
-use typeslides_registry::shape_at;
+use typeslides_registry::{part_at, shape_at};
 
 pub use typecore_render::boxes::{
     ElementBox, edit, element_at, element_boxes, links, node, search, shape_edit, text,
 };
 
 /// The site in `sites` of the element a drawing keys `key`: the key's part
-/// (`<part key>/`, a master's, a layout's or a slide's key in `deck`) and
+/// (`<part key>/`, a master's, a layout's or a slide's key in `deck`, or a
+/// page master's) and
 /// its place in that part's shape tree (`<index>[.<index>...]`, a group's
 /// children counted inside it). `None` for a key naming no part of `deck`,
 /// one that is no place in a shape tree (a form control's `c<index>`), and
@@ -33,7 +34,7 @@ pub fn site_of<'s>(sites: &'s Sites, deck: &Deck, key: &str) -> Option<&'s Shape
 }
 
 /// The part of `deck` keyed `key`: a slide found by its key in `sites`, a master or a slide
-/// layout among the masters.
+/// layout among the masters, and a page master, whose key no deck chooses, after them.
 fn part_of(sites: &Sites, deck: &Deck, key: &str) -> Option<PartRef> {
     if let Some(slide) = sites.unit_keyed(SLIDE, key) {
         return Some(PartRef::Slide(slide));
@@ -46,5 +47,6 @@ fn part_of(sites: &Sites, deck: &Deck, key: &str) -> Option<PartRef> {
             return Some(PartRef::Layout { master: m, layout });
         }
     }
-    None
+    let page = PageMaster::ALL.into_iter().find(|p| p.key() == key)?;
+    part_at(sites, deck, &page.id())
 }

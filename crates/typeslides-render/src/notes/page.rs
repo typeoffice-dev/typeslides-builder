@@ -36,9 +36,9 @@ use typecore_ooxml::value::Emu;
 use typecore_text::body::TextRequest;
 use typeslides_model::deck::{Deck, NotesMaster};
 use typeslides_model::element::presentation;
+use typeslides_model::page_master::default_notes_master_of;
 use typeslides_model::resolve::{NOTES_MASTER_KEY, Placed, ResolveError, Scope};
 use typeslides_model::schema::p;
-use typeslides_registry::default_notes_master_of;
 use typeslides_text::applied::{deck_kinsoku, shape_text_body};
 
 use super::split::split;
@@ -366,7 +366,7 @@ pub(super) fn draw_notes_body<'a>(
 
 /// The slide image placeholders of `tree`, by their place in it, each as
 /// its frame alone: no fill and no words.
-fn frames_of(tree: &p::GroupShape) -> Vec<(usize, p::Shape)> {
+pub(crate) fn frames_of(tree: &p::GroupShape) -> Vec<(usize, p::Shape)> {
     tree.choice
         .iter()
         .enumerate()
@@ -385,12 +385,8 @@ fn frames_of(tree: &p::GroupShape) -> Vec<(usize, p::Shape)> {
         .collect()
 }
 
-/// The slide at `index` of `deck` drawn whole into the box of the slide image
-/// placeholder `frame`, cut to the slide, then the frame's outline over it.
-///
-/// The slide is a picture on the page: none of its elements is an element of the page, so
-/// nothing of it is recorded (no edit geometry, no placed words, no ranges, units or chart
-/// parts) and none of its groups is keyed. A press on it reaches the placeholder.
+/// The slide at `index` of `deck` drawn into the slide image placeholder `frame`
+/// ([`picture_in`]).
 fn slide_image<'a>(
     r: &mut Renderer<'a>,
     walker: &Walker<'a>,
@@ -400,13 +396,31 @@ fn slide_image<'a>(
     frame: &'a p::Shape,
     key: &str,
 ) -> Result<Vec<Item>, RenderError> {
+    picture_in(r, (part, place, frame, key), slide_size(deck), |r| {
+        slide_items(r, walker, deck, index)
+    })
+}
+
+/// What `draw` draws at a page of `size`, scaled whole into the box of the slide image
+/// placeholder `frame` of `part`, placed by `place` and keyed `key`, cut to that page, then the
+/// frame's outline over it.
+///
+/// What is drawn is a picture on the page: none of its elements is an element of the page, so
+/// nothing of it is recorded (no edit geometry, no placed words, no ranges, units or chart
+/// parts) and none of its groups is keyed. A press on it reaches the placeholder.
+pub(crate) fn picture_in<'a>(
+    r: &mut Renderer<'a>,
+    (part, place, frame, key): (&SlidePart<'a>, &Place<'a>, &'a p::Shape, &str),
+    (sw, sh): (f64, f64),
+    draw: impl FnOnce(&mut Renderer<'a>) -> Result<Vec<Item>, RenderError>,
+) -> Result<Vec<Item>, RenderError> {
     let Some(xfrm) = part.scope.transform(Placed::Shape(frame)) else {
         return Ok(Vec::new());
     };
     let at = Frame::of(xfrm.value);
-    let (sw, sh) = slide_size(deck);
     let mut out = Vec::new();
-    if sw > 0.0 && sh > 0.0 {
+    let pictured = sw > 0.0 && sh > 0.0;
+    if pictured {
         let records = (
             r.records_text,
             r.records_elements,
@@ -419,7 +433,7 @@ fn slide_image<'a>(
         r.text_ranges = false;
         r.text_units = false;
         r.graphic_parts = false;
-        let drawn = slide_items(r, walker, deck, index);
+        let drawn = draw(r);
         (
             r.records_text,
             r.records_elements,
@@ -447,6 +461,9 @@ fn slide_image<'a>(
         &|f| frame.walk(f),
         key,
     )?);
+    if pictured {
+        r.record_painted(key);
+    }
     Ok(out)
 }
 

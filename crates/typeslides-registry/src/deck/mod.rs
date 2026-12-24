@@ -63,15 +63,16 @@ mod graphics;
 mod index;
 mod memo;
 mod narration;
-mod notes_master;
-pub use notes_master::default_notes_master_of;
 mod ole;
 mod parts;
 pub(crate) mod resite;
 mod shapes;
 
 pub use build::*;
-pub use index::{part_at, part_id, part_sites, shape_at, sited_parts, written_at, written_through};
+pub use index::{
+    part_at, part_id, part_sites, shape_at, sited_parts, states_page_master, written_at,
+    written_through,
+};
 pub use memo::SlideMemo;
 use memo::Slides;
 pub(crate) use shapes::default_shape_tree;

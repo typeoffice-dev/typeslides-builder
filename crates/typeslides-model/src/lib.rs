@@ -11,11 +11,13 @@ use typecore_ooxml::{Element, ReadError};
 
 pub mod canvas;
 pub mod deck;
+pub mod default_theme;
 pub mod effects;
 pub mod element;
 pub mod facets;
 pub mod grid;
 pub mod names;
+pub mod page_master;
 pub mod references;
 pub mod resolve;
 pub mod schema;

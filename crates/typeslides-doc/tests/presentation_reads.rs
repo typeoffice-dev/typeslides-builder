@@ -233,3 +233,21 @@ fn a_custom_show_added_changed_or_removed_marks_no_slide() {
         assert!(drawn.is_empty(), "{what}: {drawn:?}");
     }
 }
+
+/// The size of the notes and handout pages as the entry states it; the portrait page where it
+/// states none.
+#[test]
+fn a_stated_notes_size_stands_in_place_of_the_portrait_page() {
+    const OPEN: &str = "<Presentation ";
+    let size = |entry: &str| {
+        let built = build(&quarterly_with(OPEN, entry), ENTRY, None).expect("the deck builds");
+        let size = DeckModel::of(&built).deck.presentation.notes_sz.clone();
+        let size = size.expect("a presentation has a notes size");
+        [size.cx, size.cy].map(|side| side.expect("both sides").0)
+    };
+    assert_eq!(size(OPEN), [6_858_000, 9_144_000]);
+    assert_eq!(
+        size("<Presentation notesSize={{ width: \"25.4cm\", height: \"19.05cm\" }} "),
+        [9_144_000, 6_858_000]
+    );
+}

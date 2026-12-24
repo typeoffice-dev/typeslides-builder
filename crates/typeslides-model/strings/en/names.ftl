@@ -19,6 +19,7 @@ name-placeholder-clipArt = Online Image Placeholder
 name-placeholder-dgm = SmartArt Placeholder
 name-placeholder-media = Media Placeholder
 name-placeholder-sldImg = Slide Image Placeholder
+name-placeholder-notes = Notes Placeholder
 name-placeholder-vertical-title = Vertical Title
 name-placeholder-vertical-body = Vertical Text Placeholder
 name-text-box = TextBox

@@ -41,7 +41,9 @@ pub use crate::deck_components::{
 };
 pub use crate::deck_records::RecordCache;
 pub use crate::library::conformance::{Check, Draw, Failure};
-pub use crate::library::drawn::{Direction, Facets, facets, filled_placeholder};
+pub use crate::library::drawn::{
+    Direction, Facets, facets, filled_placeholder, written_placeholder,
+};
 pub use crate::library::files;
 pub use crate::library::sample::{SampleRoles, SampleSpec, SampleText, SampleValues};
 pub use crate::library::subject::{
