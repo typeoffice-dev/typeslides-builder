@@ -364,6 +364,10 @@ impl Registry {
         if plain && spec.keys().all(|k| k == "text") {
             return Ok(spec.remove("text").unwrap_or(Prop::Null));
         }
+        // A plain item's empty text is stated by the object it becomes with no text.
+        if plain && spec.get("text") == Some(&Prop::String(String::new())) {
+            spec.remove("text");
+        }
         Ok(Prop::Object(spec))
     }
 
