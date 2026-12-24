@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use crate::lint::WrittenMemo;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::*;
 use crate::PRESENTATION_COMPONENTS;
@@ -1473,13 +1473,25 @@ fn no_expansion_reads_a_position_of_the_children_it_is_handed() {
             })
     };
     let mut readers = Vec::new();
-    for entry in std::fs::read_dir(&dir).expect("the library folder reads") {
-        let path = entry.expect("an entry reads").path();
+    let entries = |dir: &Path| -> Vec<PathBuf> {
+        std::fs::read_dir(dir)
+            .expect("the library folder reads")
+            .map(|entry| entry.expect("an entry reads").path())
+            .collect()
+    };
+    let mut waiting = entries(&dir);
+    while let Some(path) = waiting.pop() {
         let name = path
-            .file_name()
+            .strip_prefix(&dir)
+            .ok()
             .and_then(|n| n.to_str())
             .unwrap_or_default();
-        if ["mod.rs", "raise.rs", "raise_table.rs", "tests.rs", "tests"].contains(&name) {
+        let tests = path.file_stem().is_some_and(|stem| stem == "tests");
+        if tests || ["mod.rs", "raise.rs", "raise_table.rs"].contains(&name) {
+            continue;
+        }
+        if path.is_dir() {
+            waiting.extend(entries(&path));
             continue;
         }
         let text = std::fs::read_to_string(&path).expect("the module reads");
