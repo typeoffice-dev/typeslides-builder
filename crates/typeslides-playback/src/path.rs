@@ -1,8 +1,9 @@
-//! Motion paths (`p:animMotion@path`): their steps flattened into points, and the point a
-//! progress along the path reaches.
+//! Motion paths (`p:animMotion@path`): their steps flattened into points, the point a progress
+//! along the path reaches, and when the target reaches each point the path goes through.
 
 use typeslides_model::motion::{MotionPath, PathPoint, PathStep};
 
+use crate::time::unease;
 use crate::timeline::Pair;
 
 /// How many straight pieces a cubic is cut into: a path PowerPoint draws spans the slide at
@@ -11,11 +12,18 @@ const CUBIC_PIECES: usize = 32;
 
 /// The points of `path`, curves flattened; `None` when it does not read.
 pub(crate) fn motion_points(path: &str) -> Option<Vec<Pair>> {
+    Some(flattened(&MotionPath::parse(path).ok()?).0)
+}
+
+/// The points of `path`, curves flattened, and for each of its steps how many of them it and the
+/// ones before it take.
+fn flattened(path: &MotionPath) -> (Vec<Pair>, Vec<usize>) {
     let pair = |p: PathPoint| Pair { x: p.x, y: p.y };
     let mut start = pair(PathPoint::default());
     let mut points = Vec::new();
-    for step in MotionPath::parse(path).ok()?.steps {
-        match step {
+    let mut taken = Vec::with_capacity(path.steps.len());
+    for step in &path.steps {
+        match *step {
             PathStep::Start(p) => {
                 start = pair(p);
                 points.push(start);
@@ -38,8 +46,50 @@ pub(crate) fn motion_points(path: &str) -> Option<Vec<Pair>> {
             }
             PathStep::Close => points.push(start),
         }
+        taken.push(points.len());
     }
-    Some(points)
+    (points, taken)
+}
+
+/// The line `path` is drawn as: its points with its curves in straight pieces, in shares of the
+/// slide's width and height.
+#[must_use]
+pub fn path_line(path: &MotionPath) -> Vec<PathPoint> {
+    let point = |p: &Pair| PathPoint { x: p.x, y: p.y };
+    flattened(path).0.iter().map(point).collect()
+}
+
+/// When the target reaches each point `path` goes through ([`MotionPath::points`]), as a share of a
+/// pass that spends `accel` of itself speeding up and `decel` slowing down, on a slide `width`
+/// wide and `height` high: the target goes by the length of the path.
+#[must_use]
+pub fn path_moments(
+    path: &MotionPath,
+    (width, height): (f64, f64),
+    (accel, decel): (f64, f64),
+) -> Vec<f64> {
+    let (points, taken) = flattened(path);
+    // How long the path is up to each of its flattened points.
+    let mut long = 0.0;
+    let mut lengths = Vec::with_capacity(points.len());
+    for (i, p) in points.iter().enumerate() {
+        if let Some(before) = i.checked_sub(1).map(|i| points[i]) {
+            long += libm::hypot((p.x - before.x) * width, (p.y - before.y) * height);
+        }
+        lengths.push(long);
+    }
+    let share = |step: usize| {
+        let at = taken[step].checked_sub(1).and_then(|i| lengths.get(i));
+        at.filter(|_| long > 0.0).map_or(0.0, |at| at / long)
+    };
+    let reached = path.reached_by().into_iter().map(share);
+    reached
+        .map(|share| match share {
+            share if share <= 0.0 => 0.0,
+            share if share >= 1.0 => 1.0,
+            share => unease(share, accel, decel),
+        })
+        .collect()
 }
 
 /// How long the stretch from `a` to `b` counts: by the path's own numbers, as if the slide were as
@@ -126,5 +176,17 @@ mod tests {
         let points = motion_points("M 0 0 L 0.5 0 L 0.5 0.5").expect("reads");
         let at = along(&points, -0.25);
         assert!((at.x + 0.25).abs() < 1e-12 && at.y.abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_point_is_reached_by_the_length_of_the_path_and_the_speed_of_the_pass() {
+        let path = MotionPath::parse("M 0 0 L 0.5 0 L 0.5 0.5 E").expect("reads");
+        // Across by a width of 3 and down by a height of 1: three quarters of the way.
+        let even = path_moments(&path, (3.0, 1.0), (0.0, 0.0));
+        assert_eq!(even, [0.0, 0.75, 1.0]);
+        let slowed = path_moments(&path, (3.0, 1.0), (0.0, 1.0));
+        assert!(slowed[1] < 0.75 && slowed[2] == 1.0, "{slowed:?}");
+        let points = motion_points("M 0 0 L 0.5 0 L 0.5 0.5 E").expect("reads");
+        assert_eq!(path_line(&path).len(), points.len());
     }
 }

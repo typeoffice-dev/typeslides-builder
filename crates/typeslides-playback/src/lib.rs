@@ -188,6 +188,7 @@ pub use lanes::{Taken, pack};
 pub use laser::LaserTraces;
 pub use media_length::narration_end;
 pub use motion::{advances_after, has_motion};
+pub use path::{path_line, path_moments};
 pub use places::Places;
 use recorded_ink::RecordedInk;
 pub use redraw::{Redraw, SlideRedraw};

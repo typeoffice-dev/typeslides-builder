@@ -11,7 +11,7 @@ use super::props::{given, percent, percent_of, stated_percent};
 use crate::convenience::color;
 use crate::restructure::{Colors, fold_color};
 use typecore_registry::node::{Node, Prop};
-use typeslides_model::motion::MotionPath;
+use typeslides_model::motion::{self, MotionPath};
 
 /// What an effect component takes of its own.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -87,7 +87,7 @@ pub(super) struct Marks {
 }
 
 /// The path of an effect that states none, PowerPoint's own line down, and its number.
-const LINE_DOWN: (&str, f64) = ("M 0 0 L 0 0.25 E", 42.0);
+const LINE_DOWN: (&str, f64) = (motion::LINE_DOWN, 42.0);
 
 /// A degree, in the unit angles are written in.
 const DEGREE: f64 = 60_000.0;

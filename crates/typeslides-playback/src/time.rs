@@ -761,7 +761,7 @@ fn ease(u: f64, a: f64, b: f64) -> f64 {
 }
 
 /// The place of a play [`ease`] takes to `p`.
-fn unease(p: f64, a: f64, b: f64) -> f64 {
+pub(crate) fn unease(p: f64, a: f64, b: f64) -> f64 {
     if a <= 0.0 && b <= 0.0 {
         return p;
     }

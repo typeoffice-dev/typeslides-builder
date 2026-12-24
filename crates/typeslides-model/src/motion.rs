@@ -8,6 +8,9 @@
 
 use std::fmt;
 
+/// PowerPoint's own line down, the path of an effect that states none.
+pub const LINE_DOWN: &str = "M 0 0 L 0 0.25 E";
+
 /// A point of a path, in shares of the slide's width and height.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PathPoint {
@@ -25,6 +28,24 @@ pub enum PathStep {
     Curve([PathPoint; 3]),
     /// A line back to the last start.
     Close,
+}
+
+impl PathPoint {
+    fn move_by(&mut self, by: PathPoint) {
+        self.x += by.x;
+        self.y += by.y;
+    }
+}
+
+impl PathStep {
+    /// The point it ends in; none for one that closes the path.
+    #[must_use]
+    pub fn end(&self) -> Option<PathPoint> {
+        match self {
+            PathStep::Start(p) | PathStep::Line(p) | PathStep::Curve([_, _, p]) => Some(*p),
+            PathStep::Close => None,
+        }
+    }
 }
 
 /// Why a path does not read.
@@ -149,6 +170,84 @@ impl MotionPath {
     pub fn closed(&self) -> bool {
         self.steps.last() == Some(&PathStep::Close)
     }
+
+    /// The steps that reach the points the path goes through, in order: every step but the ones
+    /// that close it, and but one that comes back to its start right before it is closed, whose
+    /// point the start is.
+    #[must_use]
+    pub fn reached_by(&self) -> Vec<usize> {
+        let mut start = PathPoint::default();
+        let mut reached = Vec::new();
+        for (i, step) in self.steps.iter().enumerate() {
+            let Some(end) = step.end() else {
+                continue;
+            };
+            if let PathStep::Start(p) = step {
+                start = *p;
+            } else if end == start && self.steps.get(i + 1) == Some(&PathStep::Close) {
+                continue;
+            }
+            reached.push(i);
+        }
+        reached
+    }
+
+    /// The points the path goes through, in order.
+    #[must_use]
+    pub fn points(&self) -> Vec<PathPoint> {
+        let reached = self.reached_by().into_iter();
+        reached.filter_map(|i| self.steps[i].end()).collect()
+    }
+
+    /// The path with its point `point` at `to`: the curves that meet in it keep their bend there.
+    /// The same path for a point it does not have.
+    #[must_use]
+    pub fn with_point(&self, point: usize, to: PathPoint) -> Self {
+        let mut out = self.clone();
+        let Some((i, from)) = self
+            .reached_by()
+            .get(point)
+            .and_then(|i| Some((*i, self.steps[*i].end()?)))
+        else {
+            return out;
+        };
+        let by = PathPoint {
+            x: to.x - from.x,
+            y: to.y - from.y,
+        };
+        out.lead_to(i, to, by);
+        if matches!(self.steps[i], PathStep::Start(_)) {
+            // A step that comes back here before the path is closed ends in the same point.
+            let own = self.steps[i + 1..]
+                .iter()
+                .take_while(|step| !matches!(step, PathStep::Start(_)));
+            let close = own
+                .enumerate()
+                .find(|(_, step)| **step == PathStep::Close)
+                .map(|(at, _)| i + 1 + at);
+            if let Some(back) = close.map(|close| close - 1).filter(|back| *back > i)
+                && self.steps[back].end() == Some(from)
+            {
+                out.lead_to(back, to, by);
+            }
+        }
+        if let Some(PathStep::Curve([away, _, _])) = out.steps.get_mut(i + 1) {
+            away.move_by(by);
+        }
+        out
+    }
+
+    /// Ends the step `i` at `to`, which lies `by` from where it ended.
+    fn lead_to(&mut self, i: usize, to: PathPoint, by: PathPoint) {
+        match &mut self.steps[i] {
+            PathStep::Start(p) | PathStep::Line(p) => *p = to,
+            PathStep::Curve([_, near, end]) => {
+                near.move_by(by);
+                *end = to;
+            }
+            PathStep::Close => {}
+        }
+    }
 }
 
 /// The path in absolute commands, as PowerPoint writes one.
@@ -246,5 +345,28 @@ mod tests {
         ] {
             assert_eq!(MotionPath::parse(path), Err(why), "{path}");
         }
+    }
+
+    #[test]
+    fn a_point_moves_with_the_bend_of_the_curves_that_meet_in_it() {
+        let read = MotionPath::parse("M 0 0 C 0.1 0 0.2 0.1 0.3 0.1 C 0.4 0.1 0.5 0 0.6 0 E");
+        let path = read.expect("reads");
+        assert_eq!(path.points(), [at(0.0, 0.0), at(0.3, 0.1), at(0.6, 0.0)]);
+        let moved = path.with_point(1, at(0.3, 0.6));
+        let bends = [
+            PathStep::Start(at(0.0, 0.0)),
+            PathStep::Curve([at(0.1, 0.0), at(0.2, 0.6), at(0.3, 0.6)]),
+            PathStep::Curve([at(0.4, 0.6), at(0.5, 0.0), at(0.6, 0.0)]),
+        ];
+        assert_eq!(moved.steps, bends);
+        assert_eq!(path.with_point(3, at(1.0, 1.0)), path);
+    }
+
+    #[test]
+    fn a_closed_path_starts_and_ends_in_one_point() {
+        let path = MotionPath::parse("M 0 0 L 0.1 0 L 0.1 0.1 L 0 0 Z").expect("reads");
+        assert_eq!(path.points(), [at(0.0, 0.0), at(0.1, 0.0), at(0.1, 0.1)]);
+        let moved = path.with_point(0, at(0.5, 0.5)).to_string();
+        assert_eq!(moved, "M 0.5 0.5 L 0.1 0 L 0.1 0.1 L 0.5 0.5 Z");
     }
 }
