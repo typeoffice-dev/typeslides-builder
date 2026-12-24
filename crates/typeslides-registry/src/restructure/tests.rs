@@ -388,6 +388,44 @@ fn a_run_with_empty_text_keeps_its_text() {
     assert_eq!(*run.children, vec![Child::Text(String::new())]);
 }
 
+/// An element that states nothing is `true`: an empty paragraph and a plain break are children
+/// as the words beside them are.
+#[test]
+fn an_empty_paragraph_and_a_plain_break_fold_with_their_text_body() {
+    let r = Registry::new(&PRESENTATION_COMPONENTS);
+    let words = |t: &str| object([("r", object([("t", t.into())]))]);
+    let broken = Prop::List(vec![
+        words("앞"),
+        object([("br", Prop::Bool(true))]),
+        words("뒤"),
+    ]);
+    let shape = Node::new("Shape").keyed("t").prop(
+        "txBody",
+        object([
+            ("bodyPr", Prop::Bool(true)),
+            ("lstStyle", Prop::Bool(true)),
+            (
+                "p",
+                Prop::List(vec![object([("choice", broken)]), Prop::Bool(true)]),
+            ),
+        ]),
+    );
+    let out = r.fold_element(&shape).expect("folds");
+    assert!(!out.props.contains_key("txBody"), "{:?}", out.props);
+    let [Child::Node(first), Child::Node(empty)] = out.children.as_slice() else {
+        panic!("{:?}", out.children)
+    };
+    assert_eq!(
+        *first.children,
+        vec![
+            Child::Text("앞".into()),
+            Child::from(Node::new("Br")),
+            Child::Text("뒤".into()),
+        ]
+    );
+    assert_eq!(*empty, Node::new("P"));
+}
+
 #[test]
 fn a_library_calls_residue_moves_to_the_props_it_declares() {
     let r = Registry::new(&PRESENTATION_COMPONENTS);
