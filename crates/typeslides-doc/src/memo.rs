@@ -421,7 +421,7 @@ impl ProductInputs for Slides {
     }
 
     fn config_kept(&self, files: &dyn DocumentFiles, memo: &mut dyn PartMemo) -> bool {
-        let config_now = components::config_beyond_versions(files);
+        let config_now = components::config_of_the_build(files);
         let Some(part) = memo.as_any_mut().downcast_mut::<SlidesMemo>() else {
             return false;
         };

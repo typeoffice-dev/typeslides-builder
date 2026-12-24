@@ -7,13 +7,14 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use typecore_doc::Built;
 use typecore_doc::Changed;
 use typecore_doc::DocError;
 use typecore_doc::Files;
 use typecore_model::assets::AssetSource;
 use typecore_ooxml::write_fragment;
-use typeslides_doc::{DeckModel, ENTRY, Memo, PLAN, build, read_folder};
+use typeslides_doc::{CONFIG, DeckModel, ENTRY, Memo, PLAN, build, read_folder};
 
 fn quarterly() -> Files {
     read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
@@ -501,6 +502,34 @@ fn a_build_with_a_source_releases_its_assets_to_the_budget_in_every_copy() {
             files[&path].as_slice()
         );
     }
+}
+
+/// The rules the review checks by are no input of a build: an edit of them writes no slide
+/// again, and one that leaves the config unreadable is reported, as the full build reports it.
+#[test]
+fn an_edit_of_the_format_rules_writes_no_slide_again() {
+    let fonts = common::app_fonts();
+    let mut files = quarterly();
+    let mut memo = Memo::default();
+    let before = memo
+        .build(&files, ENTRY, Some(&fonts), &Changed::All)
+        .unwrap();
+    let mut config: Value = serde_json::from_slice(&files[CONFIG]).unwrap();
+    config["policy"]["minFontSize"] = json!("13pt");
+    config["review"] = json!({ "kept": [] });
+    files.insert(CONFIG.into(), serde_json::to_vec(&config).unwrap());
+    let after = memo
+        .build(&files, ENTRY, Some(&fonts), &changed(&[CONFIG]))
+        .unwrap();
+    assert_eq!(copied(&before, &after), Vec::<usize>::new());
+    assert_same(&after, &build(&files, ENTRY, Some(&fonts)).unwrap());
+
+    config["policy"]["minFontSize"] = json!("13");
+    files.insert(CONFIG.into(), serde_json::to_vec(&config).unwrap());
+    let unread = memo
+        .build(&files, ENTRY, Some(&fonts), &changed(&[CONFIG]))
+        .unwrap();
+    assert_same(&unread, &build(&files, ENTRY, Some(&fonts)).unwrap());
 }
 
 #[test]

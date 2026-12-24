@@ -17,6 +17,8 @@ use typeslides_registry::contract::{DeckComponents, FOLDER, RUNTIME_TABLE};
 use typeslides_registry::kits::{KITS, KitEntry, kit_entry};
 use typeslides_registry::pins::CONFIG;
 
+use crate::config::deck_config;
+
 /// The kit and the path within its copy of a file under `kits/<kit>/`.
 fn in_kit(path: &str) -> Option<KitEntry<'_>> {
     let rest = path.strip_prefix(KITS)?.strip_prefix('/')?;
@@ -91,10 +93,13 @@ fn config_json(files: &dyn DocumentFiles) -> Option<Value> {
     serde_json::from_slice(&bytes).ok()
 }
 
-/// The deck config of `files` without the versions it pins, as text: the part of it a build
-/// reads beyond the records. A config that is no JSON object is its text as it stands, and a
-/// deck without one reads as an empty config.
-pub fn config_beyond_versions(files: &dyn DocumentFiles) -> String {
+/// The members of the deck config the review alone reads, over the build it is given.
+const REVIEW_KEYS: &[&str] = &["policy", "review"];
+
+/// The deck config of `files` as a build reads it beyond the records, as text: without the
+/// versions it pins, and without what the review alone reads. A config that does not read is its
+/// text as it stands, which the build reports, and a deck without one reads as an empty config.
+pub fn config_of_the_build(files: &dyn DocumentFiles) -> String {
     let Ok(bytes) = files.read(CONFIG) else {
         return "{}".into();
     };
@@ -102,6 +107,11 @@ pub fn config_beyond_versions(files: &dyn DocumentFiles) -> String {
         Ok(Value::Object(mut config)) => {
             for key in VERSION_KEYS {
                 config.remove(*key);
+            }
+            if deck_config(files).is_ok() {
+                for key in REVIEW_KEYS {
+                    config.remove(*key);
+                }
             }
             Value::Object(config).to_string()
         }

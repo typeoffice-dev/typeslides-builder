@@ -83,8 +83,8 @@ pub struct SlidesMemo {
     pub(crate) layout: LayoutMemo,
     /// The deck config and module profiles the last build read.
     pub(crate) checked: Option<Checked>,
-    /// The deck config as the last build read it, beyond the versions it pins
-    /// ([`crate::components::config_beyond_versions`]).
+    /// The deck config as the last build read it, beyond the records
+    /// ([`crate::components::config_of_the_build`]).
     pub(crate) config: Option<String>,
     /// The counts the builds added up; the lint counts are read from the lint memo.
     pub(crate) work: SlidesWork,
