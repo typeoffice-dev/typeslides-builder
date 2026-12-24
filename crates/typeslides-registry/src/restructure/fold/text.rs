@@ -20,6 +20,8 @@ pub(crate) fn paragraphs(p: &Prop, colors: Colors) -> Option<Vec<Child>> {
         .iter()
         .map(|item| match item {
             Prop::Object(o) => paragraph(o, colors).map(Child::from),
+            // An element that states nothing is written `true`.
+            Prop::Bool(true) => paragraph(&Props::new(), colors).map(Child::from),
             _ => None,
         })
         .collect()
@@ -79,11 +81,17 @@ fn paragraph(o: &Props, colors: Colors) -> Option<Node> {
 /// A run, a field or a break as its node. A run with nothing but its text is the text
 /// itself: a paragraph wraps its text children in runs.
 fn content(kind: &str, value: &Prop, colors: Colors) -> Option<Child> {
-    let Prop::Object(o) = value else { return None };
     let component = match kind {
         "r" => "R",
         "fld" => "Field",
         "br" => "Br",
+        _ => return None,
+    };
+    let stated = Props::new();
+    let o = match value {
+        Prop::Object(o) => o,
+        // A break that states nothing is written `true`.
+        Prop::Bool(true) if component == "Br" => &stated,
         _ => return None,
     };
     let mut node = Node::new(component);
