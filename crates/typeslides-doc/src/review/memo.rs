@@ -42,18 +42,18 @@ use typecore_font::{AppFonts, FontSubstitution, InstalledRecord};
 use typecore_model::relationship::Relationship;
 use typecore_registry::part::PartId;
 use typecore_registry::steps::{Pace, block_on, yield_now};
-use typecore_registry::{Diagnostic, Measured, Severity, Site};
+use typecore_registry::{Code, Diagnostic, Measured, Severity, Site};
 use typeslides_model::deck::Master;
 use typeslides_model::schema::p;
 use typeslides_registry::plan::PlanFile;
 
 use super::access::{self, Title};
-use super::found::{Finding, Found, Pass, PlacedBy, PlacedRuns, place};
+use super::found::{Finding, Found, Pass, PlacedBy, PlacedRuns, element_site, place};
 use super::inventory::Slide;
 use super::layout::{self, Named};
 use super::rhythm::{self, Fingerprint};
 use super::style::{self, Placeholder, Styled};
-use super::visual::{self, Low, Visual};
+use super::visual::{self, Low, LowContrast, Visual};
 use super::{Convention, Inventory, InventoryCache, conventions_among, inventory};
 use crate::DeckModel;
 use crate::config::{CONFIG, DeckConfig, deck_config};
@@ -181,7 +181,12 @@ impl DeckCode {
         old.key != new.key
             || match self {
                 DeckCode::Substituted => old.named != new.named || old.asked != new.asked,
-                DeckCode::Contrast => old.layout_id != new.layout_id || old.lows != new.lows,
+                DeckCode::Contrast => {
+                    old.layout_id != new.layout_id || {
+                        let judged = old.lows.iter().map(Low::judged);
+                        !judged.eq(new.lows.iter().map(Low::judged))
+                    }
+                }
                 DeckCode::Unanchored => old.layout_id != new.layout_id || old.sizes != new.sizes,
                 DeckCode::Divergent => {
                     old.layout_id != new.layout_id
@@ -927,6 +932,45 @@ impl ReviewMemo {
                 .map(|(size, elements)| (size as f64 / 100.0, elements))
                 .collect(),
             conventions: conventions_among(&styled),
+        }
+    }
+
+    /// The text `finding`, a `contrast-low` on the slide at `slide` or a `contrast-theme-slot`
+    /// (on no slide) of the last review of `built`, is about: the first in slide order for a pair
+    /// of theme slots, which stands behind several. Taken from what the memo holds, so no slide is
+    /// read; a finding on a slide looks at that slide alone.
+    pub fn low_contrast(
+        &self,
+        built: &Built,
+        slide: Option<usize>,
+        finding: &Diagnostic,
+    ) -> Option<LowContrast> {
+        let slides = &DeckModel::of(built).deck.slides;
+        let lows = |index: usize| {
+            let review = self.slides.get(&slides.get(index)?.key)?.1.as_ref()?;
+            Some(review.lows.iter())
+        };
+        let about = |index: usize, low: &Low| {
+            Some(LowContrast {
+                slide: index,
+                element: element_site(built, index, &low.location).element?.path,
+                words: low.words,
+                background: low.background,
+                threshold: low.threshold,
+            })
+        };
+        match finding.code {
+            Code::ContrastLow => {
+                let (index, element) = slide.zip(finding.element.as_ref())?;
+                lows(index)?
+                    .filter_map(|low| about(index, low))
+                    .find(|low| low.element == element.path)
+            }
+            Code::ContrastThemeSlot => (0..slides.len()).find_map(|index| {
+                let low = lows(index)?.find(|low| low.is_of(finding))?;
+                about(index, low)
+            }),
+            _ => None,
         }
     }
 

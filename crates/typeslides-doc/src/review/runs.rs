@@ -39,6 +39,8 @@ pub(super) struct Run {
     pub text: String,
     /// The index of the paragraph of the body the run belongs to.
     pub paragraph: usize,
+    /// How many characters of the paragraph stand before the run, a line break counted as one.
+    pub start: usize,
     /// Whether a line break (`a:br`) precedes the run within its paragraph.
     pub break_before: bool,
     /// The size drawn, in points: the applied size times the body's font scale.
@@ -264,10 +266,12 @@ pub(super) fn runs<'a>(
             .sz
             .map_or((DEFAULT_SIZE_PT * 100.0) as i64, |s| s.value.0);
         let mut break_before = false;
+        let mut at = 0;
         for child in &para.choice {
             let (r_pr, text) = match child {
                 a::TextParagraphChoiceChoice::Br(_) => {
                     break_before = true;
+                    at += 1;
                     continue;
                 }
                 a::TextParagraphChoiceChoice::R(r) => {
@@ -278,6 +282,8 @@ pub(super) fn runs<'a>(
                 }
                 _ => continue,
             };
+            let start = at;
+            at += text.chars().count();
             let run = chain.run_properties(&applied, r_pr);
             let size = run
                 .sz
@@ -296,6 +302,7 @@ pub(super) fn runs<'a>(
                 cjk: is_cjk(&text, &langs),
                 text,
                 paragraph,
+                start,
                 break_before: std::mem::take(&mut break_before),
                 size: size / 100.0 * font_scale,
                 stated,

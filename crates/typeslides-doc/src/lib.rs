@@ -98,12 +98,12 @@ pub use plan::{
 pub use recorded_ink::{RecordedStroke, ink_actions, ink_frame};
 pub use review::{
     Autofit, Capacity, Composition, Convention, EXCERPT_CHARS, ElementKind, ElementRecord, EmuBox,
-    Fingerprint, FingerprintRun, FontUse, Inventory, InventoryCache, MEASURES, MEASURES_MAX_BYTES,
-    MeasureCache, Overflow, OverlapRecord, PlaceholderMeasure, REFERENCE_TEXTS, RenderReason,
-    ReviewMemo, SlideRecord, StyleInUse, TextRecord, conventions, conventions_of,
-    fingerprint as structure_fingerprints, fingerprint_runs, fingerprints_of, inventory_reads,
-    placeholder_measures, placeholder_measures_with, review, review_of, scheme_uses,
-    slide_overflows, slide_records, slide_records_of, slide_records_with,
+    Fingerprint, FingerprintRun, FontUse, Inventory, InventoryCache, LowContrast, LowWords,
+    MEASURES, MEASURES_MAX_BYTES, MeasureCache, Overflow, OverlapRecord, PlaceholderMeasure,
+    REFERENCE_TEXTS, RenderReason, ReviewMemo, SlideRecord, StyleInUse, TextRecord, conventions,
+    conventions_of, fingerprint as structure_fingerprints, fingerprint_runs, fingerprints_of,
+    inventory_reads, placeholder_measures, placeholder_measures_with, review, review_of,
+    scheme_uses, slide_overflows, slide_records, slide_records_of, slide_records_with,
 };
 pub use same::{
     ChartContent, ContentSummary, DeckDiff, ElementDiff, ElementName, FieldChange, Moved,

@@ -16,7 +16,7 @@ use typecore_doc::Files;
 use typecore_font::{AppFonts, extracted_face};
 use typeslides_doc::ElementRef;
 use typeslides_doc::{
-    CONFIG, Code, DeckModel, Diagnostic, ENTRY, Inventory, InventoryCache, Measured, PLAN,
+    CONFIG, Code, DeckModel, Diagnostic, ENTRY, Inventory, InventoryCache, LowContrast, LowWords, Measured, PLAN,
     RenderReason, ReviewMemo, Severity, SlideRecord, build, deck_config, import_pptx, read_folder,
     review, review_of, slide_records, slide_records_of,
 };
@@ -1317,6 +1317,82 @@ fn one_theme_slot_pair_behind_low_contrast_on_two_elements_is_contrast_theme_slo
     assert_eq!(slot[0].expected, ["accent3 on lt1", "2 elements"]);
     let source = slot[0].source.as_ref().expect("the theme's source");
     assert_eq!(source.file, "masters/corporate.tsx");
+}
+
+/// Reviews `files` with a memo and answers the first finding of `code` and the text it is about.
+fn low_contrast(files: &Files, code: Code) -> (Diagnostic, LowContrast) {
+    let built = build(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let mut memo = ReviewMemo::default();
+    let found = memo.review(
+        &built,
+        files,
+        None,
+        &mut DocumentFaces::default(),
+        &mut InventoryCache::default(),
+    );
+    let finding = found.iter().find(|d| d.code == code).expect("the finding");
+    let slide = (code == Code::ContrastLow).then_some(0);
+    let low = memo
+        .low_contrast(&built, slide, finding)
+        .expect("its text");
+    for other in found.iter().filter(|d| d.code != code) {
+        assert_eq!(
+            memo.low_contrast(&built, Some(0), other),
+            None,
+            "{other:?}"
+        );
+    }
+    (Diagnostic::clone(finding), low)
+}
+
+#[test]
+fn a_finding_of_low_contrast_names_its_words_and_the_colors_that_pass() {
+    let slide = |words: &str| {
+        deck(
+            &format!(
+                r##"    <Slide layout="title-content" key="a">
+      <Shape key="one" {BOX} fill="#FFFFFF" frame={{{{ x: "2cm", y: "2cm", width: "10cm", height: "3cm" }}}}>{words}</Shape>
+    </Slide>"##
+            ),
+            "{}",
+        )
+    };
+    let part = r##"<P><R size="14pt" color="#1A1A1A">dark </R><Br /><R size="14pt" color="#EEEEEE">pale</R></P>"##;
+    let (finding, low) = low_contrast(&slide(part), Code::ContrastLow);
+    assert_eq!(Some(&low.element), finding.element.as_ref().map(|e| &e.path));
+    assert_eq!((low.slide, low.threshold), (0, 4.5));
+    // The line break between the runs is a character of the paragraph.
+    let words = LowWords {
+        paragraph: 0,
+        from: 6,
+        to: 10,
+    };
+    assert_eq!(low.words, Some(words));
+    assert!(low.passes([0x1A; 3]));
+    assert!(!low.passes([0xEE; 3]));
+
+    let whole = r##"<P><R size="14pt" color="#EEEEEE">pale</R></P>"##;
+    let (_, low) = low_contrast(&slide(whole), Code::ContrastLow);
+    assert_eq!(low.words, None);
+}
+
+#[test]
+fn a_finding_of_a_theme_slot_pair_names_the_first_text_it_stands_behind() {
+    let files = deck(
+        &format!(
+            r#"    <Slide layout="title-content" key="a">
+      <TextBox key="clear" frame={{{{ x: "2cm", y: "2cm", width: "10cm", height: "3cm" }}}}><P>clear</P></TextBox>
+    </Slide>
+    <Slide layout="title-content" key="b">
+      <Shape key="one" {BOX} fill={{{{ scheme: "lt1" }}}} frame={{{{ x: "2cm", y: "2cm", width: "10cm", height: "3cm" }}}}><P><R size="14pt" color={{{{ scheme: "accent3" }}}}>one</R></P></Shape>
+      <Shape key="two" {BOX} fill={{{{ scheme: "lt1" }}}} frame={{{{ x: "2cm", y: "6cm", width: "10cm", height: "3cm" }}}}><P><R size="14pt" color={{{{ scheme: "accent3" }}}}>two</R></P></Shape>
+    </Slide>"#
+        ),
+        "{}",
+    );
+    let (finding, low) = low_contrast(&files, Code::ContrastThemeSlot);
+    assert_eq!(finding.element, None);
+    assert_eq!((low.slide, low.words), (1, None));
 }
 
 #[test]

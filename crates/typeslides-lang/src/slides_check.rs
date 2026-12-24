@@ -20,7 +20,7 @@ use typecore_doc::Work;
 use typecore_font::AppFonts;
 use typecore_model::assets::DocumentFiles;
 use typeslides_doc::{
-    DeckModel, Inventory, InventoryCache, MeasureCache, PlanMemo, ReviewMemo, StyleInUse, TermReview,
+    DeckModel, Inventory, InventoryCache, LowContrast, MeasureCache, PlanMemo, ReviewMemo, StyleInUse, TermReview,
     VariantSelection, build_selected, check_plan, evaluate_variant, package_diagnostics,
     placeholder_measures_with, review_of,
 };
@@ -819,6 +819,17 @@ impl Checker {
     /// What the slides of the last check use that a deck policy names; no slide is read.
     pub fn style_in_use(&self) -> StyleInUse {
         self.kept().review.style_in_use()
+    }
+
+    /// The text `finding` of the last check of `built`, a finding of low contrast on the slide at
+    /// `slide` (on none for a pair of theme colors), is about; no slide is read.
+    pub fn low_contrast(
+        &self,
+        built: &Built,
+        slide: Option<usize>,
+        finding: &Diagnostic,
+    ) -> Option<LowContrast> {
+        self.kept().review.low_contrast(built, slide, finding)
     }
 
     /// How many slides' reviews were made rather than taken from the last check.

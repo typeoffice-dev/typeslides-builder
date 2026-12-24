@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_doc::Built;
-use typecore_registry::{Code, Diagnostic, ExpectedRange};
+use typecore_registry::{Code, Diagnostic, ElementPath, ExpectedRange};
 use typeslides_registry::kinds::MASTER;
 
 use super::found::Found;
@@ -225,6 +225,80 @@ pub(super) struct Low {
     /// The theme colors of the slide's master that stand against the background at the
     /// threshold.
     pub passing: Vec<String>,
+    /// The color the text stands on.
+    pub background: Rgb,
+    /// The first characters under the threshold; `None` where the whole text is.
+    pub words: Option<LowWords>,
+}
+
+/// What the contrast codes judge of a [`Low`]: its location, its ratio and threshold, its theme
+/// slots and the theme colors that pass.
+type LowJudged<'l> = (
+    &'l [usize],
+    (f64, f64),
+    Option<&'l (String, String)>,
+    &'l [String],
+);
+
+/// Characters of one paragraph of a text body: from the one at `from` up to the one at `to`,
+/// a line break counted as one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LowWords {
+    pub paragraph: usize,
+    pub from: usize,
+    pub to: usize,
+}
+
+/// The text a finding of low contrast is about, and what a color for it is judged by.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LowContrast {
+    /// The slide it stands on, from 0.
+    pub slide: usize,
+    /// Its element, in the evaluated tree.
+    pub element: ElementPath,
+    /// The first characters under the threshold; `None` where the whole text is.
+    pub words: Option<LowWords>,
+    /// The color it stands on.
+    pub background: Rgb,
+    /// The contrast the deck policy asks of it.
+    pub threshold: f64,
+}
+
+impl LowContrast {
+    /// Whether text of the color `[r, g, b]` in its place reaches the contrast asked.
+    #[must_use]
+    pub fn passes(&self, [r, g, b]: [u8; 3]) -> bool {
+        reaches(Rgb::new(r, g, b), self.background, self.threshold)
+    }
+}
+
+/// Whether `rgb` on `background` has a contrast of `threshold` or more.
+fn reaches(rgb: Rgb, background: Rgb, threshold: f64) -> bool {
+    rgb.contrast_ratio(background) + 1e-9 >= threshold
+}
+
+/// A pair of theme slots as `contrast-theme-slot` names it.
+fn pair_name((text, back): &(String, String)) -> String {
+    format!("{text} on {back}")
+}
+
+impl Low {
+    /// What the contrast codes judge of it.
+    pub fn judged(&self) -> LowJudged<'_> {
+        (
+            &self.location,
+            (self.ratio, self.threshold),
+            self.pair.as_ref(),
+            &self.passing,
+        )
+    }
+
+    /// Whether `finding`, a `contrast-theme-slot`, is about the pair of theme slots of this
+    /// text.
+    pub fn is_of(&self, finding: &Diagnostic) -> bool {
+        let named = finding.expected.first();
+        self.pair.as_ref().map(pair_name).as_ref() == named && named.is_some()
+    }
 }
 
 /// One slide as the deck-wide visual codes read it: its index, key and slide layout, the
@@ -254,8 +328,11 @@ pub(super) fn lows(slide: &Slide<'_>, model: &DeckModel, policy: &DeckPolicy) ->
             continue;
         };
         let mut worst: Option<Worst> = None;
+        let mut words: Option<LowWords> = None;
+        let mut whole = true;
         for r in text.runs.iter().filter(|r| !r.text.trim().is_empty()) {
             let Paint::Solid { rgb, slot, .. } = &r.color else {
+                whole = false;
                 continue;
             };
             let large = r.size + 1e-9 >= c.large_size_pt()
@@ -269,7 +346,20 @@ pub(super) fn lows(slide: &Slide<'_>, model: &DeckModel, policy: &DeckPolicy) ->
                 }
                 _ => rgb.contrast_ratio(bg),
             };
-            if ratio + 1e-9 >= threshold || worst.as_ref().is_some_and(|w| w.0 <= ratio) {
+            if ratio + 1e-9 >= threshold {
+                whole = false;
+                continue;
+            }
+            let end = r.start + r.text.chars().count();
+            let words = words.get_or_insert(LowWords {
+                paragraph: r.paragraph,
+                from: r.start,
+                to: r.start,
+            });
+            if (words.paragraph, words.to) == (r.paragraph, r.start) {
+                words.to = end;
+            }
+            if worst.as_ref().is_some_and(|w| w.0 <= ratio) {
                 continue;
             }
             worst = Some((ratio, threshold, slot.clone().zip(bg_slot.clone())));
@@ -281,6 +371,8 @@ pub(super) fn lows(slide: &Slide<'_>, model: &DeckModel, policy: &DeckPolicy) ->
                 threshold,
                 pair,
                 passing: passing_slots(model, slide, bg, threshold),
+                background: bg,
+                words: words.filter(|_| !whole),
             });
         }
     }
@@ -327,7 +419,7 @@ pub(super) fn contrast(slides: &[Visual<'_>], built: &Built, out: &mut Found) {
                 ),
             )
             .actual(format!("{:.2}", first.ratio))
-            .expected([format!("{text_slot} on {back_slot}"), format!("{} elements", members.len())])
+            .expected([pair_name(&(text_slot.clone(), back_slot.clone())), format!("{} elements", members.len())])
             .at(theme_site),
         );
     }
@@ -375,8 +467,7 @@ fn passing_slots(
         .into_iter()
         .filter_map(|(slot, hex)| {
             let rgb = Rgb::from_hex(&hex).ok()?;
-            (rgb.contrast_ratio(background) + 1e-9 >= threshold)
-                .then(|| format!("{{ scheme: \"{slot}\" }}"))
+            reaches(rgb, background, threshold).then(|| format!("{{ scheme: \"{slot}\" }}"))
         })
         .collect()
 }

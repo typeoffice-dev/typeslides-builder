@@ -40,7 +40,7 @@ pub fn written(slides: &str, config: &str) -> Files {
     let mut files = quarterly();
     let entry = format!(
         "// typecore: imported\n\
-         import {{ BarChart, Box, ChevronSteps, GraphicFrame, P, Picture, Presentation, R, Shape, Slide, SmartArt, Table, TableCell, TableColumn, TableRow, TextBox }} from \"@typeslides/components\";\n\
+         import {{ BarChart, Box, Br, ChevronSteps, GraphicFrame, P, Picture, Presentation, R, Shape, Slide, SmartArt, Table, TableCell, TableColumn, TableRow, TextBox }} from \"@typeslides/components\";\n\
          import {{ CorporateMaster }} from \"./masters/corporate\";\n\
          export default (\n  <Presentation slideSize={{{{ width: \"33.867cm\", height: \"19.05cm\" }}}}>\n    <CorporateMaster />\n{slides}\n  </Presentation>\n);\n"
     );

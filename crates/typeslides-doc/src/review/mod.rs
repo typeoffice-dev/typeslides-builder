@@ -60,6 +60,7 @@ pub use report::{
 };
 pub use rhythm::{Composition, Fingerprint, fingerprint};
 pub use stored::{MEASURES, MEASURES_MAX_BYTES};
+pub use visual::{LowContrast, LowWords};
 
 thread_local! {
     /// The inventories read on this thread, the work a caller sharing one is counted by.
