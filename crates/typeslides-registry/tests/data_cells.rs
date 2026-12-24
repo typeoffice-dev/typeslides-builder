@@ -384,6 +384,32 @@ fn a_fill_and_four_edges_alike_are_the_items_and_one_edge_is_the_entrys() {
 }
 
 #[test]
+fn a_cell_with_no_text_is_an_object_without_one_unless_the_call_stated_it() {
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let written = |item: Prop| {
+        registry
+            .cell_written(&StatedCell {
+                place: StatedPlace::Item(item),
+                residue: Props::new(),
+            })
+            .unwrap()
+    };
+    let two = |text: &str| written(object([("text", s(text)), ("colSpan", Prop::Number(2.0))]));
+    let place = |item: Prop, wanted: &Props| {
+        let stated = registry.cell_stating(&StatedPlace::Item(item), wanted);
+        let stated = stated.expect("the cell is stated");
+        assert_eq!(registry.cell_written(&stated).unwrap(), *wanted);
+        stated.place
+    };
+    let spans = object([("colSpan", Prop::Number(2.0))]);
+    let spelled = object([("text", s("")), ("colSpan", Prop::Number(2.0))]);
+    assert_eq!(place(s("Q1"), &two("")), StatedPlace::Item(spans.clone()));
+    assert_eq!(place(s(""), &two("")), StatedPlace::Item(spans));
+    let full = object([("text", s("Q1")), ("colSpan", Prop::Number(2.0))]);
+    assert_eq!(place(full, &two("")), StatedPlace::Item(spelled));
+}
+
+#[test]
 fn props_an_item_states_stay_unless_nothing_takes_them_back() {
     let registry = Registry::new(&PRESENTATION_COMPONENTS);
     let item = |look: Prop| {
