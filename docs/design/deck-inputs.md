@@ -218,7 +218,7 @@ const metrics = data("data/지표.json");
 | 항목 | 내용 |
 | --- | --- |
 | 섹션 | 이름, `Section` 요소의 위치(이름 리터럴은 `literal_of`가 그 요소에서 찾는다), 속한 슬라이드 키 |
-| 슬라이드 | 키(JSX 키, 없으면 덱 순번으로 `slide<n>`), 번호(`Presentation`의 `firstSlideNum`, 없으면 1에서 시작하고 숨긴 슬라이드를 센다), 숨김 여부(`hidden` 또는 `show={false}`), 섹션, 제목 글자, 이 슬라이드에 나온 각주 번호, `Footnotes`가 있는지 |
+| 슬라이드 | 키(JSX 키, 없으면 덱 순번으로 `slide<n>`), 번호(`Presentation`의 `firstSlideNum`, 없으면 1에서 시작하고 숨긴 슬라이드를 센다), 숨김 여부(`hidden` 또는 `show={false}`), 섹션, 제목 글자, 이 슬라이드에 나온 각주 번호, `Footnotes`가 있는지, `Agenda`의 수 |
 | 각주 | 덱 순서의 목록: 아이디(없으면 글자), 글자, 처음 나온 슬라이드 키, 번호 |
 | 출처 목록 | 덱에 `SourceList`가 있는지 |
 
@@ -264,7 +264,7 @@ const metrics = data("data/지표.json");
   만들지 않는다. 슬라이드 메모는 전개한 노드를 비교하므로, 전개를 다시 쓰지 않은 슬라이드는 다시 빌드하지 않는다. 그래서 글자
   입력처럼 구조를 바꾸지 않는 편집은 구조 컴포넌트가 있는 다른 슬라이드를 다시 빌드하지 않고, 제목을 고치면 그 제목을 읽는
   `SlideRef`가 있는 슬라이드만 함께 다시 빌드한다.
-- 덱 구조의 섹션과 슬라이드는 평가한 트리의 최상위에서 읽는다. 각주, 제목 글자, `Footnotes`와 `SourceList`의 유무는 손자마다
+- 덱 구조의 섹션과 슬라이드는 평가한 트리의 최상위에서 읽는다. 각주, 제목 글자, `Footnotes`와 `SourceList`의 유무, `Agenda`의 수는 손자마다
   모아 그 손자의 전개와 함께 보관하고, 다음 빌드에서 그 손자를 그대로 가져오면 다시 모으지 않는다. 덱 구조는 손자별 목록을
   슬라이드 순서대로 이어 만든다.
 
@@ -282,7 +282,7 @@ const metrics = data("data/지표.json");
 | `Footnote` | `number` | 계산 값 |
 | `SlideRef` | `text` | 계산 값 |
 
-`Agenda`, `Footnotes`, `SourceList`가 쓴 글에서 계산한 번호가 놓인 문단과 문자 범위는 `typeslides_registry::structure::written_numbers`가 돌려준다.
+`Agenda`, `Footnotes`, `SourceList`가 쓴 글에서 계산한 번호가 놓인 문단과 문자 범위는 `typeslides_registry::structure::written_numbers`가 돌려준다. `Agenda`가 쓴 섹션 이름의 문단과 문자 범위는 `written_names`가 돌려준다. 슬라이드에 놓인 `Agenda`의 수는 덱 구조의 `SlideEntry::agendas`이고, `agendas_in`은 그 호출을 돌려준다.
 
 ### 진단
 

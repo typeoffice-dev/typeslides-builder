@@ -275,6 +275,36 @@ pub struct WrittenNumber {
     pub of: Numbered,
 }
 
+/// A section's name among the words a structure component writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrittenName {
+    /// The index of the section.
+    pub section: usize,
+    /// The paragraph its name stands in.
+    pub paragraph: usize,
+    /// Its characters there.
+    pub chars: Range<usize>,
+}
+
+/// The names of the sections among the words `call` writes in a deck of `structure`, in reading
+/// order: an `Agenda`'s, whose source is the `Section` that states the name. None for another
+/// component.
+pub fn written_names(call: &Node, structure: &DeckStructure) -> Vec<WrittenName> {
+    if call.component != "Agenda" {
+        return Vec::new();
+    }
+    structure
+        .sections
+        .iter()
+        .enumerate()
+        .map(|(i, section)| WrittenName {
+            section: i,
+            paragraph: i,
+            chars: 0..section.name.chars().count(),
+        })
+        .collect()
+}
+
 /// The numbers among the words `call` writes where it stands on the slide `here` of a deck of
 /// `structure`, in reading order: the footnotes' of a `Footnotes` and a `SourceList`, the slide
 /// numbers of an `Agenda` that writes them. None for another component.

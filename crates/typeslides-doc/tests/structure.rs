@@ -21,7 +21,9 @@ use typecore_registry::node::{Child, Node};
 use typeslides_doc::{
     Code, Diagnostic, ENTRY, Memo, SlidesMemo, build, evaluate, export_pptx, read_folder,
 };
-use typeslides_registry::structure::{DeckStructure, Numbered, written_numbers};
+use typeslides_registry::structure::{
+    DeckStructure, Numbered, agendas_in, written_names, written_numbers,
+};
 use typeslides_registry::{PRESENTATION_COMPONENTS, Registry};
 
 /// The contents slide: an agenda, a sentence with a footnote and a reference to the summary
@@ -629,6 +631,63 @@ fn the_numbers_a_structure_component_writes_stand_where_they_are_said_to() {
         let call = first_of(&tree, component).unwrap_or_else(|| panic!("no {component}"));
         assert_eq!(written_numbers(call, &structure, Some("contents")), []);
     }
+}
+
+/// The names `written_names` answers are the characters the exported agenda shows there, beside
+/// their numbers or alone.
+#[test]
+fn the_section_names_an_agenda_writes_stand_where_they_are_said_to() {
+    let numbered = cited();
+    let mut plain = numbered.clone();
+    edit(
+        &mut plain,
+        "slides/contents.tsx",
+        " numbered pageNumbers",
+        "",
+    );
+    for files in [numbered, plain] {
+        let tree = evaluate(&files, ENTRY).unwrap().root;
+        let structure = DeckStructure::of(&Registry::new(&PRESENTATION_COMPONENTS), &tree);
+        let xml = slide_with(&files, "차례");
+        let shown: Vec<String> = shape_runs(&xml, "agenda")
+            .iter()
+            .map(|p| texts(p))
+            .collect();
+        let found: Vec<(usize, String)> =
+            written_names(first_of(&tree, "Agenda").unwrap(), &structure)
+                .into_iter()
+                .map(|n| {
+                    let chars = shown[n.paragraph].chars();
+                    let text = chars.skip(n.chars.start).take(n.chars.len()).collect();
+                    (n.section, text)
+                })
+                .collect();
+        let named: Vec<(usize, String)> = structure
+            .sections
+            .iter()
+            .map(|s| s.name.clone())
+            .enumerate()
+            .collect();
+        assert_eq!(found, named, "{shown:?}");
+        let list = first_of(&tree, "SourceList").unwrap();
+        assert_eq!(written_names(list, &structure), []);
+    }
+}
+
+/// The agendas are counted by the slide they stand on.
+#[test]
+fn the_structure_counts_the_agendas_of_a_slide() {
+    let files = cited();
+    let tree = evaluate(&files, ENTRY).unwrap().root;
+    let structure = DeckStructure::of(&Registry::new(&PRESENTATION_COMPONENTS), &tree);
+    let counted: Vec<(&str, usize)> = structure
+        .slides
+        .iter()
+        .filter(|s| s.agendas > 0)
+        .map(|s| (s.key.as_str(), s.agendas))
+        .collect();
+    assert_eq!(counted, [("contents", 1)]);
+    assert_eq!(agendas_in(&tree).len(), 1);
 }
 
 /// The contents and summary slides in a deck with no sections, whose root grandchildren are

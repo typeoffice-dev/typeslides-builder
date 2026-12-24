@@ -80,7 +80,7 @@ pub(crate) use merge::{deep_merge, strip_nulls};
 use palette::{Palette, Palettes};
 use pins::Pins;
 pub(crate) use raise::json_prop;
-pub use structure::{Numbered, WrittenNumber, written_numbers};
+pub use structure::{Numbered, WrittenName, WrittenNumber, written_names, written_numbers};
 
 /// A library component call: its props, children, key and source.
 pub(crate) struct Call<'n> {
