@@ -536,3 +536,45 @@ fn copied_effects_are_written_again_in_their_order() {
         .unwrap();
     assert!(computed.effects[1].copied().is_none());
 }
+
+/// `SLIDE` with `attributes` of its fly-in written on the effects at `places`.
+fn given(attributes: Attributes, places: &[usize]) -> Result<Vec<EffectSource>, Unfit> {
+    let read = |text: &str| {
+        let animate = animate_source("deck.tsx", text, &slide(text));
+        animate.unwrap().unwrap().effects
+    };
+    let effects = read(SLIDE);
+    let copy = effects[1].copied().unwrap();
+    let on = places.iter().map(|place| (*place, &effects[*place]));
+    let change = copy.attributes_on(on, attributes)?;
+    Ok(read(&changed(SLIDE, &change).unwrap()))
+}
+
+#[test]
+fn the_attributes_of_an_effect_are_written_on_others() {
+    let effect = Attributes {
+        effect: true,
+        ..Attributes::default()
+    };
+    let after = given(effect, &[0, 2]).unwrap();
+    let names: Vec<_> = after.iter().map(|e| e.component.as_str()).collect();
+    assert_eq!(names, ["FlyIn", "FlyIn", "FlyIn"]);
+    assert_eq!(after[2].from.as_deref(), Some("left"));
+    // Whose, when and how long stay the effect's own.
+    assert_eq!(after[2].target.as_deref(), Some("one"));
+    assert_eq!(after[2].start.as_deref(), Some("afterPrevious"));
+    assert_eq!(after[2].duration, Some(2.0));
+
+    let timing = Attributes {
+        start: true,
+        length: true,
+        ..Attributes::default()
+    };
+    let after = given(timing, &[2]).unwrap();
+    assert_eq!(after[2].component, "Wipe");
+    assert_eq!(after[2].from, None);
+    assert_eq!(after[2].start.as_deref(), Some("withPrevious"));
+    // A fly-in and a wipe last the same unwritten.
+    assert_eq!(after[2].duration, None);
+    assert!(given(Attributes::default(), &[0]).is_ok());
+}

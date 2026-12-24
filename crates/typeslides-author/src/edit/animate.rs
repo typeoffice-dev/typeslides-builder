@@ -8,6 +8,7 @@
 //! covering only the text that differs, so what is written around the effects is kept. An
 //! effect that stands first and starts with or after the previous one starts with the slide.
 
+mod attributes;
 mod change;
 mod copy;
 mod source;
@@ -23,6 +24,7 @@ use typecore_author::offset;
 use typecore_registry::{KeyRules, Source};
 use typeslides_registry::effect_presets;
 
+pub use attributes::{Attributes, Unfit};
 pub use change::{EffectChange, change_effects};
 pub use copy::{EffectCopy, PastedOn, paste_effects};
 pub use source::{AnimateSource, EffectSource, KEPT, animate_source};
