@@ -5,6 +5,8 @@
 //   ax press TEXT [ROLE]       AXPress on the first element whose title or description is TEXT
 //   ax set TEXT ROLE VALUE     sets the value of the first element of ROLE whose title or
 //                              description is TEXT, then confirms it (AXConfirm)
+//   ax at X Y                  the bundle identifiers of the application in front and of the one whose
+//                              element stands at the screen point, tab separated
 // It reads the focused PowerPoint window, its popup windows and any open context menu.
 import ApplicationServices
 import AppKit
@@ -23,6 +25,17 @@ func frame(_ e: AXUIElement) -> CGRect {
 
 let args = CommandLine.arguments
 if args.count > 1 && args[1] == "trusted" { print(AXIsProcessTrusted()); exit(0) }
+if args.count > 3 && args[1] == "at" {
+    var hit: AXUIElement?
+    var pid: pid_t = 0
+    let x = Float(args[2]) ?? -1, y = Float(args[3]) ?? -1
+    if AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), x, y, &hit) == .success, let e = hit {
+        AXUIElementGetPid(e, &pid)
+    }
+    let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+    print(front + "\t" + (NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? ""))
+    exit(0)
+}
 guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: "com.microsoft.Powerpoint").first else { exit(3) }
 let root = AXUIElementCreateApplication(app.processIdentifier)
 let want = args.count > 2 ? args[2] : ""
@@ -36,7 +49,10 @@ func walk(_ e: AXUIElement, _ depth: Int) {
         if (!t.isEmpty || !d.isEmpty) && (want.isEmpty || t.contains(want) || d.contains(want)) {
             let f = frame(e)
             var v = (attr(e, kAXValueAttribute) as? String) ?? ((attr(e, kAXValueAttribute) as? NSNumber)?.stringValue ?? "")
-            if r == "AXMenuItem" { v = "mark=" + str(e, kAXMenuItemMarkCharAttribute) }
+            if r == "AXMenuItem" {
+                v = "mark=" + str(e, kAXMenuItemMarkCharAttribute)
+                if (attr(e, kAXEnabledAttribute) as? NSNumber)?.boolValue == false { v += " dimmed" }
+            }
             print([r, t, d, v, "\(Int(f.minX))", "\(Int(f.minY))", "\(Int(f.width))", "\(Int(f.height))"].joined(separator: "\t"))
         }
     } else if (t == want || d == want) && (role.isEmpty || r == role) {

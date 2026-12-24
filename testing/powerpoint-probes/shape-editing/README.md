@@ -117,6 +117,41 @@ checks (부드러운 점, 직선 점, 꼭지 점).
   꼭지 점 whatever its handles (equal or different lengths on one line), and so did one whose
   handles stand at a right angle.
 
+What the rows, the keys and the presses did to a 4 by 3 in rectangle at (3, 2) in
+(`draw_cases.py drive … points`):
+
+- A vertex selected shows a handle on each side; on a straight edge it stands a third of the way
+  along. A straight edge dragged at its middle became a curve before the new vertex, its handles a
+  third of the way along and the one at the vertex moved with it, and stayed straight after it.
+- The menu of a vertex: 점 추가, 점 삭제, 경로 열기, 경로 닫기, 부드러운 점, 직선 점, 꼭지 점 (its own
+  kind checked), 점 편집 끝내기. The menu of a segment: 점 추가, 세그먼트 삭제, 경로 열기, 경로 닫기,
+  직선 세그먼트, 곡선 세그먼트 (its own kind dimmed), 점 편집 끝내기. 경로 닫기 is dimmed on a closed
+  path; 경로 열기 and 세그먼트 삭제 are dimmed on an open one.
+- 점 추가 on a vertex added one right after it, where the press was, and left the vertex selected.
+- 곡선 세그먼트 wrote controls a sixth of the line between the vertices beside each end; 부드러운 점
+  did so to both edges of the corner; 직선 점 left the corner as it was.
+- 경로 열기 at a corner left the path open with its last end 0.1 in right of and below the first, the
+  last edge a curve whose control there stands on that end; 세그먼트 삭제 opened the path the same way
+  at the vertex the edge leaves and took the edge out.
+- 경로 열기 on an edge opened the path at the vertex the edge leaves.
+- A handle of a corner dragged from its place a third of the way along a straight edge made the edge a
+  curve, its other control two thirds of the way along.
+
+On an ellipse of the same box (`draw_cases.py drive … more`), its vertices at the middles of its sides:
+
+- 점 추가 on the curve from the top to the right added a smooth vertex where the press was. It, the
+  vertex after it (both sides) and the vertex before it (the side of the new vertex alone) took handles
+  along the line between the vertices beside each, a sixth of that line long; the curve changed with
+  them.
+- The same curve dragged gained the vertex at the place it was dragged to, its handles by the same
+  rule. The vertex before it took both of its handles for that place, and the one after it for the
+  place that was pressed.
+- 세그먼트 삭제 left the last curve's controls where they were and moved its end alone 0.1 in right and
+  down.
+- An arrow key moved the shape one screen point with its points shown, ⌫ deleted the shape, and Esc
+  left the points with nothing selected. A press inside the shape beside the path left the points
+  with the shape selected; one outside it selected nothing.
+
 ### Crop fill and fit (`saved/crop.xml`)
 
 A square picture in a 4 by 2 in frame: 그림 서식 › 자르기 › 채우기 wrote `a:srcRect t="25000"
