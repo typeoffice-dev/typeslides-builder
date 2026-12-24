@@ -306,8 +306,16 @@ fn a_geometry_of_paths_is_written_as_a_custom_geometry() {
     ));
     let xml = slide_with(&bytes, "<a:custGeom>");
     let shape = element_with(&xml, "<a:custGeom>");
+    // A connection site at every point a command ends on, each placed by two guides.
+    let ends = [(0, 50), (50, 0), (100, 50)];
+    let guides: String = (0..).zip(ends).map(|(i, (x, y))| {
+        format!(r#"<a:gd name="csX{i}" fmla="*/ {x} w 100"/><a:gd name="csY{i}" fmla="*/ {y} h 50"/>"#)
+    }).collect();
+    let sites: String = (0..ends.len())
+        .map(|i| format!(r#"<a:cxn ang="0"><a:pos x="csX{i}" y="csY{i}"/></a:cxn>"#))
+        .collect();
     assert!(
-        shape.contains(r#"<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="l" t="t" r="r" b="b"/><a:pathLst><a:path w="100" h="50"><a:moveTo><a:pt x="0" y="50"/></a:moveTo><a:lnTo><a:pt x="50" y="0"/></a:lnTo><a:quadBezTo><a:pt x="75" y="0"/><a:pt x="100" y="50"/></a:quadBezTo><a:close/></a:path></a:pathLst></a:custGeom>"#),
+        shape.contains(&format!(r#"<a:custGeom><a:avLst/><a:gdLst>{guides}</a:gdLst><a:ahLst/><a:cxnLst>{sites}</a:cxnLst><a:rect l="l" t="t" r="r" b="b"/><a:pathLst><a:path w="100" h="50"><a:moveTo><a:pt x="0" y="50"/></a:moveTo><a:lnTo><a:pt x="50" y="0"/></a:lnTo><a:quadBezTo><a:pt x="75" y="0"/><a:pt x="100" y="50"/></a:quadBezTo><a:close/></a:path></a:pathLst></a:custGeom>"#)),
         "{shape}"
     );
 }

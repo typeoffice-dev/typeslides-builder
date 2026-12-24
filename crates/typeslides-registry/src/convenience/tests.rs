@@ -262,6 +262,55 @@ fn an_empty_descr_or_one_with_decorative_is_refused() {
     assert!(problems.iter().any(|p| p.code() == Code::PropConflict));
 }
 
+/// PowerPoint 16.114 gives a shape it made of a path a connection site at every point its commands
+/// end on, each placed by two guides: its shares of the shape's width and height
+/// (`testing/powerpoint-probes/shape-editing/saved`).
+#[test]
+fn a_drawn_geometry_has_a_connection_site_at_every_point_its_commands_end_on() {
+    let path = |d: &str| {
+        object([
+            ("width", Prop::Number(100.0)),
+            ("height", Prop::Number(50.0)),
+            ("d", d.into()),
+        ])
+    };
+    let paths = vec![path("M 0 50 C 10 20 30 40 100 0 Z"), path("M 5 6 L 7 8")];
+    let out = expand(
+        "p:CT_Shape",
+        &props(vec![("geometry", object([("paths", Prop::List(paths))]))]),
+    )
+    .unwrap();
+    let geometry = object_at(&out, &["spPr", "custGeom"]);
+    let ends = [(0, 50), (100, 0), (5, 6), (7, 8)];
+    let guides = ends.iter().enumerate().flat_map(|(i, (x, y))| {
+        [
+            (format!("csX{i}"), format!("*/ {x} w 100")),
+            (format!("csY{i}"), format!("*/ {y} h 50")),
+        ]
+    });
+    let guides = guides.map(|(name, fmla)| {
+        object([
+            ("name", name.as_str().into()),
+            ("fmla", fmla.as_str().into()),
+        ])
+    });
+    assert_eq!(
+        geometry["gdLst"],
+        object([("gd", Prop::List(guides.collect()))])
+    );
+    let sites = (0..ends.len()).map(|i| {
+        let at = object([
+            ("x", format!("csX{i}").as_str().into()),
+            ("y", format!("csY{i}").as_str().into()),
+        ]);
+        object([("ang", "0".into()), ("pos", at)])
+    });
+    assert_eq!(
+        geometry["cxnLst"],
+        object([("cxn", Prop::List(sites.collect()))])
+    );
+}
+
 fn object_at<'p>(props: &'p Props, path: &[&str]) -> &'p Props {
     let mut here = props;
     for key in path {

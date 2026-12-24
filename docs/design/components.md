@@ -181,8 +181,10 @@ export default function Results() {
   기본값으로 채워 표준이 나열한 순서대로 쓰고, 프리셋이 받지 않는 조정값 이름은 거부한다
   ([model.md](model.md) 「도형과 기하」). 사용자 지정 도형은 사용자 지정 도형 요소의 props(`{ custom }`)나
   경로(`{ paths }`)로 쓴다. 경로는 경로 좌표의 너비 · 높이와 `M` · `L` · `Q` · `C` · `Z` 명령이고,
-  PowerPoint가 자유형 도형에 쓰는 형태(빈 조정값 · 안내선 · 핸들 · 연결 지점 목록, 도형 전체인 텍스트
-  사각형)로 쓴다. 편의 prop은 그 타입의 스키마 prop과 이름이 겹치지 않는다.
+  PowerPoint 16.114가 자유형 도형에 쓰는 형태로 쓴다. 조정값과 핸들 목록은 비어 있고, 명령이 끝나는
+  점마다 각도 0인 연결 지점이 있다. 연결 지점의 위치는 점의 좌표를 도형의 너비와 높이에 대한 비율로
+  나타내는 가이드 한 쌍(`csX0`과 `csY0`부터)이 정하고, 텍스트 사각형은 도형 전체다. 편의 prop은 그
+  타입의 스키마 prop과 이름이 겹치지 않는다.
 - **스케치 스타일**: PowerPoint 서식 창의 스케치 스타일(곡선 `curved`, 자유형 `freehand`, 자유 곡선
   `scribble`)은 도형과 그림, 그리고 도형(`p:sp`)으로 쓰이고 `line`을 받는 컴포넌트(`TextBox`, `Placeholder`,
   `Title`, `CenteredTitle`, `Subtitle`, `SlideNumber`, `DateTime`, `Footer`, `BulletList`, `Callout`)의

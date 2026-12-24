@@ -1,6 +1,7 @@
 //! The effects, picture fill mode, connection, custom geometry and header/footer
 //! conveniences.
 
+use typecore_model::geometry::site_guide;
 use typecore_units::authored::length_emu;
 
 use super::*;
@@ -128,8 +129,9 @@ pub(super) fn is_custom_geometry(value: &Prop) -> bool {
 /// A custom `geometry`: `{ custom }`, the custom geometry's own props, or `{ paths }`,
 /// each path `{ width, height, d, fill?, stroke? }` with its commands written as
 /// `M x y`, `L x y`, `Q x1 y1 x y`, `C x1 y1 x2 y2 x y` and `Z` in the path's own
-/// coordinates. A path geometry is written as PowerPoint writes a drawn freeform: empty
-/// guide, handle and connection lists and the text rectangle the whole shape.
+/// coordinates. A path geometry is written as PowerPoint 16.114 writes a freeform: no adjust
+/// values or handles, a connection site at every point a command ends on with the guides that
+/// place it ([`site_guide`]), and the text rectangle the whole shape.
 pub(super) fn custom_geometry(value: &Prop) -> Result<Prop, Problem> {
     let Prop::Object(g) = value else {
         return Err(bad("a custom geometry is { custom } or { paths }"));
@@ -149,11 +151,13 @@ pub(super) fn custom_geometry(value: &Prop) -> Result<Prop, Problem> {
         return Err(bad("geometry.paths holds at least one path"));
     }
     let paths = paths.iter().map(path).collect::<Result<Vec<_>, _>>()?;
+    let (guides, sites) = connection_sites(&paths);
+    let paths = paths.into_iter().map(|p| p.props).collect();
     Ok(obj(vec![
         ("avLst", Prop::Bool(true)),
-        ("gdLst", Prop::Bool(true)),
+        ("gdLst", obj(vec![("gd", Prop::List(guides))])),
         ("ahLst", Prop::Bool(true)),
-        ("cxnLst", Prop::Bool(true)),
+        ("cxnLst", obj(vec![("cxn", Prop::List(sites))])),
         (
             "rect",
             obj(vec![
@@ -167,12 +171,40 @@ pub(super) fn custom_geometry(value: &Prop) -> Result<Prop, Problem> {
     ]))
 }
 
-/// One path of a `{ paths }` geometry.
-fn path(value: &Prop) -> Result<Prop, Problem> {
+/// One path of a `{ paths }` geometry: its element's props, its size and the points its commands
+/// end on, in order.
+struct DrawnPath {
+    props: Prop,
+    size: (i64, i64),
+    ends: Vec<(i64, i64)>,
+}
+
+/// The guides and the connection sites of `paths`: a site at every point a command ends on,
+/// leaving at angle 0, and the two guides that place it.
+fn connection_sites(paths: &[DrawnPath]) -> (Vec<Prop>, Vec<Prop>) {
+    let (mut guides, mut sites) = (Vec::new(), Vec::new());
+    let ends = paths
+        .iter()
+        .flat_map(|p| p.ends.iter().map(|end| (*end, p.size)));
+    for (i, (end, size)) in ends.enumerate() {
+        let [x, y] = site_guide(i, end, size);
+        sites.push(obj(vec![
+            ("ang", s("0")),
+            ("pos", obj(vec![("x", s(&x.0)), ("y", s(&y.0))])),
+        ]));
+        guides.extend([x, y].map(|(name, fmla)| obj(vec![("name", s(&name)), ("fmla", s(&fmla))])));
+    }
+    (guides, sites)
+}
+
+/// Reads one path of a `{ paths }` geometry.
+fn path(value: &Prop) -> Result<DrawnPath, Problem> {
     let Prop::Object(p) = value else {
         return Err(bad("a path is { width, height, d }"));
     };
     let mut out = Props::new();
+    let mut size = (0, 0);
+    let mut ends = Vec::new();
     for (k, v) in p {
         match k.as_str() {
             "width" | "height" => {
@@ -182,7 +214,14 @@ fn path(value: &Prop) -> Result<Prop, Problem> {
                 if *n <= 0.0 || n.fract() != 0.0 {
                     return Err(bad(format!("a path's {k} is a whole number above 0")));
                 }
-                out.insert(if k == "width" { "w" } else { "h" }.into(), v.clone());
+                let whole = *n as i64;
+                if k == "width" {
+                    size.0 = whole;
+                    out.insert("w".into(), v.clone());
+                } else {
+                    size.1 = whole;
+                    out.insert("h".into(), v.clone());
+                }
             }
             "fill" | "stroke" => {
                 out.insert(k.clone(), v.clone());
@@ -191,7 +230,9 @@ fn path(value: &Prop) -> Result<Prop, Problem> {
                 let Prop::String(d) = v else {
                     return Err(bad("a path's d is its commands"));
                 };
-                out.insert("choice".into(), Prop::List(commands(d)?));
+                let commands = path_commands(d)?;
+                ends = commands.ends;
+                out.insert("choice".into(), Prop::List(commands.elements));
             }
             other => return Err(bad(format!("a path has no {other}"))),
         }
@@ -206,22 +247,34 @@ fn path(value: &Prop) -> Result<Prop, Problem> {
             return Err(bad(format!("a path has a {name}")));
         }
     }
-    Ok(Prop::Object(out))
+    Ok(DrawnPath {
+        props: Prop::Object(out),
+        size,
+        ends,
+    })
 }
 
 /// The commands a path's `d` takes.
 const PATH_COMMANDS: [&str; 5] = ["M", "L", "Q", "C", "Z"];
 
-/// The path commands of `d`, as the mixed list of a path's command elements.
-fn commands(d: &str) -> Result<Vec<Prop>, Problem> {
+/// The commands of a path's `d`: the mixed list of its command elements, and the point each ends on,
+/// in order; closing a figure ends on none.
+struct PathCommands {
+    elements: Vec<Prop>,
+    ends: Vec<(i64, i64)>,
+}
+
+/// The path commands of `d`.
+fn path_commands(d: &str) -> Result<PathCommands, Problem> {
     let tokens: Vec<&str> = d
         .split(|c: char| c.is_whitespace() || c == ',')
         .filter(|t| !t.is_empty())
         .collect();
     let mut out = Vec::new();
+    let mut ends = Vec::new();
     let mut i = 0;
-    let point = |i: &mut usize| -> Result<Prop, Problem> {
-        let mut xy = [0.0; 2];
+    let point = |i: &mut usize| -> Result<(i64, i64), Problem> {
+        let mut xy = [0; 2];
         for v in &mut xy {
             let t = tokens
                 .get(*i)
@@ -232,13 +285,10 @@ fn commands(d: &str) -> Result<Vec<Prop>, Problem> {
             if n.fract() != 0.0 {
                 return Err(bad(format!("{t} is not a whole path coordinate")));
             }
-            *v = n;
+            *v = n as i64;
             *i += 1;
         }
-        Ok(obj(vec![
-            ("x", Prop::Number(xy[0])),
-            ("y", Prop::Number(xy[1])),
-        ]))
+        Ok((xy[0], xy[1]))
     };
     while i < tokens.len() {
         let command = tokens[i];
@@ -264,15 +314,24 @@ fn commands(d: &str) -> Result<Vec<Prop>, Problem> {
         let pts = (0..points)
             .map(|_| point(&mut i))
             .collect::<Result<Vec<_>, _>>()?;
-        let pt = if pts.len() == 1 {
-            pts.into_iter().next().unwrap_or(Prop::Null)
-        } else {
-            Prop::List(pts)
+        ends.extend(pts.last());
+        let coordinates = |p: &(i64, i64)| {
+            obj(vec![
+                ("x", Prop::Number(p.0 as f64)),
+                ("y", Prop::Number(p.1 as f64)),
+            ])
+        };
+        let pt = match &pts[..] {
+            [only] => coordinates(only),
+            several => Prop::List(several.iter().map(coordinates).collect()),
         };
         out.push(obj(vec![(variant, obj(vec![("pt", pt)]))]));
     }
     match out.first() {
-        Some(Prop::Object(o)) if o.contains_key("moveTo") => Ok(out),
+        Some(Prop::Object(o)) if o.contains_key("moveTo") => Ok(PathCommands {
+            elements: out,
+            ends,
+        }),
         _ => Err(bad("a path starts with M")),
     }
 }
