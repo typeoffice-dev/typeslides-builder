@@ -156,6 +156,47 @@ fn a_move_through_the_show_and_a_custom_show_write_their_actions_and_fold_back()
     }
 }
 
+/// 「실행 설정」 of PowerPoint: a click and the pointer coming onto the shape each follow a link of
+/// their own and make a sound, one WAV file written once in the package.
+#[test]
+fn a_link_of_the_pointer_and_the_sounds_of_links_are_written_and_fold_back() {
+    let element = format!(
+        r#"<Shape key="box" {FRAME} geometry="rect" hyperlink={{{{ to: "https://example.com/link", sound: "media/chimes.wav", highlight: true }}}} hoverHyperlink={{{{ jump: "none", sound: "media/chimes.wav" }}}}><P>소리 단추</P></Shape>"#
+    );
+    let mut sources = with_box(&element);
+    sources.insert(
+        "media/chimes.wav".into(),
+        b"RIFF....WAVEfmt chimes".to_vec(),
+    );
+    let bytes = export_pptx(&sources, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let xml = slide_xml(&bytes, "소리 단추");
+    let click = xml.find("<a:hlinkClick ").expect("a click link");
+    let hover = xml.find("<a:hlinkHover ").expect("a link of the pointer");
+    assert!(click < hover, "{xml}");
+    assert_eq!(xml.matches(r#"name="chimes.wav"/>"#).count(), 2, "{xml}");
+    assert!(
+        xml[hover..].starts_with(r#"<a:hlinkHover r:id="" action="ppaction://noaction">"#),
+        "{xml}"
+    );
+    let (rels, names) = slide_rels(&bytes, "소리 단추");
+    assert!(rels.contains("relationships/audio"), "{rels}");
+    let sounds = names.iter().filter(|n| n.ends_with(".wav")).count();
+    assert_eq!(sounds, 1, "{names:?}");
+
+    let options = ImportOptions {
+        form: ImportForm::Identity,
+        ..ImportOptions::default()
+    };
+    let imported = import_pptx_with_options(&bytes, &options).unwrap_or_else(|e| panic!("{e}"));
+    builds(&imported);
+    let folded = imported
+        .files
+        .iter()
+        .filter(|(path, _)| path.ends_with(".tsx"))
+        .any(|(_, source)| String::from_utf8_lossy(source).contains("hoverHyperlink="));
+    assert!(folded, "the link of the pointer folds into its prop");
+}
+
 /// The relationship part beside the slide that holds `marker` in the package `bytes`, and the
 /// names of the package's entries.
 fn slide_rels(bytes: &[u8], marker: &str) -> (String, Vec<String>) {

@@ -67,8 +67,8 @@ export type CustomGeometry<U extends UnitMode = "authored"> = { custom: CustomGe
 export type FillMode<U extends UnitMode = "authored"> = "stretch" | "tile" | { tile: { offsetX?: Length<U>; offsetY?: Length<U>; scaleX?: Percent<U>; scaleY?: Percent<U>; flip?: "none" | "x" | "y" | "xy"; align?: "tl" | "t" | "tr" | "l" | "ctr" | "r" | "bl" | "b" | "br" } };
 /** One end of a connector: the key of a shape of the same part and the index of its connection site. */
 export interface ConnectionEnd { shape: string | number; site: number }
-/** A click link: an address, a file of the deck or `slide:<key>`; a move through the show, or `jump: "none"` for a click that does nothing; or the custom show whose id is `show` (coming back to the linking slide with `back`). Each takes the screen tip `tooltip` and `highlight`, the click shown pressed. */
-export type Hyperlink = string | { to: string; tooltip?: string; highlight?: boolean } | { jump: "first" | "last" | "next" | "previous" | "lastViewed" | "end" | "none"; tooltip?: string; highlight?: boolean } | { show: number; back?: boolean; tooltip?: string; highlight?: boolean };
+/** A link followed by a click (`hyperlink`, `href`) or by the pointer coming onto the element (`hoverHyperlink`): an address, a file of the deck or `slide:<key>`; a move through the show, or `jump: "none"` for one that goes nowhere; or the custom show whose id is `show` (coming back to the linking slide with `back`). Each takes the screen tip `tooltip`, `highlight`, the element shown pressed, and `sound`, a WAV file of the deck it plays, or `stopSound`. */
+export type Hyperlink = string | { to: string; tooltip?: string; highlight?: boolean; sound?: string; stopSound?: boolean } | { jump: "first" | "last" | "next" | "previous" | "lastViewed" | "end" | "none"; tooltip?: string; highlight?: boolean; sound?: string; stopSound?: boolean } | { show: number; back?: boolean; tooltip?: string; highlight?: boolean; sound?: string; stopSound?: boolean };
 /** Which of the slide number, header, footer and date placeholders a master's slides show; one left out is shown. */
 export interface HeaderFooterShown { slideNumber?: boolean; header?: boolean; footer?: boolean; dateTime?: boolean }
 /** A typeface, or one per script. */
@@ -5412,7 +5412,7 @@ export interface RProps<U extends UnitMode = "authored"> {
   fill?: Fill<U>;
   /** Writes rPr.ln. */
   outline?: Line<U>;
-  /** Writes rPr.effectLst; "none" writes it empty. */
+  /** Writes rPr.effectLst; "none" empties it. */
   effects?: "none" | EffectListProps<U>;
   /** Writes rPr.lang. */
   lang?: string;
@@ -18226,6 +18226,8 @@ export interface ConnectorProps<U extends UnitMode = "authored"> {
   to?: ConnectionEnd;
   /** Writes nvCxnSpPr.cNvPr.hlinkClick. */
   hyperlink?: Hyperlink;
+  /** Writes nvCxnSpPr.cNvPr.hlinkHover. */
+  hoverHyperlink?: Hyperlink;
   /** Writes cNvPr.name as "!!" + the value. */
   morph?: string;
   /** Writes nvCxnSpPr.nvPr.custDataLst.tags. */
@@ -19716,6 +19718,8 @@ export interface GraphicFrameProps<U extends UnitMode = "authored"> {
   name?: string;
   /** Writes nvGraphicFramePr.cNvPr.hlinkClick. */
   hyperlink?: Hyperlink;
+  /** Writes nvGraphicFramePr.cNvPr.hlinkHover. */
+  hoverHyperlink?: Hyperlink;
   /** Writes cNvPr.name as "!!" + the value. */
   morph?: string;
   /** Writes nvGraphicFramePr.nvPr.custDataLst.tags. */
@@ -19768,7 +19772,7 @@ export interface GroupProps<U extends UnitMode = "authored"> {
   fill?: Fill<U>;
   /** Writes nvGrpSpPr.cNvPr.name. */
   name?: string;
-  /** Writes grpSpPr.effectLst; "none" writes it empty. */
+  /** Writes grpSpPr.effectLst; "none" empties it. */
   effects?: "none" | EffectListProps<U>;
   /** Writes cNvPr.name as "!!" + the value. */
   morph?: string;
@@ -20208,7 +20212,7 @@ export interface PictureProps<U extends UnitMode = "authored"> {
   src?: string;
   /** Writes blipFill.srcRect. */
   crop?: Crop<U>;
-  /** Writes blipFill.blip: the corrected picture, with src as its a14:imgLayer and the corrections as its a14:imgEffect list. */
+  /** Writes blipFill.blip: the corrected picture, with src as a14:imgLayer and the corrections as a14:imgEffect. */
   corrections?: PictureCorrections;
   /** Writes nvPicPr.nvPr.videoFile and p14:media; src is the poster frame. */
   video?: string | { src: string };
@@ -20218,10 +20222,12 @@ export interface PictureProps<U extends UnitMode = "authored"> {
   name?: string;
   /** Writes the fill mode of blipFill: stretch or tile. */
   fillMode?: FillMode<U>;
-  /** Writes spPr.effectLst; "none" writes it empty. */
+  /** Writes spPr.effectLst; "none" empties it. */
   effects?: "none" | EffectListProps<U>;
   /** Writes nvPicPr.cNvPr.hlinkClick. */
   hyperlink?: Hyperlink;
+  /** Writes nvPicPr.cNvPr.hlinkHover. */
+  hoverHyperlink?: Hyperlink;
   /** Writes cNvPr.name as "!!" + the value. */
   morph?: string;
   /** Writes nvPicPr.nvPr.custDataLst.tags. */
@@ -20454,9 +20460,9 @@ export interface ShapeProps<U extends UnitMode = "authored"> {
   line?: Line<U>;
   /** Writes nvSpPr.cNvPr.name. */
   name?: string;
-  /** Writes the build's fit of txBody.bodyPr. */
+  /** Writes the fit of txBody.bodyPr. */
   autofit?: "shrink" | "shape";
-  /** Writes spPr.effectLst; "none" writes it empty. */
+  /** Writes spPr.effectLst; "none" empties it. */
   effects?: "none" | EffectListProps<U>;
   /** Writes spPr.scene3d. */
   scene3d?: Scene3DProps<U>;
@@ -20468,6 +20474,8 @@ export interface ShapeProps<U extends UnitMode = "authored"> {
   listStyle?: TextListStyleProps<U> | true;
   /** Writes nvSpPr.cNvPr.hlinkClick. */
   hyperlink?: Hyperlink;
+  /** Writes nvSpPr.cNvPr.hlinkHover. */
+  hoverHyperlink?: Hyperlink;
   /** Writes nvSpPr.cNvSpPr.txBox. */
   textBox?: boolean;
   /** Writes cNvPr.name as "!!" + the value. */

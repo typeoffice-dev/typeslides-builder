@@ -244,12 +244,12 @@ fn slide_shows(xml: &str, node: &Node) -> Vec<(i64, Site)> {
         .collect()
 }
 
-/// The node among a slide's descendants whose `hyperlink` or `href` links to the custom show
+/// The node among a slide's descendants whose `hyperlink`, `hoverHyperlink` or `href` links to the custom show
 /// `id`.
 fn show_node(slide: &Node, id: i64) -> Option<&Node> {
     slide.children.iter().find_map(|c| match c {
         Child::Node(n) => {
-            let names = ["hyperlink", "href"].iter().any(|k| {
+            let names = ["hyperlink", "hoverHyperlink", "href"].iter().any(|k| {
                 matches!(n.props.get(*k), Some(Prop::Object(o))
                     if matches!(o.get("show"), Some(Prop::Number(s)) if *s == id as f64))
             });

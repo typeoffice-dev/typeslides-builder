@@ -1,5 +1,6 @@
 //! The click link of an element (`hyperlink`) and of a run (`href`), written as the
-//! `a:hlinkClick` it stands for and read back from one (components.md 「하이퍼링크」).
+//! `a:hlinkClick` it stands for, and the link an element follows when the pointer comes onto
+//! it (`hoverHyperlink`, `a:hlinkHover`), each read back from one (components.md 「하이퍼링크」).
 //!
 //! A link is a target, a move through the show or a custom show, each with an optional screen
 //! tip:
@@ -16,7 +17,9 @@
 //!
 //! Each object form takes `highlight: true` too, the click shown pressed
 //! (`highlightClick="1"`, which PowerPoint writes on every action button it draws); false is
-//! the default and writes nothing.
+//! the default and writes nothing. Each object form also names the sound the link makes:
+//! `sound`, a WAV file of the deck (`a:snd`, named by its file), or `stopSound: true`, which
+//! stops the sound playing (`endSnd="1"`).
 
 use super::*;
 
@@ -50,9 +53,46 @@ const JUMPS: [(&str, &str); 6] = [
 ];
 
 /// What a link object that names no target, move or show is told.
-const FORMS: &str = "a hyperlink is an address, a file or slide:<key>, or { to }, { jump } or { show }, each with an optional tooltip and highlight";
+const FORMS: &str = "a hyperlink is an address, a file or slide:<key>, or { to }, { jump } or { show }, each with an optional tooltip, highlight and sound or stopSound";
 
-/// The `a:hlinkClick` props of the link `value`.
+/// The entries every object form takes beside its own.
+const COMMON: [&str; 4] = ["tooltip", "highlight", "sound", "stopSound"];
+
+/// What a link does to sound.
+#[derive(Clone, Copy)]
+enum Sound<'a> {
+    /// It leaves the sound alone.
+    None,
+    /// It starts the WAV file of the deck at this path.
+    Start(&'a str),
+    /// It stops the sound playing.
+    Stop,
+}
+
+/// The name PowerPoint gives a sound: its file's.
+fn sound_name(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+/// The sound the link object `link` states.
+fn sound(link: &BTreeMap<String, Prop>) -> Result<Sound<'_>, Problem> {
+    let stops = match link.get("stopSound") {
+        None | Some(Prop::Bool(false)) => false,
+        Some(Prop::Bool(true)) => true,
+        Some(_) => return Err(bad("a hyperlink's stopSound is true or false")),
+    };
+    match (link.get("sound"), stops) {
+        (None, false) => Ok(Sound::None),
+        (None, true) => Ok(Sound::Stop),
+        (Some(Prop::String(file)), false) if !file.is_empty() => Ok(Sound::Start(file)),
+        (Some(Prop::String(file)), true) if !file.is_empty() => {
+            Err(bad("a hyperlink takes a sound or stopSound, not both"))
+        }
+        (Some(_), _) => Err(bad("a hyperlink's sound is a WAV file of the deck")),
+    }
+}
+
+/// The `a:hlinkClick` or `a:hlinkHover` props of the link `value`.
 pub(super) fn hyperlink(value: &Prop) -> Result<Prop, Problem> {
     match value {
         Prop::String(target) => Ok(to(target, None)),
@@ -67,6 +107,7 @@ pub(super) fn hyperlink(value: &Prop) -> Result<Prop, Problem> {
                 Some(Prop::Bool(true)) => true,
                 Some(_) => return Err(bad("a hyperlink's highlight is true or false")),
             };
+            let sound = sound(link)?;
             let named = ["to", "jump", "show"]
                 .iter()
                 .filter(|k| link.contains_key(**k))
@@ -74,12 +115,17 @@ pub(super) fn hyperlink(value: &Prop) -> Result<Prop, Problem> {
             if named != 1 {
                 return Err(bad(FORMS));
             }
-            let allowed: &[&str] = match () {
-                () if link.contains_key("show") => &["show", "back", "tooltip", "highlight"],
-                () if link.contains_key("jump") => &["jump", "tooltip", "highlight"],
-                () => &["to", "tooltip", "highlight"],
+            let own: &[&str] = if link.contains_key("show") {
+                &["show", "back"]
+            } else if link.contains_key("jump") {
+                &["jump"]
+            } else {
+                &["to"]
             };
-            if let Some(other) = link.keys().find(|k| !allowed.contains(&k.as_str())) {
+            if let Some(other) = link
+                .keys()
+                .find(|k| !own.contains(&k.as_str()) && !COMMON.contains(&k.as_str()))
+            {
                 return Err(bad(format!("a hyperlink takes no {other} here: {FORMS}")));
             }
             let click = match (link.get("to"), link.get("jump"), link.get("show")) {
@@ -107,21 +153,32 @@ pub(super) fn hyperlink(value: &Prop) -> Result<Prop, Problem> {
                 (_, _, Some(_)) => return Err(bad("a hyperlink's show is a custom show's id")),
                 _ => return Err(bad(FORMS)),
             };
-            Ok(highlighted(click, highlight))
+            Ok(answered(click, highlight, sound))
         }
         _ => Err(bad(FORMS)),
     }
 }
 
-/// The `a:hlinkClick` props `click` with `highlightClick` where `highlight`.
-fn highlighted(click: Prop, highlight: bool) -> Prop {
-    match (click, highlight) {
-        (Prop::Object(mut o), true) => {
-            o.insert("highlightClick".into(), Prop::Bool(true));
-            Prop::Object(o)
-        }
-        (click, _) => click,
+/// The link props `link` with what the show answers it with: the element shown pressed where
+/// `highlight`, and `sound`.
+fn answered(link: Prop, highlight: bool, sound: Sound<'_>) -> Prop {
+    let Prop::Object(mut o) = link else {
+        return link;
+    };
+    if highlight {
+        o.insert("highlightClick".into(), Prop::Bool(true));
     }
+    match sound {
+        Sound::None => {}
+        Sound::Start(file) => {
+            let snd = vec![("rEmbed", s(file)), ("name", s(sound_name(file)))];
+            o.insert("snd".into(), obj(snd));
+        }
+        Sound::Stop => {
+            o.insert("endSnd".into(), Prop::Bool(true));
+        }
+    }
+    Prop::Object(o)
 }
 
 /// A link to `target`, the slide jump action added for a slide.
@@ -146,7 +203,7 @@ fn no_relationship(action: &str, tooltip: Option<&str>) -> Prop {
     obj(link)
 }
 
-/// The link the `a:hlinkClick` props `v` state, when they state nothing but what
+/// The link the `a:hlinkClick` or `a:hlinkHover` props `v` state, when they state nothing but what
 /// [`hyperlink`] writes: a string for a target without a tooltip, else the object.
 pub(crate) fn folded_link(v: &Prop) -> Option<Prop> {
     let Prop::Object(o) = v else { return None };
@@ -170,8 +227,28 @@ pub(crate) fn folded_link(v: &Prop) -> Option<Prop> {
         Some(Prop::Bool(true)) => true,
         Some(_) => return None,
     };
-    let stated =
-        1 + usize::from(action.is_some()) + usize::from(tooltip.is_some()) + usize::from(highlight);
+    // Only a sound the convenience writes: one file named as the file is, or the stop.
+    let sound = match (o.get("snd"), o.get("endSnd")) {
+        (None, None) => None,
+        (None, Some(Prop::Bool(true))) => Some(("stopSound", Prop::Bool(true))),
+        (Some(Prop::Object(snd)), None) if snd.len() == 2 => {
+            let (Some(Prop::String(file)), Some(Prop::String(name))) =
+                (snd.get("rEmbed"), snd.get("name"))
+            else {
+                return None;
+            };
+            if file.is_empty() || name != sound_name(file) {
+                return None;
+            }
+            Some(("sound", s(file)))
+        }
+        _ => return None,
+    };
+    let stated = 1
+        + usize::from(action.is_some())
+        + usize::from(tooltip.is_some())
+        + usize::from(highlight)
+        + usize::from(sound.is_some());
     if o.len() != stated {
         return None;
     }
@@ -205,7 +282,7 @@ pub(crate) fn folded_link(v: &Prop) -> Option<Prop> {
             if action != expected {
                 return None;
             }
-            if tooltip.is_none() && !highlight {
+            if tooltip.is_none() && !highlight && sound.is_none() {
                 return Some(s(target));
             }
             vec![("to", s(target))]
@@ -217,6 +294,7 @@ pub(crate) fn folded_link(v: &Prop) -> Option<Prop> {
     if highlight {
         link.push(("highlight", Prop::Bool(true)));
     }
+    link.extend(sound);
     Some(obj(link))
 }
 
@@ -301,6 +379,25 @@ mod tests {
                     ("highlightClick", Prop::Bool(true)),
                 ]),
             ),
+            (
+                o(&[("jump", s("none")), ("sound", s("media/chimes.wav"))]),
+                o(&[
+                    ("rId", s("")),
+                    ("action", s("ppaction://noaction")),
+                    (
+                        "snd",
+                        o(&[("rEmbed", s("media/chimes.wav")), ("name", s("chimes.wav"))]),
+                    ),
+                ]),
+            ),
+            (
+                o(&[("to", s("slide:end")), ("stopSound", Prop::Bool(true))]),
+                o(&[
+                    ("rId", s("slide:end")),
+                    ("action", s(SLIDE_JUMP)),
+                    ("endSnd", Prop::Bool(true)),
+                ]),
+            ),
         ];
         for (link, click) in cases {
             assert_eq!(hyperlink(&link).as_ref(), Ok(&click), "{link:?}");
@@ -332,6 +429,15 @@ mod tests {
                 ("highlightClick", Prop::Bool(false)),
             ]),
             o(&[("rId", s("https://x.org/")), ("history", Prop::Bool(false))]),
+            // A sound named otherwise than its file keeps its name.
+            o(&[
+                ("rId", s("")),
+                ("action", s(NO_ACTION)),
+                (
+                    "snd",
+                    o(&[("rEmbed", s("media/audio1.wav")), ("name", s("chimes.wav"))]),
+                ),
+            ]),
             o(&[("rId", s("slide:a"))]),
             o(&[
                 ("rId", s("")),
@@ -355,6 +461,13 @@ mod tests {
             o(&[("jump", s("next")), ("back", Prop::Bool(true))]),
             o(&[("to", s("a")), ("tooltip", Prop::Number(1.0))]),
             o(&[("jump", s("none")), ("highlight", s("yes"))]),
+            o(&[("jump", s("none")), ("sound", s(""))]),
+            o(&[("jump", s("none")), ("sound", Prop::Bool(true))]),
+            o(&[
+                ("jump", s("none")),
+                ("sound", s("media/a.wav")),
+                ("stopSound", Prop::Bool(true)),
+            ]),
             Prop::Bool(true),
         ] {
             assert!(hyperlink(&link).is_err(), "{link:?}");

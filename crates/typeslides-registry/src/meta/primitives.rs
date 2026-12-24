@@ -272,16 +272,16 @@ pub(crate) const OVERRIDES: &[Override] = &[
     },
     Override {
         ct: "p:CT_Shape",
-        summary: "A shape: a preset or custom geometry with its fill, line and text.",
+        summary: "A preset or custom geometry with its fill, line and text.",
         guidance: Some(Guidance {
-            use_when: "A drawn shape (rectangle, arrow, callout) or a shape whose schema props no library component declares.",
+            use_when: "A drawn shape (rectangle, arrow, callout) or schema props no library component declares.",
             instead: &[
                 ("a title or another placeholder", "Title"),
                 ("plain text at a frame", "TextBox"),
                 ("a list of items", "BulletList"),
             ],
         }),
-        related: &["TextBox", "Title", "Placeholder", "Group", "Connector"],
+        related: &["Placeholder", "Group", "Connector"],
     },
     Override {
         ct: "p:CT_GroupShape",
@@ -296,7 +296,7 @@ pub(crate) const OVERRIDES: &[Override] = &[
         ct: "p:CT_Picture",
         summary: "A picture, a video or an audio clip from a file in the deck folder.",
         guidance: Some(Guidance {
-            use_when: "An image, a video or a sound from a file in the deck folder goes on the slide.",
+            use_when: "An image, a video or a sound from the deck folder goes on the slide.",
             instead: &[("a chart of data", "BarChart")],
         }),
         related: &["Shape", "Box"],

@@ -8783,6 +8783,10 @@
           "type": "Geometry | CustomGeometry",
           "writes": "spPr.prstGeom, or spPr.custGeom"
         },
+        "hoverHyperlink": {
+          "type": "Hyperlink",
+          "writes": "nvCxnSpPr.cNvPr.hlinkHover"
+        },
         "hyperlink": {
           "type": "Hyperlink",
           "writes": "nvCxnSpPr.cNvPr.hlinkClick"
@@ -16473,6 +16477,10 @@
           "type": "GraphicalObjectProps",
           "xml": "a:graphic"
         },
+        "hoverHyperlink": {
+          "type": "Hyperlink",
+          "writes": "nvGraphicFramePr.cNvPr.hlinkHover"
+        },
         "hyperlink": {
           "type": "Hyperlink",
           "writes": "nvGraphicFramePr.cNvPr.hlinkClick"
@@ -16802,7 +16810,7 @@
         },
         "effects": {
           "type": "\"none\" | EffectListProps",
-          "writes": "grpSpPr.effectLst; \"none\" writes it empty"
+          "writes": "grpSpPr.effectLst; \"none\" empties it"
         },
         "extLst": {
           "type": "ExtensionListModifyProps"
@@ -28027,7 +28035,7 @@
           "when": "a chart of data"
         }
       ],
-      "use": "An image, a video or a sound from a file in the deck folder goes on the slide."
+      "use": "An image, a video or a sound from the deck folder goes on the slide."
     },
     "name": "Picture",
     "props": {
@@ -28041,7 +28049,7 @@
         },
         "corrections": {
           "type": "PictureCorrections",
-          "writes": "blipFill.blip: the corrected picture, with src as its a14:imgLayer and the corrections as its a14:imgEffect list"
+          "writes": "blipFill.blip: the corrected picture, with src as a14:imgLayer and the corrections as a14:imgEffect"
         },
         "crop": {
           "type": "Crop",
@@ -28057,7 +28065,7 @@
         },
         "effects": {
           "type": "\"none\" | EffectListProps",
-          "writes": "spPr.effectLst; \"none\" writes it empty"
+          "writes": "spPr.effectLst; \"none\" empties it"
         },
         "extLst": {
           "type": "ExtensionListModifyProps"
@@ -28073,6 +28081,10 @@
         "geometry": {
           "type": "Geometry | CustomGeometry",
           "writes": "spPr.prstGeom, or spPr.custGeom"
+        },
+        "hoverHyperlink": {
+          "type": "Hyperlink",
+          "writes": "nvPicPr.cNvPr.hlinkHover"
         },
         "hyperlink": {
           "type": "Hyperlink",
@@ -31677,7 +31689,7 @@
         },
         "effects": {
           "type": "\"none\" | EffectListProps",
-          "writes": "rPr.effectLst; \"none\" writes it empty"
+          "writes": "rPr.effectLst; \"none\" empties it"
         },
         "fill": {
           "type": "Fill",
@@ -34681,14 +34693,14 @@
           "when": "a list of items"
         }
       ],
-      "use": "A drawn shape (rectangle, arrow, callout) or a shape whose schema props no library component declares."
+      "use": "A drawn shape (rectangle, arrow, callout) or schema props no library component declares."
     },
     "name": "Shape",
     "props": {
       "props": {
         "autofit": {
           "type": "\"shrink\" | \"shape\"",
-          "writes": "the build's fit of txBody.bodyPr"
+          "writes": "the fit of txBody.bodyPr"
         },
         "body": {
           "type": "TextBodyPropertiesProps | true",
@@ -34704,7 +34716,7 @@
         },
         "effects": {
           "type": "\"none\" | EffectListProps",
-          "writes": "spPr.effectLst; \"none\" writes it empty"
+          "writes": "spPr.effectLst; \"none\" empties it"
         },
         "extLst": {
           "type": "ExtensionListModifyProps"
@@ -34720,6 +34732,10 @@
         "geometry": {
           "type": "Geometry | CustomGeometry",
           "writes": "spPr.prstGeom, or spPr.custGeom"
+        },
+        "hoverHyperlink": {
+          "type": "Hyperlink",
+          "writes": "nvSpPr.cNvPr.hlinkHover"
         },
         "hyperlink": {
           "type": "Hyperlink",
@@ -34780,14 +34796,12 @@
       "source": "schema"
     },
     "related": [
-      "TextBox",
-      "Title",
       "Placeholder",
       "Group",
       "Connector"
     ],
     "schemaType": "p:CT_Shape",
-    "summary": "A shape: a preset or custom geometry with its fill, line and text.",
+    "summary": "A preset or custom geometry with its fill, line and text.",
     "tier": "authoring"
   },
   {

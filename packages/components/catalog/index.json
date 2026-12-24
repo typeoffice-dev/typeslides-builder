@@ -297,7 +297,7 @@
   {
     "category": "shape",
     "name": "Shape",
-    "summary": "A shape: a preset or custom geometry with its fill, line and text."
+    "summary": "A preset or custom geometry with its fill, line and text."
   },
   {
     "category": "shape",

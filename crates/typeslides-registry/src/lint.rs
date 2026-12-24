@@ -815,7 +815,7 @@ mod tests {
         );
         assert_eq!(
             written_paths(
-                "spPr.effectLst; \"none\" writes it empty",
+                "spPr.effectLst; \"none\" empties it",
                 crate::convenience::MORPH
             ),
             ["spPr.effectLst"]
