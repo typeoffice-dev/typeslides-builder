@@ -24,23 +24,28 @@
 #![recursion_limit = "256"]
 
 mod ast;
+mod beside;
 mod blocks;
 mod build_diff;
+mod calls;
 mod catalog;
 #[cfg(feature = "catalog-files")]
 mod catalog_files;
 mod deck_designs;
 mod describe;
+mod design_offers;
 mod designs;
 mod diff;
 mod edit;
 mod expect;
+mod frames;
 mod kits;
 mod layout;
 mod layout_change;
 mod locate;
 mod make;
 mod migrate;
+mod new_block;
 mod paginate;
 mod pattern_fill;
 mod pattern_fit;
@@ -67,9 +72,14 @@ use typecore_lang::Run;
 use typecore_doc::Built;
 use typecore_registry::Node;
 
+/// The box a layout gives an element, in EMU from the slide's corner: what [`call_frame`] and
+/// [`preview_frame`] answer and [`PreviewSource::Element`] takes.
+pub use typecore_layout::Frame;
+
 pub use ast::{SLIDES_LANG, SlidesLang};
 pub use blocks::{Block, BlockDesign, BlockKind, SlideBlocks, blocks, blocks_in};
 pub use build_diff::{BuildSources, FieldKept, Restore, deck_diff_of, restore_edits, revive_edit};
+pub use calls::{NewCall, design_facets, new_call, sample_subject};
 pub use catalog::{
     CatalogFile, PatternHit, PatternRole, search_components, search_patterns, search_patterns_in,
 };
@@ -83,13 +93,18 @@ pub use describe::{
     PlaceholderInfo, PlanContext, SlideInfo, Theme, ThemeColor, ThemeFont, VariableInfo,
     VariantAxis, VariantOption, describe_deck, describe_deck_of, describe_deck_with,
 };
+pub use design_offers::{
+    DesignCall, DesignOffer, DesignOffers, DesignSwapSources, design_call, design_offers,
+    design_swap_sources,
+};
 pub use designs::{
     ComponentSwap, DesignSwap, HiddenContent, hidden_content, hidden_content_with,
-    swap_component_edits, swap_design_edits,
+    needs_component_update, swap_component_edits, swap_design_edits,
 };
 pub use diff::{DiagnosticGroup, DiffReport, ElementChange, Snapshot, diff_report};
 pub use edit::{EditOutcome, EditRequest, LiveDeck, apply_edit};
 pub use expect::{ContentCache, Expect, unexpected_between};
+pub use frames::{call_frame, preview_frame};
 pub use kits::{
     InstalledKit, KitApplyPlan, KitCall, KitCallChange, KitCheck, KitDesignCheck, KitScope,
     KitSlide, KitTarget, LiteralColor, apply_kit, deck_kits, install_kit, kit_apply_edits,
@@ -109,6 +124,7 @@ pub use make::{
     COMPONENT_INDEX, MadeComponent, MadeRole, MakeComponent, MakeInto, make_component_edits,
 };
 pub use migrate::{Migrated, Migration, migrate_designs};
+pub use new_block::{NewBlock, new_block};
 pub use paginate::{
     FlowReport, FlowStatus, PAGINATE, PAGINATE_CACHE, PaginateFile, PaginateInputs, PaginateReport,
     PlanCache, StoredPlan, Unsettled, UnsettledPage, check_settings, context_key, pages_module,
@@ -129,8 +145,8 @@ pub use pattern_units::{
 };
 pub use patterns::{check_tree_design, drawn, library_catalogs, print_pattern_slide};
 pub use previews::{
-    DesignBuild, DesignPreview, PreviewCache, PreviewRequest, PreviewSource, SampleDeck,
-    build_samples, design_diagnostics, design_previews,
+    DesignBuild, DesignPreview, PreviewCache, PreviewRequest, PreviewSource, PreviewWork,
+    SampleDeck, build_samples, design_diagnostics, design_preview,
 };
 pub use query_error::SlidesQueryError;
 pub use returned::{PptxChanges, Unmappable, Unmapped, pptx_changes};

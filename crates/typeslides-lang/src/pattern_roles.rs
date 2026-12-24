@@ -191,10 +191,11 @@ pub(crate) fn deck_role_placeholders(
 
 /// The files the drawing of a deck design reads: the folders of the component and of the
 /// components its roles accept (with the copy of the kit `kit` holds of them, for a kit
-/// design), the components' index, and every module those import, at any depth. A slide, or a module of another component, is not among them, so an error in one
-/// does not stop the drawing and an edit of one does not move the identity.
-fn reads_of(
-    files: &Files,
+/// design), the components' index, and every module those import, at any depth. A slide, or a
+/// module of another component, is not among them, so an error in one does not stop the drawing
+/// and an edit of one does not move the identity.
+pub(crate) fn reads_of(
+    files: &dyn DocumentFiles,
     tag: &str,
     kit: Option<&str>,
     subject: &Subject,
@@ -220,38 +221,38 @@ fn reads_of(
         own || kit_copy
     };
     let mut out = Files::new();
+    let folder = format!("{FOLDER}/");
+    let kits = format!("{KITS}/");
     let mut pending: Vec<String> = files
-        .keys()
-        .filter(|p| in_folder(p) || p.as_str() == INDEX)
-        .cloned()
+        .paths_under(&folder)
+        .chain(files.paths_under(&kits))
+        .filter(|p| in_folder(p) || *p == INDEX)
+        .map(str::to_string)
         .collect();
     if let Drawn::Tree { module } = drawn {
         pending.push((*module).to_string());
     }
     while let Some(path) = pending.pop() {
-        let Some(bytes) = files.get(&path) else {
-            continue;
-        };
-        if out.insert(path.clone(), bytes.clone()).is_some() {
+        if out.contains_key(&path) {
             continue;
         }
-        let Ok(text) = std::str::from_utf8(bytes) else {
+        let Ok(bytes) = files.read(&path) else {
             continue;
         };
-        let Ok(found) = index(&path, text) else {
-            continue;
-        };
-        pending.extend(found.imports.iter().filter_map(|i| {
-            resolve_import(&path, &i.specifier, |candidate| {
-                files.contains_key(candidate)
-            })
-        }));
+        if let Ok(text) = std::str::from_utf8(&bytes)
+            && let Ok(found) = index(&path, text)
+        {
+            pending.extend(found.imports.iter().filter_map(|i| {
+                resolve_import(&path, &i.specifier, |candidate| files.contains(candidate))
+            }));
+        }
+        out.insert(path, bytes.to_vec());
     }
     out
 }
 
 /// The SHA-256 of the path and identity of every file in `reads`.
-fn identity(reads: &Files) -> [u8; 32] {
+pub(crate) fn identity(reads: &Files) -> [u8; 32] {
     let mut hash = Sha256::new();
     for path in reads.paths() {
         hash.update(path.as_bytes());

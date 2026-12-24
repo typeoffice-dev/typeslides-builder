@@ -29,11 +29,11 @@ use crate::common;
 use common::applied;
 use typeslides_registry::PRESENTATION_COMPONENTS;
 
-const SUMMARY: &str = "slides/summary.tsx";
+pub const SUMMARY: &str = "slides/summary.tsx";
 const CHARTS: &str = "slides/charts.tsx";
 const PLAN: &str = "slides/plan.tsx";
 
-fn replaced(mut files: Files, file: &str, from: &str, to: &str) -> Files {
+pub fn replaced(mut files: Files, file: &str, from: &str, to: &str) -> Files {
     let text = String::from_utf8(files[file].clone()).expect("UTF-8");
     assert!(text.contains(from), "{from} is not in {file}");
     files.insert(file.into(), text.replacen(from, to, 1).into_bytes());
@@ -67,11 +67,11 @@ fn deck() -> Files {
     )
 }
 
-fn tree(files: &Files) -> Node {
+pub fn tree(files: &Files) -> Node {
     evaluate(files, ENTRY).expect("the deck evaluates").root
 }
 
-fn path_of(node: &Node, component: &str, key: &str) -> String {
+pub fn path_of(node: &Node, component: &str, key: &str) -> String {
     fn find(node: &Node, component: &str, key: &str) -> Option<String> {
         if node.component == component && node.key.as_deref() == Some(key) {
             return Some(node.path.to_string());
@@ -760,7 +760,7 @@ export default function Boxed({ label, value, frame, name }) {
 "#;
 
 /// The deck with a deck component `Card` and a deck design `boxed` of the library's `KpiTile`.
-fn deck_with_components() -> Files {
+pub fn deck_with_components() -> Files {
     let mut files = deck();
     for (path, text) in [
         ("components/index.ts", "export const Card = \"Card\";\n"),

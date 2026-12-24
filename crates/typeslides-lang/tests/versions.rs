@@ -29,7 +29,7 @@ const CONFIG: &str = ".typeslides/config.json";
 /// to `change`, drops the setting `valueSize` and reads the trend `up` as `rising`; the
 /// design `basic` renames its setting `upColor` to `risingColor`; the design `headline`
 /// changes nothing a call states.
-fn registry() -> Registry {
+pub fn registry() -> Registry {
     let library = Library::built_in()
         .with_next_contract("KpiTile", |c| {
             let roles: Vec<_> = c
@@ -95,7 +95,7 @@ fn registry() -> Registry {
 }
 
 /// The quarterly deck with a figure tile on the summary slide.
-fn deck(tile: &str) -> Files {
+pub fn deck(tile: &str) -> Files {
     let mut files =
         read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
             .expect("the quarterly deck reads");
@@ -111,7 +111,7 @@ fn deck(tile: &str) -> Files {
     files
 }
 
-const TILE: &str = "<KpiTile key=\"kpi\" design=\"basic\" position=\"absolute\" inset=\"13cm auto auto 2cm\" width=\"6cm\" label=\"Revenue\" value=\"412\" delta=\"+18%\" trend=\"up\" upColor=\"#1B5E20\" valueSize=\"40pt\" />";
+pub const TILE: &str = "<KpiTile key=\"kpi\" design=\"basic\" position=\"absolute\" inset=\"13cm auto auto 2cm\" width=\"6cm\" label=\"Revenue\" value=\"412\" delta=\"+18%\" trend=\"up\" upColor=\"#1B5E20\" valueSize=\"40pt\" />";
 
 fn tree(files: &Files) -> Node {
     evaluate(files, ENTRY).expect("the deck evaluates").root

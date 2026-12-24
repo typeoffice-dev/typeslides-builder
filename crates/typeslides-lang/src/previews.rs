@@ -1,44 +1,47 @@
 //! Designs built as samples (`docs/design/component-model.md`, conformance checks and live
 //! editing path): [`build_samples`] builds a call of each design of a contract through the
 //! authoring build and says what it found, which is the last check of a design's
-//! conformance; [`design_previews`] draws the same calls for a gallery, from a call the
-//! author wrote or from the contract's sample.
+//! conformance; [`design_preview`] draws one design for a gallery, as a call the author wrote
+//! or as the call the gallery would insert.
 //!
-//! Both build outside the deck's evaluation. A scratch tree holds the deck's masters (never
-//! its slides) and one slide per design with one call on it, and the deck's own files serve
-//! assets, fonts and data, so no edit of a slide changes what a sample is built from, the
-//! cost of a query is the masters and one slide per design however many slides the deck has,
-//! and the deck's model is not touched.
+//! Both build outside the deck's evaluation, on a [`Stage`]: the deck's root with the one
+//! slide layout a sample stands on and its master, and none of the deck's slides. No edit of a
+//! slide changes what a sample is built from, and the deck's model is not touched.
+//!
+//! A preview costs its one call however large the deck is. Its build ([`build_beside`]) reads
+//! the assets, fonts and records the call and the master name and no module of a slide, and
+//! reviews nothing: a design a gallery offers has passed its checks.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::ptr;
 use std::sync::Arc;
 
 use typecore_doc::Built;
 use typecore_doc::DocError;
 use typecore_doc::DocumentFaces;
-use typecore_doc::Files;
+use typecore_doc::FONT_FOLDER;
 use typecore_font::AppFonts;
+use typecore_layout::Frame;
+use typecore_model::assets::{AssetId, DocumentFiles};
 use typecore_registry::{Child, Code, Node, Prop, StepName};
 use typeslides_doc::{
-    Diagnostic, Evaluated, Inventory, Renewed, Severity, build_evaluated, review_of,
+    DeckModel, Diagnostic, Evaluated, Inventory, Renewed, Severity, build_beside, build_evaluated,
+    review_of,
 };
 use typeslides_registry::contract::SampleSpec;
 use typeslides_registry::contract::{
-    Check, ComponentContract, DESIGN_PROP, DesignForm, DesignMeta, Failure, Level, RoleKind,
+    Check, ComponentContract, DeckComponents, DesignForm, DesignMeta, Failure, Level, SampleRole,
 };
+use typeslides_registry::variants::{DEFAULT_SLIDE_SIZE, slide_size};
 use typeslides_registry::{Registry, hex_sha256};
 
-use crate::designs::removed_settings;
+use crate::beside::Beside;
+use crate::calls::{Made, made, pinned_config, show_picture, swapped};
+use crate::frames::{dressed_as, filling, framed, in_the_corner, nodes, on_stage, standing_in};
+use crate::pattern_roles::identity;
 use crate::patterns::{as_drawn, check_tree_design};
 use typecore_lang::QueryError;
 use typecore_lang::ast::node_at;
-
-/// The components whose nodes a scratch tree keeps of the deck's root: what a slide is built
-/// on, not what it says.
-const KEPT: [&str; 3] = ["Master", "NotesMaster", "HandoutMaster"];
-
-/// The margin of the stage a sample call stands on, from every edge of the slide.
-const STAGE_INSET: &str = "2cm";
 
 /// The key of the slide of the design at `index`.
 fn slide_key(index: usize) -> String {
@@ -53,85 +56,91 @@ pub struct DesignBuild {
     /// The errors of the build, each as the failure of the `build` check carrying the
     /// diagnostic's own code.
     pub failures: Vec<Failure>,
-    /// The `layout-overflow` warnings: the text the design sets does not fit its box. A
-    /// preview shows them; they do not fail the check.
+    /// The `layout-overflow` warnings: the text the design sets does not fit its box. They do
+    /// not fail the check.
     pub overflow: Vec<Diagnostic>,
 }
 
-/// Where the deck's masters are, with the slide layout a sample stands on.
+/// What a sample stands on: the deck's root holding the one slide layout and, of its master,
+/// what the layout is drawn over. It changes with an edit of the theme, the master or the
+/// layout and with no other.
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Stage {
     root: Node,
     layout: String,
 }
 
-/// The id of the slide layout a sample stands on: a blank one, else a title-only one, else
-/// the first of the first master.
-fn stage_layout(root: &Node) -> Option<String> {
-    let mut layouts = Vec::new();
-    for child in &root.children {
-        if let Child::Node(master) = child
-            && master.component == "Master"
-        {
-            for l in &master.children {
-                if let Child::Node(l) = l
-                    && l.component == "Layout"
-                    && let Some(Prop::String(id)) = l.props.get("id")
-                {
-                    let kind = match l.props.get("type") {
-                        Some(Prop::String(t)) => t.as_str(),
-                        _ => "",
-                    };
-                    layouts.push((kind.to_string(), id.clone()));
-                }
-            }
-        }
+/// The string prop `name` of `node`.
+fn named<'n>(node: &'n Node, name: &str) -> &'n str {
+    match node.props.get(name) {
+        Some(Prop::String(s)) => s,
+        _ => "",
     }
-    ["blank", "titleOnly"]
-        .iter()
-        .find_map(|want| layouts.iter().find(|(k, _)| k == want))
-        .or_else(|| layouts.first())
-        .map(|(_, id)| id.clone())
 }
 
-/// The scratch root of the deck whose evaluated tree is `tree`: its props and masters.
+/// The stage of the deck whose evaluated tree is `tree`: on the slide layout `layout`, or, for
+/// none, on a blank one, else a title-only one, else the first of the first master.
 pub(crate) fn stage(tree: &Node, layout: Option<&str>) -> Result<Stage, QueryError> {
-    let mut root = Node::new(tree.component.clone());
-    root.key = tree.key.clone();
-    root.props = tree.props.clone();
-    root.children = tree
+    let layouts: Vec<(&Node, &Node)> = nodes(tree)
+        .filter(|m| m.component == "Master")
+        .flat_map(|m| {
+            nodes(m)
+                .filter(|l| l.component == "Layout" && !named(l, "id").is_empty())
+                .map(move |l| (m, l))
+        })
+        .collect();
+    let (master, layout) = match layout {
+        Some(id) => layouts
+            .iter()
+            .find(|(_, l)| named(l, "id") == id)
+            .ok_or_else(|| QueryError::edit(format!("the deck has no slide layout {id:?}")))?,
+        None => ["blank", "titleOnly"]
+            .iter()
+            .find_map(|want| layouts.iter().find(|(_, l)| named(l, "type") == *want))
+            .or_else(|| layouts.first())
+            .ok_or_else(|| {
+                QueryError::edit("the deck has no slide layout to stand a sample on".to_string())
+            })?,
+    };
+    let holding = |node: &Node, children: Vec<Child>| Node {
+        children: children.into(),
+        ..node.clone()
+    };
+    let kept = master
         .children
         .iter()
-        .filter(|c| matches!(c, Child::Node(n) if KEPT.contains(&n.component.as_str())))
+        .filter(|c| match c {
+            Child::Node(n) => n.component != "Layout" || ptr::eq(n.as_ptr(), *layout),
+            Child::Text(_) => true,
+        })
         .cloned()
         .collect();
-    let layout = match layout {
-        Some(id) => id.to_string(),
-        None => stage_layout(&root).ok_or_else(|| {
-            QueryError::edit("the deck has no slide layout to stand a sample on".to_string())
-        })?,
-    };
-    Ok(Stage { root, layout })
+    Ok(Stage {
+        root: holding(tree, vec![Child::from(holding(master, kept))]),
+        layout: named(layout, "id").to_string(),
+    })
 }
 
-/// A hash of what the deck's slides stand on: the scratch root. It changes with an edit of a
-/// theme or a master and with nothing else.
-fn stage_hash(stage: &Stage) -> String {
-    hex_sha256(format!("{:?}|{}", stage.root, stage.layout).as_bytes())
+/// The scratch deck of `slides` on `stage`.
+fn scratch_tree(stage: &Stage, slides: impl IntoIterator<Item = Node>) -> Evaluated {
+    let mut root = stage.root.clone();
+    for (i, slide) in slides.into_iter().enumerate() {
+        root.children.push(Child::from(
+            slide
+                .keyed(&slide_key(i))
+                .prop("layout", Prop::String(stage.layout.clone())),
+        ));
+    }
+    root.assign_paths();
+    Evaluated {
+        root,
+        diagnostics: Vec::new(),
+        renewed: Renewed::whole(),
+    }
 }
 
-/// `call` on a stage that fills the slide but for its margin.
-pub(crate) fn on_stage(mut call: Node) -> Node {
-    call.props.remove("frame");
-    call.props
-        .insert("position".into(), Prop::String("absolute".into()));
-    call.props
-        .insert("inset".into(), Prop::String(STAGE_INSET.into()));
-    call
-}
-
-/// The built scratch deck, one slide per call, and what each slide found.
+/// What each slide of a scratch deck found.
 pub(crate) struct Scratch {
-    built: Built,
     /// The build's findings that belong to no slide: a master's, a theme's.
     pub(crate) deck: Vec<Diagnostic>,
     /// The findings of the slide at each index.
@@ -143,25 +152,14 @@ pub(crate) struct Scratch {
 pub(crate) fn build_scratch(
     stage: &Stage,
     calls: Vec<Node>,
-    files: &Files,
+    files: &dyn DocumentFiles,
     fonts: Option<&Arc<AppFonts>>,
 ) -> Result<Scratch, Vec<Failure>> {
-    let mut root = stage.root.clone();
     let count = calls.len();
-    for (i, call) in calls.into_iter().enumerate() {
-        root.children.push(Child::from(
-            Node::new("Slide")
-                .keyed(&slide_key(i))
-                .prop("layout", Prop::String(stage.layout.clone()))
-                .child(call),
-        ));
-    }
-    root.assign_paths();
-    let evaluated = Evaluated {
-        root,
-        diagnostics: Vec::new(),
-        renewed: Renewed::whole(),
-    };
+    let evaluated = scratch_tree(
+        stage,
+        calls.into_iter().map(|call| Node::new("Slide").child(call)),
+    );
     let built = build_evaluated(&evaluated, files, fonts).map_err(|e| stopped(&e))?;
     let mut found = built.diagnostics.clone();
     {
@@ -176,11 +174,7 @@ pub(crate) fn build_scratch(
             _ => deck.push(d),
         }
     }
-    Ok(Scratch {
-        built,
-        deck,
-        slides,
-    })
+    Ok(Scratch { deck, slides })
 }
 
 /// The index of the scratch slide a diagnostic is about.
@@ -263,46 +257,35 @@ fn contract_of(
 }
 
 /// The picture a sample's picture role shows: the first of the deck folder.
-pub(crate) fn deck_picture(files: &Files) -> Option<String> {
+pub(crate) fn deck_picture(files: &dyn DocumentFiles) -> Option<String> {
     files
-        .keys()
+        .paths()
         .find(|p| {
             let p = p.to_ascii_lowercase();
             [".png", ".jpg", ".jpeg", ".gif"]
                 .iter()
                 .any(|e| p.ends_with(e))
         })
-        .cloned()
+        .map(str::to_string)
 }
 
-/// The sample call of each design, as the build check and the sample previews make it.
+/// The sample call of each design, as the build check makes it.
 fn sample_calls(
     registry: &Registry,
     contract: &ComponentContract,
     designs: &[&DesignMeta],
     spec: &SampleSpec,
     settings: &BTreeMap<String, Prop>,
-    files: &Files,
+    files: &dyn DocumentFiles,
 ) -> Result<Vec<Node>, QueryError> {
-    let picture = deck_picture(files);
+    let roles: Vec<SampleRole> = contract.roles.iter().map(SampleRole::of_meta).collect();
     designs
         .iter()
         .map(|design| {
             let mut call = registry
                 .sample_call(contract, design, spec)
                 .map_err(|e| QueryError::edit(format!("{} {}: {e}", contract.id, design.id)))?;
-            if let Some(path) = &picture {
-                for role in contract
-                    .roles
-                    .iter()
-                    .filter(|r| r.kind == RoleKind::Picture)
-                {
-                    if call.props.contains_key(role.name) {
-                        call.props
-                            .insert(role.name.to_string(), Prop::String(path.clone()));
-                    }
-                }
-            }
+            show_picture(&mut call, &roles, files);
             call.props
                 .extend(settings.iter().map(|(k, v)| (k.clone(), v.clone())));
             // A slide pattern fills the slide itself: it takes no place on the stage.
@@ -316,10 +299,10 @@ fn sample_calls(
 }
 
 /// The deck a sample or a preview stands on: its files, which serve assets, fonts and data,
-/// its evaluated tree, of which only the masters are read, and the fonts text is measured in.
+/// its evaluated tree, of which only a master is read, and the fonts text is measured in.
 #[derive(Clone, Copy)]
 pub struct SampleDeck<'a> {
-    pub files: &'a Files,
+    pub files: &'a dyn DocumentFiles,
     pub tree: &'a Node,
     pub fonts: Option<&'a Arc<AppFonts>>,
 }
@@ -418,12 +401,18 @@ pub fn design_diagnostics(
 }
 
 /// What a preview draws.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum PreviewSource {
-    /// The call at an element path of the deck: its content and settings, with the settings
-    /// of [`design_previews`] laid over its own.
-    Element { element: String },
-    /// The contract's sample.
+    /// The call at an element path of the deck as a swap to the design leaves it, with the
+    /// settings of the request laid over its own, on a slide of the look of its own: at
+    /// `frame`, where the deck draws it now ([`call_frame`](crate::call_frame)), or, for none,
+    /// where the call itself says.
+    Element {
+        element: String,
+        frame: Option<Frame>,
+    },
+    /// The call an insert of the design writes ([`new_call`](crate::new_call)), at the size it
+    /// stands at in the deck.
     Sample(SampleSpec),
 }
 
@@ -432,32 +421,51 @@ pub enum PreviewSource {
 pub struct DesignPreview<R> {
     pub component: String,
     pub design: String,
-    pub version: u32,
+    /// The version of a library design; a design of the deck has none.
+    pub version: Option<u32>,
     /// What the caller's draw function made of the design's slide.
     pub drawn: R,
-    /// The text that does not fit its box, as the sample build found it.
-    pub overflow: Vec<Diagnostic>,
     /// Whether the drawing came from the cache.
     pub cached: bool,
 }
 
-/// What a preview drew, kept by what it was drawn from. A drawing of a selected call is kept
-/// until the selection is let go ([`release_selection`](Self::release_selection)); a drawing
-/// of a contract's sample until a theme or a master changes. The cache holds nothing for a
-/// deck's slides, so an edit of a slide leaves it as it is.
+/// How often a [`PreviewCache`] went past what it holds.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PreviewWork {
+    /// The stages set: one, and one more each time the previews move to another slide layout
+    /// or an edit of the theme, the master or the layout changes it.
+    pub stages: usize,
+    /// The calls built.
+    pub built: usize,
+}
+
+struct Kept<R> {
+    drawn: R,
+    /// The files the drawing shows, a picture among them, as they were.
+    assets: Vec<(String, AssetId)>,
+}
+
+/// What a preview drew, kept by what it was drawn from. A drawing of a call of the deck is
+/// kept until the selection is let go ([`release_selection`](Self::release_selection)), a
+/// sample's until the previews stand on another stage. The cache holds nothing for a deck's
+/// slides, so an edit of a slide leaves it as it is.
 pub struct PreviewCache<R> {
-    /// The hash of the masters the entries were drawn on.
-    stage: String,
-    entries: HashMap<String, (R, Vec<Diagnostic>)>,
+    /// What the drawings stand on, with the deck's own font files.
+    stage: Option<(Stage, Vec<(String, AssetId)>)>,
+    kept: HashMap<String, Kept<R>>,
     selection: HashSet<String>,
+    faces: DocumentFaces,
+    work: PreviewWork,
 }
 
 impl<R> Default for PreviewCache<R> {
     fn default() -> Self {
         PreviewCache {
-            stage: String::new(),
-            entries: HashMap::new(),
+            stage: None,
+            kept: HashMap::new(),
             selection: HashSet::new(),
+            faces: DocumentFaces::default(),
+            work: PreviewWork::default(),
         }
     }
 }
@@ -467,187 +475,196 @@ impl<R> PreviewCache<R> {
         Self::default()
     }
 
-    /// Lets go of the drawings of selected calls, as closing the previews does.
+    /// Lets go of the drawings of calls of the deck, as closing the previews does.
     pub fn release_selection(&mut self) {
         for key in self.selection.drain() {
-            self.entries.remove(&key);
+            self.kept.remove(&key);
         }
     }
 
     /// How many drawings the cache holds.
     pub fn len(&self) -> usize {
-        self.entries.len()
+        self.kept.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
+        self.kept.is_empty()
+    }
+
+    /// What the previews drawn through this cache built.
+    pub fn work(&self) -> PreviewWork {
+        self.work
+    }
+
+    /// Stands the previews on `stage`, letting go of every drawing where they stood on another.
+    fn stand_on(&mut self, stage: Stage, files: &dyn DocumentFiles) {
+        let fonts: Vec<(String, AssetId)> = files
+            .paths_under(FONT_FOLDER)
+            .filter_map(|path| Some((path.to_string(), files.id(path).ok()?)))
+            .collect();
+        let on = Some((stage, fonts));
+        if self.stage != on {
+            self.kept.clear();
+            self.selection.clear();
+            self.stage = on;
+            self.work.stages += 1;
+        }
     }
 }
 
-/// The key of a drawing: the design and its version, the hash of what it was drawn from, the
-/// settings laid over it and the masters it stands on.
-fn preview_key(design: &DesignMeta, from: &str, settings: &str, stage: &str) -> String {
+/// What a preview draws: `design` of `component` as the call `source` names, with `settings`
+/// laid over the call's props, one of no value ([`Prop::Null`]) taken out of them.
+#[derive(Clone, Copy)]
+pub struct PreviewRequest<'a> {
+    pub source: &'a PreviewSource,
+    pub component: &'a str,
+    pub design: &'a str,
+    pub settings: &'a BTreeMap<String, Prop>,
+    /// The slide layout a sample stands on, that of the slide shown; for none, the stage of
+    /// the checks. A call of the deck stands on its own slide's.
+    pub layout: Option<&'a str>,
+}
+
+/// The key of a drawing: the design and its version, the call it draws with the versions
+/// pinned for it, the slide it stands on and where, and, for a design of the deck, the files
+/// its drawing reads.
+fn preview_key(made: &Made<'_>, slide: &Node, at: Option<&Frame>) -> String {
+    let reads = made.reads.as_ref().map(identity);
     hex_sha256(
         format!(
-            "{}/{}@{}|{from}|{settings}|{stage}",
-            design.component, design.id, design.version
+            "{:?}|{}|{:?}|{:?}|{:?}|{:?}|{:?}|{at:?}|{reads:?}",
+            made.version(),
+            made.call.component,
+            made.call.props,
+            made.call.children,
+            made.pins,
+            slide.props,
+            slide.children,
         )
         .as_bytes(),
     )
 }
 
-/// What a preview draws: each design of `component` (all of them where `designs` is empty) as
-/// the call `source` names, with `settings` laid over the call's props.
-#[derive(Clone, Copy)]
-pub struct PreviewRequest<'a> {
-    pub source: &'a PreviewSource,
-    pub component: &'a str,
-    pub designs: &'a [&'a str],
-    pub settings: &'a BTreeMap<String, Prop>,
-}
-
-/// Draws the designs `request` names through `draw`, which makes
-/// what the caller shows of the built slide at the given index (a display list). Drawings
-/// already in `cache` are not built again; the designs that are not are built together as the
-/// slides of one scratch deck. `tree` is the deck's evaluated tree, of which only the masters
-/// are read, so a query costs the masters and one slide per design.
-pub fn design_previews<R: Clone>(
+/// Draws the design `request` names through `draw`, which makes what the caller shows of the
+/// one slide built, or gives the drawing `cache` holds. A library design and one the deck or a
+/// kit declares draw alike, at the versions the deck pins or an insert would pin. One preview
+/// builds the stage and the one call: nothing of it grows with the deck's slides.
+pub fn design_preview<R: Clone>(
     registry: &Registry,
     deck: &SampleDeck<'_>,
     request: &PreviewRequest<'_>,
     cache: &mut PreviewCache<R>,
-    draw: &mut dyn FnMut(&Built, usize) -> R,
-) -> Result<Vec<DesignPreview<R>>, QueryError> {
-    let SampleDeck { files, tree, fonts } = *deck;
-    let PreviewRequest {
-        source,
-        component,
-        designs,
-        settings,
-    } = *request;
-    let contract = contract_of(registry, component)?;
-    let designs = designs_of(registry, contract, designs)?;
-    let (layout, call) = match source {
-        PreviewSource::Element { element } => {
-            let node = node_at(tree, element).ok_or_else(|| QueryError::NoElement {
-                element: element.clone(),
-            })?;
-            if node.component != contract.id
-                && registry.contract_of_tag(&node.component).map(|c| c.id) != Some(contract.id)
-            {
-                return Err(QueryError::edit(format!(
-                    "{element}: <{}> is no call of {}",
-                    node.component, contract.id
-                )));
-            }
-            (slide_layout(tree, node), Some(node))
+    draw: &mut dyn FnMut(&Built) -> R,
+) -> Result<DesignPreview<R>, QueryError> {
+    let SampleDeck { files, tree, .. } = *deck;
+    let components = DeckComponents::of_files(registry, files);
+    let design = (request.component, request.design);
+    let (made, slide, layout, at) = match request.source {
+        PreviewSource::Element { element, frame } => {
+            let made = swapped(
+                registry,
+                &components,
+                deck,
+                element,
+                design,
+                request.settings,
+            )?;
+            let slide = node_at(tree, element)
+                .map(|node| standing_in(tree, &node.path))
+                .and_then(|around| around.into_iter().find(|n| n.component == "Slide"));
+            let layout = slide.map(|s| named(s, "layout")).filter(|l| !l.is_empty());
+            let own = slide.map_or_else(|| Node::new("Slide"), dressed_as);
+            (made, own, layout, frame.as_ref())
         }
-        PreviewSource::Sample(_) => (None, None),
+        PreviewSource::Sample(spec) => (
+            made(registry, &components, deck, design, spec, request.settings)?,
+            Node::new("Slide"),
+            request.layout,
+            None,
+        ),
     };
-    let stage = stage(tree, layout.as_deref())?;
-    let on = stage_hash(&stage);
-    if cache.stage != on {
-        cache.entries.clear();
-        cache.selection.clear();
-        cache.stage = on.clone();
-    }
-    let settings_text = format!("{settings:?}");
-    let from = match (source, call) {
-        (PreviewSource::Element { .. }, Some(node)) => {
-            format!("{:?}|{:?}|{:?}", node.component, node.props, node.children)
-        }
-        (PreviewSource::Sample(spec), _) => format!("sample|{spec:?}"),
-        (PreviewSource::Element { .. }, None) => String::new(),
+    cache.stand_on(stage(tree, layout)?, files);
+    let answer = |drawn: R, cached: bool| DesignPreview {
+        component: request.component.to_string(),
+        design: request.design.to_string(),
+        version: made.version(),
+        drawn,
+        cached,
     };
-    let selected = matches!(source, PreviewSource::Element { .. });
-    let keys: Vec<String> = designs
-        .iter()
-        .map(|d| preview_key(d, &from, &settings_text, &on))
-        .collect();
-    let missing: Vec<usize> = (0..designs.len())
-        .filter(|i| !cache.entries.contains_key(&keys[*i]))
-        .collect();
-    if !missing.is_empty() {
-        let wanted: Vec<&'static DesignMeta> = missing.iter().map(|i| designs[*i]).collect();
-        let calls = match (source, call) {
-            (PreviewSource::Sample(spec), _) => {
-                sample_calls(registry, contract, &wanted, spec, settings, files)?
-            }
-            (PreviewSource::Element { .. }, Some(node)) => wanted
-                .iter()
-                .map(|d| {
-                    let mut c = node.clone();
-                    // As a swap would leave the call: the design settings the design does
-                    // not take are gone.
-                    if let Some((_, current)) = registry.call_design(node) {
-                        for prop in removed_settings(registry, contract, current, d, node) {
-                            c.props.remove(&prop);
-                        }
-                    }
-                    c.component = contract.id.to_string();
-                    c.props
-                        .insert(DESIGN_PROP.into(), Prop::String(d.id.to_string()));
-                    c.props
-                        .extend(settings.iter().map(|(k, v)| (k.clone(), v.clone())));
-                    as_drawn(registry, contract, d, c)
-                })
-                .collect::<Result<_, _>>()?,
-            (PreviewSource::Element { .. }, None) => Vec::new(),
-        };
-        let scratch = build_scratch(&stage, calls, files, fonts).map_err(|failures| {
-            QueryError::edit(format!(
-                "the preview does not build: {}",
-                failures
-                    .iter()
-                    .map(|f| f.message.as_str())
-                    .collect::<Vec<_>>()
-                    .join("; ")
-            ))
-        })?;
-        for (n, i) in missing.iter().enumerate() {
-            let drawn = draw(&scratch.built, n);
-            cache
-                .entries
-                .insert(keys[*i].clone(), (drawn, overflows(&scratch.slides[n])));
-            if selected {
-                cache.selection.insert(keys[*i].clone());
-            }
-        }
+    let key = preview_key(&made, &slide, at);
+    if let Some(kept) = cache.kept.get(&key)
+        && kept
+            .assets
+            .iter()
+            .all(|(path, id)| files.id(path).is_ok_and(|now| now == *id))
+    {
+        return Ok(answer(kept.drawn.clone(), true));
     }
-    Ok(designs
-        .iter()
-        .enumerate()
-        .map(|(i, d)| {
-            let (drawn, overflow) = cache.entries[&keys[i]].clone();
-            DesignPreview {
-                component: component.to_string(),
-                design: d.id.to_string(),
-                version: d.version,
-                drawn,
-                overflow,
-                cached: !missing.contains(&i),
-            }
-        })
-        .collect())
+    let slide_level = components
+        .contract_of(registry, request.component)
+        .is_some_and(|c| c.level() == Level::Slide);
+    let call = made.call.clone();
+    let call = match (request.source, at) {
+        (PreviewSource::Sample(_), _) if !slide_level => in_the_corner(
+            made.evaluated(registry, call)?,
+            slide_size(tree).unwrap_or(DEFAULT_SLIDE_SIZE),
+        ),
+        (PreviewSource::Element { .. }, Some(frame)) if !slide_level => {
+            framed(made.evaluated(registry, filling(call, frame))?, frame)
+        }
+        _ => made.evaluated(registry, call)?,
+    };
+    // A block is drawn alone on the slide's background, its master's shapes left out.
+    let slide = match slide_level {
+        true => slide,
+        false => slide.prop("showMasterSp", Prop::Bool(false)),
+    };
+    let Some((stage, _)) = &cache.stage else {
+        return Err(QueryError::edit("a preview stands on no stage".to_string()));
+    };
+    let built = built_alone(stage, deck, slide.child(call), &made, &mut cache.faces)?;
+    cache.work.built += 1;
+    let assets = &DeckModel::of(&built).deck.assets;
+    let assets = assets
+        .paths()
+        .filter_map(|path| Some((path.to_string(), files.id(path).ok()?)))
+        .collect();
+    let drawn = draw(&built);
+    if matches!(request.source, PreviewSource::Element { .. }) {
+        cache.selection.insert(key.clone());
+    }
+    cache.kept.insert(
+        key,
+        Kept {
+            drawn: drawn.clone(),
+            assets,
+        },
+    );
+    Ok(answer(drawn, false))
 }
 
-/// The `layout` of the slide `node` stands on in `tree`: the slide is among the ancestors of
-/// the node, which a section may wrap.
-fn slide_layout(tree: &Node, node: &Node) -> Option<String> {
-    let under = |n: &Node| {
-        node.path.0.len() > n.path.0.len() && node.path.0[..n.path.0.len()] == n.path.0[..]
-    };
-    if !under(tree) {
-        return None;
-    }
-    if tree.component == "Slide" {
-        return match tree.props.get("layout") {
-            Some(Prop::String(id)) => Some(id.clone()),
-            _ => None,
-        };
-    }
-    tree.children.iter().find_map(|c| match c {
-        Child::Node(n) => slide_layout(n, node),
-        Child::Text(_) => None,
+/// `slide`, which holds a call of `made`, built alone on `stage` with the versions the call
+/// pins laid in the deck's config.
+pub(crate) fn built_alone(
+    stage: &Stage,
+    deck: &SampleDeck<'_>,
+    slide: Node,
+    made: &Made<'_>,
+    faces: &mut DocumentFaces,
+) -> Result<Built, QueryError> {
+    let config = pinned_config(deck.files, &made.pins)?;
+    let own = config.map(|(path, text)| (path.to_string(), text.into_bytes()));
+    let beside = Beside::new(deck.files, own.into_iter().collect());
+    build_beside(&scratch_tree(stage, [slide]), &beside, deck.fonts, faces).map_err(|e| {
+        QueryError::edit(format!(
+            "{} {} does not build: {}",
+            made.call.component,
+            made.by.id(),
+            stopped(&e)
+                .iter()
+                .map(|f| f.message.as_str())
+                .collect::<Vec<_>>()
+                .join("; ")
+        ))
     })
 }

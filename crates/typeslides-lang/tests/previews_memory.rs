@@ -15,7 +15,7 @@ use typecore_doc::Files;
 use typecore_ooxml::write_fragment;
 use typecore_registry::{Child, Node, Prop};
 use typeslides_doc::{DeckModel, ENTRY, evaluate, read_folder};
-use typeslides_lang::{PreviewCache, PreviewRequest, PreviewSource, SampleDeck, design_previews};
+use typeslides_lang::{PreviewCache, PreviewRequest, PreviewSource, SampleDeck, design_preview};
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::Registry;
 use typeslides_registry::contract::SampleSpec;
@@ -51,9 +51,9 @@ fn path_of(node: &Node, key: &str) -> Option<String> {
     })
 }
 
-fn slide_xml(built: &Built, index: usize) -> String {
+fn slide_xml(built: &Built) -> String {
     let deck_model = DeckModel::of(built);
-    write_fragment(&deck_model.deck.slides[index].slide, "p:sld")
+    write_fragment(&deck_model.deck.slides[0].slide, "p:sld")
 }
 
 #[test]
@@ -64,7 +64,10 @@ fn the_allocations_held_stay_level_over_previews_opened_and_closed() {
     let registry = Registry::new(&PRESENTATION_COMPONENTS);
     let fonts = app_fonts();
     let mut cache = PreviewCache::<String>::new();
-    let element = PreviewSource::Element { element: path };
+    let element = PreviewSource::Element {
+        element: path,
+        frame: None,
+    };
     let sample = PreviewSource::Sample(SampleSpec::default());
     let none = BTreeMap::new();
     let mut held = Vec::new();
@@ -76,23 +79,26 @@ fn the_allocations_held_stay_level_over_previews_opened_and_closed() {
             Prop::String(format!("{}pt", 12 + round)),
         )]);
         for (source, settings) in [(&element, &size), (&sample, &none)] {
-            design_previews(
-                &registry,
-                &SampleDeck {
-                    files: &files,
-                    tree: &tree,
-                    fonts: Some(&fonts),
-                },
-                &PreviewRequest {
-                    source,
-                    component: "KpiTile",
-                    designs: &[],
-                    settings,
-                },
-                &mut cache,
-                &mut slide_xml,
-            )
-            .expect("the previews draw");
+            for design in registry.designs("KpiTile") {
+                design_preview(
+                    &registry,
+                    &SampleDeck {
+                        files: &files,
+                        tree: &tree,
+                        fonts: Some(&fonts),
+                    },
+                    &PreviewRequest {
+                        source,
+                        component: "KpiTile",
+                        design: design.id,
+                        settings,
+                        layout: None,
+                    },
+                    &mut cache,
+                    &mut slide_xml,
+                )
+                .expect("the preview draws");
+            }
         }
         cache.release_selection();
         held.push((round, alive(), bytes_alive()));

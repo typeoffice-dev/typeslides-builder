@@ -118,37 +118,9 @@ fn design_settings(registry: &Registry, design: &DesignMeta, pins: &Pins) -> Vec
         .unwrap_or_default()
 }
 
-/// The design settings the call `node` states that `next` does not take though `current`,
-/// the design it draws through now, does: the ones a swap takes out.
-pub(crate) fn removed_settings(
-    registry: &Registry,
-    _contract: &ComponentContract,
-    current: &DesignMeta,
-    next: &DesignMeta,
-    node: &Node,
-) -> Vec<String> {
-    removed_settings_with(registry, current, next, node, &Pins::default())
-}
-
-/// [`removed_settings`] for a deck that pins the library versions `pins`.
-fn removed_settings_with(
-    registry: &Registry,
-    current: &DesignMeta,
-    next: &DesignMeta,
-    node: &Node,
-    pins: &Pins,
-) -> Vec<String> {
-    let kept = design_settings(registry, next, pins);
-    design_settings(registry, current, pins)
-        .into_iter()
-        .filter(|s| !kept.contains(s) && node.props.contains_key(*s))
-        .map(str::to_string)
-        .collect()
-}
-
 /// A design a call draws through: the library's, or one of the deck's.
 #[derive(Clone, Copy)]
-enum Drawn<'a> {
+pub(crate) enum Drawn<'a> {
     Library(&'static DesignMeta),
     Deck { tag: &'a str, id: &'a str },
 }
@@ -156,20 +128,20 @@ enum Drawn<'a> {
 /// What a design swap or a hidden-content query knows of one call: the component it names,
 /// the contract version that decides which designs it may take, and the design it draws
 /// through now.
-struct Callee<'t> {
-    node: &'t Node,
-    component: String,
+pub(crate) struct Callee<'t> {
+    pub(crate) node: &'t Node,
+    pub(crate) component: String,
     /// The library contract of the component, where it has one.
-    contract: Option<&'static ComponentContract>,
+    pub(crate) contract: Option<&'static ComponentContract>,
     /// The version of the contract the call is judged by: the library contract at the deck's
     /// pin, else the deck's own.
-    version: u32,
-    current: Drawn<'t>,
+    pub(crate) version: u32,
+    pub(crate) current: Drawn<'t>,
 }
 
 /// The call at `element` of the evaluated `tree`: a call the deck answers (a deck component,
 /// or a library contract drawn through a deck design) or a library call.
-fn callee<'t>(
+pub(crate) fn callee<'t>(
     registry: &Registry,
     deck: Option<&'t DeckComponents>,
     tree: &'t Node,
@@ -210,7 +182,7 @@ fn callee<'t>(
 }
 
 impl Drawn<'_> {
-    fn id(&self) -> String {
+    pub(crate) fn id(&self) -> String {
         match self {
             Drawn::Library(d) => d.id.to_string(),
             Drawn::Deck { id, .. } => (*id).to_string(),
@@ -237,7 +209,7 @@ impl Drawn<'_> {
     }
 
     /// The roles and list items `node` states that it does not draw.
-    fn hidden(
+    pub(crate) fn hidden(
         &self,
         registry: &Registry,
         deck: Option<&DeckComponents>,
@@ -257,7 +229,7 @@ impl Drawn<'_> {
 }
 
 /// The design settings the call `node` states that `next` does not take though `current` does.
-fn removed_between(
+pub(crate) fn removed_between(
     registry: &Registry,
     deck: Option<&DeckComponents>,
     current: &Drawn<'_>,
@@ -271,6 +243,93 @@ fn removed_between(
         .into_iter()
         .filter(|s| !kept.contains(s) && node.props.contains_key(s))
         .collect()
+}
+
+/// The name of the refusal of a design that needs a newer version of its component's contract
+/// than the deck builds, which the refusal's message starts with.
+const DESIGN_NEEDS_CONTRACT: &str = "design-needs-contract";
+
+/// Whether `error` refuses a design until its component is updated in the deck: the design
+/// needs a newer version of the contract than the deck builds.
+#[must_use]
+pub fn needs_component_update(error: &QueryError) -> bool {
+    matches!(error, QueryError::Edit { message }
+        if message.split(':').next() == Some(DESIGN_NEEDS_CONTRACT))
+}
+
+/// The design `design` of `component` as an edit puts it into a deck that pins the library
+/// versions `pins` and builds the component's contract at `version`: what draws it, and the
+/// version the edit pins. A design of the deck has no version to pin. A library design the
+/// deck does not pin yet goes in at its newest version, which the edit pins where an unpinned
+/// design would build at another; one the deck pins goes in at the version it pins. A design
+/// that needs a newer contract than `version` is refused as `design-needs-contract`, the
+/// component to be updated first.
+pub(crate) fn put_in<'a>(
+    registry: &Registry,
+    deck: Option<&'a DeckComponents>,
+    pins: &Pins,
+    component: &str,
+    contract: Option<&'static ComponentContract>,
+    version: u32,
+    design: &str,
+) -> Result<(Drawn<'a>, Option<u32>), QueryError> {
+    let needs = |design: &str, needed: u32| {
+        QueryError::edit(format!(
+            "{DESIGN_NEEDS_CONTRACT}: design {design} of {component} needs contract version {needed}, and the deck pins version {version}: update {component} first"
+        ))
+    };
+    let own = deck.and_then(|d| d.get(component));
+    if let Some((folder, (id, _))) = own.and_then(|f| Some((f, f.designs.get_key_value(design)?))) {
+        // A kit design states the least contract version it draws, as a library design does.
+        if let Some(needed) = deck.and_then(|d| d.needs_contract(component, id, version)) {
+            return Err(needs(id, needed));
+        }
+        let drawn = Drawn::Deck {
+            tag: &folder.tag,
+            id,
+        };
+        return Ok((drawn, None));
+    }
+    let contract = contract.ok_or_else(|| {
+        let ids = deck
+            .map(|d| d.design_ids(registry, component))
+            .unwrap_or_default();
+        QueryError::edit(format!(
+            "{component} has no design {design:?}: its designs are {}",
+            ids.join(", ")
+        ))
+    })?;
+    let newest = registry.design(contract.id, design).ok_or_else(|| {
+        let mut ids: Vec<String> = registry
+            .designs(contract.id)
+            .iter()
+            .map(|d| d.id.to_string())
+            .collect();
+        ids.extend(own.into_iter().flat_map(|f| f.designs.keys().cloned()));
+        QueryError::edit(format!(
+            "{} has no design {design:?}: its designs are {}",
+            contract.id,
+            ids.join(", ")
+        ))
+    })?;
+    match pins.pinned_design(contract.id, newest.id) {
+        Some(version) => Ok((
+            Drawn::Library(
+                registry
+                    .design_pinned(contract.id, newest.id, pins)
+                    .filter(|d| d.version == version)
+                    .unwrap_or(newest),
+            ),
+            None,
+        )),
+        None if newest.version > pins::UNPINNED => {
+            if newest.requires_contract > version {
+                return Err(needs(newest.id, newest.requires_contract));
+            }
+            Ok((Drawn::Library(newest), Some(newest.version)))
+        }
+        None => Ok((Drawn::Library(newest), None)),
+    }
 }
 
 /// The edits that make the call at `element` draw through `design`, with the content the
@@ -293,77 +352,15 @@ pub fn swap_design_edits(
     let pins = &pins_of(files);
     let callee = callee(registry, deck, tree, element, pins)?;
     let node = callee.node;
-    let own = deck.and_then(|d| d.get(&callee.component));
-    let (next, pin) = match own.and_then(|f| f.designs.get_key_value(design)) {
-        Some((id, _)) => {
-            // A kit design states the least contract version it draws, as a library design does.
-            if let Some(needs) =
-                deck.and_then(|d| d.needs_contract(&callee.component, id, callee.version))
-            {
-                return Err(QueryError::edit(format!(
-                    "design-needs-contract: design {id} of {} needs contract version {needs}, and the deck pins version {}: update {} first",
-                    callee.component, callee.version, callee.component
-                )));
-            }
-            (
-                Drawn::Deck {
-                    tag: &callee.component,
-                    id,
-                },
-                None,
-            )
-        }
-        None => {
-            let contract = callee.contract.ok_or_else(|| {
-                let ids = deck
-                    .map(|d| d.design_ids(registry, &callee.component))
-                    .unwrap_or_default();
-                QueryError::edit(format!(
-                    "{} has no design {design:?}: its designs are {}",
-                    callee.component,
-                    ids.join(", ")
-                ))
-            })?;
-            let newest = registry.design(contract.id, design).ok_or_else(|| {
-                let mut ids: Vec<String> = registry
-                    .designs(contract.id)
-                    .iter()
-                    .map(|d| d.id.to_string())
-                    .collect();
-                ids.extend(own.into_iter().flat_map(|f| f.designs.keys().cloned()));
-                QueryError::edit(format!(
-                    "{} has no design {design:?}: its designs are {}",
-                    contract.id,
-                    ids.join(", ")
-                ))
-            })?;
-            match pins.pinned_design(contract.id, newest.id) {
-                Some(version) => (
-                    Drawn::Library(
-                        registry
-                            .design_pinned(contract.id, newest.id, pins)
-                            .filter(|d| d.version == version)
-                            .unwrap_or(newest),
-                    ),
-                    None,
-                ),
-                None if newest.version > pins::UNPINNED => {
-                    if newest.requires_contract > callee.version {
-                        return Err(QueryError::edit(format!(
-                            "design-needs-contract: design {} of {} needs contract version {}, and the deck pins version {}: update {} first",
-                            newest.id,
-                            contract.id,
-                            newest.requires_contract,
-                            callee.version,
-                            contract.id
-                        )));
-                    }
-                    (Drawn::Library(newest), Some(newest.version))
-                }
-                None => (Drawn::Library(newest), None),
-            }
-        }
-    };
+    let (next, pin) = put_in(
+        registry,
+        deck,
+        pins,
+        &callee.component,
+        callee.contract,
+        callee.version,
+        design,
+    )?;
     let target = Target::Path {
         element: element.to_string(),
     };

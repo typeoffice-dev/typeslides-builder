@@ -183,28 +183,41 @@ fn pin_in(text: &str, key: &str, version: u32) -> Result<(Range<usize>, String),
     }
 }
 
+/// `config`, the text of a deck config or `None` for a deck without one, with each
+/// `(key, version)` of `pins` in its `library`: only the pins of a config change.
+pub(crate) fn pinned(config: Option<&str>, pins: &[(String, u32)]) -> Result<String, QueryError> {
+    let Some(config) = config else {
+        let members: Vec<String> = pins
+            .iter()
+            .map(|(k, v)| format!("    {}: {v}", serde_json::Value::String(k.clone())))
+            .collect();
+        return Ok(format!(
+            "{{\n  \"library\": {{\n{}\n  }}\n}}\n",
+            members.join(",\n")
+        ));
+    };
+    let mut text = config.to_string();
+    for (key, version) in pins {
+        let (range, replacement) = pin_in(&text, key, *version)?;
+        text.replace_range(range, &replacement);
+    }
+    Ok(text)
+}
+
 /// The patch that pins each `(key, version)` of `pins` in the deck config's `library`: a
 /// new config file with the pins when the deck has none, otherwise one patch of the file
 /// that changes only the pins.
 pub(crate) fn set_pins(files: &Files, pins: &[(String, u32)]) -> Result<Patch, QueryError> {
     let Some(bytes) = files.get(CONFIG) else {
-        let members: Vec<String> = pins
-            .iter()
-            .map(|(k, v)| format!("    {}: {v}", serde_json::Value::String(k.clone())))
-            .collect();
-        return Ok(Patch::create(
-            CONFIG,
-            format!("{{\n  \"library\": {{\n{}\n  }}\n}}\n", members.join(",\n")),
-        ));
+        return Ok(Patch::create(CONFIG, pinned(None, pins)?));
     };
     let before =
         std::str::from_utf8(bytes).map_err(|_| QueryError::edit(format!("{CONFIG}: not UTF-8")))?;
-    let mut text = before.to_string();
-    for (key, version) in pins {
-        let (range, replacement) = pin_in(&text, key, *version)?;
-        text.replace_range(range, &replacement);
-    }
-    Ok(Patch::new(CONFIG, 0..before.len(), text))
+    Ok(Patch::new(
+        CONFIG,
+        0..before.len(),
+        pinned(Some(before), pins)?,
+    ))
 }
 
 /// `text`, a deck config, with each `(kit, version)` of `kits` in its `kits` object: the version
