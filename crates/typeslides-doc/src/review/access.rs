@@ -172,6 +172,8 @@ pub(super) struct Checked {
     pub raw: Vec<Raw>,
     /// The slide's title placeholder, none when it has none.
     pub title: Option<Title>,
+    /// Where the elements stand whose place in the written order is not the one they read at.
+    pub out_of_order: Vec<Vec<usize>>,
 }
 
 /// Every per-slide check of `slide`.
@@ -180,7 +182,7 @@ pub(super) fn check(slide: &Slide<'_>, model: &DeckModel, inputs: Inputs) -> Che
     let title = title_of(slide);
     alt_text(slide, &slide.calls, &mut raw);
     missing_title(slide, title.as_ref(), &mut raw);
-    reading_order(
+    let out_of_order = reading_order(
         slide,
         &slide.calls,
         model.deck.presentation.rtl.unwrap_or(false),
@@ -188,7 +190,12 @@ pub(super) fn check(slide: &Slide<'_>, model: &DeckModel, inputs: Inputs) -> Che
     );
     table_header(slide, &mut raw);
     composition::run(slide, inputs, &mut raw);
-    Checked { inputs, raw, title }
+    Checked {
+        inputs,
+        raw,
+        title,
+        out_of_order,
+    }
 }
 
 /// The codes of one slide's checks.
@@ -458,8 +465,14 @@ fn visible_order(siblings: &[(usize, Rect)], rtl: bool) -> Vec<usize> {
 /// laid out in reverse), listed in the order written and in the order they read, reported
 /// where the two first differ. Items filled in order read as written, and the elements a
 /// library component expanded to are the component's to order, a call standing for its first
-/// element.
-fn reading_order(slide: &Slide<'_>, calls: &SlideCalls, rtl: bool, raw: &mut Vec<Raw>) {
+/// element. Answers where every element stands that is not written where it reads.
+fn reading_order(
+    slide: &Slide<'_>,
+    calls: &SlideCalls,
+    rtl: bool,
+    raw: &mut Vec<Raw>,
+) -> Vec<Vec<usize>> {
+    let mut out_of_order = Vec::new();
     let mut moved = BTreeSet::new();
     if let Some(root) = slide.plan {
         rearranged(root, false, &mut moved);
@@ -493,6 +506,13 @@ fn reading_order(slide: &Slide<'_>, calls: &SlideCalls, rtl: bool, raw: &mut Vec
         let Some(position) = written.iter().zip(&read).position(|(w, r)| w != r) else {
             continue;
         };
+        out_of_order.extend(
+            written
+                .iter()
+                .zip(&read)
+                .filter(|(w, r)| w != r)
+                .map(|(w, _)| slide.items[*w].location.clone()),
+        );
         let name = |ns: &[usize]| -> Vec<String> {
             ns.iter()
                 .take(6)
@@ -515,4 +535,5 @@ fn reading_order(slide: &Slide<'_>, calls: &SlideCalls, rtl: bool, raw: &mut Vec
             .expected([name(&read).join(" | ")]),
         );
     }
+    out_of_order
 }

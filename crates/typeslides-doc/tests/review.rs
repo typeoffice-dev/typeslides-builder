@@ -16,9 +16,10 @@ use typecore_doc::Files;
 use typecore_font::{AppFonts, extracted_face};
 use typeslides_doc::ElementRef;
 use typeslides_doc::{
-    CONFIG, Code, DeckModel, Diagnostic, ENTRY, Inventory, InventoryCache, LowContrast, LowWords, Measured, PLAN,
-    RenderReason, ReviewMemo, Severity, SlideRecord, build, deck_config, import_pptx, read_folder,
-    review, review_of, slide_records, slide_records_of,
+    CONFIG, Code, DeckModel, Diagnostic, ENTRY, Inventory, InventoryCache, LayoutKind, LowContrast,
+    LowWords, Measured, PLAN, RenderReason, ReviewMemo, Severity, SlideRecord, build, deck_config,
+    import_pptx, layout_groups, layout_placed, read_folder, review, review_of, slide_records,
+    slide_records_of,
 };
 use typeslides_model::schema::p;
 use typeslides_registry::kinds::SLIDE;
@@ -1332,15 +1333,9 @@ fn low_contrast(files: &Files, code: Code) -> (Diagnostic, LowContrast) {
     );
     let finding = found.iter().find(|d| d.code == code).expect("the finding");
     let slide = (code == Code::ContrastLow).then_some(0);
-    let low = memo
-        .low_contrast(&built, slide, finding)
-        .expect("its text");
+    let low = memo.low_contrast(&built, slide, finding).expect("its text");
     for other in found.iter().filter(|d| d.code != code) {
-        assert_eq!(
-            memo.low_contrast(&built, Some(0), other),
-            None,
-            "{other:?}"
-        );
+        assert_eq!(memo.low_contrast(&built, Some(0), other), None, "{other:?}");
     }
     (Diagnostic::clone(finding), low)
 }
@@ -1359,7 +1354,10 @@ fn a_finding_of_low_contrast_names_its_words_and_the_colors_that_pass() {
     };
     let part = r##"<P><R size="14pt" color="#1A1A1A">dark </R><Br /><R size="14pt" color="#EEEEEE">pale</R></P>"##;
     let (finding, low) = low_contrast(&slide(part), Code::ContrastLow);
-    assert_eq!(Some(&low.element), finding.element.as_ref().map(|e| &e.path));
+    assert_eq!(
+        Some(&low.element),
+        finding.element.as_ref().map(|e| &e.path)
+    );
     assert_eq!((low.slide, low.threshold), (0, 4.5));
     // The line break between the runs is a character of the paragraph.
     let words = LowWords {
@@ -1823,6 +1821,63 @@ fn items_filled_in_order_read_as_written_and_reversed_items_do_not() {
     let order = of(&found, Code::ReadingOrder);
     assert_eq!(order.len(), 1, "{found:#?}");
     at(order[0], &files, "key=\"one\"");
+}
+
+/// Each text not written where it reads is named, not only the first the finding points at, and
+/// what a layout fills in order is not. The layout's containers are told apart from the free
+/// elements beside them, by how they seat what they hold.
+#[test]
+fn every_text_not_written_where_it_reads_is_named_beside_the_layouts() {
+    let text = |key: &str, x: u32, y: u32| {
+        format!(
+            r#"      <TextBox key="{key}" frame={{{{ x: "{x}cm", y: "{y}cm", width: "6cm", height: "1cm" }}}}><P>{key}</P></TextBox>
+"#
+        )
+    };
+    let cards = r#"      <Box key="cards" position="absolute" inset="6cm auto auto 1cm" width="20cm" display="grid" gridTemplateColumns="1fr 1fr" gap="1cm">
+        <Box flexDirection="column"><TextBox key="a" height="2cm"><P>a</P></TextBox></Box>
+        <TextBox key="b" height="2cm"><P>b</P></TextBox>
+      </Box>
+      <Box key="notes" position="absolute" inset="10cm auto auto 1cm" width="20cm" flexDirection="column">
+        <TextBox key="c" height="1cm"><P>c</P></TextBox>
+      </Box>
+"#;
+    let slide = [
+        text("lead", 1, 3),
+        text("source", 1, 17),
+        cards.to_owned(),
+        text("badge", 1, 5),
+    ]
+    .concat();
+    let files = deck(&with_title("a", &slide), "{}");
+    let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let mut memo = ReviewMemo::default();
+    let found = memo.review(
+        &built,
+        &files,
+        None,
+        &mut DocumentFaces::default(),
+        &mut InventoryCache::default(),
+    );
+    let order: Vec<_> = found
+        .iter()
+        .filter(|d| d.code == Code::ReadingOrder)
+        .collect();
+    assert_eq!(order.len(), 1, "{order:#?}");
+    let named = memo.out_of_order(&built, 0);
+    assert_eq!(named.len(), 2, "{named:#?}");
+    assert_eq!(
+        Some(&named[0]),
+        order[0].element.as_ref().map(|e| &e.path),
+        "the first is the finding's"
+    );
+    let groups: Vec<(LayoutKind, usize)> = layout_groups(&built, 0)
+        .iter()
+        .map(|g| (g.kind, g.items.len()))
+        .collect();
+    assert_eq!(groups, [(LayoutKind::Grid, 2), (LayoutKind::Column, 1)]);
+    let placed: usize = groups.iter().map(|(_, items)| items).sum();
+    assert_eq!(layout_placed(&built, 0).len(), placed);
 }
 
 #[test]

@@ -20,9 +20,9 @@ use typecore_doc::Work;
 use typecore_font::AppFonts;
 use typecore_model::assets::DocumentFiles;
 use typeslides_doc::{
-    DeckModel, Inventory, InventoryCache, LowContrast, MeasureCache, PlanMemo, ReviewMemo, StyleInUse, TermReview,
-    VariantSelection, build_selected, check_plan, evaluate_variant, package_diagnostics,
-    placeholder_measures_with, review_of,
+    DeckModel, Inventory, InventoryCache, LowContrast, MeasureCache, PlanMemo, ReviewMemo,
+    StyleInUse, TermReview, VariantSelection, build_selected, check_plan, evaluate_variant,
+    package_diagnostics, placeholder_measures_with, review_of,
 };
 use typeslides_registry::Registry;
 // The shared check's types are named as the deck's own wrappers of them are.
@@ -36,7 +36,7 @@ use typecore_lang::{
 };
 use typecore_registry::glossary::GlossaryFile;
 use typecore_registry::steps::Pace;
-use typecore_registry::{Diagnostic, Measured, Node};
+use typecore_registry::{Diagnostic, ElementPath, Measured, Node};
 
 use crate::ast::SLIDES_LANG;
 use crate::deck_designs::{deck_designs, designs_diagnostics};
@@ -830,6 +830,12 @@ impl Checker {
         finding: &Diagnostic,
     ) -> Option<LowContrast> {
         self.kept().review.low_contrast(built, slide, finding)
+    }
+
+    /// The elements of the slide at `slide` that are not written where they read, of the last
+    /// check of `built`; no slide is read.
+    pub fn out_of_order(&self, built: &Built, slide: usize) -> Vec<ElementPath> {
+        self.kept().review.out_of_order(built, slide)
     }
 
     /// How many slides' reviews were made rather than taken from the last check.

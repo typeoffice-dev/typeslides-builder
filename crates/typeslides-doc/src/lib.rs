@@ -118,6 +118,7 @@ use typecore_doc::data::DataInputs;
 pub use typecore_doc::data::{DataFile, DataReport, DataStatus, DataUse};
 use typecore_doc::variants::{OverlayFiles, VariantEvaluated, apply};
 use typecore_font::AppFonts;
+use typecore_layout::taffy::{Display, FlexDirection};
 use typecore_layout::{Laid, NodeKind};
 pub use typecore_model::assets::{AssetError, DocumentFiles, FileBytes};
 use typecore_package::{CryptoError, Question};
@@ -665,17 +666,9 @@ pub fn with_deck(built: Built, deck: Arc<Deck>) -> Built {
 /// `built`: the leaves of its layout plan, which a `Box` or item props place, without the
 /// connectors the build routes ([`routed_connectors`]).
 pub fn layout_placed(built: &Built, index: usize) -> BTreeSet<Vec<usize>> {
-    fn leaves(node: &PlanNode, out: &mut BTreeSet<Vec<usize>>) {
-        match &node.kind {
-            NodeKind::Leaf(el) => {
-                out.insert(el.location.clone());
-            }
-            NodeKind::Container(children) => children.iter().for_each(|c| leaves(c, out)),
-        }
-    }
     let mut out = BTreeSet::new();
     if let Some(part) = slide_plan(built, index) {
-        leaves(&part.root, &mut out);
+        layout_leaves(&part.root, &mut out);
         out.retain(|location| !part.routes.contains_key(location));
     }
     out
@@ -712,6 +705,66 @@ pub fn computed_frames(built: &Built, index: usize) -> BTreeSet<Vec<usize>> {
         out.extend(part.routes.keys().cloned());
     }
     out
+}
+
+/// The shape-tree locations of the elements under `node`, added to `out`.
+fn layout_leaves(node: &PlanNode, out: &mut BTreeSet<Vec<usize>>) {
+    match &node.kind {
+        NodeKind::Leaf(el) => {
+            out.insert(el.location.clone());
+        }
+        NodeKind::Container(children) => children.iter().for_each(|c| layout_leaves(c, out)),
+    }
+}
+
+/// How a container of a layout seats what it holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayoutKind {
+    Grid,
+    Row,
+    Column,
+}
+
+/// One outermost container of a slide's layout: how it seats what it holds and the shape-tree
+/// locations of the elements in it, in the order they are written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LayoutGroup {
+    pub kind: LayoutKind,
+    pub items: Vec<Vec<usize>>,
+}
+
+/// The outermost containers (`Box`) of the layout of the slide at `index` of `built`, in the
+/// order they are written; one that holds no element is left out. An element placed by item props
+/// alone stands in none of them.
+pub fn layout_groups(built: &Built, index: usize) -> Vec<LayoutGroup> {
+    let Some(part) = slide_plan(built, index) else {
+        return Vec::new();
+    };
+    // The part's root is the slide itself; the containers under it are the ones written.
+    let NodeKind::Container(written) = &part.root.kind else {
+        return Vec::new();
+    };
+    written
+        .iter()
+        .filter(|node| matches!(node.kind, NodeKind::Container(_)))
+        .filter_map(|node| {
+            let mut items = BTreeSet::new();
+            layout_leaves(node, &mut items);
+            if items.is_empty() {
+                return None;
+            }
+            let style = node.style.style();
+            let kind = match (style.display, style.flex_direction) {
+                (Display::Grid, _) => LayoutKind::Grid,
+                (Display::Flex, FlexDirection::Row | FlexDirection::RowReverse) => LayoutKind::Row,
+                _ => LayoutKind::Column,
+            };
+            Some(LayoutGroup {
+                kind,
+                items: items.into_iter().collect(),
+            })
+        })
+        .collect()
 }
 
 /// The layout plan of the slide at `index` of `built`, found by the slide's unit: the build's

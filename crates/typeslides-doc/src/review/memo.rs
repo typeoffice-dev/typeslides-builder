@@ -42,7 +42,7 @@ use typecore_font::{AppFonts, FontSubstitution, InstalledRecord};
 use typecore_model::relationship::Relationship;
 use typecore_registry::part::PartId;
 use typecore_registry::steps::{Pace, block_on, yield_now};
-use typecore_registry::{Code, Diagnostic, Measured, Severity, Site};
+use typecore_registry::{Code, Diagnostic, ElementPath, Measured, Severity, Site};
 use typeslides_model::deck::Master;
 use typeslides_model::schema::p;
 use typeslides_registry::plan::PlanFile;
@@ -90,6 +90,8 @@ pub(super) struct SlideReview {
     placeholders: Vec<Placeholder>,
     fingerprint: Fingerprint,
     title: Option<Title>,
+    /// Where the elements stand that are not written where they read.
+    out_of_order: Vec<Vec<usize>>,
     /// What measuring its texts asked of the faces installed on the machine.
     installed: InstalledRecord,
 }
@@ -130,6 +132,7 @@ impl SlideReview {
             placeholders,
             fingerprint: rhythm::fingerprint_of(slide),
             title: slide.checked.title.clone(),
+            out_of_order: slide.checked.out_of_order.clone(),
             installed: slide.installed.clone(),
         }
     }
@@ -972,6 +975,21 @@ impl ReviewMemo {
             }),
             _ => None,
         }
+    }
+
+    /// The elements of the slide at `slide` whose place in the written order is not the one they
+    /// read at (`reading-order`), in the order written. Taken from what the
+    /// memo holds of the last review of `built`, so no slide is read.
+    pub fn out_of_order(&self, built: &Built, slide: usize) -> Vec<ElementPath> {
+        let slides = &DeckModel::of(built).deck.slides;
+        let review = slides
+            .get(slide)
+            .and_then(|s| self.slides.get(&s.key)?.1.as_ref());
+        review
+            .into_iter()
+            .flat_map(|r| &r.out_of_order)
+            .filter_map(|at| Some(element_site(built, slide, at).element?.path))
+            .collect()
     }
 
     /// The slides whose review the memo holds.
