@@ -134,6 +134,13 @@ impl ShowAxis {
         &self.segments
     }
 
+    /// The places in the order of the slide at `slide` of the deck: none for one the order leaves
+    /// out, several for one a custom show repeats.
+    #[must_use]
+    pub fn places(&self, slide: usize) -> &[usize] {
+        self.places.get(&slide).map_or(&[], Vec::as_slice)
+    }
+
     /// The width of the whole axis.
     #[must_use]
     pub fn width(&self) -> f64 {

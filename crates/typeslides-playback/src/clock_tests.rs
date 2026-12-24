@@ -1286,7 +1286,7 @@ fn an_edit_reads_the_sounds_of_the_slides_it_changed() {
     assert!(!plan.follow(&d, |_| true), "nothing changed");
     d.slides.swap(0, 2);
     assert!(plan.follow(&d, |_| false), "the slides moved");
-    let of: Vec<usize> = plan.sounds().map(|(slide, _)| slide).collect();
+    let of: Vec<usize> = plan.sounds().map(|(slide, ..)| slide).collect();
     assert_eq!(of, [2]);
     assert_eq!(plan, SoundPlan::new(&d));
 }

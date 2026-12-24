@@ -501,6 +501,9 @@ fn a_sound_plays_across_the_slides_the_show_plays() {
         .media(0, (0, 0.0), Some(5000.0), 6, whole)
         .expect("a place");
     assert_eq!((run.to, run.ended), (axis.left(3) + second, true));
+    let ends: Vec<f64> = axis.ends_from(0).take(3).collect();
+    assert_eq!(ends[2], edge, "the third slide played");
+    assert_eq!((axis.places(3), axis.places(9)), (&[3][..], &[][..]));
     // One that goes on stops being known at the click nobody recorded.
     let run = axis.media(0, (0, 0.0), None, 999, whole).expect("a place");
     let (x, played) = run.unknown.expect("a wait");

@@ -235,6 +235,15 @@ impl ShowAxis {
         Some(seen.run(from, edge))
     }
 
+    /// Where each slide the show plays from the part at `place` on is left, in order: the ends of a
+    /// medium that starts there and plays through one slide, two, and so on.
+    pub fn ends_from(&self, place: usize) -> impl Iterator<Item = f64> {
+        (self.segments.iter().enumerate())
+            .skip(place)
+            .filter(move |(at, segment)| *at == place || !segment.hidden)
+            .map(|(at, segment)| self.left(at) + segment.media_edge())
+    }
+
     /// The place of the last slide a medium of `slides` slides plays through from the part at
     /// `place`: the ones the show passes over are not counted.
     fn spanned(&self, place: usize, slides: u32) -> usize {

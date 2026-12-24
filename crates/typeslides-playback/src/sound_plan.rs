@@ -133,9 +133,10 @@ impl SoundPlan {
         self.slides.get(index).map_or(&[], |(_, sounds)| sounds)
     }
 
-    /// Every sound with the place of its slide in the deck.
-    pub fn sounds(&self) -> impl Iterator<Item = (usize, &PlannedSound)> {
-        (self.slides.iter().enumerate())
-            .flat_map(|(index, (_, sounds))| sounds.iter().map(move |sound| (index, sound)))
+    /// Every sound with the place of its slide in the deck and its own among the slide's.
+    pub fn sounds(&self) -> impl Iterator<Item = (usize, usize, &PlannedSound)> {
+        (self.slides.iter().enumerate()).flat_map(|(index, (_, sounds))| {
+            (sounds.iter().enumerate()).map(move |(at, sound)| (index, at, sound))
+        })
     }
 }
