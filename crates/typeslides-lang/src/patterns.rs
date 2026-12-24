@@ -11,7 +11,7 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 use typecore_doc::Files;
 use typecore_registry::{Child, Node, Prop};
 use typeslides_doc::evaluate;
@@ -21,7 +21,7 @@ use typeslides_registry::contract::{
 use typeslides_registry::{Registry, library_catalog};
 
 use crate::structured::prop;
-use typecore_lang::QueryError;
+use typecore_lang::{QueryError, prop_json};
 
 fn invalid(message: String) -> QueryError {
     QueryError::Structured { message }
@@ -107,23 +107,7 @@ fn child(value: &Value, pattern: &str) -> Result<Child, QueryError> {
 
 /// A prop value as a JavaScript expression.
 pub(crate) fn js(p: &Prop) -> String {
-    serde_json::to_string(&json(p)).unwrap_or_else(|_| "null".into())
-}
-
-fn json(p: &Prop) -> Value {
-    match p {
-        Prop::Null => Value::Null,
-        Prop::Bool(b) => Value::Bool(*b),
-        Prop::Number(n) => serde_json::Number::from_f64(*n).map_or(Value::Null, Value::Number),
-        Prop::String(s) => Value::String(s.clone()),
-        Prop::List(items) => Value::Array(items.iter().map(json).collect()),
-        Prop::Object(fields) => Value::Object(
-            fields
-                .iter()
-                .map(|(k, v)| (k.clone(), json(v)))
-                .collect::<Map<String, Value>>(),
-        ),
-    }
+    prop_json(p).to_string()
 }
 
 /// A child as JSX.
@@ -131,8 +115,8 @@ pub(crate) fn jsx(c: &Child) -> String {
     match c {
         Child::Text(t) => format!("{{{}}}", serde_json::to_string(t).unwrap_or_default()),
         Child::Node(n) => {
-            let props: BTreeMap<String, Value> =
-                n.props.iter().map(|(k, v)| (k.clone(), json(v))).collect();
+            let props: BTreeMap<&String, Value> =
+                n.props.iter().map(|(k, v)| (k, prop_json(v))).collect();
             let inner: String = n.children.iter().map(jsx).collect();
             format!(
                 "<{} {{...{}}}>{inner}</{}>",

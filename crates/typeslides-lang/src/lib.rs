@@ -66,6 +66,7 @@ mod structured;
 mod suggest;
 mod team;
 mod upgrade;
+mod values_design;
 
 use typecore_lang::QueryError;
 use typecore_lang::Run;
@@ -175,6 +176,7 @@ pub use team::{
 pub use upgrade::{
     ComponentUpgrade, DesignUpgrade, ManualSite, updatable_components, upgrade_edits,
 };
+pub use values_design::{DesignRecord, ValuesDesign, design_id_free, values_design};
 
 /// The built deck and its evaluated tree of a run, or why there is none.
 pub fn built(run: Run) -> Result<(Built, Node), QueryError> {

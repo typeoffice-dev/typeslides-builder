@@ -6,11 +6,11 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use typecore_registry::{Code, Node, Prop, object};
-use typeslides_registry::Registry;
 use typeslides_registry::contract::{
     CONTRACT_INVALID, DESIGN_INVALID, DeckComponents, Drawn, RecordCache, SampleSpec, SmartArtSwap,
     Subject,
 };
+use typeslides_registry::{Pins, Registry};
 
 const CONTRACT: &str = r#"{
   "id": "Card",
@@ -77,6 +77,96 @@ fn a_deck_folder_reads_as_its_components() {
     assert_eq!(drawing.limits, [("points", 3)]);
     assert!(drawing.hidden.is_empty());
     assert_eq!(drawing.values.len(), 1);
+}
+
+#[test]
+fn a_design_names_what_draws_it_and_the_values_laid_on_the_way() {
+    let registry = Registry::shared();
+    let deck = deck(&[
+        (
+            "components/Card/designs/calm.json",
+            r#"{ "component": "Card", "id": "calm", "version": 1, "form": { "values": { "base": "loud", "values": { "line": "none" } } }, "requiresContract": 1 }"#,
+        ),
+        (
+            "components/KeyMessage/designs/dusk.json",
+            r#"{ "component": "KeyMessage", "id": "dusk", "version": 1, "form": { "values": { "base": "subtle", "values": { "fill": { "scheme": "tx2" } } } }, "requiresContract": 1 }"#,
+        ),
+        (
+            "components/KpiTile/designs/tall.json",
+            r#"{ "component": "KpiTile", "id": "tall", "version": 1, "form": { "tree": "tall.tsx" }, "requiresContract": 1, "settings": [{ "name": "ruleColor", "type": "Color", "description": "The rule's color." }] }"#,
+        ),
+        (
+            "components/KpiTile/designs/tall.tsx",
+            "export default function Tall() { return null; }",
+        ),
+        (
+            "kits/harbor/components/KpiTile/designs/figure.json",
+            r#"{ "component": "KpiTile", "id": "figure", "version": 1, "form": { "tree": "figure.tsx" }, "requiresContract": 1 }"#,
+        ),
+        (
+            "kits/harbor/components/KpiTile/designs/figure.tsx",
+            "export default function Figure() { return null; }",
+        ),
+        (
+            "components/KpiTile/designs/quay.json",
+            r#"{ "component": "KpiTile", "id": "quay", "version": 1, "form": { "values": { "base": "harbor/figure", "values": { "valueSize": "36pt" } } }, "requiresContract": 1 }"#,
+        ),
+    ]);
+    assert_eq!(deck.findings(), &[]);
+    let pins = Pins::default();
+    let stated = |component: &str, design: &str| {
+        let basis = registry.basis(&deck, &pins, component, design).unwrap();
+        let values: Vec<String> = basis
+            .values
+            .iter()
+            .map(|(setting, value)| format!("{setting}={value}"))
+            .collect();
+        (basis.base, values)
+    };
+    // A values design of the deck over another: what draws them both, the values of both.
+    assert_eq!(
+        stated("Card", "calm"),
+        (
+            "basic".to_owned(),
+            vec![
+                r#"fill={"scheme":"accent2"}"#.to_owned(),
+                r#"line="none""#.to_owned()
+            ]
+        )
+    );
+    // Over a values design of the library: the library's drawing design, the nearer value of a
+    // setting both state.
+    assert_eq!(
+        stated("KeyMessage", "dusk"),
+        (
+            "band".to_owned(),
+            vec![
+                r#"color={"scheme":"tx1"}"#.to_owned(),
+                r#"fill={"scheme":"tx2"}"#.to_owned()
+            ]
+        )
+    );
+    assert_eq!(stated("KeyMessage", "band"), ("band".to_owned(), vec![]));
+    // A design of a kit is named as a call names it.
+    assert_eq!(
+        stated("KpiTile", "quay"),
+        (
+            "harbor/figure".to_owned(),
+            vec![r#"valueSize="36pt""#.to_owned()]
+        )
+    );
+    // The settings a value may be stated for: the contract's, and those of what draws.
+    let tall = registry.basis(&deck, &pins, "KpiTile", "tall").unwrap();
+    assert!(tall.has_setting("valueSize") && tall.has_setting("ruleColor"));
+    assert!(!tall.has_setting("upColor"), "a setting of another design");
+    // The first contract version with the settings named; a deck component has one version.
+    let chart = registry.basis(&deck, &pins, "BarChart", "basic").unwrap();
+    assert_eq!(chart.requires(registry, &["truncatedAxis"]), 1);
+    assert_eq!(chart.requires(registry, &["truncatedAxis", "descr"]), 2);
+    let calm = registry.basis(&deck, &pins, "Card", "calm").unwrap();
+    assert_eq!(calm.requires(registry, &["fill"]), 1);
+    assert!(registry.basis(&deck, &pins, "Card", "nowhere").is_err());
+    assert!(registry.basis(&deck, &pins, "Nowhere", "basic").is_err());
 }
 
 #[test]

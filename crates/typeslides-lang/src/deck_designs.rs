@@ -143,7 +143,7 @@ fn at_file(d: Diagnostic, file: &str) -> Diagnostic {
 /// whose masters the sample is built on. A design that conforms gives none.
 pub fn deck_design_diagnostics(
     registry: &Registry,
-    files: &Files,
+    files: &dyn DocumentFiles,
     tree: &Node,
     fonts: Option<&Arc<AppFonts>>,
     tag: &str,

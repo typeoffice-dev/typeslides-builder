@@ -20,6 +20,7 @@ use typecore_model::relationship::Relationship;
 use typecore_ooxml::ExtensionSet;
 use typecore_registry::{Diagnostic, Node, ProductComponents, TextSlotSpec};
 
+mod basis;
 pub mod batch;
 mod boxes;
 mod builds;

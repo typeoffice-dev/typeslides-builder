@@ -217,7 +217,7 @@ impl Registry {
     /// [`check_design_with`](Self::check_design_with) where the runtime runs
     /// (`typeslides_lang::check_tree_design`).
     pub fn check_design(&self, contract: &ComponentContract, design: &DesignMeta) -> Vec<Failure> {
-        let tree = match self.drawing_chain(contract, design) {
+        let tree = match self.drawing_chain(design, self.newest_pins()) {
             Ok((_, tree)) => tree,
             Err(message) => return vec![build(message)],
         };

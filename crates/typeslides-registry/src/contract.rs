@@ -35,10 +35,11 @@ use crate::Registry;
 use crate::library::generated;
 use crate::library::pins::Pins;
 
+pub use crate::basis::Basis;
 pub use crate::deck_components::{
     CONTRACT_INVALID, ContractMapping, ContractRef, ContractRole, DESIGN_INVALID, DeckComponent,
     DeckComponents, DeckDesign, Drawing, Drawn, FOLDER, INDEX, PLACEMENT_PROPS, RUNTIME_TABLE,
-    contract_path, runtime_module,
+    contract_path, design_path, runtime_module,
 };
 pub use crate::deck_records::RecordCache;
 pub use crate::library::conformance::{Check, Draw, Failure};
