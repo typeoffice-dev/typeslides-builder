@@ -20,7 +20,7 @@ use crate::DeckModel;
 
 /// What is written into it fed to a SHA-256, so a model's `Debug` text is hashed without
 /// being held.
-struct Hashing(Sha256);
+pub(in crate::same) struct Hashing(pub(in crate::same) Sha256);
 
 impl fmt::Write for Hashing {
     fn write_str(&mut self, s: &str) -> fmt::Result {
@@ -78,20 +78,25 @@ fn tree_shape(h: &mut Hashing, node: &PlanNode) {
 fn targets(h: &mut Hashing, deck: &Deck, rels: &[Relationship]) {
     for rel in rels {
         let _ = write!(h, "\u{3}{}\u{1}{:?}\u{1}", rel.id, rel.kind);
-        let _ = match &rel.target {
-            RelTarget::Asset(path) => write!(h, "asset {path} {:?}", deck.assets.id(path)),
-            RelTarget::Chart(i) => write!(h, "chart {:?}", deck.charts.get(*i)),
-            RelTarget::ExtendedChart(i) => {
-                write!(h, "extended chart {:?}", deck.extended_charts.get(*i))
-            }
-            RelTarget::Diagram(i) => write!(h, "diagram {:?}", deck.diagrams.get(*i)),
-            RelTarget::Product(ProductTarget::Part(i)) => write!(h, "tags {:?}", deck.tags.get(*i)),
-            target @ (RelTarget::External(_)
-            | RelTarget::Internal(_)
-            | RelTarget::Workbook
-            | RelTarget::Product(ProductTarget::Unit(_))) => write!(h, "{target:?}"),
-        };
+        target(h, deck, &rel.target);
     }
+}
+
+/// What a relationship targets, by content.
+pub(in crate::same) fn target(h: &mut Hashing, deck: &Deck, to: &RelTarget) {
+    let _ = match to {
+        RelTarget::Asset(path) => write!(h, "asset {path} {:?}", deck.assets.id(path)),
+        RelTarget::Chart(i) => write!(h, "chart {:?}", deck.charts.get(*i)),
+        RelTarget::ExtendedChart(i) => {
+            write!(h, "extended chart {:?}", deck.extended_charts.get(*i))
+        }
+        RelTarget::Diagram(i) => write!(h, "diagram {:?}", deck.diagrams.get(*i)),
+        RelTarget::Product(ProductTarget::Part(i)) => write!(h, "tags {:?}", deck.tags.get(*i)),
+        to @ (RelTarget::External(_)
+        | RelTarget::Internal(_)
+        | RelTarget::Workbook
+        | RelTarget::Product(ProductTarget::Unit(_))) => write!(h, "{to:?}"),
+    };
 }
 
 /// The slides of a build and their hashes, which a later build takes the hash of each slide it

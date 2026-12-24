@@ -103,8 +103,8 @@ pub use review::{
 };
 pub use same::{
     ChartContent, ContentSummary, DeckDiff, ElementDiff, ElementName, FieldChange, Moved,
-    SeriesContent, SlideChange, SlideContent, SlideDiff, SlideOrder, deck_diff, element_field_path,
-    element_frame, same_deck,
+    SeriesContent, SlideChange, SlideContent, SlideDiff, SlideOrder, deck_diff, design_hash,
+    element_field_path, element_frame, same_deck,
 };
 pub use slides_memo::{SlidesMemo, SlidesWork};
 pub use terms::{GLOSSARY, TermReview};
