@@ -83,6 +83,29 @@ fn items_past_the_room_of_their_layout_are_told_once_at_the_layout() {
 }
 
 #[test]
+fn a_gap_no_shorter_than_an_item_is_an_error_at_the_layout() {
+    let row = |key: &str, top: &str, gap: &str| {
+        let items = shapes(key, 3, "5cm", "");
+        placed(key, top, "", &items).replace("gap=\"1cm\"", &format!("gap=\"{gap}\""))
+    };
+    // A row as wide as its items: 5 cm each, and one cannot be moved back by all of that.
+    let body = [
+        row("chevrons", "2cm", "-0.5cm"),
+        row("stacked", "5cm", "-5cm"),
+        row("turned", "8cm", "-6cm"),
+    ];
+    let files = deck(&slide(&body.join("\n")), "{}");
+    let found = reviewed(&files);
+    let below = of(&found, Code::GapBelowLimit);
+    assert_eq!(below.len(), 2, "{below:#?}");
+    assert_eq!(below[0].severity, Severity::Error);
+    assert_eq!(below[0].actual.as_deref(), Some("-5cm across"));
+    assert_eq!(below[0].expected, ["more than -5cm across"]);
+    at(below[0], &files, "key=\"stacked\"");
+    at(below[1], &files, "key=\"turned\"");
+}
+
+#[test]
 fn items_made_shorter_than_they_are_written_are_information_at_the_layout() {
     let files = deck(
         &slide(
@@ -130,10 +153,7 @@ fn the_slides_own_layout_and_a_document_components_are_told_of() {
         "width=\"12cm\" height=\"2cm\"",
         &shapes("a", 3, "5cm", "flexShrink={0}"),
     )
-    .replace(
-        "inset=\"2cm auto auto 2cm\"",
-        "inset={at}",
-    );
+    .replace("inset=\"2cm auto auto 2cm\"", "inset={at}");
     let entry = entry.replace(
         "export default (",
         &format!("function Row({{ at }}) {{\n  return (\n{row}\n  );\n}}\n\nexport default ("),

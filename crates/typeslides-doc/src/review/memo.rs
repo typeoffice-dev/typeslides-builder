@@ -4,7 +4,7 @@
 //! only the slides the build wrote again.
 //!
 //! A slide's own codes are `layout-overflow`, `layout-off-slide`, `layout-overlap`,
-//! `layout-items-overflow`, `layout-items-shrunk`, `density`, `letter-spacing-cjk`, `line-pitch-tight`, `alignment-drift`, `override-redundant`,
+//! `gap-below-limit`, `layout-items-overflow`, `layout-items-shrunk`, `density`, `letter-spacing-cjk`, `line-pitch-tight`, `alignment-drift`, `override-redundant`,
 //! `rhythm-breathing-dense` and the accessibility and composition codes. The codes that
 //! compare the slides read of each slide its contribution: the lines its texts break into
 //! under a substituted family's row (`font-substituted`), its texts' lowest contrasts and

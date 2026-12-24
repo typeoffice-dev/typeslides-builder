@@ -1,6 +1,7 @@
-//! The codes of a layout short of room (`docs/design/agent-authoring.md`, 「배치의 공간 부족」): items
-//! that reach past the room their layout has for them, and items their layout made shorter than
-//! they are written. A layout is told of once, by the first of the two that it is.
+//! The codes of a layout whose items do not stand as they are written
+//! (`docs/design/agent-authoring.md`, 「배치의 공간 부족」): items a gap below nothing leaves no
+//! order, items that reach past the room their layout has for them, and items their layout made
+//! shorter than they are written. A layout is told of once, by the first of the three that it is.
 
 use typecore_layout::{Axis, Frame, Laid, NodeKind, Shrunk};
 use typecore_registry::layout::{PartPlan, PlanKey, PlanNode};
@@ -10,8 +11,8 @@ use super::found::Found;
 use super::inventory::Slide;
 use super::layout::{cm, with_measured};
 
-/// `layout-items-overflow` and `layout-items-shrunk` of one slide, one finding for each of its
-/// layouts that is short of room, in the order they are written: its own layout and every `Box`
+/// `gap-below-limit`, `layout-items-overflow` and `layout-items-shrunk` of one slide, one finding
+/// for each of its layouts that is one of these, in the order they are written: its own layout and every `Box`
 /// a module writes. A `Box` a library component makes is the component's to lay out.
 pub(super) fn local(slide: &Slide<'_>, measured: Measured, out: &mut Found) {
     let Some((plan, laid)) = slide.laid else {
@@ -23,9 +24,10 @@ pub(super) fn local(slide: &Slide<'_>, measured: Measured, out: &mut Found) {
         if node.key != plan.root.key && plan.written_box(&node.key).is_none() {
             continue;
         }
-        let Some((diagnostic, items)) =
-            overflowing(slide, laid, node).or_else(|| shrunk(slide, laid, node))
-        else {
+        let found = overlapped(slide, laid, node)
+            .or_else(|| overflowing(slide, laid, node))
+            .or_else(|| shrunk(slide, laid, node));
+        let Some((diagnostic, items)) = found else {
             continue;
         };
         let elements = items.iter().flat_map(|item| drawn(plan, item));
@@ -46,6 +48,43 @@ fn way(axis: Axis) -> &'static str {
 fn length(frame: &Frame, axis: Axis, more: i64) -> String {
     let (from, to) = frame.span(axis);
     format!("{} {}", cm(to - from + more), way(axis))
+}
+
+/// `gap-below-limit`: a gap of `node` below nothing by as much as its shortest item or more, so
+/// that an item begins no later than the one before it; with the items it places.
+fn overlapped<'p>(
+    slide: &Slide<'_>,
+    laid: &Laid<PlanKey>,
+    node: &'p PlanNode,
+) -> Option<(Diagnostic, Vec<&'p PlanNode>)> {
+    let below = laid.gaps_below_limit(&node.key);
+    let gap = laid.nodes.get(&node.key)?.spacing?;
+    let lengths = |of: &dyn Fn(Axis, i64) -> i64| -> Vec<String> {
+        let each = below.iter().map(|&(axis, limit)| (axis, of(axis, limit)));
+        each.map(|(axis, length)| format!("{} {}", cm(length), way(axis)))
+            .collect()
+    };
+    let (given, limits) = (
+        lengths(&|axis, _| gap.along(axis)),
+        lengths(&|_, limit| limit),
+    );
+    if below.is_empty() {
+        return None;
+    }
+    let diagnostic = Diagnostic::new(
+        Code::GapBelowLimit,
+        format!(
+            "slide {:?}: the gap of the layout is {} and has to be more than {}, the length of \
+             its shortest item taken away",
+            slide.key,
+            given.join(" and "),
+            limits.join(" and ")
+        ),
+    )
+    .actual(given.join(", "))
+    .expected(limits.into_iter().map(|limit| format!("more than {limit}")));
+    let placed = |item: &&PlanNode| laid.nodes.get(&item.key).is_some_and(|n| n.in_flow);
+    Some((diagnostic, node.children().iter().filter(placed).collect()))
 }
 
 /// `layout-items-overflow`: the items the flow of `node` places need more room than the layout
