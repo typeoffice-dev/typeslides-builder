@@ -87,6 +87,16 @@
       "type": "string"
     }
   ],
+  "insert": {
+    "width": "18cm",
+    "settings": {
+      "columns": [
+        "6cm",
+        "6cm",
+        "6cm"
+      ]
+    }
+  },
   "defaultDesign": "basic",
   "mappings": []
 }

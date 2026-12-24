@@ -1,5 +1,5 @@
 component = Cover
-    .description = The deck's title and what it is about.
+    .description = The presentation's title and what it is about.
     .keywords = cover, title, opening
 
 version-1 = First version.
@@ -13,5 +13,5 @@ role-title = Title
     .sample = Quarterly business review
 
 role-subtitle = Subtitle
-    .description = What the deck is about, under the title.
+    .description = What the presentation is about, under the title.
     .sample = Third quarter, 2026

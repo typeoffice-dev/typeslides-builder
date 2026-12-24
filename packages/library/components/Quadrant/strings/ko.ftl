@@ -1,6 +1,6 @@
 component = 2×2 행렬
     .description = 두 기준으로 선택지를 네 칸에 나눈 도식
-    .keywords = 사분면, 행렬, 2×2, 축, 우선순위
+    .keywords = 사분면, 행렬, 2×2, 축, 우선순위, 비교
 
 version-1 = 첫 버전.
 

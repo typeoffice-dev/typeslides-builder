@@ -101,6 +101,10 @@
       "type": "boolean"
     }
   ],
+  "insert": {
+    "width": "16cm",
+    "height": "11cm"
+  },
   "defaultDesign": "basic",
   "mappings": [
     {

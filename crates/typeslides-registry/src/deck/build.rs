@@ -142,9 +142,10 @@ async fn build(
         legacy_calls: Vec::new(),
         positions_read: false,
         settled: false,
-        slide_size: variants::slide_size(root).map_or((12_192_000, 6_858_000), |(cx, cy)| {
+        slide_size: {
+            let (cx, cy) = variants::slide_size(root).unwrap_or(variants::DEFAULT_SLIDE_SIZE);
             (cx.round() as i64, cy.round() as i64)
-        }),
+        },
     };
     let mut slides = memo.map(|m| Slides::new(m, &b.writer.preserved));
     for message in listing_findings {

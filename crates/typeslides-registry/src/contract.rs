@@ -43,10 +43,10 @@ pub use crate::deck_records::RecordCache;
 pub use crate::library::conformance::{Check, Draw, Failure};
 pub use crate::library::drawn::{Direction, Facets, facets, filled_placeholder};
 pub use crate::library::files;
-pub use crate::library::sample::{SampleRoles, SampleSpec};
+pub use crate::library::sample::{SampleRoles, SampleSpec, SampleText, SampleValues};
 pub use crate::library::subject::{
-    Accepted, PlaceholderNeeds, SampleRole, SampleSetting, Subject, accepted_by, accepts_cycle,
-    role_file_accepts, role_meta_accepts,
+    Accepted, Insert, PlaceholderNeeds, SampleRole, SampleSetting, Subject, accepted_by,
+    accepts_cycle, role_file_accepts, role_meta_accepts,
 };
 use crate::meta::PropMeta;
 use crate::plan::{PatternIntent, Relation};
@@ -341,6 +341,26 @@ pub struct Placeholders {
     pub area: Option<(&'static str, u32)>,
 }
 
+/// What a call inserted from a gallery states besides its design and its roles.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct InsertMeta {
+    /// The size the block stands at; a direction left out is the one its content gives it.
+    pub width: Option<&'static str>,
+    pub height: Option<&'static str>,
+    /// `(setting, JSON value)`: every setting the contract requires, and any other whose
+    /// default does not suit a new block.
+    pub settings: &'static [(&'static str, &'static str)],
+}
+
+impl InsertMeta {
+    /// Nothing stated: the block stands at its content's size.
+    pub const NONE: InsertMeta = InsertMeta {
+        width: None,
+        height: None,
+        settings: &[],
+    };
+}
+
 /// A component's contract record.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ComponentContract {
@@ -364,6 +384,7 @@ pub struct ComponentContract {
     pub roles: &'static [RoleMeta],
     /// The settings: shape values every design takes, kept when the design changes.
     pub settings: &'static [PropMeta],
+    pub insert: InsertMeta,
     pub placeholders: Option<Placeholders>,
     pub default_design: &'static str,
     pub mappings: &'static [RoleMapping],

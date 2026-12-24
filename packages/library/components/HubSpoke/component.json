@@ -92,6 +92,11 @@
       "unit": "fontSize"
     }
   ],
+  "insert": {
+    "settings": {
+      "radius": "4.5cm"
+    }
+  },
   "defaultDesign": "basic",
   "mappings": []
 }

@@ -121,6 +121,10 @@
       "unit": "fontSize"
     }
   ],
+  "insert": {
+    "width": "28cm",
+    "height": "8cm"
+  },
   "defaultDesign": "basic",
   "mappings": []
 }

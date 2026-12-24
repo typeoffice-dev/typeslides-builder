@@ -67,6 +67,9 @@
       "type": "string"
     }
   ],
+  "insert": {
+    "width": "20cm"
+  },
   "defaultDesign": "band",
   "mappings": [
     {

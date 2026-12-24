@@ -49,6 +49,9 @@
       "unit": "fontSize"
     }
   ],
+  "insert": {
+    "width": "16cm"
+  },
   "defaultDesign": "block",
   "mappings": []
 }

@@ -51,6 +51,9 @@
       "unit": "length"
     }
   ],
+  "insert": {
+    "width": "5cm"
+  },
   "defaultDesign": "basic",
   "mappings": []
 }

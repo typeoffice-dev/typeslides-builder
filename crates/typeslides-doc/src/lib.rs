@@ -127,6 +127,7 @@ pub use typecore_registry::{
     SourceEdit,
 };
 pub use typecore_registry::{BuildPhase, BuildProgress};
+use typecore_registry::{Child, Node, Profile, Profiles};
 pub use typecore_text::terms::{
     DICTIONARY_SHA256, DictionaryError, DictionaryState, dictionary_state, install_dictionary,
 };
@@ -138,7 +139,7 @@ use typeslides_registry::kinds::SLIDE;
 use typeslides_registry::layout::PartRef;
 use typeslides_registry::{
     Built as RegistryBuilt, CommentIndex, CommentSites, PRESENTATION_COMPONENTS, Registry,
-    SlideMemo, SlideTally, build_deck_preview_stepping, build_deck_stepping,
+    SlideMemo, SlideTally, build_deck_preview_stepping, build_deck_stepping, build_deck_with,
 };
 pub use variants::{PRESENTATION_VARIANTS, export_name, variants_report};
 pub use write_back::{RoundTrip, WriteBack, round_trip};
@@ -257,7 +258,7 @@ pub fn is_query_input(path: &str) -> bool {
 
 pub use components::is_component_record;
 
-use typecore_author::jsx_tags;
+use typecore_author::{jsx_tags, one_import_renamed};
 use typecore_script::Host;
 /// A deck's evaluated tree and the error elements of its evaluation, as diagnostics.
 pub use typecore_script::{Evaluated, Renewed};
@@ -355,22 +356,22 @@ fn read_modules(files: &dyn DocumentFiles) -> Vec<(&str, FileBytes<'_>)> {
 /// (`typecore_registry::steps`): it yields after each module it reads.
 async fn lint_modules(
     files: &dyn DocumentFiles,
-    profiles: &typecore_registry::Profiles,
+    profiles: &Profiles,
     kept: Option<&mut lint::ModuleLints>,
 ) -> Vec<Diagnostic> {
-    typecore_author::one_import_renamed(module_lints(files, profiles, kept).await)
+    one_import_renamed(module_lints(files, profiles, kept).await)
 }
 
 /// [`lint_modules`] with each module's `import-renamed` warnings as they are.
 async fn module_lints(
     files: &dyn DocumentFiles,
-    profiles: &typecore_registry::Profiles,
+    profiles: &Profiles,
     kept: Option<&mut lint::ModuleLints>,
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     let Some(kept) = kept else {
         for (path, bytes) in read_modules(files) {
-            if profiles.of(path) != typecore_registry::Profile::Authored {
+            if profiles.of(path) != Profile::Authored {
                 continue;
             }
             if let Ok(text) = std::str::from_utf8(&bytes) {
@@ -381,7 +382,7 @@ async fn module_lints(
     };
     kept.start();
     for path in files.paths().filter(|p| is_module(p)) {
-        if profiles.of(path) != typecore_registry::Profile::Authored {
+        if profiles.of(path) != Profile::Authored {
             continue;
         }
         if let Some(found) = kept.taken(path) {
@@ -406,7 +407,7 @@ async fn module_lints(
 #[derive(Clone)]
 struct Checked {
     config: Result<DeckConfig, Box<Diagnostic>>,
-    profiles: typecore_registry::Profiles,
+    profiles: Profiles,
 }
 
 impl Checked {
@@ -509,7 +510,7 @@ async fn build_parts_stepping(
             }
             None => build_deck_stepping(registry, &evaluated.root, files, profiles, slides).await,
         },
-        None => typeslides_registry::build_deck_with(registry, &evaluated.root, files, profiles),
+        None => build_deck_with(registry, &evaluated.root, files, profiles),
     };
     match built {
         Ok(mut built) => {
@@ -798,6 +799,52 @@ pub fn build_evaluated(
         DataInputs::of(files, &PRESENTATION_COMPONENTS).report(files),
         &mut DocumentFaces::default(),
     )
+}
+
+/// Builds and lays out `evaluated`, a tree that stands beside the deck `files` hold: a gallery's
+/// samples on the deck's masters, made of nodes the deck's own evaluation gave. The build reads
+/// what the tree names (assets, fonts, kits, component records and library pins) and no module
+/// but those its nodes were written in, whose lint profile the build asks for. It lints
+/// nothing, reads no data reference and selects no variant: the nodes hold what those gave the
+/// deck, whose own build reports them. So the cost is the tree's, whatever the deck holds. The
+/// deck's own faces are taken from and kept in `faces`.
+pub fn build_beside(
+    evaluated: &Evaluated,
+    files: &dyn DocumentFiles,
+    fonts: Option<&Arc<AppFonts>>,
+    faces: &mut DocumentFaces,
+) -> Result<Built, DocError> {
+    let rules = deck_config(files).unwrap_or_default().profiles.rules();
+    let mut written = BTreeSet::new();
+    written_in(&evaluated.root, &mut written);
+    let modules: Vec<(&str, FileBytes<'_>)> = written
+        .into_iter()
+        .filter_map(|path| Some((path, files.read(path).ok()?)))
+        .collect();
+    let profiles = Profiles::new(
+        modules
+            .iter()
+            .filter_map(|(path, bytes)| Some((*path, std::str::from_utf8(bytes).ok()?))),
+        &rules,
+    );
+    let built = build_deck_with(Registry::shared(), &evaluated.root, files, &profiles)
+        .map_err(DocError::Model)?;
+    if built.diagnostics.iter().any(Diagnostic::is_error) {
+        return Err(DocError::Model(built.diagnostics));
+    }
+    lay_out_with(built, files, fonts, faces, None)
+}
+
+/// Adds the modules the nodes of `node`'s subtree were written in to `out`.
+fn written_in<'n>(node: &'n Node, out: &mut BTreeSet<&'n str>) {
+    if let Some(source) = &node.source {
+        out.insert(source.file.as_str());
+    }
+    for child in &node.children {
+        if let Child::Node(child) = child {
+            written_in(child, out);
+        }
+    }
 }
 
 /// `.typeslides/deck.d.ts` for a deck: its slide layout ids, theme colors and components as

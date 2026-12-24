@@ -13,7 +13,7 @@ role-title = 제목
     .sample = 새 매장
 
 role-picture = 그림
-    .description = 덱 폴더의 그림 파일
+    .description = 프레젠테이션 폴더의 그림 파일
     .sample = media/sample.png
 
 role-alt = 대체 텍스트

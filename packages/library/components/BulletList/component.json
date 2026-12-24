@@ -59,6 +59,9 @@
       "type": "string"
     }
   ],
+  "insert": {
+    "width": "14cm"
+  },
   "defaultDesign": "basic",
   "mappings": []
 }

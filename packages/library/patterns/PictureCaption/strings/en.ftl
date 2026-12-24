@@ -13,7 +13,7 @@ role-title = Title
     .sample = The new store
 
 role-picture = Picture
-    .description = The picture, a file of the deck folder.
+    .description = The picture, a file of the presentation's folder.
     .sample = media/sample.png
 
 role-alt = Alt text
