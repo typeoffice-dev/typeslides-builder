@@ -253,7 +253,7 @@ fn edit(
             );
             edit.files.push((audio_path, n.audio.clone()));
             edit.files
-                .push((ICON.to_string(), icon_png().map_err(fail)?));
+                .push((ICON.to_string(), sound_icon().map_err(fail)?));
         }
         None => {
             // The clicks stay as the slide's `TIMING` tag, whichever clear it is.
@@ -599,8 +599,13 @@ fn literal_child(text: &str, element: &ElementRanges, key: &str) -> Option<Range
         .filter(|r| !is_narration(tag_name(&text[r.clone()])))
 }
 
-/// The narration's icon: a 64 × 64 speaker, grey on transparent, as a PNG.
-fn icon_png() -> Result<Vec<u8>, String> {
+/// The icon a sound and a narration are drawn as: a 64 × 64 speaker, grey on transparent, as a
+/// PNG.
+///
+/// # Errors
+///
+/// What the encoder says of a picture it cannot write.
+pub fn sound_icon() -> Result<Vec<u8>, String> {
     const SIDE: u32 = 64;
     let mut pixels = vec![0u8; (SIDE * SIDE * 4) as usize];
     for y in 0..SIDE {
@@ -654,6 +659,6 @@ mod tests {
 
     #[test]
     fn the_icon_is_a_png() {
-        assert!(icon_png().unwrap().starts_with(b"\x89PNG"));
+        assert!(sound_icon().unwrap().starts_with(b"\x89PNG"));
     }
 }

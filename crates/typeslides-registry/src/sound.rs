@@ -191,6 +191,13 @@ fn whole(value: &Prop) -> Option<u32> {
     }
 }
 
+/// The prop of the `Sound` call `node` a file cannot hold as written, none where it holds them
+/// all: what an edit of a sound asks before it writes one.
+#[must_use]
+pub fn refused_prop(node: &Node) -> Option<&'static str> {
+    Sound::read(node).err().map(|(prop, _)| prop)
+}
+
 /// The shapes that carry a sound the show hides: a narration, or one its media node leaves out
 /// while it is stopped.
 #[must_use]
