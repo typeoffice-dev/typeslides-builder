@@ -276,8 +276,7 @@ fn a_variant_build_reports_and_identifies_by_the_source_as_written() {
     let exec = built(&files, "audience=exec");
     let badge = |b: &Built| {
         b.sites
-            .shapes
-            .iter()
+            .shapes()
             .find(|s| {
                 s.site
                     .element

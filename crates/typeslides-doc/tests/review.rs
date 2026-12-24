@@ -85,8 +85,7 @@ fn sites_match(built: &Built, relative: &str) {
         entries(tree, &[], &mut found);
         let sites: Vec<_> = built
             .sites
-            .shapes
-            .iter()
+            .shapes()
             .filter(|site| site.of(SLIDE, &slide.key))
             .collect();
         let at: BTreeSet<&Vec<usize>> = sites.iter().map(|site| &site.location).collect();
@@ -1114,13 +1113,14 @@ fn a_kept_finding_marks_an_imported_element_that_has_no_written_site() {
     assert!(off[0].message.contains("(kept: "), "{}", off[0].message);
     // The title is the first element of the slide, its body the second.
     assert_eq!(kept_locations(&built, &files), [vec![0]]);
-    let sited = built.sites.shapes.len();
-    let deck_model = DeckModel::of(&built);
-    let first = deck_model.deck.slides[0].key.clone();
-    Arc::make_mut(&mut built.sites)
-        .shapes
-        .retain(|s| !(s.of(SLIDE, &first) && s.location == [0]));
-    assert_eq!(built.sites.shapes.len(), sited - 1);
+    let sited = built.sites.shapes().count();
+    let first = &mut Arc::make_mut(&mut built.sites).parts.units[0];
+    *first = first
+        .iter()
+        .filter(|s| s.location != [0])
+        .cloned()
+        .collect();
+    assert_eq!(built.sites.shapes().count(), sited - 1);
     // The finding is still kept, and still marks the title.
     let found = review(&built, &files, None);
     let off = of(&found, Code::LayoutOffSlide);

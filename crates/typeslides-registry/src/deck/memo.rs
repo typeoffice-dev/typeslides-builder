@@ -55,9 +55,13 @@ use std::sync::Arc;
 
 use typecore_model::relationship::ProductTarget;
 
+pub(super) mod patch;
+
+use super::checks::Checks;
 use super::index::Outside;
 use super::resite::Moves;
 use super::*;
+use crate::deck_components::DeckComponents;
 use crate::kinds::{MASTER, SLIDE};
 use crate::library::Expansions;
 use crate::lint::WrittenMemo;
@@ -83,7 +87,16 @@ pub struct SlideMemo {
     /// root.
     written: WrittenMemo,
     /// The preserved files the last build read.
-    preserved: BTreeMap<String, String>,
+    preserved: Arc<BTreeMap<String, String>>,
+    /// The deck's components the last build expanded with.
+    components: Option<Arc<DeckComponents>>,
+    /// The questions the unit rule asked for the parts of the last build that are neither a
+    /// slide nor a master kept, with their answers.
+    asked: Vec<(Source, f64, bool)>,
+    /// By source, the slides that asked for a number stated there, gathered when an edit first
+    /// changes an answer beside the slides it wrote and dropped by a build of the whole tree. A
+    /// slide built again since may ask at a source it stands under no more.
+    asking: Option<HashMap<Source, BTreeSet<usize>>>,
     /// For each slide of the last build, the index it was taken from in the build before.
     taken: Vec<Option<usize>>,
     /// The slide table of the last build, taken again while no slide changes its index, key
@@ -124,6 +137,12 @@ pub struct SlideMemo {
     /// Slides checked over the built deck so far, and those whose checks were taken.
     pub checked: u64,
     pub checks_reused: u64,
+    /// Slides looked at one by one so far, built, compared or taken where they stand: every
+    /// slide by a build of the whole tree, and by one that follows an edit the slides it
+    /// wrote.
+    pub slides_visited: u64,
+    /// Builds that followed an edit so far, meeting no other slide ([`patch_deck_stepping`]).
+    pub patched: u64,
     /// Where the builds count the slides they build, while an owner follows them.
     progress: Option<Arc<BuildProgress>>,
 }
@@ -162,7 +181,8 @@ impl SlideMemo {
     /// taken from, or `None` where it was built: such a slide is the part that build made of
     /// it, its chart, extended chart, diagram and tag references renumbered where the parts
     /// before it moved, and its shape sites and plan keys moved with its positions. Empty
-    /// after a build that did not finish.
+    /// after a build that did not finish and after one that followed an edit, which tells the
+    /// slides it built itself ([`DeckPatch::slides`]).
     pub fn taken(&self) -> &[Option<usize>] {
         &self.taken
     }
@@ -273,8 +293,7 @@ pub(super) struct Kept {
     site: Arc<Site>,
     root: Option<BTreeMap<String, Prop>>,
     inputs: Inputs,
-    /// The slide as the last build made it, laid out once the build's owner hands it back
-    /// ([`SlideMemo::keep_laid_out`]).
+    /// The slide as the last build made it, before it was laid out.
     slide: Arc<Slide>,
     out: Output,
     /// The comment authors the slide asked for, in order, with the IDs they resolved to.
@@ -339,49 +358,13 @@ struct Output {
     numbered: bool,
 }
 
-/// What the checks over the built deck found of one slide.
-#[derive(Debug, Clone)]
-pub(super) struct Checks {
-    /// The findings on its layout and placeholders.
-    pub(super) layout: Vec<Diagnostic>,
-    /// Its morph names, in shape tree order, each with where it was written.
-    pub(super) morphs: Vec<(String, Site)>,
-    /// Whether its transition is a morph.
-    pub(super) morph_transition: bool,
-    /// The custom show ids its links name, each with where it was written.
-    pub(super) shows: Vec<(i64, Site)>,
-}
-
-impl Checks {
-    fn moved(&self, moves: &Moves) -> Option<Checks> {
-        Some(Checks {
-            layout: self
-                .layout
-                .iter()
-                .map(|d| moves.diagnostic(d))
-                .collect::<Option<_>>()?,
-            morphs: self
-                .morphs
-                .iter()
-                .map(|(name, site)| Some((name.clone(), moves.site(site)?)))
-                .collect::<Option<_>>()?,
-            morph_transition: self.morph_transition,
-            shows: self
-                .shows
-                .iter()
-                .map(|(id, site)| Some((*id, moves.site(site)?)))
-                .collect::<Option<_>>()?,
-        })
-    }
-}
-
 /// How many of each part the deck shares a build has made so far.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Counts {
-    charts: usize,
-    extended_charts: usize,
-    diagrams: usize,
-    tags: usize,
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Counts {
+    pub(super) charts: usize,
+    pub(super) extended_charts: usize,
+    pub(super) diagrams: usize,
+    pub(super) tags: usize,
 }
 
 /// How long the records a part's build adds to were before it.
@@ -389,14 +372,25 @@ struct Lengths {
     findings: usize,
     asked: usize,
     plans: usize,
-    sites: usize,
     counts: Counts,
+}
+
+/// A slide as a build has it, built or taken.
+pub(super) struct MadeSlide {
+    pub(super) slide: Arc<Slide>,
+    pub(super) site: Arc<Site>,
+    pub(super) comments: CommentSites,
+    /// Where its shape-tree elements were written.
+    pub(super) run: Arc<[ShapeSite]>,
 }
 
 /// The slides and masters of one build: the last build's to take from, and this build's to
 /// keep.
 pub(super) struct Slides<'m> {
     memo: &'m mut SlideMemo,
+    /// The index of the first slide these hold, of the last build and of this one: 0 where
+    /// the build makes the whole deck, the slide's own where it makes one slide again.
+    first: usize,
     previous: Vec<Option<Kept>>,
     /// The index of each slide of the last build by its key, made when a slide first needs
     /// it.
@@ -419,8 +413,10 @@ pub(super) struct Slides<'m> {
 impl<'m> Slides<'m> {
     /// Starts a build that takes from `memo` the slides and masters whose inputs are
     /// unchanged.
-    pub(super) fn new(memo: &'m mut SlideMemo, preserved: &BTreeMap<String, String>) -> Self {
+    pub(super) fn new(memo: &'m mut SlideMemo, preserved: &Arc<BTreeMap<String, String>>) -> Self {
         memo.taken.clear();
+        memo.asked.clear();
+        memo.asking = None;
         // The index leaves the memo with the slides it counts, so a build that stops early
         // leaves neither.
         let comment_index = std::mem::take(&mut memo.comment_index);
@@ -435,7 +431,7 @@ impl<'m> Slides<'m> {
         } else {
             memo.slides.clear();
             memo.masters.clear();
-            memo.preserved = preserved.clone();
+            memo.preserved = Arc::clone(preserved);
             (
                 Vec::new(),
                 Vec::new(),
@@ -446,6 +442,7 @@ impl<'m> Slides<'m> {
         let count = previous.len();
         Slides {
             memo,
+            first: 0,
             previous,
             by_key: None,
             kept: Vec::with_capacity(count),
@@ -457,6 +454,38 @@ impl<'m> Slides<'m> {
             fresh_layouts: HashSet::new(),
             stood: 0,
         }
+    }
+
+    /// The slides of a build that makes the slide at `index` alone again, `kept` being what the
+    /// last build kept of it, and `comment_index` and `tally` those of the whole deck with that
+    /// slide in it. `memo`, an empty one, counts the work.
+    fn one(
+        memo: &'m mut SlideMemo,
+        index: usize,
+        kept: Kept,
+        comment_index: CommentIndex,
+        tally: SlideTally,
+    ) -> Self {
+        Slides {
+            memo,
+            first: index,
+            previous: vec![Some(kept)],
+            by_key: None,
+            previous_masters: Vec::new(),
+            kept: Vec::with_capacity(1),
+            masters: Vec::new(),
+            taken: Vec::with_capacity(1),
+            comment_index,
+            tally,
+            fresh_layouts: HashSet::new(),
+            stood: 0,
+        }
+    }
+
+    /// The slide [`Slides::one`] was made for as this build keeps it, with the comment elements
+    /// and the tally of the whole deck.
+    fn only(mut self) -> Option<(Kept, CommentIndex, SlideTally)> {
+        Some((self.kept.pop()??, self.comment_index, self.tally))
     }
 
     /// `listed` as the last build's list when the two are the same, which this build's slides
@@ -485,17 +514,27 @@ impl<'m> Slides<'m> {
     /// The index in the last build of the slide keyed `key`. The keys are read on the first
     /// call of a build, from the slides of the last build no slide has taken yet.
     fn index_of(&mut self, key: &str) -> Option<usize> {
-        let previous = &self.previous;
+        let (first, previous) = (self.first, &self.previous);
         self.by_key
             .get_or_insert_with(|| {
                 previous
                     .iter()
                     .enumerate()
-                    .filter_map(|(i, k)| Some((k.as_ref()?.slide.key.clone(), i)))
+                    .filter_map(|(i, k)| Some((k.as_ref()?.slide.key.clone(), first + i)))
                     .collect()
             })
             .get(key)
             .copied()
+    }
+
+    /// The slide the last build kept at `index`, not taken yet.
+    fn previous_at(&self, index: usize) -> Option<&Kept> {
+        self.previous.get(index - self.first)?.as_ref()
+    }
+
+    /// The slide the last build kept at `index`, taken.
+    fn take_previous(&mut self, index: usize) -> Option<Kept> {
+        self.previous.get_mut(index - self.first)?.take()
     }
 
     /// Whether the slide `node` at `index` stands where the last build's slide at `index`
@@ -504,30 +543,35 @@ impl<'m> Slides<'m> {
     /// expansion took the node from the last build, which it does only for the node the
     /// last build expanded there.
     fn standing(&self, index: usize, node: &Shared) -> bool {
-        self.previous
-            .get(index)
-            .and_then(Option::as_ref)
-            .is_some_and(|kept| {
-                Shared::ptr_eq(&kept.node, node)
-                    || kept.node.key == node.key
-                        && kept.node.path == node.path
-                        && self.memo.expansions.taken(&node.path)
-            })
+        self.previous_at(index).is_some_and(|kept| {
+            Shared::ptr_eq(&kept.node, node)
+                || kept.node.key == node.key
+                    && kept.node.path == node.path
+                    && self.memo.expansions.taken(&node.path)
+        })
     }
 
     /// The index in the last build of the slide `key` names, at `index` in this build: the
     /// same index where the slide kept there has that key, without reading the others.
     fn kept_at(&mut self, index: usize, key: &str) -> Option<usize> {
-        let here = self
-            .previous
-            .get(index)
-            .and_then(Option::as_ref)
-            .is_some_and(|kept| kept.slide.key == key);
-        if here {
+        if self
+            .previous_at(index)
+            .is_some_and(|kept| kept.slide.key == key)
+        {
             Some(index)
         } else {
             self.index_of(key)
         }
+    }
+
+    /// Keeps `components`, those this build expands with.
+    pub(super) fn keep_components(&mut self, components: &Arc<DeckComponents>) {
+        self.memo.components = Some(Arc::clone(components));
+    }
+
+    /// Keeps `asked`, questions the unit rule asked for parts that are no slide.
+    pub(super) fn keep_asked(&mut self, asked: Vec<(Source, f64, bool)>) {
+        self.memo.asked.extend(asked);
     }
 
     /// Notes that the slide built next is not kept: the next build takes nothing from it.
@@ -593,8 +637,8 @@ impl<'m> Slides<'m> {
         layout: &str,
         layouts: &[&str],
     ) -> Option<(&Checks, bool)> {
-        let kept = self.kept.get(index)?.as_ref()?;
-        self.taken.get(index).copied().flatten()?;
+        let kept = self.kept.get(index - self.first)?.as_ref()?;
+        self.taken.get(index - self.first).copied().flatten()?;
         let layouts_hold = !self.previous_masters.is_empty()
             && self.masters.len() == self.previous_masters.len()
             && self
@@ -609,7 +653,7 @@ impl<'m> Slides<'m> {
 
     /// Keeps what the checks found of slide `index`.
     pub(super) fn keep_checks(&mut self, index: usize, checks: Checks, reused: bool) {
-        if let Some(Some(kept)) = self.kept.get_mut(index) {
+        if let Some(Some(kept)) = self.kept.get_mut(index - self.first) {
             kept.checks = Some(checks);
         }
         self.memo.checked += 1;
@@ -648,21 +692,21 @@ impl Builder<'_> {
         self.writer.profiles.as_ref().map(|p| p.of(file))
     }
 
-    fn counts(&self) -> Counts {
+    /// The deck's shared parts so far: those before this builder's own and those it added.
+    pub(super) fn counts(&self) -> Counts {
         Counts {
-            charts: self.charts.len(),
-            extended_charts: self.extended_charts.len(),
-            diagrams: self.diagrams.len(),
-            tags: tags::parts(&self.writer).map_or(0, |parts| parts.tags.len()),
+            charts: self.base.charts + self.charts.len(),
+            extended_charts: self.base.extended_charts + self.extended_charts.len(),
+            diagrams: self.base.diagrams + self.diagrams.len(),
+            tags: self.base.tags + tags::parts(&self.writer).map_or(0, |parts| parts.tags.len()),
         }
     }
 
-    fn lengths(&mut self) -> Lengths {
+    fn lengths(&self) -> Lengths {
         Lengths {
             findings: self.writer.findings.len(),
             asked: self.writer.authored_numbers.asked(),
             plans: self.plan.parts.len(),
-            sites: self.sites.shapes.mark(),
             counts: self.counts(),
         }
     }
@@ -670,19 +714,20 @@ impl Builder<'_> {
     /// What the build of `node` added since `at`.
     fn output(&mut self, node: &Node, at: &Lengths) -> Output {
         let findings = self.writer.findings[at.findings..].to_vec();
-        let now = at.counts;
+        let (now, base) = (at.counts, self.base);
         Output {
             numbered: !findings.is_empty() || names_a_part(node),
             findings,
             plan: self.plan.parts[at.plans..].to_vec(),
             plan_parts: self.plan_parts[at.plans..].to_vec(),
-            sites: self.sites.shapes.since(at.sites),
+            sites: self.take_run(),
             from: now,
-            charts: self.charts[now.charts..].to_vec(),
-            extended_charts: self.extended_charts[now.extended_charts..].to_vec(),
-            diagrams: self.diagrams[now.diagrams..].to_vec(),
+            charts: self.charts[now.charts - base.charts..].to_vec(),
+            extended_charts: self.extended_charts[now.extended_charts - base.extended_charts..]
+                .to_vec(),
+            diagrams: self.diagrams[now.diagrams - base.diagrams..].to_vec(),
             tags: tags::parts(&self.writer)
-                .map(|parts| parts.tags[now.tags..].to_vec())
+                .map(|parts| parts.tags[now.tags - base.tags..].to_vec())
                 .unwrap_or_default(),
         }
     }
@@ -737,13 +782,14 @@ impl Builder<'_> {
             })
     }
 
-    /// A master, from the last build where its inputs are unchanged, built otherwise.
+    /// A master, from the last build where its inputs are unchanged, built otherwise, with
+    /// where its shape-tree elements and its layouts' were written.
     pub(super) fn master_memoized(
         &mut self,
         node: &Node,
         index: usize,
         slides: &mut Slides<'_>,
-    ) -> Master {
+    ) -> (Master, Arc<[ShapeSite]>) {
         let at = self.lengths();
         let before: Vec<String> = self.layout_roots.keys().cloned().collect();
         let mut previous = slides
@@ -769,9 +815,10 @@ impl Builder<'_> {
             // stand elsewhere than the one it was built from.
             self.record_roots(node, &kept.master);
             let master = kept.master.clone();
+            let run = Arc::clone(&kept.out.sites);
             slides.masters.push(Some(kept));
             slides.memo.masters_reused += 1;
-            return master;
+            return (master, run);
         }
         self.positions_read = false;
         self.deck_reads = DeckReads::default();
@@ -783,6 +830,7 @@ impl Builder<'_> {
             &master,
         ));
         let out = self.output(node, &at);
+        let run = Arc::clone(&out.sites);
         let inputs = self.inputs(node, &at, self.positions_read);
         let roots = master
             .layouts
@@ -802,7 +850,18 @@ impl Builder<'_> {
                 .map(|(id, site)| (id.clone(), site.clone())),
             out,
         }));
-        master
+        (master, run)
+    }
+
+    /// A slide built as `node` writes it and kept for no later build.
+    pub(super) fn slide_made(&mut self, node: &Node, index: usize) -> MadeSlide {
+        let (slide, comments) = self.slide(node, index);
+        MadeSlide {
+            slide: Slide::shared(slide),
+            site: Arc::new(Site::from(node)),
+            comments,
+            run: self.take_run(),
+        }
     }
 
     /// A slide, from the last build where its inputs are unchanged, built otherwise.
@@ -811,10 +870,11 @@ impl Builder<'_> {
         shared: &Shared,
         index: usize,
         slides: &mut Slides<'_>,
-    ) -> (Arc<Slide>, Arc<Site>, CommentSites) {
+    ) -> MadeSlide {
         let node: &Node = shared;
         let at = self.lengths();
         let now = at.counts;
+        slides.memo.slides_visited += 1;
         let root = match node.props.get("layout") {
             Some(Prop::String(layout)) => self.layout_roots.get(layout),
             _ => None,
@@ -823,20 +883,19 @@ impl Builder<'_> {
         // knows of the whole deck: its layout root, where its parts start and whether the
         // inputs every kept part read are settled.
         if slides.standing(index, shared)
-            && let Some(kept) = slides.previous[index].as_ref()
+            && let Some(kept) = slides.previous_at(index)
             && kept.root.as_ref() == root
             && (kept.out.from == now || !kept.out.numbered)
             && self.same_inputs(&kept.inputs, None)
-            && let Some(mut kept) = slides.previous[index].take()
+            && let Some(mut kept) = slides.take_previous(index)
         {
             let slide = self.take_kept(&mut kept, now, index, index);
-            let site = Arc::clone(&kept.site);
-            let comments = Arc::clone(&kept.comments);
+            let made = kept.made(slide);
             slides.kept.push(Some(kept));
             slides.taken.push(Some(index));
             slides.memo.reused += 1;
             slides.stood += 1;
-            return (slide, site, comments);
+            return made;
         }
         slides.memo.compared += 1;
         let root = root.cloned();
@@ -846,7 +905,7 @@ impl Builder<'_> {
         };
         let from = slides.kept_at(index, key.as_ref());
         if let Some(from) = from
-            && let Some(mut kept) = slides.previous.get_mut(from).and_then(Option::take)
+            && let Some(mut kept) = slides.take_previous(from)
         {
             let before = Arc::clone(&kept.comments);
             if kept.root == root
@@ -869,12 +928,11 @@ impl Builder<'_> {
                     slides.comment_index.remove(&kept.slide.key, &before);
                     slides.comment_index.add(&kept.slide.key, &kept.comments);
                 }
-                let site = Arc::clone(&kept.site);
-                let comments = Arc::clone(&kept.comments);
+                let made = kept.made(slide);
                 slides.kept.push(Some(kept));
                 slides.taken.push(Some(from));
                 slides.memo.reused += 1;
-                return (slide, site, comments);
+                return made;
             }
             // Built again below, which counts what the slide yields now.
             slides.comment_index.remove(&kept.slide.key, &before);
@@ -892,9 +950,8 @@ impl Builder<'_> {
         slides.taken.push(None);
         let out = self.output(node, &at);
         let inputs = self.inputs(node, &at, self.positions_read);
-        let site = Arc::new(Site::from(node));
-        slides.kept.push(Some(Kept {
-            site: Arc::clone(&site),
+        let kept = Kept {
+            site: Arc::new(Site::from(node)),
             node: shared.clone(),
             root,
             inputs,
@@ -904,10 +961,12 @@ impl Builder<'_> {
             listed_authors: (self.author_calls.len() > authors)
                 .then(|| Arc::clone(&self.imported_authors)),
             legacy: self.legacy_calls[legacy..].to_vec(),
-            comments: Arc::clone(&comments),
+            comments,
             checks: None,
-        }));
-        (slide, site, comments)
+        };
+        let made = kept.made(slide);
+        slides.kept.push(Some(kept));
+        made
     }
 
     /// Adds what a kept part's build added to the records the deck's parts share.
@@ -915,7 +974,6 @@ impl Builder<'_> {
         self.writer.findings.extend(out.findings.iter().cloned());
         self.plan.parts.extend(out.plan.iter().cloned());
         self.plan_parts.extend(out.plan_parts.iter().copied());
-        self.sites.shapes.extend_shared(&out.sites);
         self.charts.extend(out.charts.iter().cloned());
         self.extended_charts
             .extend(out.extended_charts.iter().cloned());
@@ -1081,6 +1139,16 @@ impl Inputs {
 }
 
 impl Kept {
+    /// The slide as a build has it, `slide` being what the build made of it.
+    fn made(&self, slide: Arc<Slide>) -> MadeSlide {
+        MadeSlide {
+            slide,
+            site: Arc::clone(&self.site),
+            comments: Arc::clone(&self.comments),
+            run: Arc::clone(&self.out.sites),
+        }
+    }
+
     /// Moves what the slide kept to where `moves` puts its elements, and takes `node` as
     /// what it was built from; `false`, changing nothing, when a record has no move.
     fn moved(&mut self, moves: &Option<Moves>, node: &Shared) -> bool {

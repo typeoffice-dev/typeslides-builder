@@ -9,7 +9,7 @@ impl Builder<'_> {
     /// the graphic frame that shows it takes the rest.
     pub(super) fn chart(&mut self, node: &Node) -> Node {
         let registry = self.registry;
-        let index = self.charts.len();
+        let index = self.counts().charts;
         let mut space = node.clone();
         space.component = registry.component_name("c:CT_ChartSpace");
         let mut frame_props = BTreeMap::new();
@@ -179,7 +179,7 @@ impl Builder<'_> {
     /// (`graphicFrame`, `frame`, `name`).
     pub(super) fn diagram(&mut self, node: &Node) -> Node {
         let registry = self.registry;
-        let index = self.diagrams.len();
+        let index = self.counts().diagrams;
         let key = format!(
             "diagram:{}",
             node.key.clone().unwrap_or_else(|| index.to_string())
@@ -294,7 +294,7 @@ impl Builder<'_> {
     /// the definitions it is laid out with, and the graphic frame that shows it takes
     /// `frame` and `name`.
     pub(super) fn smartart(&mut self, node: &Node) -> Node {
-        let index = self.diagrams.len();
+        let index = self.counts().diagrams;
         let key = format!(
             "diagram:{}",
             node.key.clone().unwrap_or_else(|| index.to_string())

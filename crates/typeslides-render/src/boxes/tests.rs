@@ -602,7 +602,6 @@ fn a_key_names_its_elements_site() {
     let notes_id = PageMaster::Notes.id();
     let notes: Arc<[ShapeSite]> = Arc::from(vec![site(&notes_id, &[1], "Shape")]);
     let sites = Sites {
-        shapes: slide.iter().chain(master.iter()).cloned().collect(),
         parts: PartSites {
             units: vec![Arc::from(slide)],
             outside: Arc::new(BTreeMap::from([

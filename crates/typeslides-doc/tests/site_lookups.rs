@@ -41,7 +41,7 @@ fn edit(files: &mut Files, path: &str, from: &str, to: &str) {
 /// Checks every lookup of `built` against a walk over all of its sites.
 fn lookups_answer_as_a_walk(built: &Built, what: &str) {
     let sites: &Sites = &built.sites;
-    let all: Vec<_> = sites.shapes.iter().collect();
+    let all: Vec<_> = sites.shapes().collect();
     let deck_model = DeckModel::of(built);
     assert_eq!(
         sites.parts.units.len(),
@@ -462,7 +462,7 @@ fn edits_made_k_times_keep_one_run_per_part_and_one_table_entry_per_slide() {
             parts.table.order.len(),
             keyed,
             parts.table.listed.len(),
-            built.sites.shapes.len(),
+            built.sites.shapes().count(),
         ));
     }
     assert_eq!(held.len(), 1, "{held:?}");

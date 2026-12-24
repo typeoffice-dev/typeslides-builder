@@ -17,7 +17,7 @@ use crate::meta::{PropSource, Record, Unit, library_records};
 use typecore_registry::Runs;
 use typecore_registry::authored::NumberIndex;
 use typecore_registry::boxes::takes_length;
-use typecore_registry::diagnostic::{Code, Diagnostic, Site};
+use typecore_registry::diagnostic::{Code, Diagnostic};
 use typecore_registry::layout::{is_container_prop, is_item_prop};
 use typecore_registry::node::{
     Child, ElementPath, FastBuild, Node, PathMap, PathSet, Prop, Shared, Source,
@@ -26,6 +26,12 @@ use typecore_registry::profile::{Profile, Profiles};
 use typecore_registry::steps::yield_now;
 use typecore_registry::units::{bare_reads_as, number};
 use typecore_registry::write::Writer;
+
+use crate::anew::is_section;
+use crate::library::versions::ContractUse;
+
+mod anew;
+pub(crate) use anew::{Rewalked, put_runs};
 
 /// What the walks over the written tree found under a node ([`Registry::written`]), each
 /// in the order the walk met it.
@@ -39,9 +45,8 @@ pub(crate) struct Written {
     pub(crate) numbers: Vec<(Source, Vec<f64>)>,
     /// Each library call with a source: where its expansion stands, and the component called.
     pub(crate) calls: Runs<(Source, String)>,
-    /// Each call of a library contract's tag: where it stands, its contract and its design
-    /// ([`Registry::update_notices_of`]).
-    pub(crate) uses: Runs<(Site, &'static str, String)>,
+    /// Each call of a library contract's tag ([`Registry::update_notices_of`]).
+    pub(crate) uses: Runs<ContractUse>,
 }
 
 impl Written {
@@ -57,8 +62,8 @@ impl Written {
     fn append_kept(&mut self, kept: &KeptChild) {
         self.units.extend(kept.units.iter().cloned());
         self.convenience.extend(kept.convenience.iter().cloned());
-        self.calls.extend_shared(&kept.calls);
-        self.uses.extend_shared(&kept.uses);
+        kept.calls.iter().for_each(|r| self.calls.extend_shared(r));
+        kept.uses.iter().for_each(|r| self.uses.extend_shared(r));
     }
 }
 
@@ -140,12 +145,36 @@ struct KeptChild {
     found: Vec<Written>,
     /// The paths two or more of its grandchildren stand at.
     shared: Vec<ElementPath>,
-    /// The findings, library calls and contract uses under the child, itself included, in
-    /// tree order.
+    /// The findings under the child, itself included, in tree order.
     units: Vec<Diagnostic>,
     convenience: Vec<Diagnostic>,
-    calls: Arc<[(Source, String)]>,
-    uses: Arc<[(Site, &'static str, String)]>,
+    /// The library calls and the contract uses under it, itself included, in tree order
+    /// ([`runs`]).
+    calls: Vec<Arc<[(Source, String)]>>,
+    uses: Vec<Arc<[ContractUse]>>,
+}
+
+/// The items `of` reads of what the walks found of `child` (`own`) and of its children
+/// (`found`), in tree order, as runs the lists of a build share: one run of a slide, and of a
+/// section its own and one for each of its slides, so that a slide written otherwise changes
+/// its run alone. `taken` gives the run a slide had, by its place, where it is written as it
+/// was.
+fn runs<T: Clone>(
+    child: &Node,
+    own: &Written,
+    found: &[Written],
+    of: fn(&Written) -> &Runs<T>,
+    taken: impl Fn(usize) -> Option<Arc<[T]>>,
+) -> Vec<Arc<[T]>> {
+    let run = |written: &Written| of(written).iter().cloned().collect::<Arc<[T]>>();
+    if !is_section(child) {
+        let all = std::iter::once(own).chain(found);
+        return vec![all.flat_map(|w| of(w).iter().cloned()).collect()];
+    }
+    let slides = found.iter().enumerate();
+    std::iter::once(run(own))
+        .chain(slides.map(|(at, w)| taken(at).unwrap_or_else(|| run(w))))
+        .collect()
 }
 
 /// The numbers stated by the elements of a child and of its grandchildren, in tree order.
@@ -233,18 +262,23 @@ fn shared_children(node: &Node) -> impl Iterator<Item = &Shared> {
     })
 }
 
-/// Whether `a` and `b` state the same numbers at the same sources, in any order.
-fn same_numbers(mut a: Vec<(Source, Vec<f64>)>, mut b: Vec<(Source, Vec<f64>)>) -> bool {
-    let key = |(source, numbers): &(Source, Vec<f64>)| {
-        let mut bits: Vec<u64> = numbers.iter().map(|n| n.to_bits()).collect();
-        bits.sort_unstable();
-        (source.clone(), bits)
+/// Whether `a` and `b` state the same numbers at the same sources, in any order. An element
+/// that states none is asked for none, wherever it stands.
+fn same_numbers(a: &[(Source, Vec<f64>)], b: &[(Source, Vec<f64>)]) -> bool {
+    let stated = |all: &[(Source, Vec<f64>)]| {
+        let mut out: Vec<(Source, Vec<u64>)> = all
+            .iter()
+            .filter(|(_, numbers)| !numbers.is_empty())
+            .map(|(source, numbers)| {
+                let mut bits: Vec<u64> = numbers.iter().map(|n| n.to_bits()).collect();
+                bits.sort_unstable();
+                (source.clone(), bits)
+            })
+            .collect();
+        out.sort_unstable();
+        out
     };
-    let mut a: Vec<_> = a.drain(..).map(|e| key(&e)).collect();
-    let mut b: Vec<_> = b.drain(..).map(|e| key(&e)).collect();
-    a.sort_unstable();
-    b.sort_unstable();
-    a == b
+    stated(a) == stated(b)
 }
 
 fn children(node: &Node) -> impl Iterator<Item = &Node> {
@@ -532,32 +566,36 @@ impl Registry {
                 .collect();
             let mut own = Written::default();
             self.own_written(child, profiles, &mut own);
-            let earlier: HashMap<&ElementPath, (&Node, &Written)> = before
+            let earlier: HashMap<&ElementPath, (usize, &Node, &Written)> = before
                 .as_ref()
                 .map(|k| {
                     children(&k.child)
                         .zip(&k.found)
-                        .map(|(g, f)| (&g.path, (g, f)))
+                        .enumerate()
+                        .map(|(at, (g, f))| (&g.path, (at, g, f)))
                         .collect()
                 })
                 .unwrap_or_default();
             let mut found_all = Vec::new();
+            // Where each grandchild written as before stood.
+            let mut stood = Vec::new();
             for grandchild in children(child) {
                 memo.visited += 1;
                 let reusable = !grandchild.path.is_empty() && !shared.contains(&grandchild.path);
-                let found = match earlier.get(&grandchild.path) {
-                    Some((written, found)) if reusable && *written == grandchild => {
+                let (from, found) = match earlier.get(&grandchild.path) {
+                    Some((at, written, found)) if reusable && *written == grandchild => {
                         memo.unchanged.insert(grandchild.path.clone());
-                        (*found).clone()
+                        (Some(*at), (*found).clone())
                     }
                     _ => {
                         memo.walked += 1;
                         let mut found = Written::default();
                         self.walk_written(grandchild, profiles, &mut found);
                         yield_now().await;
-                        found
+                        (None, found)
                     }
                 };
+                stood.push(from);
                 found_all.push(found);
             }
             // A child that states the numbers it stated leaves the index as it is.
@@ -577,14 +615,23 @@ impl Registry {
                 added.extend(numbers(&own, &found_all).cloned());
             }
             memo.shared.extend(shared.iter().cloned());
-            let calls = std::iter::once(&own)
-                .chain(&found_all)
-                .flat_map(|w| w.calls.iter().cloned())
-                .collect();
-            let uses = std::iter::once(&own)
-                .chain(&found_all)
-                .flat_map(|w| w.uses.iter().cloned())
-                .collect();
+            // The first run of a section is its own; its slides' follow by place.
+            let before = before.as_ref();
+            let taken = |at: usize| stood.get(at).copied().flatten().map(|from| from + 1);
+            let calls = runs(
+                child,
+                &own,
+                &found_all,
+                |w| &w.calls,
+                |at| before?.calls.get(taken(at)?).cloned(),
+            );
+            let uses = runs(
+                child,
+                &own,
+                &found_all,
+                |w| &w.uses,
+                |at| before?.uses.get(taken(at)?).cloned(),
+            );
             let units = std::iter::once(&own)
                 .chain(&found_all)
                 .flat_map(|w| w.units.iter().cloned())
@@ -624,7 +671,7 @@ impl Registry {
         }
         memo.slots = next;
         memo.profiles = Some(checked);
-        memo.settled = memo.settled && same_numbers(removed, added);
+        memo.settled = memo.settled && same_numbers(&removed, &added);
         memo.builds = now;
         (out, Arc::clone(&memo.index))
     }
@@ -671,10 +718,13 @@ impl Registry {
             }
         }
         if let Some(source) = &node.source {
-            if !library && profiles.of(&source.file) == Profile::Authored {
+            if profiles.of(&source.file) == Profile::Authored {
+                // A library call stands where its expansion asks for numbers, and states none.
                 let mut numbers = Vec::new();
-                for value in node.props.values() {
-                    numbers_in(value, &mut numbers);
+                if !library {
+                    for value in node.props.values() {
+                        numbers_in(value, &mut numbers);
+                    }
                 }
                 out.numbers.push((source.clone(), numbers));
             }

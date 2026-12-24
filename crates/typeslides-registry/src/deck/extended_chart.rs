@@ -18,7 +18,7 @@ const CHARTEX_URI: &str = "http://schemas.microsoft.com/office/drawing/2014/char
 impl Builder<'_> {
     pub(super) fn extended_chart(&mut self, node: &Node) -> Node {
         let registry = self.registry;
-        let index = self.extended_charts.len();
+        let index = self.counts().extended_charts;
         let key = format!(
             "chartex:{}",
             node.key.clone().unwrap_or_else(|| index.to_string())

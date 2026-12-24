@@ -1451,9 +1451,10 @@ fn an_expansion_whose_call_moved_is_taken_where_the_call_stands_now() {
 
 /// A kept expansion is moved to where its call stands now without being made again, which is
 /// right while no expansion reads a position into what it writes: `Call` holds none, and no
-/// expansion reads one from the children it is handed. The machinery in `mod.rs` copies the
-/// call's positions onto the nodes an expansion makes, which the move follows; `raise.rs`
-/// and `raise_table.rs` raise imported elements and expand nothing.
+/// expansion reads one from the children it is handed. The machinery in `mod.rs` and `anew.rs`
+/// keeps the expansions by the path of their call and copies the call's positions onto the nodes
+/// an expansion makes, which the move follows; `raise.rs` and `raise_table.rs` raise imported
+/// elements and expand nothing.
 #[test]
 fn no_expansion_reads_a_position_of_the_children_it_is_handed() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/library");
@@ -1488,7 +1489,7 @@ fn no_expansion_reads_a_position_of_the_children_it_is_handed() {
             .and_then(|n| n.to_str())
             .unwrap_or_default();
         let tests = path.file_stem().is_some_and(|stem| stem == "tests");
-        if tests || ["mod.rs", "raise.rs", "raise_table.rs"].contains(&name) {
+        if tests || ["mod.rs", "anew.rs", "raise.rs", "raise_table.rs"].contains(&name) {
             continue;
         }
         if path.is_dir() {

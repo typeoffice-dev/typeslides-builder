@@ -384,6 +384,11 @@ fn entry(path: &str) -> Option<(&str, Entry<'_>)> {
     Some((tag, entry))
 }
 
+/// Whether the file at `path` is one [`DeckComponents`] are read from.
+pub(crate) fn is_component_file(path: &str) -> bool {
+    entry(path).is_some()
+}
+
 /// The position of the first character of `file`, where a record finding without a better one
 /// stands.
 fn file_start(file: &str) -> Source {

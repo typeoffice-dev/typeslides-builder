@@ -4,6 +4,7 @@
 //! reports a hex color equal to a color of the theme its part follows (`hex-theme`).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 
 use typecore_model::schema::a;
 use typecore_registry::steps::yield_now;
@@ -19,9 +20,19 @@ use typeslides_registry::{Registry, SlideMemo};
 
 use crate::config::DeckConfig;
 
+mod anew;
+
 /// The share of the basic form's printed size under which `library-first` offers its fix,
 /// when the deck config states none.
 const LIBRARY_FIRST_RESIDUE: f64 = 0.5;
+
+/// The share `config` states, or the one that stands where it states none.
+fn library_first_residue(config: &DeckConfig) -> f64 {
+    config
+        .lint
+        .library_first_residue
+        .map_or(LIBRARY_FIRST_RESIDUE, |r| r.0)
+}
 
 /// The tree lint of every element of `root` written in an authored module.
 /// With `memo`, `library-first` takes from it what it found under each grandchild of the
@@ -35,10 +46,7 @@ pub(crate) async fn tree_lints(
     memo: Option<(&mut LintMemo, &SlideMemo)>,
 ) -> Vec<Diagnostic> {
     let registry = Registry::shared();
-    let ratio = config
-        .lint
-        .library_first_residue
-        .map_or(LIBRARY_FIRST_RESIDUE, |r| r.0);
+    let ratio = library_first_residue(config);
     let mut out = Vec::new();
     let mut hex = Vec::new();
     match memo {
@@ -81,17 +89,53 @@ struct HexMemo {
     layouts: Option<Vec<Vec<String>>>,
 }
 
-/// What `hex-theme` found of one child of the root: the master each slide it holds follows,
-/// their colors, the findings and the last build that met it.
+/// What `hex-theme` found of one child of the root: of the master or the slide it is, or of
+/// each slide of a section, in order.
 #[derive(Debug, Clone)]
 struct HexChild {
-    used: Vec<Option<usize>>,
-    colors: Vec<ThemeColors>,
+    reads: Vec<HexRead>,
+}
+
+/// What `hex-theme` found of one master or slide, with the master it follows, where it follows
+/// one, and that master's colors.
+#[derive(Debug, Clone, Default)]
+struct HexRead {
+    master: Option<usize>,
+    colors: Option<ThemeColors>,
     found: Vec<Diagnostic>,
 }
 
+impl HexChild {
+    /// The findings, in order.
+    fn found(&self) -> impl Iterator<Item = &Diagnostic> {
+        self.reads.iter().flat_map(|read| &read.found)
+    }
+}
+
+impl HexRead {
+    /// What the rule finds of `node`, a master or a slide that follows `master`, where the
+    /// masters' colors are `colors`.
+    fn of(
+        node: &Node,
+        master: Option<usize>,
+        colors: &[ThemeColors],
+        profiles: &Profiles,
+    ) -> HexRead {
+        let Some(slots) = master.and_then(|m| colors.get(m)) else {
+            return HexRead::default();
+        };
+        let mut found = Vec::new();
+        hex_in(node, slots, profiles, &mut found);
+        HexRead {
+            master,
+            colors: Some(Arc::clone(slots)),
+            found,
+        }
+    }
+}
+
 /// A theme's color slots that hold a plain RGB color ([`theme_colors`]).
-type ThemeColors = Vec<(&'static str, String)>;
+type ThemeColors = Arc<[(&'static str, String)]>;
 
 /// What `library-first` found under each grandchild of the root of the last tree it read,
 /// for the next build to take where the registry's build found the grandchild written the
@@ -516,7 +560,7 @@ async fn hex_theme(
     let colors: Vec<ThemeColors> = deck
         .masters
         .iter()
-        .map(|m| theme_colors(&m.theme))
+        .map(|m| theme_colors(&m.theme).into())
         .collect();
     let mut memo = memo.map(|(memo, slides, holds)| {
         if !holds {
@@ -568,7 +612,7 @@ async fn hex_theme(
             && same_masters
             && let Some(kept) = kept
         {
-            out.extend(kept.found.iter().cloned());
+            out.extend(kept.found().cloned());
             next.push(Some(kept));
             continue;
         }
@@ -582,35 +626,37 @@ async fn hex_theme(
                 .collect(),
             _ => Vec::new(),
         };
-        let used: Vec<Option<usize>> = reads.iter().map(|(_, m)| *m).collect();
+        let read_as = |was: &HexRead, master: Option<usize>| {
+            was.master == master
+                && (same_colors || was.colors.as_ref() == master.map(|m| &colors[m]))
+        };
         // A child written as before that reads the same colors finds what it found.
         if unchanged
             && let Some(kept) = kept
-            && kept.used == used
-            && (same_colors
-                || kept
-                    .colors
-                    .iter()
-                    .zip(used.iter().flatten())
-                    .all(|(was, m)| *was == colors[*m]))
+            && kept.reads.len() == reads.len()
+            && kept
+                .reads
+                .iter()
+                .zip(&reads)
+                .all(|(was, (_, m))| read_as(was, *m))
         {
-            out.extend(kept.found.iter().cloned());
+            out.extend(kept.found().cloned());
             next.push(Some(kept));
             continue;
         }
-        let mut found = Vec::new();
-        for (node, master) in &reads {
-            if let Some(m) = master {
-                hex_in(node, &colors[*m], profiles, &mut found);
+        let mut child = HexChild {
+            reads: Vec::with_capacity(reads.len()),
+        };
+        for (node, master) in reads {
+            child
+                .reads
+                .push(HexRead::of(node, master, &colors, profiles));
+            if master.is_some() {
                 yield_now().await;
             }
         }
-        out.extend(found.iter().cloned());
-        next.push(memo.is_some().then(|| HexChild {
-            colors: used.iter().flatten().map(|m| colors[*m].clone()).collect(),
-            used,
-            found,
-        }));
+        out.extend(child.found().cloned());
+        next.push(memo.is_some().then_some(child));
     }
     if let Some((memo, _)) = memo {
         memo.children = next;

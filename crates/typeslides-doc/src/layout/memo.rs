@@ -23,9 +23,10 @@
 //!   layout that slide had there, and one whose positions moved takes it with what it
 //!   reported filed under the keys its plan now has.
 //!
-//! Masters and slide layouts are laid out on every build. Measuring a slide asks nothing of
-//! the other slides, so what a slide's layout recorded is its own and is added again, in
-//! slide order, where it is taken.
+//! Masters and slide layouts are laid out on every build of the whole deck. Measuring a slide
+//! asks nothing of the other slides, so what a slide's layout recorded is its own and is added
+//! again, in slide order, where it is taken. A build that follows an edit lays out the slides it
+//! built again alone ([`LayoutMemo::lay_out_again`]).
 //!
 //! Bound: one kept layout per slide of the last build, each with the drawings of its
 //! diagrams and the family names it asked of the installed faces, and one copy of the last
@@ -34,9 +35,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use typecore_font::{AppFonts, FontReport, FontSubstitution, InstalledRecord, WaitingFace};
+use typecore_font::{
+    AppFonts, FontReport, FontSubstitution, InstalledRecord, Kinsoku, WaitingFace,
+};
 use typecore_layout::smartart::Note;
 use typecore_layout::{Laid, LaidNode, NodeKind};
+use typecore_model::parts::Diagram;
 use typecore_model::relationship::Relationship;
 use typecore_model::schema::{a, dgm, dsp};
 use typecore_registry::layout::{PartPlan, PlanKey, PlanNode};
@@ -51,11 +55,13 @@ use super::write::{Write, apply};
 use typecore_doc::{DocumentFaces, FolderFace};
 
 use super::{
-    ElementInfo, InstalledUses, LayoutFailure, LayoutInfo, PartInfo, Planned, equation_face_source,
-    faces_of, folder_faces_changed, measure_part, slide_size, smartart,
+    DiagramNote, ElementInfo, Faces, InstalledUses, LayoutFailure, LayoutInfo, PartInfo, Planned,
+    equation_face_source, faces_of, folder_faces_changed, measure_part, slide_size, smartart,
 };
 use crate::DocumentFiles;
 use typecore_doc::FontsSeen;
+
+mod patch;
 
 /// What the last layout kept of each slide, with the inputs every slide shares.
 #[derive(Default)]
@@ -77,10 +83,12 @@ pub(crate) struct LayoutMemo {
     pub(crate) fresh: Vec<usize>,
     /// For each slide of the last layout, the slide of the layout before it whose inputs it
     /// had, all of them: its part, plan, inherited inputs and fonts, so laying it out gave
-    /// what that slide was given. Empty after [`LayoutMemo::clear`].
+    /// what that slide was given. Empty after [`LayoutMemo::clear`] and after a layout that
+    /// followed an edit.
     pub(crate) reused_from: Vec<Option<usize>>,
 }
 
+#[derive(Clone)]
 struct Last {
     fonts: FontsSeen,
     /// The font files under `fonts/` the layout measured with.
@@ -91,10 +99,13 @@ struct Last {
     /// The masters as laid out, with their slide layouts.
     masters: Vec<Master>,
     slides: Vec<Kept>,
+    /// How many of `slides` a plan lays out, and how many drawings they hold.
+    planned: usize,
+    drawings: usize,
 }
 
 /// One slide's layout as the last build made it.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Kept {
     /// The master and slide layout the slide inherits from, by index.
     inherits: Option<(usize, usize)>,
@@ -102,7 +113,7 @@ pub(super) struct Kept {
     /// for; none for a slide with no plan.
     part: Option<KeptPart>,
     /// The drawings of its diagrams.
-    pub(super) drawings: Vec<KeptDrawing>,
+    pub(super) drawings: Vec<Arc<KeptDrawing>>,
     /// The slide as the layout was given it and as the layout left it: a later layout given
     /// the very slide it was given here takes the slide it left, written nothing again.
     given: Option<Arc<Slide>>,
@@ -110,10 +121,16 @@ pub(super) struct Kept {
 }
 
 /// One slide plan's layout as the last build made it.
+#[derive(Clone)]
 pub(super) struct KeptPart {
     plan: Arc<PartPlan>,
+    info: Arc<PartInfo>,
+    measured: Arc<MeasuredPart>,
+}
+
+/// What laying a part's plan out wrote, and the faces its text was measured in.
+struct MeasuredPart {
     writes: Vec<Write>,
-    info: PartInfo,
     rows: Vec<FontSubstitution>,
     /// What its text asked of the installed faces and was measured in.
     installed: InstalledRecord,
@@ -134,41 +151,163 @@ pub(super) struct KeptDrawing {
     /// The app-set files its text asked for that had not arrived, by any lookup.
     pub(super) asked: Vec<WaitingFace>,
     /// What the drawing was made from: the diagram's parts and its frame's size.
-    pub(super) inputs: Arc<DrawingInputs>,
+    pub(super) inputs: DrawingInputs,
 }
 
 /// The inputs of a diagram's drawing besides the slide's context: equal inputs on a slide
 /// whose master, slide layout, presentation and fonts are unchanged make the same drawing.
-#[derive(PartialEq)]
 pub(super) struct DrawingInputs {
-    pub(super) data: dgm::DataModelRoot,
-    pub(super) layout: dgm::DiagramDefinition,
-    pub(super) style: dgm::StyleDefinition,
-    pub(super) colors: dgm::ColorTransform,
-    pub(super) held: Option<dsp::Drawing>,
-    pub(super) size: (u64, u64),
+    data: dgm::DataModelRoot,
+    layout: dgm::DiagramDefinition,
+    style: dgm::StyleDefinition,
+    colors: dgm::ColorTransform,
+    held: Option<dsp::Drawing>,
+    size: (u64, u64),
+}
+
+impl DrawingInputs {
+    /// Those of the drawing of `diagram` in a frame `width` by `height`.
+    pub(super) fn of(diagram: &Diagram, (width, height): (f64, f64)) -> Self {
+        DrawingInputs {
+            data: diagram.data.clone(),
+            layout: diagram.layout.clone(),
+            style: diagram.style.clone(),
+            colors: diagram.colors.clone(),
+            held: diagram.drawing.clone(),
+            size: (width.to_bits(), height.to_bits()),
+        }
+    }
+
+    /// Whether these are those of the drawing of `diagram` in a frame `width` by `height`.
+    pub(super) fn are(&self, diagram: &Diagram, (width, height): (f64, f64)) -> bool {
+        self.size == (width.to_bits(), height.to_bits())
+            && self.data == diagram.data
+            && self.layout == diagram.layout
+            && self.style == diagram.style
+            && self.colors == diagram.colors
+            && self.held == diagram.drawing
+    }
+}
+
+impl KeptPart {
+    /// What laying out `plan` gives, the part standing at `part` now, from what laying out the
+    /// plan kept gave; `None` where the two differ in more than where their nodes were written.
+    fn retaken(&self, plan: &Arc<PartPlan>, part: PartRef) -> Option<KeptPart> {
+        // The plan the build took from the build before is the one laid out then. A slide that
+        // moved keeps its plan and reports its new place.
+        let info = if !Arc::ptr_eq(&self.plan, plan) {
+            Arc::new(keyed_anew(&self.plan, plan, &self.info, part)?)
+        } else if self.info.part == part {
+            Arc::clone(&self.info)
+        } else {
+            Arc::new(PartInfo {
+                part,
+                ..PartInfo::clone(&self.info)
+            })
+        };
+        Some(KeptPart {
+            plan: Arc::clone(plan),
+            info,
+            measured: Arc::clone(&self.measured),
+        })
+    }
+}
+
+/// What a layout measures the parts of a deck with, and where it learns which faces answered.
+pub(super) struct Measuring<'a> {
+    pub(super) faces: &'a Faces,
+    pub(super) kinsoku: &'a Kinsoku,
+    pub(super) report: &'a FontReport,
+    /// The slide's width and height in EMU.
+    size: (f64, f64),
+}
+
+impl Measuring<'_> {
+    /// Lays `part` of `deck` out by `plan` and writes its frames into it.
+    fn part(
+        &self,
+        deck: &mut Deck,
+        part: PartRef,
+        plan: &Arc<PartPlan>,
+    ) -> Result<KeptPart, LayoutFailure> {
+        // Each part sets its equations in a face of its own, so the families finding it asks
+        // for are among the part's.
+        let equations = EquationFace::new(|| equation_face_source(self.faces));
+        let (writes, info) = measure_part(
+            deck,
+            part,
+            plan,
+            self.faces,
+            &equations,
+            self.kinsoku,
+            self.size,
+        )?;
+        let measured = MeasuredPart {
+            rows: substitutions(self.report),
+            installed: self.report.take_installed(),
+            asked: self.report.take_asked(),
+            writes: writes.clone(),
+        };
+        apply(deck, part, writes)?;
+        Ok(KeptPart {
+            plan: Arc::clone(plan),
+            info: Arc::new(info),
+            measured: Arc::new(measured),
+        })
+    }
+
+    /// Lays the slide at `s` of `deck` out by `plan`, or takes its layout from `before`, a slide
+    /// of the last layout every other input of which it has, where that slide's plan differs
+    /// from `plan` in no more than where its nodes were written. Answers whether it took it.
+    fn slide(
+        &self,
+        deck: &mut Deck,
+        s: usize,
+        plan: &Arc<PartPlan>,
+        before: Option<&Kept>,
+    ) -> Result<(KeptPart, bool), LayoutFailure> {
+        let part = PartRef::Slide(s);
+        let taken = before.and_then(|k| Some((k, k.part.as_ref()?.retaken(plan, part)?)));
+        let Some((before, taken)) = taken else {
+            return Ok((self.part(deck, part, plan)?, false));
+        };
+        // The slide the last layout was given, unchanged, is the slide it left: taken as it is,
+        // nothing written on a copy of it.
+        let laid = before.laid.as_ref().filter(|_| before.given_as(deck, s));
+        match (laid, deck.slides.get_mut(s)) {
+            (Some(laid), Some(slide)) => *slide = Arc::clone(laid),
+            _ => apply(deck, part, taken.measured.writes.clone())?,
+        }
+        Ok((taken, true))
+    }
 }
 
 impl Kept {
+    /// Whether the slide at `s` of `deck`, not laid out yet, is the very slide this layout was
+    /// given.
+    fn given_as(&self, deck: &Deck, s: usize) -> bool {
+        self.given
+            .as_ref()
+            .zip(deck.slides.get(s))
+            .is_some_and(|(given, now)| Arc::ptr_eq(given, now))
+    }
+
+    /// What the slide's text and its diagrams' asked of the installed faces, in order.
+    fn installed(&self) -> impl Iterator<Item = &InstalledRecord> {
+        let part = self.part.iter().map(|p| &p.measured.installed);
+        part.chain(self.drawings.iter().map(|d| &d.installed))
+    }
+
     /// Whether the slide's text or its diagrams' asked for one of `families` of the installed
     /// faces.
     fn touches(&self, families: &BTreeSet<String>) -> bool {
-        self.part
-            .as_ref()
-            .is_some_and(|p| p.installed.touches(families))
-            || self.drawings.iter().any(|d| d.installed.touches(families))
+        self.installed().any(|record| record.touches(families))
     }
 
     /// Whether the slide's text or its diagrams' named one of `families`, whichever face
     /// answered: a font under `fonts/` that arrived or left carries one of them.
     fn names_any(&self, families: &BTreeSet<String>) -> bool {
-        self.part
-            .as_ref()
-            .is_some_and(|p| p.installed.names_any(families))
-            || self
-                .drawings
-                .iter()
-                .any(|d| d.installed.names_any(families))
+        self.installed().any(|record| record.names_any(families))
     }
 
     /// Whether laying the slide out again may measure it otherwise: its text asked for an
@@ -178,7 +317,7 @@ impl Kept {
     fn waited_for(&self, fonts: &AppFonts) -> bool {
         self.part
             .iter()
-            .flat_map(|p| &p.asked)
+            .flat_map(|p| &p.measured.asked)
             .chain(self.drawings.iter().flat_map(|d| &d.asked))
             .any(|w| fonts.has_arrived_face(w))
     }
@@ -209,9 +348,7 @@ impl LayoutMemo {
 
     /// The drawings held for the next build.
     pub(crate) fn held_drawings(&self) -> usize {
-        self.last
-            .as_ref()
-            .map_or(0, |l| l.slides.iter().map(|s| s.drawings.len()).sum())
+        self.last.as_ref().map_or(0, |l| l.drawings)
     }
 }
 
@@ -236,8 +373,14 @@ pub(crate) async fn lay_out_reusing(
     let (faces, unread_faces) = faces_of(deck, files, fonts, folder, &report)?;
     let kinsoku = deck_kinsoku(&deck.presentation);
     let size = slide_size(&deck.presentation);
+    let measuring = Measuring {
+        faces: &faces,
+        kinsoku: &kinsoku,
+        report: &report,
+        size,
+    };
     let mut info = LayoutInfo {
-        estimated: matches!(faces, super::Faces::Estimate),
+        estimated: matches!(faces, Faces::Estimate),
         parts: Vec::new(),
         unread_faces,
         substitutions: Vec::new(),
@@ -266,91 +409,33 @@ pub(crate) async fn lay_out_reusing(
         .collect();
     let given: Vec<Arc<Slide>> = deck.slides.clone();
     let mut reuse: Option<Vec<Option<usize>>> = None;
+    let mut planned = 0;
     for (part_ref, part) in plan.parts() {
         yield_now().await;
-        let slide = match part_ref {
-            PartRef::Slide(s) => Some(s),
-            PartRef::Master(_)
-            | PartRef::Layout { .. }
-            | PartRef::NotesMaster
-            | PartRef::HandoutMaster => None,
+        let PartRef::Slide(s) = part_ref else {
+            let laid = measuring.part(deck, part_ref, part)?;
+            rows.extend(laid.measured.rows.iter().cloned());
+            info.parts.push(laid.info);
+            continue;
         };
-        if let Some(s) = slide {
-            // Masters and layouts come first in the plan, so they are laid out by now.
-            let reuse = reuse
-                .get_or_insert_with(|| reusable(deck, fonts, last, taken, false, &folder_changed));
-            let previous = last
-                .zip(reuse.get(s).copied().flatten())
-                .and_then(|(l, from)| l.slides.get(from))
-                .and_then(|k| k.part.as_ref())
-                .and_then(|k| {
-                    // The plan the build took from the build before is the one laid out then.
-                    // A slide that moved keeps its plan and reports its new place.
-                    let info = if Arc::ptr_eq(&k.plan, part) {
-                        PartInfo {
-                            part: part_ref,
-                            ..k.info.clone()
-                        }
-                    } else {
-                        keyed_anew(&k.plan, part, &k.info, part_ref)?
-                    };
-                    Some((k, info))
-                });
-            if let Some((previous, part_info)) = previous {
-                // The slide the last layout was given, unchanged, is the slide it left: taken
-                // as it is, nothing written on a copy of it.
-                let laid = last
-                    .zip(reuse.get(s).copied().flatten())
-                    .and_then(|(l, from)| l.slides.get(from))
-                    .and_then(|k| Some((k.given.as_ref()?, k.laid.as_ref()?)))
-                    .filter(|(was, _)| deck.slides.get(s).is_some_and(|now| Arc::ptr_eq(was, now)))
-                    .map(|(_, laid)| Arc::clone(laid));
-                match (laid, deck.slides.get_mut(s)) {
-                    (Some(laid), Some(slide)) => *slide = laid,
-                    _ => apply(deck, part_ref, previous.writes.clone())?,
-                }
-                info.parts.push(part_info.clone());
-                rows.extend(previous.rows.iter().cloned());
-                installed.add(s, &previous.installed);
-                if let Some(k) = kept.get_mut(s) {
-                    k.part = Some(KeptPart {
-                        plan: part.clone(),
-                        writes: previous.writes.clone(),
-                        info: part_info,
-                        rows: previous.rows.clone(),
-                        installed: previous.installed.clone(),
-                        asked: previous.asked.clone(),
-                    });
-                }
-                memo.reused += 1;
-                continue;
-            }
+        // Masters and layouts come first in the plan, so they are laid out by now.
+        let reuse =
+            reuse.get_or_insert_with(|| reusable(deck, fonts, last, taken, false, &folder_changed));
+        let before = last
+            .zip(reuse.get(s).copied().flatten())
+            .and_then(|(l, from)| l.slides.get(from));
+        let (laid, reused) = measuring.slide(deck, s, part, before)?;
+        match reused {
+            true => memo.reused += 1,
+            false => memo.laid_out += 1,
         }
-        // Each part sets its equations in a face of its own, so the families finding it
-        // asks for are among the part's.
-        let equations = EquationFace::new(|| equation_face_source(&faces));
-        let (writes, part_info) =
-            measure_part(deck, part_ref, part, &faces, &equations, &kinsoku, size)?;
-        let part_rows = substitutions(&report);
-        let record = report.take_installed();
-        let asked = report.take_asked();
-        rows.extend(part_rows.iter().cloned());
-        if let Some(s) = slide {
-            installed.add(s, &record);
-            if let Some(k) = kept.get_mut(s) {
-                k.part = Some(KeptPart {
-                    plan: part.clone(),
-                    writes: writes.clone(),
-                    info: part_info.clone(),
-                    rows: part_rows,
-                    installed: record,
-                    asked,
-                });
-            }
-            memo.laid_out += 1;
+        planned += 1;
+        info.parts.push(Arc::clone(&laid.info));
+        rows.extend(laid.measured.rows.iter().cloned());
+        installed.add(s, &laid.measured.installed);
+        if let Some(k) = kept.get_mut(s) {
+            k.part = Some(laid);
         }
-        apply(deck, part_ref, writes)?;
-        info.parts.push(part_info);
     }
     let reuse = reuse.unwrap_or_else(|| reusable(deck, fonts, last, taken, false, &folder_changed));
     // A slide built again keeps the context of the slide it replaced at its index: its
@@ -359,21 +444,16 @@ pub(crate) async fn lay_out_reusing(
     memo.reused_from.clone_from(&reuse);
     let previous: &[Kept] = last.map_or(&[], |l| &l.slides);
     let mut drawn = smartart::Drawn::default();
-    smartart::draw_reusing(
-        deck,
-        &faces,
-        &kinsoku,
-        &report,
-        &reuse,
-        &context,
-        previous,
-        &mut kept,
-        &mut rows,
-        &mut installed,
-        &mut info.diagram_notes,
-        &mut drawn,
-    )
-    .await?;
+    for (s, k) in kept.iter_mut().enumerate() {
+        let of = |from: &[Option<usize>]| previous.get(from.get(s).copied().flatten()?);
+        k.drawings =
+            smartart::draw_slide(deck, s, &measuring, of(&reuse), of(&context), &mut drawn).await?;
+        for drawing in &k.drawings {
+            rows.extend(drawing.rows.iter().cloned());
+            installed.add(s, &drawing.installed);
+            info.diagram_notes.extend(notes_of(s, drawing));
+        }
+    }
     memo.drawn += drawn.drawn;
     memo.drawings_reused += drawn.reused;
     let mut seen = Vec::new();
@@ -395,9 +475,20 @@ pub(crate) async fn lay_out_reusing(
         presentation_rels: deck.presentation_rels.clone(),
         table_styles: deck.table_styles.clone(),
         masters: deck.masters.clone(),
+        planned,
+        drawings: kept.iter().map(|k| k.drawings.len()).sum(),
         slides: kept,
     }));
     Ok(info)
+}
+
+/// What laying out the diagram `drawing` draws noted, on the slide at `slide`.
+fn notes_of(slide: usize, drawing: &KeptDrawing) -> impl Iterator<Item = DiagramNote> + '_ {
+    drawing.notes.iter().map(move |note| DiagramNote {
+        slide,
+        rel: drawing.rel.clone(),
+        note: *note,
+    })
 }
 
 /// What laying out `old` reported, `info`, as laying out `new` reports it: `new` is `old`

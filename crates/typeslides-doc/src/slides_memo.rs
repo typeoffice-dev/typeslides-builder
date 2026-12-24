@@ -3,6 +3,7 @@
 //! the deck config the last build read, with the work only that step counts ([`SlidesWork`]).
 
 use std::any::Any;
+use std::sync::Arc;
 
 use typecore_doc::PartMemo;
 use typecore_registry::Bakes;
@@ -10,7 +11,7 @@ use typeslides_registry::SlideMemo;
 use typeslides_registry::structure::DeckStructure;
 
 use crate::Checked;
-use crate::layout::LayoutMemo;
+use crate::layout::{LayoutInfo, LayoutMemo};
 use crate::lint::LintMemo;
 
 /// The work of the presentation's own step: the masters, the expansions of the tree root's
@@ -63,6 +64,12 @@ pub struct SlidesWork {
     pub diagrams_drawn: u64,
     /// SmartArt drawings taken from the build before.
     pub diagrams_reused: u64,
+    /// Slides the registry looked at one by one: every slide of a build of the whole deck, and
+    /// of one that followed an edit the slides the edit wrote, with those beside them whose
+    /// morphs pair with theirs.
+    pub slides_visited: u64,
+    /// Builds that followed an edit, meeting no other slide.
+    pub builds_patched: u64,
 }
 
 /// What the memoized build keeps of the presentation's own step between builds.
@@ -81,6 +88,10 @@ pub struct SlidesMemo {
     pub(crate) config: Option<String>,
     /// The counts the builds added up; the lint counts are read from the lint memo.
     pub(crate) work: SlidesWork,
+    /// The layout of the build that left what is kept here: between that build's end and the
+    /// next one's start, what is kept stands by the deck laid out so. `None` after a build that
+    /// failed, was a preview or was let go before its end.
+    pub(crate) standing: Option<Arc<LayoutInfo>>,
 }
 
 impl SlidesMemo {
@@ -140,6 +151,7 @@ impl PartMemo for SlidesMemo {
             checked: self.checked.clone(),
             config: self.config.clone(),
             work: SlidesWork::default(),
+            standing: self.standing.clone(),
         })
     }
 }

@@ -14,7 +14,7 @@ mod diff;
 mod xml;
 
 use std::collections::BTreeSet;
-use typeslides_registry::sited_parts;
+use typeslides_registry::{part_sites, sited_parts};
 
 use typecore_registry::Source;
 
@@ -142,11 +142,10 @@ pub fn element_field_path(built: &Built, source: &Source) -> Option<FieldPath> {
     let (part, site) = sited_parts(&built.sites, &deck_model.deck)
         .find(|(_, s)| s.site.source.as_ref() == Some(source))?;
     let mut path = site_part_path(&deck_model.deck, part)?;
+    let own = part_sites(&built.sites, &deck_model.deck, part);
     for depth in 1..=site.location.len() {
         let location = &site.location[..depth];
-        let key = built
-            .sites
-            .shapes
+        let key = own
             .iter()
             .find(|s| s.part == site.part && s.location == location)
             .and_then(|s| s.site.element.as_ref()?.key.as_deref());

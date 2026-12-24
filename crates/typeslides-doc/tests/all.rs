@@ -34,6 +34,7 @@ mod default_geometry;
 mod design_hash;
 mod diagnostics;
 mod diagram_rules;
+mod edit_patched;
 mod edit_scaling;
 mod effect_writers;
 mod embed_fonts;

@@ -338,7 +338,7 @@ impl DeckStructure {
         registry: &Registry,
         root: &'n Node,
         facts_of: &mut dyn FnMut(&'n Node) -> Facts,
-        child_facts: &mut dyn FnMut(&'n Node) -> Option<Arc<[Facts]>>,
+        child_facts: &mut dyn FnMut(&'n Node) -> Option<Arc<Vec<Facts>>>,
     ) -> (DeckStructure, Checks<'n>) {
         Self::gathered_noting(registry, root, facts_of, child_facts, &mut Vec::new())
     }
@@ -348,7 +348,7 @@ impl DeckStructure {
         registry: &Registry,
         root: &'n Node,
         facts_of: &mut dyn FnMut(&'n Node) -> Facts,
-        child_facts: &mut dyn FnMut(&'n Node) -> Option<Arc<[Facts]>>,
+        child_facts: &mut dyn FnMut(&'n Node) -> Option<Arc<Vec<Facts>>>,
         noted: &mut Vec<Facts>,
     ) -> (DeckStructure, Checks<'n>) {
         let mut out = DeckStructure::default();
@@ -591,7 +591,7 @@ impl StructureMemo {
         registry: &Registry,
         root: &'n Node,
         facts_of: &mut dyn FnMut(&'n Node) -> Facts,
-        child_facts: &mut dyn FnMut(&'n Node) -> Option<Arc<[Facts]>>,
+        child_facts: &mut dyn FnMut(&'n Node) -> Option<Arc<Vec<Facts>>>,
     ) -> StructureMemo {
         let mut facts = Vec::new();
         let (structure, checks) =
@@ -652,81 +652,133 @@ impl StructureMemo {
             return None;
         }
         self.same = true;
-        let before = self.children.clone();
-        for (at, (old, new)) in before.iter().zip(root.children.iter()).enumerate() {
-            match (old, new) {
-                (Child::Node(a), Child::Node(b)) if Shared::ptr_eq(a, b) => {}
-                (Child::Text(a), Child::Text(b)) if a == b => {}
-                (Child::Node(a), Child::Node(b)) if a.component == b.component => {
-                    match registry.slot_for("Presentation", new).map(|s| s.name) {
-                        Some("slides") => {
-                            let index = self.slots.get(at)?.first().copied().flatten()?;
-                            let facts = slide_facts(b);
-                            self.update(index, a, b, facts)?;
-                            yield_now().await;
-                        }
-                        Some("sections") => {
-                            if a.props != b.props
-                                || a.source != b.source
-                                || a.children.len() != b.children.len()
-                            {
-                                return None;
-                            }
-                            for (i, (x, y)) in a.children.iter().zip(b.children.iter()).enumerate()
-                            {
-                                match (x, y) {
-                                    (Child::Node(x), Child::Node(y)) if Shared::ptr_eq(x, y) => {}
-                                    (Child::Text(x), Child::Text(y)) if x == y => {}
-                                    (Child::Node(x), Child::Node(y)) => {
-                                        let index = (*self.slots.get(at)?.get(i)?)?;
-                                        self.update(index, x, y, Facts::of(y))?;
-                                        yield_now().await;
-                                    }
-                                    _ => return None,
-                                }
-                            }
-                        }
-                        _ => {
-                            if a.component == "Slide" || a.component == "Section" {
-                                return None;
-                            }
-                        }
-                    }
-                }
-                _ => return None,
+        for at in 0..root.children.len() {
+            let rewritten = self.rewritten(registry, at, &root.children[at])?;
+            for slide in rewritten {
+                self.take(slide);
+                yield_now().await;
             }
         }
         self.children = root.children.clone();
         Some(self)
     }
 
-    /// Takes `new`, written where `old` was as the slide at `index`, with what it holds:
-    /// `None` where its place in the structure would change.
-    fn update(&mut self, index: usize, old: &Node, new: &Node, facts: Facts) -> Option<()> {
-        let was = self.facts.get(index)?;
+    /// The slides that stand otherwise under `now`, the root's child at `at`, than in the tree
+    /// the structure was gathered from, each with what it holds now: `None` where one does not
+    /// keep its place in the structure ([`StructureMemo::keeps_place`]), or where the child
+    /// changed what else the structure reads of it.
+    pub(crate) fn rewritten(
+        &self,
+        registry: &Registry,
+        at: usize,
+        now: &Child,
+    ) -> Option<Vec<Rewritten>> {
+        let (was, now_node) = match (self.children.get(at)?, now) {
+            (Child::Node(a), Child::Node(b)) if Shared::ptr_eq(a, b) => return Some(Vec::new()),
+            (Child::Text(a), Child::Text(b)) if a == b => return Some(Vec::new()),
+            (Child::Node(a), Child::Node(b)) if a.component == b.component => (a, b),
+            _ => return None,
+        };
+        let mut out = Vec::new();
+        match registry.slot_for("Presentation", now).map(|s| s.name) {
+            Some("slides") => {
+                let index = self.slots.get(at)?.first().copied().flatten()?;
+                let facts = slide_facts(now_node);
+                self.keeps_place(index, was, now_node, &facts)?;
+                out.push(Rewritten { index, facts });
+            }
+            Some("sections") => {
+                if was.props != now_node.props
+                    || was.source != now_node.source
+                    || was.children.len() != now_node.children.len()
+                {
+                    return None;
+                }
+                for (i, (x, y)) in was
+                    .children
+                    .iter()
+                    .zip(now_node.children.iter())
+                    .enumerate()
+                {
+                    match (x, y) {
+                        (Child::Node(x), Child::Node(y)) if Shared::ptr_eq(x, y) => {}
+                        (Child::Text(x), Child::Text(y)) if x == y => {}
+                        (Child::Node(x), Child::Node(y)) => {
+                            let index = (*self.slots.get(at)?.get(i)?)?;
+                            let facts = Facts::of(y);
+                            self.keeps_place(index, x, y, &facts)?;
+                            out.push(Rewritten { index, facts });
+                        }
+                        _ => return None,
+                    }
+                }
+            }
+            _ if was.component == "Slide" || was.component == "Section" => return None,
+            _ => {}
+        }
+        Some(out)
+    }
+
+    /// Whether `now`, written where `was` was as the slide at `index` and holding `facts`,
+    /// leaves every value of the structure but its own title as it stands: the same key, path
+    /// and visibility, the same lists, footnotes and references. A slide with footnotes or
+    /// references of its own keeps its place only while the structure's checks found nothing:
+    /// a finding stands where its element does.
+    fn keeps_place(&self, index: usize, was: &Node, now: &Node, facts: &Facts) -> Option<()> {
+        let held = self.facts.get(index)?;
         let hidden = |n: &Node| {
             matches!(n.props.get("hidden"), Some(Prop::Bool(true)))
                 || matches!(n.props.get("show"), Some(Prop::Bool(false)))
         };
-        let quiet = |f: &Facts| f.footnotes.is_empty() && f.refs.is_empty();
-        if old.key != new.key
-            || old.path != new.path
-            || hidden(old) != hidden(new)
-            || !quiet(was)
-            || !quiet(&facts)
-            || was.footnote_list != facts.footnote_list
-            || was.source_list != facts.source_list
-            || was.agendas != facts.agendas
-        {
-            return None;
-        }
-        if was.title != facts.title {
+        let quiet = held.footnotes.is_empty() && held.refs.is_empty();
+        (was.key == now.key
+            && was.path == now.path
+            && hidden(was) == hidden(now)
+            && held.footnotes == facts.footnotes
+            && held.refs == facts.refs
+            && (quiet || self.findings.is_empty())
+            && held.footnote_list == facts.footnote_list
+            && held.source_list == facts.source_list
+            && held.agendas == facts.agendas)
+            .then_some(())
+    }
+
+    /// Takes a slide that keeps its place in the structure with what it holds now.
+    fn take(&mut self, slide: Rewritten) {
+        let Rewritten { index, facts } = slide;
+        if self.facts[index].title != facts.title {
             self.same = false;
         }
-        self.structure.slides.get_mut(index)?.title = facts.title.clone();
+        self.structure.slides[index].title.clone_from(&facts.title);
         self.facts[index] = facts;
-        Some(())
     }
+
+    /// Makes `slides`, those [`StructureMemo::rewritten`] answered for the children `root`
+    /// holds otherwise, part of the structure, which stands for `root` from now on.
+    pub(crate) fn commit(&mut self, root: &Node, slides: Vec<Rewritten>) {
+        for slide in slides {
+            self.take(slide);
+        }
+        self.children = root.children.clone();
+    }
+
+    /// The index of the slide that stands at `place` in the root's child at `at`, a section, or
+    /// that is this child, at place 0.
+    pub(crate) fn slide_at(&self, at: usize, place: usize) -> Option<usize> {
+        self.slots.get(at)?.get(place).copied().flatten()
+    }
+
+    /// Whether the slide `slide` holds now changed its title, which the structure answers with.
+    pub(crate) fn retitled(&self, slide: &Rewritten) -> bool {
+        self.facts[slide.index].title != slide.facts.title
+    }
+}
+
+/// A slide of the deck written otherwise in its place: its index, and what it holds now.
+#[derive(Debug, Clone)]
+pub(crate) struct Rewritten {
+    pub(crate) index: usize,
+    pub(crate) facts: Facts,
 }
 
 /// The language the deck `root` declares for its text, as the built deck's default text style

@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use typecore_font::text_model::{BodyProperties, TextBody};
-use typecore_font::{FontReport, FontStyle, FontSubstitution};
+use typecore_font::{FontReport, FontStyle};
 use typecore_font::{Kinsoku, is_cjk_codepoint, is_hangul_codepoint};
 use typecore_layout::smartart::{Anchor, Note, Paragraph, TextFit, TextNeed, lay_out, words};
 use typecore_model::parts::Diagram;
@@ -21,13 +21,13 @@ use typecore_text::applied::script_fonts;
 use typecore_text::body::{MeasureContext, TextRequest};
 use typecore_text::text_block::text_block_height;
 use typecore_text::text_wrap::WrapColumn;
-use typeslides_model::deck::Deck;
+use typeslides_model::deck::{Deck, Slide};
 use typeslides_model::read_part;
 use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
 use typeslides_text::applied::cell_text_body;
 
-use super::memo::{DrawingInputs, Kept, KeptDrawing, substitutions};
+use super::memo::{DrawingInputs, Kept, KeptDrawing, Measuring, substitutions};
 use super::{
     DiagramNote, EMU_PER_PX, Faces, InstalledUses, LayoutFailure, equation_face_source, measurer,
 };
@@ -45,24 +45,7 @@ pub(super) fn draw(
     notes: &mut Vec<DiagramNote>,
 ) -> Result<(), LayoutFailure> {
     for s in 0..deck.slides.len() {
-        let mut frames = Vec::new();
-        if let Some(tree) = deck.slides[s]
-            .slide
-            .c_sld
-            .as_deref()
-            .and_then(|c| c.sp_tree.as_deref())
-        {
-            diagram_frames(tree, &mut frames);
-        }
-        for (rel_id, width, height) in frames {
-            let index = deck.slides[s]
-                .rels
-                .iter()
-                .find_map(|r| match (&r.target, r.kind) {
-                    (RelTarget::Diagram(i), RelKind::DiagramData) if r.id == rel_id => Some(*i),
-                    _ => None,
-                });
-            let Some(index) = index else { continue };
+        for (rel_id, index, width, height) in diagrams_of(&deck.slides[s]) {
             let drawing = {
                 let Some(diagram) = deck.diagrams.get(index) else {
                     continue;
@@ -70,7 +53,7 @@ pub(super) fn draw(
                 if !needs_drawing(diagram) {
                     continue;
                 }
-                // A face of its own, as `draw_reusing` gives each drawing.
+                // A face of its own, as `draw_slide` gives each drawing.
                 let equations = EquationFace::new(|| equation_face_source(faces));
                 let scope = Scope::slide(deck, s).map_err(LayoutFailure::Resolve)?;
                 drawing_of(&scope, faces, &equations, kinsoku, diagram, width, height)
@@ -89,142 +72,96 @@ pub(super) fn draw(
     Ok(())
 }
 
-/// The drawings [`draw_reusing`] made and took.
+/// The drawings [`draw_slide`] made and took.
 #[derive(Default)]
 pub(super) struct Drawn {
     pub(super) drawn: u64,
     pub(super) reused: u64,
 }
 
-/// [`draw`] taking the drawing of each diagram on a slide `reuse` maps to a slide of the
-/// last layout from what `previous` kept of that slide, by the relationship its frame names, and keeping each
-/// slide's drawings in `kept`. The substitutions each drawing's text recorded are added to
-/// `rows` in slide order, taken or made, and the installed faces it was measured in to
-/// `installed`. Run in steps (`typecore_registry::steps`): it yields after each drawing it
-/// makes.
-#[allow(clippy::too_many_arguments)]
-pub(super) async fn draw_reusing(
+/// [`draw`] for the slide at `s` of `deck` alone, answering its drawings: each diagram whose
+/// frame names it by the relationship of one `taken` holds takes that one, `taken` being the
+/// slide of the last layout every input of which this slide has, and one `context` holds, the
+/// slide of the last layout that inherited what this one does, where the diagram's own inputs
+/// are that one's too. Run in steps (`typecore_registry::steps`): it yields after each drawing
+/// it makes.
+pub(super) async fn draw_slide(
     deck: &mut Deck,
-    faces: &Faces,
-    kinsoku: &Kinsoku,
-    report: &FontReport,
-    reuse: &[Option<usize>],
-    context: &[Option<usize>],
-    previous: &[Kept],
-    kept: &mut [Kept],
-    rows: &mut Vec<FontSubstitution>,
-    installed: &mut InstalledUses,
-    notes: &mut Vec<DiagramNote>,
+    s: usize,
+    measuring: &Measuring<'_>,
+    taken: Option<&Kept>,
+    context: Option<&Kept>,
     drawn: &mut Drawn,
-) -> Result<(), LayoutFailure> {
-    for s in 0..deck.slides.len() {
-        let mut frames = Vec::new();
-        if let Some(tree) = deck.slides[s]
-            .slide
-            .c_sld
-            .as_deref()
-            .and_then(|c| c.sp_tree.as_deref())
-        {
-            diagram_frames(tree, &mut frames);
+) -> Result<Vec<Arc<KeptDrawing>>, LayoutFailure> {
+    let mut drawings = Vec::new();
+    for (rel, index, width, height) in diagrams_of(&deck.slides[s]) {
+        let Some(diagram) = deck.diagrams.get(index) else {
+            continue;
+        };
+        if !needs_drawing(diagram) {
+            continue;
         }
-        let taken = reuse
-            .get(s)
-            .copied()
-            .flatten()
-            .and_then(|from| previous.get(from));
-        for (rel_id, width, height) in frames {
-            let index = deck.slides[s]
-                .rels
-                .iter()
-                .find_map(|r| match (&r.target, r.kind) {
-                    (RelTarget::Diagram(i), RelKind::DiagramData) if r.id == rel_id => Some(*i),
-                    _ => None,
-                });
-            let Some(index) = index else { continue };
-            let Some(diagram) = deck.diagrams.get(index) else {
-                continue;
-            };
-            if !needs_drawing(diagram) {
-                continue;
+        let named = |kept: &Kept| kept.drawings.iter().find(|d| d.rel == rel).cloned();
+        let before = taken.and_then(named).or_else(|| {
+            context
+                .and_then(named)
+                .filter(|d| d.inputs.are(diagram, (width, height)))
+        });
+        let made = before.is_none();
+        let kept = match before {
+            Some(kept) => {
+                drawn.reused += 1;
+                kept
             }
-            let inputs = Arc::new(DrawingInputs {
-                data: diagram.data.clone(),
-                layout: diagram.layout.clone(),
-                style: diagram.style.clone(),
-                colors: diagram.colors.clone(),
-                held: diagram.drawing.clone(),
-                size: (width.to_bits(), height.to_bits()),
-            });
-            // A slide taken whole takes its drawings; a slide built again takes those of its
-            // diagrams whose inputs are unchanged.
-            let before = taken
-                .and_then(|k| k.drawings.iter().find(|d| d.rel == rel_id))
-                .or_else(|| {
-                    context
-                        .get(s)
-                        .copied()
-                        .flatten()
-                        .and_then(|from| previous.get(from))
-                        .and_then(|k| k.drawings.iter().find(|d| d.rel == rel_id))
-                        .filter(|d| *d.inputs == *inputs)
-                });
-            let made = before.is_none();
-            let (drawing, drawing_notes, drawing_rows, record, asked) = match before {
-                Some(d) => {
-                    drawn.reused += 1;
-                    (
-                        d.drawing.clone(),
-                        d.notes.clone(),
-                        d.rows.clone(),
-                        d.installed.clone(),
-                        d.asked.clone(),
-                    )
-                }
-                None => {
-                    // A face of its own, so the families finding it asks for are the
-                    // drawing's.
-                    let equations = EquationFace::new(|| equation_face_source(faces));
-                    let scope = Scope::slide(deck, s).map_err(LayoutFailure::Resolve)?;
-                    let (drawing, drawing_notes) =
-                        drawing_of(&scope, faces, &equations, kinsoku, diagram, width, height);
-                    drawn.drawn += 1;
-                    let asked = report.take_asked();
-                    (
-                        drawing,
-                        drawing_notes,
-                        substitutions(report),
-                        report.take_installed(),
-                        asked,
-                    )
-                }
-            };
-            rows.extend(drawing_rows.iter().cloned());
-            notes.extend(drawing_notes.iter().map(|note| DiagramNote {
-                slide: s,
-                rel: rel_id.clone(),
-                note: *note,
-            }));
-            installed.add(s, &record);
-            if let Some(k) = kept.get_mut(s) {
-                k.drawings.push(KeptDrawing {
-                    rel: rel_id,
-                    drawing: drawing.clone(),
-                    notes: drawing_notes,
-                    rows: drawing_rows,
-                    installed: record,
-                    asked,
-                    inputs,
-                });
+            None => {
+                let (faces, report) = (measuring.faces, measuring.report);
+                // A face of its own, so the families finding it asks for are the drawing's.
+                let equations = EquationFace::new(|| equation_face_source(faces));
+                let scope = Scope::slide(deck, s).map_err(LayoutFailure::Resolve)?;
+                let kinsoku = measuring.kinsoku;
+                let (drawing, notes) =
+                    drawing_of(&scope, faces, &equations, kinsoku, diagram, width, height);
+                drawn.drawn += 1;
+                Arc::new(KeptDrawing {
+                    rel,
+                    drawing,
+                    notes,
+                    asked: report.take_asked(),
+                    rows: substitutions(report),
+                    installed: report.take_installed(),
+                    inputs: DrawingInputs::of(diagram, (width, height)),
+                })
             }
-            if let (Some(drawing), Some(diagram)) = (drawing, deck.diagrams.get_mut(index)) {
-                diagram.drawing = Some(drawing);
-            }
-            if made {
-                yield_now().await;
-            }
+        };
+        if let (Some(drawing), Some(diagram)) = (&kept.drawing, deck.diagrams.get_mut(index)) {
+            diagram.drawing = Some(drawing.clone());
+        }
+        drawings.push(kept);
+        if made {
+            yield_now().await;
         }
     }
-    Ok(())
+    Ok(drawings)
+}
+
+/// The diagrams the frames of `slide` show, groups included: each by the relationship its frame
+/// names its data model by, its position among the deck's and the frame's size in EMU.
+fn diagrams_of(slide: &Slide) -> Vec<(String, usize, f64, f64)> {
+    let mut frames = Vec::new();
+    let shapes = slide.slide.c_sld.as_deref();
+    if let Some(tree) = shapes.and_then(|c| c.sp_tree.as_deref()) {
+        diagram_frames(tree, &mut frames);
+    }
+    frames
+        .into_iter()
+        .filter_map(|(id, width, height)| {
+            let index = slide.rels.iter().find_map(|r| match (&r.target, r.kind) {
+                (RelTarget::Diagram(i), RelKind::DiagramData) if r.id == id => Some(*i),
+                _ => None,
+            })?;
+            Some((id, index, width, height))
+        })
+        .collect()
 }
 
 /// Every diagram frame in `tree`, groups included: its data model relationship and its

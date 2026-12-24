@@ -64,12 +64,6 @@ pub fn morph_unpaired(deck: &Deck) -> Vec<MorphUnpaired> {
         .iter()
         .map(|s| (morph_names(&s.slide), has_morph_transition(&s.slide)))
         .collect();
-    pair_morphs(deck, &slides)
-}
-
-/// [`morph_unpaired`] from each slide's morph names and whether its transition is a morph,
-/// in the order of `deck.slides`.
-pub(crate) fn pair_morphs(deck: &Deck, slides: &[(Vec<String>, bool)]) -> Vec<MorphUnpaired> {
     let mut out = Vec::new();
     for (i, (names, morph)) in slides.iter().enumerate() {
         let previous: &[String] = match i.checked_sub(1) {
@@ -77,23 +71,41 @@ pub(crate) fn pair_morphs(deck: &Deck, slides: &[(Vec<String>, bool)]) -> Vec<Mo
             None => &[],
         };
         let next_morphs = slides.get(i + 1).is_some_and(|(_, m)| *m);
-        for name in names {
-            let reason = if *morph && !previous.contains(name) {
+        let key = &deck.slides[i].key;
+        out.extend(unpaired_names(key, names, *morph, previous, next_morphs));
+    }
+    out
+}
+
+/// The unpaired ones of `names`, the morph names of the slide keyed `key` in shape tree order,
+/// whose transition is a morph where `morph` says so: `previous` are the morph names of the
+/// slide before it, and `next_morphs` tells whether the transition of the slide after it is a
+/// morph.
+pub(crate) fn unpaired_names(
+    key: &str,
+    names: &[String],
+    morph: bool,
+    previous: &[String],
+    next_morphs: bool,
+) -> Vec<MorphUnpaired> {
+    names
+        .iter()
+        .filter_map(|name| {
+            let reason = if morph && !previous.contains(name) {
                 Unpaired::NotOnPreviousSlide
-            } else if !*morph && !next_morphs {
+            } else if !morph && !next_morphs {
                 Unpaired::NoMorphTransition
             } else {
-                continue;
+                return None;
             };
-            out.push(MorphUnpaired {
-                slide: deck.slides[i].key.clone(),
+            Some(MorphUnpaired {
+                slide: key.to_string(),
                 morph: name.clone(),
                 reason,
                 previous: previous.to_vec(),
-            });
-        }
-    }
-    out
+            })
+        })
+        .collect()
 }
 
 /// The morph values of a slide's shapes, in shape tree order.

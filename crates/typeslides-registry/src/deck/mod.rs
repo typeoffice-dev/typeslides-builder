@@ -82,7 +82,8 @@ pub use index::{
     written_through,
 };
 pub use memo::SlideMemo;
-use memo::{DeckReads, Slides, StatedLanguage};
+pub use memo::patch::{DeckPatch, LastBuild, PatchKept, patch_deck_stepping};
+use memo::{Counts, DeckReads, Slides, StatedLanguage};
 pub(crate) use shapes::default_shape_tree;
 
 mod extended_chart;
@@ -286,8 +287,15 @@ struct Builder<'r> {
     plan_parts: Vec<PartRef>,
     /// Each layout's slide-root container props, its master's merged under its own.
     layout_roots: BTreeMap<String, BTreeMap<String, Prop>>,
-    /// Where the elements written so far were written.
+    /// Where the elements written so far were written, by part.
     sites: Sites,
+    /// Where the shape-tree elements of the part under way were written, taken when it is made
+    /// ([`Builder::take_run`]).
+    shape_sites: Vec<ShapeSite>,
+    /// The deck's shared parts that stand before those this builder adds: none where it builds
+    /// a deck from its first part, those of the slides before where it builds a slide of a
+    /// deck again.
+    base: Counts,
     /// The comment authors the slides built so far resolved, in order, with the IDs they
     /// resolved to: what each built slide keeps for the build after to ask for again.
     author_calls: Vec<AuthorCall>,
@@ -379,6 +387,8 @@ impl<'r> Builder<'r> {
             plan_parts: Vec::new(),
             layout_roots: BTreeMap::new(),
             sites: Sites::default(),
+            shape_sites: Vec::new(),
+            base: Counts::default(),
             author_calls: Vec::new(),
             legacy_calls: Vec::new(),
             positions_read: false,
@@ -635,13 +645,18 @@ impl Builder<'_> {
             if n.component == group {
                 self.record_sites(part, &here, &n.children);
             }
-            self.sites.shapes.push(ShapeSite {
+            self.shape_sites.push(ShapeSite {
                 part: part.clone(),
                 location: here,
                 site: Site::from(n),
                 component: n.component.clone(),
             });
         }
+    }
+
+    /// Where the shape-tree elements of the part made last were written.
+    fn take_run(&mut self) -> Arc<[ShapeSite]> {
+        std::mem::take(&mut self.shape_sites).into()
     }
 
     /// Reports what a part read back is missing and what the model could not take.

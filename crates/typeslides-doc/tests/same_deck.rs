@@ -117,8 +117,7 @@ fn an_element_is_named_by_its_slide_and_shape_keys() {
     let a = built(SUMMARY, "", "");
     let points = a
         .sites
-        .shapes
-        .iter()
+        .shapes()
         .find(|s| s.site.element.as_ref().and_then(|e| e.key.as_deref()) == Some("points"))
         .and_then(|s| s.site.source.clone())
         .expect("the bullet list was written");

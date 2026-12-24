@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use super::index::Outside;
+use super::memo::MadeSlide;
 use super::*;
 use crate::deck_components::DeckComponents;
 use crate::kinds::{PageMaster, SLIDE};
@@ -103,6 +104,7 @@ async fn build(
 ) -> Result<Built, Vec<Diagnostic>> {
     let mut writer = Writer::new(registry, registry);
     writer.profiles = Some(profiles.clone());
+    let mut preserved = BTreeMap::new();
     // Preserved files are taken only as listed, unchanged, in the manifest an import wrote.
     let mut listing_findings = Vec::new();
     if let Ok(manifest) = files.read(MANIFEST) {
@@ -117,7 +119,7 @@ async fn build(
                     match files.read(path) {
                         Ok(bytes) if hex_sha256(&bytes) == sha => {
                             if let Ok(text) = String::from_utf8(bytes.to_vec()) {
-                                writer.preserved.insert(path.to_string(), text);
+                                preserved.insert(path.to_string(), text);
                             }
                         }
                         Ok(_) => listing_findings.push(format!(
@@ -131,6 +133,7 @@ async fn build(
             Err(e) => listing_findings.push(format!("{MANIFEST}: {e}")),
         }
     }
+    writer.preserved = Arc::new(preserved);
     let language = builds::text_language(root).map(str::to_owned);
     let mut b = Builder::new(registry, writer, slide_size(root), language);
     let mut slides = memo.map(|m| Slides::new(m, &b.writer.preserved));
@@ -165,6 +168,9 @@ async fn build(
     // The deck's own components answer the calls they name (`docs/design/component-model.md`,
     // library components and document components).
     let components = DeckComponents::of_files(registry, files);
+    if let Some(slides) = slides.as_mut() {
+        slides.keep_components(&components);
+    }
     b.writer
         .findings
         .extend(components.findings().iter().cloned());
@@ -228,31 +234,28 @@ async fn build(
             "masters" => {
                 let index = deck.masters.len();
                 b.check_master_key(n, &mut master_keys);
-                let at = b.sites.shapes.mark();
-                let master = match slides.as_mut() {
+                let (master, run) = match slides.as_mut() {
                     Some(slides) => b.master_memoized(n, index, slides),
                     None => {
                         let master = b.master(n, index);
                         b.record_roots(n, &master);
-                        master
+                        (master, b.take_run())
                     }
                 };
-                master_runs.push(b.sites.shapes.since(at));
+                master_runs.push(run);
                 deck.masters.push(master);
             }
             "notesMaster" => {
-                let at = b.sites.shapes.mark();
                 notes_master = Some(b.notes_master(n));
                 let id = PageMaster::Notes.id();
                 b.sites.roots.insert(id.clone(), Site::from(&**n));
-                page_master_runs.push((id, b.sites.shapes.since(at)));
+                page_master_runs.push((id, b.take_run()));
             }
             "handoutMaster" => {
-                let at = b.sites.shapes.mark();
                 deck.handout_master = Some(b.handout_master(n));
                 let id = PageMaster::Handout.id();
                 b.sites.roots.insert(id.clone(), Site::from(&**n));
-                page_master_runs.push((id, b.sites.shapes.since(at)));
+                page_master_runs.push((id, b.take_run()));
             }
             "presentationProperties" => {
                 deck.presentation_properties =
@@ -343,15 +346,17 @@ async fn build(
     // The plans the masters and their layouts made; every plan after them is a slide's, in
     // slide order.
     let outside_plans = b.plan.parts.len();
+    if let Some(slides) = slides.as_mut() {
+        slides.keep_asked(b.writer.authored_numbers.answers_since(0));
+    }
     let previous_table = slides.as_ref().and_then(|s| s.table());
     let mut same_table = previous_table.is_some();
     for (i, (section, node)) in slide_nodes.into_iter().enumerate() {
         slide_sources.push(&**node);
-        let at = b.sites.shapes.mark();
         let stood = slides.as_ref().map(|s| s.stood());
         // A preview builds the slide it is for and holds the others without their content,
         // which the memo does not keep: the build of the whole takes them as built new.
-        let (slide, site, comment_sites) = match (&preview, slides.as_mut()) {
+        let made = match (&preview, slides.as_mut()) {
             (Some(wanted), Some(slides)) if !wanted.contains(&i) => {
                 // Only the layout stays: a property that names a shape of the slide (an
                 // animation's target, a morph's pair) would name one it does not hold.
@@ -366,25 +371,18 @@ async fn build(
                     ..Node::clone(node)
                 };
                 slides.leave_unkept();
-                let (slide, comment_sites) = b.slide(&emptied, i);
-                (
-                    Slide::shared(slide),
-                    Arc::new(Site::from(&emptied)),
-                    comment_sites,
-                )
+                b.slide_made(&emptied, i)
             }
             (_, Some(slides)) => b.slide_memoized(node, i, slides),
-            (_, None) => {
-                let (slide, comment_sites) = b.slide(node, i);
-                (
-                    Slide::shared(slide),
-                    Arc::new(Site::from(node)),
-                    comment_sites,
-                )
-            }
+            (_, None) => b.slide_made(node, i),
         };
+        let MadeSlide {
+            slide,
+            site,
+            comments: comment_sites,
+            run,
+        } = made;
         comments.push(comment_sites);
-        let run = b.sites.shapes.since(at);
         b.sites.parts.units.push(run);
         same_table = same_table
             && previous_table.as_ref().is_some_and(|t| {
@@ -426,6 +424,7 @@ async fn build(
         slides.keep_table(Arc::clone(&table));
     }
     b.sites.parts.table = table;
+    let slides_asked = b.writer.authored_numbers.asked();
     if !deck.sections.is_empty()
         && deck.sections.iter().map(|s| s.slides.len()).sum::<usize>() != deck.slides.len()
     {
@@ -580,6 +579,7 @@ async fn build(
         .await;
     let (comment_index, tally) = match slides {
         Some(mut slides) => {
+            slides.keep_asked(b.writer.authored_numbers.answers_since(slides_asked));
             slides.expansions().0.keep(&expanded);
             slides.finish()
         }

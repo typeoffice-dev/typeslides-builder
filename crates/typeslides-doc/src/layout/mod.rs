@@ -79,7 +79,9 @@ pub struct LayoutInfo {
     /// Whether text was measured by estimate, with no font files, rather than in the
     /// faces it is drawn in.
     pub estimated: bool,
-    pub parts: Vec<PartInfo>,
+    /// What laying each planned part out found, in plan order, shared by the builds that keep
+    /// the part's layout.
+    pub parts: Vec<Arc<PartInfo>>,
     /// The deck's fonts, embedded or in its `fonts/` folder, that could not be read, so
     /// text in their typefaces was measured in the app font set's face for it.
     pub unread_faces: Vec<UnreadFace>,
@@ -149,7 +151,7 @@ pub struct InstalledUse {
 /// each one's [`InstalledRecord`] holds: how the layout fills [`LayoutInfo::installed`], and
 /// how a host that draws slides through [`text_resolver_reporting`] gathers the slides each
 /// installed family drew.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct InstalledUses(BTreeMap<(String, String, [u8; 32]), BTreeSet<usize>>);
 
 impl InstalledUses {
@@ -384,7 +386,7 @@ pub(crate) fn lay_out(
             installed.add(s, &record);
         }
         apply(deck, part, writes)?;
-        info.parts.push(part_info);
+        info.parts.push(Arc::new(part_info));
     }
     // Diagram frames have their final sizes now; their text is measured before the
     // substitutions are read so the report covers it.

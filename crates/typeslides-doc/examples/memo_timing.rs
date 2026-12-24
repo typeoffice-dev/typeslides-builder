@@ -181,5 +181,7 @@ fn slides_delta(a: SlidesWork, b: SlidesWork) -> SlidesWork {
         slides_layout_reused: b.slides_layout_reused - a.slides_layout_reused,
         diagrams_drawn: b.diagrams_drawn - a.diagrams_drawn,
         diagrams_reused: b.diagrams_reused - a.diagrams_reused,
+        slides_visited: b.slides_visited - a.slides_visited,
+        builds_patched: b.builds_patched - a.builds_patched,
     }
 }

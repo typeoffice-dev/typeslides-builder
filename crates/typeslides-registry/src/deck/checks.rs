@@ -3,18 +3,169 @@
 //! paired with a shape of the slide before and each link to a custom show naming one the
 //! deck has (`docs/design/agent-authoring.md`, the code list).
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use typecore_ooxml::Value;
 use typecore_registry::steps::yield_now;
 use typeslides_model::resolve::Scope;
 
+use super::resite::Moves;
 use super::*;
 use crate::convenience::MORPH_PREFIX;
-use crate::morph::{has_morph_transition, names_in, pair_morphs};
+use crate::morph::{has_morph_transition, names_in, unpaired_names};
 use crate::shows::{custom_show_ids, show_ids_in};
 
-use super::memo::Checks;
+/// What the checks over the built deck found of one slide.
+#[derive(Debug, Clone)]
+pub(super) struct Checks {
+    /// The findings on its layout and placeholders.
+    layout: Vec<Diagnostic>,
+    /// Its morph names, in shape tree order, each with where it was written.
+    morphs: Vec<(String, Site)>,
+    /// Whether its transition is a morph.
+    morph_transition: bool,
+    /// The custom show ids its links name, each with where it was written.
+    shows: Vec<(i64, Site)>,
+}
+
+/// What a deck gives the checks of each of its slides.
+pub(super) struct Checked<'d> {
+    deck: &'d Deck,
+    profiles: &'d Profiles,
+    /// The ids of the deck's layouts, in order.
+    pub(super) layouts: Vec<&'d str>,
+    /// The ids of the deck's custom shows.
+    shows: BTreeSet<i64>,
+}
+
+impl<'d> Checked<'d> {
+    pub(super) fn of(deck: &'d Deck, profiles: &'d Profiles) -> Self {
+        Checked {
+            deck,
+            profiles,
+            layouts: deck
+                .masters
+                .iter()
+                .flat_map(|m| m.layouts.iter().map(|l| l.key.as_str()))
+                .collect(),
+            shows: custom_show_ids(deck),
+        }
+    }
+
+    /// What the checks find of the slide at `i`, built from `node`.
+    pub(super) fn slide(&self, i: usize, node: &Node) -> Checks {
+        let slide = &self.deck.slides[i];
+        let xml = typecore_ooxml::write_fragment(&slide.slide, "p:sld");
+        Checks {
+            layout: self.layout_findings(i, node),
+            morphs: slide_morphs(&xml, node),
+            morph_transition: has_morph_transition(&slide.slide),
+            shows: slide_shows(&xml, node),
+        }
+    }
+
+    /// The findings on the slide at `i` alone, built from `node`, of which the checks found
+    /// `checks`: on its layout and placeholders, then on its links to a custom show the deck
+    /// lacks.
+    pub(super) fn findings(&self, i: usize, node: &Node, checks: &Checks) -> Vec<Diagnostic> {
+        let mut out = checks.layout.clone();
+        // A link to a custom show the deck lacks is refused where it is authored; an imported
+        // slide keeps it as read (`crate::shows`).
+        let mut dangling = checks
+            .shows
+            .iter()
+            .filter(|(id, _)| !self.shows.contains(id))
+            .peekable();
+        // The profile is read only for a slide that links to a show the deck lacks.
+        if dangling.peek().is_none()
+            || self.profiles.at(node.source.as_ref()) == Some(Profile::Imported)
+        {
+            return out;
+        }
+        let key = &self.deck.slides[i].key;
+        out.extend(dangling.map(|(id, site)| {
+            Diagnostic::new(
+                Code::ReferenceDangling,
+                format!(
+                    "slide {key:?}: a link names the custom show {id}, which the deck does not have"
+                ),
+            )
+            .prop("hyperlink")
+            .actual(id.to_string())
+            .expected(self.shows.iter().map(i64::to_string))
+            .at(site.clone())
+        }));
+        out
+    }
+
+    /// The findings on the morph names of the slide at `i`, of which the checks found `checks`:
+    /// `previous` is what they found of the slide before it and `next` of the one after it.
+    pub(super) fn morph_findings(
+        &self,
+        i: usize,
+        checks: &Checks,
+        previous: Option<&Checks>,
+        next: Option<&Checks>,
+    ) -> Vec<Diagnostic> {
+        if checks.morphs.is_empty() {
+            return Vec::new();
+        }
+        let names = |of: &Checks| -> Vec<String> {
+            of.morphs.iter().map(|(name, _)| name.clone()).collect()
+        };
+        unpaired_names(
+            &self.deck.slides[i].key,
+            &names(checks),
+            checks.morph_transition,
+            &previous.map(names).unwrap_or_default(),
+            next.is_some_and(|next| next.morph_transition),
+        )
+        .into_iter()
+        .map(|unpaired| {
+            let site = checks
+                .morphs
+                .iter()
+                .find(|(name, _)| *name == unpaired.morph)
+                .map(|(_, site)| site.clone())
+                .unwrap_or_default();
+            Diagnostic::new(Code::MorphUnpaired, unpaired.to_string())
+                .prop("morph")
+                .actual(unpaired.morph.as_str())
+                .expected(unpaired.previous.iter().map(String::as_str))
+                .at(site)
+        })
+        .collect()
+    }
+}
+
+impl Checks {
+    /// What they found, placed where `moves` puts its elements.
+    pub(super) fn moved(&self, moves: &Moves) -> Option<Checks> {
+        Some(Checks {
+            layout: self
+                .layout
+                .iter()
+                .map(|d| moves.diagnostic(d))
+                .collect::<Option<_>>()?,
+            morphs: self
+                .morphs
+                .iter()
+                .map(|(name, site)| Some((name.clone(), moves.site(site)?)))
+                .collect::<Option<_>>()?,
+            morph_transition: self.morph_transition,
+            shows: self
+                .shows
+                .iter()
+                .map(|(id, site)| Some((*id, moves.site(site)?)))
+                .collect::<Option<_>>()?,
+        })
+    }
+
+    /// Whether the slides beside a slide pair with its morphs as they pair with `other`'s.
+    pub(super) fn pairs_as(&self, other: &Checks) -> bool {
+        self.morph_transition == other.morph_transition && self.morphs == other.morphs
+    }
+}
 
 impl Builder<'_> {
     /// `slides` are the slide nodes in the order of `deck.slides`. A slide `kept` took from
@@ -25,16 +176,13 @@ impl Builder<'_> {
         deck: &Deck,
         slides: &[&Node],
         profiles: &Profiles,
-        mut kept: Option<&mut Slides<'_>>,
+        kept: Option<&mut Slides<'_>>,
     ) {
-        let layouts: Vec<&str> = deck
-            .masters
-            .iter()
-            .flat_map(|m| m.layouts.iter().map(|l| l.key.as_str()))
-            .collect();
-        let shows = custom_show_ids(deck);
+        let checked = Checked::of(deck, profiles);
         let mut keys = HashSet::with_capacity(deck.slides.len());
-        let mut morphs = Vec::with_capacity(deck.slides.len());
+        // What the checks found of each slide, and whether its layout findings are the last
+        // build's.
+        let mut found: Vec<(Checks, bool)> = Vec::with_capacity(deck.slides.len());
         for (i, (slide, node)) in deck.slides.iter().zip(slides).enumerate() {
             if !keys.insert(slide.key.as_str()) {
                 self.writer.report(
@@ -48,101 +196,48 @@ impl Builder<'_> {
             }
             let taken = kept
                 .as_deref()
-                .and_then(|k| k.checks(i, &slide.layout, &layouts));
-            let (layout, reused_layout) = match taken {
-                Some((checks, true)) => (checks.layout.clone(), true),
-                _ => (self.layout_findings(deck, i, slide, node, &layouts), false),
-            };
+                .and_then(|k| k.checks(i, &slide.layout, &checked.layouts));
             let anew = taken.is_none();
-            let (names, morph_transition, linked) = match taken {
-                Some((checks, _)) => (
-                    checks.morphs.clone(),
-                    checks.morph_transition,
-                    checks.shows.clone(),
-                ),
-                None => {
-                    let xml = typecore_ooxml::write_fragment(&slide.slide, "p:sld");
-                    (
-                        slide_morphs(&xml, node),
-                        has_morph_transition(&slide.slide),
-                        slide_shows(&xml, node),
-                    )
+            let (checks, layout_reused) = match taken {
+                Some((checks, true)) => (checks.clone(), true),
+                Some((checks, false)) => {
+                    let layout = checked.layout_findings(i, node);
+                    let checks = Checks {
+                        layout,
+                        ..checks.clone()
+                    };
+                    (checks, false)
                 }
+                None => (checked.slide(i, node), false),
             };
-            for d in &layout {
-                self.writer.report(d.clone());
+            for d in checked.findings(i, node, &checks) {
+                self.writer.report(d);
             }
-            // A link to a custom show the deck lacks is refused where it is authored; an imported
-            // slide keeps it as read (`crate::shows`).
-            let dangling: Vec<_> = linked
-                .iter()
-                .filter(|(id, _)| !shows.contains(id))
-                .collect();
-            // The profile is read only for a slide that links to a show the deck lacks.
-            let imported = !dangling.is_empty()
-                && profiles.at(node.source.as_ref()) == Some(Profile::Imported);
-            for (id, site) in dangling.into_iter().filter(|_| !imported) {
-                self.writer.report(
-                    Diagnostic::new(
-                        Code::ReferenceDangling,
-                        format!(
-                            "slide {:?}: a link names the custom show {id}, which the deck does not have",
-                            slide.key
-                        ),
-                    )
-                    .prop("hyperlink")
-                    .actual(id.to_string())
-                    .expected(shows.iter().map(i64::to_string))
-                    .at(site.clone()),
-                );
-            }
-            morphs.push((names.clone(), morph_transition));
-            if let Some(k) = kept.as_deref_mut() {
-                let checks = Checks {
-                    layout,
-                    morphs: names,
-                    morph_transition,
-                    shows: linked,
-                };
-                k.keep_checks(i, checks, reused_layout);
-            }
+            found.push((checks, layout_reused));
             if anew {
                 yield_now().await;
             }
         }
-        let names: Vec<(Vec<String>, bool)> = morphs
-            .iter()
-            .map(|(names, morph)| (names.iter().map(|(n, _)| n.clone()).collect(), *morph))
-            .collect();
-        for unpaired in pair_morphs(deck, &names) {
-            let Some(i) = deck.slides.iter().position(|s| s.key == unpaired.slide) else {
-                continue;
-            };
-            let site = morphs[i]
-                .0
-                .iter()
-                .find(|(n, _)| *n == unpaired.morph)
-                .map(|(_, site)| site.clone())
-                .unwrap_or_else(|| Site::from(slides[i]));
-            self.writer.report(
-                Diagnostic::new(Code::MorphUnpaired, unpaired.to_string())
-                    .prop("morph")
-                    .actual(unpaired.morph.as_str())
-                    .expected(unpaired.previous.iter().map(String::as_str))
-                    .at(site),
-            );
+        for (i, (checks, _)) in found.iter().enumerate() {
+            let previous = i.checked_sub(1).map(|i| &found[i].0);
+            let next = found.get(i + 1).map(|(checks, _)| checks);
+            for d in checked.morph_findings(i, checks, previous, next) {
+                self.writer.report(d);
+            }
+        }
+        if let Some(kept) = kept {
+            for (i, (checks, layout_reused)) in found.into_iter().enumerate() {
+                kept.keep_checks(i, checks, layout_reused);
+            }
         }
     }
+}
 
-    /// The findings on slide `i`'s layout and placeholders.
-    fn layout_findings(
-        &self,
-        deck: &Deck,
-        i: usize,
-        slide: &Slide,
-        node: &Node,
-        layouts: &[&str],
-    ) -> Vec<Diagnostic> {
+impl Checked<'_> {
+    /// The findings on the layout and the placeholders of the slide at `i`, built from `node`.
+    fn layout_findings(&self, i: usize, node: &Node) -> Vec<Diagnostic> {
+        let (deck, layouts) = (self.deck, &self.layouts);
+        let slide = &deck.slides[i];
         let mut out = Vec::new();
         // A slide naming no layout is reported where the slide is built.
         if slide.layout.is_empty() {

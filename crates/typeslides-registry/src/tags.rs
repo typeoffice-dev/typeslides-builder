@@ -18,6 +18,8 @@ use typecore_registry::write::Writer;
 #[derive(Debug, Default)]
 pub(crate) struct PresentationParts {
     pub(crate) tags: Vec<p::TagList>,
+    /// The deck's tag lists that stand before `tags`, which a tags target counts too.
+    pub(crate) before: usize,
 }
 
 /// A presentation writer's parts, before it writes anything.
@@ -97,7 +99,7 @@ pub(crate) fn write_tag_list(parts: &mut dyn Any, _: &str, _: &str, value: &Prop
             .collect(),
         ..Default::default()
     };
-    let index = parts.tags.len();
+    let index = parts.before + parts.tags.len();
     parts.tags.push(list);
     PartWrite {
         relationship: Some((

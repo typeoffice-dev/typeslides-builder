@@ -96,7 +96,7 @@ impl Registry {
             return Err(findings);
         }
         let mut writer = Writer::new(self, self);
-        writer.preserved = preserved.clone();
+        writer.preserved = Arc::new(preserved.clone());
         match writer.part("p:CT_GroupShape", "p:spTree", &tree, "node") {
             Some(xml) if writer.findings.is_empty() => Ok(ShapeTreeProof { xml, lifted }),
             _ => Err(writer.findings),
@@ -172,7 +172,7 @@ impl Registry {
         let mut part = Node::new(self.component_name("p:CT_Slide"));
         part.children = vec![Child::from(csld), Child::Node(timing)].into();
         let mut writer = Writer::new(self, self);
-        writer.preserved = preserved.clone();
+        writer.preserved = Arc::new(preserved.clone());
         match writer.part("p:CT_Slide", "p:sld", &part, "node") {
             Some(xml) if writer.findings.is_empty() => Ok(xml),
             _ => Err(writer.findings),

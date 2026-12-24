@@ -2,6 +2,7 @@
 //! its own props together is proved (`docs/design/import-restructuring.md`, R15).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use typecore_model::relationship::Relationship;
 use typecore_ooxml::write_fragment;
@@ -61,7 +62,7 @@ impl Registry {
             return Err(findings);
         }
         let mut writer = Writer::new(self, self);
-        writer.preserved = preserved.clone();
+        writer.preserved = Arc::new(preserved.clone());
         let mut builder = Builder::new(self, writer, size, language.map(str::to_owned));
         let (written, _) = builder.slide(&own, 0);
         if !builder.writer.findings.is_empty() {

@@ -3,16 +3,18 @@
 //! build. Each names what it puts at risk: a component every slide calls, an element placed in
 //! every slide, a component inside a component, a call whose props changed, slides in a section
 //! and in a list, a copy the deck's code made, the deck module edited between two letters, a
-//! letter taken back, a component giving two slides in place of one, and a tree between two
-//! edits that no build holds.
+//! letter taken back, a component giving two slides in place of one, a tree between two edits
+//! that no build holds, and an edit of every slide let go between two of its steps.
 //!
 //! An evaluation that says which of the root's children it put anew leaves every other child
 //! the node the tree before holds, whatever the deck.
 
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::pin::pin;
 
 use typecore_doc::{Changed, Files};
+use typecore_registry::steps::step;
 use typecore_registry::{Child, Shared};
 use typeslides_doc::{ENTRY, Evaluated, Memo, build, evaluate, read_folder};
 
@@ -656,5 +658,45 @@ fn one_letter_follows_as_many_links_in_a_deck_ten_times_larger() {
     };
     for wrap in ["{}", "    <Section name=\"All\">\n{}    </Section>\n"] {
         assert_eq!(scanned(50, wrap), scanned(500, wrap), "{wrap}");
+    }
+}
+
+/// Every slide's module edited at once, its build run in steps and let go after a few of them:
+/// the build that follows, of the same files, makes what the full build makes, however many
+/// steps the one let go had run, and a letter after it is relinked as any letter is.
+#[test]
+fn an_edit_of_every_slide_let_go_between_its_steps_builds_as_the_full_build() {
+    let count = 150;
+    let paths: Vec<String> = (0..count).map(|i| format!("slides/s{i}.tsx")).collect();
+    let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+    for stop_after in [1, 2, 3, 4, 6] {
+        let mut files = deck_of(
+            count,
+            |i| slide(i, "text", "", ""),
+            |i| format!("<Slide{i} />"),
+            "{}",
+        );
+        let mut memo = built(&files);
+        for (i, path) in paths.iter().enumerate() {
+            files.insert((*path).into(), slide(i, "every", "", "").into_bytes());
+        }
+        {
+            let changed = Changed::Files(paths.iter().map(|p| (*p).to_string()).collect());
+            let mut build = pin!(memo.build_stepping(&files, ENTRY, None, &changed));
+            for _ in 0..stop_after {
+                assert!(
+                    step(build.as_mut()).is_none(),
+                    "the edit of every slide ends within {stop_after} steps"
+                );
+            }
+        }
+        same(&mut memo, &files, &paths);
+        let path = paths[75];
+        files.insert(path.into(), slide(75, "letter", "", "").into_bytes());
+        assert_eq!(
+            same(&mut memo, &files, &[path]),
+            RELINKED,
+            "stopped after {stop_after} steps"
+        );
     }
 }

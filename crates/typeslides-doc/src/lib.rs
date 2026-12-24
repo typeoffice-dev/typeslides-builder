@@ -27,6 +27,7 @@ mod lint;
 mod locator;
 mod memo;
 mod narration;
+mod patch;
 mod placed;
 mod plan;
 mod properties;

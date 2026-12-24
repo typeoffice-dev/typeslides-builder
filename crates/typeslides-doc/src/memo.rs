@@ -16,6 +16,9 @@
 //!   the very slide that build held, laid out by the very plan and relating parts of the same
 //!   content, so a build hashes the slides it wrote alone, whether or not it took their layout
 //!   again (`PartWork::parts_hashed`);
+//! - which build left it so, for one that follows an edit to go on from: told that the tree
+//!   differs in some children of its root alone, a build makes the slides under those again and
+//!   meets no other ([`patched`]);
 //! - the deck config and the module profiles the last build read, and the deck config beyond
 //!   the versions it pins.
 //!
@@ -42,19 +45,18 @@ use typecore_registry::variants::VariantSelection;
 use typecore_registry::{Bakes, BuildPhase, Child, Diagnostic, Node, Profiles};
 use typecore_script::{ModuleSources, ProductModules};
 use typeslides_author::presentation;
-use typeslides_registry::SlideMemo;
 use typeslides_script::PRESENTATION_MODULES;
 
 use crate::changes::changes_between;
 use crate::components::{self, is_component_record};
+use crate::patch::patched;
 use crate::placed::place_diagnostics;
 use crate::same::HashBasis;
 use crate::slide_stub::slide_stub;
 use crate::slides_memo::{SlidesMemo, SlidesWork};
 use crate::variants::PRESENTATION_VARIANTS;
 use crate::{
-    CONFIG, Checked, DeckConfig, DeckError, DeckModel, build_parts_stepping, is_query_input,
-    lay_out_stepping,
+    CONFIG, Checked, DeckConfig, DeckModel, build_parts_stepping, is_query_input, lay_out_stepping,
 };
 
 /// The presentation as the memoized build's product: its step builds the slides, masters and
@@ -143,32 +145,132 @@ impl Memo {
     }
 }
 
-/// What the registry's slide memo counted so far: in units, and of the step's own.
-fn registry_work(slides: &SlideMemo) -> (PartWork, SlidesWork) {
-    let (expanded, reused, moved) = slides.expansions();
-    let units = PartWork {
-        parts_built: slides.built,
-        parts_reused: slides.reused,
-        parts_moved: slides.moved,
-        parts_compared: slides.compared,
-        ..PartWork::default()
+/// What the step's memos counted so far: in units, and of the step's own.
+struct Counted {
+    units: PartWork,
+    step: SlidesWork,
+}
+
+impl Counted {
+    fn of(memo: &SlidesMemo) -> Self {
+        let (slides, layout) = (&memo.slides, &memo.layout);
+        let (expanded, reused, moved) = slides.expansions();
+        Counted {
+            units: PartWork {
+                parts_built: slides.built,
+                parts_reused: slides.reused,
+                parts_moved: slides.moved,
+                parts_compared: slides.compared,
+                parts_laid_out: layout.laid_out,
+                parts_hashed: layout.hashed,
+            },
+            step: SlidesWork {
+                masters_built: slides.masters_built,
+                masters_reused: slides.masters_reused,
+                subtrees_expanded: expanded,
+                subtrees_reused: reused,
+                subtrees_moved: moved,
+                slide_checks_reused: slides.checks_reused,
+                authors_resolved: slides.authors_resolved,
+                subtrees_walked: slides.walked(),
+                subtrees_visited: slides.visited(),
+                children_compared: slides.compared(),
+                subtrees_repointed: slides.expansions_repointed(),
+                children_sought: slides.children_sought(),
+                slides_layout_reused: layout.reused,
+                diagrams_drawn: layout.drawn,
+                diagrams_reused: layout.drawings_reused,
+                slides_visited: slides.slides_visited,
+                builds_patched: slides.patched,
+                ..SlidesWork::default()
+            },
+        }
+    }
+
+    /// Adds what `memo` counted since these to its own work and to `work`.
+    fn add_to(self, memo: &mut SlidesMemo, work: &mut PartWork) {
+        let (now, then) = (Counted::of(memo), self);
+        let (units, before) = (now.units, then.units);
+        work.parts_built += units.parts_built - before.parts_built;
+        work.parts_reused += units.parts_reused - before.parts_reused;
+        work.parts_moved += units.parts_moved - before.parts_moved;
+        work.parts_compared += units.parts_compared - before.parts_compared;
+        work.parts_laid_out += units.parts_laid_out - before.parts_laid_out;
+        work.parts_hashed += units.parts_hashed - before.parts_hashed;
+        let (step, now, before) = (&mut memo.work, now.step, then.step);
+        step.masters_built += now.masters_built - before.masters_built;
+        step.masters_reused += now.masters_reused - before.masters_reused;
+        step.subtrees_expanded += now.subtrees_expanded - before.subtrees_expanded;
+        step.subtrees_reused += now.subtrees_reused - before.subtrees_reused;
+        step.subtrees_moved += now.subtrees_moved - before.subtrees_moved;
+        step.slide_checks_reused += now.slide_checks_reused - before.slide_checks_reused;
+        step.authors_resolved += now.authors_resolved - before.authors_resolved;
+        step.subtrees_walked += now.subtrees_walked - before.subtrees_walked;
+        step.subtrees_visited += now.subtrees_visited - before.subtrees_visited;
+        step.children_compared += now.children_compared - before.children_compared;
+        step.subtrees_repointed += now.subtrees_repointed - before.subtrees_repointed;
+        step.children_sought += now.children_sought - before.children_sought;
+        step.slides_layout_reused += now.slides_layout_reused - before.slides_layout_reused;
+        step.diagrams_drawn += now.diagrams_drawn - before.diagrams_drawn;
+        step.diagrams_reused += now.diagrams_reused - before.diagrams_reused;
+        step.slides_visited += now.slides_visited - before.slides_visited;
+        step.builds_patched += now.builds_patched - before.builds_patched;
+    }
+}
+
+/// The build of the whole deck `request` asks for, taking from `memo` every slide whose inputs
+/// did not change.
+async fn whole(request: BuildRequest<'_>, memo: &mut SlidesMemo) -> Result<Built, DocError> {
+    let BuildRequest {
+        evaluated,
+        files,
+        fonts,
+        faces,
+        findings,
+        unchanged,
+        preview,
+        before,
+        assets,
+        progress,
+        ..
+    } = request;
+    let SlidesMemo {
+        slides,
+        lints,
+        layout,
+        checked,
+        ..
+    } = memo;
+    let read_now;
+    let checked = match checked {
+        Some(checked) => &*checked,
+        None => {
+            read_now = Checked::of(files);
+            &read_now
+        }
     };
-    let step = SlidesWork {
-        masters_built: slides.masters_built,
-        masters_reused: slides.masters_reused,
-        subtrees_expanded: expanded,
-        subtrees_reused: reused,
-        subtrees_moved: moved,
-        slide_checks_reused: slides.checks_reused,
-        authors_resolved: slides.authors_resolved,
-        subtrees_walked: slides.walked(),
-        subtrees_visited: slides.visited(),
-        children_compared: slides.compared(),
-        subtrees_repointed: slides.expansions_repointed(),
-        children_sought: slides.children_sought(),
-        ..SlidesWork::default()
+    // The modules' syntax lint reads again only the modules the build is told changed.
+    lints.modules().unchanged = unchanged.cloned();
+    let kept = Some((&mut *slides, &mut *lints));
+    let parts = build_parts_stepping(evaluated, files, checked, findings, kept, preview).await;
+    let parts = match parts {
+        Ok(parts) => parts,
+        // It fails with the build's diagnostics, which the memo keeps.
+        Err(error) => {
+            // The registry kept slides this layout never saw.
+            layout.clear();
+            return Err(error);
+        }
     };
-    (units, step)
+    // The slides and hashes of the build before, which a slide laid out from the same inputs,
+    // or the very slide it held, takes the hash of.
+    let basis = before.map(HashBasis::of);
+    if let Some(progress) = progress {
+        progress.set_phase(BuildPhase::LayingOut);
+    }
+    let reuse = Some((&mut *layout, slides.taken(), basis.as_ref()));
+    // It fails with its layout's failure only, which the memo keeps.
+    lay_out_stepping(parts, files, fonts, faces, reuse, assets).await
 }
 
 impl Product for Slides {
@@ -183,109 +285,24 @@ impl Product for Slides {
         work: &'a mut PartWork,
     ) -> LocalBoxFuture<'a, Result<Built, DocError>> {
         Box::pin(async move {
-            let BuildRequest {
-                evaluated,
-                files,
-                fonts,
-                faces,
-                findings,
-                unchanged,
-                preview,
-                before,
-                assets,
-                progress,
-                ..
-            } = request;
-            let SlidesMemo {
-                slides,
-                lints,
-                layout,
-                checked,
-                work: step,
-                ..
-            } = memo
+            let mut request = request;
+            let memo = memo
                 .as_any_mut()
                 .downcast_mut::<SlidesMemo>()
                 .expect("the memo hands the presentation's step the memo it made");
-            slides.set_progress(progress.cloned());
-            let read_now;
-            let checked = match checked {
-                Some(checked) => &*checked,
-                None => {
-                    read_now = Checked::of(files);
-                    &read_now
-                }
+            memo.slides.set_progress(request.progress.cloned());
+            let (counted, preview) = (Counted::of(memo), request.preview.is_some());
+            // What is kept is this build's from here on, and stands by one again at its end.
+            let standing = memo.standing.take();
+            let built = match patched(&mut request, memo, standing).await {
+                Some(built) => Ok(built),
+                None => whole(request, memo).await,
             };
-            let (units_before, step_before) = registry_work(slides);
-            // The modules' syntax lint reads again only the modules the build is told changed.
-            lints.modules().unchanged = unchanged.cloned();
-            let parts = build_parts_stepping(
-                evaluated,
-                files,
-                checked,
-                findings,
-                Some((&mut *slides, &mut *lints)),
-                preview,
-            )
-            .await;
-            let (units_after, step_after) = registry_work(slides);
-            work.parts_built += units_after.parts_built - units_before.parts_built;
-            work.parts_reused += units_after.parts_reused - units_before.parts_reused;
-            work.parts_moved += units_after.parts_moved - units_before.parts_moved;
-            work.parts_compared += units_after.parts_compared - units_before.parts_compared;
-            step.masters_built += step_after.masters_built - step_before.masters_built;
-            step.masters_reused += step_after.masters_reused - step_before.masters_reused;
-            step.subtrees_expanded += step_after.subtrees_expanded - step_before.subtrees_expanded;
-            step.subtrees_reused += step_after.subtrees_reused - step_before.subtrees_reused;
-            step.subtrees_moved += step_after.subtrees_moved - step_before.subtrees_moved;
-            step.slide_checks_reused +=
-                step_after.slide_checks_reused - step_before.slide_checks_reused;
-            step.authors_resolved += step_after.authors_resolved - step_before.authors_resolved;
-            step.subtrees_walked += step_after.subtrees_walked - step_before.subtrees_walked;
-            step.subtrees_visited += step_after.subtrees_visited - step_before.subtrees_visited;
-            step.children_compared += step_after.children_compared - step_before.children_compared;
-            step.subtrees_repointed +=
-                step_after.subtrees_repointed - step_before.subtrees_repointed;
-            step.children_sought += step_after.children_sought - step_before.children_sought;
-            if parts.is_err() {
-                // The registry kept slides this layout never saw.
-                layout.clear();
-            }
-            let (laid_before, taken_before) = (layout.laid_out, layout.reused);
-            let (drawn_before, drawings_before) = (layout.drawn, layout.drawings_reused);
-            // The slides and hashes of the build before, which a slide laid out from the same
-            // inputs, or the very slide it held, takes the hash of.
-            let basis = before.map(HashBasis::of);
-            let hashed_before = layout.hashed;
-            if let Some(progress) = progress {
-                progress.set_phase(BuildPhase::LayingOut);
-            }
-            let built = match parts {
-                // `build_parts` fails with the build's diagnostics, which the memo keeps.
-                Err(error) => return Err(error),
-                Ok(parts) => {
-                    lay_out_stepping(
-                        parts,
-                        files,
-                        fonts,
-                        faces,
-                        Some((&mut *layout, slides.taken(), basis.as_ref())),
-                        assets,
-                    )
-                    .await
-                }
+            counted.add_to(memo, work);
+            memo.standing = match &built {
+                Ok(built) if !preview => Some(Arc::clone(&DeckModel::of(built).layout)),
+                _ => None,
             };
-            // `lay_out` fails with its layout's failure only, which the memo keeps.
-            if let Err(e) = &built
-                && !matches!(e.product::<DeckError>(), Some(DeckError::Layout(_)))
-            {
-                return built;
-            }
-            work.parts_laid_out += layout.laid_out - laid_before;
-            step.slides_layout_reused += layout.reused - taken_before;
-            work.parts_hashed += layout.hashed - hashed_before;
-            step.diagrams_drawn += layout.drawn - drawn_before;
-            step.diagrams_reused += layout.drawings_reused - drawings_before;
             built
         })
     }

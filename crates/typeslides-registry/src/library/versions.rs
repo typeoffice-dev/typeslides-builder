@@ -11,6 +11,10 @@ use typecore_registry::diagnostic::Site;
 use typecore_registry::node::{Child, Node, Prop};
 use typecore_registry::{Code, Diagnostic, Source};
 
+/// A library call: where it stands, its contract and the design it names (the default design
+/// for a call that names none).
+pub(crate) type ContractUse = (Site, &'static str, String);
+
 /// The place in `config` (the text of the deck config) where `key` is written: its first
 /// occurrence as a quoted key after `"library"`, or the top of the file.
 fn source_of(config: Option<&str>, key: &str) -> Source {
@@ -140,12 +144,10 @@ impl Registry {
         self.update_notices_of(&calls, pins)
     }
 
-    /// [`Registry::update_notices`] for the library calls of a tree, in tree order: where
-    /// each stands, its contract and the design it names (the default design for a call
-    /// that names none).
+    /// [`Registry::update_notices`] for the library calls of a tree, in tree order.
     pub(crate) fn update_notices_of<'c>(
         &self,
-        calls: impl IntoIterator<Item = &'c (Site, &'static str, String)>,
+        calls: impl IntoIterator<Item = &'c ContractUse>,
         pins: &Pins,
     ) -> Vec<Diagnostic> {
         let behind = self.contracts().any(|c| {
@@ -222,7 +224,7 @@ impl Registry {
     }
 
     /// Each library call of `node`'s tree, in tree order ([`Registry::update_notices_of`]).
-    fn collect_uses(&self, node: &Node, out: &mut Vec<(Site, &'static str, String)>) {
+    fn collect_uses(&self, node: &Node, out: &mut Vec<ContractUse>) {
         out.extend(self.library_use(node));
         for child in &node.children {
             if let Child::Node(n) = child {
@@ -231,8 +233,8 @@ impl Registry {
         }
     }
 
-    /// `node` as a library call: where it stands, its contract and the design it names.
-    pub(crate) fn library_use(&self, node: &Node) -> Option<(Site, &'static str, String)> {
+    /// `node` as a library call.
+    pub(crate) fn library_use(&self, node: &Node) -> Option<ContractUse> {
         let contract = self.contract_of_tag(&node.component)?;
         let design = match self.alias(&node.component) {
             Some(alias) => alias.design.to_string(),

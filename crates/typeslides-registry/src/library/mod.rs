@@ -37,6 +37,8 @@ use typecore_registry::steps::yield_now;
 use typecore_registry::write::prop_names;
 use typecore_registry::{Code, Diagnostic, Severity};
 
+mod anew;
+pub(crate) use anew::Reexpanded;
 mod animate;
 pub mod cells;
 mod chart;
@@ -64,7 +66,7 @@ mod structure;
 pub(crate) mod subject;
 mod table;
 mod text;
-mod versions;
+pub(crate) mod versions;
 
 #[cfg(test)]
 mod tests;
@@ -918,7 +920,7 @@ impl Registry {
         deck: Option<&DeckComponents>,
         pins: &Pins,
     ) -> ExpandedTree {
-        let mut previous = Previous {
+        let previous = Previous {
             kept: std::mem::take(&mut kept.kept),
             unchanged,
             repointed: 0,
@@ -926,7 +928,9 @@ impl Registry {
         kept.taken.clear();
         kept.whole_missed.clear();
         kept.fresh.clear();
+        kept.loose.clear();
         kept.root_depth = None;
+        kept.titles_read = None;
         if self.is_library(&root.component) || is_effect(root) {
             return self.expand_tree_with(root, deck, pins);
         }
@@ -958,14 +962,21 @@ impl Registry {
             before.slots.clear();
             kept.print = print;
         }
-        // Each slide grandchild the build before expanded as it is written now is taken
-        // here, with what it holds; the others' facts are gathered afresh.
-        let mut taken = Taken::default();
         // A structure only slides keeping their place in it changed is updated, not gathered.
         let updated = match kept.structure.take() {
             Some(memo) => memo.updated(self, root).await,
             None => None,
         };
+        let mut under_way = Expanding {
+            previous,
+            taken: Taken::default(),
+            kept,
+            found: Found::default(),
+            shared,
+        };
+        // Each slide grandchild the build before expanded as it is written now is taken
+        // here, with what it holds; the others' facts are gathered afresh.
+        let (previous, taken) = (&mut under_way.previous, &mut under_way.taken);
         let memo = match updated {
             Some(memo) => memo,
             None => {
@@ -1000,23 +1011,23 @@ impl Registry {
         };
         let structure = &memo.structure;
         let mut seen = HashSet::with_hasher(FastBuild::default());
-        let mut found = Found::default();
         let palettes = Palettes::of(root);
         // With the palettes, the pins and every structure value as the last build had them,
         // a whole child written as before holds unless an expansion under it read a value of
         // the structure that changed.
-        let settled = kept
+        let settled = under_way
+            .kept
             .settings
             .as_ref()
             .is_some_and(|(p, q)| *p == palettes && q == pins);
         if !settled {
-            kept.settings = Some((palettes.clone(), pins.clone()));
+            under_way.kept.settings = Some((palettes.clone(), pins.clone()));
         }
         let structure_same = memo.same;
         let scope = Scope::of(&palettes, structure, deck, pins).entering(root);
-        self.check_own_children(root, &mut found.checks, scope);
+        self.check_own_children(root, &mut under_way.found.checks, scope);
         let mut out = shallow(root);
-        kept.root_depth = Some(root.path.0.len());
+        under_way.kept.root_depth = Some(root.path.0.len());
         // The whole children of this build, each where its child stands among the root's
         // element children.
         let mut whole_now: Vec<Option<WholeChild>> = Vec::with_capacity(before.slots.len());
@@ -1035,6 +1046,12 @@ impl Registry {
                     // A whole child written otherwise now gives its grandchildren's
                     // expansions to take one by one, as does one that holds no longer.
                     let same = unchanged.same_child(here);
+                    let Expanding {
+                        previous,
+                        kept,
+                        found,
+                        ..
+                    } = &mut under_way;
                     if !same {
                         if let Some(w) = before.take(here, n) {
                             previous.kept.extend(w.entries);
@@ -1058,104 +1075,23 @@ impl Registry {
                             previous.kept.extend(w.entries);
                         }
                     }
-                    kept.whole_missed.insert(n.path.clone());
-                    let inside = scope.entering(n);
-                    let own = found.checks.len();
-                    self.check_own_children(n, &mut found.checks, scope);
-                    let own = found.checks[own..].to_vec();
-                    let mut inner = shallow(n);
-                    // The grandchildren kept, with what they expanded to, while every one is.
-                    let mut whole: Option<Vec<(ElementPath, Node)>> =
-                        single.then(|| Vec::with_capacity(n.children.len()));
-                    for grandchild in &n.children {
-                        let reused = kept.reused;
-                        if let Child::Node(g) = grandchild
-                            && (self.is_drawn(g) || shared(&g.path) || !keepable(g))
-                        {
-                            whole = None;
+                    let (inner, made) = self
+                        .expand_root_child(n, single, &mut under_way, scope)
+                        .await;
+                    whole_now.push(match made {
+                        Made::Whole(whole) => Some(whole),
+                        Made::Loose(loose) => {
+                            under_way.kept.fresh.push(out.children.len());
+                            under_way.kept.loose.insert(here, loose);
+                            None
                         }
-                        match grandchild {
-                            Child::Node(g) if self.is_drawn(g) => {
-                                self.check_children(g, &mut found.checks, inside);
-                                inner.children.extend(
-                                    self.expand_child(
-                                        Node::clone(g),
-                                        &mut found.expansions,
-                                        inside,
-                                    )
-                                    .into_iter()
-                                    .map(Child::from),
-                                );
-                            }
-                            Child::Node(g) if shared(&g.path) => {
-                                kept.expanded += 1;
-                                self.check_children(g, &mut found.checks, inside);
-                                inner.children.extend(
-                                    self.expand_node(Node::clone(g), &mut found.expansions, inside)
-                                        .map(Child::from),
-                                );
-                            }
-                            Child::Node(g) => {
-                                let expanded = self.expand_kept(
-                                    g,
-                                    &mut previous,
-                                    &mut taken,
-                                    kept,
-                                    &mut found,
-                                    inside,
-                                );
-                                match (&expanded, whole.as_mut()) {
-                                    (Some(e), Some(w)) => w.push((g.path.clone(), e.clone())),
-                                    _ => whole = None,
-                                }
-                                inner.children.extend(expanded.map(Child::from));
-                            }
-                            text => inner.children.push(text.clone()),
-                        }
-                        if kept.reused == reused {
-                            yield_now().await;
-                        }
-                    }
-                    let inner = Shared::from(inner);
-                    let mut made = None;
-                    if let Some(grandchildren) = whole {
-                        let entries: Option<Vec<(ElementPath, KeptExpansion)>> = grandchildren
-                            .into_iter()
-                            .map(|(path, expanded)| {
-                                let mut entry = kept.kept.remove(&path)?;
-                                entry.expanded = Some(expanded);
-                                Some((path, entry))
-                            })
-                            .collect();
-                        if let Some(entries) = entries {
-                            let facts = entries.iter().map(|(_, e)| e.facts.clone()).collect();
-                            made = Some(WholeChild {
-                                checks: own
-                                    .iter()
-                                    .chain(entries.iter().flat_map(|(_, e)| &e.checks))
-                                    .cloned()
-                                    .collect(),
-                                findings: entries
-                                    .iter()
-                                    .flat_map(|(_, e)| &e.findings)
-                                    .cloned()
-                                    .collect(),
-                                reads_structure: entries.iter().any(|(_, e)| !e.reads.is_empty()),
-                                facts,
-                                inner: inner.clone(),
-                                entries,
-                            });
-                        }
-                    }
-                    if made.is_none() {
-                        kept.fresh.push(out.children.len());
-                    }
-                    whole_now.push(made);
+                    });
                     out.children.push(Child::Node(inner));
                 }
                 Child::Node(n) => {
                     at += 1;
                     whole_now.push(None);
+                    let Expanding { kept, found, .. } = &mut under_way;
                     kept.whole_missed.insert(n.path.clone());
                     self.check_children(n, &mut found.checks, scope);
                     out.children.extend(
@@ -1167,6 +1103,13 @@ impl Registry {
                 text => out.children.push(text.clone()),
             }
         }
+        let Expanding {
+            previous,
+            kept,
+            mut found,
+            ..
+        } = under_way;
+        kept.under_whole = whole_now.iter().flatten().map(|w| w.entries.len()).sum();
         kept.whole = whole_now;
         kept.whole_build = unchanged.builds;
         kept.repointed += previous.repointed;
@@ -1179,6 +1122,101 @@ impl Registry {
             findings,
             structure: checked,
         }
+    }
+
+    /// `n`, a child of the root, expanded in `scope`, the root's, each of its children taken
+    /// from what `under_way` holds of the build before where it can be
+    /// ([`Registry::expand_kept`]): what it expanded to, and what is kept of it, whole where a
+    /// path names it alone (`single`) and every one of its children is kept. Run in steps
+    /// (`typecore_registry::steps`): it yields after each of its children it expands afresh.
+    async fn expand_root_child(
+        &self,
+        n: &Node,
+        single: bool,
+        under_way: &mut Expanding<'_>,
+        scope: Scope<'_>,
+    ) -> (Shared, Made) {
+        let Expanding {
+            previous,
+            taken,
+            kept,
+            found,
+            shared,
+        } = under_way;
+        kept.whole_missed.insert(n.path.clone());
+        let inside = scope.entering(n);
+        let (checks, findings) = (found.checks.len(), found.expansions.len());
+        self.check_own_children(n, &mut found.checks, scope);
+        let own = found.checks[checks..].to_vec();
+        // What the children expanded at every build read of the deck structure.
+        let consulted = Cell::new(false);
+        let reads = RefCell::new(StructureReads::default());
+        let versions = RefCell::new(Versions::new());
+        let noted = inside.noting(&consulted, &reads, &versions);
+        let mut inner = shallow(n);
+        // The grandchildren kept, with what they expanded to, while every one is.
+        let mut whole: Option<Vec<(ElementPath, Node)>> =
+            single.then(|| Vec::with_capacity(n.children.len()));
+        for grandchild in &n.children {
+            let reused = kept.reused;
+            if let Child::Node(g) = grandchild
+                && (self.is_drawn(g) || shared(&g.path) || !keepable(g))
+            {
+                whole = None;
+            }
+            match grandchild {
+                Child::Node(g) if self.is_drawn(g) => {
+                    self.check_children(g, &mut found.checks, inside);
+                    inner.children.extend(
+                        self.expand_child(Node::clone(g), &mut found.expansions, noted)
+                            .into_iter()
+                            .map(Child::from),
+                    );
+                }
+                Child::Node(g) if shared(&g.path) => {
+                    kept.expanded += 1;
+                    self.check_children(g, &mut found.checks, inside);
+                    inner.children.extend(
+                        self.expand_node(Node::clone(g), &mut found.expansions, noted)
+                            .map(Child::from),
+                    );
+                }
+                Child::Node(g) => {
+                    // An effect is expanded at every build too, and reads through its scope.
+                    let scope = if keepable(g) { inside } else { noted };
+                    let expanded = self.expand_kept(g, previous, taken, kept, found, scope);
+                    match (&expanded, whole.as_mut()) {
+                        (Some(e), Some(w)) => w.push((g.path.clone(), e.clone())),
+                        _ => whole = None,
+                    }
+                    inner.children.extend(expanded.map(Child::from));
+                }
+                text => inner.children.push(text.clone()),
+            }
+            if kept.reused == reused {
+                yield_now().await;
+            }
+        }
+        let inner = Shared::from(inner);
+        let entries: Option<Vec<(ElementPath, KeptExpansion)>> = whole.and_then(|kept_whole| {
+            kept_whole
+                .into_iter()
+                .map(|(path, expanded)| {
+                    let mut entry = kept.kept.remove(&path)?;
+                    entry.expanded = Some(expanded);
+                    Some((path, entry))
+                })
+                .collect()
+        });
+        let made = match entries {
+            Some(entries) => Made::Whole(WholeChild::of(inner.clone(), own, entries)),
+            None => Made::Loose(Loose {
+                checks: found.checks[checks..].to_vec(),
+                findings: found.expansions[findings..].to_vec(),
+                reads: reads.into_inner(),
+            }),
+        };
+        (inner, made)
     }
 
     /// One grandchild of the root expanded in `scope`, from `previous` (or `taken`, where
@@ -1540,6 +1578,34 @@ impl Previous<'_> {
     }
 }
 
+/// The expansion of a tree under way: what the build before kept to take from, what this
+/// build keeps, and what it found so far.
+struct Expanding<'a> {
+    previous: Previous<'a>,
+    taken: Taken,
+    kept: &'a mut Expansions,
+    found: Found,
+    /// Whether two or more grandchildren of the root stand at a path.
+    shared: &'a dyn Fn(&ElementPath) -> bool,
+}
+
+/// What a build keeps of a child of the root it expanded.
+enum Made {
+    Whole(WholeChild),
+    Loose(Loose),
+}
+
+/// What the last build found of a child of the root that holds a grandchild it did not keep: a
+/// call of a tree design, an effect, or one of two that share a path.
+#[derive(Debug, Clone)]
+struct Loose {
+    /// What checking its children and theirs found, and what expanding them found, in order.
+    checks: Vec<Diagnostic>,
+    findings: Vec<Diagnostic>,
+    /// What the expansions of the grandchildren that are not kept read of the deck structure.
+    reads: StructureReads,
+}
+
 /// A child of the root as the last build expanded it, every grandchild of it kept: what it
 /// expanded to, what checking its own children found, and each grandchild's expansion by
 /// path, in order.
@@ -1548,15 +1614,36 @@ struct WholeChild {
     inner: Shared,
     entries: Vec<(ElementPath, KeptExpansion)>,
     /// Each grandchild's facts, in order.
-    facts: Arc<[Facts]>,
+    facts: Arc<Vec<Facts>>,
     /// Whether an expansion under it read the deck structure.
     reads_structure: bool,
+    /// What checking its own children found.
+    own: Vec<Diagnostic>,
     /// What checking its children and theirs found, and what expanding them found, in order.
     checks: Vec<Diagnostic>,
     findings: Vec<Diagnostic>,
 }
 
 impl WholeChild {
+    /// The child that expanded to `inner` from `entries`, checking whose own children found
+    /// `own`.
+    fn of(inner: Shared, own: Vec<Diagnostic>, entries: Vec<(ElementPath, KeptExpansion)>) -> Self {
+        let kept = || entries.iter().map(|(_, e)| e);
+        WholeChild {
+            facts: Arc::new(kept().map(|e| e.facts.clone()).collect()),
+            reads_structure: kept().any(|e| !e.reads.is_empty()),
+            checks: own
+                .iter()
+                .chain(kept().flat_map(|e| &e.checks))
+                .cloned()
+                .collect(),
+            findings: kept().flat_map(|e| &e.findings).cloned().collect(),
+            own,
+            inner,
+            entries,
+        }
+    }
+
     /// Gives each entry the grandchild of `child` at its path as its written node: `child`
     /// is written as the one kept, though it is not that node. Answers the entries given.
     fn repoint(&mut self, child: &Node) -> u64 {
@@ -1735,6 +1822,11 @@ pub(crate) struct Expansions {
     /// By the element children of the last build's root, in order: each child whose every
     /// grandchild was kept.
     whole: Vec<Option<WholeChild>>,
+    /// How many grandchildren the whole children hold.
+    under_whole: usize,
+    /// What the last build found of the other children of its root that are no library call,
+    /// by place among its element children.
+    loose: BTreeMap<usize, Loose>,
     /// The written-tree walk's build (`WrittenMemo::builds`) `whole` stands in the order of.
     whole_build: u64,
     /// The children of the root of the build in progress not taken whole.
@@ -1752,6 +1844,9 @@ pub(crate) struct Expansions {
     structure: Option<StructureMemo>,
     /// The masters' palettes and the pins the last build expanded with.
     settings: Option<(Palettes, Pins)>,
+    /// The keys of the slides whose number and title an expansion kept here reads, gathered
+    /// when an edit first changes a title and dropped by a build of the whole tree.
+    titles_read: Option<HashSet<String>>,
     /// Grandchildren expanded so far.
     pub expanded: u64,
     /// Grandchildren taken from the build before so far.
@@ -1841,13 +1936,7 @@ struct Found {
 impl Expansions {
     /// The expansions kept.
     pub(crate) fn held(&self) -> usize {
-        self.kept.len()
-            + self
-                .whole
-                .iter()
-                .flatten()
-                .map(|w| w.entries.len())
-                .sum::<usize>()
+        self.kept.len() + self.under_whole
     }
 
     /// The deck structure the last build expanded with.
@@ -1877,16 +1966,21 @@ impl Expansions {
             let Some(Child::Node(n)) = root.children.get(at) else {
                 continue;
             };
-            for grandchild in n.children.iter() {
-                let Child::Node(g) = grandchild else { continue };
-                if let Some(k) = self.kept.get_mut(&g.path)
-                    && k.expanded.is_none()
-                {
-                    k.expanded = Some(Node::clone(g));
-                }
-            }
+            self.keep_under(n);
         }
         self.kept.retain(|_, k| k.expanded.is_some());
+    }
+
+    /// Takes back the expanded children of `n`, a child of the expanded root.
+    fn keep_under(&mut self, n: &Node) {
+        for grandchild in n.children.iter() {
+            let Child::Node(g) = grandchild else { continue };
+            if let Some(k) = self.kept.get_mut(&g.path)
+                && k.expanded.is_none()
+            {
+                k.expanded = Some(Node::clone(g));
+            }
+        }
     }
 }
 
