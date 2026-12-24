@@ -5,13 +5,15 @@
 //! A size option's `contain` fit is PowerPoint's 「맞춤 확인」 and its `cover` fit is
 //! 「최대화」.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use typecore_registry::node::{Child, Node, Prop, Source};
 use typecore_registry::variants::{PageSetting, Selected, holds_variant, resolve};
 use typecore_units::authored::length_emu;
+
+use crate::convenience::free_end;
 
 /// How a size option fits the pages into its size.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -183,23 +185,37 @@ impl Resize {
         if node.component == typecore_registry::layout::BOX {
             return;
         }
-        if !is_framed(node, framed)
-            && let Some(Prop::Object(frame)) = node.props.get_mut("frame")
-        {
-            for (side, offset) in [("x", self.dx), ("y", self.dy)] {
-                if let Some(v) = frame.get_mut(side) {
-                    *v = self.length(v, offset);
+        if !is_framed(node, framed) {
+            if let Some(Prop::Object(frame)) = node.props.get_mut("frame") {
+                self.point(frame);
+                for side in ["width", "height"] {
+                    if let Some(v) = frame.get_mut(side) {
+                        *v = self.length(v, 0.0);
+                    }
                 }
             }
-            for side in ["width", "height"] {
-                if let Some(v) = frame.get_mut(side) {
-                    *v = self.length(v, 0.0);
+            // The points a connector without a frame ends at.
+            for end in ["from", "to"] {
+                if let Some(end) = node.props.get_mut(end)
+                    && free_end(end).is_some()
+                    && let Prop::Object(point) = end
+                {
+                    self.point(point);
                 }
             }
         }
         for child in &mut node.children {
             if let Child::Node(n) = child {
                 self.frames(n, framed);
+            }
+        }
+    }
+
+    /// The place (`x`, `y`) `at` states.
+    fn point(&self, at: &mut BTreeMap<String, Prop>) {
+        for (side, offset) in [("x", self.dx), ("y", self.dy)] {
+            if let Some(v) = at.get_mut(side) {
+                *v = self.length(v, offset);
             }
         }
     }

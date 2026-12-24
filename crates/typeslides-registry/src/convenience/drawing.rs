@@ -1,6 +1,8 @@
 //! The effects, picture fill mode, connection, custom geometry and header/footer
 //! conveniences.
 
+use typecore_units::authored::length_emu;
+
 use super::*;
 
 /// `effects`: `"none"`, an empty effect list that stops the style's effects, or the
@@ -65,12 +67,16 @@ pub(super) fn fill_mode(value: &Prop) -> Result<(&'static str, Prop), Problem> {
 }
 
 /// `from` and `to` of a connector: `{ shape, site }`, the key of a shape of the same part
-/// and the index of its connection site, as `a:stCxn` or `a:endCxn`. The key resolves to
-/// the shape's id when the part is written.
-pub(super) fn connection(value: &Prop) -> Result<Prop, Problem> {
+/// and the index of its connection site, as `a:stCxn` or `a:endCxn`, whose key resolves to
+/// the shape's id when the part is written. None for `{ x, y }`, a point the end stands at,
+/// which the element does not hold ([`free_end`]).
+pub(super) fn connection(value: &Prop) -> Result<Option<Prop>, Problem> {
     let Prop::Object(o) = value else {
-        return Err(bad("a connection is { shape, site }"));
+        return Err(bad("a connector's end is { shape, site } or { x, y }"));
     };
+    if is_point(o) {
+        return point(o).map(|_| None);
+    }
     if let Some(other) = o.keys().find(|k| *k != "shape" && *k != "site") {
         return Err(bad(format!("a connection has no {other}")));
     }
@@ -82,7 +88,36 @@ pub(super) fn connection(value: &Prop) -> Result<Prop, Problem> {
         Some(Prop::Number(n)) if *n >= 0.0 && n.fract() == 0.0 => Prop::Number(*n),
         _ => return Err(bad("a connection's site is the index of a connection site")),
     };
-    Ok(obj(vec![("id", shape), ("idx", site)]))
+    Ok(Some(obj(vec![("id", shape), ("idx", site)])))
+}
+
+/// The point the end `value` of a connector stands at, in EMU, where it is given as one.
+pub(crate) fn free_end(value: &Prop) -> Option<(i64, i64)> {
+    match value {
+        Prop::Object(o) if is_point(o) => point(o).ok(),
+        _ => None,
+    }
+}
+
+/// Whether the end `o` of a connector is a point rather than a shape's connection site.
+fn is_point(o: &Props) -> bool {
+    o.contains_key("x") || o.contains_key("y")
+}
+
+fn point(o: &Props) -> Result<(i64, i64), Problem> {
+    if let Some(other) = o.keys().find(|k| *k != "x" && *k != "y") {
+        return Err(bad(format!("a point a connector ends at has no {other}")));
+    }
+    let at = |name: &str| {
+        let emu = match o.get(name) {
+            Some(Prop::Number(n)) => Some(*n),
+            Some(Prop::String(s)) => length_emu(s),
+            _ => None,
+        };
+        emu.map(|v| v.round_ties_even() as i64)
+            .ok_or_else(|| bad(format!("a point a connector ends at has {name}, a length")))
+    };
+    Ok((at("x")?, at("y")?))
 }
 
 /// Whether a `geometry` value is a custom geometry rather than a preset.

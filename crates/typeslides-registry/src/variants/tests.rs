@@ -147,6 +147,14 @@ fn a_size_option_scales_the_frames_and_centres_what_is_left_over() {
                     .child(shape("free", 2))
                     .child(shape("written", 3))
                     .child(
+                        Node::new("Connector")
+                            .prop(
+                                "from",
+                                object([("shape", "free".into()), ("site", Prop::Number(3.0))]),
+                            )
+                            .prop("to", object([("x", "4cm".into()), ("y", "6cm".into())])),
+                    )
+                    .child(
                         Node::new("Box")
                             .prop("inset", Prop::String("1cm auto auto 2cm".into()))
                             .prop("width", Prop::String("8cm".into()))
@@ -194,7 +202,20 @@ fn a_size_option_scales_the_frames_and_centres_what_is_left_over() {
         [1.0 * cm, 2.0 * cm, 10.0 * cm, 4.0 * cm],
         "a frame the size option's values wrote is left"
     );
-    let laid = nth(&out, &[1, 0, 2]);
+    let connector = nth(&out, &[1, 0, 2]);
+    assert_eq!(
+        connector.props["to"],
+        object([
+            ("x", Prop::String(format!("{}emu", 2.0 * cm))),
+            ("y", Prop::String(format!("{}emu", 5.5 * cm))),
+        ]),
+        "a point a connector ends at"
+    );
+    assert_eq!(
+        connector.props["from"],
+        object([("shape", "free".into()), ("site", Prop::Number(3.0))])
+    );
+    let laid = nth(&out, &[1, 0, 3]);
     assert_eq!(
         laid.props["inset"],
         Prop::String(format!("{}emu auto auto {}emu", 3.0 * cm, 1.0 * cm))

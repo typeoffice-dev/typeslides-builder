@@ -10,6 +10,7 @@ use std::path::Path;
 use typecore_doc::{Built, Changed, Files};
 use typecore_model::schema::a;
 use typecore_ooxml::Value;
+use typecore_registry::Diagnostic;
 use typeslides_doc::{
     DeckModel, ENTRY, Memo, build, computed_frames, export_pptx, layout_placed, read_folder,
     routed_connectors,
@@ -340,6 +341,195 @@ fn a_connector_reaches_a_shape_inside_a_group_where_the_slide_shows_it() {
     );
 }
 
+/// A connector of `geometry` whose two ends are the props `from` and `to`.
+fn ends(geometry: &str, from: &str, to: &str) -> String {
+    format!(r#"<Connector key="link" geometry={{{geometry}}} from={{{from}}} to={{{to}}} />"#)
+}
+
+/// A place in inches as a source writes one an end stands at.
+fn place(x: f64, y: f64) -> String {
+    format!(r#"{{ x: "{x}in", y: "{y}in" }}"#)
+}
+
+/// Inches in EMU.
+fn inches(v: [f64; 4]) -> [i64; 4] {
+    v.map(|v| (v * 914_400.0).round() as i64)
+}
+
+#[test]
+fn a_connector_with_an_end_at_a_point_is_routed_as_powerpoint_draws_it_there() {
+    // Two rectangles of 2 by 1.5 in, and what is drawn from one of their sites to an empty place,
+    // from an empty place to a site or between two of them: the box PowerPoint 16.114 gives the
+    // connector and the runs it is drawn with.
+    let shapes = [
+        rect("a", inches([1.5, 2.0, 2.0, 1.5])),
+        rect("b", inches([6.0, 4.0, 2.0, 1.5])),
+    ]
+    .join("\n      ");
+    let site = |shape: &str, site: usize| format!(r#"{{ shape: "{shape}", site: {site} }}"#);
+    // From, to, the preset's number, its adjustments, the box, the turn and the flips.
+    type Drawn<'a> = (String, String, usize, &'a [&'a str], [f64; 4], i64, &'a str);
+    let cases: [Drawn<'_>; 6] = [
+        // Taller than wide: the end is entered from above.
+        (
+            site("a", 3),
+            place(5.0, 6.5),
+            2,
+            &[],
+            [3.5, 2.75, 1.5, 3.75],
+            0,
+            "",
+        ),
+        // Wider than tall: from its side.
+        (
+            site("a", 3),
+            place(5.6, 3.4),
+            3,
+            &[],
+            [3.5, 2.75, 2.1, 0.65],
+            0,
+            "",
+        ),
+        (
+            site("a", 2),
+            place(5.0, 6.5),
+            3,
+            &[],
+            [2.25, 3.75, 3.0, 2.5],
+            270,
+            "H",
+        ),
+        // The start faces the end the same way.
+        (
+            place(4.4, 1.2),
+            site("b", 1),
+            2,
+            &[],
+            [3.425, 2.175, 3.55, 1.6],
+            270,
+            "H",
+        ),
+        // A point has no box to go round.
+        (
+            place(3.0, 2.0),
+            site("b", 2),
+            4,
+            &["adj1 37500", "adj2 107143"],
+            [3.0, 2.0, 4.0, 3.5],
+            0,
+            "",
+        ),
+        (
+            place(3.0, 2.5),
+            place(5.4, 6.6),
+            3,
+            &[],
+            [2.15, 3.35, 4.1, 2.4],
+            270,
+            "H",
+        ),
+    ];
+    for (from, to, runs, adjust, area, turn, flips) in cases {
+        for family in ["bentConnector", "curvedConnector"] {
+            let link = ends(&format!("\"{family}3\""), &from, &to);
+            assert_eq!(
+                drawn(&[&*shapes, &link].join("\n      ")),
+                [written(
+                    &format!("{family}{runs}"),
+                    adjust,
+                    inches(area),
+                    turn,
+                    flips
+                )],
+                "{family} from {from} to {to}"
+            );
+        }
+        // A straight one is the line between them.
+        let link = ends("\"straightConnector1\"", &from, &to);
+        let line = drawn(&[&*shapes, &link].join("\n      ")).remove(0);
+        assert_eq!((&*line.preset, line.turn), ("straightConnector1", 0));
+        assert!(line.adjust.is_empty());
+    }
+}
+
+#[test]
+fn a_connector_to_a_point_that_states_its_turns_keeps_them() {
+    let elements = [
+        rect("a", inches([1.5, 2.0, 2.0, 1.5])),
+        ends(
+            r#"{ preset: "curvedConnector3", adjust: { adj1: 30000 } }"#,
+            r#"{ shape: "a", site: 2 }"#,
+            &place(5.0, 6.5),
+        ),
+    ]
+    .join("\n      ");
+    assert_eq!(
+        drawn(&elements),
+        [written(
+            "curvedConnector3",
+            &["adj1 30000"],
+            inches([2.25, 3.75, 3.0, 2.5]),
+            270,
+            "H"
+        )]
+    );
+}
+
+#[test]
+fn an_end_at_a_point_takes_two_lengths_the_other_end_and_no_frame() {
+    let refused = |end: &str, code: &str, prop: &str| {
+        let elements = [
+            rect("a", START),
+            format!(r#"<Connector key="link" geometry="line" {end} />"#),
+        ]
+        .join("\n      ");
+        let error = build(&deck(&elements), ENTRY, None).expect_err(end);
+        let found = error.diagnostics();
+        assert_eq!(found.len(), 1, "{end}: {found:?}");
+        assert_eq!(found[0].code.to_string(), code, "{end}");
+        assert_eq!(found[0].prop.as_deref(), Some(prop), "{end}");
+    };
+    let glued = r#"from={{ shape: "a", site: 3 }}"#;
+    refused(
+        &format!(
+            r#"{glued} to={{{{ x: "1in", y: "1in" }}}} frame={{{{ x: "1in", y: "1in", width: "1in", height: "1in" }}}}"#
+        ),
+        "prop-conflict",
+        "to",
+    );
+    refused(r#"to={{ x: "1in", y: "1in" }}"#, "required-missing", "to");
+    refused(
+        &format!(r#"{glued} to={{{{ x: "1in" }}}}"#),
+        "value-invalid",
+        "to",
+    );
+    refused(
+        &format!(r#"{glued} to={{{{ x: "1in", y: "1in", site: 3 }}}}"#),
+        "value-invalid",
+        "to",
+    );
+    // A length without its unit is read as a frame's is.
+    let bare = [
+        rect("a", START),
+        ends(
+            "\"line\"",
+            r#"{ shape: "a", site: 3 }"#,
+            r#"{ x: 7315200, y: "1in" }"#,
+        ),
+    ]
+    .join("\n      ");
+    let found = build(&deck(&bare), ENTRY, None).map_or_else(
+        |e| e.diagnostics().to_vec(),
+        |b| b.diagnostics.iter().map(|d| Diagnostic::clone(d)).collect(),
+    );
+    let units: Vec<_> = found
+        .iter()
+        .filter(|d| d.code.to_string() == "unit-missing")
+        .collect();
+    assert_eq!(units.len(), 1, "{found:?}");
+    assert_eq!(units[0].prop.as_deref(), Some("x"));
+}
+
 #[test]
 fn a_connector_finds_a_placeholder_where_its_layout_puts_it() {
     let elements = [
@@ -384,11 +574,28 @@ fn a_connector_finds_a_placeholder_where_its_layout_puts_it() {
 
 #[test]
 fn a_connector_follows_the_shapes_a_box_lays_out() {
-    let elements = r#"<Box key="row" display="flex" gap="1in" padding="1in">
+    let link = r#"<Connector key="link" geometry="straightConnector1" from={{ shape: "a", site: 3 }} to={{ shape: "b", site: 1 }}"#;
+    // Written after the box, and in it out of its flow.
+    for (inside, after) in [
+        (String::new(), format!("{link} />")),
+        (format!("{link} position=\"absolute\" />"), String::new()),
+    ] {
+        let elements = format!(
+            r#"<Box key="row" display="flex" gap="1in" padding="1in">
         <Shape key="a" geometry="rect" width="2in" height="1in" />
         <Shape key="b" geometry="rect" width="2in" height="1in" />
+        {inside}
       </Box>
-      <Connector key="link" geometry="straightConnector1" from={{ shape: "a", site: 3 }} to={{ shape: "b", site: 1 }} />"#;
+      {after}"#
+        );
+        follows_the_laid_out_shapes(&elements);
+    }
+}
+
+/// The one connector of `elements`, between the two shapes a box lays out, is routed over the gap
+/// between them, and no layout places it.
+#[track_caller]
+fn follows_the_laid_out_shapes(elements: &str) {
     let built = build(&deck(elements), ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     let found = connectors(&built);
     assert_eq!(found.len(), 1);
@@ -530,6 +737,26 @@ fn moving_a_shape_routes_the_connectors_of_its_slide_again() {
             ""
         )]
     );
+
+    // One that ends at a point keeps that end, and spans to the shape where it stands now.
+    let point = r#"{ x: "9in", y: "1in" }"#;
+    let to_point = |from: [i64; 4]| {
+        let link = ends("\"bentConnector3\"", r#"{ shape: "a", site: 3 }"#, point);
+        slide(&[rect("a", from), link].join("\n      "))
+    };
+    files.insert("slides/summary.tsx".into(), to_point(START));
+    step(&mut memo, &files, &summary);
+    let spans = |area| [written("bentConnector3", &[], area, 0, "V")];
+    assert_eq!(
+        connectors(memo.kept().unwrap()),
+        spans([5_257_800, 914_400, 2_971_800, 2_514_600])
+    );
+    let [left, top, width, height] = START;
+    let lower = [left - 914_400, top + 914_400, width, height];
+    files.insert("slides/summary.tsx".into(), to_point(lower));
+    assert_eq!(step(&mut memo, &files, &summary), 1);
+    let moved = connectors(memo.kept().unwrap());
+    assert_eq!(moved, spans([4_343_400, 914_400, 3_886_200, 3_429_000]));
 
     // An edit to another slide lays out none again, and leaves the route as it was.
     let cover = String::from_utf8(files["slides/cover.tsx"].clone()).unwrap();

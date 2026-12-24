@@ -18,7 +18,7 @@ pub static PRESENTATION_VARIANTS: ProductVariants<SizeOption> = ProductVariants 
     run_binding: "__TypeSlidesVariantRun",
     run_component: "R",
     run_source: RUNTIME_SOURCE,
-    place_props: &["frame", "inset", "width", "height"],
+    place_props: &["frame", "from", "to", "inset", "width", "height"],
     select: select_holding,
 };
 

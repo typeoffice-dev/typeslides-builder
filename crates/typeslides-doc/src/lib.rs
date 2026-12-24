@@ -682,8 +682,9 @@ pub fn layout_placed(built: &Built, index: usize) -> BTreeSet<Vec<usize>> {
 }
 
 /// The shape-tree locations of the connectors of `part` (a slide, a slide layout or a master of
-/// `built`) that the build routes between the shapes they name: those that state no frame. No
-/// layout holds them, so they are stacked and grouped as any other element.
+/// `built`) that the build routes from where one end stands to where the other does: those that
+/// state no frame. No layout places them, one written in a `Box` neither, so they are moved and
+/// stacked as any other element.
 pub fn routed_connectors(built: &Built, part: &PartId) -> BTreeSet<Vec<usize>> {
     let order = built.parts.order();
     built
@@ -698,7 +699,7 @@ pub fn routed_connectors(built: &Built, part: &PartId) -> BTreeSet<Vec<usize>> {
                 .take_while(|p| order.position(p.part.kind, &p.part.key).is_none())
                 .find(|p| p.of(part.kind, &part.key))
         })
-        .map(|plan| plan.routes.clone())
+        .map(|plan| plan.routes.keys().cloned().collect())
         .unwrap_or_default()
 }
 
@@ -708,7 +709,7 @@ pub fn routed_connectors(built: &Built, part: &PartId) -> BTreeSet<Vec<usize>> {
 pub fn computed_frames(built: &Built, index: usize) -> BTreeSet<Vec<usize>> {
     let mut out = layout_placed(built, index);
     if let Some(part) = slide_plan(built, index) {
-        out.extend(part.routes.iter().cloned());
+        out.extend(part.routes.keys().cloned());
     }
     out
 }

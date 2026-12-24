@@ -297,17 +297,42 @@ pub(crate) fn expand(ct: &str, props: &Props) -> Result<Props, Vec<Problem>> {
                         key,
                     )
                 }
-                ("p:CT_Connector", "from" | "to") => put(
-                    &mut out,
-                    &[
-                        nv,
-                        "cNvCxnSpPr",
-                        if key == "from" { "stCxn" } else { "endCxn" },
-                    ],
-                    connection(value)?,
-                    &mut conflicts,
-                    key,
-                ),
+                ("p:CT_Connector", "from" | "to") => {
+                    let (element, other) = match key {
+                        "from" => ("stCxn", "to"),
+                        _ => ("endCxn", "from"),
+                    };
+                    match connection(value)? {
+                        Some(glued) => put(
+                            &mut out,
+                            &[nv, "cNvCxnSpPr", element],
+                            glued,
+                            &mut conflicts,
+                            key,
+                        ),
+                        // The layout spans the connector to a point, which needs to know where
+                        // the other end stands and no box beside it.
+                        None if props.contains_key("frame") => {
+                            return Err(Problem::new(
+                                Code::PropConflict,
+                                format!(
+                                    "{key} is a point and frame says where the connector stands; \
+                                     give one"
+                                ),
+                            ));
+                        }
+                        None if !props.contains_key(other) => {
+                            return Err(Problem::new(
+                                Code::RequiredMissing,
+                                format!(
+                                    "a connector whose {key} is a point says where it stands at \
+                                     the other end: {other} is {{ shape, site }} or {{ x, y }}"
+                                ),
+                            ));
+                        }
+                        None => {}
+                    }
+                }
                 // With `src`, the fill mode is written by `src`.
                 (_, "fillMode") if props.contains_key("src") => {
                     fill_mode(value)?;

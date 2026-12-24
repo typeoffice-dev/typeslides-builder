@@ -1,11 +1,13 @@
-//! The connectors the build routes (`PartPlan::routes`): those that name a shape at both ends
-//! (`a:stCxn`, `a:endCxn`) and state no frame, in a `Box`, in a group or standing free.
+//! The connectors the build routes (`PartPlan::routes`): those that say where both ends stand
+//! and state no frame, in a `Box`, in a group or standing free. An end stands at a connection
+//! site of a shape (`a:stCxn`, `a:endCxn`) or at a point.
 //!
-//! A straight connector is the line between its two connection sites. An elbow or a curve takes
-//! the route PowerPoint 16.114 gives one when a shape at either end moves ([`connector_route`]):
-//! the preset its author names says which of the two it is, and the preset written is the one of
-//! as many runs as the route has. One that states its own turns (`adjust`) keeps its preset and
-//! its turns, and only its box is written, from site to site.
+//! A straight connector is the line between its two ends. An elbow or a curve takes the route
+//! PowerPoint 16.114 gives one between two shapes when a shape at either end moves, and one with
+//! an end at a point the route it is drawn with there ([`connector_route`]): the preset its author
+//! names says which of the two it is, and the preset written is the one of as many runs as the
+//! route has. One that states its own turns (`adjust`) keeps its preset and its turns, and only
+//! its box is written, from end to end.
 //!
 //! Cost of one edit: the routed connectors of each part laid out again, each reading the two
 //! shapes it names; a part taken from the build before takes its routes with its other writes.
@@ -22,6 +24,7 @@ use typecore_model::geometry::{
 use typecore_model::schema::a;
 use typecore_ooxml::Value;
 use typecore_ooxml::value::Angle;
+use typecore_registry::layout::FreeEnds;
 use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
 use typeslides_registry::layout::PartRef;
@@ -136,13 +139,13 @@ pub(super) fn route_writes<'d>(
     scope: &Scope<'d>,
     tree: &'d p::GroupShape,
     part: PartRef,
-    routes: &BTreeSet<Vec<usize>>,
+    routes: &BTreeMap<Vec<usize>, FreeEnds>,
     writes: &[Write],
 ) -> Result<Vec<Write>, LayoutFailure> {
     let connectors: Vec<(&Vec<usize>, &p::Connector, [End; 2])> = routes
         .iter()
-        .filter_map(|location| match entry_at(tree, location)? {
-            p::GroupShapeChoiceChoice::CxnSp(c) => Some((location, &**c, ends(c)?)),
+        .filter_map(|(location, free)| match entry_at(tree, location)? {
+            p::GroupShapeChoiceChoice::CxnSp(c) => Some((location, &**c, ends(c, free)?)),
             _ => None,
         })
         .collect();
@@ -151,7 +154,7 @@ pub(super) fn route_writes<'d>(
         written: written(writes),
         wanted: connectors
             .iter()
-            .flat_map(|(.., ends)| ends.iter().map(|e| e.shape))
+            .flat_map(|(.., ends)| ends.iter().filter_map(End::shape))
             .collect(),
         stands: BTreeMap::new(),
         spaces: BTreeMap::from([(Vec::new(), Affine::IDENTITY)]),
@@ -161,16 +164,21 @@ pub(super) fn route_writes<'d>(
         .into_iter()
         .map(|(location, connector, ends)| {
             let group = &location[..location.len() - 1];
-            let end = |end: End| {
-                found.end(end, group).ok_or_else(|| {
-                    LayoutFailure::Layout(format!(
-                        "{part:?}: the connector at {location:?} is glued to connection site {} \
-                         of shape {}, which has no such site",
-                        end.site, end.shape
-                    ))
-                })
+            let stands = |end: End| match end {
+                End::Point(x, y) => Ok(Stood::Point(x, y)),
+                End::Site { shape, site } => found
+                    .end(shape, site, group)
+                    .map(Stood::Glued)
+                    .ok_or_else(|| {
+                        LayoutFailure::Layout(format!(
+                            "{part:?}: the connector at {location:?} is glued to connection site \
+                             {site} of shape {shape}, which has no such site"
+                        ))
+                    }),
             };
-            let (xfrm, geometry) = routed(connector, &end(ends[0])?, &end(ends[1])?);
+            let (start, end) = (stands(ends[0])?, stands(ends[1])?);
+            let (from, to) = (start.at(), end.at());
+            let (xfrm, geometry) = routed(connector, &start.facing(to), &end.facing(from));
             Ok(Write::Connector {
                 location: location.clone(),
                 xfrm,
@@ -180,28 +188,67 @@ pub(super) fn route_writes<'d>(
         .collect()
 }
 
-/// The shape and connection site an end of a connector names.
+/// What an end of a connector names: a connection site of the shape with a drawing id, or a point
+/// in EMU in the space of the group that holds the connector.
 #[derive(Debug, Clone, Copy)]
-struct End {
-    shape: i64,
-    site: usize,
+enum End {
+    Site { shape: i64, site: usize },
+    Point(f64, f64),
 }
 
-/// The two ends `connector` names, start first.
-fn ends(connector: &p::Connector) -> Option<[End; 2]> {
+impl End {
+    fn shape(&self) -> Option<i64> {
+        match self {
+            End::Site { shape, .. } => Some(*shape),
+            End::Point(..) => None,
+        }
+    }
+}
+
+/// Where an end stands once the part's frames are written.
+enum Stood {
+    Glued(GluedEnd),
+    Point(f64, f64),
+}
+
+impl Stood {
+    fn at(&self) -> (f64, f64) {
+        match self {
+            Stood::Glued(end) => (end.site.x, end.site.y),
+            Stood::Point(x, y) => (*x, *y),
+        }
+    }
+
+    /// The end as a route reads it, the connector's other end at `other`.
+    fn facing(self, other: (f64, f64)) -> GluedEnd {
+        match self {
+            Stood::Glued(end) => end,
+            Stood::Point(x, y) => GluedEnd::free((x, y), other),
+        }
+    }
+}
+
+/// The two ends of `connector`, start first: the points of `free`, and the shapes the element
+/// names.
+fn ends(connector: &p::Connector, free: &FreeEnds) -> Option<[End; 2]> {
     let nv = connector
         .nv_cxn_sp_pr
-        .as_deref()?
-        .c_nv_cxn_sp_pr
-        .as_deref()?;
-    let end = |c: Option<&a::Connection>| {
-        let c = c?;
-        Some(End {
-            shape: c.id?,
-            site: usize::try_from(c.idx?).ok()?,
-        })
+        .as_deref()
+        .and_then(|nv| nv.c_nv_cxn_sp_pr.as_deref());
+    let end = |free: Option<(i64, i64)>, glued: Option<&a::Connection>| match free {
+        Some((x, y)) => Some(End::Point(x as f64, y as f64)),
+        None => {
+            let c = glued?;
+            Some(End::Site {
+                shape: c.id?,
+                site: usize::try_from(c.idx?).ok()?,
+            })
+        }
     };
-    Some([end(nv.st_cxn.as_deref())?, end(nv.end_cxn.as_deref())?])
+    Some([
+        end(free[0], nv.and_then(|nv| nv.st_cxn.as_deref()))?,
+        end(free[1], nv.and_then(|nv| nv.end_cxn.as_deref()))?,
+    ])
 }
 
 /// The box of `connector` between `start` and `end`, with the geometry of its route unless it
@@ -217,7 +264,7 @@ fn routed(
     };
     let name = preset.and_then(|g| Some(g.prst.as_ref()?.format()));
     let to = (end.site.x, end.site.y);
-    let Some(family) = name.as_deref().and_then(routed_family) else {
+    let Some((family, runs)) = name.as_deref().and_then(routed_family) else {
         return (
             transform(connector_span((start.site.x, start.site.y), to)),
             None,
@@ -227,7 +274,10 @@ fn routed(
         .and_then(|g| g.av_lst.as_deref())
         .is_some_and(|l| !l.gd.is_empty());
     if states_turns {
-        return (transform(connector_leaving(&start.site, to)), None);
+        return (
+            transform(connector_leaving(&start.site, &end.site, runs)),
+            None,
+        );
     }
     let route = connector_route(start, end);
     (transform(route.frame), Some(drawn(family, &route)))
@@ -397,16 +447,17 @@ impl<'d> Found<'d, '_, '_> {
             ))
     }
 
-    /// Where `end` stands in the space of the group at `group`, which holds the connector.
-    fn end(&self, end: End, group: &[usize]) -> Option<GluedEnd> {
-        let stand = self.stands.get(&end.shape)?;
+    /// Where connection site `site` of the shape with the drawing id `shape` stands in the space
+    /// of the group at `group`, which holds the connector.
+    fn end(&self, shape: i64, site: usize, group: &[usize]) -> Option<GluedEnd> {
+        let stand = self.stands.get(&shape)?;
         // Two members of one group are joined in its own space, whatever it is.
         let at = if stand.group == group {
             Affine::IDENTITY
         } else {
             self.spaces.get(group)?.inverse()?.then(stand.space)
         };
-        stand.end(end.site, at)
+        stand.end(site, at)
     }
 }
 

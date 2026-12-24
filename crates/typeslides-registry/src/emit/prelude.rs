@@ -74,8 +74,8 @@ export interface GeometryPath { width: number; height: number; d: string; fill?:
 export type CustomGeometry<U extends UnitMode = "authored"> = { custom: CustomGeometry2DProps<U> | true } | { paths: GeometryPath[] };
 /** How a picture fills its frame: stretched to it, or tiled. */
 export type FillMode<U extends UnitMode = "authored"> = "stretch" | "tile" | { tile: { offsetX?: Length<U>; offsetY?: Length<U>; scaleX?: Percent<U>; scaleY?: Percent<U>; flip?: "none" | "x" | "y" | "xy"; align?: "tl" | "t" | "tr" | "l" | "ctr" | "r" | "bl" | "b" | "br" } };
-/** One end of a connector: the key of a shape of the same part and the index of its connection site. */
-export interface ConnectionEnd { shape: string | number; site: number }
+/** One end of a connector: the key of a shape of the same part and the index of its connection site, or a point the end stands at, on a connector that states no frame. */
+export type ConnectionEnd<U extends UnitMode = "authored"> = { shape: string | number; site: number } | { x: Length<U>; y: Length<U> };
 /** A link followed by a click (`hyperlink`, `href`) or by the pointer coming onto the element (`hoverHyperlink`): an address, a file of the deck or `slide:<key>`; a move through the show, or `jump: "none"` for one that goes nowhere; or the custom show whose id is `show` (coming back to the linking slide with `back`). Each takes the screen tip `tooltip`, `highlight`, the element shown pressed, and `sound`, a WAV file of the deck it plays, or `stopSound`. */
 export type Hyperlink = string | { to: string; tooltip?: string; highlight?: boolean; sound?: string; stopSound?: boolean } | { jump: "first" | "last" | "next" | "previous" | "lastViewed" | "end" | "none"; tooltip?: string; highlight?: boolean; sound?: string; stopSound?: boolean } | { show: number; back?: boolean; tooltip?: string; highlight?: boolean; sound?: string; stopSound?: boolean };
 /** Which of the slide number, header, footer and date placeholders a master's slides show; one left out is shown. */

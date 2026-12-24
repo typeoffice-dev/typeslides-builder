@@ -40,7 +40,7 @@ use crate::variants;
 use typecore_registry::boxes::{self as box_walk, BoxRules};
 use typecore_registry::diagnostic::{Code, Diagnostic, Problem, Site, nearest};
 use typecore_registry::layout::{
-    LayoutPlan, PartPlan, PlanArea, PlanKey, PlanNode, PlanStyle, is_container_prop,
+    FreeEnds, LayoutPlan, PartPlan, PlanArea, PlanKey, PlanNode, PlanStyle, is_container_prop,
 };
 use typecore_registry::node::{Child, Node, Prop, Source, object};
 use typecore_registry::part::PartId;
@@ -516,40 +516,49 @@ impl Builder<'_> {
         out
     }
 
-    /// Reports each connector at `routes` that names a connection site the preset of the shape
-    /// at that end does not have (`reference-dangling`): it states no frame, so there is
-    /// nothing to draw it at. The sites of a geometry drawn from paths or inherited are known
-    /// to the layout alone, which refuses such a connector itself.
-    fn report_missing_sites(
+    /// Reports each end of the connectors at `routes` that names a connection site the preset of
+    /// its shape does not have (`reference-dangling`): the connector states no frame, so there
+    /// is nothing to draw it at. The sites of a geometry drawn from paths or inherited are
+    /// known to the layout alone, which refuses such a connector itself. A point is no element
+    /// of the file, so a bare number in one is reported here as a frame's is
+    /// (`unit-missing`).
+    fn report_ends(
         &mut self,
         group: &str,
         shapes: &[Child],
-        routes: &BTreeSet<Vec<usize>>,
+        routes: &BTreeMap<Vec<usize>, FreeEnds>,
     ) {
         if routes.is_empty() {
             return;
         }
         let mut presets: BTreeMap<&str, &str> = BTreeMap::new();
         let mut ends: Vec<(&Node, &'static str, &str, f64)> = Vec::new();
+        let mut lengths: Vec<(&Node, &'static str, &Prop)> = Vec::new();
         each_element(group, shapes, &mut Vec::new(), &mut |location, node| {
-            if routes.contains(location) {
-                ends.extend(["from", "to"].into_iter().filter_map(|prop| {
-                    let Prop::Object(end) = node.props.get(prop)? else {
-                        return None;
+            if routes.contains_key(location) {
+                for prop in ["from", "to"] {
+                    let Some(Prop::Object(end)) = node.props.get(prop) else {
+                        continue;
                     };
-                    match (end.get("shape")?, end.get("site")?) {
-                        (Prop::String(shape), Prop::Number(site)) => {
-                            Some((node, prop, shape.as_str(), *site))
-                        }
-                        _ => None,
+                    if let (Some(Prop::String(shape)), Some(Prop::Number(site))) =
+                        (end.get("shape"), end.get("site"))
+                    {
+                        ends.push((node, prop, shape.as_str(), *site));
                     }
-                }));
+                    let sides = ["x", "y"].into_iter();
+                    lengths.extend(sides.filter_map(|side| Some((node, side, end.get(side)?))));
+                }
             } else if let Some(key) = node.key.as_deref()
                 && let Some(preset) = stated_preset(node)
             {
                 presets.insert(key, preset);
             }
         });
+        for (node, side, value) in lengths {
+            let source = node.source.as_ref();
+            self.writer
+                .check_unit("p:CT_Connector", "units::Emu", side, value, source);
+        }
         for (node, prop, shape, site) in ends {
             let Some(definition) = presets.get(shape).and_then(|name| preset(name)) else {
                 continue;
@@ -640,7 +649,7 @@ impl Builder<'_> {
         let sketches = sketch_requests(&group, &shapes, expansion.root.as_ref(), &fits);
         let connector = self.registry.component_name("p:CT_Connector");
         let routes = route_requests(&group, &connector, &shapes);
-        self.report_missing_sites(&group, &shapes, &routes);
+        self.report_ends(&group, &shapes, &routes);
         // A sketched shape the layout fits to its text takes its path from the layout, after
         // the fit, and from nothing before it. A shape no evaluation placed has no element path
         // to be told apart by, and takes the registry's path as well.
@@ -1039,8 +1048,9 @@ fn each_element<'n>(
     }
 }
 
-/// Whether `node`, a connector, names a shape at both ends and states no frame: the build
-/// routes it between the two, so an edit that moves one of them writes the shape alone.
+/// Whether `node`, a connector, says where both of its ends stand (at a shape or at a point)
+/// and states no frame: the build routes it from one to the other, so an edit that moves a
+/// shape it names writes the shape alone.
 fn awaits_route(node: &Node) -> bool {
     let nested = |path: [&str; 2]| match node.props.get(path[0]) {
         Some(Prop::Object(o)) => o.get(path[1]),
@@ -1058,12 +1068,17 @@ fn awaits_route(node: &Node) -> bool {
 }
 
 /// The connectors among `shapes` (a part's shape-tree entries, `connector` naming the
-/// component) that the build routes ([`awaits_route`]).
-fn route_requests(group: &str, connector: &str, shapes: &[Child]) -> BTreeSet<Vec<usize>> {
-    let mut out = BTreeSet::new();
+/// component) that the build routes ([`awaits_route`]), each with the ends it gives as points.
+fn route_requests(
+    group: &str,
+    connector: &str,
+    shapes: &[Child],
+) -> BTreeMap<Vec<usize>, FreeEnds> {
+    let mut out = BTreeMap::new();
     each_element(group, shapes, &mut Vec::new(), &mut |location, node| {
         if node.component == connector && awaits_route(node) {
-            out.insert(location.to_vec());
+            let ends = ["from", "to"].map(|end| convenience::free_end(node.props.get(end)?));
+            out.insert(location.to_vec(), ends);
         }
     });
     out
