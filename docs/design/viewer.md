@@ -1311,7 +1311,8 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 `text_indent_decrease_ltr`, `text_indent_increase_ltr`, `text_line_spacing`, `text_align_left`, `text_align_center`,
 `text_align_right`, `text_align_justify`, `text_align_distributed`, `text_font_size`, `image`, `clipboard_paste`,
 `cut`, `copy`, `textbox`, `slide_add`, `lock_closed`, `lock_open`, `eye`, `text_effects`, `text_paragraph`, `link`,
-`comment_add`, `add`, `subtract`, `arrow_autofit_height`, `arrow_autofit_width`, `arrow_sort`, `sparkle`, `board`, `accessibility_checkmark`, `image_alt_text`, `table`, `group_list`, `style_guide`, `notepad`, `code_block`, `branch_fork`이다. 두 앱이 함께
+`comment_add`, `add`, `subtract`, `arrow_autofit_height`, `arrow_autofit_width`, `arrow_sort`, `sparkle`, `board`, `accessibility_checkmark`, `image_alt_text`, `table`, `group_list`, `style_guide`, `notepad`, `code_block`, `branch_fork`, `arrow_up`,
+`rename`, `pin`, `globe`, `mic`, `timer`, `shape_union`, `slide_hide`, `star_settings`이다. 두 앱이 함께
 쓰는 아이콘 모음이므로 편집기의 아이콘도 `typecore-look`에 넣는다. 편집기 리본의 큰 단추는 아이콘을 32 pt(`IconSize::S32`)로
 그린다(목업 `.big .bi svg`).
 
@@ -1354,7 +1355,8 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 위젯은 앱의 문구를 자르지 않는다. 문구는 언어에 따라 길이가 달라지므로 위젯이 그 길이에 맞춘다. 단추는 이름 길이만큼 넓어지고,
 단추 줄이 들어가지 않으면 줄을 바꾼다. 확인란과 설정 행의 설명은 상한 너비에서 줄을 바꾼다. 설정 행의 값 열은 280에서 가장 넓은
 값만큼 넓어지고 그만큼 이름 열이 줄어든다. 최근 목록의 날짜 열은 가장 긴 날짜만큼 넓어진다. 줄임표로 줄이는 것은 덱 이름, 파일
-이름, 위치처럼 길이를 알 수 없는 문서 내용과 「좁은 창」의 상태 표시줄 문장뿐이고, 줄인 글자의 전체는 도구 설명으로 보인다.
+이름, 위치처럼 길이를 알 수 없는 문서 내용과 「좁은 창」의 상태 표시줄 문장뿐이고, 줄인 글자의 전체는 도구 설명으로 보인다. 목록 행의
+이름은 도구 설명 대신 행 위에 전체를 펼쳐 보인다(「대화상자 치수」의 행 간격 항목).
 
 ### 시간 막대
 
