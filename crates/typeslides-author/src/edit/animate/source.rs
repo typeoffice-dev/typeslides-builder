@@ -4,12 +4,13 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 
 use typecore_author::edit::{EditError, fail};
-use typecore_author::{ChildPart, ElementRanges, Literal, Value, element_at, position};
+use typecore_author::{ChildPart, ElementRanges, IndexedModule, Literal, Value};
 use typecore_registry::Source;
 use typeslides_registry::effect_presets;
 
 use super::copy::EffectCopy;
 use super::value::EffectValue;
+use crate::presentation;
 
 /// An effect as written in the slide's source.
 #[derive(Debug, Clone, PartialEq)]
@@ -55,38 +56,127 @@ pub struct AnimateSource {
     pub effects: Vec<EffectSource>,
 }
 
-pub(super) fn element(path: &str, source: &str, offset: usize) -> Result<ElementRanges, EditError> {
-    let (line, column) = position(source, offset);
-    let at = Source {
-        file: path.to_string(),
-        line,
-        column,
-        end_line: line,
-        end_column: column,
-    };
-    match element_at(path, source, &at) {
-        Ok(Some(e)) => Ok(e),
-        Ok(None) => fail(format!("{path}: no element starts at byte {offset}")),
-        Err(d) => fail(
-            d.first()
-                .map_or_else(|| format!("{path} does not parse"), ToString::to_string),
-        ),
+/// The child of a slide that writes its effects.
+const ANIMATE: &str = "Animate";
+
+/// The `Animate` of a slide with the elements its module holds, read with one parse of the
+/// module.
+pub(super) struct Written {
+    module: IndexedModule,
+    pub(super) animate: AnimateSource,
+    /// The element each effect is written as.
+    elements: Vec<usize>,
+}
+
+impl Written {
+    /// The `Animate` written directly in the slide element starting at `slide`; none when the
+    /// slide writes none there.
+    pub(super) fn read(
+        path: &str,
+        source: &str,
+        slide: &Source,
+    ) -> Result<Option<Self>, EditError> {
+        let module = module_of(path, source)?;
+        let children = &slide_element(&module, slide)?.parts;
+        let animate = children.iter().find_map(|part| match part {
+            ChildPart::Element(r) => module
+                .element_starting(r.start)
+                .filter(|element| module.ranges(*element).name == ANIMATE),
+            _ => None,
+        });
+        let Some(animate) = animate else {
+            return Ok(None);
+        };
+        let animate = module.ranges(animate);
+        let mut effects = Vec::new();
+        let mut elements = Vec::new();
+        for part in &animate.parts {
+            let element = match part {
+                ChildPart::Text(t) if matches!(&t.value, Literal::String(s) if s.trim().is_empty()) =>
+                {
+                    continue;
+                }
+                ChildPart::Element(r) => module.element_starting(r.start),
+                _ => None,
+            };
+            let Some(element) = element else {
+                return fail(format!(
+                    "{path}: Animate holds a child that is not an effect"
+                ));
+            };
+            effects.push(effect(path, source, module.ranges(element))?);
+            elements.push(element);
+        }
+        let animate = AnimateSource {
+            range: animate.range.clone(),
+            effects,
+        };
+        Ok(Some(Self {
+            module,
+            animate,
+            elements,
+        }))
+    }
+
+    /// The `Animate` of a slide that has to write one.
+    pub(super) fn required(path: &str, source: &str, slide: &Source) -> Result<Self, EditError> {
+        Self::read(path, source, slide)?
+            .map_or_else(|| fail(format!("{path}: the slide writes no Animate")), Ok)
+    }
+
+    /// The element effect `index` is written as.
+    pub(super) fn element(&self, index: usize) -> &ElementRanges {
+        self.module.ranges(self.elements[index])
     }
 }
 
-pub(super) fn slide_element(
-    path: &str,
-    source: &str,
-    slide: &Source,
-) -> Result<ElementRanges, EditError> {
-    match element_at(path, source, slide) {
-        Ok(Some(e)) => Ok(e),
-        Ok(None) => fail(format!("{slide}: no slide element starts here")),
-        Err(d) => fail(
+/// The module at `path` holding `source`, with the elements it writes.
+pub(super) fn module_of(path: &str, source: &str) -> Result<IndexedModule, EditError> {
+    IndexedModule::new(path, source.into(), presentation()).or_else(|d| {
+        fail(
             d.first()
                 .map_or_else(|| format!("{path} does not parse"), ToString::to_string),
-        ),
+        )
+    })
+}
+
+/// The slide element of `module` that starts at `slide`.
+pub(super) fn slide_element<'m>(
+    module: &'m IndexedModule,
+    slide: &Source,
+) -> Result<&'m ElementRanges, EditError> {
+    match module.element_at(slide) {
+        Some(element) => Ok(module.ranges(element)),
+        None => fail(format!("{slide}: no slide element starts here")),
     }
+}
+
+/// The effect the element `e` of `source` writes.
+fn effect(path: &str, source: &str, e: &ElementRanges) -> Result<EffectSource, EditError> {
+    if e.name != KEPT && !effect_presets().any(|p| p.name == e.name) {
+        return fail(format!("{path}: Animate holds {}, not an effect", e.name));
+    }
+    Ok(EffectSource {
+        range: e.range.clone(),
+        component: e.name.clone(),
+        target: string_of(e.value_at(&["target"])),
+        start: match e.attribute("start") {
+            None => Some("onClick".to_string()),
+            Some(a) => string_of(a.value.as_ref()),
+        },
+        delay: match e.attribute("delay") {
+            None => Some(0.0),
+            Some(a) => number_of(a.value.as_ref()),
+        },
+        duration: number_of(e.value_at(&["duration"])),
+        from: string_of(e.value_at(&["from"])),
+        props: e
+            .attributes
+            .iter()
+            .map(|a| (a.name.clone(), EffectValue::of(source, a.value.as_ref())))
+            .collect(),
+        copy: EffectCopy::of(source, e),
+    })
 }
 
 fn number_of(value: Option<&Value>) -> Option<f64> {
@@ -117,57 +207,5 @@ pub fn animate_source(
     source: &str,
     slide: &Source,
 ) -> Result<Option<AnimateSource>, EditError> {
-    let slide = slide_element(path, source, slide)?;
-    let animate = slide.parts.iter().find_map(|p| match p {
-        ChildPart::Element(r) if source[r.clone()].starts_with("<Animate") => Some(r.start),
-        _ => None,
-    });
-    let Some(start) = animate else {
-        return Ok(None);
-    };
-    let animate = element(path, source, start)?;
-    let mut effects = Vec::new();
-    for part in &animate.parts {
-        match part {
-            ChildPart::Text(t) if matches!(&t.value, Literal::String(s) if s.trim().is_empty()) => {
-            }
-            ChildPart::Element(r) => {
-                let e = element(path, source, r.start)?;
-                if e.name != KEPT && !effect_presets().any(|p| p.name == e.name) {
-                    return fail(format!("{path}: Animate holds {}, not an effect", e.name));
-                }
-                let start = match e.attribute("start") {
-                    None => Some("onClick".to_string()),
-                    Some(a) => string_of(a.value.as_ref()),
-                };
-                effects.push(EffectSource {
-                    range: e.range.clone(),
-                    component: e.name.clone(),
-                    target: string_of(e.value_at(&["target"])),
-                    start,
-                    delay: match e.attribute("delay") {
-                        None => Some(0.0),
-                        Some(a) => number_of(a.value.as_ref()),
-                    },
-                    duration: number_of(e.value_at(&["duration"])),
-                    from: string_of(e.value_at(&["from"])),
-                    props: e
-                        .attributes
-                        .iter()
-                        .map(|a| (a.name.clone(), EffectValue::of(source, a.value.as_ref())))
-                        .collect(),
-                    copy: EffectCopy::of(source, &e),
-                });
-            }
-            _ => {
-                return fail(format!(
-                    "{path}: Animate holds a child that is not an effect"
-                ));
-            }
-        }
-    }
-    Ok(Some(AnimateSource {
-        range: animate.range,
-        effects,
-    }))
+    Ok(Written::read(path, source, slide)?.map(|written| written.animate))
 }

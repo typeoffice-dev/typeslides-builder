@@ -360,3 +360,84 @@ fn an_effect_for_a_keyless_shape_writes_its_key_in_the_same_patch() {
         "{out}"
     );
 }
+
+/// Effects written with comments between them, on lines of their own and inside others'.
+const FOUR: &str = "<Slide>\n  <Animate>\n    <Fade target=\"a\" />\n    {/* the reasons */}\n    <Wipe\n      target=\"b\"\n      from=\"left\"\n    />\n    <Zoom target=\"c\" delay={1} />\n    <Appear target=\"d\" />\n  </Animate>\n</Slide>\n";
+
+fn changed(source: &str, change: &EffectChange) -> Result<String, EditError> {
+    change_effects("deck.tsx", source, &slide(source), change).map(|patches| run(source, patches))
+}
+
+#[test]
+fn effects_change_their_props_and_their_order_in_one_patch() {
+    let change = EffectChange {
+        order: vec![0, 2, 1, 3],
+        sets: vec![
+            (1, "delay".into(), Some(EffectValue::Number(0.5))),
+            (2, "delay".into(), None),
+            (
+                3,
+                "start".into(),
+                Some(EffectValue::Text("withPrevious".into())),
+            ),
+        ],
+    };
+    let text = changed(FOUR, &change).unwrap();
+    let after = animate_source("deck.tsx", &text, &slide(&text))
+        .unwrap()
+        .unwrap();
+    let read: Vec<_> = after
+        .effects
+        .iter()
+        .map(|e| (e.component.as_str(), e.delay, e.start.as_deref()))
+        .collect();
+    assert_eq!(
+        read,
+        [
+            ("Fade", Some(0.0), Some("onClick")),
+            ("Zoom", Some(0.0), Some("onClick")),
+            ("Wipe", Some(0.5), Some("onClick")),
+            ("Appear", Some(0.0), Some("withPrevious")),
+        ]
+    );
+    // What stands between the effects stays, and an effect of several lines keeps its shape.
+    assert!(text.contains("{/* the reasons */}"), "{text}");
+    assert!(
+        text.contains("    <Wipe\n      target=\"b\"\n      from=\"left\" delay={0.5}\n    />\n"),
+        "{text}"
+    );
+    assert_eq!(change.place_after(1), 2);
+    assert_eq!(change.place_after(3), 3);
+}
+
+#[test]
+fn only_the_effects_that_leave_their_run_are_written_elsewhere() {
+    // The first goes last: the three after it keep every byte of theirs.
+    let change = EffectChange {
+        order: vec![1, 2, 3, 0],
+        sets: Vec::new(),
+    };
+    let text = changed(FOUR, &change).unwrap();
+    let kept = &FOUR[FOUR.find("    {/*").unwrap()..FOUR.find("  </Animate>").unwrap()];
+    assert_eq!(
+        text,
+        format!("<Slide>\n  <Animate>\n{kept}    <Fade target=\"a\" />\n  </Animate>\n</Slide>\n")
+    );
+    assert_eq!(changed(FOUR, &EffectChange::default()).unwrap(), FOUR);
+}
+
+#[test]
+fn a_change_that_names_an_effect_twice_or_one_that_is_not_there_is_refused() {
+    let ordered = |order: Vec<usize>| EffectChange {
+        order,
+        sets: Vec::new(),
+    };
+    assert!(changed(FOUR, &ordered(vec![0, 1, 2])).is_err());
+    assert!(changed(FOUR, &ordered(vec![0, 1, 1, 3])).is_err());
+    assert!(changed(FOUR, &ordered(vec![0, 1, 2, 4])).is_err());
+    let outside = EffectChange {
+        order: Vec::new(),
+        sets: vec![(4, "delay".into(), None)],
+    };
+    assert!(changed(FOUR, &outside).is_err());
+}

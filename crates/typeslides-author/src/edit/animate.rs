@@ -8,6 +8,7 @@
 //! covering only the text that differs, so what is written around the effects is kept. An
 //! effect that stands first and starts with or after the previous one starts with the slide.
 
+mod change;
 mod copy;
 mod source;
 mod value;
@@ -19,16 +20,17 @@ use typecore_author::edit::{
     EditError, Patch, ensure_element_key, fail, import_name, insert_child, move_element,
     whole_lines,
 };
-use typecore_author::{Value, offset};
+use typecore_author::offset;
 use typecore_registry::{KeyRules, Source};
 use typeslides_registry::effect_presets;
 
+pub use change::{EffectChange, change_effects};
 pub use copy::{EffectCopy, copy_effects, copy_effects_for_shape};
 pub use source::{AnimateSource, EffectSource, KEPT, animate_source};
 pub use value::EffectValue;
 pub use writers::sequence;
 
-use source::{element, slide_element};
+use source::{Written, module_of, slide_element};
 
 use crate::{RUNTIME_SOURCE, is_component_source, presentation};
 
@@ -94,11 +96,6 @@ fn effect_at<'a>(
     )
 }
 
-fn required(path: &str, source: &str, slide: &Source) -> Result<AnimateSource, EditError> {
-    animate_source(path, source, slide)?
-        .map_or_else(|| fail(format!("{path}: the slide writes no Animate")), Ok)
-}
-
 /// Takes effect `index` out of the slide's `Animate`; the last effect takes the whole
 /// `Animate` with it.
 pub fn remove_effect(
@@ -107,7 +104,7 @@ pub fn remove_effect(
     slide: &Source,
     index: usize,
 ) -> Result<Vec<Patch>, EditError> {
-    let animate = required(path, source, slide)?;
+    let animate = Written::required(path, source, slide)?.animate;
     let effect = effect_at(path, &animate, index)?;
     let range = if animate.effects.len() == 1 {
         whole_lines(source, &animate.range)
@@ -126,7 +123,7 @@ pub fn move_effect(
     index: usize,
     to: usize,
 ) -> Result<Vec<Patch>, EditError> {
-    let animate = required(path, source, slide)?;
+    let animate = Written::required(path, source, slide)?.animate;
     let effect = effect_at(path, &animate, index)?;
     if to >= animate.effects.len() {
         return fail(format!(
@@ -157,37 +154,11 @@ pub fn set_effect_prop(
     name: &str,
     value: Option<&EffectValue>,
 ) -> Result<Vec<Patch>, EditError> {
-    let animate = required(path, source, slide)?;
-    let effect = effect_at(path, &animate, index)?;
-    // A kept effect's time node is written as imported.
-    if effect.component == KEPT && !KEPT_EDITS.contains(&name) {
-        return fail(format!(
-            "{path}: effect {index} is kept as imported; only its order, start and trigger change"
-        ));
-    }
-    let e = element(path, source, effect.range.start)?;
-    let patch = match (e.attribute(name), value) {
-        (Some(a), _) if matches!(&a.value, Some(Value::Computed(_))) => {
-            return fail(format!(
-                "{path}: `{name}` is computed, not written on the effect"
-            ));
-        }
-        (Some(a), Some(v)) => Patch::new(path, a.range.clone(), v.attribute(name)),
-        (Some(a), None) => {
-            let before = source[..a.range.start].trim_end_matches([' ', '\t', '\r', '\n']);
-            Patch::new(path, before.len()..a.range.end, "")
-        }
-        (None, Some(v)) => {
-            let at = e
-                .attributes
-                .last()
-                .map_or(e.name_range.end, |a| a.range.end);
-            Patch::insert(path, at, format!(" {}", v.attribute(name)))
-        }
-        (None, None) => return Ok(Vec::new()),
+    let change = EffectChange {
+        order: Vec::new(),
+        sets: vec![(index, name.to_string(), value.cloned())],
     };
-    let edited = apply(source, &[patch]);
-    Ok(diff(path, source, &edited))
+    change_effects(path, source, slide, &change)
 }
 
 /// Adds effect component `component` for the shape keyed `target` at `index` of the slide's
@@ -254,7 +225,8 @@ fn write_effects(
             added = apply(&added, &ranges);
         }
         None => {
-            let slide_el = slide_element(path, source, slide)?;
+            let module = module_of(path, source)?;
+            let slide_el = slide_element(&module, slide)?;
             let animate = format!("<Animate>\n  {}\n</Animate>", written.join("\n  "));
             let patch = insert_child(path, source, slide_el.range.start, None, &animate)?;
             added = apply(source, &[patch]);
