@@ -96,6 +96,7 @@ fn holds(files: &Files) -> (usize, u64) {
                     cell: placed.cell,
                     edits: &edits,
                     refit,
+                    crop: None,
                 };
                 let draw = |options: &RenderOptions<'_>| {
                     DrawingFonts::recording(|| {
@@ -288,6 +289,7 @@ fn a_paragraph_whose_faces_another_found_first_records_them_through_a_memo() {
             cell: None,
             edits: &edits,
             refit: false,
+            crop: None,
         };
         let draw = |options: &RenderOptions<'_>| {
             DrawingFonts::recording(|| {

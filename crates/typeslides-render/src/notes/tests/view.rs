@@ -158,6 +158,7 @@ fn the_body_is_drawn_alone_with_the_words_not_built_yet() {
         cell: None,
         edits: &edits,
         refit: false,
+        crop: None,
     };
     let alone = render_notes_composing(&deck, 0, &composing, &options)
         .expect("a drawing")
@@ -214,6 +215,7 @@ fn composed_words_that_run_past_the_page_make_the_view_as_tall_as_them() {
         cell: None,
         edits: &edits,
         refit: false,
+        crop: None,
     };
     let alone = render_notes_composing(&short, 0, &composing, &options)
         .expect("a drawing")

@@ -376,6 +376,7 @@ fn composed_words_draw_the_rows_as_the_same_words_built() {
         cell: None,
         edits: &edits,
         refit: false,
+        crop: None,
     };
     let composed =
         render_outline_slide_composing(&deck, 0, &outline(), &[composing], &fonts.options())

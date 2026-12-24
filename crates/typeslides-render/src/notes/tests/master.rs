@@ -241,6 +241,7 @@ fn the_notes_masters_empty_body_shows_its_prompt_and_types_the_words_alone() {
         cell: None,
         edits: &edits,
         refit: false,
+        crop: None,
     };
     let alone = render_page_master_composing(&deck, PageMaster::Notes, &composing, &options)
         .expect("a drawing")

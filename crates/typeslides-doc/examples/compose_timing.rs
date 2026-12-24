@@ -78,6 +78,7 @@ fn main() {
             cell: None,
             edits: &[],
             refit: false,
+            crop: None,
         },
         &remembering,
     )
@@ -99,6 +100,7 @@ fn main() {
                 cell: None,
                 edits: &edits,
                 refit: false,
+                crop: None,
             };
             if profile {
                 render_composing(&deck_model.deck, slide, &composing, &remembering)

@@ -106,6 +106,7 @@ fn a_shape_with_no_body_takes_a_caret_where_it_is_composed() {
             cell: None,
             edits,
             refit: false,
+            crop: None,
         };
         render_composing(deck, 0, &composing, &editing)
             .expect("the composition draws")

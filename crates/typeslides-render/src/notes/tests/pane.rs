@@ -129,6 +129,7 @@ fn a_slide_without_notes_gives_the_empty_body_its_first_letter_goes_into() {
         cell: None,
         edits: &edits,
         refit: false,
+        crop: None,
     };
     let pane_options = NotesPaneOptions {
         width: 400.0,
@@ -312,6 +313,7 @@ fn the_pane_draws_its_body_with_the_words_not_built_yet() {
         cell: None,
         edits: &edits,
         refit: false,
+        crop: None,
     };
     let drawn = render_notes_pane_composing(&deck, 0, &pane, &composing, &options)
         .expect("a drawing")
@@ -366,6 +368,7 @@ fn composed_words_that_add_lines_make_the_pane_as_tall_as_them() {
         cell: None,
         edits: &edits,
         refit: false,
+        crop: None,
     };
     let composed = render_notes_pane_composing(&deck, 0, &pane, &composing, &options)
         .expect("a drawing")

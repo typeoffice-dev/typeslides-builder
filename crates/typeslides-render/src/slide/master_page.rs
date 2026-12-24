@@ -955,6 +955,7 @@ mod tests {
             cell: None,
             edits: &edits,
             refit: false,
+            crop: None,
         };
         let drawn = render_master_composing(&deck, MasterPage::Master(0), &composing, &options)
             .expect("a drawing")
@@ -1008,6 +1009,7 @@ mod tests {
             cell: None,
             edits: &edits,
             refit: false,
+            crop: None,
         };
         let drawn = render_master_composing(&deck, MasterPage::Layout(0, 0), &composing, &options)
             .expect("a drawing")

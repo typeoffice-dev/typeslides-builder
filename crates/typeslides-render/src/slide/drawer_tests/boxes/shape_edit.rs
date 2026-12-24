@@ -1,15 +1,16 @@
 //! Shape editing answers on the slide: point editing and merge contours of a drawn element,
-//! the handles of a text warp, and a picture's crop.
+//! the handles of a text warp, and a picture's crop, answered and drawn before it is built.
 
-use typecore_draw::Point;
+use typecore_draw::{Affine, Group, Item, Point, Rect};
 use typecore_model::geometry::{MergeOp, NodeKind, merge};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 
 use crate::slide::drawer_tests::text::Fonts;
-use crate::slide::{RenderOptions, Rendered, render_slide};
+use crate::slide::{RenderOptions, Rendered, render_composing, render_slide};
 use crate::test_support::{Fixture, four_colour_png, rect_shape};
 use typecore_render::boxes::edit::ElementFrame;
 use typecore_render::boxes::{shape_edit::CropFit, shape_edit::CropRect};
+use typecore_render::element_style::{Composing, CropShown};
 
 const E: f64 = 9525.0;
 
@@ -141,25 +142,61 @@ fn drawn_squares_merge_where_they_stand() {
 /// A 200 by 100 px picture at (100, 100) of a 2 by 2 px image, its blip fill stating
 /// `src_rect` (the attributes of `a:srcRect`).
 fn picture(src_rect: &str) -> Rendered {
+    picture_turned("", src_rect)
+}
+
+/// [`picture`] with `xfrm`, the attributes of its `a:xfrm` that turn and mirror it.
+fn picture_turned(xfrm: &str, src_rect: &str) -> Rendered {
+    drawn(pictured(xfrm, src_rect), None)
+}
+
+/// The slide of [`picture_turned`].
+fn pictured(xfrm: &str, src_rect: &str) -> Fixture {
+    pictured_in(xfrm, src_rect, "")
+}
+
+/// [`pictured`] with `fill_rect`, the attributes of the `a:fillRect` its picture is stretched to.
+fn pictured_in(xfrm: &str, src_rect: &str, fill_rect: &str) -> Fixture {
     let pic = format!(
-        r#"<p:pic><p:nvPicPr><p:cNvPr id="2" name="p"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdP"/><a:srcRect {src_rect}/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="{x}" y="{x}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#,
+        r#"<p:pic><p:nvPicPr><p:cNvPr id="2" name="p"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdP"/><a:srcRect {src_rect}/><a:stretch><a:fillRect {fill_rect}/></a:stretch></p:blipFill><p:spPr><a:xfrm {xfrm}><a:off x="{x}" y="{x}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#,
         x = 100 * 9525,
         w = 200 * 9525,
         h = 100 * 9525
     );
-    drawn(
-        Fixture {
-            slide: pic,
-            assets: vec![("media/four.png".into(), four_colour_png())],
-            slide_rels: vec![Relationship {
-                id: "rIdP".into(),
-                kind: RelKind::Image,
-                target: RelTarget::Asset("media/four.png".into()),
-            }],
-            ..Fixture::default()
-        },
-        None,
-    )
+    Fixture {
+        slide: pic,
+        assets: vec![("media/four.png".into(), four_colour_png())],
+        slide_rels: vec![Relationship {
+            id: "rIdP".into(),
+            kind: RelKind::Image,
+            target: RelTarget::Asset("media/four.png".into()),
+        }],
+        ..Fixture::default()
+    }
+}
+
+/// The picture of [`picture`] drawn as `shown` rather than as its deck states it, and its group.
+fn cropping(src_rect: &str, shown: CropShown) -> (Rendered, Group) {
+    let deck = pictured("", src_rect).deck();
+    let composing = Composing {
+        key: "slide/0",
+        cell: None,
+        edits: &[],
+        refit: false,
+        crop: Some(shown),
+    };
+    let options = RenderOptions {
+        edit_geometry: true,
+        ..RenderOptions::default()
+    };
+    let r = render_composing(&deck, 0, &composing, &options)
+        .expect("a drawing")
+        .expect("the picture");
+    let group = match r.list.items.as_slice() {
+        [Item::Group(group)] => group.clone(),
+        other => panic!("{other:?}"),
+    };
+    (r, group)
 }
 
 #[test]
@@ -177,6 +214,37 @@ fn a_cropped_picture_answers_where_the_whole_picture_stands() {
     {
         assert!(close(*c, want), "{corners:?}");
     }
+}
+
+/// The place in the whole picture `r` draws at the page point `p`.
+fn place(r: &Rendered, p: (f64, f64)) -> Option<(f64, f64)> {
+    r.elements[0].picture_place(Point::new(p.0, p.1))
+}
+
+fn at(place: Option<(f64, f64)>, want: (f64, f64)) -> bool {
+    place.is_some_and(|(u, v)| near(u, want.0) && near(v, want.1))
+}
+
+#[test]
+fn a_page_point_answers_its_place_in_the_whole_picture() {
+    // Half of the picture's width is shown: its middle.
+    let cropped = picture(r#"l="25000" r="25000""#);
+    assert!(at(place(&cropped, (100.0, 100.0)), (0.25, 0.0)));
+    assert!(at(place(&cropped, (200.0, 150.0)), (0.5, 0.5)));
+    assert_eq!(place(&cropped, (99.0, 150.0)), None);
+    // A crop reaching past the picture leaves the left third of the box empty.
+    let past = picture(r#"l="-50000""#);
+    assert_eq!(place(&past, (130.0, 150.0)), None);
+    assert!(at(place(&past, (100.0 + 400.0 / 3.0, 150.0)), (0.5, 0.5)));
+}
+
+#[test]
+fn a_turned_and_mirrored_picture_answers_the_place_drawn_there() {
+    // The quarter across and down from the top left, mirrored to the top right of the box and
+    // turned a quarter clockwise about its centre (200, 150).
+    let turned = picture_turned(r#"rot="5400000" flipH="1""#, "");
+    assert!(at(place(&turned, (225.0, 200.0)), (0.25, 0.25)));
+    assert_eq!(place(&turned, (110.0, 150.0)), None);
 }
 
 #[test]
@@ -227,4 +295,110 @@ fn fill_covers_the_frame_and_fit_shows_the_whole_picture() {
             bottom: 0.0
         })
     );
+}
+
+/// The frame `r`'s picture has once its crop is taken off: its place, its size and its turn.
+fn uncropped(r: &Rendered) -> [f64; 5] {
+    let f = r.elements[0].uncropped_frame().expect("a frame");
+    [f.x, f.y, f.width, f.height, f.rotation]
+}
+
+fn all_near(a: [f64; 5], b: [f64; 5]) -> bool {
+    a.iter().zip(b).all(|(a, b)| near(*a, b))
+}
+
+#[test]
+fn a_picture_without_its_crop_stands_where_the_whole_of_it_was_drawn() {
+    // Half of a 400 px picture is shown, a quarter cut on either side.
+    let cropped = picture(r#"l="25000" r="25000""#);
+    assert_eq!(
+        cropped.elements[0].picture_box(),
+        Some(Rect::new(-100.0, 0.0, 400.0, 100.0))
+    );
+    assert!(all_near(
+        uncropped(&cropped),
+        [0.0, 100.0, 400.0, 100.0, 0.0]
+    ));
+    // A crop reaching past the picture gives a frame inside the present one.
+    let past = picture(r#"l="-50000""#);
+    let width = 400.0 / 3.0;
+    assert!(all_near(
+        uncropped(&past),
+        [300.0 - width, 100.0, width, 100.0, 0.0]
+    ));
+    // Mirrored, what is cut at the picture's right stands at the left of the page.
+    let mirrored = picture_turned(r#"flipH="1""#, r#"l="20000" r="30000""#);
+    assert!(all_near(
+        uncropped(&mirrored),
+        [-20.0, 100.0, 400.0, 100.0, 0.0]
+    ));
+    // Turned a quarter clockwise, the picture's left half lies above the frame: the centre of
+    // the whole is 100 px higher.
+    let turned = picture_turned(r#"rot="5400000""#, r#"l="50000""#);
+    assert!(all_near(uncropped(&turned), [0.0, 0.0, 400.0, 100.0, 90.0]));
+}
+
+#[test]
+fn a_picture_that_fills_a_part_of_its_frame_keeps_that_part_without_its_crop() {
+    // The left fifth of the frame stays free.
+    let whole = drawn(pictured_in("", "", r#"l="20000""#), None);
+    assert!(all_near(
+        uncropped(&whole),
+        [100.0, 100.0, 200.0, 100.0, 0.0]
+    ));
+    let cropped = drawn(pictured_in("", r#"l="50000""#, r#"l="20000""#), None);
+    assert!(all_near(
+        uncropped(&cropped),
+        [-100.0, 100.0, 400.0, 100.0, 0.0]
+    ));
+}
+
+#[test]
+fn a_picture_is_drawn_in_a_crop_its_deck_does_not_hold() {
+    // The left crop handle of a picture cut by a quarter on either side dragged 50 px right.
+    let frame = ElementFrame {
+        x: 150.0,
+        y: 100.0,
+        width: 150.0,
+        height: 100.0,
+        ..ElementFrame::default()
+    };
+    let src = CropRect {
+        left: 0.375,
+        right: 0.25,
+        ..CropRect::default()
+    };
+    let shown = |hidden| {
+        let shown = CropShown { frame, src, hidden };
+        cropping(r#"l="25000" r="25000""#, shown)
+    };
+    let (_, visible) = shown(false);
+    let (r, group) = shown(true);
+    assert_eq!(group.transform, Affine::translate(150.0, 100.0));
+    // The parts cut off, the whole picture drawn where it stands, lie under the visible part.
+    let [Item::Group(cut), rest @ ..] = group.items.as_slice() else {
+        panic!("{group:?}");
+    };
+    assert_eq!(rest, visible.items);
+    assert!(cut.filter.is_some() && cut.clip.is_some());
+    match cut.items.as_slice() {
+        [Item::Picture(whole)] => {
+            assert_eq!(whole.dest(), Rect::new(-150.0, 0.0, 400.0, 100.0));
+        }
+        other => panic!("{other:?}"),
+    }
+    // The page's record keeps what the deck states, which the crop shown is reckoned from.
+    let stated = picture(r#"l="25000" r="25000""#);
+    assert_eq!(r.elements, stated.elements);
+}
+
+#[test]
+fn a_picture_its_crop_leaves_nothing_of_can_still_be_selected() {
+    // The frame turned over past the picture's right edge shows none of it.
+    let r = picture(r#"l="150000" r="-100000""#);
+    let [e] = r.elements.as_slice() else {
+        panic!("{:?}", r.elements);
+    };
+    assert_eq!(e.crop.unwrap().src.written(), [150_000, 0, -100_000, 0]);
+    assert!(e.crop_for(&e.frame, e.picture_corners().unwrap()).is_some());
 }
