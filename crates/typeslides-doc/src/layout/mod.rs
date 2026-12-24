@@ -56,11 +56,13 @@ mod smartart;
 mod table;
 pub(crate) mod text_leaf;
 pub(crate) mod tree;
+mod trial;
 mod write;
 
 pub(crate) use deck_faces::embedded_faces;
 pub(crate) use memo::{LayoutMemo, lay_out_reusing};
 pub(crate) use table::table_of;
+pub use trial::slide_laid_by;
 
 use table::collect_tables;
 use text_leaf::{TextLeaf, collect_requests, measure_box};

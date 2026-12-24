@@ -67,6 +67,7 @@ mod kits;
 mod layout_build;
 mod layout_memo;
 mod layout_table;
+mod layout_trial;
 mod lazy_fonts;
 mod library_build;
 #[path = "library_parity/main.rs"]

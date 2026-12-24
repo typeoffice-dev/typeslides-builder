@@ -341,6 +341,12 @@ impl LayoutMemo {
         self.fresh.clear();
     }
 
+    /// The slide at `index` as the last layout was given it, no frame written; none after a
+    /// layout that failed.
+    pub(super) fn given(&self, index: usize) -> Option<&Arc<Slide>> {
+        self.last.as_ref()?.slides.get(index)?.given.as_ref()
+    }
+
     /// The slides held for the next build.
     pub(crate) fn held(&self) -> usize {
         self.last.as_ref().map_or(0, |l| l.slides.len())
