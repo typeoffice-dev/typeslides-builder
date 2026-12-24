@@ -108,6 +108,9 @@ pub struct SlideSummary {
     pub key: String,
     /// When each step settles, from its start; `None` for one that plays until ended.
     pub step_ends: Vec<Option<u32>>,
+    /// How many of its clicks are of its master and its layout: the steps they start come before
+    /// the ones of the slide's own.
+    pub inherited_clicks: usize,
     /// The transition into the slide.
     pub transition: Option<Transition>,
     /// Whether a click moves past the slide's last step (`advClick`).
@@ -166,6 +169,7 @@ impl SlideSummary {
         let mut out = Self {
             key: slide.key.clone(),
             step_ends: ends(&lengths.steps),
+            inherited_clicks: read.inherited_clicks,
             transition: Transition::of(t, &slide.key),
             advance_on_click: t.and_then(|t| t.adv_click).unwrap_or(true),
             advance_after: t.and_then(moves_on_after),

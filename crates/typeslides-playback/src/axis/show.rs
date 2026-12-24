@@ -20,13 +20,15 @@ pub struct ShowAxis {
     recorded: bool,
     /// Whether the show moves on the slides' own times.
     timed: bool,
-    segments: Vec<Segment>,
+    pub(super) segments: Vec<Segment>,
     /// The places in the order of each slide, by its place in the deck.
     places: BTreeMap<usize, Vec<usize>>,
     widths: Sums,
-    times: Sums,
+    pub(super) times: Sums,
     /// The places whose slide holds a wait of no recorded length, or has one after it.
-    breaks: BTreeSet<usize>,
+    pub(super) breaks: BTreeSet<usize>,
+    /// The places whose slide the show passes over.
+    pub(super) hidden: BTreeSet<usize>,
 }
 
 impl ShowAxis {
@@ -53,6 +55,7 @@ impl ShowAxis {
             widths: Sums::default(),
             times: Sums::default(),
             breaks: BTreeSet::new(),
+            hidden: BTreeSet::new(),
         };
         for (place, &slide) in order.iter().enumerate() {
             let Some(summary) = plan.slide(slide) else {
@@ -61,6 +64,9 @@ impl ShowAxis {
             let segment = out.read(summary, slide, place + 1 == order.len());
             if segment.break_at().is_some() {
                 out.breaks.insert(place);
+            }
+            if segment.hidden {
+                out.hidden.insert(place);
             }
             out.segments.push(segment);
             out.places.entry(slide).or_default().push(place);
@@ -112,6 +118,11 @@ impl ShowAxis {
                 self.breaks.insert(place);
             } else {
                 self.breaks.remove(&place);
+            }
+            if segment.hidden {
+                self.hidden.insert(place);
+            } else {
+                self.hidden.remove(&place);
             }
             self.segments[place] = segment;
         }

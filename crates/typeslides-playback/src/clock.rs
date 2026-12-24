@@ -23,6 +23,7 @@ use crate::sound::{
     SlideSound, TransitionSound,
 };
 use crate::stage::MediaCue;
+use crate::timeline::{Action, Step, Timeline};
 
 /// A command of `p:cmd type="call"` to a media object (ECMA-376 Part 1, 19.5.20 and
 /// [MS-PPTX]'s media commands).
@@ -119,6 +120,43 @@ pub struct TimedCall {
     /// writes as the file's length; `None` for one of 1 ms, which PowerPoint for Mac writes for a
     /// recording whatever its length, and for another command.
     pub length: Option<f64>,
+}
+
+/// The media calls of `timeline`, in timing order: those of its steps, those that play beside its
+/// sequences, and those of its trigger sequences.
+pub(crate) fn media_calls(timeline: &Timeline) -> Vec<TimedCall> {
+    let calls = |place: CallPlace, step: &Step| {
+        step.behaviours
+            .iter()
+            .filter_map(move |b| match &b.action {
+                // A play command lasts the file's length as PowerPoint writes it, and a ms where
+                // it does not know it, as in a recording of PowerPoint for Mac; the others last a
+                // ms (`togglePause`, `pause`, `stop`).
+                Action::Command(call) => Some(TimedCall {
+                    place,
+                    at: b.time.begin(),
+                    spid: b.target.clone(),
+                    call: call.clone(),
+                    length: match call {
+                        MediaCall::PlayFrom(_) => b.time.own().simple.filter(|ms| *ms > 1.0),
+                        _ => None,
+                    },
+                }),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut out = Vec::new();
+    for (k, step) in timeline.steps.iter().enumerate() {
+        out.extend(calls(CallPlace::Step(k), step));
+    }
+    out.extend(calls(CallPlace::Slide, &timeline.beside));
+    for (sequence, trigger) in timeline.triggers.iter().enumerate() {
+        for (click, step) in trigger.clicks.iter().enumerate() {
+            out.extend(calls(CallPlace::Trigger { sequence, click }, step));
+        }
+    }
+    out
 }
 
 /// What the player plays: a slide's media object, its transition's sound or a shape's

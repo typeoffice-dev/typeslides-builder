@@ -79,6 +79,7 @@ mod slide_timing;
 mod soft;
 mod solid;
 mod sound;
+mod sound_plan;
 mod stage;
 mod standing;
 mod state;
@@ -173,7 +174,7 @@ use typeslides_model::schema::p;
 use typeslides_render::{GraphicPartBox, RenderOptions, Rendered, TextRangeBox, slide_size};
 
 pub use animated::{ANIMATION_BUDGET, ANIMATIONS_BUDGET, Animated};
-pub use axis::{AxisScale, Passed, Piece, PieceKind, Segment, ShowAxis};
+pub use axis::{AxisScale, MediaRun, Passed, Piece, PieceKind, Segment, ShowAxis, Stretch};
 pub use between::{SlidePicture, transition_into, transition_into_as, transition_into_redrawn};
 pub use cache::{HELD, Timelines};
 pub use captions::{Cue, Cues};
@@ -200,6 +201,7 @@ pub use sound::{
     Bookmark, CaptionTrack, EffectSound, LinkFeedback, MediaEnds, MediaKind, MediaObject,
     MediaSource, SlideSound, TransitionSound,
 };
+pub use sound_plan::{PlannedSound, SoundPlan};
 pub use stage::{Heard, MediaCue};
 pub use state::{ActiveFilter, At, ShapeState, SlideState, Style, TriggerAt};
 pub use summary::SlideSummary;
@@ -455,39 +457,7 @@ impl SlideTimeline {
     /// steps, those that play beside its sequences, and those of its trigger sequences.
     #[must_use]
     pub fn media_calls(&self) -> Vec<TimedCall> {
-        let calls = |place: CallPlace, step: &timeline::Step| {
-            step.behaviours
-                .iter()
-                .filter_map(move |b| match &b.action {
-                    // A play command lasts the file's length as PowerPoint writes it, and a ms
-                    // where it does not know it, as in a recording of PowerPoint for Mac; the
-                    // others last a ms (`togglePause`, `pause`, `stop`).
-                    timeline::Action::Command(call) => Some(TimedCall {
-                        place,
-                        at: b.time.begin(),
-                        spid: b.target.clone(),
-                        call: call.clone(),
-                        length: match call {
-                            MediaCall::PlayFrom(_) => b.time.own().simple.filter(|ms| *ms > 1.0),
-                            _ => None,
-                        },
-                    }),
-                    _ => None,
-                })
-                .collect::<Vec<_>>()
-        };
-        let timeline = &self.timing.timeline;
-        let mut out = Vec::new();
-        for (k, step) in timeline.steps.iter().enumerate() {
-            out.extend(calls(CallPlace::Step(k), step));
-        }
-        out.extend(calls(CallPlace::Slide, &timeline.beside));
-        for (sequence, trigger) in timeline.triggers.iter().enumerate() {
-            for (click, step) in trigger.clicks.iter().enumerate() {
-                out.extend(calls(CallPlace::Trigger { sequence, click }, step));
-            }
-        }
-        out
+        clock::media_calls(&self.timing.timeline)
     }
 
     /// The shapes whose event starts a trigger sequence, by sequence.

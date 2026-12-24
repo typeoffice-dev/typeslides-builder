@@ -10,7 +10,7 @@ use crate::tests::{deck, effect, slide_xml};
 use crate::{
     At, CallPlace, Cues, Fired, Heard, LONGEST_MS, MediaCall, MediaClock, MediaCue, MediaEvent,
     MediaKind, MediaSource, PlayerCommand, PlayerId, ShowPlan, SlideSound, SlideTimeline,
-    TimedCall, TransitionSound, TriggerEvent, narration_end,
+    SoundPlan, TimedCall, TransitionSound, TriggerEvent, narration_end,
 };
 
 /// A video picture `spid` whose media is `rIdM` and whose poster is `rIdP`, with `media`
@@ -1239,4 +1239,54 @@ fn the_same_effect_sound_started_twice_plays_twice() {
         .collect();
     assert_eq!(started.len(), 2);
     assert_ne!(started[0], started[1], "two players, not one started again");
+}
+
+/// A deck of three slides whose first plays sound 4 half a second into its first click, trimmed
+/// and repeated across three slides.
+fn sounding_deck() -> Deck {
+    let sound = |spid: u32, media: &str| {
+        video(spid, media, "").replace(
+            r#"<a:videoFile r:link="rIdV"/>"#,
+            r#"<a:audioFile r:link="rIdV"/>"#,
+        )
+    };
+    let audio = |spid: u32, attrs: &str, repeat: &str| {
+        node(spid, attrs, repeat).replace("p:video>", "p:audio>")
+    };
+    let late = call(10, 4, "playFrom(0.0)", 10_000, "clickEffect")
+        .replace(r#"<p:cond delay="0"/>"#, r#"<p:cond delay="500"/>"#);
+    let tree = sound(4, r#"<p14:trim st="1000" end="2000"/>"#) + &sound(5, "");
+    let nodes = audio(4, r#"numSld="3""#, r#"repeatCount="indefinite""#) + &audio(5, "", "");
+    let slides = [
+        slide_xml(&tree, "FFFFFF", "", &timing(&[late], &nodes)),
+        slide_xml("", "FFFFFF", "", ""),
+        slide_xml("", "FFFFFF", "", ""),
+    ];
+    with_rels(deck(&slides), 0)
+}
+
+#[test]
+fn the_sounds_that_start_by_a_step_are_planned_with_their_times() {
+    let d = sounding_deck();
+    let plan = SoundPlan::new(&d);
+    let [sound] = plan.slide(0) else {
+        panic!("one sound starts by a step: {:?}", plan.slide(0));
+    };
+    assert_eq!((sound.object.spid.as_str(), sound.object.slides), ("4", 3));
+    assert_eq!((sound.step, sound.at, sound.into), (1, 500.0, 0.0));
+    assert_eq!((sound.length, sound.part()), (Some(10_000.0), Some(7000.0)));
+    assert_eq!(sound.lasts(), None, "it repeats");
+    assert!(plan.slide(1).is_empty() && plan.slide(9).is_empty());
+}
+
+#[test]
+fn an_edit_reads_the_sounds_of_the_slides_it_changed() {
+    let mut d = sounding_deck();
+    let mut plan = SoundPlan::new(&d);
+    assert!(!plan.follow(&d, |_| true), "nothing changed");
+    d.slides.swap(0, 2);
+    assert!(plan.follow(&d, |_| false), "the slides moved");
+    let of: Vec<usize> = plan.sounds().map(|(slide, _)| slide).collect();
+    assert_eq!(of, [2]);
+    assert_eq!(plan, SoundPlan::new(&d));
 }

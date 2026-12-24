@@ -7,9 +7,11 @@
 //! them, and an edit reads the edited slide's part anew: the others keep theirs, and where each
 //! starts is summed when it is asked.
 
+mod media;
 mod show;
 mod sums;
 
+pub use media::{MediaRun, Stretch};
 pub use show::ShowAxis;
 
 /// The widths an axis gives time and what has none.

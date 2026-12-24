@@ -1,11 +1,13 @@
 //! The axis of a show against the plan that plays it, and what an edit does to it.
 
+use std::sync::Arc;
+
 use crate::axis::{AxisScale, PieceKind, ShowAxis};
 use crate::clips_tests::{opened, root};
 use crate::stage_tests::timed_slide;
 use crate::tests::{deck, fade, timing, two_boxes};
 use crate::timing_tests::{FADE, tagged};
-use crate::{Input, Position, Segment, ShowPlan, SlideTimeline};
+use crate::{Input, Position, Segment, ShowPlan, SlideTimeline, Stretch};
 
 const SCALE: AxisScale = AxisScale {
     second: 36.0,
@@ -468,4 +470,65 @@ fn a_position_of_another_slide_has_no_place() {
     assert_eq!(axis.x(0, &at), None);
     assert_eq!(axis.x(1, &Position::End), None);
     assert_eq!(axis.x(9, &at), None);
+}
+
+/// Six slides of `ms` each, the third passed over, the fifth left by a click.
+fn sounding(ms: u32) -> ShowPlan {
+    let timed = format!(r#"<p:transition advClick="0" advTm="{ms}"/>"#);
+    let slides = [&timed, &timed, &timed, &timed, "", &timed].map(|t| two_boxes(t, ""));
+    let mut deck = deck(&slides);
+    Arc::make_mut(&mut deck.slides[2]).slide.show = Some(false);
+    let mut plan = ShowPlan::new(&deck);
+    plan.set_hidden_shown(&deck, true);
+    plan
+}
+
+#[test]
+fn a_sound_plays_across_the_slides_the_show_plays() {
+    let plan = sounding(2000);
+    let axis = ShowAxis::new(&plan, 0..6, SCALE, true);
+    let whole = (0.0, axis.width());
+    let second = SCALE.second;
+    // Three slides: the hidden one is not counted, and takes none of its time.
+    let run = axis.media(0, (0, 500.0), None, 3, whole).expect("a place");
+    let edge = axis.left(3) + 2.0 * second;
+    assert_eq!((run.from, run.to, run.ended), (0.5 * second, edge, false));
+    let from: Vec<f64> = run.stretches.iter().map(|s| s.from).collect();
+    assert_eq!(from, [0.0, 1500.0, 3500.0]);
+    assert_eq!(run.unknown, None);
+    // It plays out in the slide after the hidden one.
+    let run = axis
+        .media(0, (0, 0.0), Some(5000.0), 6, whole)
+        .expect("a place");
+    assert_eq!((run.to, run.ended), (axis.left(3) + second, true));
+    // One that goes on stops being known at the click nobody recorded.
+    let run = axis.media(0, (0, 0.0), None, 999, whole).expect("a place");
+    let (x, played) = run.unknown.expect("a wait");
+    assert_eq!(played, 6000.0);
+    assert!((axis.left(4)..axis.left(5)).contains(&x));
+    assert_eq!((run.to, run.waits.len()), (axis.left(5) + 2.0 * second, 1));
+}
+
+#[test]
+fn a_part_of_a_sound_asked_for_is_the_same_part_of_the_whole() {
+    let plan = sounding(2000);
+    let axis = ShowAxis::new(&plan, 0..6, SCALE, true);
+    let whole = axis.media(1, (0, 250.0), None, 999, (0.0, axis.width()));
+    let whole = whole.expect("a place");
+    for place in 0..6 {
+        let sight = (axis.left(place) + 1.0, axis.left(place) + 2.0);
+        let part = axis
+            .media(1, (0, 250.0), None, 999, sight)
+            .expect("a place");
+        assert_eq!((part.from, part.to), (whole.from, whole.to));
+        assert_eq!(part.unknown, whole.unknown);
+        assert!(part.stretches.iter().all(|s| whole.stretches.contains(s)));
+        assert!(part.waits.iter().all(|x| whole.waits.contains(x)));
+        let seen = |s: &&Stretch| s.x < sight.1 && s.x + s.width > sight.0;
+        let asked: Vec<_> = whole.stretches.iter().filter(seen).collect();
+        assert_eq!(
+            part.stretches.iter().filter(seen).collect::<Vec<_>>(),
+            asked
+        );
+    }
 }

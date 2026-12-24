@@ -417,6 +417,8 @@ pub(crate) struct Timeline {
     /// `steps[0]` plays when the slide starts (empty when nothing does); `steps[k]` for `k`
     /// from 1 is the k-th click.
     pub steps: Vec<Step>,
+    /// How many of the clicks are of the master and the layout, which come before the slide's own.
+    pub inherited_clicks: usize,
     pub triggers: Vec<Trigger>,
     /// What plays beside the sequences, from the slide's start for as long as it is shown.
     pub beside: Step,
@@ -655,6 +657,9 @@ fn read_once<'t>(parts: &[Part<'t>], course: Option<&Course>, reader: &mut Reade
             }
         }
         out.beside.join(reader.beside(&beside));
+        if part.names.is_some() {
+            out.inherited_clicks = out.steps.len() - 1;
+        }
     }
     out
 }

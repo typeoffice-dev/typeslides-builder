@@ -11,7 +11,7 @@ use crate::clock::CallPlace;
 use crate::ends;
 use crate::paragraph_tests::text_box;
 use crate::tests::{deck, show_to, slide_xml, timing, two_boxes};
-use crate::{At, NextChange, ShowPlan, SlideTimeline, TriggerAt};
+use crate::{At, NextChange, ShowPlan, SlideSummary, SlideTimeline, TriggerAt};
 
 /// An effect that turns shape `spid` for `dur` ms: its node states `attrs` and starts `delay` ms
 /// into its group.
@@ -419,6 +419,8 @@ fn the_slides_own_clicks_come_after_the_layouts_and_the_masters() {
         "of {} steps",
         timeline.steps()
     );
+    let summary = SlideSummary::of(&deck, 3).expect("a slide");
+    assert_eq!(summary.inherited_clicks, 2);
 }
 
 #[test]
