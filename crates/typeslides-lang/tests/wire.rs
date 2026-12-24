@@ -28,7 +28,7 @@ fn every_query_error_keeps_its_wire_form() {
             QueryError::NotBuilt {
                 check: Box::new(check),
             },
-            r#"{"kind":"not-built","check":{"diagnostics":[{"code":"value-invalid","family":"source","severity":"Error","source":null,"call_stack":[],"element":null,"prop":null,"message":"bad","expected":[],"expected_range":null,"actual":null,"measured":null,"fixes":[]}],"errors":1,"warnings":0,"infos":0,"measured":"Estimate","failure":"stopped"}}"#,
+            r#"{"kind":"not-built","check":{"diagnostics":[{"code":"value-invalid","family":"source","severity":"Error","source":null,"call_stack":[],"element":null,"prop":null,"message":"bad","expected":[],"expected_range":null,"actual":null,"measured":null,"overflow":null,"fixes":[]}],"errors":1,"warnings":0,"infos":0,"measured":"Estimate","failure":"stopped"}}"#,
         ),
         (
             QueryError::UnknownComponent {
