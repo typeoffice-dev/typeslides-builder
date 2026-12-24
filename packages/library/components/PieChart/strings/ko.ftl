@@ -7,7 +7,7 @@ version-2 = 대체 텍스트 설정을 더했다.
 version-3 = 그래픽 프레임 설정을 더했다.
 
 design-basic = 기본
-    .description = PowerPoint 기본 모양의 차트
+    .description = 차트의 기본 모양
 design-basic-version-1 = 첫 버전.
 design-basic-version-2 = 첫 계열만 그리고, 나머지 계열은 표시되지 않는 내용으로 원문에 남긴다.
 design-basic-setting-shape = 도형 속성
@@ -18,7 +18,7 @@ role-title = 제목
 
 role-categories = 항목
     .description = 항목 이름, 차례대로
-    .sample = 1분기
+    .sample = { $item }분기
 
 role-series = 계열
     .description = 계열마다 이름, 값, 색

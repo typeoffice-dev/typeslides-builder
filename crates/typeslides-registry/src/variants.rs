@@ -270,8 +270,11 @@ fn emu(x: f64) -> Prop {
     Prop::String(format!("{}emu", rounded(x)))
 }
 
-/// The presentation's slide size in EMU, from `slideSize` or `sldSz`.
-pub(crate) fn slide_size(root: &Node) -> Option<(f64, f64)> {
+/// The slide size of a presentation that states none, in EMU: 13.333 by 7.5 inches.
+pub const DEFAULT_SLIDE_SIZE: (f64, f64) = (12_192_000.0, 6_858_000.0);
+
+/// The slide size the presentation states in EMU, from `slideSize` or `sldSz`.
+pub fn slide_size(root: &Node) -> Option<(f64, f64)> {
     let length = |p: Option<&Prop>| match p? {
         Prop::Number(n) => Some(*n),
         Prop::String(s) => length_emu(s),

@@ -80,6 +80,9 @@ pub struct ContractFile {
     pub roles: Vec<RoleFile>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub settings: Vec<PropFile>,
+    /// What a call inserted from a gallery states.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub insert: Option<InsertFile>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placeholders: Option<PlaceholdersFile>,
     pub default_design: String,
@@ -95,6 +98,45 @@ impl ContractFile {
     pub fn role(&self, name: &str) -> Option<&RoleFile> {
         self.roles.iter().find(|r| r.name == name)
     }
+
+    /// The setting named `name`.
+    pub fn setting(&self, name: &str) -> Option<&PropFile> {
+        self.settings.iter().find(|s| s.name == name)
+    }
+
+    /// What `insert` states that a call of this contract does not take: a setting it does not
+    /// have, or a size in a direction a setting of its own sets.
+    pub(crate) fn insert_faults(&self, insert: &InsertFile) -> Vec<String> {
+        let unknown = insert
+            .settings
+            .keys()
+            .filter(|name| self.setting(name).is_none())
+            .map(|name| format!("its insert writes {name}, which is no setting"));
+        let taken = [("width", &insert.width), ("height", &insert.height)]
+            .into_iter()
+            .filter(|(name, size)| size.is_some() && self.setting(name).is_some())
+            .map(|(name, _)| {
+                format!("its insert sizes the block by {name}, which is a setting of its own")
+            });
+        unknown.chain(taken).collect()
+    }
+}
+
+/// What a call inserted from a gallery states besides its design and its roles. Only a new call
+/// is written from it: a call already in a deck draws the same whatever it says, so it is
+/// declared in the current contract file alone and a change of it raises no version.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InsertFile {
+    /// The size the block stands at; a direction left out is the one its content gives it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<String>,
+    /// Values of settings: of every setting the contract requires, and of any other whose
+    /// default does not suit a new block.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub settings: BTreeMap<String, Value>,
 }
 
 /// One role.

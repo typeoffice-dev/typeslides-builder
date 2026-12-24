@@ -485,6 +485,7 @@ fn form_contract(name: &str) -> String {
             description: "The element's text.".into(),
         }],
         settings: Vec::new(),
+        insert: None,
         placeholders: None,
         default_design: "basic".into(),
         mappings: Vec::new(),

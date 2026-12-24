@@ -23,6 +23,7 @@ use typecore_doc::Files;
 use typecore_registry::part::PartHash;
 
 use crate::DeckModel;
+use crate::DocumentFiles;
 
 /// Where the plan file is among a deck's files.
 pub const PLAN: &str = ".typeslides/plan.json";
@@ -51,16 +52,21 @@ fn at(line: u32, column: u32) -> Source {
 /// The plan file among `files`: `None` when the deck has none, and a `plan-invalid`
 /// diagnostic at the place it stops reading when it does not read under
 /// `catalog/plan.schema.json`.
-pub fn read_plan(files: &Files) -> Result<Option<PlanFile>, Box<Diagnostic>> {
-    let Some(bytes) = files.get(PLAN) else {
-        return Ok(None);
+pub fn read_plan(files: &dyn DocumentFiles) -> Result<Option<PlanFile>, Box<Diagnostic>> {
+    let invalid = |message: String, line: u32, column: u32| {
+        Box::new(
+            Diagnostic::new(Code::PlanInvalid, format!("{PLAN}: {message}"))
+                .at(Some(at(line, column))),
+        )
     };
-    serde_json::from_slice(bytes).map(Some).map_err(|e| {
+    if !files.contains(PLAN) {
+        return Ok(None);
+    }
+    let bytes = files.read(PLAN).map_err(|e| invalid(e.to_string(), 1, 1))?;
+    serde_json::from_slice(&bytes).map(Some).map_err(|e| {
         let line = u32::try_from(e.line()).unwrap_or(1).max(1);
         let column = u32::try_from(e.column()).unwrap_or(1).max(1);
-        Box::new(
-            Diagnostic::new(Code::PlanInvalid, format!("{PLAN}: {e}")).at(Some(at(line, column))),
-        )
+        invalid(e.to_string(), line, column)
     })
 }
 

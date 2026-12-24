@@ -6,10 +6,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::raise::json_prop;
 use crate::Registry;
-use crate::contract::files::{GroupName, PropFile, RoleFile, TypeFile};
-use crate::contract::{ComponentContract, DesignForm, DesignMeta, Level, RoleKind, RoleMeta};
+use crate::contract::files::{GroupName, InsertFile, PropFile, RoleFile, TypeFile};
+use crate::contract::{
+    ComponentContract, DesignForm, DesignMeta, InsertMeta, Level, RoleKind, RoleMeta,
+};
 use crate::deck_components::{ContractRef, DeckComponents, Drawing, Drawn};
 use crate::meta::{PropGroup, PropMeta, TsType};
+use crate::plan::Relation;
 use typecore_registry::node::Prop;
 
 /// A role as the checks sample it: a library [`RoleMeta`] or a deck contract's [`RoleFile`].
@@ -27,7 +30,12 @@ pub struct SampleRole {
     pub states: Vec<String>,
     /// The components a component role accepts; its sample calls the first.
     pub accepts: Vec<String>,
+    /// Whether an item of the list may hold items of its own.
+    pub nests: bool,
 }
+
+/// The type of a list item that may hold items of its own.
+const NESTING_ITEM: &str = "ListItem";
 
 impl SampleRole {
     pub fn of_meta(r: &RoleMeta) -> SampleRole {
@@ -44,6 +52,7 @@ impl SampleRole {
                 _ => Vec::new(),
             },
             accepts: r.accepts.iter().map(|a| (*a).to_string()).collect(),
+            nests: matches!(r.prop.ts, TsType::Array(item) if *item == TsType::Name(NESTING_ITEM)),
         }
     }
 
@@ -61,6 +70,10 @@ impl SampleRole {
                 _ => Vec::new(),
             },
             accepts: r.accepts.clone(),
+            nests: matches!(
+                &r.ty,
+                Some(TypeFile::Array { array }) if **array == TypeFile::Name(NESTING_ITEM.into())
+            ),
         }
     }
 }
@@ -69,6 +82,7 @@ impl SampleRole {
 #[derive(Debug, Clone, PartialEq)]
 pub struct SampleSetting {
     pub name: String,
+    pub required: bool,
     /// Whether it takes a color: the sample holds a marker of its own there, so a color the
     /// design writes as a literal equal to the setting's default is told apart from it.
     pub color: bool,
@@ -91,6 +105,7 @@ impl SampleSetting {
         };
         SampleSetting {
             name: p.name.to_string(),
+            required: p.group == PropGroup::Required,
             color: p.ts == TsType::Name("Color"),
             value,
         }
@@ -107,8 +122,48 @@ impl SampleSetting {
         };
         SampleSetting {
             name: p.name.clone(),
+            required,
             color: p.ty == TypeFile::Name("Color".into()),
             value,
+        }
+    }
+}
+
+/// What a call inserted from a gallery states besides its design and its roles: a library
+/// [`InsertMeta`] or a deck contract's [`InsertFile`].
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Insert {
+    /// The size the block stands at, in each direction its content does not set.
+    pub width: Option<String>,
+    pub height: Option<String>,
+    pub settings: BTreeMap<String, Prop>,
+}
+
+impl Insert {
+    pub fn of_meta(i: &InsertMeta) -> Insert {
+        Insert {
+            width: i.width.map(str::to_string),
+            height: i.height.map(str::to_string),
+            settings: i
+                .settings
+                .iter()
+                .filter_map(|(name, json)| {
+                    let value = serde_json::from_str::<serde_json::Value>(json).ok()?;
+                    Some(((*name).to_string(), json_prop(&value)))
+                })
+                .collect(),
+        }
+    }
+
+    pub fn of_file(i: &InsertFile) -> Insert {
+        Insert {
+            width: i.width.clone(),
+            height: i.height.clone(),
+            settings: i
+                .settings
+                .iter()
+                .map(|(name, value)| (name.clone(), json_prop(value)))
+                .collect(),
         }
     }
 }
@@ -127,6 +182,31 @@ pub struct PlaceholderNeeds {
 pub struct Accepted {
     pub roles: Vec<SampleRole>,
     pub settings: Vec<SampleSetting>,
+    pub insert: Insert,
+    pub relations: Vec<Relation>,
+}
+
+impl Accepted {
+    fn of_library(c: &ComponentContract) -> Accepted {
+        Accepted {
+            roles: c.roles.iter().map(SampleRole::of_meta).collect(),
+            settings: c.settings.iter().map(SampleSetting::of_meta).collect(),
+            insert: Insert::of_meta(&c.insert),
+            relations: c.relations.to_vec(),
+        }
+    }
+
+    fn of_contract(c: ContractRef<'_>) -> Accepted {
+        match c {
+            ContractRef::Deck(c) => Accepted {
+                roles: c.roles.iter().map(SampleRole::of_file).collect(),
+                settings: c.settings.iter().map(SampleSetting::of_file).collect(),
+                insert: c.insert.as_ref().map(Insert::of_file).unwrap_or_default(),
+                relations: c.relations.clone(),
+            },
+            ContractRef::Library(c) => Accepted::of_library(c),
+        }
+    }
 }
 
 /// What the conformance checks read of a design and its contract: the library's records
@@ -140,6 +220,10 @@ pub struct Subject {
     pub roles: Vec<SampleRole>,
     /// The contract's settings, then the drawing design's.
     pub settings: Vec<SampleSetting>,
+    /// What a call inserted from a gallery states.
+    pub insert: Insert,
+    /// How the contract says its units relate.
+    pub relations: Vec<Relation>,
     /// The optional roles the drawing design draws.
     pub renders: Vec<String>,
     /// The drawing design's lowered most counts, `(role, count)`.
@@ -164,24 +248,24 @@ impl Subject {
         design: &DesignMeta,
     ) -> Result<Subject, String> {
         let (values, tree) = registry.drawing_chain(contract, design)?;
-        let roles: Vec<SampleRole> = contract.roles.iter().map(SampleRole::of_meta).collect();
+        let Accepted {
+            roles,
+            mut settings,
+            insert,
+            relations,
+        } = Accepted::of_library(contract);
+        settings.extend(tree.settings.iter().map(SampleSetting::of_meta));
         let accepted = accepted_by(&roles, &|tag| {
-            registry.contract(tag).map(|c| Accepted {
-                roles: c.roles.iter().map(SampleRole::of_meta).collect(),
-                settings: c.settings.iter().map(SampleSetting::of_meta).collect(),
-            })
+            registry.contract(tag).map(Accepted::of_library)
         });
         Ok(Subject {
             component: contract.id.to_string(),
             design: design.id.to_string(),
             level: contract.level,
             roles,
-            settings: contract
-                .settings
-                .iter()
-                .chain(tree.settings)
-                .map(SampleSetting::of_meta)
-                .collect(),
+            settings,
+            insert,
+            relations,
             renders: tree.renders.iter().map(|r| (*r).to_string()).collect(),
             limits: tree
                 .limits
@@ -208,20 +292,12 @@ impl Subject {
     /// component's contract or a library one, the drawing design's settings and renders, and
     /// the values the values designs on the way lay under a call.
     pub fn of_deck(registry: &Registry, deck: &DeckComponents, drawing: &Drawing<'_>) -> Subject {
-        let contract = |c: ContractRef<'_>| match c {
-            ContractRef::Deck(c) => Accepted {
-                roles: c.roles.iter().map(SampleRole::of_file).collect(),
-                settings: c.settings.iter().map(SampleSetting::of_file).collect(),
-            },
-            ContractRef::Library(c) => Accepted {
-                roles: c.roles.iter().map(SampleRole::of_meta).collect(),
-                settings: c.settings.iter().map(SampleSetting::of_meta).collect(),
-            },
-        };
         let Accepted {
             roles,
             mut settings,
-        } = contract(drawing.contract);
+            insert,
+            relations,
+        } = Accepted::of_contract(drawing.contract);
         match (&drawing.drawn, drawing.record) {
             (_, Some(record)) => {
                 settings.extend(record.settings.iter().map(SampleSetting::of_file))
@@ -249,7 +325,9 @@ impl Subject {
                 }),
             ),
         };
-        let accepted = accepted_by(&roles, &|tag| deck.contract_of(registry, tag).map(contract));
+        let accepted = accepted_by(&roles, &|tag| {
+            deck.contract_of(registry, tag).map(Accepted::of_contract)
+        });
         Subject {
             component: drawing.contract.id().to_string(),
             design: drawing.design.to_string(),
@@ -261,6 +339,8 @@ impl Subject {
                 .collect(),
             roles,
             settings,
+            insert,
+            relations,
             limits: drawing
                 .limits
                 .iter()

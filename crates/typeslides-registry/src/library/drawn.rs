@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use super::subject::PlaceholderNeeds;
+use super::subject::{PlaceholderNeeds, SampleRole, Subject};
 use crate::contract::{ComponentContract, DesignMeta, RoleKind};
 use typecore_registry::layout::BOX;
 use typecore_registry::node::{Child, Node, Prop};
@@ -213,17 +213,38 @@ fn holds_content(node: &Node) -> bool {
 
 /// The facets of `design` of `contract`, `drawn` the tree it drew for its full sample.
 pub fn facets(contract: &ComponentContract, design: &DesignMeta, drawn: &Node) -> Facets {
-    let max = contract
-        .roles
+    let roles: Vec<SampleRole> = contract.roles.iter().map(SampleRole::of_meta).collect();
+    let limits: Vec<(String, u32)> = design
+        .limits
+        .iter()
+        .map(|(role, most)| (role.to_string(), *most))
+        .collect();
+    let renders = design.renders.iter().map(|r| r.to_string()).collect();
+    facets_of(&roles, renders, &limits, drawn)
+}
+
+impl Subject {
+    /// The facets of the subject's design, `drawn` the tree it drew for its full sample: those
+    /// of a design of the deck as those of the library's.
+    pub fn facets(&self, drawn: &Node) -> Facets {
+        facets_of(&self.roles, self.renders.clone(), &self.limits, drawn)
+    }
+}
+
+/// The facets of a design of a contract with `roles` that draws the optional ones `renders` and
+/// lowers their most counts to `limits`, `drawn` the tree it drew.
+fn facets_of(
+    roles: &[SampleRole],
+    renders: Vec<String>,
+    limits: &[(String, u32)],
+    drawn: &Node,
+) -> Facets {
+    let max = roles
         .iter()
         .filter(|r| r.kind == RoleKind::List)
         .filter_map(|r| {
-            let lowered = design
-                .limits
-                .iter()
-                .find(|(p, _)| *p == r.name)
-                .map(|(_, n)| *n);
-            lowered.or(r.max).map(|n| (r.name.to_string(), n))
+            let lowered = limits.iter().find(|(p, _)| *p == r.name).map(|(_, n)| *n);
+            lowered.or(r.max).map(|n| (r.name.clone(), n))
         })
         .collect();
     let mut direction = Direction::Free;
@@ -248,12 +269,11 @@ pub fn facets(contract: &ComponentContract, design: &DesignMeta, drawn: &Node) -
         }
     });
     Facets {
-        renders: design.renders.iter().map(|r| r.to_string()).collect(),
-        pictures: contract
-            .roles
+        renders,
+        pictures: roles
             .iter()
             .filter(|r| r.kind == RoleKind::Picture)
-            .map(|r| r.name.to_string())
+            .map(|r| r.name.clone())
             .collect(),
         max,
         direction,

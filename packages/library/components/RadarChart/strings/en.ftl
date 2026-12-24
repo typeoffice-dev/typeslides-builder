@@ -7,7 +7,7 @@ version-2 = Adds the alt text setting.
 version-3 = Adds the graphic frame setting.
 
 design-basic = Standard
-    .description = The chart as PowerPoint draws it.
+    .description = The chart's standard look.
 design-basic-version-1 = First version.
 design-basic-setting-shape = Shape properties
 
@@ -17,7 +17,7 @@ role-title = Title
 
 role-categories = Categories
     .description = The category labels, in order.
-    .sample = Q1
+    .sample = Q{ $item }
 
 role-series = Series
     .description = The series: each its name, values and color.

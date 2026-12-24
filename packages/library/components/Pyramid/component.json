@@ -84,6 +84,12 @@
       "unit": "fontSize"
     }
   ],
+  "insert": {
+    "settings": {
+      "width": "16cm",
+      "layerHeight": "2.5cm"
+    }
+  },
   "defaultDesign": "tapered",
   "mappings": [
     {

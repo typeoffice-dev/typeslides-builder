@@ -68,6 +68,9 @@
       "unit": "fontSize"
     }
   ],
+  "insert": {
+    "width": "7cm"
+  },
   "defaultDesign": "basic",
   "mappings": []
 }

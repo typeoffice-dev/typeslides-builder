@@ -40,10 +40,10 @@ use self::access::Checks;
 use self::found::Finding;
 use self::inventory::Slide;
 use crate::DeckModel;
+use crate::DocumentFiles;
 use crate::config::{DeckConfig, deck_config};
 use crate::plan::read_plan;
 use typecore_doc::DocumentFaces;
-use typecore_doc::Files;
 
 pub use cache::InventoryCache;
 pub use capacity::{
@@ -88,7 +88,11 @@ pub struct Inventory<'d> {
 
 impl<'d> Inventory<'d> {
     /// Reads `built`, the deck built from `files` and laid out with `fonts`.
-    pub fn read(built: &'d Built, files: &Files, fonts: Option<&Arc<AppFonts>>) -> Self {
+    pub fn read(
+        built: &'d Built,
+        files: &dyn DocumentFiles,
+        fonts: Option<&Arc<AppFonts>>,
+    ) -> Self {
         Self::reading(built, files, fonts, &mut DocumentFaces::default(), None)
     }
 
@@ -97,7 +101,7 @@ impl<'d> Inventory<'d> {
     /// the faces that build parsed ([`Memo::deck_faces`](crate::Memo::deck_faces)).
     pub fn read_with(
         built: &'d Built,
-        files: &Files,
+        files: &dyn DocumentFiles,
         fonts: Option<&Arc<AppFonts>>,
         folder: &mut DocumentFaces,
     ) -> Self {
@@ -108,7 +112,7 @@ impl<'d> Inventory<'d> {
     /// the slides measured now in it.
     pub fn read_cached(
         built: &'d Built,
-        files: &Files,
+        files: &dyn DocumentFiles,
         fonts: Option<&Arc<AppFonts>>,
         folder: &mut DocumentFaces,
         cache: &mut InventoryCache,
@@ -123,7 +127,7 @@ impl<'d> Inventory<'d> {
     /// kept every slide is read. A slide's own texts are measured alike either way.
     pub fn read_slides(
         built: &'d Built,
-        files: &Files,
+        files: &dyn DocumentFiles,
         fonts: Option<&Arc<AppFonts>>,
         folder: &mut DocumentFaces,
         only: &BTreeSet<usize>,
@@ -140,7 +144,7 @@ impl<'d> Inventory<'d> {
     /// readings of this kind.
     pub fn read_slides_cached(
         built: &'d Built,
-        files: &Files,
+        files: &dyn DocumentFiles,
         fonts: Option<&Arc<AppFonts>>,
         folder: &mut DocumentFaces,
         cache: &mut InventoryCache,
@@ -153,7 +157,7 @@ impl<'d> Inventory<'d> {
     /// the texts measured now in it; the texts of the slides not read stay in it.
     pub fn read_slides_kept(
         built: &'d Built,
-        files: &Files,
+        files: &dyn DocumentFiles,
         fonts: Option<&Arc<AppFonts>>,
         folder: &mut DocumentFaces,
         cache: &mut InventoryCache,
@@ -164,7 +168,7 @@ impl<'d> Inventory<'d> {
 
     fn reading(
         built: &'d Built,
-        files: &Files,
+        files: &dyn DocumentFiles,
         fonts: Option<&Arc<AppFonts>>,
         folder: &mut DocumentFaces,
         cache: Option<&mut InventoryCache>,
@@ -174,7 +178,7 @@ impl<'d> Inventory<'d> {
 
     fn reading_only(
         built: &'d Built,
-        files: &Files,
+        files: &dyn DocumentFiles,
         fonts: Option<&Arc<AppFonts>>,
         folder: &mut DocumentFaces,
         cache: Option<&mut InventoryCache>,
@@ -212,7 +216,11 @@ impl<'d> Inventory<'d> {
 /// is `equal-comparison` and `focal-claim`).
 /// `fonts` are the app font set the deck was laid out with. A finding the deck config keeps
 /// (`review.kept`) is information, its reason beside its message.
-pub fn review(built: &Built, files: &Files, fonts: Option<&Arc<AppFonts>>) -> Vec<Diagnostic> {
+pub fn review(
+    built: &Built,
+    files: &dyn DocumentFiles,
+    fonts: Option<&Arc<AppFonts>>,
+) -> Vec<Diagnostic> {
     review_of(&Inventory::read(built, files, fonts))
 }
 
@@ -275,7 +283,11 @@ pub struct Convention {
 }
 
 /// Every convention of the deck's placeholders, by layout, placeholder and property.
-pub fn conventions(built: &Built, files: &Files, fonts: Option<&Arc<AppFonts>>) -> Vec<Convention> {
+pub fn conventions(
+    built: &Built,
+    files: &dyn DocumentFiles,
+    fonts: Option<&Arc<AppFonts>>,
+) -> Vec<Convention> {
     conventions_in(&inventory::slides(
         built,
         files,

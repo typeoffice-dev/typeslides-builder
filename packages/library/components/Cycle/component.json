@@ -77,6 +77,11 @@
       "unit": "fontSize"
     }
   ],
+  "insert": {
+    "settings": {
+      "diameter": "9cm"
+    }
+  },
   "defaultDesign": "basic",
   "mappings": [
     {

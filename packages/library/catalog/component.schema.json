@@ -85,6 +85,31 @@
       ],
       "type": "string"
     },
+    "InsertFile": {
+      "additionalProperties": false,
+      "description": "What a call inserted from a gallery states besides its design and its roles. Only a new call\nis written from it: a call already in a deck draws the same whatever it says, so it is\ndeclared in the current contract file alone and a change of it raises no version.",
+      "properties": {
+        "height": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "settings": {
+          "additionalProperties": true,
+          "description": "Values of settings: of every setting the contract requires, and of any other whose\ndefault does not suit a new block.",
+          "type": "object"
+        },
+        "width": {
+          "description": "The size the block stands at; a direction left out is the one its content gives it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Level": {
       "description": "The level a contract stands at.",
       "oneOf": [
@@ -677,6 +702,17 @@
     "id": {
       "description": "The component tag.",
       "type": "string"
+    },
+    "insert": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InsertFile"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What a call inserted from a gallery states."
     },
     "intents": {
       "items": {

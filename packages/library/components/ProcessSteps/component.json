@@ -71,6 +71,12 @@
       "unit": "fontSize"
     }
   ],
+  "insert": {
+    "width": "28cm",
+    "settings": {
+      "stepHeight": "2cm"
+    }
+  },
   "defaultDesign": "chevron",
   "mappings": [
     {

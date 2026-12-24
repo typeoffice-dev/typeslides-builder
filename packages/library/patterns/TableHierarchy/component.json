@@ -68,6 +68,14 @@
       1
     ]
   },
+  "insert": {
+    "settings": {
+      "columns": [
+        "21.33cm",
+        "10cm"
+      ]
+    }
+  },
   "defaultDesign": "grid",
   "mappings": []
 }

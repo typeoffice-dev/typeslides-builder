@@ -1,6 +1,6 @@
 component = 순환
     .description = 되풀이되는 단계를 원으로 이은 도식
-    .keywords = 순환, 반복, 주기, 고리
+    .keywords = 순환, 반복, 주기, 고리, 흐름
 
 version-1 = 첫 버전.
 version-2 = 역할 대응 ProcessSteps · BulletList를 더했다.

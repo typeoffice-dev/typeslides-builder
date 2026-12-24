@@ -37,8 +37,8 @@ use typecore_model::assets::{AssetId, DocumentFiles};
 
 use crate::Registry;
 use crate::contract::{
-    ComponentContract, DESIGN_PROP, RoleKind, STANDARD_ROLES, accepts_cycle, role_file_accepts,
-    role_meta_accepts,
+    ComponentContract, DESIGN_PROP, Gallery, Level, RoleKind, STANDARD_ROLES, accepts_cycle,
+    role_file_accepts, role_meta_accepts,
 };
 use crate::deck_records::{Record, RecordCache};
 use crate::kits::{self, KITS};
@@ -167,6 +167,23 @@ impl<'a> ContractRef<'a> {
         match self {
             ContractRef::Deck(c) => c.version,
             ContractRef::Library(c) => c.version,
+        }
+    }
+
+    /// Whether the component is a block on a slide or fills one.
+    pub fn level(&self) -> Level {
+        match self {
+            ContractRef::Deck(c) => c.level,
+            ContractRef::Library(c) => c.level,
+        }
+    }
+
+    /// The gallery category the component stands in, and the second one of a component that
+    /// also reads as one.
+    pub fn galleries(&self) -> (Gallery, Option<Gallery>) {
+        match self {
+            ContractRef::Deck(c) => (c.gallery, c.also),
+            ContractRef::Library(c) => (c.gallery, c.also),
         }
     }
 
@@ -1127,6 +1144,11 @@ fn check(registry: &Registry, component: &DeckComponent) -> Vec<Diagnostic> {
                         "setting {} takes the name of a role or another setting",
                         setting.name
                     ));
+                }
+            }
+            if let Some(insert) = &c.insert {
+                for fault in c.insert_faults(insert) {
+                    fail(fault);
                 }
             }
             if !component.designs.contains_key(&c.default_design) {
