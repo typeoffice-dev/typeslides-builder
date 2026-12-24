@@ -242,7 +242,10 @@ pub(crate) fn files_of_call(
     paths.push(CONFIG.to_string());
     if let Some(tag) = retagged {
         paths.extend(files.paths_under(VARIANTS).map(str::to_string));
-        paths.extend([contract_path(tag), INDEX.to_string()]);
+        let contract = contract_path(tag);
+        if files.contains(&contract) {
+            paths.extend([contract, INDEX.to_string()]);
+        }
     }
     paths
         .into_iter()
