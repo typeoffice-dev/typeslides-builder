@@ -2,7 +2,7 @@
 //! density, contrast, letter spacing, line pitch, alignment and unanchored sizes, each read
 //! against the deck policy.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_doc::Built;
@@ -476,9 +476,6 @@ fn alignment(slide: &Slide<'_>, policy: &DeckPolicy, out: &mut Found) {
     }
 }
 
-/// `size-unanchored`: a size runs state that is none of the policy's text roles nor the size
-/// they would inherit, used on more elements than the policy allows. Every element using it
-/// is reported.
 /// The text roles' sizes, in hundredths of a point, by name.
 fn roles(policy: &DeckPolicy) -> Vec<(String, i64)> {
     policy
@@ -503,24 +500,39 @@ pub(super) fn sizes(slide: &Slide<'_>, policy: &DeckPolicy) -> Vec<(Vec<usize>, 
     }
     let mut out = Vec::new();
     for item in &slide.items {
-        let Some(text) = &item.text else { continue };
-        let mut sizes: Vec<i64> = text
-            .runs
-            .iter()
-            .filter(|r| !r.text.trim().is_empty())
-            .filter_map(|r| r.stated.filter(|s| *s != r.inherited))
-            .filter(|s| roles.iter().all(|(_, size)| size != s))
-            .collect();
-        sizes.sort();
-        sizes.dedup();
+        let mut sizes = stated(item);
+        sizes.retain(|s| roles.iter().all(|(_, size)| size != s));
         if !sizes.is_empty() {
-            out.push((item.location.clone(), sizes));
+            out.push((item.location.clone(), sizes.into_iter().collect()));
         }
     }
     out
 }
 
-/// `size-unanchored` over the slides' sizes ([`sizes`]).
+/// The sizes the runs of `item` state, different from the size they inherit, in hundredths of a
+/// point.
+fn stated(item: &Item<'_>) -> BTreeSet<i64> {
+    item.text
+        .iter()
+        .flat_map(|text| &text.runs)
+        .filter(|r| !r.text.trim().is_empty())
+        .filter_map(|r| r.stated.filter(|s| *s != r.inherited))
+        .collect()
+}
+
+/// Each size the texts of `slide` state, different from the size they inherit, in hundredths of
+/// a point, with how many elements state it.
+pub(super) fn stated_sizes(slide: &Slide<'_>) -> BTreeMap<i64, usize> {
+    let mut out = BTreeMap::new();
+    for size in slide.items.iter().flat_map(stated) {
+        *out.entry(size).or_default() += 1;
+    }
+    out
+}
+
+/// `size-unanchored` over the slides' sizes ([`sizes`]): a size runs state that is none of the
+/// policy's text roles nor the size they would inherit, used on more elements than the policy
+/// allows. Every element using it is reported.
 pub(super) fn unanchored(slides: &[Visual<'_>], policy: &DeckPolicy, out: &mut Found) {
     let roles = roles(policy);
     if roles.is_empty() {

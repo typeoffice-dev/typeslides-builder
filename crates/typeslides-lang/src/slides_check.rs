@@ -20,7 +20,7 @@ use typecore_doc::Work;
 use typecore_font::AppFonts;
 use typecore_model::assets::DocumentFiles;
 use typeslides_doc::{
-    DeckModel, Inventory, InventoryCache, MeasureCache, PlanMemo, ReviewMemo, TermReview,
+    DeckModel, Inventory, InventoryCache, MeasureCache, PlanMemo, ReviewMemo, StyleInUse, TermReview,
     VariantSelection, build_selected, check_plan, evaluate_variant, package_diagnostics,
     placeholder_measures_with, review_of,
 };
@@ -814,6 +814,11 @@ impl Checker {
             .inventory;
         let inventory = Inventory::read_slides_kept(built, files, fonts, folder, texts, &only);
         layout_report_of(built, tree, &inventory).of_slides(keys)
+    }
+
+    /// What the slides of the last check use that a deck policy names; no slide is read.
+    pub fn style_in_use(&self) -> StyleInUse {
+        self.kept().review.style_in_use()
     }
 
     /// How many slides' reviews were made rather than taken from the last check.

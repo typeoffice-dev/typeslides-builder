@@ -52,7 +52,7 @@ pub use capacity::{
     placeholder_measures_with, scheme_uses,
 };
 pub(crate) use found::{PlacedBy, element_site, slide_site};
-pub use memo::ReviewMemo;
+pub use memo::{ReviewMemo, StyleInUse};
 pub use overflow::{Overflow, slide_overflows};
 pub use report::{
     EXCERPT_CHARS, ElementKind, ElementRecord, EmuBox, FingerprintRun, FontUse, OverlapRecord,
@@ -317,7 +317,12 @@ fn conventions_in(slides: &[inventory::Slide<'_>]) -> Vec<Convention> {
             placeholders,
         })
         .collect();
-    style::majorities(&styled)
+    conventions_among(&styled)
+}
+
+/// Every convention of the placeholders of `styled`.
+fn conventions_among(styled: &[style::Styled<'_>]) -> Vec<Convention> {
+    style::majorities(styled)
         .into_iter()
         .map(|m| Convention {
             frame: (m.property == "frame")

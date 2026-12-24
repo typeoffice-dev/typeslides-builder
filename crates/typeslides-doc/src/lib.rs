@@ -100,7 +100,7 @@ pub use review::{
     Autofit, Capacity, Composition, Convention, EXCERPT_CHARS, ElementKind, ElementRecord, EmuBox,
     Fingerprint, FingerprintRun, FontUse, Inventory, InventoryCache, MEASURES, MEASURES_MAX_BYTES,
     MeasureCache, Overflow, OverlapRecord, PlaceholderMeasure, REFERENCE_TEXTS, RenderReason,
-    ReviewMemo, SlideRecord, TextRecord, conventions, conventions_of,
+    ReviewMemo, SlideRecord, StyleInUse, TextRecord, conventions, conventions_of,
     fingerprint as structure_fingerprints, fingerprint_runs, fingerprints_of, inventory_reads,
     placeholder_measures, placeholder_measures_with, review, review_of, scheme_uses,
     slide_overflows, slide_records, slide_records_of, slide_records_with,

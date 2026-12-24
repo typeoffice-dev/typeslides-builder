@@ -54,7 +54,7 @@ use super::layout::{self, Named};
 use super::rhythm::{self, Fingerprint};
 use super::style::{self, Placeholder, Styled};
 use super::visual::{self, Low, Visual};
-use super::{Inventory, InventoryCache, inventory};
+use super::{Convention, Inventory, InventoryCache, conventions_among, inventory};
 use crate::DeckModel;
 use crate::config::{CONFIG, DeckConfig, deck_config};
 use crate::plan::{PLAN, read_plan};
@@ -84,6 +84,8 @@ pub(super) struct SlideReview {
     named: Vec<Named>,
     lows: Vec<Low>,
     sizes: Vec<(Vec<usize>, Vec<i64>)>,
+    /// Each size its texts state over the one they inherit, with how many elements state it.
+    stated: BTreeMap<i64, usize>,
     background: &'static str,
     placeholders: Vec<Placeholder>,
     fingerprint: Fingerprint,
@@ -123,6 +125,7 @@ impl SlideReview {
             named: layout::named(slide),
             lows: visual::lows(slide, model, policy),
             sizes: visual::sizes(slide, policy),
+            stated: visual::stated_sizes(slide),
             background,
             placeholders,
             fingerprint: rhythm::fingerprint_of(slide),
@@ -130,6 +133,17 @@ impl SlideReview {
             installed: slide.installed.clone(),
         }
     }
+}
+
+/// What a deck's slides use that a deck policy names (`docs/design/agent-authoring.md`,
+/// 「덱 정책」).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct StyleInUse {
+    /// Each size in points the texts state over the one they inherit, smallest first, with how
+    /// many elements state it.
+    pub sizes: Vec<(f64, usize)>,
+    /// What most slides give each placeholder of a layout.
+    pub conventions: Vec<Convention>,
 }
 
 /// What a build's text was measured with.
@@ -892,6 +906,28 @@ impl ReviewMemo {
     /// How many slides the reviews read rather than took from the memo.
     pub fn read(&self) -> u64 {
         self.read
+    }
+
+    /// What the slides of the last review use that a deck policy names: taken from what the
+    /// memo holds of them, so no slide is read.
+    pub fn style_in_use(&self) -> StyleInUse {
+        let slides: Vec<&SlideReview> = self
+            .slides
+            .values()
+            .filter_map(|(_, review)| review.as_ref())
+            .collect();
+        let styled: Vec<Styled<'_>> = slides.iter().map(|s| styled(s.index, s)).collect();
+        let mut sizes: BTreeMap<i64, usize> = BTreeMap::new();
+        for (size, elements) in slides.iter().flat_map(|s| &s.stated) {
+            *sizes.entry(*size).or_default() += elements;
+        }
+        StyleInUse {
+            sizes: sizes
+                .into_iter()
+                .map(|(size, elements)| (size as f64 / 100.0, elements))
+                .collect(),
+            conventions: conventions_among(&styled),
+        }
     }
 
     /// The slides whose review the memo holds.

@@ -14,7 +14,8 @@ use typecore_doc::Changed;
 use typecore_doc::Files;
 use typecore_font::AppFonts;
 use typeslides_doc::{
-    CONFIG, Diagnostic, ENTRY, InventoryCache, Memo, PLAN, ReviewMemo, read_folder, review,
+    CONFIG, Diagnostic, ENTRY, InventoryCache, Memo, PLAN, ReviewMemo, conventions, read_folder,
+    review,
 };
 
 fn quarterly() -> Files {
@@ -90,6 +91,11 @@ impl Session {
             incremental, full,
             "the incremental review is the full review"
         );
+        assert_eq!(
+            self.review.style_in_use().conventions,
+            conventions(&built, &self.files, Some(&fonts)),
+            "the memo's conventions are the full reading's"
+        );
         (incremental, self.review.read() - before)
     }
 }
@@ -107,6 +113,8 @@ fn an_edit_session_reviewed_incrementally_gives_the_full_review_at_every_step() 
     let slides = s.memo.held_slides() as u64;
     assert_eq!(read, slides, "the first review reads every slide");
     assert!(!first.is_empty(), "the policy finds something to review");
+    let sizes = s.review.style_in_use().sizes;
+    assert!(sizes.contains(&(20.0, 1)), "the link's own size: {sizes:?}");
 
     // A title edit: its slide is read again, and the titles the deck compares change.
     edit(
