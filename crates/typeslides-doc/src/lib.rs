@@ -76,7 +76,7 @@ pub use import::{
 pub use ink::{INK_FOLDER, InkChange, InkEdit, InkEditError, ink_box, ink_part, slide_ink_edit};
 pub use layout::{
     DeckEmbedded, DiagramNote, ElementInfo, InstalledUse, InstalledUses, LayoutFailure, LayoutInfo,
-    PartInfo, folder_faces_changed, slide_laid_by, text_resolver, text_resolver_reporting,
+    PartInfo, SlideTrial, WordSizes, folder_faces_changed, text_resolver, text_resolver_reporting,
     text_resolver_with,
 };
 pub use lint::hex_colors;

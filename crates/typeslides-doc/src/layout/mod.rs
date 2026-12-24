@@ -62,7 +62,7 @@ mod write;
 pub(crate) use deck_faces::embedded_faces;
 pub(crate) use memo::{LayoutMemo, lay_out_reusing};
 pub(crate) use table::table_of;
-pub use trial::slide_laid_by;
+pub use trial::SlideTrial;
 
 use table::collect_tables;
 use text_leaf::{TextLeaf, collect_requests, measure_box};
@@ -381,8 +381,14 @@ pub(crate) fn lay_out(
         // Each part sets its equations in a face of its own, as the memoized layout does, so
         // what finding it asks for is the part's.
         let equations = EquationFace::new(|| equation_face_source(&faces));
-        let (writes, part_info) =
-            measure_part(deck, part, plan, &faces, &equations, &kinsoku, slide_size)?;
+        let (writes, part_info) = measure_part(
+            deck,
+            Sheet::of(part, plan),
+            &faces,
+            &equations,
+            &kinsoku,
+            slide_size,
+        )?;
         let record = report.take_installed();
         if let PartRef::Slide(s) = part {
             installed.add(s, &record);
@@ -529,11 +535,38 @@ impl<'a> Planned<'a> {
     }
 }
 
+/// The words of some elements of a slide at other sizes than the deck states.
+pub struct WordSizes<'a> {
+    /// The places of the elements in the slide's shape tree.
+    pub elements: &'a BTreeSet<Vec<usize>>,
+    /// The size a run takes in place of the one it has, points.
+    pub size: &'a dyn Fn(f64) -> f64,
+}
+
+/// A part to lay out: the plan it is laid out by and, for a layout no build writes, the sizes
+/// some of its words are measured at.
+#[derive(Clone, Copy)]
+struct Sheet<'a> {
+    part: PartRef,
+    plan: &'a PartPlan,
+    words: Option<&'a WordSizes<'a>>,
+}
+
+impl<'a> Sheet<'a> {
+    /// `part` as a build lays it out by `plan`.
+    fn of(part: PartRef, plan: &'a PartPlan) -> Self {
+        Sheet {
+            part,
+            plan,
+            words: None,
+        }
+    }
+}
+
 /// Lays one part out, answering what to write and what to report.
 fn measure_part(
     deck: &Deck,
-    part: PartRef,
-    plan: &PartPlan,
+    Sheet { part, plan, words }: Sheet<'_>,
     faces: &Faces,
     equations: &EquationFace<'_>,
     kinsoku: &Kinsoku,
@@ -566,6 +599,14 @@ fn measure_part(
     collect_tables(&root, &scope, tree, &mut tables, &mut failure);
     if let Some(f) = failure {
         return Err(f);
+    }
+    if let Some(words) = words {
+        let resized = requests
+            .iter_mut()
+            .filter(|(location, _)| words.elements.contains(*location));
+        for (_, leaf) in resized {
+            leaf.frame.request.resize_runs(words.size);
+        }
     }
 
     let laid = compute(

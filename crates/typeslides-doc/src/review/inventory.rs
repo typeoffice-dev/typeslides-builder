@@ -13,13 +13,14 @@ use typecore_font::{
     AppFonts, FontReport, FontSubstitution, HeuristicTextMeasurer, InstalledRecord, Kinsoku,
     ScriptFontContext, extracted_face, keep_row, shared_font_mapping,
 };
+use typecore_layout::Laid;
 use typecore_model::element::{ElementView, NonVisual};
 use typecore_model::resolve::Source;
 use typecore_model::resolve::group_fill;
 use typecore_model::resolve::{Fill, Palette, Themed};
 use typecore_model::schema::a;
 use typecore_ooxml::Value;
-use typecore_registry::layout::PlanNode;
+use typecore_registry::layout::{PartPlan, PlanKey, PlanNode};
 use typecore_registry::sites::ShapeSite;
 use typecore_registry::steps::yield_now;
 use typecore_text::applied::script_fonts;
@@ -35,7 +36,7 @@ use crate::layout::text_leaf::{TextLeaf, leaf_of, measure_lines};
 use crate::layout::{
     EMU_PER_PX, Faces, equation_face_source, measurer, reporting_resolver, slide_size,
 };
-use crate::{DeckModel, DocumentFiles, computed_frames};
+use crate::{DeckModel, DocumentFiles, computed_frames, laid_slide};
 use typecore_doc::DocumentFaces;
 
 use super::access::{self, Checks};
@@ -175,6 +176,8 @@ pub(super) struct Slide<'d> {
     pub laid_out: BTreeSet<Vec<usize>>,
     /// The slide's layout tree, when anything on it is laid out.
     pub plan: Option<&'d PlanNode>,
+    /// The slide's layout plan and that plan laid out, both filed under the plan's keys.
+    pub laid: Option<(&'d PartPlan, &'d Laid<PlanKey>)>,
     /// The library calls at the sources its elements stand at.
     pub calls: SlideCalls,
     /// The accessibility and composition checks of the slide ([`access::check`]).
@@ -634,6 +637,7 @@ fn read_slides<'d>(
             items,
             laid_out,
             plan,
+            laid: laid_slide(built, index),
             calls: slide_calls,
             checked: access::Checked::default(),
             installed,

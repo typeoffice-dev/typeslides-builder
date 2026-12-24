@@ -13,10 +13,12 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use typecore_doc::Built;
+use typecore_registry::layout::PartPlan;
 use typecore_registry::sites::ShapeSite;
 use typecore_registry::{Diagnostic, Site};
 
 use super::inventory::{Item, Slide};
+use crate::slide_plan;
 
 /// An element of the deck: its slide's index in the deck and its location in the slide's
 /// shape tree.
@@ -29,6 +31,9 @@ pub(super) enum Place {
     Element,
     /// Where its slide was written.
     Slide(usize),
+    /// Where the `Box` at a path in its slide's layout tree was written, or its slide for the
+    /// layout of the slide itself (an empty path).
+    Layout(usize, Vec<usize>),
     /// Where it was placed when it was made, or nowhere: a deck's finding.
     Made,
 }
@@ -37,8 +42,9 @@ pub(super) enum Place {
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Finding {
     pub diagnostic: Diagnostic,
-    /// One element for most codes, both elements of the pair for `layout-overlap`, none
-    /// for a finding that concerns the deck or a slide as a whole.
+    /// One element for most codes, both elements of the pair for `layout-overlap`, the
+    /// elements a layout has no room for, none for a finding that concerns the deck or a slide
+    /// as a whole.
     pub at: Vec<Spot>,
     pub place: Place,
 }
@@ -49,7 +55,7 @@ impl Finding {
         for (slide, _) in &mut self.at {
             *slide = index;
         }
-        if let Place::Slide(slide) = &mut self.place {
+        if let Place::Slide(slide) | Place::Layout(slide, _) = &mut self.place {
             *slide = index;
         }
         self
@@ -93,6 +99,22 @@ impl Found {
         });
     }
 
+    /// A finding about the layout at `path` in the layout tree of `slide`, found at the elements
+    /// at `elements` and placed where the layout was written.
+    pub fn layout(
+        &mut self,
+        slide: &Slide<'_>,
+        path: &[usize],
+        elements: impl IntoIterator<Item = Vec<usize>>,
+        diagnostic: Diagnostic,
+    ) {
+        self.0.push(Finding {
+            diagnostic,
+            at: elements.into_iter().map(|at| (slide.index, at)).collect(),
+            place: Place::Layout(slide.index, path.to_vec()),
+        });
+    }
+
     /// A finding about two elements of `slide`, placed where the first was written.
     pub fn between(
         &mut self,
@@ -117,7 +139,8 @@ impl Found {
 }
 
 /// Every finding placed where `built` wrote what it concerns: an element's finding at the
-/// element's site, or its slide's where the build recorded none; a slide's at the slide's.
+/// element's site, or its slide's where the build recorded none; a layout's at its `Box`; a
+/// slide's at the slide's.
 /// An element's site is looked up among its own slide's sites only
 /// ([`Sites::unit_run`](typecore_registry::sites::Sites::unit_run)), so placing reads the
 /// slides the findings are on and no other.
@@ -128,6 +151,7 @@ pub(super) fn place(findings: Vec<Finding>, built: &Built) -> Vec<Finding> {
             let site = match &f.place {
                 Place::Made => None,
                 Place::Slide(s) => Some(slide_site(built, *s)),
+                Place::Layout(s, path) => Some(layout_site(built, *s, path)),
                 Place::Element => {
                     f.at.first()
                         .map(|(s, location)| element_site(built, *s, location))
@@ -149,6 +173,14 @@ pub(crate) fn slide_site(built: &Built, index: usize) -> Site {
         .get(index)
         .map(|site| Site::clone(site))
         .unwrap_or_default()
+}
+
+/// The site of the `Box` at `path` in the layout tree of the slide at `index` of `built`, or the
+/// slide's for the layout of the slide itself.
+fn layout_site(built: &Built, index: usize, path: &[usize]) -> Site {
+    slide_plan(built, index)
+        .and_then(|plan| plan.boxes.get(&plan.container_at(path)?.key))
+        .map_or_else(|| slide_site(built, index), Site::clone)
 }
 
 /// The site of the element at `location` of the slide at `index` of `built`, the last one
@@ -173,12 +205,14 @@ pub(super) enum Pass {
     Access,
 }
 
-/// The sites of one slide a placing read: the slide's index, its shape sites and its own
-/// site, held so a build that kept them is told apart by pointer.
+/// The sites of one slide a placing read: the slide's index, its shape sites, its layout plan
+/// with the sites of its `Box`es and its own site, held so a build that kept them is told apart
+/// by pointer.
 #[derive(Clone)]
 pub(crate) struct PlacedBy {
     index: usize,
     shapes: Option<Arc<[ShapeSite]>>,
+    layouts: Option<Arc<PartPlan>>,
     slide: Option<Arc<Site>>,
 }
 
@@ -188,6 +222,7 @@ impl PlacedBy {
         PlacedBy {
             index,
             shapes: built.sites.parts.units.get(index).cloned(),
+            layouts: slide_plan(built, index).cloned(),
             slide: built.sites.units.get(index).cloned(),
         }
     }
@@ -196,7 +231,7 @@ impl PlacedBy {
     pub(super) fn of_finding(built: &Built, finding: &Finding) -> Option<Self> {
         match &finding.place {
             Place::Made => None,
-            Place::Slide(s) => Some(PlacedBy::of(built, *s)),
+            Place::Slide(s) | Place::Layout(s, _) => Some(PlacedBy::of(built, *s)),
             Place::Element => finding.at.first().map(|(s, _)| PlacedBy::of(built, *s)),
         }
     }
@@ -211,19 +246,18 @@ impl PlacedBy {
         if index != self.index {
             return false;
         }
-        let shapes = built.sites.parts.units.get(self.index);
-        let slide = built.sites.units.get(self.index);
-        let same_shapes = match (self.shapes.as_ref(), shapes) {
-            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
-            (None, None) => true,
-            _ => false,
-        };
-        let same_slide = match (self.slide.as_ref(), slide) {
-            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
-            (None, None) => true,
-            _ => false,
-        };
-        same_shapes && same_slide
+        same(&self.shapes, built.sites.parts.units.get(index))
+            && same(&self.layouts, slide_plan(built, index))
+            && same(&self.slide, built.sites.units.get(index))
+    }
+}
+
+/// Whether a build still holds the record a placing read, or still none.
+fn same<T: ?Sized>(read: &Option<Arc<T>>, held: Option<&Arc<T>>) -> bool {
+    match (read, held) {
+        (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+        (None, None) => true,
+        _ => false,
     }
 }
 

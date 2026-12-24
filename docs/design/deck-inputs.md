@@ -480,7 +480,7 @@ typeslides batch <덱> [--check] [--rows <시작>-<끝>] [--only <키>…] [--ex
 
 1. 모든 행을 먼저 검사한다. 행마다 변수 모듈의 리터럴을 그 행의 값으로 바꾼 사본으로 빌드하고 검토 진단까지 모은다. `Memo`가
    변수를 쓰지 않는 슬라이드를 앞 행의 빌드에서 그대로 가져온다.
-2. 행의 상태는 오류 심각도 진단이 있으면 `error`, `layout-overflow` · `layout-overlap` ·
+2. 행의 상태는 오류 심각도 진단이 있으면 `error`, `layout-overflow` · `layout-overlap` · `layout-items-overflow` ·
    `translation-missing` 경고가 있으면 `held`, 그 밖에는 `ok`다.
 3. `--check`가 없으면 `ok` 행과 `--include-held`로 고른 `held` 행만 형식마다 파일을 쓴다. 같은 이름의 파일은 `existing`대로
    덮어쓰거나 건너뛰고, 건너뛴 파일은 보고서에 `skipped`로 적는다. `--only`와 `--existing`은 설정의 `only` · `existing`보다 우선한다.

@@ -22,6 +22,7 @@ mod overflow;
 mod parallel;
 mod report;
 mod rhythm;
+mod room;
 mod runs;
 mod stored;
 mod style;

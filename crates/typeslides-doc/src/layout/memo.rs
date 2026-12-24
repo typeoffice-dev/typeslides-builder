@@ -56,7 +56,8 @@ use typecore_doc::{DocumentFaces, FolderFace};
 
 use super::{
     DiagramNote, ElementInfo, Faces, InstalledUses, LayoutFailure, LayoutInfo, PartInfo, Planned,
-    equation_face_source, faces_of, folder_faces_changed, measure_part, slide_size, smartart,
+    Sheet, equation_face_source, faces_of, folder_faces_changed, measure_part, slide_size,
+    smartart,
 };
 use crate::DocumentFiles;
 use typecore_doc::FontsSeen;
@@ -235,8 +236,7 @@ impl Measuring<'_> {
         let equations = EquationFace::new(|| equation_face_source(self.faces));
         let (writes, info) = measure_part(
             deck,
-            part,
-            plan,
+            Sheet::of(part, plan),
             self.faces,
             &equations,
             self.kinsoku,

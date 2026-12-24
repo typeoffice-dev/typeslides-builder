@@ -74,6 +74,7 @@ const LAYOUT: &[Code] = &[
     Code::LayoutOverflow,
     Code::LayoutOffSlide,
     Code::LayoutOverlap,
+    Code::LayoutItemsOverflow,
 ];
 
 /// The modules a step's edits change.

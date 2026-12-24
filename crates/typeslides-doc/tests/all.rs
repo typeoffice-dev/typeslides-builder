@@ -108,6 +108,7 @@ mod relink_values;
 mod replaced_parts;
 mod review;
 mod review_memo;
+mod review_room;
 mod same_deck;
 mod saved_at;
 mod section_lists;

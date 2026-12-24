@@ -243,12 +243,12 @@ export default function Plan() {
     sites_match(&built, "plan with a transition");
 }
 
-fn reviewed(files: &Files) -> Vec<Diagnostic> {
+pub(crate) fn reviewed(files: &Files) -> Vec<Diagnostic> {
     let built = build(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     review(&built, files, None)
 }
 
-fn of(found: &[Diagnostic], code: Code) -> Vec<&Diagnostic> {
+pub(crate) fn of(found: &[Diagnostic], code: Code) -> Vec<&Diagnostic> {
     found.iter().filter(|d| d.code == code).collect()
 }
 
@@ -262,7 +262,7 @@ fn line_of(files: &Files, text: &str) -> u32 {
     u32::try_from(index + 1).unwrap()
 }
 
-fn at(d: &Diagnostic, files: &Files, text: &str) {
+pub(crate) fn at(d: &Diagnostic, files: &Files, text: &str) {
     let source = d
         .source
         .as_ref()
@@ -983,12 +983,12 @@ fn reasons_in(slides: &[SlideRecord], key: &str) -> Vec<RenderReason> {
 
 /// The render reasons of the element keyed `key` on the first slide of `files`' report,
 /// measured by estimate.
-fn reasons_of(files: &Files, key: &str) -> Vec<RenderReason> {
+pub(crate) fn reasons_of(files: &Files, key: &str) -> Vec<RenderReason> {
     let built = build(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     reasons_in(&slide_records(&built, files, None), key)
 }
 
-fn keeping(code: &str, file: &str, extra_policy: &str) -> String {
+pub(crate) fn keeping(code: &str, file: &str, extra_policy: &str) -> String {
     format!(
         r#"{{ {extra_policy} "review": {{ "kept": [ {{ "code": "{code}", "file": "{file}", "reason": "drawn as the source deck draws it" }} ] }} }}"#
     )

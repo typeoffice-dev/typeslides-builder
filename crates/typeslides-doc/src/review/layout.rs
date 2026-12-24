@@ -1,6 +1,6 @@
 //! The layout codes of the layout report (`docs/design/agent-authoring.md`, layout report):
-//! text past its box, elements past the slide, overlapping elements, and text measured in a
-//! face other than the one it names.
+//! text past its box, elements past the slide, overlapping elements, layouts short of room, and
+//! text measured in a face other than the one it names.
 
 use std::collections::BTreeSet;
 
@@ -10,6 +10,7 @@ use typecore_registry::{Code, Diagnostic, ExpectedRange, Measured, Severity};
 
 use super::found::Found;
 use super::inventory::{Item, Kind, Rect, Slide};
+use super::room;
 use crate::DeckModel;
 use crate::config::DeckPolicy;
 
@@ -22,8 +23,8 @@ pub(super) fn cm(emu: i64) -> String {
     format!("{v}cm")
 }
 
-/// The layout codes of one slide: `layout-overflow`, `layout-off-slide` and
-/// `layout-overlap`.
+/// The layout codes of one slide: `layout-overflow`, `layout-off-slide`, `layout-overlap` and
+/// those of a layout short of room ([`room`]).
 pub(super) fn local(slide: &Slide<'_>, policy: &DeckPolicy, measured: Measured, out: &mut Found) {
     for item in &slide.items {
         overflow(slide, item, measured, out);
@@ -32,6 +33,7 @@ pub(super) fn local(slide: &Slide<'_>, policy: &DeckPolicy, measured: Measured, 
     if let Some(allowed) = policy.overlap {
         overlap(slide, allowed.emu() as i64, measured, out);
     }
+    room::local(slide, measured, out);
 }
 
 /// The lines a substituted family's row breaks a text of a slide into elsewhere: the text's
@@ -52,7 +54,7 @@ pub(super) fn named(slide: &Slide<'_>) -> Vec<Named> {
         .collect()
 }
 
-fn with_measured(mut d: Diagnostic, measured: Measured) -> Diagnostic {
+pub(super) fn with_measured(mut d: Diagnostic, measured: Measured) -> Diagnostic {
     d.measured = Some(measured);
     d
 }
