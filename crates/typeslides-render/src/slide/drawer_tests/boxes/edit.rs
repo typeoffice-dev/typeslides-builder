@@ -348,20 +348,17 @@ fn a_masters_shape_is_drawn_but_not_hit_unless_asked() {
 }
 
 #[test]
-fn a_table_frame_is_hit_anywhere_in_its_box() {
+fn a_table_is_hit_anywhere_in_the_box_it_is_drawn_in() {
     let table = tbl(
         ">",
         &[100, 100],
         &[(40, vec![tc("", &words("", "a")), tc("", &words("", "b"))])],
     );
-    // The frame states the table's 200 by 40 px.
-    let frame = frame_at((50, 60), &table).replace(
-        &format!(r#"<a:ext cx="{E}" cy="{E}"/>"#),
-        &format!(r#"<a:ext cx="{}" cy="{}"/>"#, 200 * E, 40 * E),
-    );
-    let r = slide(frame);
+    // The frame states 1 by 1 px; the table's columns and rows take 200 by 40.
+    let r = slide(frame_at((50, 60), &table));
     let e = only(&r);
     assert_eq!(e.kind, ElementKind::Frame);
+    assert_eq!((e.frame.width, e.frame.height), (200.0, 40.0));
     assert_eq!(
         pick(&r.elements, 249.0, 99.0, &RULE).map(|h| h.part),
         Some(HitPart::Fill)
