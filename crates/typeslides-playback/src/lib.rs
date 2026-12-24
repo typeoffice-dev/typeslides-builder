@@ -374,7 +374,7 @@ impl SlideTimeline {
     /// (`docs/design/playback.md`, 「시작 묶음과 클립」).
     #[must_use]
     pub fn clips(&self) -> SlideClips {
-        SlideClips::of(&self.effects, &self.timing.timeline.spans)
+        SlideClips::of(&self.effects, &self.timing.timeline)
     }
 
     /// The media calls of the slide's timing (`p:cmd type="call"`), in timing order: those of its

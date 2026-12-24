@@ -13,7 +13,7 @@ use typeslides_model::plays::whole;
 use crate::LONGEST_MS;
 use crate::clock::CallPlace;
 use crate::time::NEXT_CLICK;
-use crate::timeline::Span;
+use crate::timeline::{Span, Timeline};
 
 /// What ends a clip.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -148,6 +148,9 @@ pub struct StepClips {
     pub trigger: Option<String>,
     /// Which click of the slide's own sequence it is: 0 for what starts with the slide.
     pub number: u32,
+    /// How long after the end of the step before it it starts by itself, in ms; none for one that
+    /// waits for a click.
+    pub after: Option<f64>,
     pub groups: Vec<GroupClips>,
 }
 
@@ -181,15 +184,15 @@ pub struct SlideClips {
 }
 
 impl SlideClips {
-    /// The clips of `steps`, whose containers play as `spans` says by `p:cTn@id`. An effect whose
-    /// start no time of the tree gives has no clip: the timeline reports it as unplayed.
-    pub(crate) fn of(steps: &[EffectStep], spans: &BTreeMap<i64, Span>) -> Self {
+    /// The clips of `steps`, whose containers play as `timeline` read them. An effect whose start no
+    /// time of the tree gives has no clip: the timeline reports it as unplayed.
+    pub(crate) fn of(steps: &[EffectStep], timeline: &Timeline) -> Self {
         let mut out = Self {
             steps: Vec::new(),
             triggers: Vec::new(),
         };
         for step in steps {
-            let Some(clips) = step_clips(step, spans) else {
+            let Some(clips) = step_clips(step, timeline) else {
                 continue;
             };
             match step.trigger {
@@ -204,6 +207,7 @@ impl SlideClips {
                     place: CallPlace::Step(0),
                     trigger: None,
                     number: 0,
+                    after: None,
                     groups: Vec::new(),
                 },
             );
@@ -212,7 +216,8 @@ impl SlideClips {
     }
 }
 
-fn step_clips(step: &EffectStep, spans: &BTreeMap<i64, Span>) -> Option<StepClips> {
+fn step_clips(step: &EffectStep, timeline: &Timeline) -> Option<StepClips> {
+    let spans = &timeline.spans;
     let place = spans.get(&step.node?)?.place;
     let groups = step
         .groups
@@ -223,8 +228,20 @@ fn step_clips(step: &EffectStep, spans: &BTreeMap<i64, Span>) -> Option<StepClip
         place,
         trigger: step.trigger.clone(),
         number: step.number,
+        after: after(place, timeline),
         groups,
     })
+}
+
+/// How long after the end of the step before it the one at `place` starts by itself.
+fn after(place: CallPlace, timeline: &Timeline) -> Option<f64> {
+    let (steps, at) = match place {
+        CallPlace::Slide => return None,
+        CallPlace::Step(step) => (&timeline.steps, step),
+        CallPlace::Trigger { sequence, click } => (&timeline.triggers.get(sequence)?.clicks, click),
+    };
+    steps.get(at.checked_sub(1)?)?.end?;
+    steps.get(at)?.after
 }
 
 fn group_clips(group: &EffectGroup, spans: &BTreeMap<i64, Span>) -> Option<GroupClips> {

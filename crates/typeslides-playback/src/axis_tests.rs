@@ -2,9 +2,10 @@
 
 use crate::axis::{AxisScale, PieceKind, ShowAxis};
 use crate::clips_tests::{opened, root};
+use crate::stage_tests::timed_slide;
 use crate::tests::{deck, fade, timing, two_boxes};
 use crate::timing_tests::{FADE, tagged};
-use crate::{Input, Position, ShowPlan};
+use crate::{Input, Position, Segment, ShowPlan, SlideTimeline};
 
 const SCALE: AxisScale = AxisScale {
     second: 36.0,
@@ -126,6 +127,25 @@ fn played_time_goes_where_the_show_goes_and_stops_where_it_waits() {
     let plan = ShowPlan::new(&stated);
     assert!(!ShowAxis::records(&plan, plan.order().iter().copied()));
     assert_eq!(play_through(&plan, &whole_axis(&plan, false)), 4);
+}
+
+#[test]
+fn a_step_that_starts_by_itself_waits_for_no_click_on_the_axis() {
+    let deck = deck(&[timed_slide()]);
+    let plan = ShowPlan::new(&deck);
+    let axis = whole_axis(&plan, false);
+    assert_eq!(play_through(&plan, &axis), 1);
+    let rests = |segment: &Segment| -> Vec<(usize, f64)> {
+        let rests = segment.pieces.iter().filter(|p| p.kind == PieceKind::Rest);
+        rests.map(|p| (p.step, p.length)).collect()
+    };
+    assert_eq!(rests(&axis.segments()[0]), [(1, 500.0)]);
+    // The slide's own steps say the same.
+    let clips = SlideTimeline::read(&deck, 0).expect("a timeline").clips();
+    let after: Vec<Option<f64>> = clips.steps.iter().map(|step| step.after).collect();
+    assert_eq!(after, [None, Some(0.0), Some(500.0), None, Some(0.0)]);
+    let steps = clips.steps.iter().map(|step| (step.reach(0.0), step.after));
+    assert_eq!(rests(&Segment::of_steps(0, steps, &SCALE)), [(1, 500.0)]);
 }
 
 #[test]

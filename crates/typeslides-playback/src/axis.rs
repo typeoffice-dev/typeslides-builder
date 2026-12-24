@@ -42,7 +42,8 @@ pub enum PieceKind {
     Run,
     /// The wait for the click that ends a step: as long as it was recorded, or of no length.
     Wait,
-    /// What is left of the time after which the slide is left by itself (`advTm`).
+    /// The time after a step's effects before the show goes on by itself: what is left of the
+    /// slide's own (`advTm`), or the delay of a step that starts without a click.
     Rest,
     /// Width without time: a slide filled up to its least width, the gap to the next one.
     Pad,
@@ -111,23 +112,31 @@ pub struct Segment {
 }
 
 impl Segment {
-    /// The steps of one slide alone, each as long as `reaches` says in ms
-    /// ([`StepClips::reach`](crate::StepClips::reach)), and after each the wait for its click.
+    /// The steps of one slide alone. Each lasts as long as it reaches in ms
+    /// ([`StepClips::reach`](crate::StepClips::reach)); the wait for a click stands before one that
+    /// does not start by itself ([`StepClips::after`](crate::StepClips::after)), and after the last.
     #[must_use]
     pub fn of_steps(
         slide: usize,
-        reaches: impl IntoIterator<Item = f64>,
+        steps: impl IntoIterator<Item = (f64, Option<f64>)>,
         scale: &AxisScale,
     ) -> Self {
         let mut segment = Self {
             slide,
             ..Self::default()
         };
-        for (step, reach) in reaches.into_iter().enumerate() {
+        let mut steps = steps.into_iter().enumerate().peekable();
+        while let Some((step, (reach, _))) = steps.next() {
             segment.run(step, reach, scale);
             segment.body.1 = segment.width();
             segment.settles += reach;
-            segment.push(PieceKind::Wait, step, 0.0, scale.wait);
+            match steps.peek().and_then(|(_, (_, after))| *after) {
+                Some(after) => {
+                    segment.rest(step, after, scale);
+                    segment.settles += after;
+                }
+                None => segment.push(PieceKind::Wait, step, 0.0, scale.wait),
+            }
         }
         segment
     }
@@ -266,6 +275,13 @@ impl Segment {
     fn run(&mut self, step: usize, length: f64, scale: &AxisScale) {
         self.push(PieceKind::Run, step, length, scale.width(length));
     }
+
+    /// Adds the time after step `step` before the show goes on by itself, when there is any.
+    fn rest(&mut self, step: usize, length: f64, scale: &AxisScale) {
+        if length > 0.0 {
+            self.push(PieceKind::Rest, step, length, scale.width(length));
+        }
+    }
 }
 
 #[cfg(test)]
@@ -282,7 +298,7 @@ mod tests {
 
     /// A slide where nothing starts by itself, then a click of 2550 ms and one of 1650 ms.
     fn steps() -> Segment {
-        Segment::of_steps(2, [0.0, 2550.0, 1650.0], &SCALE)
+        Segment::of_steps(2, [0.0, 2550.0, 1650.0].map(|reach| (reach, None)), &SCALE)
     }
 
     #[test]
@@ -307,6 +323,36 @@ mod tests {
             assert_eq!(piece.step, step, "{t}");
             assert!((at - t).abs() < 1e-9, "{t} came back as {at}");
         }
+    }
+
+    #[test]
+    fn a_step_that_starts_by_itself_follows_the_one_before_it_without_a_wait() {
+        let steps = [
+            (0.0, None),
+            (1000.0, None),
+            (500.0, Some(250.0)),
+            (0.0, Some(0.0)),
+        ];
+        let segment = Segment::of_steps(0, steps, &SCALE);
+        let kinds: Vec<(PieceKind, usize)> =
+            segment.pieces.iter().map(|p| (p.kind, p.step)).collect();
+        assert_eq!(
+            kinds,
+            [
+                (PieceKind::Run, 0),
+                (PieceKind::Wait, 0),
+                (PieceKind::Run, 1),
+                (PieceKind::Rest, 1),
+                (PieceKind::Run, 2),
+                (PieceKind::Run, 3),
+                (PieceKind::Wait, 3),
+            ]
+        );
+        assert_eq!(segment.x(2, 0.0), Some(28.0 + 240.0 + 60.0));
+        let to = |step, t| Passed::To { step, t };
+        assert_eq!(segment.passed(1, 900.0, 200.0), to(1, 1100.0));
+        assert_eq!(segment.passed(1, 900.0, 400.0), to(2, 50.0));
+        assert_eq!(segment.passed(2, 50.0, -100.0), to(1, 1200.0));
     }
 
     #[test]

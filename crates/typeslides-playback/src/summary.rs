@@ -215,6 +215,14 @@ impl SlideSummary {
         length.and_then(|step| step.rest).unwrap_or(0)
     }
 
+    /// How long after the end of step `step` the one after it starts by itself, in ms; `None` where
+    /// it waits for a click: it states no time of its own, or the step has no end to count from.
+    pub(crate) fn follows(&self, step: usize) -> Option<u32> {
+        let next = self.lengths.steps.get(step + 1)?;
+        self.lengths.steps.get(step)?.end?;
+        next.after
+    }
+
     /// Whether a click starts step `step`: step 0 starts with the slide and a timed one by itself.
     fn on_click(&self, step: usize) -> bool {
         let length = self.lengths.steps.get(step);

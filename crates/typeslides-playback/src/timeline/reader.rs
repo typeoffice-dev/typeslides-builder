@@ -420,8 +420,8 @@ impl Reader<'_> {
         step
     }
 
-    /// One child of a sequence, read as a step that starts at 0 and plays at `place`.
-    fn step(&mut self, child: &p::TimeNodeListChoiceChoice, place: CallPlace) -> Step {
+    /// One child of a sequence, read as a step that starts at 0.
+    fn step(&mut self, child: &p::TimeNodeListChoiceChoice) -> Step {
         let mut step = Step::default();
         let mut times = NodeTimes::default();
         let context = Context::default();
