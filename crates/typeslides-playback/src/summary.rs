@@ -10,6 +10,7 @@ use typeslides_model::schema::p;
 use crate::clock::{CallPlace, MediaCall, TimedCall};
 use crate::course::{Awaited, Came, Course};
 use crate::input::TriggerEvent;
+use crate::motion::advances_after;
 use crate::ms;
 use crate::recorded::Recorded;
 use crate::slide_timing::SlideTiming;
@@ -159,9 +160,7 @@ impl SlideSummary {
             step_ends: ends(&lengths.steps),
             transition: Transition::of(t, &slide.key),
             advance_on_click: t.and_then(|t| t.adv_click).unwrap_or(true),
-            advance_after: t
-                .and_then(|t| t.adv_tm.as_deref())
-                .and_then(|a| a.trim().parse::<u32>().ok()),
+            advance_after: advances_after(&slide.slide),
             hidden: slide.slide.show == Some(false),
             triggers: read
                 .triggers

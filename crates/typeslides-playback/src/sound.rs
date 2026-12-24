@@ -143,6 +143,22 @@ pub enum TransitionSound {
     Stop,
 }
 
+impl TransitionSound {
+    /// What `transition`, of a slide whose relationships are `rels`, does to sound; none
+    /// when it leaves it alone or names a file the slide does not hold.
+    #[must_use]
+    pub fn of(transition: &p::SlideTransition, rels: &[Relationship]) -> Option<Self> {
+        match transition.snd_ac.as_deref()?.choice.as_ref()? {
+            p::TransitionSoundActionChoiceChoice::StSnd(start) => {
+                let mut sound = effect_sound(start.snd.as_deref()?, rels)?;
+                sound.looped = start.loop_.unwrap_or(false);
+                Some(Self::Start(sound))
+            }
+            p::TransitionSoundActionChoiceChoice::EndSnd(_) => Some(Self::Stop),
+        }
+    }
+}
+
 /// What a click or a pointer over a shape's hyperlink does besides following it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LinkFeedback {
@@ -215,15 +231,7 @@ impl SlideSound {
             .slide
             .transition
             .as_deref()
-            .and_then(|t| t.snd_ac.as_deref())
-            .and_then(|s| match s.choice.as_ref()? {
-                p::TransitionSoundActionChoiceChoice::StSnd(start) => {
-                    let mut sound = effect_sound(start.snd.as_deref()?, rels)?;
-                    sound.looped = start.loop_.unwrap_or(false);
-                    Some(TransitionSound::Start(sound))
-                }
-                p::TransitionSoundActionChoiceChoice::EndSnd(_) => Some(TransitionSound::Stop),
-            });
+            .and_then(|t| TransitionSound::of(t, rels));
         out
     }
 }
@@ -507,52 +515,4 @@ fn nodes(timing: &p::SlideTiming, media: &mut BTreeMap<String, MediaObject>) {
             object.ends = node.c_tn.as_deref().map(MediaEnds::of).unwrap_or_default();
         }
     }
-}
-
-/// How long the RIFF WAVE file `bytes` plays, in ms: its `data` chunk's size over the byte rate
-/// its `fmt ` chunk states; `None` for another file or one whose chunks do not read. Reads at
-/// most [`WAV_CHUNKS`] chunk headers.
-pub(crate) fn wav_length_ms(bytes: &[u8]) -> Option<f64> {
-    if bytes.len() < 12 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
-        return None;
-    }
-    let mut at = 12;
-    let (mut rate, mut data) = (None, None);
-    for _ in 0..WAV_CHUNKS {
-        let header = bytes.get(at..at + 8)?;
-        let size = u32::from_le_bytes([header[4], header[5], header[6], header[7]]) as usize;
-        match &header[0..4] {
-            b"fmt " => {
-                // Format, channels and sample rate come before the byte rate.
-                let fmt = bytes.get(at + 8..at + 20)?;
-                rate = Some(u32::from_le_bytes([fmt[8], fmt[9], fmt[10], fmt[11]]));
-            }
-            b"data" => data = Some(size),
-            _ => {}
-        }
-        if let (Some(rate), Some(data)) = (rate, data) {
-            return (rate > 0).then(|| data as f64 * 1000.0 / f64::from(rate));
-        }
-        // Chunks are padded to an even size.
-        at = at.checked_add(8 + size + (size & 1))?;
-    }
-    None
-}
-
-/// The most chunk headers [`wav_length_ms`] reads before it gives up.
-const WAV_CHUNKS: usize = 64;
-
-/// How long the slide's sound file that the relationship `rel` of the slide at `index` names
-/// plays, in ms, when it is a WAV file of the deck.
-pub(crate) fn sound_length(deck: &Deck, index: usize, rel: &str) -> Option<f64> {
-    let slide = deck.slides.get(index)?;
-    let path = slide
-        .rels
-        .iter()
-        .find(|r| r.id == rel)
-        .and_then(|r| match &r.target {
-            RelTarget::Asset(path) => Some(path.as_str()),
-            _ => None,
-        })?;
-    wav_length_ms(&deck.assets.load(path).ok()?)
 }

@@ -48,7 +48,9 @@ pub mod formula;
 mod graphic;
 mod input;
 mod laser;
+mod media_length;
 mod morph;
+mod motion;
 mod noise;
 mod path;
 mod placeholders;
@@ -133,6 +135,8 @@ pub use course::Course;
 pub use error::{PlaybackError, Skipped};
 pub use input::{Fired, TriggerEvent};
 pub use laser::LaserTraces;
+pub use media_length::narration_end;
+pub use motion::{advances_after, has_motion};
 pub use recorded_ink::RecordedInk;
 pub use redraw::{Redraw, SlideRedraw};
 pub use route::Route;
@@ -150,7 +154,9 @@ pub use targets::{Rest, Target};
 use time::NEVER;
 pub use timeline::Unplayed;
 use transition::Transition;
-pub use transition::{MorphOption, TransitionKind, random_choices, random_pick, transition};
+pub use transition::{
+    MorphOption, TransitionKind, random_choices, random_pick, stated_duration, transition,
+};
 
 /// A picture the backends draw: a display list and the faces its glyph runs name, index for
 /// index with its face table.
