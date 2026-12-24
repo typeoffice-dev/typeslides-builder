@@ -96,6 +96,12 @@ impl NewBlock {
             (self.width, self.height),
         )
     }
+
+    /// The call as an item of a layout, which gives it its place: at the size it states and, in
+    /// a direction it states none, its content's.
+    pub fn item(&self) -> Node {
+        self.call.call.clone()
+    }
 }
 
 /// How a call of `component` drawn by `by` says where it stands, before anything is drawn: a
