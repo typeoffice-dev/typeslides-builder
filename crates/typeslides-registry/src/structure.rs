@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use serde::Serialize;
 
-pub use crate::library::{Numbered, WrittenNumber, written_numbers};
+pub use crate::library::{Numbered, WrittenName, WrittenNumber, written_names, written_numbers};
 
 use crate::Registry;
 use typecore_model::language::{Catalog, Language};
@@ -92,6 +92,8 @@ pub struct SlideEntry {
     pub footnotes: Vec<u32>,
     /// Whether it holds a `Footnotes`.
     pub footnote_list: bool,
+    /// How many `Agenda`s stand on it.
+    pub agendas: usize,
 }
 
 /// One footnote: every `Footnote` of an identity, in deck order of the first.
@@ -149,6 +151,8 @@ pub(crate) struct Facts {
     footnote_list: bool,
     /// Whether it holds a `SourceList`.
     source_list: bool,
+    /// How many `Agenda`s it holds.
+    agendas: usize,
     /// The text of its first title placeholder.
     title: Option<String>,
     /// The slide keys its `SlideRef`s refer to, in tree order.
@@ -182,6 +186,7 @@ impl Facts {
             }
             "Footnotes" => self.footnote_list = true,
             "SourceList" => self.source_list = true,
+            "Agenda" => self.agendas += 1,
             _ => {}
         }
         if self.title.is_none() && is_title(node) {
@@ -199,6 +204,7 @@ impl Facts {
         self.footnotes.extend(other.footnotes.iter().cloned());
         self.footnote_list |= other.footnote_list;
         self.source_list |= other.source_list;
+        self.agendas += other.agendas;
         self.refs.extend(other.refs.iter().cloned());
         if self.title.is_none() {
             self.title.clone_from(&other.title);
@@ -209,21 +215,33 @@ impl Facts {
 /// The `Footnote`s of `node`'s subtree that the deck structure numbers, in tree order: one in a
 /// slide's notes or in a comment is not on the slide.
 pub fn footnotes_in(node: &Node) -> Vec<&Node> {
-    fn walk<'n>(node: &'n Node, out: &mut Vec<&'n Node>) {
+    on_slide(node, "Footnote")
+}
+
+/// The `Agenda`s of `node`'s subtree that the deck structure counts, in tree order: one in a
+/// slide's notes or in a comment is not on the slide.
+pub fn agendas_in(node: &Node) -> Vec<&Node> {
+    on_slide(node, "Agenda")
+}
+
+/// The elements of `component`, which holds none of its own, in `node`'s subtree, in tree order,
+/// without those of the parts that are not on the slide.
+fn on_slide<'n>(node: &'n Node, component: &str) -> Vec<&'n Node> {
+    fn walk<'n>(node: &'n Node, component: &str, out: &mut Vec<&'n Node>) {
         match node.component.as_str() {
             c if OFF_SLIDE.contains(&c) => {}
-            "Footnote" => out.push(node),
+            c if c == component => out.push(node),
             _ => {
                 for child in &node.children {
                     if let Child::Node(n) = child {
-                        walk(n, out);
+                        walk(n, component, out);
                     }
                 }
             }
         }
     }
     let mut out = Vec::new();
-    walk(node, &mut out);
+    walk(node, component, &mut out);
     out
 }
 
@@ -440,6 +458,7 @@ impl DeckStructure {
                 title: facts.title,
                 footnotes: numbers,
                 footnote_list: facts.footnote_list,
+                agendas: facts.agendas,
             });
         }
         (out, checks)
@@ -697,6 +716,7 @@ impl StructureMemo {
             || !quiet(&facts)
             || was.footnote_list != facts.footnote_list
             || was.source_list != facts.source_list
+            || was.agendas != facts.agendas
         {
             return None;
         }
