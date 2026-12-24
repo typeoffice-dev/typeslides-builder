@@ -243,13 +243,13 @@ fn looking() -> Files {
         &mut files,
         "slides/contents.tsx",
         "<Footnote id=\"filings\">",
-        "<Footnote id=\"filings\" size=\"14pt\" bold rPr={{ spc: 100 }}>",
+        "<Footnote id=\"filings\" size=\"14pt\" bold rPr={{ spc: \"1pt\" }}>",
     );
     edit(
         &mut files,
         "slides/contents.tsx",
         "<SlideRef key=\"ref\"",
-        "<SlideRef key=\"ref\" italic size=\"14pt\" fill=\"#1F4E79\" rPr={{ spc: 100 }}",
+        "<SlideRef key=\"ref\" italic size=\"14pt\" fill=\"#1F4E79\" rPr={{ spc: \"1pt\" }}",
     );
     files
 }
@@ -369,17 +369,24 @@ fn a_slide_reference_takes_no_link_and_no_text_of_a_run() {
         &mut files,
         "slides/contents.tsx",
         "<SlideRef key=\"ref\"",
-        "<SlideRef key=\"ref\" size={14}",
+        "<R size={14}>7</R><SlideRef key=\"ref\" size={14}",
+    );
+    edit(
+        &mut files,
+        "slides/contents.tsx",
+        "import { ",
+        "import { R, ",
     );
     let Err(DocError::Model(found)) = build(&files, ENTRY, None) else {
         panic!("a bare size is taken");
     };
-    assert!(
-        found
-            .iter()
-            .any(|d| d.code == Code::UnitMissing && d.prop.as_deref() == Some("size")),
-        "{found:?}"
-    );
+    let bare: Vec<_> = found
+        .iter()
+        .filter(|d| d.code == Code::UnitMissing)
+        .map(|d| (d.prop.as_deref(), d.message.as_str()))
+        .collect();
+    assert_eq!(bare.len(), 2, "{found:?}");
+    assert_eq!(bare[0], bare[1]);
 }
 
 #[test]
@@ -485,9 +492,14 @@ fn stands(xml: &str, name: &str) -> (i64, i64) {
                 .any(|n| n.has_tag_name("cNvPr") && n.attribute("name") == Some(name))
         })
         .unwrap_or_else(|| panic!("no shape {name:?}"));
+    // A shape's extension list has elements named `ext` as well: only the transform states a size.
+    let transform = shape
+        .descendants()
+        .find(|n| n.has_tag_name("xfrm"))
+        .unwrap_or_else(|| panic!("no transform of {name:?}: {xml}"));
     let of = |tag: &str, attribute: &str| {
-        shape
-            .descendants()
+        transform
+            .children()
             .find(|n| n.has_tag_name(tag))
             .and_then(|n| n.attribute(attribute))
             .and_then(|v| v.parse().ok())
