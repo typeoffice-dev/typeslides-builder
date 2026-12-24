@@ -36,8 +36,10 @@ use typeslides_registry::variants::{DEFAULT_SLIDE_SIZE, slide_size};
 use typeslides_registry::{Registry, hex_sha256};
 
 use crate::beside::Beside;
-use crate::calls::{Made, made, pinned_config, show_picture, swapped};
-use crate::frames::{dressed_as, filling, framed, in_the_corner, nodes, on_stage, standing_in};
+use crate::calls::{Made, Swapped, made, pinned_config, show_picture, swapped};
+use crate::frames::{
+    Fills, dressed_as, filling, framed, in_the_corner, nodes, on_stage, standing_in,
+};
 use crate::pattern_roles::identity;
 use crate::patterns::{as_drawn, check_tree_design};
 use typecore_lang::QueryError;
@@ -406,7 +408,8 @@ pub enum PreviewSource {
     /// The call at an element path of the deck as a swap to the design leaves it, with the
     /// settings of the request laid over its own, on a slide of the look of its own: at
     /// `frame`, where the deck draws it now ([`call_frame`](crate::call_frame)), or, for none,
-    /// where the call itself says.
+    /// where the call itself says. A design of another component draws what the role mapping
+    /// carries to it, filling `frame` along the sides the swapped call fills in the deck.
     Element {
         element: String,
         frame: Option<Frame>,
@@ -559,7 +562,7 @@ pub fn design_preview<R: Clone>(
     let SampleDeck { files, tree, .. } = *deck;
     let components = DeckComponents::of_files(registry, files);
     let design = (request.component, request.design);
-    let (made, slide, layout, at) = match request.source {
+    let (Swapped { made, fills }, slide, layout, at) = match request.source {
         PreviewSource::Element { element, frame } => {
             let made = swapped(
                 registry,
@@ -577,7 +580,10 @@ pub fn design_preview<R: Clone>(
             (made, own, layout, frame.as_ref())
         }
         PreviewSource::Sample(spec) => (
-            made(registry, &components, deck, design, spec, request.settings)?,
+            Swapped {
+                made: made(registry, &components, deck, design, spec, request.settings)?,
+                fills: Fills::BOX,
+            },
             Node::new("Slide"),
             request.layout,
             None,
@@ -610,7 +616,8 @@ pub fn design_preview<R: Clone>(
             slide_size(tree).unwrap_or(DEFAULT_SLIDE_SIZE),
         ),
         (PreviewSource::Element { .. }, Some(frame)) if !slide_level => {
-            framed(made.evaluated(registry, filling(call, frame))?, frame)
+            let call = made.evaluated(registry, filling(call, frame, fills))?;
+            framed(call, frame, fills)
         }
         _ => made.evaluated(registry, call)?,
     };

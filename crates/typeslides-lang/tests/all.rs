@@ -9,6 +9,7 @@ mod call_frame;
 mod checker;
 mod checker_edits;
 mod checker_steps;
+mod component_swap;
 mod context;
 mod data;
 mod deck_design_checks;

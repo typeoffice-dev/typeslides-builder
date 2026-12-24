@@ -55,6 +55,12 @@ pub const FOLDER: &str = "components";
 /// The deck module that names each component's tag as a constant.
 pub const INDEX: &str = "components/index.ts";
 
+/// The deck path of the contract of the deck component `tag`.
+#[must_use]
+pub fn contract_path(tag: &str) -> String {
+    format!("{FOLDER}/{tag}/component.json")
+}
+
 /// The props a call places what its design draws by: its box and its name, and every prop an
 /// element inside a container takes. A design receives them with the roles and settings and
 /// writes them where it places its drawing.
@@ -139,13 +145,14 @@ pub struct ContractMapping<'a> {
 }
 
 /// A role as both kinds of contract state it.
-#[derive(Debug, Clone, Copy)]
-struct Role<'a> {
-    name: &'a str,
-    kind: RoleKind,
-    required: bool,
-    children: bool,
-    max: Option<u32>,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ContractRole<'a> {
+    pub name: &'a str,
+    pub kind: RoleKind,
+    pub required: bool,
+    /// Whether a call writes it as its children rather than as a prop.
+    pub children: bool,
+    pub max: Option<u32>,
 }
 
 impl<'a> ContractRef<'a> {
@@ -187,12 +194,17 @@ impl<'a> ContractRef<'a> {
         }
     }
 
-    /// The role named `name`: its name and whether the call writes it as children.
-    pub fn role(&self, name: &str) -> Option<(&'a str, bool)> {
-        self.roles()
-            .into_iter()
-            .find(|r| r.name == name)
-            .map(|r| (r.name, r.children))
+    /// The library's contract, where it is one.
+    pub fn library(&self) -> Option<&'static ComponentContract> {
+        match self {
+            ContractRef::Deck(_) => None,
+            ContractRef::Library(c) => Some(c),
+        }
+    }
+
+    /// The role named `name`.
+    pub fn role(&self, name: &str) -> Option<ContractRole<'a>> {
+        self.roles().into_iter().find(|r| r.name == name)
     }
 
     /// The role mapping to the component `target` that the contract declares.
@@ -232,12 +244,13 @@ impl<'a> ContractRef<'a> {
         }
     }
 
-    fn roles(&self) -> Vec<Role<'a>> {
+    /// The roles the contract declares, in its order.
+    pub fn roles(&self) -> Vec<ContractRole<'a>> {
         match self {
             ContractRef::Deck(c) => c
                 .roles
                 .iter()
-                .map(|r| Role {
+                .map(|r| ContractRole {
                     name: &r.name,
                     kind: r.kind,
                     required: r.required,
@@ -248,7 +261,7 @@ impl<'a> ContractRef<'a> {
             ContractRef::Library(c) => c
                 .roles
                 .iter()
-                .map(|r| Role {
+                .map(|r| ContractRole {
                     name: r.name,
                     kind: r.kind,
                     required: r.required,
@@ -296,9 +309,9 @@ pub struct Drawing<'a> {
 }
 
 impl Drawing<'_> {
-    /// The props a call of this design takes beyond the placement props: the roles written as
-    /// props, the settings, `design` and the drawing design's settings.
-    pub fn takes(&self) -> Vec<&str> {
+    /// Every prop a call of this design takes: the roles written as props, the settings,
+    /// `design`, the drawing design's settings and the props that place the call.
+    pub fn call_props(&self) -> Vec<&str> {
         let mut out: Vec<&str> = self
             .contract
             .roles()
@@ -309,6 +322,8 @@ impl Drawing<'_> {
         out.extend(self.contract.settings());
         out.push(DESIGN_PROP);
         out.extend(self.settings.iter().copied());
+        out.extend_from_slice(PLACEMENT_PROPS);
+        out.extend_from_slice(ITEM_PROPS);
         out
     }
 }
@@ -619,7 +634,7 @@ impl DeckComponents {
                 let cycle = accepts_cycle(&c.tag, &accepts)?;
                 Some(invalid(
                     CONTRACT_INVALID,
-                    &format!("{FOLDER}/{}/component.json", c.tag),
+                    &contract_path(&c.tag),
                     format!(
                         "its component roles accept a call of itself: {}",
                         cycle.join(" → ")
@@ -935,24 +950,12 @@ impl DeckComponents {
         let drawing = resolved.map_err(|message| {
             Box::new(Diagnostic::new(Code::LibraryInvalid, format!("<{tag}> {message}")).at(call))
         })?;
-        let takes = drawing.takes();
-        for name in call.props.keys() {
-            let name = name.as_str();
-            if takes.contains(&name)
-                || PLACEMENT_PROPS.contains(&name)
-                || ITEM_PROPS.contains(&name)
-            {
-                continue;
-            }
-            let offered = takes
-                .iter()
-                .chain(PLACEMENT_PROPS)
-                .chain(ITEM_PROPS)
-                .copied();
+        let takes = drawing.call_props();
+        if let Some(name) = call.props.keys().find(|n| !takes.contains(&n.as_str())) {
             return Err(Box::new(
                 Diagnostic::new(Code::PropUnknown, format!("<{tag}> has no prop {name}"))
                     .prop(name)
-                    .expected(nearest(name, offered, 5))
+                    .expected(nearest(name, takes.iter().copied(), 5))
                     .at(call),
             ));
         }
@@ -1104,7 +1107,7 @@ fn check(registry: &Registry, component: &DeckComponent) -> Vec<Diagnostic> {
     let library = registry.contract(tag);
     match (&component.contract, library) {
         (Some(c), _) => {
-            let file = format!("{folder}/component.json");
+            let file = contract_path(tag);
             let mut fail = |message: String| out.push(invalid(CONTRACT_INVALID, &file, message));
             if c.id != tag {
                 fail(format!(

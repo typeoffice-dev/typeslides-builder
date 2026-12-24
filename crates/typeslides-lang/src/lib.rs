@@ -31,6 +31,7 @@ mod calls;
 mod catalog;
 #[cfg(feature = "catalog-files")]
 mod catalog_files;
+mod component_swap;
 mod deck_designs;
 mod describe;
 mod design_offers;
@@ -85,6 +86,10 @@ pub use catalog::{
 };
 #[cfg(feature = "catalog-files")]
 pub use catalog_files::{catalog_file, catalog_paths, new_deck};
+pub use component_swap::{
+    ComponentOffer, ComponentOffers, ComponentSwap, ComponentSwapSources, component_offers,
+    component_swap_sources, mapped_components, swap_component_edits,
+};
 pub use deck_designs::{
     deck_design_diagnostics, deck_designs, designs_diagnostics, designs_written,
 };
@@ -98,8 +103,8 @@ pub use design_offers::{
     design_swap_sources,
 };
 pub use designs::{
-    ComponentSwap, DesignSwap, HiddenContent, hidden_content, hidden_content_with,
-    needs_component_update, swap_component_edits, swap_design_edits,
+    DesignSwap, HiddenContent, hidden_content, hidden_content_with, needs_component_update,
+    swap_design_edits,
 };
 pub use diff::{DiagnosticGroup, DiffReport, ElementChange, Snapshot, diff_report};
 pub use edit::{EditOutcome, EditRequest, LiveDeck, apply_edit};

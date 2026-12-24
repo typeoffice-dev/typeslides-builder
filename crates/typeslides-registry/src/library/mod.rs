@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use crate::Registry;
-use crate::contract::DESIGN_PROP;
+use crate::contract::{ComponentContract, DESIGN_PROP, DesignMeta};
 use crate::convenience::CONVENIENCE;
 use crate::deck::SLOTTED;
 use crate::deck::resite::Moves;
@@ -445,14 +445,15 @@ impl Registry {
             .collect()
     }
 
-    /// Every prop a call of `component`'s own tag drawn through its design `design` takes:
-    /// the roles written as props, the settings, `design`, the drawing design's settings and
-    /// the layout props the component hands its expansion's root. `None` for a component or
-    /// design the library does not have. A swap to another component keeps only these
-    /// (`docs/design/component-model.md`, 「바꾸기」).
-    pub fn call_props(&self, component: &str, design: &str) -> Option<Vec<&'static str>> {
-        let contract = self.contract(component)?;
-        let drawing = self.design_drawing(component, design)?;
+    /// Every prop a call of `contract`'s own tag takes where the design `drawing` draws it:
+    /// the roles written as props, the settings, `design`, the design's settings and the
+    /// layout props the component hands its expansion's root. A swap to another component
+    /// keeps only these (`docs/design/component-model.md`, 「바꾸기」).
+    pub fn call_props(
+        &self,
+        contract: &ComponentContract,
+        drawing: &DesignMeta,
+    ) -> Vec<&'static str> {
         let mut out: Vec<&'static str> = contract
             .roles
             .iter()
@@ -462,10 +463,10 @@ impl Registry {
         out.extend(contract.settings.iter().map(|s| s.name));
         out.push(DESIGN_PROP);
         out.extend(drawing.settings.iter().map(|s| s.name));
-        if let Some(record) = record(component) {
+        if let Some(record) = record(contract.id) {
             out.extend(layout_props(record));
         }
-        Some(out)
+        out
     }
 
     /// The names of the native designs the registry can expand.

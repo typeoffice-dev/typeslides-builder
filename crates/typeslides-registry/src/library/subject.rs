@@ -140,6 +140,15 @@ pub struct Insert {
 }
 
 impl Insert {
+    /// What `contract` states of an insert: nothing for a contract of the deck that states
+    /// none.
+    pub fn of_contract(contract: ContractRef<'_>) -> Insert {
+        match contract {
+            ContractRef::Deck(c) => c.insert.as_ref().map(Insert::of_file).unwrap_or_default(),
+            ContractRef::Library(c) => Insert::of_meta(&c.insert),
+        }
+    }
+
     pub fn of_meta(i: &InsertMeta) -> Insert {
         Insert {
             width: i.width.map(str::to_string),
@@ -196,12 +205,12 @@ impl Accepted {
         }
     }
 
-    fn of_contract(c: ContractRef<'_>) -> Accepted {
-        match c {
+    fn of_contract(contract: ContractRef<'_>) -> Accepted {
+        match contract {
             ContractRef::Deck(c) => Accepted {
                 roles: c.roles.iter().map(SampleRole::of_file).collect(),
                 settings: c.settings.iter().map(SampleSetting::of_file).collect(),
-                insert: c.insert.as_ref().map(Insert::of_file).unwrap_or_default(),
+                insert: Insert::of_contract(contract),
                 relations: c.relations.clone(),
             },
             ContractRef::Library(c) => Accepted::of_library(c),

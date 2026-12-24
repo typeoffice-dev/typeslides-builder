@@ -6,8 +6,8 @@
 //!
 //! Live editing: the offers read the call, the records of its component and the versions the
 //! deck pins, and draw nothing. A swap reads the module the call is written in, the deck's
-//! config and, for a call by an alias, the variant files its keys may stand in; none of it
-//! grows with the deck's slides.
+//! config and, for a call by an alias, the variant files its keys may stand in
+//! ([`files_of_call`]); none of it grows with the deck's slides.
 
 use std::collections::BTreeMap;
 
@@ -20,12 +20,12 @@ use typecore_registry::{Node, Prop};
 use typeslides_author::print_value;
 use typeslides_doc::SourceEdit;
 use typeslides_registry::Registry;
-use typeslides_registry::contract::{DeckComponents, Level};
+use typeslides_registry::contract::{DeckComponents, INDEX, Level, contract_path};
 use typeslides_registry::pins::{CONFIG, Pins};
 
 use crate::ast::SLIDES_LANG;
 use crate::designs::{
-    DesignSwap, callee, needs_component_update, put_in, removed_between, swap_design_edits,
+    DesignSwap, Drawn, callee, needs_component_update, put_in, removed_between, swap_design_edits,
 };
 
 /// The folder of a deck's variant files.
@@ -112,12 +112,13 @@ pub fn design_offers(
     let pins = Pins::of_files(files);
     let own = Some(components);
     let callee = callee(registry, own, tree, element, &pins)?;
+    let hides = |by: &Drawn<'_>| by.hidden(registry, own, callee.node, callee.contract, &pins);
     let offer = |design: String| {
         // The design the call draws through stays at the version it draws at.
         if design == callee.current.id() {
             return Ok(DesignOffer {
                 design,
-                hidden: callee.current.hidden(registry, own, &callee, &pins),
+                hidden: hides(&callee.current),
                 removed: Vec::new(),
                 needs_update: false,
             });
@@ -133,7 +134,7 @@ pub fn design_offers(
         );
         let (hidden, removed, needs_update) = match next {
             Ok((next, _)) => (
-                next.hidden(registry, own, &callee, &pins),
+                hides(&next),
                 removed_between(registry, own, &callee.current, &next, callee.node, &pins),
                 false,
             ),
@@ -185,11 +186,16 @@ pub fn design_swap_sources(
     let own = Some(components);
     let pins = Pins::of_files(files);
     let callee = callee(registry, own, tree, element, &pins)?;
-    let files = files_of_call(registry, files, callee.node)?;
+    // A call by an alias is written under its component's own tag.
+    let retagged = registry.alias(&callee.node.component);
+    let retagged = retagged.map(|alias| alias.component);
+    let files = files_of_call(files, callee.node, retagged)?;
     let swap = match callee.current.id() == design {
         false => swap_design_edits(registry, own, &files, tree, element, design)?,
         true => DesignSwap {
-            hidden: callee.current.hidden(registry, own, &callee, &pins),
+            hidden: callee
+                .current
+                .hidden(registry, own, callee.node, callee.contract, &pins),
             component: callee.component,
             from: design.to_string(),
             to: design.to_string(),
@@ -222,18 +228,21 @@ pub fn design_swap_sources(
     Ok(DesignSwapSources { swap, files, edits })
 }
 
-/// The files an edit of the call `node` reads and writes: the module it is written in, the
-/// deck's config and, for a call by an alias, whose tag a swap writes anew, the variant files.
-fn files_of_call(
-    registry: &Registry,
+/// The files an edit of the call `node` reads and writes: the module it is written in and the
+/// deck's config; where the edit writes the call under another tag, `retagged`, the variant
+/// files too, whose keys may name the call, and for a component of the deck its contract and
+/// the module that exports its tag.
+pub(crate) fn files_of_call(
     files: &dyn DocumentFiles,
     node: &Node,
+    retagged: Option<&str>,
 ) -> Result<Files, QueryError> {
     let mut paths: Vec<String> = Vec::new();
     paths.extend(node.source.iter().map(|s| s.file.clone()));
     paths.push(CONFIG.to_string());
-    if registry.alias(&node.component).is_some() {
+    if let Some(tag) = retagged {
         paths.extend(files.paths_under(VARIANTS).map(str::to_string));
+        paths.extend([contract_path(tag), INDEX.to_string()]);
     }
     paths
         .into_iter()

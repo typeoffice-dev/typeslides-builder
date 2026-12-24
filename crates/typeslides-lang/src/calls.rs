@@ -1,8 +1,8 @@
 //! A call a gallery puts into a deck (`docs/design/component-model.md`, live editing path and
 //! versions): [`new_call`] gives the call an author would write of a design, with the content and
 //! the settings a new block starts from, and [`swapped`] a call of the deck as a swap to
-//! another design leaves it, each with the library versions the edit that writes it pins. A
-//! preview draws the call an edit writes, because both take it from here.
+//! another design or another component leaves it, each with the library versions the edit that
+//! writes it pins. A preview draws the call an edit writes, because both take it from here.
 
 use std::collections::BTreeMap;
 use std::iter;
@@ -15,14 +15,16 @@ use typecore_registry::{Child, Node, Prop};
 use typeslides_doc::Diagnostic;
 use typeslides_registry::Registry;
 use typeslides_registry::contract::{
-    ComponentContract, DESIGN_PROP, DeckComponents, Facets, RoleKind, SampleRole, SampleSpec,
-    Subject, facets,
+    ComponentContract, ContractRef, DESIGN_PROP, DeckComponents, Facets, RoleKind, SampleRole,
+    SampleSpec, Subject, facets,
 };
 use typeslides_registry::pins::{self, CONFIG, Pins};
 
 use crate::ast::config_json::pinned;
+use crate::component_swap::carried_call;
 use crate::deck_designs::{deck_drawn, evaluated};
-use crate::designs::{Drawn, callee, put_in, removed_between};
+use crate::designs::{Callee, Drawn, callee, put_in, removed_between};
+use crate::frames::Fills;
 use crate::pattern_roles::reads_of;
 use crate::patterns::{as_drawn, authored_children, drawn, written_outside};
 use crate::previews::{SampleDeck, deck_picture};
@@ -79,6 +81,13 @@ pub(crate) struct Made<'a> {
     pub(crate) by: Drawn<'a>,
     /// The files a deck design's drawing reads.
     pub(crate) reads: Option<Files>,
+}
+
+/// A call of the deck as a swap leaves it.
+pub(crate) struct Swapped<'a> {
+    pub(crate) made: Made<'a>,
+    /// How the call fills the box its block stands in.
+    pub(crate) fills: Fills,
 }
 
 /// A call of `design` of `component` with the content `sample` says and `settings` laid over
@@ -187,6 +196,35 @@ fn called(registry: &Registry, tree: &Node, component: &str) -> bool {
     holds(tree, &tags)
 }
 
+/// The contract a call of `component` that an edit puts into the deck is built by, and the pin
+/// the edit writes with it: the deck's own contract, or the library's at the version `pinned`
+/// pins it to. Where the deck pins none and `tree`, the deck evaluated, holds no call of the
+/// component, which would change with the pin, it is the library's newest version, pinned.
+/// `None` for a component with no contract.
+pub(crate) fn contract_entering<'a>(
+    registry: &Registry,
+    components: &'a DeckComponents,
+    pinned: &Pins,
+    tree: &Node,
+    component: &str,
+) -> Option<(ContractRef<'a>, Option<LibraryPin>)> {
+    let Some(newest) = registry.contract(component) else {
+        return Some((components.contract_of(registry, component)?, None));
+    };
+    if pinned.pinned_contract(component).is_none()
+        && newest.version > pins::UNPINNED
+        && !called(registry, tree, component)
+    {
+        let pin = LibraryPin {
+            key: pins::contract_key(component),
+            version: newest.version,
+        };
+        return Some((ContractRef::Library(newest), Some(pin)));
+    }
+    let contract = registry.contract_pinned(component, pinned)?;
+    Some((ContractRef::Library(contract), None))
+}
+
 /// [`new_call`] with what draws it.
 pub(crate) fn made<'a>(
     registry: &Registry,
@@ -197,27 +235,10 @@ pub(crate) fn made<'a>(
     settings: &BTreeMap<String, Prop>,
 ) -> Result<Made<'a>, QueryError> {
     let pinned = Pins::of_files(deck.files);
-    let mut pins = Vec::new();
-    let contract = match registry.contract(component) {
-        Some(newest)
-            if pinned.pinned_contract(component).is_none()
-                && newest.version > pins::UNPINNED
-                && !called(registry, deck.tree, component) =>
-        {
-            pins.push(LibraryPin {
-                key: pins::contract_key(component),
-                version: newest.version,
-            });
-            Some(newest)
-        }
-        Some(_) => registry.contract_pinned(component, &pinned),
-        None => None,
-    };
-    let version = contract
-        .map(|c| c.version)
-        .or_else(|| Some(components.contract_of(registry, component)?.version()))
+    let (contract, pin) = contract_entering(registry, components, &pinned, deck.tree, component)
         .ok_or_else(|| QueryError::edit(format!("{component} is no component with a contract")))?;
-    let (by, pin) = put_in(
+    let (version, contract) = (contract.version(), contract.library());
+    let (by, design_pin) = put_in(
         registry,
         Some(components),
         &pinned,
@@ -226,10 +247,6 @@ pub(crate) fn made<'a>(
         version,
         design,
     )?;
-    pins.extend(pin.map(|version| LibraryPin {
-        key: pins::design_key(component, &by.id()),
-        version,
-    }));
     let of_design = |e: String| QueryError::edit(format!("{component} {design}: {e}"));
     let (subject, reads) = match (&by, contract) {
         (Drawn::Library(d), Some(contract)) => (
@@ -250,7 +267,7 @@ pub(crate) fn made<'a>(
     lay(&mut call, settings);
     Ok(Made {
         call,
-        pins,
+        pins: pin.into_iter().chain(design_pin).collect(),
         contract,
         by,
         reads,
@@ -306,9 +323,49 @@ fn deck_subject(
     Ok((subject, reads))
 }
 
-/// The call at `element` of the deck as a swap to `design` of its own component leaves it: the
-/// component's tag and the design written, the design settings the new design does not take
-/// taken out, and the children its author wrote.
+/// The files the drawing of a deck design of `component` reads; `None` for a design of the
+/// library, which reads none of the deck's.
+fn reads_of_design(
+    registry: &Registry,
+    components: &DeckComponents,
+    files: &dyn DocumentFiles,
+    component: &str,
+    by: &Drawn<'_>,
+) -> Result<Option<Files>, QueryError> {
+    match by {
+        Drawn::Library(_) => Ok(None),
+        Drawn::Deck { tag, id } => deck_subject(registry, components, files, tag, id)
+            .map(|(_, reads)| Some(reads))
+            .map_err(|e| QueryError::edit(format!("{component} {id}: {e}"))),
+    }
+}
+
+/// The children the author of the call `callee` wrote in it, told apart from what its design
+/// drew among them.
+pub(crate) fn authored(
+    registry: &Registry,
+    components: &DeckComponents,
+    files: &dyn DocumentFiles,
+    callee: &Callee<'_>,
+) -> Result<Vec<Child>, QueryError> {
+    let drew = reads_of_design(
+        registry,
+        components,
+        files,
+        &callee.component,
+        &callee.current,
+    )?;
+    Ok(match drew {
+        None => authored_children(registry, callee.node),
+        Some(drew) => written_outside(callee.node, &|file| {
+            registry.design_module(file).is_some() || drew.contains_key(file)
+        }),
+    })
+}
+
+/// The call at `element` of the deck as a swap to `design` of `component` leaves it, with the
+/// children its author wrote and `settings` laid over it. A call of another component is what
+/// the role mapping of the call's own carries ([`carried_call`]).
 pub(crate) fn swapped<'a>(
     registry: &Registry,
     components: &'a DeckComponents,
@@ -316,68 +373,85 @@ pub(crate) fn swapped<'a>(
     element: &str,
     (component, design): (&str, &str),
     settings: &BTreeMap<String, Prop>,
+) -> Result<Swapped<'a>, QueryError> {
+    let pins = Pins::of_files(deck.files);
+    let callee = callee(registry, Some(components), deck.tree, element, &pins)?;
+    let children = authored(registry, components, deck.files, &callee)?;
+    let mut out = if callee.component == component {
+        Swapped {
+            made: redesigned(registry, components, deck, &pins, &callee, design)?,
+            fills: Fills::BOX,
+        }
+    } else {
+        let to = (component, design);
+        carried_call(registry, components, deck, &pins, callee, &children, to)?
+    };
+    out.made.call.children = children.into();
+    lay(&mut out.made.call, settings);
+    Ok(out)
+}
+
+/// The call `callee` drawn through `design` of its own component: the component's tag and the
+/// design written, the design settings the new design does not take taken out.
+fn redesigned<'a>(
+    registry: &Registry,
+    components: &'a DeckComponents,
+    deck: &SampleDeck<'a>,
+    pins: &Pins,
+    callee: &Callee<'a>,
+    design: &str,
 ) -> Result<Made<'a>, QueryError> {
-    let pinned = Pins::of_files(deck.files);
-    let callee = callee(registry, Some(components), deck.tree, element, &pinned)?;
-    if callee.component != component {
-        return Err(QueryError::edit(format!(
-            "{element}: <{}> is no call of {component}",
-            callee.node.component
-        )));
-    }
+    let own = Some(components);
     // The design the call draws through stays at the version it draws at.
     let (by, pin) = match callee.current.id() == design {
         true => (callee.current, None),
         false => put_in(
             registry,
-            Some(components),
-            &pinned,
-            component,
+            own,
+            pins,
+            &callee.component,
             callee.contract,
             callee.version,
             design,
         )?,
     };
-    let reads_of_deck = |by: &Drawn<'_>| match by {
-        Drawn::Library(_) => Ok(None),
-        Drawn::Deck { tag, id } => deck_subject(registry, components, deck.files, tag, id)
-            .map(|(_, reads)| Some(reads))
-            .map_err(|e| QueryError::edit(format!("{component} {id}: {e}"))),
-    };
     let mut call = callee.node.clone();
-    for prop in removed_between(
-        registry,
-        Some(components),
-        &callee.current,
-        &by,
-        callee.node,
-        &pinned,
-    ) {
+    for prop in removed_between(registry, own, &callee.current, &by, callee.node, pins) {
         call.props.remove(&prop);
     }
-    call.children = match reads_of_deck(&callee.current)? {
-        None => authored_children(registry, callee.node),
-        Some(drew) => written_outside(callee.node, &|file| {
-            registry.design_module(file).is_some() || drew.contains_key(file)
-        }),
-    }
-    .into();
-    call.component = component.to_string();
+    call.component = callee.component.clone();
     call.props.insert(DESIGN_PROP.into(), Prop::String(by.id()));
-    lay(&mut call, settings);
-    Ok(Made {
+    Made::drawn_by(
+        registry,
+        components,
+        deck.files,
         call,
-        pins: pin
-            .map(|version| LibraryPin {
-                key: pins::design_key(component, &by.id()),
-                version,
-            })
-            .into_iter()
-            .collect(),
-        contract: callee.contract,
-        reads: reads_of_deck(&by)?,
+        pin.into_iter().collect(),
+        callee.contract,
         by,
-    })
+    )
+}
+
+impl<'a> Made<'a> {
+    /// `call`, which names its component by the component's own tag, drawn through `by`, with
+    /// the files that drawing reads.
+    pub(crate) fn drawn_by(
+        registry: &Registry,
+        components: &DeckComponents,
+        files: &dyn DocumentFiles,
+        call: Node,
+        pins: Vec<LibraryPin>,
+        contract: Option<&'static ComponentContract>,
+        by: Drawn<'a>,
+    ) -> Result<Made<'a>, QueryError> {
+        Ok(Made {
+            reads: reads_of_design(registry, components, files, &call.component, &by)?,
+            call,
+            pins,
+            contract,
+            by,
+        })
+    }
 }
 
 impl Made<'_> {

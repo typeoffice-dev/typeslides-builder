@@ -69,46 +69,75 @@ pub(crate) fn in_the_corner(call: Node, (width, height): (f64, f64)) -> Node {
     )
 }
 
-/// The size of `frame`, as a call or a `Box` states it.
-fn size_of(frame: &Frame) -> [(&'static str, String); 2] {
-    [
-        ("width", format!("{}emu", frame.cx)),
-        ("height", format!("{}emu", frame.cy)),
-    ]
+/// The sides of the box its block stands in that a call is drawn to fill; along any other it is
+/// as long as its content.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Fills {
+    pub(crate) width: bool,
+    pub(crate) height: bool,
 }
 
-/// `call` as it stands in a [`framed`] box of the size of `frame`: filling it, with none of
-/// what it states of its place in the deck's own layout.
-pub(crate) fn filling(mut call: Node, frame: &Frame) -> Node {
+impl Fills {
+    /// The whole box.
+    pub(crate) const BOX: Fills = Fills {
+        width: true,
+        height: true,
+    };
+
+    /// `node` as long as `frame` along the sides filled.
+    fn sized(self, node: Node, frame: &Frame) -> Node {
+        let sides = [
+            ("width", self.width, frame.cx),
+            ("height", self.height, frame.cy),
+        ];
+        let filled = sides.into_iter().filter(|(_, fills, _)| *fills);
+        filled.fold(node, |node, (side, _, emu)| {
+            stating(node, [(side, format!("{emu}emu"))])
+        })
+    }
+}
+
+/// `call` as it stands in a [`framed`] box at `frame`: filling it by `fills`, with none of what
+/// it states of its place in the deck's own layout.
+pub(crate) fn filling(mut call: Node, frame: &Frame, fills: Fills) -> Node {
     call.props.remove(FRAME);
     for name in ITEM_PROPS {
         call.props.remove(*name);
     }
-    let call = stating(
+    let call = fills.sized(call, frame);
+    if fills != Fills::BOX {
+        return call;
+    }
+    stating(
         call,
         [
             ("position", "absolute".into()),
             ("inset", "0 auto auto 0".into()),
         ],
-    );
-    stating(call, size_of(frame))
+    )
 }
 
 /// `drawn`, what a call [`filling`] `frame` stands as, at `frame` of a stage. The box around
-/// it is one cell of that size, so a design whose function reads nothing of its call's place
-/// fills the frame too, as an item stretched in the deck's layout does.
-pub(crate) fn framed(drawn: Node, frame: &Frame) -> Node {
+/// it is one cell as long as the frame along the sides filled, so a design whose function reads
+/// nothing of its call's place fills them too, as an item stretched in the deck's layout does.
+pub(crate) fn framed(drawn: Node, frame: &Frame, fills: Fills) -> Node {
     let cell = stating(
         Node::new("Box"),
         [
             ("position", "absolute".into()),
             ("inset", format!("{}emu auto auto {}emu", frame.y, frame.x)),
             ("display", "grid".into()),
-            ("gridTemplateColumns", "100%".into()),
-            ("gridTemplateRows", "100%".into()),
         ],
     );
-    stating(cell, size_of(frame)).child(drawn)
+    let tracks = [
+        ("gridTemplateColumns", fills.width),
+        ("gridTemplateRows", fills.height),
+    ];
+    let filled = tracks.into_iter().filter(|(_, fills)| *fills);
+    let cell = filled.fold(fills.sized(cell, frame), |cell, (track, _)| {
+        stating(cell, [(track, "100%".into())])
+    });
+    cell.child(drawn)
 }
 
 /// The frame around `frames`; `None` for none.
