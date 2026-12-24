@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use typecore_model::element::{ElementKind, Locks};
 use typecore_render::boxes::{
-    edit::ElementGeometry, edit::HitPart, edit::HitRule, edit::hits, edit::pick,
+    edit::ElementGeometry, edit::Glue, edit::HitPart, edit::HitRule, edit::hits, edit::pick,
 };
 
 use crate::slide::drawer_tests::picture::{BLIP, RECT, STRETCH, fixture, pic_xml, plain_png};
@@ -364,6 +364,11 @@ fn a_table_is_hit_anywhere_in_the_box_it_is_drawn_in() {
         Some(HitPart::Fill)
     );
     assert_eq!(pick(&r.elements, 251.0, 99.0, &RULE), None);
+    // It has no geometry of its own, and a connector is glued to it where a rectangle has its
+    // sites.
+    let sites = e.connection_sites();
+    assert_eq!(sites.len(), 4);
+    assert!(close(sites[2].at, (150.0, 100.0)), "{sites:?}");
 }
 
 #[test]
@@ -412,6 +417,45 @@ fn a_site_lies_on_the_drawn_outline_and_faces_out_of_it() {
         assert_eq!(e.hit(near(-1.0), &RULE), Some(HitPart::Fill), "{site:?}");
         assert_eq!(e.hit(near(3.0), &RULE), None, "{site:?}");
     }
+}
+
+#[test]
+fn a_connector_names_the_shapes_it_is_glued_to_by_the_ids_their_records_carry() {
+    let r = slide(
+        [
+            &shape(2, (100, 50, 200, 100), "rect", r#"rot="5400000""#, FILL),
+            r#"<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="3" name="c"/><p:cNvCxnSpPr>"#,
+            r#"<a:endCxn id="2" idx="3"/></p:cNvCxnSpPr><p:nvPr/></p:nvCxnSpPr><p:spPr>"#,
+            &format!(
+                r#"<a:xfrm><a:off x="0" y="0"/><a:ext cx="{0}" cy="{0}"/>"#,
+                200 * E
+            ),
+            r#"</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom>"#,
+            r#"<a:ln w="9525"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln>"#,
+            r#"</p:spPr></p:cxnSp>"#,
+        ]
+        .concat(),
+    );
+    let [shape, connector] = &r.elements[..] else {
+        panic!("{:?}", r.elements);
+    };
+    assert_eq!((shape.id, shape.glue), (Some(2), [None, None]));
+    let glue = Glue { shape: 2, site: 3 };
+    assert_eq!(
+        (connector.id, connector.glue),
+        (Some(3), [None, Some(glue)])
+    );
+    // The end stands at the site, which follows the shape to any frame.
+    let end = shape.site_in(glue.site, &shape.frame).unwrap();
+    assert!(close(end, (200.0, 200.0)), "{end:?}");
+    let mut moved = shape.frame;
+    moved.x += 30.0;
+    moved.width = 100.0;
+    let end = shape.site_in(glue.site, &moved).unwrap();
+    assert!(close(end, (180.0, 150.0)), "{end:?}");
+    assert_eq!(shape.site_in(4, &shape.frame), None);
+    // Nothing is glued to a connector, whatever sites its preset lists.
+    assert!(connector.connection_sites().is_empty());
 }
 
 #[test]
