@@ -111,7 +111,7 @@ export type PShapeNonVisualProps = S.PShapeNonVisualProps<"file">;
 /**
  * A picture, a video or an audio clip from a file in the deck folder.
  *
- * Use when: An image, a video or a sound from a file in the deck folder goes on the slide.
+ * Use when: An image, a video or a sound from the deck folder goes on the slide.
  * Instead: `BarChart` for a chart of data.
  * `p:CT_Picture`
  */
@@ -126,9 +126,9 @@ export declare const PlaceholderExtension: S.Component<S.PlaceholderExtensionPro
 export type PlaceholderExtensionProps = S.PlaceholderExtensionProps<"file">;
 
 /**
- * A shape: a preset or custom geometry with its fill, line and text.
+ * A preset or custom geometry with its fill, line and text.
  *
- * Use when: A drawn shape (rectangle, arrow, callout) or a shape whose schema props no library component declares.
+ * Use when: A drawn shape (rectangle, arrow, callout) or schema props no library component declares.
  * Instead: `Title` for a title or another placeholder; `TextBox` for plain text at a frame; `BulletList` for a list of items.
  * `p:CT_Shape`
  */

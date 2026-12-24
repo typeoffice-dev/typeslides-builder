@@ -286,6 +286,13 @@ impl Registry {
                 "hyperlink",
                 folded_link,
             );
+            fold(
+                props,
+                out,
+                &[nv, "cNvPr", "hlinkHover"],
+                "hoverHyperlink",
+                folded_link,
+            );
         }
         if component == "Shape" {
             fold(props, out, &[nv, "cNvSpPr", "txBox"], "textBox", |v| {

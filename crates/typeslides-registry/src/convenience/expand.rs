@@ -220,6 +220,13 @@ pub(crate) fn expand(ct: &str, props: &Props) -> Result<Props, Vec<Problem>> {
                     &mut conflicts,
                     key,
                 ),
+                (_, "hoverHyperlink") => put(
+                    &mut out,
+                    &[nv, "cNvPr", "hlinkHover"],
+                    hyperlink(value)?,
+                    &mut conflicts,
+                    key,
+                ),
                 (_, "textBox") => {
                     let Prop::Bool(b) = value else {
                         return Err(bad("textBox is true or false"));

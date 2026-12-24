@@ -52,6 +52,7 @@ mod smartart_map;
 pub mod structure;
 mod tags;
 mod transition;
+mod transition_presets;
 pub mod variants;
 
 pub use builds::text_language;
@@ -75,6 +76,10 @@ pub use references::{
     PACKAGE_WRITER_SETS, PRESENTATION_REL_ATTRIBUTES, PRESENTATION_SHAPE_REFERENCES,
 };
 pub use shows::missing_custom_shows;
+pub use transition_presets::{
+    TransitionGroup, TransitionOption, TransitionPreset, transition_preset, transition_presets,
+    transition_shown,
+};
 
 use meta::Tier;
 

@@ -99,7 +99,7 @@
 - Group: A group of shapes that move and scale together.
 - NumberBadge (design: circle, ring): A number marking a step or an item.
 - Picture: A picture, a video or an audio clip from a file in the deck folder.
-- Shape: A shape: a preset or custom geometry with its fill, line and text.
+- Shape: A preset or custom geometry with its fill, line and text.
 - Swatch: A color shown with its name and value.
 
 ### animation

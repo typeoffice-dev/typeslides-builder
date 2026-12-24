@@ -106,7 +106,7 @@ pub(crate) const CONVENIENCE: &[(&str, &str, &str, &str)] = &[
         "p:CT_Shape",
         "autofit",
         "\"shrink\" | \"shape\"",
-        "the build's fit of txBody.bodyPr",
+        "the fit of txBody.bodyPr",
     ),
     ("p:CT_Picture", "frame", "Frame", "spPr.xfrm"),
     (
@@ -133,7 +133,7 @@ pub(crate) const CONVENIENCE: &[(&str, &str, &str, &str)] = &[
         "p:CT_Picture",
         "corrections",
         "PictureCorrections",
-        "blipFill.blip: the corrected picture, with src as its a14:imgLayer and the corrections as its a14:imgEffect list",
+        "blipFill.blip: the corrected picture, with src as a14:imgLayer and the corrections as a14:imgEffect",
     ),
     (
         "p:CT_Picture",
@@ -182,7 +182,7 @@ pub(crate) const CONVENIENCE: &[(&str, &str, &str, &str)] = &[
         "p:CT_Shape",
         "effects",
         "\"none\" | EffectListProps",
-        "spPr.effectLst; \"none\" writes it empty",
+        "spPr.effectLst; \"none\" empties it",
     ),
     ("p:CT_Shape", "scene3d", "Scene3DProps", "spPr.scene3d"),
     ("p:CT_Shape", "shape3d", "Shape3DProps", "spPr.sp3d"),
@@ -204,6 +204,12 @@ pub(crate) const CONVENIENCE: &[(&str, &str, &str, &str)] = &[
         "Hyperlink",
         "nvSpPr.cNvPr.hlinkClick",
     ),
+    (
+        "p:CT_Shape",
+        "hoverHyperlink",
+        "Hyperlink",
+        "nvSpPr.cNvPr.hlinkHover",
+    ),
     ("p:CT_Shape", "textBox", "boolean", "nvSpPr.cNvSpPr.txBox"),
     ("p:CT_Shape", "morph", "string", MORPH),
     (
@@ -216,13 +222,19 @@ pub(crate) const CONVENIENCE: &[(&str, &str, &str, &str)] = &[
         "p:CT_Picture",
         "effects",
         "\"none\" | EffectListProps",
-        "spPr.effectLst; \"none\" writes it empty",
+        "spPr.effectLst; \"none\" empties it",
     ),
     (
         "p:CT_Picture",
         "hyperlink",
         "Hyperlink",
         "nvPicPr.cNvPr.hlinkClick",
+    ),
+    (
+        "p:CT_Picture",
+        "hoverHyperlink",
+        "Hyperlink",
+        "nvPicPr.cNvPr.hlinkHover",
     ),
     ("p:CT_Picture", "morph", "string", MORPH),
     (
@@ -243,6 +255,12 @@ pub(crate) const CONVENIENCE: &[(&str, &str, &str, &str)] = &[
         "Hyperlink",
         "nvCxnSpPr.cNvPr.hlinkClick",
     ),
+    (
+        "p:CT_Connector",
+        "hoverHyperlink",
+        "Hyperlink",
+        "nvCxnSpPr.cNvPr.hlinkHover",
+    ),
     ("p:CT_Connector", "morph", "string", MORPH),
     (
         "p:CT_GraphicalObjectFrame",
@@ -250,12 +268,18 @@ pub(crate) const CONVENIENCE: &[(&str, &str, &str, &str)] = &[
         "Hyperlink",
         "nvGraphicFramePr.cNvPr.hlinkClick",
     ),
+    (
+        "p:CT_GraphicalObjectFrame",
+        "hoverHyperlink",
+        "Hyperlink",
+        "nvGraphicFramePr.cNvPr.hlinkHover",
+    ),
     ("p:CT_GraphicalObjectFrame", "morph", "string", MORPH),
     (
         "p:CT_GroupShape",
         "effects",
         "\"none\" | EffectListProps",
-        "grpSpPr.effectLst; \"none\" writes it empty",
+        "grpSpPr.effectLst; \"none\" empties it",
     ),
     ("p:CT_GroupShape", "morph", "string", MORPH),
     (
@@ -319,7 +343,7 @@ pub(crate) const CONVENIENCE: &[(&str, &str, &str, &str)] = &[
         "a:CT_RegularTextRun",
         "effects",
         "\"none\" | EffectListProps",
-        "rPr.effectLst; \"none\" writes it empty",
+        "rPr.effectLst; \"none\" empties it",
     ),
     ("a:CT_RegularTextRun", "lang", "string", "rPr.lang"),
     ("a:CT_RegularTextRun", "href", "Hyperlink", "rPr.hlinkClick"),

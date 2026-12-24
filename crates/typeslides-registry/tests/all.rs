@@ -16,3 +16,4 @@ mod prop_equality;
 mod refusal_lists;
 mod shape_references;
 mod smartart_geometry;
+mod transition_presets;
