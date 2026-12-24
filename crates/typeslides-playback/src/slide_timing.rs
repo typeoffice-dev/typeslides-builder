@@ -15,8 +15,8 @@ use typeslides_model::deck::Deck;
 use typeslides_model::schema::p;
 
 use crate::course::Course;
+use crate::media_length::sound_length;
 use crate::placeholders;
-use crate::sound::sound_length;
 use crate::targets::{Inherited, ShapeText, inherited, shape_text, timings_above};
 use crate::timeline::{self, Part, Timeline};
 

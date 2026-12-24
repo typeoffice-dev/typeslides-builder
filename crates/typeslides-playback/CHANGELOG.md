@@ -20,6 +20,11 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
 - `MediaObject::ends`: the events that end a sound's or a video's time node (`MediaEnds`).
 - `MediaCall::End`: ends the node of a sound or a video with it, as a recorded stop does.
 - `SlideSummary::awaits_input`: whether something of the slide waits for an input on a shape.
+- `transition::stated_duration` and `TransitionSound::of`: how long a slide's `p:transition` says it
+  lasts and what it does to sound, read without the rest of the slide.
+- `narration_end`: when a slide's narration ends, by its file's length and its trims.
+- `has_motion` and `advances_after`: whether a slide has a transition or animations, and after how
+  long it moves on by itself, read without the rest of the deck.
 
 ### Changed
 

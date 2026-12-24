@@ -4,12 +4,13 @@
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typeslides_model::deck::{Deck, Slide};
 
+use crate::media_length::wav_length_ms;
 use crate::stage_tests::Running;
 use crate::tests::{deck, effect, slide_xml};
 use crate::{
     At, CallPlace, Cues, Fired, Heard, LONGEST_MS, MediaCall, MediaClock, MediaCue, MediaEvent,
     MediaKind, MediaSource, PlayerCommand, PlayerId, ShowPlan, SlideSound, SlideTimeline,
-    TimedCall, TransitionSound, TriggerEvent,
+    TimedCall, TransitionSound, TriggerEvent, narration_end,
 };
 
 /// A video picture `spid` whose media is `rIdM` and whose poster is `rIdP`, with `media`
@@ -1067,11 +1068,35 @@ fn wav(ms: u32) -> Vec<u8> {
 }
 
 #[test]
+fn a_narration_ends_with_its_file_or_where_its_play_command_says_less_its_trims() {
+    let nodes = r#"<p:audio isNarration="1"><p:cMediaNode vol="80000" showWhenStopped="0"><p:cTn id="90" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="4"/></p:tgtEl></p:cMediaNode></p:audio>"#;
+    let recorded = |trim: &str, stated: u32| {
+        let play = call(10, 4, "playFrom(0.0)", stated, "afterEffect");
+        media_deck(&video(4, trim, ""), "", &timing(&[play], nodes))
+    };
+    let trim = r#"<p14:trim st="500" end="250"/>"#;
+    // PowerPoint for Mac states 1 ms whatever the recording's length.
+    let mut d = recorded(trim, 1);
+    assert_eq!(narration_end(&d, 0), None);
+    assert_eq!(narration_end(&recorded(trim, 5000), 0), Some(4250));
+    d.assets.insert(CLIP.into(), wav(4000));
+    assert_eq!(narration_end(&d, 0), Some(3250));
+    let mut d = recorded("", 5000);
+    d.assets.insert(CLIP.into(), wav(4000));
+    assert_eq!(narration_end(&d, 0), Some(4000), "the file tells first");
+    // A sound the slide plays is no narration, and the deck has one slide.
+    let play = call(10, 4, "playFrom(0.0)", 5000, "afterEffect");
+    let sound = media_deck(&video(4, "", ""), "", &timing(&[play], &node(4, "", "")));
+    assert_eq!(narration_end(&sound, 0), None);
+    assert_eq!(narration_end(&d, 1), None);
+}
+
+#[test]
 fn a_step_holds_until_its_effect_sound_has_played_out() {
     // PowerPoint 16.114's movie held a click step and a slide past its advTm until the effect
     // sound had played (testing/powerpoint-probes/effect-sound).
-    assert_eq!(crate::sound::wav_length_ms(&wav(4000)), Some(4000.0));
-    assert_eq!(crate::sound::wav_length_ms(b"RIFF\0\0\0\0AVI "), None);
+    assert_eq!(wav_length_ms(&wav(4000)), Some(4000.0));
+    assert_eq!(wav_length_ms(b"RIFF\0\0\0\0AVI "), None);
     let mut d = media_deck(&video(4, "", ""), "", &timing(&[sounding(10, false)], ""));
     let quiet = SlideTimeline::read(&d, 0).expect("reads").step_end(1);
     d.assets.insert("ppt/media/audio1.wav".into(), wav(4000));

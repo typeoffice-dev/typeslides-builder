@@ -385,8 +385,10 @@ impl Transition {
     }
 }
 
-/// The length `t` states, in ms: `p14:dur`, else the speed's.
-fn stated_duration(t: &p::SlideTransition) -> u32 {
+/// The length `t` states, in ms: `p14:dur`, else the speed's. A plain cut states one too,
+/// though it shows its slide at once.
+#[must_use]
+pub fn stated_duration(t: &p::SlideTransition) -> u32 {
     t.dur
         .as_deref()
         .and_then(|d| d.trim().parse::<u32>().ok())
