@@ -194,6 +194,64 @@ fn a_corrected_picture_is_written_as_powerpoint_writes_one_and_imports_back() {
     assert_eq!(theirs.layer, ours.layer);
 }
 
+/// A picture that states more than its file (a transparency, the extension PowerPoint writes with
+/// nearly every picture) imports with the file as `src`, corrected or not, the rest beside it, and
+/// writes the same blip again.
+#[test]
+fn a_picture_with_a_transparency_and_an_extension_imports_with_its_file_as_src() {
+    let rest = r#"blipFill={{ blip: { alphaModFix: { amt: 60000 }, extLst: { ext: [{ uri: "{28A0092B-C50C-407E-A947-70E740481C1C}", useLocalDpi: { val: false } }] } } }}"#;
+    for corrections in ["", r#"corrections={{ brightness: "20%" }}"#] {
+        let picture =
+            format!(r#"<Picture key="box" {FRAME} src="img/logo.png" {corrections} {rest} />"#);
+        let bytes = export_pptx(&with_box(&picture), ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+        let blip = |bytes: &[u8]| -> String {
+            let parts = parts(bytes);
+            let slides = parts
+                .iter()
+                .filter(|(name, _)| name.starts_with("ppt/slides/slide"));
+            let xml = slides
+                .map(|(_, xml)| String::from_utf8_lossy(xml))
+                .find(|xml| xml.contains("<a:alphaModFix"))
+                .expect("a slide holds the picture");
+            let at = xml.find("<a:blip ").unwrap();
+            xml[at..at + xml[at..].find("</a:blip>").unwrap()].to_string()
+        };
+        let written = blip(&bytes);
+        let dpi = written.find("<a14:useLocalDpi").expect("the extension");
+        assert_eq!(
+            written.contains("<a14:imgProps"),
+            !corrections.is_empty(),
+            "{written}"
+        );
+        assert!(
+            written.find("<a14:imgProps").is_none_or(|at| at < dpi),
+            "{written}"
+        );
+
+        let imported = import_pptx_with_options(
+            &bytes,
+            &ImportOptions {
+                form: ImportForm::Identity,
+                ..ImportOptions::default()
+            },
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        let reverted = &imported.report.reverted;
+        assert!(reverted.is_empty(), "{reverted:#?}");
+        let sources: String = imported
+            .files
+            .iter()
+            .filter(|(path, _)| path.ends_with(".tsx"))
+            .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
+            .collect();
+        assert!(sources.contains(" src=\"media/"), "{sources}");
+        assert!(sources.contains("alphaModFix"), "{sources}");
+        assert!(!sources.contains("rEmbed"), "{sources}");
+        let rebuilt = export_pptx(&imported.files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(blip(&rebuilt), written);
+    }
+}
+
 /// Corrections that change nothing write the picture alone, and a picture whose corrections
 /// are out of range, or that has no `src`, does not build, the build saying why.
 #[test]

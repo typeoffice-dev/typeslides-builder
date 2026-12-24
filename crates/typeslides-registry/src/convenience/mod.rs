@@ -22,7 +22,7 @@ mod text;
 
 pub(crate) use box_props::line;
 use box_props::*;
-pub(crate) use corrections::folded as folded_corrections;
+pub(crate) use corrections::{folded as folded_corrections, holds_image_properties};
 pub(crate) use defaults::{authored_defaults, master_placeholder_default};
 pub(crate) use drawing::free_end;
 use drawing::*;

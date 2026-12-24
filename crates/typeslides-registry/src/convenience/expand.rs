@@ -405,6 +405,12 @@ pub(crate) fn expand(ct: &str, props: &Props) -> Result<Props, Vec<Problem>> {
                             .unwrap_or_else(|_| obj(vec![("rEmbed", value.clone())])),
                         _ => obj(vec![("rEmbed", value.clone())]),
                     };
+                    // The extensions stated beside the corrections stand after theirs.
+                    let corrected = matches!(&blip, Prop::Object(b) if b.contains_key("extLst"));
+                    let blip = match corrected.then(|| corrections::taken_extensions(&mut out)) {
+                        Some(Some(exts)) => corrections::with_extensions(blip, exts),
+                        _ => blip,
+                    };
                     put(
                         &mut out,
                         &["blipFill"],

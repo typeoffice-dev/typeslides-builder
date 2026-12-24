@@ -8,6 +8,7 @@ mod sketch;
 mod text;
 
 use std::collections::BTreeMap;
+use std::slice::from_ref;
 
 pub(crate) use paint::{Colors, FILL_VARIANTS, color, fill, line};
 use sketch::fold_sketch;
@@ -15,7 +16,7 @@ pub(crate) use text::paragraphs;
 use text::refold;
 
 use crate::Registry;
-use crate::convenience::{folded_corrections, folded_link};
+use crate::convenience::{folded_corrections, folded_link, holds_image_properties};
 use crate::meta::PropSource;
 use typecore_registry::node::{Child, Node, Prop};
 
@@ -61,6 +62,23 @@ fn get<'p>(props: &'p Props, path: &[&str]) -> Option<&'p Prop> {
         Prop::Object(o) => get(o, rest),
         _ => None,
     }
+}
+
+/// Whether the picture the blip of the schema props `blip` embeds is the one it draws, so that
+/// `src` can name it: it links no file, holds no drawing of its own beside it (`svgBlip`), and no
+/// image properties, whose layer is the picture it was made from.
+fn own_picture(blip: &Props) -> bool {
+    let exts = match get(blip, &["extLst", "ext"]) {
+        Some(Prop::List(exts)) => &exts[..],
+        Some(one) => from_ref(one),
+        None => &[],
+    };
+    let drawn_from_another = |ext: &Prop| {
+        holds_image_properties(ext) || matches!(ext, Prop::Object(e) if e.contains_key("svgBlip"))
+    };
+    matches!(blip.get("rEmbed"), Some(Prop::String(_)))
+        && !blip.contains_key("rLink")
+        && !exts.iter().any(drawn_from_another)
 }
 
 /// Puts a value back at `path`, making the objects on the way.
@@ -387,7 +405,9 @@ impl Registry {
     /// A picture's stretched blip fill as `src`, its source rectangle as `crop`, and a
     /// corrected picture as PowerPoint 16.114 writes one as `src` (the layer) and
     /// `corrections` (the values, and the blip as `picture`, so the picture written is the one
-    /// PowerPoint computed).
+    /// PowerPoint computed). What else the blip states (its transparency, its recolouring, its
+    /// extensions) stays in its schema props; a blip drawn from another file than the one it
+    /// embeds ([`own_picture`]) stays whole.
     fn fold_picture(&self, props: &mut Props, out: &mut Props) {
         if props.contains_key("src") || props.contains_key("corrections") {
             return;
@@ -400,22 +420,28 @@ impl Registry {
                 "fillRect".to_string(),
                 Prop::Bool(true),
             )])));
-        let (embed, corrections) = match blip_fill.get("blip") {
-            Some(Prop::Object(b)) if b.len() == 1 => (b.get("rEmbed").cloned(), None),
-            Some(Prop::Object(b)) => match folded_corrections(b) {
-                Some((src, corrections)) => (Some(src), Some(corrections)),
-                None => (None, None),
-            },
-            _ => (None, None),
-        };
-        let (Some(src), true) = (embed, stretched) else {
+        let Some(Prop::Object(blip)) = blip_fill.get("blip").filter(|_| stretched) else {
             return;
         };
-        if let Some(corrections) = corrections {
-            out.insert("corrections".into(), corrections);
-        }
+        let (src, blip) = match folded_corrections(blip) {
+            Some(corrected) => {
+                out.insert("corrections".into(), corrected.corrections);
+                (corrected.src, corrected.rest)
+            }
+            None if own_picture(blip) => {
+                let mut rest = blip.clone();
+                let Some(src) = rest.remove("rEmbed") else {
+                    return;
+                };
+                (src, rest)
+            }
+            None => return,
+        };
         let mut rest = blip_fill.clone();
-        rest.remove("blip");
+        match blip.is_empty() {
+            true => rest.remove("blip"),
+            false => rest.insert("blip".into(), Prop::Object(blip)),
+        };
         rest.remove("stretch");
         if let Some(Prop::Object(rect)) = rest.get("srcRect").cloned() {
             let names = [("l", "left"), ("t", "top"), ("r", "right"), ("b", "bottom")];

@@ -272,12 +272,16 @@ R10과 R11b는 C 등급이나 정규화이므로 선택했을 때만 실행한�
   기다리는 사용자 지정 도형으로 바꾼다. R2는 이 개체 틀을 `geometry` 없이 `line.sketch`로 접고, 빌드가 상속한 기하로
   경로를 다시 쓴다. 경로가 다른 개체 틀은 스키마 props로 남는다. 덱 전체 판정은 모든 경로를 적은 원래 형식의 덱과
   비교하므로, 빌드가 같은 경로를 쓰지 않는 접기는 되돌린다.
-- **그림 수정**: blip이 그림 수정 확장(`a14:imgProps`) 하나만 담고, 그 그림 계층이 수정 값
+- **그림 파일**: 늘려 채운 blip이 포함한 파일은 `src`로 접고, 투명도, 다시 칠하기, 확장처럼 blip에 함께 적힌 값은
+  `blipFill.blip`에 남긴다. 파일을 링크한 blip, SVG를 함께 담은 blip(`asvg:svgBlip`), 접을 수 없는 그림 수정
+  확장이 있는 blip은 그리는 그림이 포함한 파일과 다르므로 스키마 props로 남는다.
+- **그림 수정**: blip의 첫 확장이 그림 수정 확장(`a14:imgProps`)이고, 그 그림 계층이 수정 값
   (`a14:sharpenSoften`, `a14:colorTemperature`, `a14:saturation`, `a14:brightnessContrast`)만 PowerPoint 16.114가
   쓰는 순서대로 한 번씩 담으며, 값이 모두 원래 값이 아니고 범위 안에 있으면 접는다. 그림 계층은 `src`로, 수정
   값은 `corrections`로, blip은 `corrections.picture`로 접는다. 그래서 PowerPoint가 저장한 그림은 같은 바이트로
-  다시 쓰이고, 빌드가 다시 계산하지 않는다. 꾸밈 효과가 있는 그림, blip에 다른 확장이나 속성이 있는 그림, 그림
-  계층과 blip이 같은 파일인 그림은 스키마 props로 남는다.
+  다시 쓰이고, 빌드가 다시 계산하지 않는다. 다른 확장은
+  `blipFill.blip`에 남고, 빌드가 그림 수정 확장 뒤에 쓴다. 꾸밈 효과가 있는 그림과 그림 계층과 blip이 같은 파일인
+  그림은 스키마 props로 남는다.
 - **잔여**: 편의 prop이 쓸 수 없는 값은 그 옆에 스키마 prop으로 남는다(`size="32pt"` 옆의
   `rPr={{ dirty: false }}`).
 - **증명**: P1. 편의 prop은 스키마 prop을 덮어쓰지 않고, 같은 값을 두 이름으로 함께 쓰면 registry가

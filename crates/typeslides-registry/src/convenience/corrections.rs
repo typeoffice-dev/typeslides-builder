@@ -252,26 +252,78 @@ fn written_percent(v: i64) -> Prop {
     Prop::String(format!("{}%", number(v as f64 / 1000.0)))
 }
 
-/// A blip's props as `src` and `corrections` when it is a corrected picture as
-/// PowerPoint 16.114 writes one: its own picture, and one extension holding the layer with
-/// nothing but corrections, each written once, in the order PowerPoint writes them, at a value
-/// other than its neutral one, within its range, the layer another file than the blip. `None`
-/// for any other blip, which keeps its schema props.
-pub(crate) fn folded(blip: &Props) -> Option<(Prop, Prop)> {
-    if blip.len() != 2 {
+/// The extensions the blip in the schema props `out` states beside a corrected picture's own,
+/// taken out of `out` to stand after it ([`with_extensions`]). None where one of them holds image
+/// properties itself, which `corrections` would write twice.
+pub(super) fn taken_extensions(out: &mut Props) -> Option<Vec<Prop>> {
+    let mut at = out;
+    for name in ["blipFill", "blip"] {
+        let Some(Prop::Object(inner)) = at.get_mut(name) else {
+            return None;
+        };
+        at = inner;
+    }
+    let Some(Prop::Object(ext_lst)) = at.get_mut("extLst") else {
+        return None;
+    };
+    let exts = match ext_lst.get("ext") {
+        Some(Prop::List(exts)) => exts.clone(),
+        Some(one @ Prop::Object(_)) => vec![one.clone()],
+        _ => return None,
+    };
+    if exts.iter().any(holds_image_properties) {
         return None;
     }
+    ext_lst.remove("ext");
+    Some(exts)
+}
+
+/// The corrected picture's `blip` with `exts` after the extension that keeps its layer.
+pub(super) fn with_extensions(mut blip: Prop, exts: Vec<Prop>) -> Prop {
+    if let Prop::Object(b) = &mut blip
+        && let Some(Prop::Object(ext_lst)) = b.get_mut("extLst")
+        && let Some(Prop::List(own)) = ext_lst.get_mut("ext")
+    {
+        own.extend(exts);
+    }
+    blip
+}
+
+/// Whether the extension `ext` holds the image properties a corrected picture keeps its layer in.
+pub(crate) fn holds_image_properties(ext: &Prop) -> bool {
+    matches!(ext, Prop::Object(e) if e.get("uri") == Some(&s(IMAGE_PROPERTIES_EXTENSION)))
+}
+
+/// A corrected picture's blip as its conveniences.
+#[derive(Debug)]
+pub(crate) struct Folded {
+    /// The layer, the picture the corrections are of.
+    pub src: Prop,
+    pub corrections: Prop,
+    /// What else the blip states, which stays in its schema props.
+    pub rest: Props,
+}
+
+/// A blip's props as `src` and `corrections` when it is a corrected picture as
+/// PowerPoint 16.114 writes one: its own picture, and first among its extensions one holding the
+/// layer with nothing but corrections, each written once, in the order PowerPoint writes them, at
+/// a value other than its neutral one, within its range, the layer another file than the blip.
+/// `None` for any other blip.
+pub(crate) fn folded(blip: &Props) -> Option<Folded> {
     let Some(Prop::String(picture)) = blip.get("rEmbed") else {
         return None;
     };
     let Some(Prop::Object(ext_lst)) = blip.get("extLst") else {
         return None;
     };
-    let ext = match ext_lst.get("ext") {
-        Some(Prop::List(exts)) if ext_lst.len() == 1 && exts.len() == 1 => &exts[0],
-        Some(one @ Prop::Object(_)) if ext_lst.len() == 1 => one,
+    let (ext, others) = match ext_lst.get("ext") {
+        Some(Prop::List(exts)) => exts.split_first()?,
+        Some(one @ Prop::Object(_)) => (one, &[][..]),
         _ => return None,
     };
+    if others.iter().any(holds_image_properties) {
+        return None;
+    }
     let Prop::Object(ext) = ext else { return None };
     if ext.len() != 2 || ext.get("uri") != Some(&s(IMAGE_PROPERTIES_EXTENSION)) {
         return None;
@@ -351,7 +403,22 @@ pub(crate) fn folded(blip: &Props) -> Option<(Prop, Prop)> {
         out.push(("temperature", Prop::Number(f64::from(c.temperature))));
     }
     out.push(("picture", s(picture)));
-    Some((s(src), obj(out)))
+    let mut rest = blip.clone();
+    rest.remove("rEmbed");
+    let mut kept = ext_lst.clone();
+    match others.is_empty() {
+        true => kept.remove("ext"),
+        false => kept.insert("ext".to_string(), Prop::List(others.to_vec())),
+    };
+    match kept.is_empty() {
+        true => rest.remove("extLst"),
+        false => rest.insert("extLst".to_string(), Prop::Object(kept)),
+    };
+    Some(Folded {
+        src: s(src),
+        corrections: obj(out),
+        rest,
+    })
 }
 
 #[cfg(test)]
@@ -390,9 +457,10 @@ mod tests {
                 ".corrected/sharpness=0,brightness=20000,contrast=0,saturation=150000,temperature=8000/img/a.png.png"
             ))
         );
-        let (src, folded) = folded(&blip).expect("the blip folds back");
-        assert_eq!(src, s("img/a.png"));
-        let Prop::Object(folded) = folded else {
+        let back = folded(&blip).expect("the blip folds back");
+        assert_eq!(back.src, s("img/a.png"));
+        assert_eq!(back.rest, Props::new());
+        let Prop::Object(folded) = back.corrections else {
             panic!("an object");
         };
         assert_eq!(folded.get("brightness"), Some(&s("20%")));
