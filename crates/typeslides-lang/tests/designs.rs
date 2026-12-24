@@ -19,6 +19,7 @@ use crate::common;
 use common::applied;
 use typeslides_doc::build;
 use typeslides_registry::PRESENTATION_COMPONENTS;
+use typeslides_registry::contract::DeckComponents;
 
 const SUMMARY: &str = "slides/summary.tsx";
 
@@ -201,8 +202,9 @@ fn swap_to(
     let registry = Registry::new(&PRESENTATION_COMPONENTS);
     let tree = tree(files);
     let path = path_of(&tree, component, key).expect("the call");
-    let swap =
-        swap_component_edits(&registry, files, &tree, &path, target, design).expect("the swap");
+    let components = DeckComponents::of_files(&registry, files);
+    let swap = swap_component_edits(&registry, &components, files, &tree, &path, target, design)
+        .expect("the swap");
     let edits = lower(&SLIDES_LANG, files, Some(&tree), &swap.edits).expect("the edits lower");
     (applied(files, &edits), swap)
 }
@@ -271,8 +273,19 @@ fn a_swap_to_a_component_without_a_mapping_is_mapping_missing() {
     let registry = Registry::new(&PRESENTATION_COMPONENTS);
     let evaluated = tree(&files);
     let path = path_of(&evaluated, "KpiTile", "kpi").expect("the call");
-    let err = swap_component_edits(&registry, &files, &evaluated, &path, "PieChart", None)
-        .expect_err("refused");
+    let components = DeckComponents::of_files(&registry, &files);
+    let swap = |element: &str, target: &str| {
+        swap_component_edits(
+            &registry,
+            &components,
+            &files,
+            &evaluated,
+            element,
+            target,
+            None,
+        )
+    };
+    let err = swap(&path, "PieChart").expect_err("refused");
     assert!(
         matches!(&err, QueryError::MappingMissing { component, target, targets }
             if component == "KpiTile" && target == "PieChart" && targets.is_empty()),
@@ -281,8 +294,7 @@ fn a_swap_to_a_component_without_a_mapping_is_mapping_missing() {
     let json = serde_json::to_value(&err).expect("serializes");
     assert_eq!(json["kind"], "mapping-missing");
     let path = path_of(&evaluated, "BarChart", "revenue").expect("the call");
-    let err = swap_component_edits(&registry, &files, &evaluated, &path, "KpiTile", None)
-        .expect_err("refused");
+    let err = swap(&path, "KpiTile").expect_err("refused");
     assert!(
         err.to_string().contains("it maps to LineChart, PieChart"),
         "{err}"

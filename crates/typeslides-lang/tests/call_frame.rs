@@ -45,12 +45,12 @@ fn laid_out() -> Files {
 
 /// The shapes of a slide's XML without their names, which a build numbers by the slide's other
 /// shapes.
-fn nameless(xml: &str) -> Vec<String> {
+pub fn nameless(xml: &str) -> Vec<String> {
     shapes(xml).iter().map(|s| without(s, "name")).collect()
 }
 
 /// The place of the summary slide in `built`.
-fn summary(built: &Built) -> usize {
+pub fn summary(built: &Built) -> usize {
     let slides = &DeckModel::of(built).deck.slides;
     slides
         .iter()
@@ -60,7 +60,7 @@ fn summary(built: &Built) -> usize {
 
 /// The shapes a preview of the call `element` of `component` through `design` draws at `frame`,
 /// where its block stands, and the slide's XML.
-fn drawn_at(
+pub fn drawn_at(
     files: &Files,
     root: &Node,
     (component, element, design): (&str, &str, &str),

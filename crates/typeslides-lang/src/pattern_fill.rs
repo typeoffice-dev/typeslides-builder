@@ -20,9 +20,9 @@ use typecore_doc::Files;
 use typecore_registry::{Child, Node, Prop};
 use typeslides_doc::DeckModel;
 use typeslides_registry::Registry;
-use typeslides_registry::contract::{DESIGN_PROP, RoleKind};
+use typeslides_registry::contract::{DESIGN_PROP, DeckComponents, RoleKind};
 
-use crate::designs::{ComponentSwap, swap_component_edits};
+use crate::component_swap::{ComponentSwap, swap_component_edits};
 use crate::pattern_fit::place;
 use crate::pattern_sources::{PatternSources, PatternView};
 use typecore_lang::QueryError;
@@ -369,7 +369,15 @@ pub fn swap_pattern_edits(
     let sources = PatternSources::of_deck(registry, files);
     let (contract, next, layout_type) = pattern_records(&sources, target, design)?;
     let layout = place(built, &contract, layout_type.as_deref()).required(&contract, &next)?;
-    let mut swap = swap_component_edits(registry, files, tree, element, target, Some(&next))?;
+    let mut swap = swap_component_edits(
+        registry,
+        &DeckComponents::of_files(registry, files),
+        files,
+        tree,
+        element,
+        target,
+        Some(&next),
+    )?;
     let slide = slide_of(tree, element)
         .ok_or_else(|| QueryError::edit(format!("{element} stands on no slide")))?;
     let follows = match slide.props.get("layout") {

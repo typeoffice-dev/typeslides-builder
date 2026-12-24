@@ -377,8 +377,10 @@ pub fn edit(args: &[String]) -> ExitCode {
                 design,
             } => {
                 let evaluated = evaluate(&files, ENTRY).map_err(|e| e.to_string())?;
+                let registry = Registry::new(&PRESENTATION_COMPONENTS);
                 let swap = swap_component_edits(
-                    &Registry::new(&PRESENTATION_COMPONENTS),
+                    &registry,
+                    &DeckComponents::of_files(&registry, &files),
                     &files,
                     &evaluated.root,
                     element,

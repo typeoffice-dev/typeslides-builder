@@ -96,7 +96,7 @@ fn changed_files(edits: &[SourceEdit]) -> Changed {
 
 /// Applies `edits` to `files` through `memo`: the memoized build equals the full build of
 /// the edited files, and only `slides` slides are written again.
-fn through_memo(memo: &mut Memo, files: &mut Files, edits: &[AstEdit], slides: u64) {
+pub fn through_memo(memo: &mut Memo, files: &mut Files, edits: &[AstEdit], slides: u64) {
     through_memo_in(
         memo,
         files,
@@ -191,6 +191,7 @@ fn every_swap_builds_as_the_full_build_and_writes_its_slide_alone() {
     let root = tree(&files);
     let swap = swap_component_edits(
         &registry,
+        &DeckComponents::of_files(&registry, &files),
         &files,
         &root,
         &path_of(&root, "BarChart", "revenue"),
@@ -470,18 +471,18 @@ fn pattern_deck() -> Files {
 /// A call of each component that declares a mapping beyond the charts, written on the
 /// summary slide, with the pairs each declares: the target, the message that says how the
 /// meaning changes and the settings the target does not take, which the swap takes out.
-struct Mapped {
-    component: &'static str,
-    key: &'static str,
-    call: &'static str,
+pub struct Mapped {
+    pub component: &'static str,
+    pub key: &'static str,
+    pub call: &'static str,
     /// The texts the call's role values hold, which a swap carries unchanged.
     texts: &'static [&'static str],
-    pairs: &'static [(&'static str, &'static str, &'static [&'static str])],
+    pub pairs: &'static [(&'static str, &'static str, &'static [&'static str])],
     /// The target settings a swap writes because the target requires them, by target.
     written: &'static [(&'static str, &'static str)],
 }
 
-const MAPPED: &[Mapped] = &[
+pub const MAPPED: &[Mapped] = &[
     Mapped {
         component: "ProcessSteps",
         key: "steps",
@@ -540,7 +541,7 @@ const MAPPED: &[Mapped] = &[
 
 /// The quarterly deck with `entry`'s call on the summary slide, pinned to `pins` (the newest
 /// library's when `None`).
-fn mapped_deck(entry: &Mapped, pins: Option<&str>) -> Files {
+pub fn mapped_deck(entry: &Mapped, pins: Option<&str>) -> Files {
     let files = replaced(
         deck(),
         SUMMARY,
@@ -899,6 +900,7 @@ fn every_declared_role_mapping_swaps_by_its_roles_and_builds_as_the_full_build()
             let root = tree(&files);
             let swap = swap_component_edits(
                 &registry,
+                &DeckComponents::of_files(&registry, &files),
                 &files,
                 &root,
                 &path_of(&root, entry.component, entry.key),
@@ -955,6 +957,7 @@ fn a_deck_pinned_to_the_first_version_has_no_mapping_to_the_new_targets() {
         for (target, _, _) in entry.pairs {
             let err = swap_component_edits(
                 &registry,
+                &DeckComponents::of_files(&registry, &files),
                 &files,
                 &root,
                 &path_of(&root, entry.component, entry.key),

@@ -31,7 +31,7 @@ use typeslides_doc::{
 };
 use typeslides_registry::Registry;
 use typeslides_registry::batch::{BATCH, BatchFile};
-use typeslides_registry::contract::DESIGN_PROP;
+use typeslides_registry::contract::{DESIGN_PROP, INDEX, contract_path};
 
 use crate::deck_designs::{designs_diagnostics, designs_written};
 use crate::diff::{Snapshot, diff_report};
@@ -65,6 +65,12 @@ impl ProductLang for SlidesLang {
 
     fn library_tag(&self, tag: &str) -> bool {
         Registry::shared().contract_of_tag(tag).is_some()
+    }
+
+    fn document_tag(&self, files: &Files, tag: &str) -> Option<String> {
+        files
+            .contains_key(&contract_path(tag))
+            .then(|| INDEX.to_string())
     }
 
     fn entry_point(&self, tag: &str, units: bool) -> Option<String> {

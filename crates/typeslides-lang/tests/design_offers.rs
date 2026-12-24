@@ -21,9 +21,9 @@ use typeslides_registry::contract::{DeckComponents, Level};
 use typeslides_registry::pins::CONFIG;
 
 /// The deck's files, of which the listed ones alone may be read.
-struct Only<'a> {
-    files: &'a Files,
-    read: &'a [&'a str],
+pub struct Only<'a> {
+    pub files: &'a Files,
+    pub read: &'a [&'a str],
 }
 
 impl DocumentFiles for Only<'_> {
