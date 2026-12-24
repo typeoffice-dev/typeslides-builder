@@ -64,27 +64,27 @@ export declare const Animate: S.Component<{
  * Instead: `SlideTransition` for a change of slide.
  */
 export declare const Appear: S.Component<{
-  /** The key of the shape the effect plays on. */
+  /** The key of the shape it plays on. */
   target: string;
   /**
-   * When the effect starts; a first effect that starts with or after the previous one starts with the slide.
+   * When it starts. A first effect that waits for no click starts with the slide.
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
   /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
   trigger?: string;
   /**
-   * How long one pass of the effect plays.
+   * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
   /**
-   * How long the effect waits after it starts.
+   * The wait before it plays.
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
   /**
-   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * How many times it plays, or what it plays until.
    * Default: `1`.
    */
   repeat?: number | "untilNextClick" | "untilSlideEnd";
@@ -113,6 +113,16 @@ export declare const Appear: S.Component<{
    * Unit: percent. Default: `"100%"`.
    */
   speed?: S.Percent;
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
   children?: never;
 }>;
 
@@ -265,27 +275,27 @@ export declare const DateTime: S.Component<{
  * Instead: `SlideTransition` for a change of slide.
  */
 export declare const Fade: S.Component<{
-  /** The key of the shape the effect plays on. */
+  /** The key of the shape it plays on. */
   target: string;
   /**
-   * When the effect starts; a first effect that starts with or after the previous one starts with the slide.
+   * When it starts. A first effect that waits for no click starts with the slide.
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
   /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
   trigger?: string;
   /**
-   * How long one pass of the effect plays.
+   * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
   /**
-   * How long the effect waits after it starts.
+   * The wait before it plays.
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
   /**
-   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * How many times it plays, or what it plays until.
    * Default: `1`.
    */
   repeat?: number | "untilNextClick" | "untilSlideEnd";
@@ -314,6 +324,16 @@ export declare const Fade: S.Component<{
    * Unit: percent. Default: `"100%"`.
    */
   speed?: S.Percent;
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
   children?: never;
 }>;
 
@@ -324,27 +344,27 @@ export declare const Fade: S.Component<{
  * Instead: `SlideTransition` for a change of slide.
  */
 export declare const FadeOut: S.Component<{
-  /** The key of the shape the effect plays on. */
+  /** The key of the shape it plays on. */
   target: string;
   /**
-   * When the effect starts; a first effect that starts with or after the previous one starts with the slide.
+   * When it starts. A first effect that waits for no click starts with the slide.
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
   /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
   trigger?: string;
   /**
-   * How long one pass of the effect plays.
+   * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
   /**
-   * How long the effect waits after it starts.
+   * The wait before it plays.
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
   /**
-   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * How many times it plays, or what it plays until.
    * Default: `1`.
    */
   repeat?: number | "untilNextClick" | "untilSlideEnd";
@@ -373,6 +393,16 @@ export declare const FadeOut: S.Component<{
    * Unit: percent. Default: `"100%"`.
    */
   speed?: S.Percent;
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
   children?: never;
 }>;
 
@@ -386,33 +416,33 @@ export declare const FadeOut: S.Component<{
 export declare const Field: S.Component<S.FieldProps & S.MarkupCompatibilityProps>;
 
 /**
- * The target fades in while rising a little.
+ * The target's fill changes to another colour.
  *
- * Use when: One step of a slide's Animate: a shape comes in, or goes, on a click or after the step before.
+ * Use when: One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before.
  * Instead: `SlideTransition` for a change of slide.
  */
-export declare const FloatIn: S.Component<{
-  /** The key of the shape the effect plays on. */
+export declare const FillColor: S.Component<{
+  /** The key of the shape it plays on. */
   target: string;
   /**
-   * When the effect starts; a first effect that starts with or after the previous one starts with the slide.
+   * When it starts. A first effect that waits for no click starts with the slide.
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
   /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
   trigger?: string;
   /**
-   * How long one pass of the effect plays.
+   * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
   /**
-   * How long the effect waits after it starts.
+   * The wait before it plays.
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
   /**
-   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * How many times it plays, or what it plays until.
    * Default: `1`.
    */
   repeat?: number | "untilNextClick" | "untilSlideEnd";
@@ -441,6 +471,80 @@ export declare const FloatIn: S.Component<{
    * Unit: percent. Default: `"100%"`.
    */
   speed?: S.Percent;
+  /**
+   * The colour the target changes to.
+   * Default: `{ scheme: "accent2" }`.
+   */
+  color?: S.Color;
+  children?: never;
+}>;
+
+/**
+ * The target fades in while rising a little.
+ *
+ * Use when: One step of a slide's Animate: a shape comes in, or goes, on a click or after the step before.
+ * Instead: `SlideTransition` for a change of slide.
+ */
+export declare const FloatIn: S.Component<{
+  /** The key of the shape it plays on. */
+  target: string;
+  /**
+   * When it starts. A first effect that waits for no click starts with the slide.
+   * Default: `"onClick"`.
+   */
+  start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
+  /**
+   * How long one pass lasts.
+   * Unit: seconds. Range: at least 0.
+   */
+  duration?: number;
+  /**
+   * The wait before it plays.
+   * Unit: seconds. Range: at least 0. Default: `0`.
+   */
+  delay?: number;
+  /**
+   * How many times it plays, or what it plays until.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
   children?: never;
 }>;
 
@@ -451,27 +555,27 @@ export declare const FloatIn: S.Component<{
  * Instead: `SlideTransition` for a change of slide.
  */
 export declare const FlyIn: S.Component<{
-  /** The key of the shape the effect plays on. */
+  /** The key of the shape it plays on. */
   target: string;
   /**
-   * When the effect starts; a first effect that starts with or after the previous one starts with the slide.
+   * When it starts. A first effect that waits for no click starts with the slide.
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
   /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
   trigger?: string;
   /**
-   * How long one pass of the effect plays.
+   * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
   /**
-   * How long the effect waits after it starts.
+   * The wait before it plays.
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
   /**
-   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * How many times it plays, or what it plays until.
    * Default: `1`.
    */
   repeat?: number | "untilNextClick" | "untilSlideEnd";
@@ -500,8 +604,95 @@ export declare const FlyIn: S.Component<{
    * Unit: percent. Default: `"100%"`.
    */
   speed?: S.Percent;
-  /** The side the target comes in from. */
+  /**
+   * The side the target comes in from.
+   * Default: `"bottom"`.
+   */
   from?: S.Side;
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
+  children?: never;
+}>;
+
+/**
+ * The target's text changes to another colour.
+ *
+ * Use when: One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before.
+ * Instead: `SlideTransition` for a change of slide.
+ */
+export declare const FontColor: S.Component<{
+  /** The key of the shape it plays on. */
+  target: string;
+  /**
+   * When it starts. A first effect that waits for no click starts with the slide.
+   * Default: `"onClick"`.
+   */
+  start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
+  /**
+   * How long one pass lasts.
+   * Unit: seconds. Range: at least 0.
+   */
+  duration?: number;
+  /**
+   * The wait before it plays.
+   * Unit: seconds. Range: at least 0. Default: `0`.
+   */
+  delay?: number;
+  /**
+   * How many times it plays, or what it plays until.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
+  /**
+   * The colour the target changes to.
+   * Default: `{ scheme: "accent2" }`.
+   */
+  color?: S.Color;
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
   children?: never;
 }>;
 
@@ -594,6 +785,80 @@ export declare const GraphicFrame: S.Component<S.GraphicFrameProps & S.MarkupCom
 export declare const Group: S.Component<S.GroupProps & S.MarkupCompatibilityProps & S.LayoutItemProps>;
 
 /**
+ * The target grows or shrinks, once or through several sizes.
+ *
+ * Use when: One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before.
+ * Instead: `SlideTransition` for a change of slide.
+ */
+export declare const GrowShrink: S.Component<{
+  /** The key of the shape it plays on. */
+  target: string;
+  /**
+   * When it starts. A first effect that waits for no click starts with the slide.
+   * Default: `"onClick"`.
+   */
+  start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
+  /**
+   * How long one pass lasts.
+   * Unit: seconds. Range: at least 0.
+   */
+  duration?: number;
+  /**
+   * The wait before it plays.
+   * Unit: seconds. Range: at least 0. Default: `0`.
+   */
+  delay?: number;
+  /**
+   * How many times it plays, or what it plays until.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
+  /**
+   * The size it takes, a share of its own: of both sides, of each side, or at each moment (at) of a pass.
+   * Unit: percent. Default: `"150%"`.
+   */
+  size?: S.Percent | { width?: S.Percent; height?: S.Percent } | ({ at: S.Percent; size: S.Percent })[];
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
+  children?: never;
+}>;
+
+/**
  * The handout master: its theme and its shapes.
  *
  * Use when: The deck's printed handouts need a look of their own.
@@ -620,6 +885,70 @@ export declare const Layout: S.Component<Omit<S.SlideLayoutProps, "cSld" | "chil
 } & S.LayoutContainerProps>;
 
 /**
+ * The target's outline changes to another colour.
+ *
+ * Use when: One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before.
+ * Instead: `SlideTransition` for a change of slide.
+ */
+export declare const LineColor: S.Component<{
+  /** The key of the shape it plays on. */
+  target: string;
+  /**
+   * When it starts. A first effect that waits for no click starts with the slide.
+   * Default: `"onClick"`.
+   */
+  start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
+  /**
+   * How long one pass lasts.
+   * Unit: seconds. Range: at least 0.
+   */
+  duration?: number;
+  /**
+   * The wait before it plays.
+   * Unit: seconds. Range: at least 0. Default: `0`.
+   */
+  delay?: number;
+  /**
+   * How many times it plays, or what it plays until.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
+  /**
+   * The colour the target changes to.
+   * Default: `{ scheme: "accent2" }`.
+   */
+  color?: S.Color;
+  children?: never;
+}>;
+
+/**
  * A slide master: its theme, its layouts and its shapes.
  *
  * Use when: A deck defines its look: one Master per look, with the layouts its slides follow.
@@ -633,6 +962,84 @@ export declare const Master: S.Component<Omit<S.SlideMasterProps, "cSld" | "clrM
   clrMap?: S.SlideMasterProps["clrMap"];
   children?: S.TypeSlidesElements;
 } & S.LayoutContainerProps>;
+
+/**
+ * The target moves along a path.
+ *
+ * Use when: One step of a slide's Animate: a shape moves to another place, on a click or after the step before.
+ * Instead: `SlideTransition` for a change of slide.
+ */
+export declare const MotionPath: S.Component<{
+  /** The key of the shape it plays on. */
+  target: string;
+  /**
+   * When it starts. A first effect that waits for no click starts with the slide.
+   * Default: `"onClick"`.
+   */
+  start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
+  /**
+   * How long one pass lasts.
+   * Unit: seconds. Range: at least 0.
+   */
+  duration?: number;
+  /**
+   * The wait before it plays.
+   * Unit: seconds. Range: at least 0. Default: `0`.
+   */
+  delay?: number;
+  /**
+   * How many times it plays, or what it plays until.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
+  /**
+   * The way from where the target stands: M, L, C, Z in shares of the slide, E after an open path.
+   * Default: `"M 0 0 L 0 0.25 E"`.
+   */
+  path?: string;
+  /** PowerPoint's number of the kind of path, as an import reads it; 0 is a path drawn by hand. */
+  preset?: number;
+  /** What PowerPoint keeps for editing the path, as an import reads it; a path changed by hand states none. */
+  marks?: { points?: string; angle?: S.Angle; center?: { x: S.Percent; y: S.Percent } };
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
+  children?: never;
+}>;
 
 /**
  * A slide's recorded narration.
@@ -955,33 +1362,33 @@ export declare const SourceList: S.Component<{
 } & S.LayoutItemProps>;
 
 /**
- * The target opens from its vertical centre line.
+ * The target turns around its centre.
  *
- * Use when: One step of a slide's Animate: a shape comes in, or goes, on a click or after the step before.
+ * Use when: One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before.
  * Instead: `SlideTransition` for a change of slide.
  */
-export declare const Split: S.Component<{
-  /** The key of the shape the effect plays on. */
+export declare const Spin: S.Component<{
+  /** The key of the shape it plays on. */
   target: string;
   /**
-   * When the effect starts; a first effect that starts with or after the previous one starts with the slide.
+   * When it starts. A first effect that waits for no click starts with the slide.
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
   /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
   trigger?: string;
   /**
-   * How long one pass of the effect plays.
+   * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
   /**
-   * How long the effect waits after it starts.
+   * The wait before it plays.
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
   /**
-   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * How many times it plays, or what it plays until.
    * Default: `1`.
    */
   repeat?: number | "untilNextClick" | "untilSlideEnd";
@@ -1010,6 +1417,90 @@ export declare const Split: S.Component<{
    * Unit: percent. Default: `"100%"`.
    */
   speed?: S.Percent;
+  /**
+   * How far the target turns, clockwise; a negative angle turns it back.
+   * Unit: angle. Default: `"360deg"`.
+   */
+  by?: S.Angle;
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
+  children?: never;
+}>;
+
+/**
+ * The target opens from its vertical centre line.
+ *
+ * Use when: One step of a slide's Animate: a shape comes in, or goes, on a click or after the step before.
+ * Instead: `SlideTransition` for a change of slide.
+ */
+export declare const Split: S.Component<{
+  /** The key of the shape it plays on. */
+  target: string;
+  /**
+   * When it starts. A first effect that waits for no click starts with the slide.
+   * Default: `"onClick"`.
+   */
+  start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
+  /**
+   * How long one pass lasts.
+   * Unit: seconds. Range: at least 0.
+   */
+  duration?: number;
+  /**
+   * The wait before it plays.
+   * Unit: seconds. Range: at least 0. Default: `0`.
+   */
+  delay?: number;
+  /**
+   * How many times it plays, or what it plays until.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
   children?: never;
 }>;
 
@@ -1152,6 +1643,80 @@ export declare const Title: S.Component<{
 } & S.LayoutItemProps>;
 
 /**
+ * The target becomes see-through until the slide ends, or for its duration.
+ *
+ * Use when: One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before.
+ * Instead: `SlideTransition` for a change of slide.
+ */
+export declare const Transparency: S.Component<{
+  /** The key of the shape it plays on. */
+  target: string;
+  /**
+   * When it starts. A first effect that waits for no click starts with the slide.
+   * Default: `"onClick"`.
+   */
+  start?: S.EffectStart;
+  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
+  trigger?: string;
+  /**
+   * How long one pass lasts.
+   * Unit: seconds. Range: at least 0.
+   */
+  duration?: number;
+  /**
+   * The wait before it plays.
+   * Unit: seconds. Range: at least 0. Default: `0`.
+   */
+  delay?: number;
+  /**
+   * How many times it plays, or what it plays until.
+   * Default: `1`.
+   */
+  repeat?: number | "untilNextClick" | "untilSlideEnd";
+  /**
+   * Whether each pass plays back again after it.
+   * Default: `false`.
+   */
+  autoReverse?: boolean;
+  /**
+   * Whether the target goes back to its state before the effect once it has played.
+   * Default: `false`.
+   */
+  rewind?: boolean;
+  /**
+   * The share of a pass over which the effect gathers speed; with decel at most 100%.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  accel?: S.Percent;
+  /**
+   * The share of a pass over which the effect slows down.
+   * Unit: percent. Range: 0 to 100. Default: `"0%"`.
+   */
+  decel?: S.Percent;
+  /**
+   * How fast the effect plays: "200%" takes half its time.
+   * Unit: percent. Default: `"100%"`.
+   */
+  speed?: S.Percent;
+  /**
+   * How see-through the target becomes.
+   * Unit: percent. Range: 0 to 100. Default: `"50%"`.
+   */
+  amount?: S.Percent;
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
+  children?: never;
+}>;
+
+/**
  * Children kept only in some document variants.
  *
  * Use when: A slide or an element belongs to some variants of the deck only (an audience, a language, a size); a value or a text that differs goes in a variant file.
@@ -1179,27 +1744,27 @@ export declare const ViewProperties: S.Component<S.ViewPropertiesProps & S.Marku
  * Instead: `SlideTransition` for a change of slide.
  */
 export declare const Wipe: S.Component<{
-  /** The key of the shape the effect plays on. */
+  /** The key of the shape it plays on. */
   target: string;
   /**
-   * When the effect starts; a first effect that starts with or after the previous one starts with the slide.
+   * When it starts. A first effect that waits for no click starts with the slide.
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
   /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
   trigger?: string;
   /**
-   * How long one pass of the effect plays.
+   * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
   /**
-   * How long the effect waits after it starts.
+   * The wait before it plays.
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
   /**
-   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * How many times it plays, or what it plays until.
    * Default: `1`.
    */
   repeat?: number | "untilNextClick" | "untilSlideEnd";
@@ -1228,8 +1793,21 @@ export declare const Wipe: S.Component<{
    * Unit: percent. Default: `"100%"`.
    */
   speed?: S.Percent;
-  /** The side the target comes in from. */
+  /**
+   * The side the target comes in from.
+   * Default: `"bottom"`.
+   */
   from?: S.Side;
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
   children?: never;
 }>;
 
@@ -1240,27 +1818,27 @@ export declare const Wipe: S.Component<{
  * Instead: `SlideTransition` for a change of slide.
  */
 export declare const Zoom: S.Component<{
-  /** The key of the shape the effect plays on. */
+  /** The key of the shape it plays on. */
   target: string;
   /**
-   * When the effect starts; a first effect that starts with or after the previous one starts with the slide.
+   * When it starts. A first effect that waits for no click starts with the slide.
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
   /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
   trigger?: string;
   /**
-   * How long one pass of the effect plays.
+   * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
    */
   duration?: number;
   /**
-   * How long the effect waits after it starts.
+   * The wait before it plays.
    * Unit: seconds. Range: at least 0. Default: `0`.
    */
   delay?: number;
   /**
-   * How many times the effect plays, or what ends it: the next click, or the end of the slide.
+   * How many times it plays, or what it plays until.
    * Default: `1`.
    */
   repeat?: number | "untilNextClick" | "untilSlideEnd";
@@ -1289,6 +1867,16 @@ export declare const Zoom: S.Component<{
    * Unit: percent. Default: `"100%"`.
    */
   speed?: S.Percent;
+  /**
+   * The target as one, or its text part by part. Without gap each paragraph starts as start says.
+   * Default: `"object"`.
+   */
+  build?: "object" | "paragraph" | "word" | "letter";
+  /**
+   * How long after a part of the build the next one starts, in seconds or as a share of the duration; words and letters take 10% unwritten.
+   * Unit: seconds. Range: at least 0.
+   */
+  gap?: number | S.Percent;
   children?: never;
 }>;
 

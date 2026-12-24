@@ -34,7 +34,7 @@ export declare const Kept: S.Component<{
   /** The imported effect's time node, without its number, start and build group. */
   effect: S.TLTimeNodeParallelProps<"file">;
   /**
-   * When the effect starts; a first effect that starts with or after the previous one starts with the slide.
+   * When it starts. A first effect that waits for no click starts with the slide.
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
