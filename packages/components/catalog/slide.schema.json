@@ -560,6 +560,9 @@
                 "$ref": "#/$defs/SlideNumber"
               },
               {
+                "$ref": "#/$defs/Sound"
+              },
+              {
                 "$ref": "#/$defs/SourceList"
               },
               {
@@ -1160,6 +1163,9 @@
               },
               {
                 "$ref": "#/$defs/SlideNumber"
+              },
+              {
+                "$ref": "#/$defs/Sound"
               },
               {
                 "$ref": "#/$defs/SourceList"
@@ -11578,6 +11584,176 @@
       ],
       "type": "object"
     },
+    "Sound": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "Sound"
+        },
+        "key": {
+          "type": "string"
+        },
+        "props": {
+          "additionalProperties": false,
+          "properties": {
+            "bookmarks": {
+              "description": "Named times of the file.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "at": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "at"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "descr": {
+              "description": "The icon's alternative text.",
+              "type": "string"
+            },
+            "fade": {
+              "additionalProperties": false,
+              "description": "How long it fades in and out.",
+              "properties": {
+                "in": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "out": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "frame": {
+              "$ref": "#/$defs/Frame",
+              "description": "Where its icon stands; the slide's centre when absent."
+            },
+            "hideInShow": {
+              "description": "Whether the show leaves its icon out while it is stopped.",
+              "type": "boolean"
+            },
+            "icon": {
+              "description": "The picture it is drawn as, in the deck's files.",
+              "type": "string"
+            },
+            "length": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "The file's length."
+            },
+            "loop": {
+              "description": "Whether it plays again at its end.",
+              "type": "boolean"
+            },
+            "muted": {
+              "description": "Whether it plays muted.",
+              "type": "boolean"
+            },
+            "name": {
+              "description": "The icon's name in the selection pane; its file's when absent.",
+              "type": "string"
+            },
+            "slides": {
+              "description": "How many slides it plays across, its own first.",
+              "type": "number"
+            },
+            "src": {
+              "description": "The sound (.mp3, .m4a or .wav) in the deck's files.",
+              "type": "string"
+            },
+            "start": {
+              "additionalProperties": false,
+              "description": "The click step it starts in, 0 with the slide, and its delay in seconds.",
+              "properties": {
+                "delay": {
+                  "type": "number"
+                },
+                "step": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "trim": {
+              "additionalProperties": false,
+              "description": "Time left unplayed at the start and end.",
+              "properties": {
+                "end": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "start": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "volume": {
+              "description": "Its volume, from 0 to 1.",
+              "type": "number"
+            }
+          },
+          "required": [
+            "src"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "component",
+        "props"
+      ],
+      "type": "object"
+    },
     "SourceList": {
       "additionalProperties": false,
       "properties": {
@@ -14490,6 +14666,9 @@
           },
           {
             "$ref": "#/$defs/SlideNumber"
+          },
+          {
+            "$ref": "#/$defs/Sound"
           },
           {
             "$ref": "#/$defs/SourceList"

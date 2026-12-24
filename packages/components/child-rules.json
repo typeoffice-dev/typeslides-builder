@@ -14583,6 +14583,7 @@
       "SlideTiming",
       "SlideTransition",
       "SmartArt",
+      "Sound",
       "SourceList",
       "SourceNote",
       "Subtitle",
@@ -14639,6 +14640,14 @@
         "max": 1,
         "min": 0,
         "name": "narration"
+      },
+      {
+        "accept": [
+          "Sound"
+        ],
+        "description": "The sounds placed on the slide.",
+        "min": 0,
+        "name": "sounds"
       },
       {
         "accept": [
@@ -15075,6 +15084,11 @@
     ],
     "rule": "schema",
     "schemaType": "a:CT_SolidColorFillProperties",
+    "text": false
+  },
+  "Sound": {
+    "components": [],
+    "rule": "none",
     "text": false
   },
   "SourceList": {

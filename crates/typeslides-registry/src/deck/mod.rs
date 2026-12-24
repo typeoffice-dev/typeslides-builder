@@ -70,6 +70,7 @@ mod ole;
 mod parts;
 pub(crate) mod resite;
 mod shapes;
+mod sound;
 
 pub use alone::SlideAlone;
 pub use build::*;

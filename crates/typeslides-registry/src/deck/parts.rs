@@ -228,6 +228,8 @@ impl Builder<'_> {
         let mut legacy_sites = Vec::new();
         let mut timing = None;
         let mut narration = None;
+        let mut sounds = Vec::new();
+        let mut sound_calls = 0;
         let mut theme_override = None;
         let mut shapes = Vec::new();
         let timing_component = self.registry.component_name("p:CT_SlideTiming");
@@ -240,6 +242,10 @@ impl Builder<'_> {
                 ("timing", Child::Node(n)) => timing = Some(Node::clone(n)),
                 // Its picture stands among the slide's shapes where the call does.
                 ("narration", Child::Node(n)) => narration = Some((Node::clone(n), shapes.len())),
+                ("sounds", Child::Node(n)) => {
+                    sounds.extend(self.sound(n, &key, sound_calls, &mut shapes));
+                    sound_calls += 1;
+                }
                 ("comments", Child::Node(n)) => {
                     let index = comments.len();
                     comments.push(self.comment(n, &key, index));
@@ -270,10 +276,11 @@ impl Builder<'_> {
         let narrated = narration
             .as_ref()
             .and_then(|(n, at)| self.narration(n, &key, &mut props, &mut shapes, *at));
-        // A slide that writes its timing as its schema prop (an imported slide) has its
-        // narration's nodes added to that timing, which is otherwise written as it stands.
+        // A slide that writes its timing as its schema prop (an imported slide) has the nodes of
+        // its narration and its sounds added to that timing, which is otherwise written as it
+        // stands.
         let mut timing_prop = false;
-        if narrated.is_some()
+        if (narrated.is_some() || !sounds.is_empty())
             && timing.is_none()
             && let Some(Prop::Object(t)) = props.remove("timing")
         {
@@ -304,12 +311,30 @@ impl Builder<'_> {
             e.message = format!("slide {key:?}: {}", e.message);
             self.writer.report(e);
         }
-        let timing = match (&narration, &narrated) {
-            (Some((n, _)), Some(narrated)) => {
-                self.narration_timing(n, timing, narrated, &timing_component, timing_prop)
-            }
+        let mut timing = match (&narration, &narrated) {
+            (Some((n, _)), Some(narrated)) => self.timing_with(
+                n,
+                timing,
+                &timing_component,
+                timing_prop,
+                |timing, shapes| narrated.add_to(timing, shapes),
+            ),
             _ => timing,
         };
+        for placed in &sounds {
+            timing = self.timing_with(
+                &placed.call,
+                timing,
+                &timing_component,
+                timing_prop,
+                |timing, shapes| {
+                    placed
+                        .sound
+                        .add_to(timing, &shapes.number(&placed.key))
+                        .map_err(|e| format!("slide {key:?}: the sound {:?}: {e}", placed.key))
+                },
+            );
+        }
         if let Some(timing) = timing {
             tree.children.push(Child::from(timing));
         }

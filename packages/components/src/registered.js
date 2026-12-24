@@ -1094,6 +1094,7 @@ export const REGISTERED = new Set([
   "SmartTags",
   "SoftEdgesEffect",
   "SolidColorFillProperties",
+  "Sound",
   "SourceList",
   "SourceNote",
   "SpacingRule",

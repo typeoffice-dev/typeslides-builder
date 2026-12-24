@@ -36,6 +36,7 @@ pub mod kits;
 pub mod layout;
 mod library;
 mod lint;
+mod media_nodes;
 mod media_timing;
 pub mod meta;
 mod morph;
@@ -49,8 +50,10 @@ mod references;
 pub mod restructure;
 mod shows;
 mod smartart_map;
+pub mod sound;
 pub mod structure;
 mod tags;
+mod times;
 mod transition;
 mod transition_presets;
 pub mod variants;
@@ -181,6 +184,7 @@ pub const RESERVED_NAMES: &[&str] = &[
     "HubSpoke",
     "Animate",
     "Narration",
+    "Sound",
     "Variant",
     "Appear",
     "Fade",

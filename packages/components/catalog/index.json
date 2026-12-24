@@ -260,6 +260,11 @@
     "summary": "An embedded file of another application (a workbook, a document), shown as its preview picture."
   },
   {
+    "category": "media",
+    "name": "Sound",
+    "summary": "A sound placed on a slide."
+  },
+  {
     "category": "shape",
     "name": "Callout",
     "summary": "A remark pointing at one part of a picture or chart."

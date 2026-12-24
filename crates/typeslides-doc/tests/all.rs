@@ -112,6 +112,7 @@ mod smartart_cache;
 mod smartart_drawing;
 mod smartart_hostile;
 mod smartart_replay;
+mod sound_component;
 mod sources;
 mod stepped_build;
 mod structure;

@@ -16,6 +16,10 @@ use typeslides_model::deck::INK_ACTION_RELATIONSHIP;
 use typeslides_model::schema::p;
 
 use crate::Registry;
+use crate::media_nodes::{
+    MediaNode, PlayEffect, add_media_node, group_of, groups_with_slide, main_sequence_mut,
+    main_steps, media_picture_xml, play_effect_xml,
+};
 
 /// The picture a narration is drawn as in the editing view.
 pub const ICON: &str = "media/narration/icon.png";
@@ -366,79 +370,31 @@ pub fn add_narration(
     // effect, a command and the audio.
     let mut free = free_node_ids(timing, 7)?;
     let mut id = || free.pop_front().unwrap_or_default();
-    let length = length.unwrap_or("1");
-    if root_ctn(timing).is_none() {
-        let root = format!(
-            r#"<p:timing {NAMESPACES}><p:tnLst><p:par><p:cTn id="{}" dur="indefinite" restart="never" nodeType="tmRoot"/></p:par></p:tnLst></p:timing>"#,
-            id()
-        );
-        let read: p::SlideTiming = read_fragment(root.as_bytes()).map_err(|e| e.0)?;
-        timing.tn_lst = read.tn_lst;
-    }
-    let has_main = root_children(timing).is_some_and(|c| c.iter().any(is_main_sequence));
-    if !has_main {
-        let seq = format!(
-            r#"<p:seq {NAMESPACES} concurrent="1" nextAc="seek"><p:cTn id="{}" dur="indefinite" nodeType="mainSeq"><p:childTnLst/></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>"#,
-            id()
-        );
-        let seq: p::TLTimeNodeSequence = read_fragment(seq.as_bytes()).map_err(|e| e.0)?;
-        let root = root_ctn_mut(timing).ok_or("no timing root")?;
-        root.child_tn_lst
-            .get_or_insert_with(Box::default)
-            .choice
-            .insert(0, p::TimeNodeListChoiceChoice::Seq(Box::new(seq)));
-    }
-    let root = root_ctn_mut(timing).ok_or("no timing root")?;
-    let main = root
-        .child_tn_lst
-        .as_deref_mut()
-        .and_then(main_sequence_mut)
-        .ok_or("no main sequence")?;
-    let main_id = main.id.unwrap_or(0);
-    let steps = main.child_tn_lst.get_or_insert_with(Box::default);
-    if !steps.choice.first().is_some_and(is_step_zero) {
-        let step = format!(
-            r#"<p:par {NAMESPACES}><p:cTn id="{}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="{main_id}"/></p:cond></p:stCondLst><p:childTnLst/></p:cTn></p:par>"#,
-            id()
-        );
-        let step: p::TLTimeNodeParallel = read_fragment(step.as_bytes()).map_err(|e| e.0)?;
-        steps
-            .choice
-            .insert(0, p::TimeNodeListChoiceChoice::Par(Box::new(step)));
-    }
+    let (main_id, steps) = main_steps(timing, &mut id)?;
+    let groups = groups_with_slide(steps, main_id, &mut id)?;
     let (group, effect, command, audio) = (id(), id(), id(), id());
-    let played = format!(
-        r#"<p:par {NAMESPACES}><p:cTn id="{group}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="{effect}" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="afterEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{command}" dur="{length}" fill="hold"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>"#
-    );
-    let played: p::TLTimeNodeParallel = read_fragment(played.as_bytes()).map_err(|e| e.0)?;
-    let Some(p::TimeNodeListChoiceChoice::Par(step)) = steps.choice.first_mut() else {
-        return Err("no step that starts with the slide".to_string());
-    };
-    step.c_tn
-        .as_deref_mut()
-        .ok_or("no step")?
-        .child_tn_lst
-        .get_or_insert_with(Box::default)
-        .choice
-        .insert(0, p::TimeNodeListChoiceChoice::Par(Box::new(played)));
-    let mute = if muted { r#" mute="1""# } else { "" };
-    let audio = format!(
-        r#"<p:audio {NAMESPACES} isNarration="1"><p:cMediaNode vol="{volume}"{mute} showWhenStopped="0"><p:cTn id="{audio}" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cMediaNode></p:audio>"#
-    );
-    let audio: p::TLMediaNodeAudio = read_fragment(audio.as_bytes()).map_err(|e| e.0)?;
-    root.child_tn_lst
-        .get_or_insert_with(Box::default)
-        .choice
-        .push(p::TimeNodeListChoiceChoice::Audio(Box::new(audio)));
-    Ok(())
-}
-
-/// The main sequence's time node among the timing root's children `list`.
-fn main_sequence_mut(list: &mut p::TimeNodeList) -> Option<&mut p::TLCommonTimeNodeData> {
-    list.choice.iter_mut().find_map(|c| match c {
-        p::TimeNodeListChoiceChoice::Seq(s) if is_main(s) => s.c_tn.as_deref_mut(),
-        _ => None,
-    })
+    let played = play_effect_xml(&PlayEffect {
+        spid,
+        node_type: "afterEffect",
+        delay: 0,
+        length: length.unwrap_or("1"),
+        effect,
+        command,
+    });
+    groups.choice.insert(0, group_of(group, &played)?);
+    add_media_node(
+        timing,
+        audio,
+        spid,
+        &MediaNode {
+            volume,
+            muted,
+            slides: 1,
+            hidden: true,
+            repeated: false,
+            narration: true,
+        },
+    )
 }
 
 /// `timing`, which holds the slide's narration ([`add_narration`]), with the entrance PowerPoint
@@ -653,29 +609,27 @@ pub fn picture_place(slide_cx: i64, slide_cy: i64) -> (i64, i64, i64, i64) {
 /// What a narration's picture is named when it does not say.
 pub const PICTURE_NAME: &str = "Audio";
 
-/// The narration's picture: `name` at `frame` (x, y, cx, cy in EMU), whose audio file and media
-/// both name the recording (`rIdAudio`, `rIdMedia`), drawn as the icon (`rIdIcon`), the media
-/// trimmed by `trim`. The deck numbers it.
+/// The narration's picture ([`media_picture_xml`]): `name` at `frame` (x, y, cx, cy in EMU), its
+/// media trimmed by `trim`. The deck numbers it.
 fn picture_xml(name: &str, frame: (i64, i64, i64, i64), trim: Option<&Trim>) -> String {
-    let (x, y, cx, cy) = frame;
-    let name = xml_escaped(name);
-    let media = match trim {
-        Some(t) if t.start.is_some() || t.end.is_some() => {
-            let attr = |name: &str, v: &Option<String>| {
-                v.as_ref()
-                    .map(|v| format!(r#" {name}="{}""#, xml_escaped(v)))
-                    .unwrap_or_default()
-            };
-            format!(
-                r#"<p14:media r:embed="rIdMedia"><p14:trim{}{}/></p14:media>"#,
-                attr("st", &t.start),
-                attr("end", &t.end)
-            )
-        }
-        _ => r#"<p14:media r:embed="rIdMedia"/>"#.to_string(),
+    let named = format!(r#"name="{}""#, xml_escaped(name));
+    let settings = trim.map_or_else(String::new, trim_xml);
+    media_picture_xml(&named, Some(frame), &settings)
+}
+
+/// `trim` as the file writes it, nothing where it leaves nothing out.
+pub(crate) fn trim_xml(trim: &Trim) -> String {
+    if trim.start.is_none() && trim.end.is_none() {
+        return String::new();
+    }
+    let attribute = |name: &str, time: &Option<String>| {
+        time.as_ref()
+            .map_or_else(String::new, |t| format!(r#" {name}="{}""#, xml_escaped(t)))
     };
     format!(
-        r#"<p:pic {NAMESPACES}><p:nvPicPr><p:cNvPr name="{name}"><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><a:audioFile r:link="rIdAudio"/><p:extLst><p:ext uri="{MEDIA_EXTENSION}">{media}</p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="rIdIcon"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#
+        "<p14:trim{}{}/>",
+        attribute("st", &trim.start),
+        attribute("end", &trim.end)
     )
 }
 
@@ -708,7 +662,7 @@ impl Pictured<'_> {
 }
 
 /// `s` with the characters an XML attribute cannot hold as written escaped.
-fn xml_escaped(s: &str) -> String {
+pub(crate) fn xml_escaped(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('"', "&quot;")

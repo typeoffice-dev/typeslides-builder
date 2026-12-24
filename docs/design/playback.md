@@ -1410,9 +1410,29 @@ PowerPoint 16.114는 두 무늬를 모두 Microsoft C 런타임의 `rand` 점화
 | 미디어 컨트롤 | `p:showPr` 확장의 `p14:showMediaCtrls`(2.3.1.27) | 쇼에서 미디어 컨트롤을 표시할지 정한다 |
 | 효과의 소리 | 효과 노드의 `p:subTnLst` 안의 `p:audio`, 그 `p:cMediaNode`의 대상 `p:sndTgt`(19.5.73, `r:embed`)와 시작 조건 `evt="begin"`의 `p:tn`(효과 노드의 id), 끝 조건 `onStopAudio`. 「이전 소리 중지」는 같은 자리의 `p:cmd type="evt" cmd="onstopaudio"`(대상 `p:sldTgt`)다 | 소리는 효과 노드가 시작할 때 파일을 한 번 재생하고, 이미 재생 중인 효과 소리와 함께 들린다. 레이아웃과 마스터의 효과에 있는 소리도 재생하며, `r:embed`는 그 효과가 있는 파트의 관계다. 「이전 소리 중지」는 재생 중인 소리를 모두 멈춘다 |
 
-원문은 `Sound` 컴포넌트다. prop은 파일, 파일 길이, 자르기, 페이드, 음량, 음소거, 반복, 걸치는 슬라이드 수, 시작(슬라이드와
-함께, 지연 후, 그 슬라이드의 클릭 단계), 책갈피, 쇼에서 숨기기이고, 쓰기 단계가 위의 PPTX 부분을 만든다. 파일 길이는
-소리를 넣을 때 편집기 앱이 디코더에서 읽어 쓴다. 화면 전환 소리는 `Slide`의 `transition` prop 안의 `sndAc`이다.
+원문은 `Sound` 컴포넌트이고 그 슬라이드의 자식(슬롯 `sounds`, 여럿)이다. 화면 전환 소리는 `Slide`의 `transition` prop
+안의 `sndAc`이다(시작은 `stSnd`의 `snd`와 `loop`, 멈춤은 `endSnd`). 시각과 길이를 담는 prop은 「내레이션」과 같이
+초(수)나 파일의 `ST_UniversalTimeOffset` 표기(문자열)를 받는다.
+
+| prop | 뜻 | PPTX |
+| --- | --- | --- |
+| `src` | 덱 폴더의 소리 파일 | `a:audioFile`의 `r:link`, `p14:media`의 `r:embed` |
+| `start` | 시작. `step`은 그 슬라이드의 클릭 단계(0은 슬라이드와 함께, 기본), `delay`는 단계가 시작한 뒤의 지연(초) | 재생 명령이 놓이는 단계와 그 효과의 지연 |
+| `length` | 파일 길이. 소리를 넣을 때 편집기 앱이 디코더에서 읽어 쓴다 | 재생 명령의 `dur`(없으면 1 ms) |
+| `trim`의 `start`, `end` | 자르기 | `p14:trim` |
+| `fade`의 `in`, `out` | 페이드 | `p14:fade` |
+| `volume`(0–1, 기본 0.8), `muted` | 음량, 음소거 | `vol`, `mute` |
+| `loop` | 반복 | 미디어 노드의 `repeatCount="indefinite"` |
+| `slides`(기본 1) | 걸치는 슬라이드 수. 자기 슬라이드부터 센다 | `numSld` |
+| `hideInShow` | 쇼에서 숨기기 | `showWhenStopped="0"` |
+| `bookmarks`의 `name`, `at` | 책갈피 | `p14:bmkLst` |
+| `frame` | 아이콘의 자리. 없으면 슬라이드 가운데의 한 변 64 pt 정사각형 | `a:xfrm` |
+| `icon`(기본 `media/sound/icon.png`), `descr` | 아이콘 그림과 그 대체 텍스트 | `p:blipFill`, `p:cNvPr`의 `descr` |
+
+아이콘은 `Sound`가 놓인 순서대로 다른 도형 사이에 놓이고, 이름은 확장자를 뺀 파일 이름이다. 재생 효과는 이미 효과가 있는
+단계에서는 첫 묶음에 「이전 효과와 함께」로 더하고, 비어 있는 단계에서는 그 단계를 시작하는 효과가 된다. `step`이 마지막 클릭
+단계의 다음이면 클릭 단계를 하나 만들고, 그보다 뒤이면 빌드가 그 `Sound`의 자리에 발견 사항을 낸다. 시간 노드의 번호는
+「내레이션」과 같은 규칙으로 매긴다. 접근성 검사는 쇼에서 숨기는 소리의 아이콘에 대체 텍스트를 요구하지 않는다.
 
 ### 읽기
 

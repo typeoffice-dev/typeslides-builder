@@ -12561,6 +12561,40 @@
       "xml": "p:zoom"
     }
   },
+  "Sound": {
+    "bookmarks": {
+      "description": "Named times of the file.",
+      "group": "advanced",
+      "name": "bookmarks",
+      "type": "({ name: string; at: number | string })[]"
+    },
+    "descr": {
+      "description": "The icon's alternative text.",
+      "group": "advanced",
+      "name": "descr",
+      "type": "string"
+    },
+    "hideInShow": {
+      "default": false,
+      "description": "Whether the show leaves its icon out while it is stopped.",
+      "group": "advanced",
+      "name": "hideInShow",
+      "type": "boolean"
+    },
+    "icon": {
+      "default": "media/sound/icon.png",
+      "description": "The picture it is drawn as, in the deck's files.",
+      "group": "advanced",
+      "name": "icon",
+      "type": "string"
+    },
+    "name": {
+      "description": "The icon's name in the selection pane; its file's when absent.",
+      "group": "advanced",
+      "name": "name",
+      "type": "string"
+    }
+  },
   "Spin": {
     "accel": {
       "default": "0%",

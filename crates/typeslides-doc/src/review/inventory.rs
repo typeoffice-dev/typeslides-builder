@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
-use typeslides_registry::narration::narration_target;
+use typeslides_registry::sound::unseen_sounds;
 
 use sha2::{Digest, Sha256};
 use typecore_color::Rgb;
@@ -143,9 +143,9 @@ pub(super) struct Item<'d> {
     pub has_descr: bool,
     /// For a table graphic frame, what the accessibility diagnostics read of it.
     pub table: Option<access::TableFacts>,
-    /// Whether it is the picture the slide's narration plays: drawn in the editing view
-    /// only, never content to describe.
-    pub narration: bool,
+    /// Whether it is the picture of a sound the show hides, the slide's narration among them:
+    /// drawn in the editing view only, never content to describe.
+    pub unseen: bool,
 }
 
 impl Item<'_> {
@@ -587,7 +587,12 @@ fn read_slides<'d>(
             sites: &sites,
             items: Vec::new(),
             fitting: checks.fitting,
-            narration: slide.slide.timing.as_deref().and_then(narration_target),
+            unseen: slide
+                .slide
+                .timing
+                .as_deref()
+                .map(unseen_sounds)
+                .unwrap_or_default(),
         };
         walk.tree(tree, &[], Mapping::IDENTITY, &[]);
         // Taking the rows empties the report, so the next slide records its own asks
@@ -700,7 +705,12 @@ fn gather(
             sites,
             items: Vec::new(),
             fitting,
-            narration: slide.slide.timing.as_deref().and_then(narration_target),
+            unseen: slide
+                .slide
+                .timing
+                .as_deref()
+                .map(unseen_sounds)
+                .unwrap_or_default(),
         };
         walk.tree(tree, &[], Mapping::IDENTITY, &[]);
     }
@@ -779,8 +789,8 @@ struct Walk<'s, 'd, 'c> {
     items: Vec<Item<'d>>,
     /// An overflowing text's fitting size is not searched for ([`Checks::fitting`]).
     fitting: bool,
-    /// The shape identifier of the picture the slide's narration plays, if it has one.
-    narration: Option<String>,
+    /// The shape identifiers of the pictures of the sounds the show hides.
+    unseen: BTreeSet<String>,
 }
 
 impl<'d> Walk<'_, 'd, '_> {
@@ -856,7 +866,7 @@ impl<'d> Walk<'_, 'd, '_> {
                             g.nv_grp_sp_pr.as_deref().and_then(|n| n.c_nv_pr.as_deref()),
                         ),
                         table: None,
-                        narration: false,
+                        unseen: false,
                     };
                     self.items.push(item);
                     let inner = xfrm.map_or(mapping, |x| mapping.inside(x));
@@ -881,7 +891,7 @@ impl<'d> Walk<'_, 'd, '_> {
                     background: false,
                     has_descr: false,
                     table: None,
-                    narration: false,
+                    unseen: false,
                 },
             };
             let drawing = match entry {
@@ -969,14 +979,13 @@ impl<'d> Walk<'_, 'd, '_> {
                 Placed::Frame(f) => access::table_facts(f),
                 _ => None,
             },
-            narration: match node {
-                Placed::Picture(pic) => self.narration.as_deref().is_some_and(|spid| {
-                    pic.nv_pic_pr
-                        .as_deref()
-                        .and_then(|n| n.c_nv_pr.as_deref())
-                        .and_then(|c| c.id)
-                        .is_some_and(|id| id.to_string() == spid)
-                }),
+            unseen: match node {
+                Placed::Picture(pic) => pic
+                    .nv_pic_pr
+                    .as_deref()
+                    .and_then(|n| n.c_nv_pr.as_deref())
+                    .and_then(|c| c.id)
+                    .is_some_and(|id| self.unseen.contains(&id.to_string())),
                 _ => false,
             },
         }

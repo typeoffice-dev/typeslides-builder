@@ -1045,7 +1045,7 @@ export declare const MotionPath: S.Component<{
  * A slide's recorded narration.
  *
  * Use when: The presenter's voice was recorded over a slide, as a slide show recording makes it.
- * Instead: `Picture` for a sound placed on the slide.
+ * Instead: `Sound` for a sound placed on the slide.
  */
 export declare const Narration: S.Component<{
   /** The recording (.m4a with AAC or .wav with PCM) in the deck's files. */
@@ -1339,6 +1339,79 @@ export declare const SmartArt: S.Component<{
   colors?: "accent1" | "accent2" | "accent3" | "accent4" | "accent5" | "accent6";
   /** The items, each its text and sub-items shown as bullets under it. */
   items: S.SmartArtItem[];
+  children?: never;
+}>;
+
+/**
+ * A sound placed on a slide.
+ *
+ * Use when: Music or a sound plays with a slide, on a click or across the slides after it.
+ * Instead: `Narration` for the presenter's recorded voice; `Picture` for a sound the viewer starts by clicking its picture.
+ */
+export declare const Sound: S.Component<{
+  /** The sound (.mp3, .m4a or .wav) in the deck's files. */
+  src: string;
+  /**
+   * The click step it starts in, 0 with the slide, and its delay in seconds.
+   * Default: `{"step":0,"delay":0}`.
+   */
+  start?: { step?: number; delay?: number };
+  /**
+   * The file's length.
+   * Unit: seconds.
+   */
+  length?: number | string;
+  /**
+   * Time left unplayed at the start and end.
+   * Unit: seconds.
+   */
+  trim?: { start?: number | string; end?: number | string };
+  /**
+   * How long it fades in and out.
+   * Unit: seconds.
+   */
+  fade?: { in?: number | string; out?: number | string };
+  /**
+   * Its volume, from 0 to 1.
+   * Range: 0 to 1. Default: `0.8`.
+   */
+  volume?: number;
+  /**
+   * Whether it plays muted.
+   * Default: `false`.
+   */
+  muted?: boolean;
+  /**
+   * Whether it plays again at its end.
+   * Default: `false`.
+   */
+  loop?: boolean;
+  /**
+   * How many slides it plays across, its own first.
+   * Range: at least 1. Default: `1`.
+   */
+  slides?: number;
+  /**
+   * Whether the show leaves its icon out while it is stopped.
+   * Default: `false`.
+   */
+  hideInShow?: boolean;
+  /** Named times of the file. */
+  bookmarks?: ({ name: string; at: number | string })[];
+  /**
+   * Where its icon stands; the slide's centre when absent.
+   * Unit: length.
+   */
+  frame?: S.Frame;
+  /**
+   * The picture it is drawn as, in the deck's files.
+   * Default: `"media/sound/icon.png"`.
+   */
+  icon?: string;
+  /** The icon's name in the selection pane; its file's when absent. */
+  name?: string;
+  /** The icon's alternative text. */
+  descr?: string;
   children?: never;
 }>;
 

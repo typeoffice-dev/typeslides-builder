@@ -443,6 +443,11 @@ pub(crate) const RECORDS: &[Record] = &[
                 &[Accept::Component("Narration")],
                 "The slide's recorded narration.",
             ),
+            many(
+                "sounds",
+                &[Accept::Component("Sound")],
+                "The sounds placed on the slide.",
+            ),
             many("comments", &[Accept::Component("Comment")], "Comments."),
             many(
                 "legacyComments",
@@ -480,7 +485,7 @@ pub(crate) const RECORDS: &[Record] = &[
             ],
         },
         LayoutProps::Container,
-        &["Layout", "Title", "Notes", "Animate", "Narration"],
+        &["Layout", "Title", "Notes", "Animate", "Narration", "Sound"],
     ),
     structure(
         "Box",

@@ -272,6 +272,78 @@ const NARRATION_PROPS: &[PropMeta] = &[
     residue("p:CT_Picture"),
 ];
 
+/// A sound's props (`docs/design/playback.md` 「소리」): its file, the part of it that plays and how.
+const SOUND_PROPS: &[PropMeta] = &[
+    required(
+        "src",
+        STRING,
+        "The sound (.mp3, .m4a or .wav) in the deck's files.",
+    ),
+    optional(
+        "start",
+        TsType::Object(&[field("step", true, NUMBER), field("delay", true, NUMBER)]),
+        "The click step it starts in, 0 with the slide, and its delay in seconds.",
+    )
+    .default("{\"step\":0,\"delay\":0}"),
+    optional("length", TIME, "The file's length.").unit(Unit::Seconds),
+    optional(
+        "trim",
+        TsType::Object(&[field("start", true, TIME), field("end", true, TIME)]),
+        "Time left unplayed at the start and end.",
+    )
+    .unit(Unit::Seconds),
+    optional(
+        "fade",
+        TsType::Object(&[field("in", true, TIME), field("out", true, TIME)]),
+        "How long it fades in and out.",
+    )
+    .unit(Unit::Seconds),
+    optional("volume", NUMBER, "Its volume, from 0 to 1.")
+        .range(Some(0.0), Some(1.0))
+        .default("0.8"),
+    optional("muted", TsType::Name("boolean"), "Whether it plays muted.").default("false"),
+    optional(
+        "loop",
+        TsType::Name("boolean"),
+        "Whether it plays again at its end.",
+    )
+    .default("false"),
+    optional(
+        "slides",
+        NUMBER,
+        "How many slides it plays across, its own first.",
+    )
+    .range(Some(1.0), None)
+    .default("1"),
+    advanced(
+        "hideInShow",
+        TsType::Name("boolean"),
+        "Whether the show leaves its icon out while it is stopped.",
+    )
+    .default("false"),
+    advanced(
+        "bookmarks",
+        TsType::Array(&TsType::Object(&[
+            field("name", false, STRING),
+            field("at", false, TIME),
+        ])),
+        "Named times of the file.",
+    ),
+    optional(
+        "frame",
+        TsType::Name("Frame"),
+        "Where its icon stands; the slide's centre when absent.",
+    )
+    .unit(Unit::Length),
+    advanced(
+        "icon",
+        STRING,
+        "The picture it is drawn as, in the deck's files.",
+    )
+    .default("\"media/sound/icon.png\""),
+    advanced("descr", STRING, "The icon's alternative text."),
+];
+
 /// An effect that brings a shape in or takes it away.
 const fn effect(name: &'static str, summary: &'static str, props: &'static [PropMeta]) -> Record {
     animated(
@@ -1124,7 +1196,7 @@ pub(crate) const RECORDS: &[Record] = &[
         summary: "A slide's recorded narration.",
         guidance: Some(Guidance {
             use_when: "The presenter's voice was recorded over a slide, as a slide show recording makes it.",
-            instead: &[("a sound placed on the slide", "Picture")],
+            instead: &[("a sound placed on the slide", "Sound")],
         }),
         children: ChildRule::None,
         props: PropSource::Declared(NARRATION_PROPS),
@@ -1132,6 +1204,26 @@ pub(crate) const RECORDS: &[Record] = &[
         expands_to: None,
         fixes: &[],
         related: &["Slide", "Animate"],
+    },
+    Record {
+        name: "Sound",
+        tier: Tier::Authoring,
+        category: Category::Media,
+        area: None,
+        summary: "A sound placed on a slide.",
+        guidance: Some(Guidance {
+            use_when: "Music or a sound plays with a slide, on a click or across the slides after it.",
+            instead: &[
+                ("the presenter's recorded voice", "Narration"),
+                ("a sound the viewer starts by clicking its picture", "Picture"),
+            ],
+        }),
+        children: ChildRule::None,
+        props: PropSource::Declared(SOUND_PROPS),
+        layout: LayoutProps::None,
+        expands_to: None,
+        fixes: &[],
+        related: &["Slide", "Narration", "Animate"],
     },
     effect("Appear", "The target appears at once.", TEXT_EFFECT_PROPS),
     effect("Fade", "The target fades in.", TEXT_EFFECT_PROPS),

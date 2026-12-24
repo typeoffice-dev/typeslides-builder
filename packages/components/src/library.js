@@ -20,6 +20,7 @@ export const Narration = "Narration";
 export const Placeholder = "Placeholder";
 export const SlideNumber = "SlideNumber";
 export const SlideRef = "SlideRef";
+export const Sound = "Sound";
 export const SourceList = "SourceList";
 export const Spin = "Spin";
 export const Split = "Split";

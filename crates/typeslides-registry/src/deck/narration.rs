@@ -24,6 +24,7 @@ use crate::narration::{
     node_ids, numbered_in_order, picture_place, recorded_ink_xml,
 };
 use crate::presentation::INK_ACTION_PREFIX;
+use crate::times::{ms_of, time_of};
 
 /// The slide extension holding the recorded laser traces ([MS-PPTX] 2.3.1.17).
 pub(crate) const LASER_EXTENSION: &str = "{3A86A75C-4F4B-4683-9AE1-C65F6400EC91}";
@@ -52,24 +53,24 @@ impl Narrated {
         self.ink.is_some()
     }
 
-    /// `timing` with the narration added: the effect that plays its picture, its audio node and
+    /// Adds the narration to `timing`: the effect that plays its picture, its audio node and
     /// the entrance of its strokes, both shapes named by their numbers in `stand_ins`.
-    fn added_to(
+    pub(super) fn add_to(
         &self,
-        mut timing: p::SlideTiming,
+        timing: &mut p::SlideTiming,
         stand_ins: &mut StandIns,
-    ) -> Result<p::SlideTiming, String> {
+    ) -> Result<(), String> {
         add_narration(
-            &mut timing,
+            timing,
             &stand_ins.number(&self.key),
             self.volume,
             self.muted,
             self.length.as_deref(),
         )?;
         if let Some(ink) = &self.ink {
-            add_recorded_ink(&mut timing, &stand_ins.number(ink))?;
+            add_recorded_ink(timing, &stand_ins.number(ink))?;
         }
-        Ok(timing)
+        Ok(())
     }
 }
 
@@ -397,22 +398,22 @@ impl Builder<'_> {
         })
     }
 
-    /// `timing`, made when the slide has none, with the narration `narrated` plays added: the
-    /// step-0 effect that plays it from the start and its audio node. Its time nodes are numbered
-    /// in the order they stand; a timing `as_written` in the slide's schema prop keeps the numbers
-    /// it states, and the narration's nodes take free ones.
-    pub(super) fn narration_timing(
+    /// `timing`, made when the slide has none, with what the call `node` plays added by `add`,
+    /// which names a shape by its number in the stand-ins. Its time nodes are numbered in the
+    /// order they stand; a timing `as_written` in the slide's schema prop keeps the numbers it
+    /// states, and the added nodes take free ones.
+    pub(super) fn timing_with(
         &mut self,
         node: &Node,
         timing: Option<Node>,
-        narrated: &Narrated,
         component: &str,
         as_written: bool,
+        add: impl FnOnce(&mut p::SlideTiming, &mut StandIns) -> Result<(), String>,
     ) -> Option<Node> {
         // The timing is read here on its own, before the slide's shapes are written: numbers stand
         // for the shapes it names by key.
         let mut stand_ins = StandIns::default();
-        let model: p::SlideTiming = match &timing {
+        let mut model: p::SlideTiming = match &timing {
             Some(t) => {
                 let (numbered, numbers) = StandIns::numbering(t);
                 stand_ins = numbers;
@@ -425,9 +426,8 @@ impl Builder<'_> {
         } else {
             BTreeSet::new()
         };
-        let made = narrated
-            .added_to(model, &mut stand_ins)
-            .and_then(|made| numbered_in_order(&made, &kept))
+        let made = add(&mut model, &mut stand_ins)
+            .and_then(|()| numbered_in_order(&model, &kept))
             .and_then(|made| {
                 self.registry.node_from_xml(
                     "p:CT_SlideTiming",
@@ -520,58 +520,6 @@ fn write_clicks(props: &mut BTreeMap<String, Prop>, clicks: &[f64]) {
         at = inner;
     }
     at.insert("TIMING".to_string(), Prop::String(value));
-}
-
-/// A time of a narration's record as the file writes it: seconds as whole milliseconds, or a
-/// string already in the file's notation (`ST_UniversalTimeOffset`, [MS-PPTX] 2.3.4.6), kept as
-/// written. `None` for anything else.
-fn time_of(p: &Prop) -> Option<String> {
-    match p {
-        Prop::Number(n) if n.is_finite() && *n >= 0.0 => {
-            // Whole milliseconds, as a new value is written.
-            #[allow(clippy::cast_possible_truncation)]
-            let ms = (n * 1000.0).round() as i64;
-            Some(ms.to_string())
-        }
-        Prop::String(s) if is_time_offset(s) => Some(s.clone()),
-        _ => None,
-    }
-}
-
-/// Whether `s` is an `ST_UniversalTimeOffset`: a decimal, a sign allowed, then a unit of `h`,
-/// `min`, `s`, `ms`, `µs` or `ns`, or none for milliseconds.
-fn is_time_offset(s: &str) -> bool {
-    let number = s
-        .strip_suffix("min")
-        .or_else(|| s.strip_suffix("ms"))
-        .or_else(|| s.strip_suffix("µs"))
-        .or_else(|| s.strip_suffix("ns"))
-        .or_else(|| s.strip_suffix('h'))
-        .or_else(|| s.strip_suffix('s'))
-        .unwrap_or(s);
-    let digits = number.strip_prefix('-').unwrap_or(number);
-    let mut parts = digits.splitn(2, '.');
-    let whole = parts.next().unwrap_or_default();
-    let fraction = parts.next();
-    !whole.is_empty()
-        && whole.bytes().all(|b| b.is_ascii_digit())
-        && fraction.is_none_or(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_digit()))
-}
-
-/// The milliseconds an `ST_UniversalTimeOffset` states.
-fn ms_of(s: &str) -> Option<f64> {
-    let (number, per_ms) = [
-        ("min", 60_000.0),
-        ("ms", 1.0),
-        ("µs", 0.001),
-        ("ns", 0.000_001),
-        ("h", 3_600_000.0),
-        ("s", 1000.0),
-    ]
-    .iter()
-    .find_map(|(unit, per)| s.strip_suffix(unit).map(|n| (n, *per)))
-    .unwrap_or((s, 1.0));
-    number.parse::<f64>().ok().map(|n| n * per_ms)
 }
 
 /// The box `frame` states as lengths: x, y, width and height in EMU.
