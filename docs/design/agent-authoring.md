@@ -1247,6 +1247,13 @@ apply_edit(edits: SourceEdit[] | AstEdit[], expect?: { slide, keys, content })
 `value_source`와 `value_source_in`은 질의 하나에 쓰고 버리는 색인으로 같은 답을 낸다. `Agenda`, `Footnotes`,
 `SourceList`의 항목은 덱 구조를 트리 전체에서 모아 답한다.
 
+- **목록의 출처**(`list_source`): 요소를 만든 `map`이 읽은 배열과 그 배열을 고칠 때 바뀌는 범위를 칩으로
+  돌려준다. 요소 자신을 감싼 `map`과, 요소가 거친 함수 컴포넌트 호출마다 그 호출을 감싼 `map`을 따로 구한다.
+  칩은 위 표를 배열에 적용한 것이다. 같은 배열을 여러 `map`이 읽거나 바깥 `map`의 항목마다 다시 읽으면 읽은
+  수를 `shared`의 `uses`로 세고, 원소의 수만 읽는 참조(`items.length`)는 세지 않는다. 응답은 배열이 적힌 파일,
+  배열과 각 원소의 바이트 범위, 이 요소를 만든 원소의 번호를 담는다. 식으로 계산한 목록, 데이터 파일의 행,
+  라이브러리 디자인의 목록은 고칠 배열이 덱에 없으므로 답이 없다. 색인을 쓰는 방법은 값의 출처와 같고, 세션이
+  프로세스 안에서만 부르므로(`Session::list_source`) 응답 스키마는 없다.
 - **덱 컴포넌트의 props**(`component_props`): 함수 컴포넌트 첫 매개변수의 TypeScript 타입 주석을 oxc로
   읽어 prop마다 종류를 돌려준다. 종류는 문자열, 숫자, 불리언, 문자열 리터럴의 합집합(선택지), 배열, 객체,
   `@typeslides/components`가 내보낸 타입(`Length`, `S.Color`), 읽을 수 없음이다. 같은 모듈의 인터페이스와

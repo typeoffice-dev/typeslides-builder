@@ -21,6 +21,7 @@ mod glossary;
 mod installed_layout;
 mod kits;
 mod layout_change;
+mod list_source;
 mod make_component;
 mod migrate;
 mod new_block;
