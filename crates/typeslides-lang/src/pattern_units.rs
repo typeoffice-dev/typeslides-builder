@@ -560,7 +560,8 @@ mod tests {
 
     use typeslides_doc::{ENTRY, build, evaluate, read_folder};
     use typeslides_registry::contract::{
-        ComponentContract, DesignForm, DesignMeta, Gallery, Level, Placeholders, RoleMeta,
+        ComponentContract, DesignForm, DesignMeta, Gallery, InsertMeta, Level, Placeholders,
+        RoleMeta,
     };
     use typeslides_registry::meta::{PropGroup, PropMeta, TsType};
 
@@ -611,6 +612,7 @@ mod tests {
         keywords: &[],
         roles: &[role("title", RoleKind::Text, true), points(3)],
         settings: &[],
+        insert: InsertMeta::NONE,
         placeholders: Some(Placeholders {
             fills: &["title"],
             area: Some(("body", 1)),

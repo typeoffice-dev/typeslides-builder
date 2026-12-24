@@ -8,68 +8,27 @@
 //! samples are evaluated beside the deck's files, which are read, not copied.
 
 use std::collections::BTreeMap;
-use std::iter;
 use std::sync::Arc;
 
 use typecore_doc::Files;
 use typecore_font::AppFonts;
-use typecore_model::assets::{AssetError, AssetId, Assets, DocumentFiles, FileBytes};
+use typecore_model::assets::DocumentFiles;
 use typecore_registry::{Child, Code, Node, Prop, Source};
 use typeslides_doc::{Diagnostic, evaluate};
 use typeslides_registry::Registry;
 use typeslides_registry::contract::{
-    Check, DESIGN_PROP, DeckComponents, FOLDER, Failure, Level, RoleKind, SampleSpec, Subject,
+    Check, DESIGN_PROP, DeckComponents, FOLDER, Failure, Level, SampleSpec, Subject,
 };
 use typeslides_registry::kits::{KITS, KitEntry, design_id, kit_entry};
 
+use crate::beside::Beside;
+use crate::calls::show_picture;
+use crate::frames::on_stage;
 use crate::patterns::{js, jsx};
-use crate::previews::{build_scratch, deck_picture, errors, on_stage, stage};
+use crate::previews::{build_scratch, errors, stage};
 
 /// The module a design's sample call is evaluated from, beside the deck's own.
 const SAMPLE_MODULE: &str = ".typeslides/design-sample.tsx";
-
-/// A deck's files with one module more, the sample's.
-struct WithSample<'f> {
-    base: &'f Files,
-    module: &'f str,
-}
-
-impl DocumentFiles for WithSample<'_> {
-    fn paths(&self) -> Box<dyn Iterator<Item = &str> + '_> {
-        Box::new(
-            self.base
-                .keys()
-                .map(String::as_str)
-                .chain(iter::once(SAMPLE_MODULE)),
-        )
-    }
-
-    fn contains(&self, path: &str) -> bool {
-        path == SAMPLE_MODULE || self.base.contains_key(path)
-    }
-
-    fn read(&self, path: &str) -> Result<FileBytes<'_>, AssetError> {
-        if path == SAMPLE_MODULE {
-            return Ok(FileBytes::Borrowed(self.module.as_bytes()));
-        }
-        self.base.read(path)
-    }
-
-    fn id(&self, path: &str) -> Result<AssetId, AssetError> {
-        if path == SAMPLE_MODULE {
-            return Ok(AssetId::of(self.module.as_bytes()));
-        }
-        self.base.id(path)
-    }
-
-    fn assets(&self) -> Assets {
-        self.base.assets()
-    }
-
-    fn put(&self, path: &str, assets: &mut Assets) -> Result<AssetId, AssetError> {
-        self.base.put(path, assets)
-    }
-}
 
 /// The sample module of `call`: its default export the call, keyed `sample`, the library tags
 /// it names imported; a deck component's tag needs no import.
@@ -102,14 +61,14 @@ fn sample_module(registry: &Registry, call: &Node) -> String {
 /// its children; the evaluation's errors where it does not evaluate.
 pub(crate) fn evaluated(
     registry: &Registry,
-    files: &Files,
+    files: &dyn DocumentFiles,
     call: &Node,
 ) -> Result<Node, Vec<Diagnostic>> {
     let module = sample_module(registry, call);
-    let with_sample = WithSample {
-        base: files,
-        module: &module,
-    };
+    let with_sample = Beside::new(
+        files,
+        Files::from([(SAMPLE_MODULE.to_string(), module.into_bytes())]),
+    );
     match evaluate(&with_sample, SAMPLE_MODULE) {
         Ok(e) => match e.diagnostics.iter().find(|d| d.is_error()) {
             Some(_) => Err(e
@@ -135,6 +94,26 @@ pub(crate) fn evaluated(
             })
         }
     }
+}
+
+/// What `design` of the deck's component or design folder drew for `call`, an evaluated call of
+/// it, under one node: a tree design its roots; a values design over a library design what the
+/// registry's expansion of that design draws, which the JSX runtime leaves to the build.
+pub(crate) fn deck_drawn(
+    registry: &Registry,
+    components: &DeckComponents,
+    call: Node,
+    design: &str,
+) -> Result<Node, String> {
+    let mut out = Node::new("Drawn");
+    match components.library_call(registry, &call, design) {
+        Some(call) => {
+            let expanded = registry.expand(&call).map_err(|d| d.to_string())?;
+            out.children = vec![Child::from(expanded)].into();
+        }
+        None => out.children = call.children,
+    }
+    Ok(out)
 }
 
 /// `node` and what it holds without the sample module's frame among the calls they were built
@@ -235,16 +214,7 @@ pub fn deck_design_diagnostics(
                 .collect::<Vec<_>>()
                 .join("; ")
         })?;
-        let mut out = Node::new("Drawn");
-        // A values design over a library design draws through the registry's expansion of the
-        // library design, which the JSX runtime leaves to the build.
-        match deck.library_call(registry, &drawn, design) {
-            Some(call) => {
-                let expanded = registry.expand(&call).map_err(|d| d.to_string())?;
-                out.children = vec![Child::from(expanded)].into();
-            }
-            None => out.children = drawn.children,
-        }
+        let mut out = deck_drawn(registry, &deck, drawn, design)?;
         without_sample(&mut out);
         Ok((out, Vec::new()))
     };
@@ -254,14 +224,7 @@ pub fn deck_design_diagnostics(
         return out;
     }
     // A picture role shows a picture of the deck folder in the build.
-    if let Some(path) = deck_picture(files) {
-        for role in subject.roles.iter().filter(|r| r.kind == RoleKind::Picture) {
-            if call.props.contains_key(&role.name) {
-                call.props
-                    .insert(role.name.clone(), Prop::String(path.clone()));
-            }
-        }
-    }
+    show_picture(&mut call, &subject.roles, files);
     let Ok(drawn) = evaluated(registry, files, &call) else {
         return out;
     };

@@ -394,7 +394,7 @@ mod tests {
     use std::str;
 
     use typeslides_doc::{ENTRY, build, evaluate, read_folder};
-    use typeslides_registry::contract::{DesignForm, Gallery, Placeholders, RoleMeta};
+    use typeslides_registry::contract::{DesignForm, Gallery, InsertMeta, Placeholders, RoleMeta};
     use typeslides_registry::meta::{PropGroup, PropMeta, TsType};
 
     use super::*;
@@ -437,6 +437,7 @@ mod tests {
             role("points", RoleKind::List, true),
         ],
         settings: &[],
+        insert: InsertMeta::NONE,
         placeholders: Some(Placeholders {
             fills: &["title"],
             area: Some(("body", 1)),

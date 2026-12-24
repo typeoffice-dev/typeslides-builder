@@ -242,32 +242,28 @@ pub(crate) fn draw_call(
     }
 }
 
-/// The children an author wrote in `call`: a call of a tree design holds what the JSX runtime
-/// drew for it, among which the authored children stand at their own source, outside every
-/// design module; any other call's children are its own.
-fn authored_children(registry: &Registry, call: &Node) -> Vec<Child> {
-    fn written(registry: &Registry, node: &Node, out: &mut Vec<Child>) {
-        let in_design = node
-            .source
-            .as_ref()
-            .is_some_and(|s| registry.design_module(&s.file).is_some());
-        if !in_design {
-            out.push(Child::from(node.clone()));
-            return;
-        }
-        for c in &node.children {
-            if let Child::Node(n) = c {
-                written(registry, n, out);
-            }
-        }
-    }
+/// The children an author wrote in `call`: a call of a library tree design holds what the JSX
+/// runtime drew for it, among which the authored children stand; any other call's children are
+/// its own.
+pub(crate) fn authored_children(registry: &Registry, call: &Node) -> Vec<Child> {
     if !registry.is_drawn(call) {
         return call.children.to_vec();
     }
+    written_outside(call, &|file| registry.design_module(file).is_some())
+}
+
+/// The nodes under `call` written outside the modules that draw it, which `drew` tells: the
+/// children its author wrote, each at its own source among what the design drew.
+pub(crate) fn written_outside(call: &Node, drew: &dyn Fn(&str) -> bool) -> Vec<Child> {
     let mut out = Vec::new();
     for c in &call.children {
-        if let Child::Node(n) = c {
-            written(registry, n, &mut out);
+        let Child::Node(n) = c else {
+            continue;
+        };
+        if n.source.as_ref().is_some_and(|s| drew(&s.file)) {
+            out.extend(written_outside(n, drew));
+        } else {
+            out.push(c.clone());
         }
     }
     out

@@ -1,11 +1,13 @@
 //! Sample builds and design previews (`docs/design/component-model.md`, conformance checks
 //! and live editing path): every design of the library builds as a sample through the
-//! authoring build; a build error fails the design with its own code; a preview draws the
-//! designs of a call from the deck's masters alone and is kept until a master changes.
+//! authoring build; a build error fails the design with its own code; a preview draws one
+//! design from the deck's master alone, is kept until what it was drawn from changes, and
+//! draws the call an insert or a swap writes.
 
 use crate::common;
 
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use typeslides_lang::SLIDES_LANG;
 
@@ -13,17 +15,21 @@ use common::app_fonts;
 use typecore_author::offset;
 use typecore_doc::Built;
 use typecore_doc::Files;
+use typecore_model::assets::{AssetError, DocumentFiles, FileBytes};
 use typecore_ooxml::write_fragment;
 use typecore_registry::{Code, Node, Prop};
 use typeslides_doc::{DeckModel, ENTRY, evaluate, read_folder};
 use typeslides_doc::{SourceEdit, build};
 use typeslides_lang::{
-    PreviewCache, PreviewRequest, PreviewSource, SampleDeck, build_samples, design_diagnostics,
-    design_previews,
+    DesignPreview, PreviewCache, PreviewRequest, PreviewSource, PreviewWork, SampleDeck,
+    build_samples, design_diagnostics, design_facets, design_preview, new_call, preview_frame,
 };
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::Registry;
-use typeslides_registry::contract::SampleSpec;
+use typeslides_registry::contract::{
+    DeckComponents, Direction, Level, SampleRoles, SampleSpec, SampleValues,
+};
+use typeslides_registry::variants::slide_size;
 
 fn quarterly() -> Files {
     read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
@@ -68,38 +74,51 @@ fn every_design_of_the_library_builds_as_a_sample_on_the_deck_masters() {
 }
 
 /// The XML of the slide at `index`, which is what a drawing of it is made from.
-fn slide_xml(built: &Built, index: usize) -> String {
+pub fn slide_xml(built: &Built, index: usize) -> String {
     let deck_model = DeckModel::of(built);
     write_fragment(&deck_model.deck.slides[index].slide, "p:sld")
 }
 
+/// One design of `component` drawn for each of `designs`, or for all of the component's where
+/// it names none.
 fn steps(
-    files: &Files,
+    files: &dyn DocumentFiles,
     tree: &Node,
     source: &PreviewSource,
     component: &str,
     designs: &[&str],
     settings: &BTreeMap<String, Prop>,
     cache: &mut PreviewCache<String>,
-) -> Vec<typeslides_lang::DesignPreview<String>> {
+) -> Vec<DesignPreview<String>> {
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let designs = match designs {
+        [] => registry.designs(component).iter().map(|d| d.id).collect(),
+        named => named.to_vec(),
+    };
     let fonts = app_fonts();
-    design_previews(
-        &Registry::new(&PRESENTATION_COMPONENTS),
-        &SampleDeck {
-            files,
-            tree,
-            fonts: Some(&fonts),
-        },
-        &PreviewRequest {
-            source,
-            component,
-            designs,
-            settings,
-        },
-        cache,
-        &mut slide_xml,
-    )
-    .expect("the previews draw")
+    designs
+        .into_iter()
+        .map(|design| {
+            design_preview(
+                &registry,
+                &SampleDeck {
+                    files,
+                    tree,
+                    fonts: Some(&fonts),
+                },
+                &PreviewRequest {
+                    source,
+                    component,
+                    design,
+                    settings,
+                    layout: None,
+                },
+                cache,
+                &mut |built| slide_xml(built, 0),
+            )
+            .expect("the preview draws")
+        })
+        .collect()
 }
 
 #[test]
@@ -176,7 +195,7 @@ fn the_samples_of_a_contract_draw_apart_and_come_from_the_cache_the_second_time(
     assert!(!changed[0].cached);
     assert_ne!(changed[0].drawn, first[0].drawn);
     let required = PreviewSource::Sample(SampleSpec {
-        roles: typeslides_registry::contract::SampleRoles::Required,
+        roles: SampleRoles::Required,
         ..SampleSpec::default()
     });
     let fewer = steps(
@@ -293,23 +312,26 @@ fn path_of(node: &Node, key: &str) -> Option<String> {
     })
 }
 
+/// `xml` without its attributes `name`.
+pub fn without(xml: &str, name: &str) -> String {
+    let attribute = format!(" {name}=\"");
+    let mut out = String::new();
+    let mut rest = xml;
+    while let Some(at) = rest.find(&attribute) {
+        out.push_str(&rest[..at]);
+        let after = &rest[at + attribute.len()..];
+        rest = &after[after.find('"').map_or(0, |q| q + 1)..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// The shapes of a slide's XML, without their ids, in order.
-fn shapes(xml: &str) -> Vec<String> {
+pub fn shapes(xml: &str) -> Vec<String> {
     let doc = roxmltree::Document::parse(xml).expect("the slide parses");
     doc.descendants()
         .filter(|n| matches!(n.tag_name().name(), "sp" | "graphicFrame" | "pic" | "cxnSp"))
-        .map(|n| {
-            let text = &xml[n.range()];
-            let mut out = String::new();
-            let mut rest = text;
-            while let Some(at) = rest.find(" id=\"") {
-                out.push_str(&rest[..at]);
-                let after = &rest[at + 5..];
-                rest = &after[after.find('"').map_or(0, |q| q + 1)..];
-            }
-            out.push_str(rest);
-            out
-        })
+        .map(|n| without(&xml[n.range()], "id"))
         .collect()
 }
 
@@ -336,6 +358,7 @@ fn a_preview_of_a_call_draws_the_call_as_the_deck_does_after_the_swap() {
     let mut cache = PreviewCache::new();
     let source = PreviewSource::Element {
         element: path.clone(),
+        frame: None,
     };
     let none = BTreeMap::new();
     let previews = steps(
@@ -393,6 +416,38 @@ fn a_preview_of_a_call_draws_the_call_as_the_deck_does_after_the_swap() {
 }
 
 #[test]
+fn a_setting_of_no_value_is_drawn_as_the_call_without_it() {
+    let files = with_tile();
+    let mut without = files.clone();
+    let text = String::from_utf8(files[SUMMARY].clone()).expect("UTF-8");
+    let bare = text.replacen(" upColor=\"#1B5E20\"", "", 1);
+    assert_ne!(bare, text);
+    without.insert(SUMMARY.into(), bare.into_bytes());
+    let drawn = |files: &Files, settings: &BTreeMap<String, Prop>| {
+        let tree = tree(files);
+        let source = PreviewSource::Element {
+            element: path_of(&tree, "kpi").expect("the call"),
+            frame: None,
+        };
+        let mut cache = PreviewCache::new();
+        let made = steps(
+            files,
+            &tree,
+            &source,
+            "KpiTile",
+            &["basic"],
+            settings,
+            &mut cache,
+        );
+        shapes(&made[0].drawn)
+    };
+    let none = BTreeMap::new();
+    let taken_out = BTreeMap::from([("upColor".to_string(), Prop::Null)]);
+    assert_eq!(drawn(&files, &taken_out), drawn(&without, &none));
+    assert_ne!(drawn(&files, &none), drawn(&without, &none));
+}
+
+#[test]
 fn letting_go_of_the_selection_drops_its_drawings_and_keeps_the_samples() {
     let files = with_tile();
     let tree = tree(&files);
@@ -409,7 +464,10 @@ fn letting_go_of_the_selection_drops_its_drawings_and_keeps_the_samples() {
         &none,
         &mut cache,
     );
-    let element = PreviewSource::Element { element: path };
+    let element = PreviewSource::Element {
+        element: path,
+        frame: None,
+    };
     steps(&files, &tree, &element, "KpiTile", &[], &none, &mut cache);
     assert_eq!(cache.len(), 3);
     cache.release_selection();
@@ -462,4 +520,333 @@ fn a_design_that_conforms_gives_no_diagnostic_and_one_that_does_not_gives_its_ch
             && d.actual.as_deref() == Some("design-renders-mismatch")),
         "{found:#?}"
     );
+}
+
+/// What a gallery's tile and an insert hold: the required roles, an example's values.
+fn example() -> SampleSpec {
+    SampleSpec {
+        roles: SampleRoles::Required,
+        values: SampleValues::Example,
+        ..SampleSpec::default()
+    }
+}
+
+/// A deck's files that say which of them are read.
+struct Told<'f> {
+    files: &'f Files,
+    read: RefCell<BTreeSet<String>>,
+}
+
+impl DocumentFiles for Told<'_> {
+    fn paths(&self) -> Box<dyn Iterator<Item = &str> + '_> {
+        self.files.paths()
+    }
+
+    fn contains(&self, path: &str) -> bool {
+        self.files.contains(path)
+    }
+
+    fn read(&self, path: &str) -> Result<FileBytes<'_>, AssetError> {
+        self.read.borrow_mut().insert(path.to_string());
+        self.files.read(path)
+    }
+}
+
+#[test]
+fn the_tiles_of_a_gallery_set_one_stage_build_one_call_each_and_read_no_slide() {
+    let files = quarterly();
+    let tree = tree(&files);
+    let told = Told {
+        files: &files,
+        read: RefCell::default(),
+    };
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let source = PreviewSource::Sample(example());
+    let none = BTreeMap::new();
+    let mut cache = PreviewCache::new();
+    let tiles: Vec<(&str, &str)> = registry
+        .contracts()
+        .filter(|c| c.level == Level::Block)
+        .map(|c| (c.id, c.default_design))
+        .collect();
+    assert!(tiles.len() >= 20, "{tiles:?}");
+    for _ in 0..2 {
+        for (component, design) in &tiles {
+            steps(
+                &told,
+                &tree,
+                &source,
+                component,
+                &[*design],
+                &none,
+                &mut cache,
+            );
+        }
+    }
+    assert_eq!(
+        cache.work(),
+        PreviewWork {
+            stages: 1,
+            built: tiles.len(),
+        }
+    );
+    let read = told.read.into_inner();
+    assert!(
+        read.iter().all(|path| !path.starts_with("slides/")),
+        "{read:?}"
+    );
+}
+
+#[test]
+fn a_block_stands_in_the_corner_of_the_stage_at_the_size_an_insert_gives_it() {
+    let files = quarterly();
+    let tree = tree(&files);
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let fonts = app_fonts();
+    let deck = SampleDeck {
+        files: &files,
+        tree: &tree,
+        fonts: Some(&fonts),
+    };
+    let slide = slide_size(&tree).expect("the deck states its size");
+    let source = PreviewSource::Sample(example());
+    let mut cache = PreviewCache::new();
+    let mut wrong = Vec::new();
+    for contract in registry.contracts().filter(|c| c.level == Level::Block) {
+        let preview = design_preview(
+            &registry,
+            &deck,
+            &PreviewRequest {
+                source: &source,
+                component: contract.id,
+                design: contract.default_design,
+                settings: &BTreeMap::new(),
+                layout: None,
+            },
+            &mut cache,
+            &mut preview_frame,
+        )
+        .expect("the preview draws");
+        let Some(frame) = preview.drawn else {
+            wrong.push(format!("{} draws no block", contract.id));
+            continue;
+        };
+        let margin = 720_000;
+        let inside = frame.x == margin
+            && frame.y == margin
+            && frame.cx > 0
+            && frame.cy > 0
+            && frame.x + frame.cx <= slide.0 as i64 - margin
+            && frame.y + frame.cy <= slide.1 as i64 - margin;
+        if !inside {
+            wrong.push(format!("{}: {frame:?} on {slide:?}", contract.id));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+const PICTURE_CARD: &str = r#"{
+  "id": "PictureCard",
+  "version": 1,
+  "level": "block",
+  "summary": "A picture over its name.",
+  "gallery": "picture",
+  "keywords": [],
+  "roles": [
+    { "name": "picture", "kind": "picture", "required": true },
+    { "name": "caption", "kind": "text", "required": true }
+  ],
+  "insert": { "width": "6cm", "height": "8cm" },
+  "defaultDesign": "basic"
+}
+"#;
+
+const PICTURE_CARD_BASIC: &str = r#"{ "component": "PictureCard", "id": "basic", "version": 1, "form": { "tree": "basic.tsx" }, "requiresContract": 1 }
+"#;
+
+const PICTURE_CARD_MODULE: &str = r#"import { Box, P, Picture, R, Shape } from "@typeslides/components";
+import { FILL } from "../../shades";
+
+export default function Basic({ picture, caption }) {
+  return (
+    <Box display="flex" flexDirection="column" width="100%" height="100%">
+      <Picture src={picture} width="4cm" height="4cm" />
+      <Shape geometry="rect" fill={FILL} height="1cm"><P><R>{caption}</R></P></Shape>
+    </Box>
+  );
+}
+"#;
+
+/// A design of the deck's own for the library's tile: the library's with its value smaller.
+const SMALL_TILE: &str = r#"{ "component": "KpiTile", "id": "small", "version": 1, "label": "작게", "form": { "values": { "base": "basic", "values": { "valueSize": "20pt" } } }, "requiresContract": 1 }
+"#;
+
+/// The quarterly deck with a component and a design of its own.
+fn with_own() -> Files {
+    let mut files = quarterly();
+    for (path, text) in [
+        (
+            "components/index.ts",
+            "export const PictureCard = \"PictureCard\";\n",
+        ),
+        (
+            "components/shades.ts",
+            "export const FILL = { scheme: \"bg2\" };\n",
+        ),
+        ("components/PictureCard/component.json", PICTURE_CARD),
+        (
+            "components/PictureCard/designs/basic.json",
+            PICTURE_CARD_BASIC,
+        ),
+        (
+            "components/PictureCard/designs/basic.tsx",
+            PICTURE_CARD_MODULE,
+        ),
+        ("components/KpiTile/designs/small.json", SMALL_TILE),
+    ] {
+        files.insert(path.into(), text.as_bytes().to_vec());
+    }
+    files
+}
+
+fn replaced(files: &Files, path: &str, from: &str, to: &str) -> Files {
+    let mut out = files.clone();
+    let text = String::from_utf8(out[path].clone()).expect("UTF-8");
+    assert!(text.contains(from), "{path} holds {from:?}");
+    out.insert(path.into(), text.replacen(from, to, 1).into_bytes());
+    out
+}
+
+#[test]
+fn a_component_and_a_design_of_the_deck_draw_until_a_file_their_drawing_reads_changes() {
+    let files = with_own();
+    let deck = tree(&files);
+    let source = PreviewSource::Sample(example());
+    let none = BTreeMap::new();
+    let mut cache = PreviewCache::new();
+    let mut tile = |files: &Files, component: &str, design: &str| {
+        steps(
+            files,
+            &deck,
+            &source,
+            component,
+            &[design],
+            &none,
+            &mut cache,
+        )
+        .remove(0)
+    };
+    let card = tile(&files, "PictureCard", "basic");
+    assert_eq!((card.cached, card.version), (false, None));
+    assert_eq!(shapes(&card.drawn).len(), 2, "{}", card.drawn);
+    // The deck's values design draws the library's with its values.
+    let small = tile(&files, "KpiTile", "small");
+    let basic = tile(&files, "KpiTile", "basic");
+    assert_eq!((small.version, basic.version), (None, Some(1)));
+    assert_ne!(small.drawn, basic.drawn);
+    assert!(small.drawn.contains("sz=\"2000\""), "{}", small.drawn);
+    // A slide is no file of the drawing; the module the design imports, its own module and the
+    // picture it shows are.
+    let slide = replaced(&files, "slides/cover.tsx", "분기", "반기");
+    assert!(tile(&slide, "PictureCard", "basic").cached);
+    let shade = replaced(&files, "components/shades.ts", "bg2", "accent1");
+    let shaded = tile(&shade, "PictureCard", "basic");
+    assert!(!shaded.cached);
+    assert_ne!(shaded.drawn, card.drawn);
+    let module = "components/PictureCard/designs/basic.tsx";
+    assert!(
+        !tile(
+            &replaced(&files, module, "4cm", "3cm"),
+            "PictureCard",
+            "basic"
+        )
+        .cached
+    );
+    let mut pictured = files.clone();
+    pictured.insert("img/logo.png".into(), files["media/photo.png"].clone());
+    assert!(!tile(&pictured, "PictureCard", "basic").cached);
+    assert!(tile(&pictured, "PictureCard", "basic").cached);
+    assert!(tile(&pictured, "KpiTile", "small").cached);
+}
+
+#[test]
+fn a_design_of_the_deck_is_told_apart_by_what_it_draws_as_the_librarys_are() {
+    let files = with_own();
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let components = DeckComponents::of_files(&registry, &files);
+    let facets = |component: &str, design: &str| {
+        design_facets(&registry, &components, &files, component, design).expect("the facets")
+    };
+    // A component of the deck, drawn by its own module: a column of a picture and its name.
+    let card = facets("PictureCard", "basic");
+    assert_eq!(card.direction, Direction::Vertical);
+    assert_eq!(card.pictures, ["picture"]);
+    // A design that states values of the library's draws what that design draws.
+    let small = facets("KpiTile", "small");
+    assert_eq!(small, facets("KpiTile", "basic"));
+    assert!(!small.renders.is_empty(), "{small:?}");
+    assert!(design_facets(&registry, &components, &files, "KpiTile", "none").is_err());
+}
+
+#[test]
+fn a_new_call_pins_a_newest_version_only_where_no_call_of_the_deck_would_change() {
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let newest = registry
+        .contract("LineChart")
+        .expect("the contract")
+        .version;
+    assert!(newest > 1);
+    let pins = |files: &Files, component: &str| {
+        let tree = tree(files);
+        let deck = SampleDeck {
+            files,
+            tree: &tree,
+            fonts: None,
+        };
+        let design = registry
+            .contract(component)
+            .expect("the contract")
+            .default_design;
+        new_call(
+            &registry,
+            &deck,
+            component,
+            design,
+            &example(),
+            &BTreeMap::new(),
+        )
+        .expect("a call")
+        .pins
+        .into_iter()
+        .map(|p| (p.key, p.version))
+        .collect::<Vec<_>>()
+    };
+    let config = ".typeslides/config.json";
+    let mut plain = quarterly();
+    plain.remove(config);
+    // The version an unpinned call builds at needs no pin.
+    assert_eq!(pins(&plain, "KpiTile"), []);
+    assert_eq!(
+        pins(&plain, "LineChart"),
+        [("LineChart".to_string(), newest)]
+    );
+    let mut pinned = plain.clone();
+    pinned.insert(
+        config.into(),
+        br#"{ "library": { "LineChart": 1 } }"#.to_vec(),
+    );
+    assert_eq!(pins(&pinned, "LineChart"), []);
+    // A call of the deck builds at version 1 and would move with the pin.
+    let called = replaced(
+        &replaced(
+            &plain,
+            SUMMARY,
+            "import { BulletList,",
+            "import { LineChart, BulletList,",
+        ),
+        SUMMARY,
+        "      <DateTime key=\"date\" />",
+        "      <LineChart key=\"lines\" design=\"basic\" frame={{ x: \"2cm\", y: \"13cm\", width: \"6cm\", height: \"4cm\" }} categories={[\"1\"]} series={[{ name: \"a\", values: [1] }]} />\n      <DateTime key=\"date\" />",
+    );
+    assert_eq!(pins(&called, "LineChart"), []);
 }
