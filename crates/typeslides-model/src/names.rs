@@ -36,6 +36,9 @@ const CHART_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart"
 const CHARTEX_URI: &str = "http://schemas.microsoft.com/office/drawing/2014/chartex";
 const DIAGRAM_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 
+/// The key of the word of a text placeholder.
+const BODY: &str = "name-placeholder-body";
+
 /// The word of an element's kind, by its resource key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Word {
@@ -59,6 +62,20 @@ impl DefaultName {
         Some(DefaultName {
             word: word(child),
             number: id.saturating_sub(1),
+        })
+    }
+
+    /// The default name of `child` standing on the notes master, whose body holds the notes and is
+    /// named by them (「Notes Placeholder 4」, measured in PowerPoint 16.114); every other element
+    /// is named as anywhere else.
+    pub fn of_notes_master(child: &p::GroupShapeChoiceChoice) -> Option<Self> {
+        let name = DefaultName::of(child)?;
+        Some(match name.word {
+            Word::Kind(BODY) => DefaultName {
+                word: Word::Kind("name-placeholder-notes"),
+                ..name
+            },
+            _ => name,
         })
     }
 
@@ -120,15 +137,29 @@ pub fn declare_language(deck: &mut Deck, tag: &str) -> bool {
 /// name in `language`, the members of its groups included. The tree's own `p:nvGrpSpPr` is
 /// left as it is: PowerPoint writes it unnamed.
 pub fn name_unnamed(tree: &mut p::GroupShape, language: Language) {
+    name_by(tree, language, DefaultName::of);
+}
+
+/// [`name_unnamed`] on the tree of the notes master ([`DefaultName::of_notes_master`]).
+pub fn name_unnamed_on_notes_master(tree: &mut p::GroupShape, language: Language) {
+    name_by(tree, language, DefaultName::of_notes_master);
+}
+
+/// Gives every element of `tree` that has no name the name `default` answers for it.
+fn name_by(
+    tree: &mut p::GroupShape,
+    language: Language,
+    default: fn(&p::GroupShapeChoiceChoice) -> Option<DefaultName>,
+) {
     for child in &mut tree.choice {
-        if let Some(name) = DefaultName::of(child)
+        if let Some(name) = default(child)
             && let Some(nv) = c_nv_pr_mut(child)
             && nv.name.as_deref().is_none_or(str::is_empty)
         {
             nv.name = Some(name.text(language));
         }
         if let p::GroupShapeChoiceChoice::GrpSp(group) = child {
-            name_unnamed(group, language);
+            name_by(group, language, default);
         }
     }
 }
@@ -272,7 +303,7 @@ fn placeholder(nv_pr: Option<&p::ApplicationNonVisualDrawingProps>) -> Option<Wo
         T::Title => "name-placeholder-title",
         T::CtrTitle => "name-placeholder-ctrTitle",
         T::SubTitle => "name-placeholder-subTitle",
-        T::Body => "name-placeholder-body",
+        T::Body => BODY,
         T::Dt => "name-placeholder-dt",
         T::SldNum => "name-placeholder-sldNum",
         T::Ftr => "name-placeholder-ftr",

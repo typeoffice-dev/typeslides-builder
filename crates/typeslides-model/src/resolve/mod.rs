@@ -365,6 +365,19 @@ impl<'a> Scope<'a> {
             .collect()
     }
 
+    /// The placeholder `node` pairs with on the part right above its own, whose values it takes
+    /// where it states none: the layout's for one on a slide, the slide master's for one on a
+    /// layout, the notes master's for one on a notes page. None on a master, for a node that is
+    /// not a placeholder, and for one that pairs with nothing there.
+    pub fn pair(&self, node: Placed<'a>) -> Option<&'a p::Placeholder> {
+        let pairs = self.pairs(node.placeholder()?);
+        let above = match (self.slide, self.layout) {
+            (Some(_), Some(_)) => pairs.layout,
+            _ => pairs.master,
+        };
+        above.map(|(_, site)| site.ph)
+    }
+
     /// The placeholders of this scope's layout, in document order.
     pub fn layout_placeholders(&self) -> Vec<&'a p::Placeholder> {
         self.layout
@@ -430,6 +443,19 @@ pub enum Placed<'a> {
 }
 
 impl<'a> Placed<'a> {
+    /// `child` as an element that can be a placeholder; none for a group and for ink.
+    pub fn of(child: &'a p::GroupShapeChoiceChoice) -> Option<Self> {
+        match child {
+            p::GroupShapeChoiceChoice::Sp(s) => Some(Placed::Shape(s)),
+            p::GroupShapeChoiceChoice::Pic(s) => Some(Placed::Picture(s)),
+            p::GroupShapeChoiceChoice::GraphicFrame(s) => Some(Placed::Frame(s)),
+            p::GroupShapeChoiceChoice::CxnSp(s) => Some(Placed::Connector(s)),
+            p::GroupShapeChoiceChoice::GrpSp(_)
+            | p::GroupShapeChoiceChoice::ContentPart(_)
+            | p::GroupShapeChoiceChoice::ContentPart14(_) => None,
+        }
+    }
+
     fn nv_pr(self) -> Option<&'a p::ApplicationNonVisualDrawingProps> {
         match self {
             Placed::Shape(s) => s.nv_sp_pr.as_deref()?.nv_pr.as_deref(),
@@ -518,16 +544,10 @@ impl<'a> Shapes<'a> {
             wanted: impl Fn(&p::Placeholder) -> bool + Copy,
         ) -> Option<Site<'a>> {
             group.choice.iter().find_map(|child| {
-                let node = match child {
-                    p::GroupShapeChoiceChoice::Sp(s) => Placed::Shape(s),
-                    p::GroupShapeChoiceChoice::Pic(s) => Placed::Picture(s),
-                    p::GroupShapeChoiceChoice::GraphicFrame(s) => Placed::Frame(s),
-                    p::GroupShapeChoiceChoice::CxnSp(s) => Placed::Connector(s),
-                    p::GroupShapeChoiceChoice::GrpSp(g) => return walk(g, wanted),
-                    // A content part is ink and is never a placeholder.
-                    p::GroupShapeChoiceChoice::ContentPart(_)
-                    | p::GroupShapeChoiceChoice::ContentPart14(_) => return None,
-                };
+                if let p::GroupShapeChoiceChoice::GrpSp(g) = child {
+                    return walk(g, wanted);
+                }
+                let node = Placed::of(child)?;
                 let ph = node.placeholder()?;
                 wanted(ph).then_some(Site { ph, node })
             })
@@ -536,28 +556,37 @@ impl<'a> Shapes<'a> {
     }
 }
 
-/// Every placeholder of a part's shape tree, in document order with groups entered.
-fn placeholders_of(c_sld: Option<&p::CommonSlideData>) -> Vec<&p::Placeholder> {
-    fn walk<'a>(group: &'a p::GroupShape, out: &mut Vec<&'a p::Placeholder>) {
-        for child in &group.choice {
-            let node = match child {
-                p::GroupShapeChoiceChoice::Sp(s) => Placed::Shape(s),
-                p::GroupShapeChoiceChoice::Pic(s) => Placed::Picture(s),
-                p::GroupShapeChoiceChoice::GraphicFrame(s) => Placed::Frame(s),
-                p::GroupShapeChoiceChoice::CxnSp(s) => Placed::Connector(s),
-                p::GroupShapeChoiceChoice::GrpSp(g) => {
-                    walk(g, out);
-                    continue;
+/// Calls `each` with every element of `tree` that is a placeholder and its place there (the
+/// indexes of the groups around it, then its own), in document order with groups entered.
+pub fn each_placeholder<'a>(tree: &'a p::GroupShape, each: &mut dyn FnMut(&[usize], Placed<'a>)) {
+    fn walk<'a>(
+        group: &'a p::GroupShape,
+        place: &mut Vec<usize>,
+        each: &mut dyn FnMut(&[usize], Placed<'a>),
+    ) {
+        for (at, child) in group.choice.iter().enumerate() {
+            place.push(at);
+            match child {
+                p::GroupShapeChoiceChoice::GrpSp(g) => walk(g, place, each),
+                child => {
+                    if let Some(node) = Placed::of(child)
+                        && node.placeholder().is_some()
+                    {
+                        each(place, node);
+                    }
                 }
-                p::GroupShapeChoiceChoice::ContentPart(_)
-                | p::GroupShapeChoiceChoice::ContentPart14(_) => continue,
-            };
-            out.extend(node.placeholder());
+            }
+            place.pop();
         }
     }
+    walk(tree, &mut Vec::new(), each);
+}
+
+/// Every placeholder of a part's shape tree, in document order with groups entered.
+fn placeholders_of(c_sld: Option<&p::CommonSlideData>) -> Vec<&p::Placeholder> {
     let mut out = Vec::new();
     if let Some(tree) = c_sld.and_then(|c| c.sp_tree.as_deref()) {
-        walk(tree, &mut out);
+        each_placeholder(tree, &mut |_, node| out.extend(node.placeholder()));
     }
     out
 }

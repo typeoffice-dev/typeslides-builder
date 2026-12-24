@@ -2,7 +2,7 @@
 
 use super::*;
 use std::sync::Arc;
-use typeslides_model::resolve::stage;
+use typeslides_model::resolve::{each_placeholder, stage};
 
 #[test]
 fn body_properties_inherit_one_by_one_and_fall_back_to_the_schema() {
@@ -64,6 +64,48 @@ fn a_placeholder_inherits_its_frame_and_another_shape_does_not() {
     assert_eq!(frame.source, stage::master("m"));
     assert_eq!(frame.value.off.as_deref().unwrap().x, Some(Emu(7)));
     assert!(scope.transform(Placed::Shape(shapes[1])).is_none());
+}
+
+#[test]
+fn a_placeholder_pairs_with_the_one_on_the_part_right_above_it() {
+    let text = || Some(body("", "", "<a:p/>"));
+    let deck = Fixture {
+        master: sp(2, TITLE_PH, "", text().as_deref()),
+        layout: sp(4, TITLE_PH, "", text().as_deref()),
+        slide: [
+            sp(2, TITLE_PH, "", text().as_deref()),
+            sp(3, r#"<p:ph type="body" idx="9"/>"#, "", text().as_deref()),
+            sp(4, "", "", None),
+        ]
+        .concat(),
+        ..Fixture::default()
+    }
+    .deck();
+    fn title(part: Option<&p::CommonSlideData>) -> Placed<'_> {
+        let mut found = None;
+        let tree = part.and_then(|c| c.sp_tree.as_deref()).unwrap();
+        each_placeholder(tree, &mut |place, node| {
+            assert_eq!(place, [0]);
+            found = Some(node);
+        });
+        found.unwrap()
+    }
+    let master = title(deck.masters[0].master.c_sld.as_deref());
+    let layout = title(deck.masters[0].layouts[0].layout.c_sld.as_deref());
+    let same = |found: Option<&p::Placeholder>, wanted: Placed<'_>| {
+        std::ptr::eq(found.unwrap(), wanted.placeholder().unwrap())
+    };
+    let shapes = slide_shapes(&deck);
+    let slide = Scope::slide(&deck, 0).unwrap();
+    assert!(same(slide.pair(Placed::Shape(shapes[0])), layout));
+    // A body the layout has no placeholder for, and a shape that is none.
+    assert!(slide.pair(Placed::Shape(shapes[1])).is_none());
+    assert!(slide.pair(Placed::Shape(shapes[2])).is_none());
+    assert!(same(
+        Scope::layout(&deck, 0, 0).unwrap().pair(layout),
+        master
+    ));
+    assert!(Scope::master(&deck, 0).unwrap().pair(master).is_none());
 }
 
 #[test]

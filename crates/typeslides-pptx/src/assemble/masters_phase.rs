@@ -94,6 +94,7 @@ impl<'d> Assembly<'d> {
     /// The notes master and the handout master, each with its theme.
     pub(super) fn notes_and_handout_masters(&mut self) {
         let deck = self.deck;
+        let language = deck_language(deck);
         // The notes master and its theme.
         if let Some(nm) = &deck.notes_master {
             self.theme_number += 1;
@@ -112,10 +113,15 @@ impl<'d> Assembly<'d> {
                 })),
                 ..Default::default()
             }));
+            let mut part = nm.master.clone();
+            let c_sld = part.c_sld.as_deref_mut();
+            if let Some(tree) = c_sld.and_then(|c| c.sp_tree.as_deref_mut()) {
+                name_unnamed_on_notes_master(tree, language);
+            }
             self.pending.push((
                 "ppt/notesMasters/notesMaster1.xml".into(),
                 content_type::NOTES_MASTER,
-                Root::NotesMaster(Box::new(nm.master.clone())),
+                Root::NotesMaster(Box::new(part)),
                 rels,
                 nm.rels.clone(),
             ));
@@ -140,10 +146,12 @@ impl<'d> Assembly<'d> {
                 })),
                 ..Default::default()
             }));
+            let mut part = hm.master.clone();
+            name_elements(&mut part.c_sld, language);
             self.pending.push((
                 "ppt/handoutMasters/handoutMaster1.xml".into(),
                 content_type::HANDOUT_MASTER,
-                Root::HandoutMaster(Box::new(hm.master.clone())),
+                Root::HandoutMaster(Box::new(part)),
                 rels,
                 hm.rels.clone(),
             ));

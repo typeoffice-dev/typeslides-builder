@@ -1,6 +1,7 @@
-//! The text a placeholder holding none shows on the page of a slide master, a slide layout or
-//! the notes master, in the language of the application (`RenderOptions::ui_language`). The
-//! Korean texts are PowerPoint 16.114's, measured on its slide master view and its notes pages.
+//! The text a placeholder holding none shows on the page of a slide master, a slide layout, the
+//! notes master or the handout master, in the language of the application
+//! (`RenderOptions::ui_language`). The Korean texts are PowerPoint 16.114's, measured on its
+//! master views and its notes pages.
 //!
 //! The texts are resources, Fluent-syntax files per language under `strings/<tag>/`, each keyed
 //! `placeholder-<kind>`.
@@ -28,8 +29,9 @@ static CATALOG: Catalog = Catalog::new(
 pub(super) enum PromptPage {
     /// The page of a slide master or of a slide layout.
     Template,
-    /// The page of the notes master, whose body and header prompt as a notes page's do.
-    NotesMaster,
+    /// The page of the notes master or the handout master, whose body and header prompt as a
+    /// notes page's do.
+    PageMaster,
 }
 
 /// The key of the prompt a placeholder of type `kind` (none: a content placeholder) shows on
@@ -40,9 +42,9 @@ fn key(kind: Option<&p::PlaceholderType>, page: PromptPage) -> Option<&'static s
     Some(match kind {
         Some(T::Title | T::CtrTitle) => "placeholder-title",
         Some(T::SubTitle) => "placeholder-subtitle",
-        Some(T::Body) if page == PromptPage::NotesMaster => "placeholder-notes-body",
+        Some(T::Body) if page == PromptPage::PageMaster => "placeholder-notes-body",
         Some(T::Body) => "placeholder-body",
-        Some(T::Hdr) if page == PromptPage::NotesMaster => "placeholder-header",
+        Some(T::Hdr) if page == PromptPage::PageMaster => "placeholder-header",
         None | Some(T::Obj) => "placeholder-object",
         Some(T::Dt) => "placeholder-date",
         Some(T::Ftr) => "placeholder-footer",
@@ -290,11 +292,7 @@ mod tests {
             .concat(),
         );
         assert_eq!(
-            words(&prompted(
-                &tree,
-                PromptPage::NotesMaster,
-                UiLanguage::Korean
-            )),
+            words(&prompted(&tree, PromptPage::PageMaster, UiLanguage::Korean)),
             [
                 (0, "머리글".to_owned()),
                 (2, "텍스트를 입력하십시오.".to_owned()),

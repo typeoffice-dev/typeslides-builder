@@ -16,16 +16,18 @@
 mod background;
 mod element;
 pub(crate) mod fields;
+mod handout_boxes;
 mod insert_marks;
 mod layout_icons;
 mod master_page;
-mod notes_master_page;
+mod page_master;
 mod prompts;
 pub(crate) mod tree;
 pub(crate) mod walker;
 
 pub use element::{render_composing, render_element};
 pub use fields::slide_number;
+pub use handout_boxes::{HandoutSlides, handout_slide_boxes};
 pub use insert_marks::{InsertButton, InsertSizes, insert_buttons};
 pub use layout_icons::{InsertGlyph, insert_glyph};
 pub use master_page::{
@@ -33,7 +35,7 @@ pub use master_page::{
     master_page_of_slide, master_page_placeholders, master_pages, render_master_composing,
     render_master_page,
 };
-pub use notes_master_page::{render_notes_master_composing, render_notes_master_page};
+pub use page_master::{page_master_placeholders, render_page_master, render_page_master_composing};
 pub use typecore_render::element_style::{
     Composing, ElementStyle, FormatPart, Recolour, TextAt, TextFormat,
 };

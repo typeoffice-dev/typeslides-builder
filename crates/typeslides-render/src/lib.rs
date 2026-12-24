@@ -11,7 +11,8 @@
 //! [`render_notes_pane`] its notes page's body as one column the width of a notes pane.
 //!
 //! [`render_master_page`] draws a slide master or a slide layout as a page of its own, as the
-//! slide master view shows it, and [`render_layout`] a slide layout's picture in a gallery.
+//! slide master view shows it, [`render_page_master`] the notes master or the handout master as
+//! its view shows it, and [`render_layout`] a slide layout's picture in a gallery.
 //!
 //! [`draw_slide`] draws a slide as an app shows it: with what its text was
 //! drawn in, and in place of a slide whose text waits for a face that has not
@@ -65,13 +66,13 @@ pub use notes::{
     render_notes_view,
 };
 pub use slide::{
-    Approximated, ChartPart, Composing, ElementStyle, FormatPart, GraphicPartBox, InsertButton,
-    InsertGlyph, InsertOffer, InsertSizes, MasterPage, NotDrawn, PagePlaceholder, Recolour,
-    RenderOptions, Rendered, TextAt, TextFormat, TextRangeBox, TextUnitPlace, Undrawn, Unported,
-    chart_point_key, insert_buttons, insert_glyph, letter_key, master_page_count, master_page_key,
-    master_page_of_slide, master_page_placeholders, master_pages, paragraph_key, render_composing,
-    render_element, render_layout, render_master_composing, render_master_page,
-    render_notes_master_composing, render_notes_master_page, render_slide, slide_number,
-    slide_size, word_key,
+    Approximated, ChartPart, Composing, ElementStyle, FormatPart, GraphicPartBox, HandoutSlides,
+    InsertButton, InsertGlyph, InsertOffer, InsertSizes, MasterPage, NotDrawn, PagePlaceholder,
+    Recolour, RenderOptions, Rendered, TextAt, TextFormat, TextRangeBox, TextUnitPlace, Undrawn,
+    Unported, chart_point_key, handout_slide_boxes, insert_buttons, insert_glyph, letter_key,
+    master_page_count, master_page_key, master_page_of_slide, master_page_placeholders,
+    master_pages, page_master_placeholders, paragraph_key, render_composing, render_element,
+    render_layout, render_master_composing, render_master_page, render_page_master,
+    render_page_master_composing, render_slide, slide_number, slide_size, word_key,
 };
 pub use typecore_render::text::{Composed, Faces, TextFonts};

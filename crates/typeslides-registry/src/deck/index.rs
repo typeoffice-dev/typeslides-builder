@@ -13,8 +13,8 @@ use std::sync::Arc;
 use typeslides_model::deck::{Deck, Master};
 
 use crate::kinds::{
-    HANDOUT_MASTER, HANDOUT_MASTER_KEY, LAYOUT, MASTER, NOTES_MASTER, NOTES_MASTER_KEY, SLIDE,
-    layout_id, layout_key,
+    HANDOUT_MASTER, HANDOUT_MASTER_KEY, LAYOUT, MASTER, NOTES_MASTER, NOTES_MASTER_KEY, PageMaster,
+    SLIDE, layout_id, layout_key,
 };
 use crate::layout::PartRef;
 use typecore_registry::node::Source;
@@ -74,6 +74,13 @@ pub fn part_at(sites: &Sites, deck: &Deck, id: &PartId) -> Option<PartRef> {
             .filter(|_| *id.key == *HANDOUT_MASTER_KEY),
         _ => None,
     }
+}
+
+/// Whether the sources `sites` were built from write the page master `page`. A deck that writes
+/// notes and no notes master holds the one the build makes, and its sources write none.
+#[must_use]
+pub fn states_page_master(sites: &Sites, page: PageMaster) -> bool {
+    sites.root(page.kind(), page.key()).is_some()
 }
 
 /// The shape sites of `part`'s build: a slide's own, or a master's with its slide layouts'

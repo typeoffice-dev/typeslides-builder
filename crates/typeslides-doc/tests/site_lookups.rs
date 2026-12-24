@@ -21,9 +21,11 @@ use typecore_registry::part::PartId;
 use typecore_registry::sites::{Sites, listed_at, sites_work};
 use typeslides_doc::steps::block_on;
 use typeslides_doc::{DeckModel, ENTRY, Memo, VariantSelection, build, read_folder};
-use typeslides_registry::kinds::{LAYOUT, MASTER, SLIDE, layout_id};
+use typeslides_registry::kinds::{LAYOUT, MASTER, PageMaster, SLIDE, layout_id};
 use typeslides_registry::layout::PartRef;
-use typeslides_registry::{part_at, part_id, part_sites, shape_at, written_at, written_through};
+use typeslides_registry::{
+    part_at, part_id, part_sites, shape_at, states_page_master, written_at, written_through,
+};
 
 fn folder(path: &str) -> Files {
     read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).expect("the deck reads")
@@ -64,7 +66,7 @@ fn lookups_answer_as_a_walk(built: &Built, what: &str) {
         }
         outside += run.map_or(0, |_| 1 + master.layouts.len());
     }
-    // The notes master's and the handout master's runs, one entry each when they hold a shape.
+    // The notes master's and the handout master's runs, one entry for each the deck writes.
     let page_masters: Vec<PartRef> = [PartRef::NotesMaster, PartRef::HandoutMaster]
         .into_iter()
         .filter(|part| part_id(deck, *part).is_some_and(|id| sites.parts.outside.contains_key(&id)))
@@ -279,6 +281,41 @@ fn the_notes_and_handout_masters_shapes_are_found_by_their_parts() {
             "{part:?}: written in the deck module"
         );
     }
+}
+
+/// A page master the sources write is told from the notes master the build makes for a deck that
+/// writes notes and none, and one written without a shape is a written one.
+#[test]
+fn a_written_page_master_is_told_from_the_one_the_build_makes() {
+    let fonts = common::app_fonts();
+    let built_with = |pages: &str, notes: &str| {
+        let mut files = synthetic(1);
+        let deck = String::from_utf8(files[ENTRY].clone()).unwrap();
+        let deck = deck
+            .replace(
+                "import { Presentation }",
+                "import { HandoutMaster, NotesMaster, Presentation }",
+            )
+            .replace(
+                "    <CorporateMaster />\n",
+                &format!("    <CorporateMaster />\n{pages}"),
+            );
+        files.insert(ENTRY.into(), deck.into_bytes());
+        let slide = slide(0, "first")
+            .replace("{ P, Placeholder", "{ Notes, P, Placeholder")
+            .replace("    </Slide>", &format!("{notes}    </Slide>"));
+        files.insert("slides/s0.tsx".into(), slide.into_bytes());
+        build(&files, ENTRY, Some(&fonts)).expect("the deck builds")
+    };
+    let stated = |built: &Built| PageMaster::ALL.map(|page| states_page_master(&built.sites, page));
+
+    let made = built_with("", "      <Notes><P>Say it</P></Notes>\n");
+    assert!(DeckModel::of(&made).deck.notes_master.is_some());
+    assert_eq!(stated(&made), [false, false]);
+    let empty = built_with("    <HandoutMaster />\n", "");
+    assert_eq!(stated(&empty), [false, true]);
+    let both = built_with("    <NotesMaster />\n    <HandoutMaster />\n", "");
+    assert_eq!(stated(&both), [true, true]);
 }
 
 /// A synthetic deck of `count` slides, each in its own module.

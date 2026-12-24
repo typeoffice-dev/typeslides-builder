@@ -19,7 +19,7 @@ use typecore_model::parts::Workbook;
 use typecore_model::schema::a;
 use typecore_ooxml::value::Emu;
 use typeslides_model::deck::{Deck, DocumentFile};
-use typeslides_model::names::{deck_language, name_unnamed};
+use typeslides_model::names::{deck_language, name_unnamed, name_unnamed_on_notes_master};
 use typeslides_model::references::unlinked_slide_jumps;
 use typeslides_model::schema::{p, p14, p188};
 pub(crate) use typeslides_model::slide_ids::CREATION_ID_URI;

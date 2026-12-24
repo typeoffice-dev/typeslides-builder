@@ -576,8 +576,9 @@ fn a_key_names_its_elements_site() {
     use std::sync::Arc;
     use typecore_registry::part::PartId;
     use typecore_registry::sites::{PartSites, ShapeSite, Sites, UnitTable};
-    use typeslides_registry::kinds::{MASTER, SLIDE, layout_id};
-    let deck = Fixture::default().deck();
+    use typeslides_registry::kinds::{MASTER, PageMaster, SLIDE, layout_id};
+    let mut deck = Fixture::default().deck();
+    deck.notes_master = Some(Default::default());
     let site = |part: &PartId, location: &[usize], component: &str| ShapeSite {
         part: part.clone(),
         location: location.to_vec(),
@@ -598,6 +599,8 @@ fn a_key_names_its_elements_site() {
         site(&layout_id, &[2], "Shape"),
         site(&master_id, &[0], "Picture"),
     ]);
+    let notes_id = PageMaster::Notes.id();
+    let notes: Arc<[ShapeSite]> = Arc::from(vec![site(&notes_id, &[1], "Shape")]);
     let sites = Sites {
         shapes: slide.iter().chain(master.iter()).cloned().collect(),
         parts: PartSites {
@@ -605,6 +608,7 @@ fn a_key_names_its_elements_site() {
             outside: Arc::new(BTreeMap::from([
                 (master_id, Arc::clone(&master)),
                 (layout_id, Arc::clone(&master)),
+                (notes_id, notes),
             ])),
             table: Arc::new(UnitTable::of(
                 deck.slides
@@ -622,6 +626,8 @@ fn a_key_names_its_elements_site() {
     assert_eq!(component("slide/0.1"), Some("Shape"));
     assert_eq!(component("layout/2"), Some("Shape"));
     assert_eq!(component("master/0"), Some("Picture"));
+    assert_eq!(component("notesMaster/1"), Some("Shape"));
+    assert_eq!(component("handoutMaster/1"), None, "the deck holds none");
     assert_eq!(component("slide/0.0"), None, "no element there");
     assert_eq!(component("slide/c0"), None, "a form control");
     assert_eq!(component("notes/0"), None, "no such part");

@@ -12,6 +12,7 @@ use std::io::{Cursor, Write};
 
 use typecore_package::DECLARATION;
 use typecore_package::RepairDate;
+use typeslides_model::page_master::PageMasterWords;
 
 use crate::PptxError;
 use crate::layout_table::{LayoutText, Placeholder, at, styled, unbulleted};
@@ -625,6 +626,30 @@ pub fn inserted_theme_name(language: RepairLanguage) -> &'static str {
 #[must_use]
 pub fn inserted_layout_name(language: RepairLanguage) -> &'static str {
     language.text("inserted-layout-name")
+}
+
+/// What the notes master and the handout master their views write say: the names of their
+/// placeholders and the prompts of the notes body in `language`. Their header, date, footer and
+/// number are in American English in every language of the application, the date field showing
+/// `today` as that language writes a date (PowerPoint 16.114, measured in Korean).
+pub fn page_master_words(language: RepairLanguage, today: Option<RepairDate>) -> PageMasterWords {
+    let [first, second, third, fourth, fifth] =
+        ["text-prompt", "level-2", "level-3", "level-4", "level-5"].map(|key| language.text(key));
+    PageMasterWords {
+        header: language.text("placeholder-header"),
+        date: language.text("placeholder-date"),
+        slide_image: language.text("placeholder-slide-image"),
+        notes: language.text("placeholder-notes"),
+        footer: language.text("placeholder-footer"),
+        slide_number: language.text("placeholder-number"),
+        levels: Some((
+            [first, second, third, fourth, fifth],
+            language.text("end-attributes"),
+        )),
+        today: today.map_or_else(String::new, |date| RepairLanguage::English.date_text(date)),
+        language: Some("en-US"),
+        theme: Some(language),
+    }
 }
 
 /// A presentation package holding no slide and one master: the master 「슬라이드 마스터 삽입」

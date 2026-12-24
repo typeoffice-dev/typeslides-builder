@@ -52,6 +52,27 @@ pub fn filled_placeholder(node: &Node) -> Option<(String, Option<u32>)> {
     }
 }
 
+/// The type of the placeholder an element is, written either way an element can name it: as
+/// [`filled_placeholder`] reads it, or in a shape's `nvSpPr.nvPr.ph` as a file states it.
+pub fn written_placeholder(node: &Node) -> Option<String> {
+    let stated = || {
+        let Some(Prop::Object(nv)) = node.props.get("nvSpPr") else {
+            return None;
+        };
+        let Some(Prop::Object(pr)) = nv.get("nvPr") else {
+            return None;
+        };
+        match pr.get("ph") {
+            Some(Prop::Object(ph)) => match ph.get("type") {
+                Some(Prop::String(kind)) => Some(kind.clone()),
+                _ => Some("obj".to_string()),
+            },
+            _ => None,
+        }
+    };
+    fills(node).or_else(stated)
+}
+
 /// The `(type, idx)` of a `Box`'s `area`.
 fn area_of(node: &Node) -> Option<(String, Option<u32>)> {
     let Some(Prop::Object(area)) = node.props.get("area") else {

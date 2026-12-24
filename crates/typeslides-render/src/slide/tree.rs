@@ -69,16 +69,7 @@ fn c_nv_pr(child: &p::GroupShapeChoiceChoice) -> Option<&a::NonVisualDrawingProp
 
 /// Whether an element is a placeholder.
 fn is_placeholder(child: &p::GroupShapeChoiceChoice) -> bool {
-    let placed = match child {
-        p::GroupShapeChoiceChoice::Sp(s) => Placed::Shape(s),
-        p::GroupShapeChoiceChoice::Pic(pic) => Placed::Picture(pic),
-        p::GroupShapeChoiceChoice::GraphicFrame(f) => Placed::Frame(f),
-        p::GroupShapeChoiceChoice::CxnSp(c) => Placed::Connector(c),
-        p::GroupShapeChoiceChoice::GrpSp(_)
-        | p::GroupShapeChoiceChoice::ContentPart(_)
-        | p::GroupShapeChoiceChoice::ContentPart14(_) => return false,
-    };
-    placed.placeholder().is_some()
+    Placed::of(child).and_then(Placed::placeholder).is_some()
 }
 
 /// The children of `group`, each keyed `prefix` and its index. `top` is true

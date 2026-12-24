@@ -1,5 +1,10 @@
 use super::*;
-use typeslides_model::deck::{SLIDE_RELATIONSHIP, SMART_TAGS_RELATIONSHIP, TAGS_RELATIONSHIP};
+use crate::disassemble;
+use typeslides_model::deck::{
+    Master, SLIDE_RELATIONSHIP, SMART_TAGS_RELATIONSHIP, TAGS_RELATIONSHIP,
+};
+use typeslides_model::names::{c_nv_pr, c_nv_pr_mut};
+use typeslides_model::page_master::{default_handout_master_of, default_notes_master_of};
 
 #[test]
 fn relationship_parts_sit_beside_their_source() {
@@ -47,5 +52,64 @@ fn targets_are_relative_to_the_source_part() {
     assert_eq!(
         relative("ppt/slides/slide1.xml", "ppt/slides/slide2.xml"),
         "slide2.xml"
+    );
+}
+
+#[test]
+fn an_element_of_a_page_master_without_a_name_is_named_as_powerpoint_names_one() {
+    /// Takes the names of the elements of `c_sld` out.
+    fn unname(c_sld: &mut Option<Box<p::CommonSlideData>>) {
+        let tree = c_sld.as_deref_mut().and_then(|c| c.sp_tree.as_deref_mut());
+        for child in &mut tree.expect("a shape tree").choice {
+            c_nv_pr_mut(child).expect("its properties").name = None;
+        }
+    }
+    fn names(c_sld: Option<&p::CommonSlideData>) -> Vec<String> {
+        let tree = c_sld.and_then(|c| c.sp_tree.as_deref());
+        tree.expect("a shape tree")
+            .choice
+            .iter()
+            .map(|child| {
+                c_nv_pr(child)
+                    .and_then(|c| c.name.clone())
+                    .unwrap_or_default()
+            })
+            .collect()
+    }
+
+    let mut deck = Deck {
+        masters: vec![Master::default()],
+        ..Deck::default()
+    };
+    let mut notes = default_notes_master_of(&deck).expect("a notes master");
+    let mut handout = default_handout_master_of(&deck).expect("a handout master");
+    unname(&mut notes.master.c_sld);
+    unname(&mut handout.master.c_sld);
+    deck.notes_master = Some(notes);
+    deck.handout_master = Some(handout);
+    let back = disassemble(&assemble(&deck).expect("the package"))
+        .expect("the deck")
+        .deck;
+    let notes = back.notes_master.expect("a notes master").master;
+    assert_eq!(
+        names(notes.c_sld.as_deref()),
+        [
+            "Header Placeholder 1",
+            "Date Placeholder 2",
+            "Slide Image Placeholder 3",
+            "Notes Placeholder 4",
+            "Footer Placeholder 5",
+            "Slide Number Placeholder 6",
+        ]
+    );
+    let handout = back.handout_master.expect("a handout master").master;
+    assert_eq!(
+        names(handout.c_sld.as_deref()),
+        [
+            "Header Placeholder 1",
+            "Date Placeholder 2",
+            "Footer Placeholder 3",
+            "Slide Number Placeholder 4",
+        ]
     );
 }

@@ -305,6 +305,31 @@ fn naming_gives_a_name_only_to_an_element_without_one() {
     );
 }
 
+#[test]
+fn the_body_of_the_notes_master_is_named_by_the_notes() {
+    let mut tree = p::GroupShape {
+        choice: vec![
+            placeholder(2, Some(p::PlaceholderType::Hdr), false),
+            placeholder(5, Some(p::PlaceholderType::Body), false),
+        ],
+        ..Default::default()
+    };
+    let named = |tree: &p::GroupShape| -> Vec<String> {
+        tree.choice
+            .iter()
+            .filter_map(|c| c_nv_pr(c).and_then(|n| n.name.clone()))
+            .collect()
+    };
+    let mut slide = tree.clone();
+    name_unnamed(&mut slide, Language::Korean);
+    assert_eq!(named(&slide), ["머리글 개체 틀 1", "텍스트 개체 틀 4"]);
+    name_unnamed_on_notes_master(&mut tree, Language::Korean);
+    assert_eq!(
+        named(&tree),
+        ["머리글 개체 틀 1", "슬라이드 노트 개체 틀 4"]
+    );
+}
+
 /// An element inserted into a tree takes a name of its own and moves no other element's name:
 /// a name depends only on the element it names.
 #[test]

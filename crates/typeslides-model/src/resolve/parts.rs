@@ -186,12 +186,18 @@ impl<'a> Scope<'a> {
             .handout_master
             .as_ref()
             .ok_or(ResolveError::NoHandoutMaster)?;
-        Ok(Scope {
+        Ok(Self::handout_master_of(deck, master))
+    }
+
+    /// `master` in place of the deck's handout master.
+    #[must_use]
+    pub fn handout_master_of(deck: &'a Deck, master: &'a HandoutMaster) -> Self {
+        Scope {
             deck,
             master: MasterPart::Handout(master),
             layout: None,
             slide: None,
-        })
+        }
     }
 
     /// `master` in place of the deck's notes master.

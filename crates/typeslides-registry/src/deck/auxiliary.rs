@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::kinds::{HANDOUT_MASTER, HANDOUT_MASTER_KEY, NOTES_MASTER, NOTES_MASTER_KEY};
-use crate::library::drawn::filled_placeholder;
+use crate::library::drawn::written_placeholder;
 
 impl Builder<'_> {
     /// Notes: paragraphs go into the notes page's body placeholder, shapes onto the page.
@@ -21,6 +21,7 @@ impl Builder<'_> {
         if !paragraphs.is_empty() {
             let mut body = Node::new(self.registry.component_name("a:CT_TextBody"));
             body.props.insert("bodyPr".into(), Prop::Bool(true));
+            body.props.insert("lstStyle".into(), Prop::Bool(true));
             body.children = paragraphs.into();
             let mut shape = Node::new("Shape").keyed("notes-body").prop(
                 "nvSpPr",
@@ -52,6 +53,7 @@ impl Builder<'_> {
             number.source = node.source.clone();
             let mut body = Node::new(self.registry.component_name("a:CT_TextBody"));
             body.props.insert("bodyPr".into(), Prop::Bool(true));
+            body.props.insert("lstStyle".into(), Prop::Bool(true));
             body.children.push(Child::from(
                 Node::new("P").child(
                     Node::new("Field")
@@ -345,22 +347,7 @@ fn page_placeholder(key: &str, kind: &str, idx: Option<f64>) -> Node {
         .prop("nvSpPr", object([("nvPr", object([("ph", ph)]))]))
 }
 
-/// Whether `child` is a shape that is a placeholder of `kind`, written either way a
-/// shape can name its placeholder.
+/// Whether `child` is a shape that is a placeholder of `kind`.
 fn names_placeholder(child: &Child, kind: &str) -> bool {
-    let Child::Node(n) = child else {
-        return false;
-    };
-    let ph_type = |p: Option<&Prop>| match p {
-        Some(Prop::Object(o)) => matches!(o.get("type"), Some(Prop::String(t)) if t == kind),
-        _ => false,
-    };
-    let nested = match n.props.get("nvSpPr") {
-        Some(Prop::Object(nv)) => match nv.get("nvPr") {
-            Some(Prop::Object(pr)) => ph_type(pr.get("ph")),
-            _ => false,
-        },
-        _ => false,
-    };
-    nested || filled_placeholder(n).is_some_and(|(t, _)| t.as_str() == kind)
+    matches!(child, Child::Node(n) if written_placeholder(n).as_deref() == Some(kind))
 }
