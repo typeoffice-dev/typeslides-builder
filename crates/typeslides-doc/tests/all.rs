@@ -30,6 +30,7 @@ mod deck_folder_confined;
 mod deck_parts;
 mod deck_records;
 mod default_geometry;
+mod design_hash;
 mod diagnostics;
 mod diagram_rules;
 mod edit_scaling;

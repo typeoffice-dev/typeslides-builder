@@ -9,6 +9,7 @@
 mod applied;
 mod canonical;
 mod content;
+mod design;
 mod diff;
 mod xml;
 
@@ -19,6 +20,7 @@ use typecore_registry::Source;
 
 pub(crate) use applied::{applied_text, canonical_runs, shape_at};
 pub use content::{ChartContent, ContentSummary, SeriesContent, SlideContent};
+pub use design::design_hash;
 pub use diff::{
     DeckDiff, ElementDiff, ElementName, FieldChange, Moved, SlideChange, SlideDiff, SlideOrder,
     deck_diff, element_frame,

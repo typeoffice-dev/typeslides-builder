@@ -197,3 +197,37 @@ fn a_linked_media_address_states_its_kind_the_same_way() {
         ]
     );
 }
+
+/// A value names its file as the build relates it: the kind it states aside, the path resolved
+/// from the module that writes it.
+#[test]
+fn a_value_names_the_file_the_build_relates() {
+    let named = |value: &'static str| PRESENTATION_COMPONENTS.named_file(value, "slides/plan.tsx");
+    for (value, before, file) in [
+        ("img/logo.png", "", "img/logo.png"),
+        ("./shot.png", "", "slides/shot.png"),
+        ("../img/logo.png", "", "img/logo.png"),
+        ("video:media/clip.mp4", "video:", "media/clip.mp4"),
+        (
+            "inkAction:./strokes.xml",
+            "inkAction:",
+            "slides/strokes.xml",
+        ),
+        ("inkXml:ink/one.xml", "inkXml:", "ink/one.xml"),
+    ] {
+        assert_eq!(named(value), Some((before, file.to_string())), "{value}");
+    }
+    for value in [
+        "https://example.com/logo.png",
+        "video://example.com/clip",
+        "mailto:a@example.com",
+        "external:Book1",
+        "slide:results",
+        "#anchor",
+        "chart:0",
+        "../../outside.png",
+        "",
+    ] {
+        assert_eq!(named(value), None, "{value}");
+    }
+}

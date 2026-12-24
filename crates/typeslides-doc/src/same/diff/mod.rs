@@ -13,6 +13,7 @@
 mod hash;
 
 pub(crate) use hash::{HashBasis, slide_hash};
+pub(super) use hash::{Hashing, target};
 use typecore_doc::Built;
 
 use std::cmp::Reverse;
