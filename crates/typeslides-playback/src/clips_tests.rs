@@ -3,10 +3,12 @@
 
 use std::path::{Path, PathBuf};
 
-use typeslides_model::deck::Deck;
+use typeslides_model::deck::{Deck, Slide};
+use typeslides_model::schema::p;
 
 use crate::clips::{Clip, ClipEnd, Length, Pass, StepClips};
 use crate::clock::CallPlace;
+use crate::ends;
 use crate::paragraph_tests::text_box;
 use crate::tests::{deck, show_to, slide_xml, timing, two_boxes};
 use crate::{At, NextChange, ShowPlan, SlideTimeline, TriggerAt};
@@ -209,7 +211,7 @@ fn an_effect_that_waits_for_an_event_has_no_clip() {
         [turn(10, 2, "clickEffect", "", 0, 500), waiting].concat(),
     ]]));
     assert_eq!(read.clips().steps[1].clips().count(), 1);
-    assert!(!read.unplayed().is_empty(), "the reading reports it");
+    assert!(read.unplayed().is_empty(), "{:?}", read.unplayed());
 }
 
 pub(crate) fn root(path: &str) -> PathBuf {
@@ -253,6 +255,29 @@ fn ends(step: &StepClips) -> Option<u32> {
         .map(crate::ms)
 }
 
+/// Whether an effect of the slide states what happens to its shape once it has ended, in its own
+/// step (`p:subTnLst`, `masterRel="sameClick"`).
+fn has_after_effect(slide: &Slide) -> bool {
+    let timing = slide.slide.timing.as_deref();
+    let mut ahead: Vec<_> = timing
+        .and_then(|timing| timing.tn_lst.as_deref())
+        .map_or_else(Vec::new, |list| list.choice.iter().collect());
+    while let Some(node) = ahead.pop() {
+        let Some(ctn) = ends::time_node(node) else {
+            continue;
+        };
+        ahead.extend(ctn.child_tn_lst.iter().flat_map(|list| &list.choice));
+        let after = ctn.sub_tn_lst.iter().flat_map(|list| &list.choice);
+        if after
+            .filter_map(ends::master_rel)
+            .any(|rel| rel == p::TLTimeNodeMasterRelation::SameClick)
+        {
+            return true;
+        }
+    }
+    false
+}
+
 #[test]
 fn a_step_settles_when_its_last_clip_ends() {
     let mut compared = 0;
@@ -267,6 +292,7 @@ fn a_step_settles_when_its_last_clip_ends() {
             }
             let summary = plan.slide(index).expect("a summary");
             let clips = timeline.clips();
+            let after = has_after_effect(&deck.slides[index]);
             for step in clips.steps.iter().chain(&clips.triggers) {
                 let settles = match step.place {
                     CallPlace::Step(k) => summary.step_ends[k],
@@ -279,10 +305,12 @@ fn a_step_settles_when_its_last_clip_ends() {
                     continue;
                 }
                 compared += 1;
-                assert_eq!(
-                    ends(step),
-                    settles,
-                    "{} slide {} at {:?}",
+                let last = ends(step);
+                // PowerPoint writes an after effect 1 ms long, from the end of its effect.
+                let hidden = last.map(|end| end + 1);
+                assert!(
+                    settles == last || after && settles == hidden,
+                    "{last:?} is not {settles:?}: {} slide {} at {:?}",
                     path.display(),
                     index + 1,
                     step.place
