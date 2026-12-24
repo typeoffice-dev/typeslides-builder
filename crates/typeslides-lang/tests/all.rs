@@ -40,6 +40,7 @@ mod suggest;
 mod swap_edits;
 mod team_library;
 mod value_source_map;
+mod values_design;
 mod variants;
 mod versions;
 mod wire;

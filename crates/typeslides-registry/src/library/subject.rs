@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::pins::Pins;
 use super::raise::json_prop;
 use crate::Registry;
 use crate::contract::files::{GroupName, InsertFile, PropFile, RoleFile, TypeFile};
@@ -256,7 +257,7 @@ impl Subject {
         contract: &ComponentContract,
         design: &DesignMeta,
     ) -> Result<Subject, String> {
-        let (values, tree) = registry.drawing_chain(contract, design)?;
+        let (values, tree) = registry.drawing_chain(design, registry.newest_pins())?;
         let Accepted {
             roles,
             mut settings,
@@ -518,21 +519,21 @@ type Values = Vec<(&'static str, &'static str)>;
 
 impl Registry {
     /// The values a design lays under a call and the tree or native design that draws it: a
-    /// values design rests on its base, through the bases that follow. Why none, where a base
-    /// is no design.
+    /// values design rests on its base, through the bases that follow, each at the version
+    /// `pins` pin it to. Why none, where a base is no design.
     pub(crate) fn drawing_chain<'a>(
         &self,
-        contract: &ComponentContract,
         design: &'a DesignMeta,
+        pins: &Pins,
     ) -> Result<(Values, &'a DesignMeta), String> {
         let mut values = Vec::new();
         let mut tree = design;
-        for _ in 0..=self.designs(contract.id).len() {
+        for _ in 0..=self.designs(design.component).len() {
             match tree.form {
                 DesignForm::Values { base, values: v } => {
                     values.extend(v.iter().copied());
                     tree = self
-                        .design(contract.id, base)
+                        .design_pinned(design.component, base, pins)
                         .ok_or_else(|| format!("its base {base} is no design"))?;
                 }
                 _ => break,

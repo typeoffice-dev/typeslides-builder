@@ -61,6 +61,12 @@ pub fn contract_path(tag: &str) -> String {
     format!("{FOLDER}/{tag}/component.json")
 }
 
+/// The deck path of the record of the design `id` the deck makes of the component `tag`.
+#[must_use]
+pub fn design_path(tag: &str, id: &str) -> String {
+    format!("{FOLDER}/{tag}/designs/{id}.json")
+}
+
 /// The props a call places what its design draws by: its box and its name, and every prop an
 /// element inside a container takes. A design receives them with the roles and settings and
 /// writes them where it places its drawing.
@@ -272,7 +278,8 @@ impl<'a> ContractRef<'a> {
         }
     }
 
-    fn settings(&self) -> Vec<&'a str> {
+    /// The names of the settings the contract declares, in its order.
+    pub fn settings(&self) -> Vec<&'a str> {
         match self {
             ContractRef::Deck(c) => c.settings.iter().map(|s| s.name.as_str()).collect(),
             ContractRef::Library(c) => c.settings.iter().map(|s| s.name).collect(),
@@ -295,6 +302,9 @@ pub struct Drawing<'a> {
     pub contract: ContractRef<'a>,
     /// The design the call names.
     pub design: &'a str,
+    /// The design that draws, by the id a call writes: the deck's tree design, or the library's
+    /// design the deck's values rest on.
+    pub drawn_by: &'a str,
     pub drawn: Drawn<'a>,
     /// The values the values designs on the way lay under the call's props, nearest first.
     pub values: Vec<(&'a str, &'a Value)>,
@@ -789,13 +799,13 @@ impl DeckComponents {
         let first = folder.designs.get(design)?;
         let contract = self.contract_of(registry, tag)?;
         let mut values = Vec::new();
-        let mut at = first;
+        let (mut id, mut at) = (design, first);
         for _ in 0..=folder.designs.len() {
             match &at.record.form {
                 FormFile::Values { base, values: v } => {
                     values.extend(v.iter().map(|(k, v)| (k.as_str(), v)));
                     if let Some(next) = base_of(folder, at, base) {
-                        at = next;
+                        (id, at) = next;
                         continue;
                     }
                     let ContractRef::Library(c) = contract else {
@@ -808,6 +818,7 @@ impl DeckComponents {
                     return Some(Ok(Drawing {
                         contract,
                         design,
+                        drawn_by: library.id,
                         drawn: Drawn::Library { design: library.id },
                         values,
                         hidden: hidden(contract, drawing.renders),
@@ -827,6 +838,7 @@ impl DeckComponents {
                     return Some(Ok(Drawing {
                         contract,
                         design,
+                        drawn_by: id,
                         drawn: Drawn::Tree { module },
                         values,
                         hidden: hidden(contract, &renders),
@@ -1089,14 +1101,19 @@ fn json<T: serde::Serialize + ?Sized>(value: &T) -> String {
     serde_json::to_string(value).unwrap_or_else(|_| "null".into())
 }
 
-/// The design of `folder` a values design `at` names as its `base`: for a kit design, the
-/// kit's design of that id; for a deck design, the deck's. `None` sends the base to the
-/// library.
-fn base_of<'f>(folder: &'f DeckComponent, at: &DeckDesign, base: &str) -> Option<&'f DeckDesign> {
-    match &at.kit {
-        Some(kit) => folder.designs.get(&kits::design_id(kit, base)),
-        None => folder.designs.get(base),
-    }
+/// The design of `folder` a values design `at` names as its `base`, by the id a call writes:
+/// for a kit design, the kit's design of that id; for a deck design, the deck's. `None` sends
+/// the base to the library.
+fn base_of<'f>(
+    folder: &'f DeckComponent,
+    at: &DeckDesign,
+    base: &str,
+) -> Option<(&'f str, &'f DeckDesign)> {
+    let found = match &at.kit {
+        Some(kit) => folder.designs.get_key_value(&kits::design_id(kit, base)),
+        None => folder.designs.get_key_value(base),
+    };
+    found.map(|(id, design)| (id.as_str(), design))
 }
 
 /// What `component`'s records break.
@@ -1287,7 +1304,7 @@ fn component_drawing(
     for _ in 0..=component.designs.len() {
         match &at.record.form {
             FormFile::Values { base, .. } => match base_of(component, at, base) {
-                Some(next) => at = next,
+                Some((_, next)) => at = next,
                 None => {
                     let library = match contract {
                         ContractRef::Library(c) => registry.design(c.id, base).is_some(),
