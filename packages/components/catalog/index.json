@@ -326,6 +326,11 @@
   },
   {
     "category": "animation",
+    "name": "FillColor",
+    "summary": "The target's fill changes to another colour."
+  },
+  {
+    "category": "animation",
     "name": "FloatIn",
     "summary": "The target fades in while rising a little."
   },
@@ -336,8 +341,38 @@
   },
   {
     "category": "animation",
+    "name": "FontColor",
+    "summary": "The target's text changes to another colour."
+  },
+  {
+    "category": "animation",
+    "name": "GrowShrink",
+    "summary": "The target grows or shrinks, once or through several sizes."
+  },
+  {
+    "category": "animation",
+    "name": "LineColor",
+    "summary": "The target's outline changes to another colour."
+  },
+  {
+    "category": "animation",
+    "name": "MotionPath",
+    "summary": "The target moves along a path."
+  },
+  {
+    "category": "animation",
+    "name": "Spin",
+    "summary": "The target turns around its centre."
+  },
+  {
+    "category": "animation",
     "name": "Split",
     "summary": "The target opens from its vertical centre line."
+  },
+  {
+    "category": "animation",
+    "name": "Transparency",
+    "summary": "The target becomes see-through until the slide ends, or for its duration."
   },
   {
     "category": "animation",

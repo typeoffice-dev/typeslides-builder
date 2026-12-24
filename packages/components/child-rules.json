@@ -316,10 +316,17 @@
       "Appear",
       "Fade",
       "FadeOut",
+      "FillColor",
       "FloatIn",
       "FlyIn",
+      "FontColor",
+      "GrowShrink",
       "Kept",
+      "LineColor",
+      "MotionPath",
+      "Spin",
       "Split",
+      "Transparency",
       "Wipe",
       "Zoom"
     ],
@@ -6004,6 +6011,11 @@
     "schemaType": "a:CT_TextField",
     "text": true
   },
+  "FillColor": {
+    "components": [],
+    "rule": "none",
+    "text": false
+  },
   "FillEffect": {
     "components": [
       "AlternateContent",
@@ -6220,6 +6232,11 @@
     ],
     "rule": "schema",
     "schemaType": "a:CT_FontCollection",
+    "text": false
+  },
+  "FontColor": {
+    "components": [],
+    "rule": "none",
     "text": false
   },
   "FontScheme": {
@@ -7233,6 +7250,11 @@
     ],
     "rule": "schema",
     "schemaType": "c:CT_Grouping",
+    "text": false
+  },
+  "GrowShrink": {
+    "components": [],
+    "rule": "none",
     "text": false
   },
   "Guide": {
@@ -8297,6 +8319,11 @@
     "schemaType": "c:CT_LineChartExtensionList",
     "text": false
   },
+  "LineColor": {
+    "components": [],
+    "rule": "none",
+    "text": false
+  },
   "LineEndProperties": {
     "components": [
       "AlternateContent",
@@ -9084,6 +9111,11 @@
     ],
     "rule": "schema",
     "schemaType": "p159:CT_MorphTransition",
+    "text": false
+  },
+  "MotionPath": {
+    "components": [],
+    "rule": "none",
     "text": false
   },
   "MultiLvlStrData": {
@@ -15094,6 +15126,11 @@
     "schemaType": "a:CT_SphereCoords",
     "text": false
   },
+  "Spin": {
+    "components": [],
+    "rule": "none",
+    "text": false
+  },
   "Split": {
     "components": [],
     "rule": "none",
@@ -17104,6 +17141,11 @@
     ],
     "rule": "schema",
     "schemaType": "p:CT_TransitionStartSoundAction",
+    "text": false
+  },
+  "Transparency": {
+    "components": [],
+    "rule": "none",
     "text": false
   },
   "Trendline": {

@@ -108,9 +108,16 @@
 - Appear: The target appears at once.
 - Fade: The target fades in.
 - FadeOut: The target fades out.
+- FillColor: The target's fill changes to another colour.
 - FloatIn: The target fades in while rising a little.
 - FlyIn: The target flies in from an edge of the slide.
+- FontColor: The target's text changes to another colour.
+- GrowShrink: The target grows or shrinks, once or through several sizes.
+- LineColor: The target's outline changes to another colour.
+- MotionPath: The target moves along a path.
+- Spin: The target turns around its centre.
 - Split: The target opens from its vertical centre line.
+- Transparency: The target becomes see-through until the slide ends, or for its duration.
 - Wipe: The target is wiped in from a side.
 - Zoom: The target grows from its centre.
 
@@ -134,7 +141,9 @@
 
 `+item` and `+container`: the layout props an element placed by a `Box` and a `Box` take.
 
-`+effect`: { target: string; start?: EffectStart; trigger?: string; duration?: number; delay?: number; repeat?: number | "untilNextClick" | "untilSlideEnd"; autoReverse?: boolean; rewind?: boolean; accel?: Percent; decel?: Percent; speed?: Percent }.
+`+effect`: { target: string; start?: EffectStart; duration?: number; delay?: number; repeat?: number | "untilNextClick" | "untilSlideEnd"; trigger?: string; autoReverse?: boolean; rewind?: boolean; accel?: Percent; decel?: Percent; speed?: Percent }.
+
+`+build`: { build?: "object" | "paragraph" | "word" | "letter"; gap?: number | Percent }.
 
 - Box: { group?: boolean; area?: AreaSpec } +item +container
 - CustomShow: { name: string; slides: string[] }
@@ -195,14 +204,21 @@
 - Shape: the schema props of `p:CT_Shape` +item
 - Swatch: { color: Color; label: string | number; value?: string; chipHeight?: Length; design?: "basic" } +item
 - Animate: {  }
-- Appear +effect
-- Fade +effect
-- FadeOut +effect
-- FloatIn +effect
-- FlyIn: { from?: Side } +effect
-- Split +effect
-- Wipe: { from?: Side } +effect
-- Zoom +effect
+- Appear +effect +build
+- Fade +effect +build
+- FadeOut +effect +build
+- FillColor: { color?: Color } +effect
+- FloatIn +effect +build
+- FlyIn: { from?: Side } +effect +build
+- FontColor: { color?: Color } +effect +build
+- GrowShrink: { size?: Percent | { width?: Percent; height?: Percent } | ({ at: Percent; size: Percent })[] } +effect +build
+- LineColor: { color?: Color } +effect
+- MotionPath: { path?: string; preset?: number; marks?: { points?: string; angle?: Angle; center?: { x: Percent; y: Percent } } } +effect +build
+- Spin: { by?: Angle } +effect +build
+- Split +effect +build
+- Transparency: { amount?: Percent } +effect +build
+- Wipe: { from?: Side } +effect +build
+- Zoom +effect +build
 - Comment: { author: string; created: string; id?: string; initials?: string; status?: "active" | "resolved" | "closed"; pos?: { x: Length; y: Length }; replies?: CommentReply[] }
 - Cycle: { items: (string | number)[]; diameter: Length; nodeSize?: Length; fill?: Fill; color?: Color; textSize?: FontSize; design?: "basic" } +item
 - Hierarchy: { items: ListItem[]; nodeWidth?: Length; levelGap?: Length; siblingGap?: Length; fill?: Fill; color?: Color; textSize?: FontSize; design?: "basic" } +item

@@ -1138,25 +1138,24 @@
       "props": [
         {
           "deckValues": "shapeKey",
-          "description": "The key of the shape the effect plays on.",
+          "description": "The key of the shape it plays on.",
           "group": "required",
           "name": "target",
           "type": "string"
         },
         {
           "default": "onClick",
-          "description": "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
           "name": "start",
           "type": "EffectStart"
         },
         {
-          "deckValues": "shapeKey",
-          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "group": "advanced",
           "name": "trigger",
           "type": "string"
         },
         {
-          "description": "How long one pass of the effect plays.",
+          "description": "How long one pass lasts.",
           "name": "duration",
           "range": {
             "max": null,
@@ -1167,7 +1166,7 @@
         },
         {
           "default": 0,
-          "description": "How long the effect waits after it starts.",
+          "description": "The wait before it plays.",
           "name": "delay",
           "range": {
             "max": null,
@@ -1178,7 +1177,7 @@
         },
         {
           "default": 1,
-          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "description": "How many times it plays, or what it plays until.",
           "name": "repeat",
           "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
         },
@@ -1206,6 +1205,17 @@
           "group": "advanced",
           "name": "speed",
           "type": "Percent"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
         }
       ],
       "source": "declared"
@@ -13731,25 +13741,24 @@
       "props": [
         {
           "deckValues": "shapeKey",
-          "description": "The key of the shape the effect plays on.",
+          "description": "The key of the shape it plays on.",
           "group": "required",
           "name": "target",
           "type": "string"
         },
         {
           "default": "onClick",
-          "description": "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
           "name": "start",
           "type": "EffectStart"
         },
         {
-          "deckValues": "shapeKey",
-          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "group": "advanced",
           "name": "trigger",
           "type": "string"
         },
         {
-          "description": "How long one pass of the effect plays.",
+          "description": "How long one pass lasts.",
           "name": "duration",
           "range": {
             "max": null,
@@ -13760,7 +13769,7 @@
         },
         {
           "default": 0,
-          "description": "How long the effect waits after it starts.",
+          "description": "The wait before it plays.",
           "name": "delay",
           "range": {
             "max": null,
@@ -13771,7 +13780,7 @@
         },
         {
           "default": 1,
-          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "description": "How many times it plays, or what it plays until.",
           "name": "repeat",
           "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
         },
@@ -13799,6 +13808,17 @@
           "group": "advanced",
           "name": "speed",
           "type": "Percent"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
         }
       ],
       "source": "declared"
@@ -13832,25 +13852,24 @@
       "props": [
         {
           "deckValues": "shapeKey",
-          "description": "The key of the shape the effect plays on.",
+          "description": "The key of the shape it plays on.",
           "group": "required",
           "name": "target",
           "type": "string"
         },
         {
           "default": "onClick",
-          "description": "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
           "name": "start",
           "type": "EffectStart"
         },
         {
-          "deckValues": "shapeKey",
-          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "group": "advanced",
           "name": "trigger",
           "type": "string"
         },
         {
-          "description": "How long one pass of the effect plays.",
+          "description": "How long one pass lasts.",
           "name": "duration",
           "range": {
             "max": null,
@@ -13861,7 +13880,7 @@
         },
         {
           "default": 0,
-          "description": "How long the effect waits after it starts.",
+          "description": "The wait before it plays.",
           "name": "delay",
           "range": {
             "max": null,
@@ -13872,7 +13891,7 @@
         },
         {
           "default": 1,
-          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "description": "How many times it plays, or what it plays until.",
           "name": "repeat",
           "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
         },
@@ -13900,6 +13919,17 @@
           "group": "advanced",
           "name": "speed",
           "type": "Percent"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
         }
       ],
       "source": "declared"
@@ -14017,6 +14047,112 @@
     ],
     "schemaType": "a:CT_TextField",
     "summary": "A field PowerPoint fills in: a slide number or a date.",
+    "tier": "authoring"
+  },
+  {
+    "category": "animation",
+    "children": {
+      "rule": "none"
+    },
+    "entry": "@typeslides/components",
+    "examples": [
+      "catalog/examples/FillColor.tsx"
+    ],
+    "guidance": {
+      "instead": [
+        {
+          "component": "SlideTransition",
+          "when": "a change of slide"
+        }
+      ],
+      "use": "One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before."
+    },
+    "name": "FillColor",
+    "props": {
+      "props": [
+        {
+          "deckValues": "shapeKey",
+          "description": "The key of the shape it plays on.",
+          "group": "required",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "default": "onClick",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
+          "name": "start",
+          "type": "EffectStart"
+        },
+        {
+          "group": "advanced",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass lasts.",
+          "name": "duration",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 0,
+          "description": "The wait before it plays.",
+          "name": "delay",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times it plays, or what it plays until.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
+        },
+        {
+          "default": "{ scheme: \"accent2\" }",
+          "description": "The colour the target changes to.",
+          "name": "color",
+          "type": "Color"
+        }
+      ],
+      "source": "declared"
+    },
+    "related": [
+      "Animate"
+    ],
+    "summary": "The target's fill changes to another colour.",
     "tier": "authoring"
   },
   {
@@ -14450,25 +14586,24 @@
       "props": [
         {
           "deckValues": "shapeKey",
-          "description": "The key of the shape the effect plays on.",
+          "description": "The key of the shape it plays on.",
           "group": "required",
           "name": "target",
           "type": "string"
         },
         {
           "default": "onClick",
-          "description": "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
           "name": "start",
           "type": "EffectStart"
         },
         {
-          "deckValues": "shapeKey",
-          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "group": "advanced",
           "name": "trigger",
           "type": "string"
         },
         {
-          "description": "How long one pass of the effect plays.",
+          "description": "How long one pass lasts.",
           "name": "duration",
           "range": {
             "max": null,
@@ -14479,7 +14614,7 @@
         },
         {
           "default": 0,
-          "description": "How long the effect waits after it starts.",
+          "description": "The wait before it plays.",
           "name": "delay",
           "range": {
             "max": null,
@@ -14490,7 +14625,7 @@
         },
         {
           "default": 1,
-          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "description": "How many times it plays, or what it plays until.",
           "name": "repeat",
           "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
         },
@@ -14518,6 +14653,17 @@
           "group": "advanced",
           "name": "speed",
           "type": "Percent"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
         }
       ],
       "source": "declared"
@@ -14551,25 +14697,24 @@
       "props": [
         {
           "deckValues": "shapeKey",
-          "description": "The key of the shape the effect plays on.",
+          "description": "The key of the shape it plays on.",
           "group": "required",
           "name": "target",
           "type": "string"
         },
         {
           "default": "onClick",
-          "description": "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
           "name": "start",
           "type": "EffectStart"
         },
         {
-          "deckValues": "shapeKey",
-          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "group": "advanced",
           "name": "trigger",
           "type": "string"
         },
         {
-          "description": "How long one pass of the effect plays.",
+          "description": "How long one pass lasts.",
           "name": "duration",
           "range": {
             "max": null,
@@ -14580,7 +14725,7 @@
         },
         {
           "default": 0,
-          "description": "How long the effect waits after it starts.",
+          "description": "The wait before it plays.",
           "name": "delay",
           "range": {
             "max": null,
@@ -14591,7 +14736,7 @@
         },
         {
           "default": 1,
-          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "description": "How many times it plays, or what it plays until.",
           "name": "repeat",
           "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
         },
@@ -14621,9 +14766,21 @@
           "type": "Percent"
         },
         {
+          "default": "bottom",
           "description": "The side the target comes in from.",
           "name": "from",
           "type": "Side"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
         }
       ],
       "source": "declared"
@@ -14688,6 +14845,123 @@
     "schemaType": "a:CT_FontCollection",
     "summary": "Writes `a:font`, `a:majorFont` and `a:minorFont`.",
     "tier": "primitive"
+  },
+  {
+    "category": "animation",
+    "children": {
+      "rule": "none"
+    },
+    "entry": "@typeslides/components",
+    "examples": [
+      "catalog/examples/FontColor.tsx"
+    ],
+    "guidance": {
+      "instead": [
+        {
+          "component": "SlideTransition",
+          "when": "a change of slide"
+        }
+      ],
+      "use": "One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before."
+    },
+    "name": "FontColor",
+    "props": {
+      "props": [
+        {
+          "deckValues": "shapeKey",
+          "description": "The key of the shape it plays on.",
+          "group": "required",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "default": "onClick",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
+          "name": "start",
+          "type": "EffectStart"
+        },
+        {
+          "group": "advanced",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass lasts.",
+          "name": "duration",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 0,
+          "description": "The wait before it plays.",
+          "name": "delay",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times it plays, or what it plays until.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
+        },
+        {
+          "default": "{ scheme: \"accent2\" }",
+          "description": "The colour the target changes to.",
+          "name": "color",
+          "type": "Color"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
+        }
+      ],
+      "source": "declared"
+    },
+    "related": [
+      "Animate"
+    ],
+    "summary": "The target's text changes to another colour.",
+    "tier": "authoring"
   },
   {
     "area": "theme",
@@ -16902,6 +17176,124 @@
     "tier": "primitive"
   },
   {
+    "category": "animation",
+    "children": {
+      "rule": "none"
+    },
+    "entry": "@typeslides/components",
+    "examples": [
+      "catalog/examples/GrowShrink.tsx"
+    ],
+    "guidance": {
+      "instead": [
+        {
+          "component": "SlideTransition",
+          "when": "a change of slide"
+        }
+      ],
+      "use": "One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before."
+    },
+    "name": "GrowShrink",
+    "props": {
+      "props": [
+        {
+          "deckValues": "shapeKey",
+          "description": "The key of the shape it plays on.",
+          "group": "required",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "default": "onClick",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
+          "name": "start",
+          "type": "EffectStart"
+        },
+        {
+          "group": "advanced",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass lasts.",
+          "name": "duration",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 0,
+          "description": "The wait before it plays.",
+          "name": "delay",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times it plays, or what it plays until.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
+        },
+        {
+          "default": "150%",
+          "description": "The size it takes, a share of its own: of both sides, of each side, or at each moment (at) of a pass.",
+          "name": "size",
+          "type": "Percent | { width?: Percent; height?: Percent } | ({ at: Percent; size: Percent })[]",
+          "unit": "percent"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
+        }
+      ],
+      "source": "declared"
+    },
+    "related": [
+      "Animate"
+    ],
+    "summary": "The target grows or shrinks, once or through several sizes.",
+    "tier": "authoring"
+  },
+  {
     "area": "slide",
     "category": "structure",
     "children": {
@@ -18633,13 +19025,14 @@
         },
         {
           "default": "onClick",
-          "description": "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
           "name": "start",
           "type": "EffectStart"
         },
         {
           "deckValues": "shapeKey",
           "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "group": "advanced",
           "name": "trigger",
           "type": "string"
         }
@@ -19959,6 +20352,112 @@
     "schemaType": "c:CT_LineChartExtensionList",
     "summary": "Writes `c:extLst`.",
     "tier": "primitive"
+  },
+  {
+    "category": "animation",
+    "children": {
+      "rule": "none"
+    },
+    "entry": "@typeslides/components",
+    "examples": [
+      "catalog/examples/LineColor.tsx"
+    ],
+    "guidance": {
+      "instead": [
+        {
+          "component": "SlideTransition",
+          "when": "a change of slide"
+        }
+      ],
+      "use": "One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before."
+    },
+    "name": "LineColor",
+    "props": {
+      "props": [
+        {
+          "deckValues": "shapeKey",
+          "description": "The key of the shape it plays on.",
+          "group": "required",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "default": "onClick",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
+          "name": "start",
+          "type": "EffectStart"
+        },
+        {
+          "group": "advanced",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass lasts.",
+          "name": "duration",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 0,
+          "description": "The wait before it plays.",
+          "name": "delay",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times it plays, or what it plays until.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
+        },
+        {
+          "default": "{ scheme: \"accent2\" }",
+          "description": "The colour the target changes to.",
+          "name": "color",
+          "type": "Color"
+        }
+      ],
+      "source": "declared"
+    },
+    "related": [
+      "Animate"
+    ],
+    "summary": "The target's outline changes to another colour.",
+    "tier": "authoring"
   },
   {
     "area": "drawing",
@@ -22058,6 +22557,133 @@
     "schemaType": "p159:CT_MorphTransition",
     "summary": "Writes `p159:morph`.",
     "tier": "primitive"
+  },
+  {
+    "category": "animation",
+    "children": {
+      "rule": "none"
+    },
+    "entry": "@typeslides/components",
+    "examples": [
+      "catalog/examples/MotionPath.tsx"
+    ],
+    "guidance": {
+      "instead": [
+        {
+          "component": "SlideTransition",
+          "when": "a change of slide"
+        }
+      ],
+      "use": "One step of a slide's Animate: a shape moves to another place, on a click or after the step before."
+    },
+    "name": "MotionPath",
+    "props": {
+      "props": [
+        {
+          "deckValues": "shapeKey",
+          "description": "The key of the shape it plays on.",
+          "group": "required",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "default": "onClick",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
+          "name": "start",
+          "type": "EffectStart"
+        },
+        {
+          "group": "advanced",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass lasts.",
+          "name": "duration",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 0,
+          "description": "The wait before it plays.",
+          "name": "delay",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times it plays, or what it plays until.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
+        },
+        {
+          "default": "M 0 0 L 0 0.25 E",
+          "description": "The way from where the target stands: M, L, C, Z in shares of the slide, E after an open path.",
+          "name": "path",
+          "type": "string"
+        },
+        {
+          "group": "advanced",
+          "name": "preset",
+          "type": "number"
+        },
+        {
+          "group": "advanced",
+          "name": "marks",
+          "type": "{ points?: string; angle?: Angle; center?: { x: Percent; y: Percent } }"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
+        }
+      ],
+      "source": "declared"
+    },
+    "related": [
+      "Animate"
+    ],
+    "summary": "The target moves along a path.",
+    "tier": "authoring"
   },
   {
     "area": "chart",
@@ -36349,7 +36975,7 @@
     },
     "entry": "@typeslides/components",
     "examples": [
-      "catalog/examples/Split.tsx"
+      "catalog/examples/Spin.tsx"
     ],
     "guidance": {
       "instead": [
@@ -36358,32 +36984,31 @@
           "when": "a change of slide"
         }
       ],
-      "use": "One step of a slide's Animate: a shape comes in, or goes, on a click or after the step before."
+      "use": "One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before."
     },
-    "name": "Split",
+    "name": "Spin",
     "props": {
       "props": [
         {
           "deckValues": "shapeKey",
-          "description": "The key of the shape the effect plays on.",
+          "description": "The key of the shape it plays on.",
           "group": "required",
           "name": "target",
           "type": "string"
         },
         {
           "default": "onClick",
-          "description": "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
           "name": "start",
           "type": "EffectStart"
         },
         {
-          "deckValues": "shapeKey",
-          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "group": "advanced",
           "name": "trigger",
           "type": "string"
         },
         {
-          "description": "How long one pass of the effect plays.",
+          "description": "How long one pass lasts.",
           "name": "duration",
           "range": {
             "max": null,
@@ -36394,7 +37019,7 @@
         },
         {
           "default": 0,
-          "description": "How long the effect waits after it starts.",
+          "description": "The wait before it plays.",
           "name": "delay",
           "range": {
             "max": null,
@@ -36405,7 +37030,7 @@
         },
         {
           "default": 1,
-          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "description": "How many times it plays, or what it plays until.",
           "name": "repeat",
           "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
         },
@@ -36433,6 +37058,135 @@
           "group": "advanced",
           "name": "speed",
           "type": "Percent"
+        },
+        {
+          "default": "360deg",
+          "description": "How far the target turns, clockwise; a negative angle turns it back.",
+          "name": "by",
+          "type": "Angle",
+          "unit": "angle"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
+        }
+      ],
+      "source": "declared"
+    },
+    "related": [
+      "Animate"
+    ],
+    "summary": "The target turns around its centre.",
+    "tier": "authoring"
+  },
+  {
+    "category": "animation",
+    "children": {
+      "rule": "none"
+    },
+    "entry": "@typeslides/components",
+    "examples": [
+      "catalog/examples/Split.tsx"
+    ],
+    "guidance": {
+      "instead": [
+        {
+          "component": "SlideTransition",
+          "when": "a change of slide"
+        }
+      ],
+      "use": "One step of a slide's Animate: a shape comes in, or goes, on a click or after the step before."
+    },
+    "name": "Split",
+    "props": {
+      "props": [
+        {
+          "deckValues": "shapeKey",
+          "description": "The key of the shape it plays on.",
+          "group": "required",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "default": "onClick",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
+          "name": "start",
+          "type": "EffectStart"
+        },
+        {
+          "group": "advanced",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass lasts.",
+          "name": "duration",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 0,
+          "description": "The wait before it plays.",
+          "name": "delay",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times it plays, or what it plays until.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
         }
       ],
       "source": "declared"
@@ -42768,6 +43522,128 @@
     "tier": "primitive"
   },
   {
+    "category": "animation",
+    "children": {
+      "rule": "none"
+    },
+    "entry": "@typeslides/components",
+    "examples": [
+      "catalog/examples/Transparency.tsx"
+    ],
+    "guidance": {
+      "instead": [
+        {
+          "component": "SlideTransition",
+          "when": "a change of slide"
+        }
+      ],
+      "use": "One step of a slide's Animate: a shape already on the slide is pointed out, on a click or after the step before."
+    },
+    "name": "Transparency",
+    "props": {
+      "props": [
+        {
+          "deckValues": "shapeKey",
+          "description": "The key of the shape it plays on.",
+          "group": "required",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "default": "onClick",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
+          "name": "start",
+          "type": "EffectStart"
+        },
+        {
+          "group": "advanced",
+          "name": "trigger",
+          "type": "string"
+        },
+        {
+          "description": "How long one pass lasts.",
+          "name": "duration",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 0,
+          "description": "The wait before it plays.",
+          "name": "delay",
+          "range": {
+            "max": null,
+            "min": 0.0
+          },
+          "type": "number",
+          "unit": "seconds"
+        },
+        {
+          "default": 1,
+          "description": "How many times it plays, or what it plays until.",
+          "name": "repeat",
+          "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
+        },
+        {
+          "group": "advanced",
+          "name": "autoReverse",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "rewind",
+          "type": "boolean"
+        },
+        {
+          "group": "advanced",
+          "name": "accel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "decel",
+          "type": "Percent"
+        },
+        {
+          "group": "advanced",
+          "name": "speed",
+          "type": "Percent"
+        },
+        {
+          "default": "50%",
+          "description": "How see-through the target becomes.",
+          "name": "amount",
+          "range": {
+            "max": 100.0,
+            "min": 0.0
+          },
+          "type": "Percent",
+          "unit": "percent"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
+        }
+      ],
+      "source": "declared"
+    },
+    "related": [
+      "Animate"
+    ],
+    "summary": "The target becomes see-through until the slide ends, or for its duration.",
+    "tier": "authoring"
+  },
+  {
     "area": "chart",
     "category": "chart",
     "children": {
@@ -44033,25 +44909,24 @@
       "props": [
         {
           "deckValues": "shapeKey",
-          "description": "The key of the shape the effect plays on.",
+          "description": "The key of the shape it plays on.",
           "group": "required",
           "name": "target",
           "type": "string"
         },
         {
           "default": "onClick",
-          "description": "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
           "name": "start",
           "type": "EffectStart"
         },
         {
-          "deckValues": "shapeKey",
-          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "group": "advanced",
           "name": "trigger",
           "type": "string"
         },
         {
-          "description": "How long one pass of the effect plays.",
+          "description": "How long one pass lasts.",
           "name": "duration",
           "range": {
             "max": null,
@@ -44062,7 +44937,7 @@
         },
         {
           "default": 0,
-          "description": "How long the effect waits after it starts.",
+          "description": "The wait before it plays.",
           "name": "delay",
           "range": {
             "max": null,
@@ -44073,7 +44948,7 @@
         },
         {
           "default": 1,
-          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "description": "How many times it plays, or what it plays until.",
           "name": "repeat",
           "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
         },
@@ -44103,9 +44978,21 @@
           "type": "Percent"
         },
         {
+          "default": "bottom",
           "description": "The side the target comes in from.",
           "name": "from",
           "type": "Side"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
         }
       ],
       "source": "declared"
@@ -44221,25 +45108,24 @@
       "props": [
         {
           "deckValues": "shapeKey",
-          "description": "The key of the shape the effect plays on.",
+          "description": "The key of the shape it plays on.",
           "group": "required",
           "name": "target",
           "type": "string"
         },
         {
           "default": "onClick",
-          "description": "When the effect starts; a first effect that starts with or after the previous one starts with the slide.",
+          "description": "When it starts. A first effect that waits for no click starts with the slide.",
           "name": "start",
           "type": "EffectStart"
         },
         {
-          "deckValues": "shapeKey",
-          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "group": "advanced",
           "name": "trigger",
           "type": "string"
         },
         {
-          "description": "How long one pass of the effect plays.",
+          "description": "How long one pass lasts.",
           "name": "duration",
           "range": {
             "max": null,
@@ -44250,7 +45136,7 @@
         },
         {
           "default": 0,
-          "description": "How long the effect waits after it starts.",
+          "description": "The wait before it plays.",
           "name": "delay",
           "range": {
             "max": null,
@@ -44261,7 +45147,7 @@
         },
         {
           "default": 1,
-          "description": "How many times the effect plays, or what ends it: the next click, or the end of the slide.",
+          "description": "How many times it plays, or what it plays until.",
           "name": "repeat",
           "type": "number | \"untilNextClick\" | \"untilSlideEnd\""
         },
@@ -44289,6 +45175,17 @@
           "group": "advanced",
           "name": "speed",
           "type": "Percent"
+        },
+        {
+          "default": "object",
+          "description": "The target as one, or its text part by part. Without gap each paragraph starts as start says.",
+          "name": "build",
+          "type": "\"object\" | \"paragraph\" | \"word\" | \"letter\""
+        },
+        {
+          "group": "advanced",
+          "name": "gap",
+          "type": "number | Percent"
         }
       ],
       "source": "declared"
