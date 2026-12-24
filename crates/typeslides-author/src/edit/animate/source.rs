@@ -8,6 +8,7 @@ use typecore_author::{ChildPart, ElementRanges, Literal, Value, element_at, posi
 use typecore_registry::Source;
 use typeslides_registry::effect_presets;
 
+use super::copy::EffectCopy;
 use super::value::EffectValue;
 
 /// An effect as written in the slide's source.
@@ -28,6 +29,9 @@ pub struct EffectSource {
     pub from: Option<String>,
     /// Every prop it writes: the value of a literal, none for a computed one.
     pub props: BTreeMap<String, Option<EffectValue>>,
+    /// What writes it again for another shape; none for a kept effect, whose time node names its
+    /// own shape, and for one with a prop the source computes.
+    pub copy: Option<EffectCopy>,
 }
 
 impl EffectSource {
@@ -152,6 +156,7 @@ pub fn animate_source(
                         .iter()
                         .map(|a| (a.name.clone(), EffectValue::of(source, a.value.as_ref())))
                         .collect(),
+                    copy: EffectCopy::of(source, &e),
                 });
             }
             _ => {
