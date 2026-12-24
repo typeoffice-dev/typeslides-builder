@@ -185,7 +185,7 @@ pub struct SlideClips {
 
 impl SlideClips {
     /// The clips of `steps`, whose containers play as `timeline` read them. An effect whose start no
-    /// time of the tree gives has no clip: the timeline reports it as unplayed.
+    /// time of the tree gives has no clip: it starts when what it waits for comes in the show.
     pub(crate) fn of(steps: &[EffectStep], timeline: &Timeline) -> Self {
         let mut out = Self {
             steps: Vec::new(),
