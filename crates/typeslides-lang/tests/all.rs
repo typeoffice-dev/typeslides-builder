@@ -18,6 +18,7 @@ mod design_offers;
 mod designs;
 mod drawn_calls;
 mod edit_loop;
+mod fonts;
 mod glossary;
 mod installed_layout;
 mod kits;

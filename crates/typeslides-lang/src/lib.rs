@@ -40,6 +40,7 @@ mod diff;
 mod drawn_calls;
 mod edit;
 mod expect;
+mod fonts;
 mod frames;
 mod kits;
 mod layout;
@@ -114,6 +115,7 @@ pub use designs::{
 pub use diff::{DiagnosticGroup, DiffReport, ElementChange, Snapshot, diff_report};
 pub use edit::{EditOutcome, EditRequest, LiveDeck, apply_edit};
 pub use expect::{ContentCache, Expect, unexpected_between};
+pub use fonts::{FontReplaced, fonts_named, replace_font};
 pub use frames::{call_frame, preview_frame};
 pub use kits::{
     CallLeft, ColorLeft, InstalledKit, KitAnswers, KitApplyPlan, KitCall, KitCallChange, KitCheck,

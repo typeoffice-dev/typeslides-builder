@@ -11,6 +11,8 @@
 //! then told by [`value_source`](typecore_lang::value_source): a literal (with its provenance key and
 //! how many places use it), a data read, a variant's value or a computed value.
 
+use std::ops::Range;
+
 use crate::ast::SLIDES_LANG;
 use typecore_author::{offset, position, provenance_key};
 use typecore_doc::Built;
@@ -382,11 +384,16 @@ pub(crate) fn literal_at(
 pub(crate) fn data_read(src: &BuildSources<'_>, node: &Node, path: &[String]) -> Option<Source> {
     let read = reader(src.files);
     let data = data_of(node, &path.join("."), &read).ok().flatten()?;
-    let text = read(&data.file)?;
-    let (line, column) = position(text, data.call.start);
-    let (end_line, end_column) = position(text, data.call.end);
+    place_of(src.files, data.file, &data.call)
+}
+
+/// Where the bytes `range` of the module `file` stand, as a source edit names a place.
+pub(crate) fn place_of(files: &Files, file: String, range: &Range<usize>) -> Option<Source> {
+    let text = reader(files)(&file)?;
+    let (line, column) = position(text, range.start);
+    let (end_line, end_column) = position(text, range.end);
     Some(Source {
-        file: data.file,
+        file,
         line,
         column,
         end_line,
