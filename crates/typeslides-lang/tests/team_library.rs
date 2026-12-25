@@ -10,8 +10,9 @@ use typecore_lang::edited;
 use typecore_registry::{Child, Node, SourceEdit};
 use typeslides_doc::{CONFIG, ENTRY, build, evaluate, read_folder};
 use typeslides_lang::{
-    RaiseBlocked, SLIDES_LANG, blocks_in, deck_component_cards, team_components, team_copy_edits,
-    team_raise_blocked, team_raise_edits, team_upgrade_edits, updatable_team_items,
+    RaiseBlocked, RaisedVersion, SLIDES_LANG, blocks_in, deck_component_cards, team_components,
+    team_copy_edits, team_raise_blocked, team_raise_edits, team_upgrade_edits,
+    updatable_team_items,
 };
 use typeslides_registry::Registry;
 use typeslides_registry::contract::DeckComponents;
@@ -483,6 +484,15 @@ fn a_name_the_deck_s_copy_has_no_more_is_told_with_the_version_raised() {
     );
     let raised = team_raise_edits(&deck, "acme", &team, "Badge", "A text.").unwrap();
     assert_eq!(raised.version, Some(2));
+    let contract = RaisedVersion {
+        design: None,
+        version: 2,
+    };
+    assert_eq!(
+        raised.raised,
+        [contract],
+        "the design is as it was published"
+    );
     let mut team = team.clone();
     apply(&mut team, &raised.team);
     let record: serde_json::Value =
@@ -505,6 +515,12 @@ fn a_raise_writes_the_versions_before_the_current_files_and_a_record_after_what_
     }
     let written = |team: &Files| -> Vec<(String, bool)> {
         let raised = team_raise_edits(&deck, "acme", team, "Badge", "Square.").unwrap();
+        let of = |design: Option<&str>, version| RaisedVersion {
+            design: design.map(str::to_owned),
+            version,
+        };
+        let next = if team.is_empty() { 1 } else { 2 };
+        assert_eq!(raised.raised, [of(None, next), of(Some("basic"), next)]);
         let file = |edit: SourceEdit| {
             let file = edit
                 .file

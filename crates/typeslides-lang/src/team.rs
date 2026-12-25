@@ -388,6 +388,15 @@ fn config_edit(
     Ok(write(deck, CONFIG, written(&Value::Object(config))?))
 }
 
+/// A version a raise publishes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct RaisedVersion {
+    /// The design of that version; none for the contract.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub design: Option<String>,
+    pub version: u32,
+}
+
 /// What raising a team component's version writes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TeamRaise {
@@ -405,6 +414,9 @@ pub struct TeamRaise {
     pub version: Option<u32>,
     /// The design versions the deck now pins, by design id.
     pub designs: BTreeMap<String, u32>,
+    /// The versions the team folder did not have: the contract's first, then each design's. None
+    /// where the deck changed the component's texts alone, or nothing.
+    pub raised: Vec<RaisedVersion>,
 }
 
 /// When the file at `path` of a team folder is written among those of a raise.
@@ -549,6 +561,7 @@ pub fn team_raise_edits(
         .find(|c| c.component == component);
     let mut team_edits = Vec::new();
     let mut deck_edits = Vec::new();
+    let mut new = Vec::new();
     // The contract: a new version where it differs from the latest published one.
     let version = match design {
         Some(_) => None,
@@ -576,6 +589,10 @@ pub fn team_raise_edits(
                     team_edits.push(write(team, &format!("{folder}/{path}"), text.clone()));
                 }
                 deck_edits.push(write(deck, &deck_contract_path, text));
+                new.push(RaisedVersion {
+                    design: None,
+                    version,
+                });
             }
             Some(version)
         }
@@ -629,6 +646,10 @@ pub fn team_raise_edits(
         if same {
             continue;
         }
+        new.push(RaisedVersion {
+            design: Some(id.clone()),
+            version: v,
+        });
         record.version = v;
         let was = before.as_ref().map(design_names).unwrap_or_default();
         let changes = raised(v, summary, &was, &design_names(&record));
@@ -670,6 +691,7 @@ pub fn team_raise_edits(
         deck: deck_edits,
         version,
         designs,
+        raised: new,
     })
 }
 
