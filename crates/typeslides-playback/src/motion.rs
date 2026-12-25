@@ -13,12 +13,17 @@ pub fn has_motion(slide: &p::Slide) -> bool {
         || slide.timing.as_deref().is_some_and(plays_in_order)
 }
 
-/// How long after it came `slide` moves on by itself, in milliseconds; `None` where only a click
-/// moves on.
+/// How long after it came `slide` moves on by itself, in milliseconds, by its own transition;
+/// `None` where that leaves it to a click.
 #[must_use]
 pub fn advances_after(slide: &p::Slide) -> Option<u32> {
-    let after = slide.transition.as_deref()?.adv_tm.as_deref()?;
-    after.trim().parse().ok()
+    slide.transition.as_deref().and_then(moves_on_after)
+}
+
+/// How long after it came a slide brought in by `transition` moves on by itself, in milliseconds;
+/// `None` where only a click moves on.
+pub(crate) fn moves_on_after(transition: &p::SlideTransition) -> Option<u32> {
+    transition.adv_tm.as_deref()?.trim().parse().ok()
 }
 
 /// Whether the main sequence of `timing` holds anything to play.
