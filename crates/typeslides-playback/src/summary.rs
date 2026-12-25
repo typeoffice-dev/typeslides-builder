@@ -26,6 +26,8 @@ pub(crate) struct Length {
     pub end: Option<u32>,
     /// When what has started in it has ended; `None` for one that plays until something ends it.
     pub rest: Option<u32>,
+    /// When the last of what has an end in it has ended, and what has none has started.
+    pub reach: u32,
     /// How long after the end of the step before it it starts by itself; `None` for one that
     /// waits for a click.
     pub after: Option<u32>,
@@ -38,9 +40,15 @@ impl Length {
                 b.time.end().filter(|e| e.is_finite()).map(|e| rest.max(e))
             })
         });
+        let reach = step.behaviours.iter().map(|b| {
+            let end = b.time.end().filter(|e| e.is_finite());
+            end.unwrap_or(b.time.begin())
+        });
+        let reach = reach.filter(|at| at.is_finite()).fold(0.0, f64::max);
         Self {
             end: step.end.map(ms),
             rest: rest.map(ms),
+            reach: ms(reach),
             after: step.after.map(ms),
         }
     }
@@ -213,6 +221,20 @@ impl SlideSummary {
     pub(crate) fn settles(&self, step: usize) -> u32 {
         let length = self.lengths.steps.get(step);
         length.and_then(|step| step.rest).unwrap_or(0)
+    }
+
+    /// How far step `step` reaches, in ms: its end, or for one that plays until something ends it
+    /// the last end within it.
+    pub(crate) fn reach(&self, step: usize) -> u32 {
+        let length = self.lengths.steps.get(step);
+        length.map_or(0, |length| length.end.unwrap_or(length.reach))
+    }
+
+    /// How long step `step` holds the slide back from moving on by itself, in ms: nothing for one
+    /// that plays until something ends it.
+    pub(crate) fn holds(&self, step: usize) -> u32 {
+        let length = self.lengths.steps.get(step);
+        length.and_then(|length| length.rest).unwrap_or(0)
     }
 
     /// How long after the end of step `step` the one after it starts by itself, in ms; `None` where

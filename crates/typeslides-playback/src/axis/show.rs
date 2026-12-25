@@ -421,21 +421,27 @@ impl ShowAxis {
         let mut shown = 0.0;
         let mut clicks = summary.recorded.iter().filter(|_| recorded).peekable();
         for step in 0..steps {
-            let ends = summary.step_ends.get(step).copied().flatten();
-            let runs = ends.map_or(0.0, f64::from);
+            let ending = step + 1 == steps;
+            let holds = f64::from(summary.holds(step));
+            let mut runs = f64::from(summary.reach(step));
+            // A slide that leaves by itself leaves what plays without an end.
+            if let Some(after) = after.filter(|_| ending) {
+                runs = runs.min((f64::from(after) - shown).max(holds));
+            }
             // How long the next step waits before it starts by itself.
             let follows = summary.follows(step).map(f64::from);
             let clicked = clicks
                 .next_if(|at| {
                     let due = follows.map(|after| shown + runs + after);
-                    step + 1 < steps && due.is_none_or(|due| f64::from(**at) < due)
+                    !ending && due.is_none_or(|due| f64::from(**at) < due)
                 })
                 .map(|at| f64::from(*at));
             // A click recorded before the effects had ended cut them short.
             let run = clicked.map_or(runs, |at| runs.min((at - shown).max(0.0)));
             out.run(step, run, scale);
+            out.settles = shown + holds.min(run);
             shown += run;
-            if step + 1 == steps {
+            if ending {
                 break;
             }
             match (clicked, follows) {
@@ -452,7 +458,6 @@ impl ShowAxis {
                 (None, None) => out.push(PieceKind::Wait, step, 0.0, scale.wait),
             }
         }
-        out.settles = shown;
         let step = steps - 1;
         if let Some(rest) = after.map(|after| f64::from(after) - shown) {
             out.rest(step, rest, scale);

@@ -149,6 +149,34 @@ fn a_step_that_starts_by_itself_waits_for_no_click_on_the_axis() {
 }
 
 #[test]
+fn a_step_without_an_end_reaches_as_far_as_what_has_one() {
+    let open = fade(20, 3, 1000)
+        .replace("clickEffect", "withEffect")
+        .replace(r#"dur="1000""#, r#"dur="1000" repeatCount="indefinite""#);
+    let steps = timing(&[vec![fade(10, 2, 1500), open]]);
+    let leaves = |ms: u32| two_boxes(&format!(r#"<p:transition advTm="{ms}"/>"#), &steps);
+    let deck = deck(&[two_boxes("", &steps), leaves(600), leaves(5000)]);
+    let plan = ShowPlan::new(&deck);
+    let axis = whole_axis(&plan, false);
+    let lengths = |kind: PieceKind| -> Vec<f64> {
+        let pieces = axis.segments().iter().map(|segment| {
+            let pieces = segment.pieces.iter();
+            let own = pieces.filter(|piece| piece.kind == kind && piece.step == 1);
+            own.map(|piece| piece.length).sum()
+        });
+        pieces.collect()
+    };
+    // What plays on without an end holds no slide back that leaves by itself.
+    assert_eq!(lengths(PieceKind::Run), [1500.0, 600.0, 1500.0]);
+    assert_eq!(lengths(PieceKind::Rest), [0.0, 0.0, 3500.0]);
+    assert!(axis.segments().iter().all(|segment| segment.settles == 0.0));
+    assert_eq!(play_through(&plan, &axis), 4);
+    // The slide's own steps say the same.
+    let clips = SlideTimeline::read(&deck, 0).expect("a timeline").clips();
+    assert_eq!(clips.steps[1].reach(0.0), 1500.0);
+}
+
+#[test]
 fn a_show_that_leaves_its_times_aside_waits_after_every_slide() {
     let timed = r#"<p:transition advTm="5000"/>"#;
     let deck = deck(&[slide(2, timed), slide(1, ""), two_boxes(timed, "")]);
