@@ -23,6 +23,8 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
 - `transition::stated_duration` and `TransitionSound::of`: how long a slide's `p:transition` says it
   lasts and what it does to sound, read without the rest of the slide.
 - `narration_end`: when a slide's narration ends, by its file's length and its trims.
+- `transition::stated` and `Transition::into_slide`: the transition a slide comes in by, its own, else its
+  layout's, else its master's.
 - `has_motion` and `advances_after`: whether a slide has a transition or animations, and after how
   long it moves on by itself, read without the rest of the deck.
 
