@@ -154,8 +154,9 @@ fn key_position(text: &str, key: &str) -> Option<(u32, u32)> {
     None
 }
 
-/// Holds `plan` against `deck`: a planned key no slide has (`plan-slide-missing`, at the
-/// plan's entry), a slide the plan does not list (`plan-slide-unplanned`, at the slide),
+/// Holds `plan` against `deck`: a planned key no slide has or whose slide stands out of the
+/// plan's order (`plan-slide-missing`, at the plan's entry), a slide the plan does not list
+/// (`plan-slide-unplanned`, at the slide),
 /// and a slide whose title text differs from the planned title once white space is
 /// normalised (`plan-title-mismatch`, at the slide). Warnings: a deck written slide by slide
 /// lacks the slides not yet written.
@@ -165,8 +166,8 @@ pub fn compare_plan(
     deck: &Deck,
     slide_sites: &[Arc<Site>],
 ) -> Vec<Diagnostic> {
-    let mut out = missing(plan, text, deck);
     let first = first_planned(plan);
+    let mut out = not_as_listed(plan, &first, text, deck);
     by_slide(
         plan,
         &first,
@@ -187,27 +188,84 @@ fn first_planned(plan: &PlanFile) -> BTreeMap<String, usize> {
     first
 }
 
-/// `plan-slide-missing` for each planned key no slide of `deck` has, in the plan's order.
-fn missing(plan: &PlanFile, text: &str, deck: &Deck) -> Vec<Diagnostic> {
-    let keys: BTreeSet<&str> = deck.slides.iter().map(|s| s.key.as_str()).collect();
-    let mut out = Vec::new();
-    for planned in &plan.slides {
-        if keys.contains(planned.key.as_str()) {
-            continue;
+/// Which of `places` are left when as few as can be are taken out for the rest to rise.
+fn rising(places: &[usize]) -> Vec<bool> {
+    // For each length of a rising row, where the one with the lowest end ends.
+    let mut ends: Vec<usize> = Vec::new();
+    let mut before: Vec<Option<usize>> = Vec::with_capacity(places.len());
+    for (at, place) in places.iter().enumerate() {
+        let length = ends.partition_point(|end| places[*end] < *place);
+        before.push(length.checked_sub(1).map(|shorter| ends[shorter]));
+        match ends.get_mut(length) {
+            Some(end) => *end = at,
+            None => ends.push(at),
         }
-        let (line, column) = key_position(text, &planned.key).unwrap_or((1, 1));
-        out.push(
+    }
+    let mut left = vec![false; places.len()];
+    let mut next = ends.last().copied();
+    while let Some(at) = next {
+        left[at] = true;
+        next = before[at];
+    }
+    left
+}
+
+/// `plan-slide-missing` for each planned key no slide of `deck` has, and for each planned slide
+/// that stands out of the plan's order, both in the plan's order. The slides out of order are the
+/// fewest whose moves would give the deck the plan's order; what the finding expects of one is
+/// that order, which names the slide itself, and of a key without a slide the deck's keys.
+fn not_as_listed(
+    plan: &PlanFile,
+    first: &BTreeMap<String, usize>,
+    text: &str,
+    deck: &Deck,
+) -> Vec<Diagnostic> {
+    let places: BTreeMap<&str, usize> = deck
+        .slides
+        .iter()
+        .enumerate()
+        .map(|(place, slide)| (slide.key.as_str(), place))
+        .collect();
+    // The rows that plan a slide of the deck, with its place there; a key planned twice is planned
+    // by its first row.
+    let (rows, stood): (Vec<usize>, Vec<usize>) = plan
+        .slides
+        .iter()
+        .enumerate()
+        .filter(|(row, planned)| first.get(&planned.key) == Some(row))
+        .filter_map(|(row, planned)| Some((row, *places.get(planned.key.as_str())?)))
+        .unzip();
+    let apart: BTreeSet<usize> = rows
+        .iter()
+        .zip(rising(&stood))
+        .filter_map(|(row, left)| (!left).then_some(*row))
+        .collect();
+    let mut out = Vec::new();
+    for (row, planned) in plan.slides.iter().enumerate() {
+        let key = planned.key.as_str();
+        let found = if !places.contains_key(key) {
             Diagnostic::new(
                 Code::PlanSlideMissing,
                 format!(
-                    "the plan lists slide {:?} ({:?}), which the deck does not have",
-                    planned.key, planned.title
+                    "the plan lists slide {key:?} ({:?}), which the deck does not have",
+                    planned.title
                 ),
             )
-            .actual(planned.key.as_str())
             .expected(deck.slides.iter().map(|s| s.key.clone()))
-            .at(Some(at(line, column))),
-        );
+        } else if apart.contains(&row) {
+            Diagnostic::new(
+                Code::PlanSlideMissing,
+                format!(
+                    "slide {key:?} ({:?}) does not stand in the deck where the plan lists it",
+                    planned.title
+                ),
+            )
+            .expected(rows.iter().map(|row| plan.slides[*row].key.clone()))
+        } else {
+            continue;
+        };
+        let (line, column) = key_position(text, key).unwrap_or((1, 1));
+        out.push(found.actual(key).at(Some(at(line, column))));
     }
     out
 }
@@ -389,7 +447,7 @@ impl PlanMemo {
         });
         if !same_keys {
             let keys = deck.slides.iter().map(|s| s.key.clone()).collect();
-            let found = missing(plan, &kept.text, deck);
+            let found = not_as_listed(plan, &kept.first, &kept.text, deck);
             self.made += found.len() as u64;
             self.missing = Some((keys, found.into_iter().map(Arc::new).collect()));
         }
@@ -501,6 +559,23 @@ mod tests {
         assert_eq!(key_position(text, "cover"), Some((3, 14)));
         assert_eq!(key_position(text, "end"), Some((4, 12)));
         assert_eq!(key_position(text, "none"), None);
+    }
+
+    #[test]
+    fn as_few_places_as_can_be_are_out_of_order() {
+        let apart = |places: &[usize]| -> Vec<usize> {
+            let left = rising(places);
+            (0..places.len()).filter(|at| !left[*at]).collect()
+        };
+        assert!(apart(&[]).is_empty());
+        assert!(apart(&[0, 2, 5]).is_empty());
+        // One slide moved is the one out of order, whichever way it went.
+        assert_eq!(apart(&[0, 3, 1, 2]), [1]);
+        assert_eq!(apart(&[1, 2, 3, 0]), [3]);
+        // Two blocks that changed places: the shorter one.
+        assert_eq!(apart(&[3, 4, 0, 1, 2]), [0, 1]);
+        // The other way round, all but one are.
+        assert_eq!(apart(&[2, 1, 0]).len(), 2);
     }
 
     #[test]
