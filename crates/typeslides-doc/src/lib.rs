@@ -29,6 +29,7 @@ mod memo;
 mod narration;
 mod placed;
 mod plan;
+mod properties;
 mod recorded_ink;
 mod review;
 mod same;
@@ -102,6 +103,7 @@ pub use review::{
     placeholder_measures, placeholder_measures_with, review, review_of, scheme_uses,
     slide_overflows, slide_records, slide_records_of, slide_records_with,
 };
+pub use properties::Properties;
 pub use same::{
     ChartContent, ContentSummary, DeckDiff, ElementDiff, ElementName, FieldChange, Moved,
     SeriesContent, SlideChange, SlideContent, SlideDiff, SlideOrder, deck_diff, design_hash,
