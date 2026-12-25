@@ -42,6 +42,7 @@ mod layout_table;
 mod merge;
 mod repair;
 mod repair_layers;
+mod repair_missing;
 mod repair_parts;
 mod repair_text;
 mod roots;
@@ -291,7 +292,8 @@ fn unzip_repairing(
                 "the ZIP's entries found again from their local headers",
             )];
             repaired.extend(
-                repair::repair(&mut found, language, today)
+                repair::repair(&mut found, limits, language, today)
+                    .map_err(PptxError::Limit)?
                     .iter()
                     .map(|r| repaired_finding(r)),
             );
@@ -306,7 +308,8 @@ fn unzip_repairing(
     if !repair {
         return Err(PptxError::NeedsRepair(damage));
     }
-    let repaired = repair::repair(&mut raw, language, today)
+    let repaired = repair::repair(&mut raw, limits, language, today)
+        .map_err(PptxError::Limit)?
         .iter()
         .map(|r| repaired_finding(r))
         .collect();

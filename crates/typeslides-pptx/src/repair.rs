@@ -6,11 +6,12 @@
 //! damaged each of these ways). Its repair keeps every part it can
 //! read: the entries are found again from their local headers, a part takes the content type its
 //! relationship requires, and a missing slide layout is made again as a title and text layout
-//! with no name. A slide that holds a graphic frame of a kind PowerPoint does not read (a graphic data
+//! with no name, whose slides follow a new layout with no shape. A slide that holds a graphic frame of a kind PowerPoint does not read (a graphic data
 //! URI outside its table) is asked about the same way; its repair leaves the slide empty on the first
 //! layout of its master, as PowerPoint's does (measured on 16.114 with a probe deck of one such frame).
 //! A connector that states a custom geometry is asked about in a slide, a layout and a master
-//! ([`repair_layers`] for the last two).
+//! ([`repair_layers`] for the last two and for a missing slide layout). Slides and masters the
+//! presentation lists and the package lacks are made good by [`repair_missing`].
 //! Reading asks the same question: a damaged package is refused as
 //! [`PptxError::NeedsRepair`](crate::PptxError::NeedsRepair) unless [`Unlocking::repair`](typecore_package::Unlocking) answers it.
 
@@ -23,9 +24,10 @@ use crate::assemble::content_type;
 use crate::disassemble::{RawRel, parse_rels, rels_name};
 use crate::merge::{CONTENT_TYPES, ContentTypes, edit_content_types, relative, write_rels};
 use crate::repair_layers;
-use crate::repair_text::{RepairLanguage, RepairText};
-use typecore_package::DECLARATION;
+use crate::repair_missing::{self, Added, Missing, empty_slide};
+use crate::repair_text::RepairLanguage;
 use typecore_package::RepairDate;
+use typecore_package::limits::{LimitExceeded, ReadLimits};
 
 /// The relationship types whose targets must take one content type, with it.
 const REQUIRED: [(&str, &str); 11] = [
@@ -142,8 +144,8 @@ pub(crate) fn connector_geometry_in(xml: &[u8]) -> bool {
 
 /// What makes PowerPoint ask to repair the parts `raw`, read as a package: each part a
 /// relationship requires a content type of that holds another, each slide layout a master
-/// names that the package does not hold, and each slide with a graphic frame of a kind it does
-/// not read. Empty when nothing does.
+/// names that the package does not hold, each slide with a graphic frame of a kind it does
+/// not read, and what the presentation lists and the package lacks. Empty when nothing does.
 pub(crate) fn damage(raw: &[(String, Vec<u8>)]) -> Vec<String> {
     let (wrong_types, missing_layouts) = survey(raw);
     wrong_types
@@ -160,6 +162,7 @@ pub(crate) fn damage(raw: &[(String, Vec<u8>)]) -> Vec<String> {
                 .map(|(slide, what)| format!("{slide} holds {what}")),
         )
         .chain(repair_layers::damage(raw))
+        .chain(repair_missing::survey(raw).told())
         .collect()
 }
 
@@ -212,60 +215,65 @@ fn survey(raw: &[(String, Vec<u8>)]) -> Survey {
 }
 
 /// The parts `raw` repaired as PowerPoint repairs them: each part given the content type its
-/// relationship requires, and each missing slide layout made again. Returns what was repaired.
+/// relationship requires, each missing slide layout, master and slide made again, each within
+/// `limits`. Returns what was repaired.
 pub(crate) fn repair(
     raw: &mut Vec<(String, Vec<u8>)>,
+    limits: &ReadLimits,
     language: RepairLanguage,
     today: Option<RepairDate>,
-) -> Vec<String> {
-    let emptied = empty_unreadable_slides(raw);
-    let layers = repair_layers::repair(raw, language, today);
+) -> Result<Vec<String>, LimitExceeded> {
+    let mut named = repair_missing::name(raw, &repair_missing::survey(raw).unnamed);
+    let Missing {
+        slides,
+        mut masters,
+        bare,
+        notes_master,
+        strays,
+        unnamed: _,
+    } = repair_missing::survey(raw);
+    masters.extend(bare);
+    named.extend(repair_missing::masters(
+        raw, &masters, limits, language, today,
+    )?);
+    if let Some(master) = notes_master {
+        named.extend(repair_missing::notes_master(
+            raw, &master, limits, language, today,
+        )?);
+    }
+    let emptied = empty_unreadable_slides(raw, limits, language)?;
     let (wrong_types, missing_layouts) = survey(raw);
-    let mut overrides: Vec<(String, String)> = wrong_types
+    let lost = repair_layers::Lost {
+        layouts: &missing_layouts,
+        strays: &strays,
+    };
+    let layers = repair_layers::repair(raw, &lost, limits, language, today)?;
+    let slides = repair_missing::slides(raw, &slides, limits, language)?;
+    let overrides: Vec<(String, String)> = wrong_types
         .iter()
         .map(|(part, want)| (format!("/{part}"), want.clone()))
         .collect();
-    let mut gone: BTreeSet<String> = overrides.iter().map(|(p, _)| p.clone()).collect();
-    let mut made = Vec::new();
-    for (master, layout) in &missing_layouts {
-        if raw.iter().any(|(n, _)| n == layout) || !valid_part_name(layout) {
-            continue;
-        }
-        raw.push((layout.clone(), title_and_text_layout(language).into_bytes()));
-        raw.push((
-            rels_name(layout),
-            single_relationship(
-                layout,
-                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster",
-                master,
-            ),
-        ));
-        overrides.push((format!("/{layout}"), content_type::SLIDE_LAYOUT.to_string()));
-        gone.insert(format!("/{layout}"));
-        made.push(layout.clone());
-    }
+    let gone: BTreeSet<String> = overrides.iter().map(|(p, _)| p.clone()).collect();
     if !overrides.is_empty()
         && let Some((_, types)) = raw.iter_mut().find(|(n, _)| n == CONTENT_TYPES)
         && let Ok(edited) = edit_content_types(types, &gone, &[], &overrides)
     {
         *types = edited;
     }
-    wrong_types
+    Ok(wrong_types
         .iter()
         .map(|(part, want)| format!("{part} given the content type {want}"))
-        .chain(
-            made.iter()
-                .map(|l| format!("the slide layout {l} made again")),
-        )
+        .chain(named)
         .chain(emptied)
         .chain(layers)
-        .collect()
+        .chain(slides)
+        .collect())
 }
 
 /// Whether `name` can be the name of a part: no control character and none of the characters a
 /// part name's path may not hold (the quote, the angle brackets, the backslash, `^`, the grave
 /// accent, the braces, the bar, `#` and `?`).
-fn valid_part_name(name: &str) -> bool {
+pub(crate) fn valid_part_name(name: &str) -> bool {
     !name.is_empty()
         && !name.chars().any(|c| {
             c.is_control()
@@ -277,7 +285,7 @@ fn valid_part_name(name: &str) -> bool {
 }
 
 /// A relationships part that holds one relationship, of `kind`, from `part` to `target`.
-fn single_relationship(part: &str, kind: &str, target: &str) -> Vec<u8> {
+pub(crate) fn single_relationship(part: &str, kind: &str, target: &str) -> Vec<u8> {
     write_rels(&[RawRel {
         id: "rId1".into(),
         kind: kind.into(),
@@ -287,7 +295,7 @@ fn single_relationship(part: &str, kind: &str, target: &str) -> Vec<u8> {
     }])
 }
 
-const SLIDE_LAYOUT: &str =
+pub(crate) const SLIDE_LAYOUT: &str =
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout";
 
 /// A slide to make empty, with the layout it takes.
@@ -354,13 +362,29 @@ fn plan_empty_slides(raw: &[(String, Vec<u8>)]) -> (Vec<Emptied>, usize) {
     (plan, resolved)
 }
 
-/// Makes each slide that holds a graphic frame PowerPoint does not read an empty slide (a title
-/// and a subtitle with no text) on the first layout of its master, with no relationship but
-/// that layout's, as PowerPoint's repair leaves it: the other slides stay. Returns what was done.
-fn empty_unreadable_slides(raw: &mut [(String, Vec<u8>)]) -> Vec<String> {
+/// Makes each slide that holds a graphic frame PowerPoint does not read an empty slide (the
+/// placeholders of its slide layout with no text) on the first layout of its master, with no
+/// relationship but that layout's, as PowerPoint's repair leaves it: the other slides stay.
+/// Returns what was done.
+fn empty_unreadable_slides(
+    raw: &mut Vec<(String, Vec<u8>)>,
+    limits: &ReadLimits,
+    language: RepairLanguage,
+) -> Result<Vec<String>, LimitExceeded> {
     let (plan, _) = plan_empty_slides(raw);
-    let empty = empty_title_slide().into_bytes();
-    let mut replaced: HashMap<String, Vec<u8>> = HashMap::new();
+    if plan.is_empty() {
+        return Ok(Vec::new());
+    }
+    let taken: BTreeSet<&str> = plan.iter().map(|e| e.layout.as_str()).collect();
+    let empty: HashMap<String, Vec<u8>> = raw
+        .iter()
+        .filter(|(name, _)| taken.contains(name.as_str()))
+        .map(|(name, xml)| {
+            let slide = empty_slide(xml, language, limits.xml_part_bytes);
+            (name.clone(), slide.into_bytes())
+        })
+        .collect();
+    let mut added = Added::new(limits);
     let mut done = Vec::new();
     for Emptied {
         slide,
@@ -368,19 +392,19 @@ fn empty_unreadable_slides(raw: &mut [(String, Vec<u8>)]) -> Vec<String> {
         layout,
     } in plan
     {
-        replaced.insert(
-            rels_name(&slide),
-            single_relationship(&slide, SLIDE_LAYOUT, &layout),
-        );
+        let Some(xml) = empty.get(&layout) else {
+            continue;
+        };
+        added.part(
+            &slide,
+            xml.clone(),
+            content_type::SLIDE,
+            Some(single_relationship(&slide, SLIDE_LAYOUT, &layout)),
+        )?;
         done.push(format!("the slide {slide} made empty: it held {what}"));
-        replaced.insert(slide, empty.clone());
     }
-    for (name, bytes) in raw.iter_mut() {
-        if let Some(new) = replaced.remove(name.as_str()) {
-            *bytes = new;
-        }
-    }
-    done
+    added.put(raw);
+    Ok(done)
 }
 
 /// The first slide layout the master `master` lists, as a part name: its first layout entry's
@@ -401,28 +425,6 @@ fn first_layout_of(parts: &HashMap<&str, &[u8]>, master: &str) -> Option<String>
 /// Where `needle` first stands in `hay`.
 fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len()).position(|w| w == needle)
-}
-
-/// The slide PowerPoint 16.114 leaves of one it could not read: a title and a subtitle with no
-/// text.
-fn empty_title_slide() -> String {
-    format!(
-        "{DECLARATION}<p:sld xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr><p:sp><p:nvSpPr><p:cNvPr id=\"2\" name=\"Title 1\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"ctrTitle\"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\"/></a:p></p:txBody></p:sp><p:sp><p:nvSpPr><p:cNvPr id=\"3\" name=\"Subtitle 2\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"subTitle\" idx=\"1\"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\"/></a:p></p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>"
-    )
-}
-
-/// The layout PowerPoint 16.114 makes for a slide layout a master names and the package lacks:
-/// a title and text layout with no name, its title and body placeholders inheriting from the
-/// master.
-fn title_and_text_layout(language: RepairLanguage) -> String {
-    let run = language.text("run-attributes");
-    format!(
-        "{DECLARATION}<p:sldLayout xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" type=\"tx\"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr><p:sp><p:nvSpPr><p:cNvPr id=\"2\" name=\"{title_name} 1\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"title\"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr {run}/><a:t>{title_prompt}</a:t></a:r></a:p></p:txBody></p:sp><p:sp><p:nvSpPr><p:cNvPr id=\"3\" name=\"{text_name} 2\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"body\" idx=\"1\"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr lvl=\"0\"/><a:r><a:rPr {run}/><a:t>{text_prompt}</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>",
-        title_name = language.text("layout-title"),
-        text_name = language.text("placeholder-text"),
-        title_prompt = language.text("title-prompt"),
-        text_prompt = language.text("text-prompt"),
-    )
 }
 
 #[cfg(test)]
@@ -514,7 +516,9 @@ mod tests {
     fn a_layout_name_with_xml_characters_stays_one_well_formed_relationship() {
         let name = "a&b'c.xml";
         let mut raw = deck(2, "own.xml", &[name, "own.xml"]);
-        let made = empty_unreadable_slides(&mut raw);
+        let made =
+            empty_unreadable_slides(&mut raw, &ReadLimits::default(), RepairLanguage::default())
+                .unwrap();
         assert_eq!(made.len(), 2);
         for slide in ["ppt/slides/slide1.xml", "ppt/slides/slide2.xml"] {
             let found = rels_of(&raw, slide);
@@ -527,7 +531,8 @@ mod tests {
     fn a_layout_name_that_is_no_part_name_is_not_taken() {
         let name = "a\"b<c.xml";
         let mut raw = deck(1, "own.xml", &[name, "own.xml"]);
-        empty_unreadable_slides(&mut raw);
+        empty_unreadable_slides(&mut raw, &ReadLimits::default(), RepairLanguage::default())
+            .unwrap();
         let found = rels_of(&raw, "ppt/slides/slide1.xml");
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].target, "ppt/slideLayouts/own.xml");

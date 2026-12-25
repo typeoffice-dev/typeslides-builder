@@ -94,7 +94,8 @@ pub fn read_deferred_unlocked(
             return Err(PptxError::NeedsRepair(damage));
         }
         let before = judged.len();
-        let what = repair::repair(&mut judged, unlocking.language, unlocking.today);
+        let what = repair::repair(&mut judged, limits, unlocking.language, unlocking.today)
+            .map_err(PptxError::Limit)?;
         repaired.extend(what.iter().map(|w| repaired_finding(w)));
         // The repair edits XML parts and adds XML parts only, after the others.
         xml = judged
