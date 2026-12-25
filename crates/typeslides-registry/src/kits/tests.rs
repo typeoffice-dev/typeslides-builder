@@ -269,6 +269,16 @@ fn names_and_published_files_read_as_the_format_writes_them() {
         })
     );
     assert_eq!(kit_entry("README.md"), None);
+    for out in [
+        "components/../designs/plain.json",
+        "components/..\\..\\x/designs/plain.json",
+        "components/c:x/designs/plain.json",
+        "components/Card/designs/a\\b.json",
+        "strings/..\\ko.ftl",
+        "strings/c:ko.ftl",
+    ] {
+        assert_eq!(kit_entry(out), None, "{out}");
+    }
 }
 
 #[test]

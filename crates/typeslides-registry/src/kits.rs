@@ -276,9 +276,10 @@ pub enum KitEntry<'p> {
     Strings(&'p str),
 }
 
-/// What `path`, from a kit folder, is; `None` for a file the format does not name.
+/// What `path`, from a kit folder, is; `None` for a file the format does not name, one whose
+/// name a system reads as a drive or as another folder among them.
 pub fn kit_entry(path: &str) -> Option<KitEntry<'_>> {
-    let plain = |name: &str| !name.is_empty() && !name.contains('.');
+    let plain = |name: &str| !name.is_empty() && !name.contains(['.', '\\', ':']);
     match path.split('/').collect::<Vec<_>>().as_slice() {
         [KIT_FILE] => Some(KitEntry::Record),
         [MASTER] => Some(KitEntry::Master),
@@ -286,7 +287,9 @@ pub fn kit_entry(path: &str) -> Option<KitEntry<'_>> {
             .strip_suffix(".ftl")
             .filter(|l| plain(l))
             .map(KitEntry::Strings),
-        [folder, component, "designs", file] if DESIGN_FOLDERS.iter().any(|(f, _)| f == folder) => {
+        [folder, component, "designs", file]
+            if plain(component) && DESIGN_FOLDERS.iter().any(|(f, _)| f == folder) =>
+        {
             let (design, module) = match (file.strip_suffix(".json"), file.strip_suffix(".tsx")) {
                 (Some(d), _) => (d, false),
                 (_, Some(d)) => (d, true),
