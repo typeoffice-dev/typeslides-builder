@@ -320,6 +320,22 @@ fn a_slide_that_lists_nothing_keeps_one_line() {
     assert!(close(page.list.bounds().height, (26.0 + 25.0) * PX));
 }
 
+/// Of the placeholders that write no text body, as those of a new slide, the title keeps the line
+/// of one paragraph without words, with a place for the caret in it, and the body is not listed.
+#[test]
+fn a_title_without_a_text_body_keeps_its_line() {
+    let without_body = |id: u32, ty: &str| {
+        let ph = format!(r#"<p:ph type="{ty}" idx="{id}"/>"#);
+        rect_shape(id, (100, 0, 700, 40), &ph, "")
+    };
+    let deck = deck_of(&(without_body(2, "body") + &without_body(3, "title")));
+    assert_eq!(outline_rows(&deck, 0), [(1, OutlineRow::Title, 1)]);
+    let page = drawn(&deck, &outline());
+    assert!(runs(&page).is_empty());
+    assert!(close(page.list.bounds().height, 26.0 * PX));
+    assert_eq!(page.text.len(), 1, "the words the caret stands in");
+}
+
 /// Words composed into the title that take more lines move the bodies down, exactly as the same
 /// words built move them; a key the outline does not list is not drawn.
 #[test]
