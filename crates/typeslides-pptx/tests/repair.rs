@@ -2,7 +2,9 @@
 //! repairs it (measured on copies of `poi/bug60993.pptx` damaged each way below, every one of
 //! which PowerPoint asked to repair and repaired with its slide, text and layouts kept): a ZIP
 //! whose end record or part of its central directory is lost, a slide without the content type
-//! its relationship requires, and a slide layout the master names but the package lacks.
+//! its relationship requires, and a slide layout the master names but the package lacks; and, on
+//! copies of a deck of two masters (`testing/powerpoint-probes/missing-parts`), a slide or a slide
+//! master the presentation lists but the package lacks, and a slide that follows no slide layout.
 
 use std::borrow::Cow;
 use std::fs;
@@ -51,6 +53,35 @@ fn rewritten(bytes: &[u8], edit: impl Fn(&str, Vec<u8>) -> Option<Vec<u8>>) -> V
         }
     }
     out.finish().unwrap().into_inner()
+}
+
+/// The package `bytes` with a title, a subtitle and a slide number in its first slide layout, which
+/// is a blank one in the corpus deck.
+fn titled(bytes: &[u8]) -> Vec<u8> {
+    let shapes: String = [
+        "type=\"ctrTitle\"",
+        "type=\"subTitle\" idx=\"1\"",
+        "type=\"sldNum\" idx=\"12\"",
+    ]
+    .iter()
+    .enumerate()
+    .map(|(n, kind)| {
+        format!(
+            "<p:sp><p:nvSpPr><p:cNvPr id=\"{}\" name=\"Holder {n}\"/><p:cNvSpPr/><p:nvPr><p:ph {kind}/></p:nvPr></p:nvSpPr><p:spPr/></p:sp>",
+            n + 700
+        )
+    })
+    .collect();
+    rewritten(bytes, |name, data| {
+        Some(if name == "ppt/slideLayouts/slideLayout1.xml" {
+            String::from_utf8(data)
+                .unwrap()
+                .replacen("</p:spTree>", &format!("{shapes}</p:spTree>"), 1)
+                .into_bytes()
+        } else {
+            data
+        })
+    })
 }
 
 fn damaged() -> Vec<(&'static str, Vec<u8>)> {
@@ -165,6 +196,333 @@ fn a_missing_slide_layout_is_made_again_as_a_title_and_text_layout() {
     );
 }
 
+/// PowerPoint 16.114 makes the layout again at its place, and the slides that followed it follow a
+/// new layout with no shape, which their master lists last
+/// (`testing/powerpoint-probes/missing-parts`, `layout-gone`).
+#[test]
+fn the_slides_of_a_missing_slide_layout_follow_a_new_empty_layout() {
+    let whole = read(&original()).unwrap();
+    let gone = layout_of_slide_1(&whole);
+    let bytes = rewritten(&original(), |name, data| (name != gone).then_some(data));
+    let (why, package) = asked_and_repaired(&bytes);
+    assert_eq!(why, [format!("the slide layout {gone} is missing")]);
+    let made = part_text(&package, &gone);
+    assert!(
+        made.contains("type=\"tx\"") && made.contains("type=\"title\""),
+        "{made}"
+    );
+    let new = layout_of_slide_1(&package);
+    assert_ne!(new, gone);
+    assert!(!part_text(&package, &new).contains("<p:sp>"));
+    let layouts = |package: &Package| {
+        let deck = disassemble(package).unwrap().deck;
+        deck.masters.iter().map(|m| m.layouts.len()).sum::<usize>()
+    };
+    assert_eq!(layouts(&package), layouts(&whole) + 1);
+    assert_eq!(
+        part_text(&package, "ppt/slides/slide1.xml"),
+        part_text(&whole, "ppt/slides/slide1.xml")
+    );
+}
+
+/// The package without the parts `gone` and their relationships parts.
+fn without(gone: &[&str]) -> Vec<u8> {
+    let rels: Vec<String> = gone
+        .iter()
+        .map(|part| {
+            let (folder, file) = part.rsplit_once('/').unwrap();
+            format!("{folder}/_rels/{file}.rels")
+        })
+        .collect();
+    rewritten(&original(), |name, data| {
+        (!gone.contains(&name) && !rels.iter().any(|r| r == name)).then_some(data)
+    })
+}
+
+/// What reading `bytes` asks to repair, and the package repaired.
+fn asked_and_repaired(bytes: &[u8]) -> (Vec<String>, Package) {
+    let Err(PptxError::NeedsRepair(why)) = read(bytes) else {
+        panic!("not offered repair");
+    };
+    let repair = Unlocking {
+        repair: true,
+        ..Unlocking::default()
+    };
+    let package = read_unlocked(bytes, &ReadLimits::default(), &repair).unwrap();
+    (why, package)
+}
+
+/// The part the slide 1 of `package` follows.
+fn layout_of_slide_1(package: &Package) -> String {
+    let layout = relationship_targets(package, "ppt/slides/_rels/slide1.xml.rels")
+        .into_iter()
+        .find(|t| t.contains("slideLayout"))
+        .expect("the slide's layout");
+    format!("ppt/slideLayouts/{}", layout.rsplit('/').next().unwrap())
+}
+
+/// PowerPoint 16.114 keeps the slide in its place with the placeholders of the first slide layout
+/// (`testing/powerpoint-probes/missing-parts`, `slide-gone`, `slides-gone`).
+#[test]
+fn a_missing_slide_stays_as_an_empty_slide_on_the_first_slide_layout() {
+    let whole = read(&original()).unwrap();
+    let slide = "ppt/slides/slide1.xml";
+    let (why, package) = asked_and_repaired(&titled(&without(&[slide])));
+    assert_eq!(why, [format!("the slide {slide} is missing")]);
+    let deck = |package: &Package| disassemble(package).unwrap().deck;
+    assert_eq!(deck(&package).slides.len(), deck(&whole).slides.len());
+    assert_eq!(
+        layout_of_slide_1(&package),
+        "ppt/slideLayouts/slideLayout1.xml"
+    );
+    let made = part_text(&package, slide);
+    assert!(
+        made.contains("type=\"ctrTitle\"") && made.contains("type=\"subTitle\""),
+        "{made}"
+    );
+    assert!(
+        !made.contains("<a:t>") && !made.contains("type=\"sldNum\""),
+        "{made}"
+    );
+}
+
+/// A slide whose part ends halfway is lost as one without a part is (`cut-in-slide4`).
+#[test]
+fn a_slide_cut_off_halfway_is_a_missing_slide() {
+    let slide = "ppt/slides/slide1.xml";
+    let cut = rewritten(&original(), |name, mut data| {
+        if name == slide {
+            data.truncate(data.len() / 2);
+        }
+        Some(data)
+    });
+    let (why, package) = asked_and_repaired(&titled(&cut));
+    assert_eq!(why, [format!("the slide {slide} is missing")]);
+    assert!(part_text(&package, slide).contains("type=\"ctrTitle\""));
+    // One that ends with a comment behind its root is whole.
+    let whole = rewritten(&original(), |name, mut data| {
+        if name == slide {
+            data.extend(b"<!-- the end -->\n");
+        }
+        Some(data)
+    });
+    read(&whole).expect("a whole slide opens");
+}
+
+/// The package without the relationship of the presentation whose target ends in `target`.
+fn unrelated(target: &str) -> Vec<u8> {
+    rewritten(&original(), |name, data| {
+        if name != "ppt/_rels/presentation.xml.rels" {
+            return Some(data);
+        }
+        let xml = String::from_utf8(data).unwrap();
+        let end = format!("{target}\"");
+        let kept: String = xml
+            .split_inclusive('>')
+            .filter(|tag| !(tag.starts_with("<Relationship ") && tag.contains(&end)))
+            .collect();
+        assert!(kept.len() < xml.len(), "no relationship to {target}");
+        Some(kept.into_bytes())
+    })
+}
+
+/// PowerPoint 16.114 keeps the place of a slide and of a master the presentation lists by a
+/// relationship it does not have (`slide-no-rel`, `master-no-rel`).
+#[test]
+fn a_slide_or_a_master_listed_without_a_relationship_is_made_again() {
+    let deck = |package: &Package| disassemble(package).unwrap().deck;
+    let whole = deck(&read(&original()).unwrap());
+    let (why, package) = asked_and_repaired(&unrelated("slides/slide1.xml"));
+    assert!(
+        why[0].starts_with("the slide rId") && why.len() == 1,
+        "{why:?}"
+    );
+    assert_eq!(deck(&package).slides.len(), whole.slides.len());
+
+    let (why, package) = asked_and_repaired(&unrelated("slideMasters/slideMaster1.xml"));
+    assert!(
+        why.iter().any(|w| w.starts_with("the slide master rId")),
+        "{why:?}"
+    );
+    let deck = deck(&package);
+    assert_eq!(deck.masters.len(), 1);
+    assert_eq!(deck.slides.len(), whole.slides.len());
+    let slide = part_text(&package, "ppt/slides/slide1.xml");
+    let before = part_text(&read(&original()).unwrap(), "ppt/slides/slide1.xml");
+    assert_eq!(slide, before);
+}
+
+/// A master that names no theme is made again as the default one (`cut-in-layouts`, where the
+/// package ends before the relationships of its masters).
+#[test]
+fn a_slide_master_without_a_theme_is_made_again_as_the_default_one() {
+    let master = "ppt/slideMasters/slideMaster1.xml";
+    let bare = rewritten(&original(), |name, data| {
+        (name != "ppt/slideMasters/_rels/slideMaster1.xml.rels").then_some(data)
+    });
+    let (why, package) = asked_and_repaired(&bare);
+    assert!(
+        why.contains(&format!("the slide master {master} names no theme")),
+        "{why:?}"
+    );
+    let deck = disassemble(&package).unwrap().deck;
+    assert_eq!(deck.masters[0].layouts.len(), 1);
+    assert!(part_text(&package, master).contains("type=\"title\""));
+}
+
+/// PowerPoint 16.114 makes the notes master again as the default one and keeps the notes
+/// (`testing/powerpoint-probes/missing-parts`, `notes-master-gone`).
+#[test]
+fn a_missing_notes_master_is_made_again_as_the_default_one() {
+    let bytes = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/corpus/decks/poi/prProps.pptx"),
+    )
+    .unwrap();
+    let whole = read(&bytes).unwrap();
+    let master = "ppt/notesMasters/notesMaster1.xml";
+    assert!(
+        whole.parts.iter().any(|p| p.name == master),
+        "no notes master"
+    );
+    let gone = rewritten(&bytes, |name, data| {
+        (name != master && !name.starts_with("ppt/notesMasters/_rels/")).then_some(data)
+    });
+    let (why, package) = asked_and_repaired(&gone);
+    assert_eq!(why, [format!("the notes master {master} is missing")]);
+    let made = part_text(&package, master);
+    for kind in ["hdr", "dt", "sldImg", "body", "ftr", "sldNum"] {
+        assert!(made.contains(&format!("type=\"{kind}\"")), "{kind}: {made}");
+    }
+    let notes = |package: &Package| -> Vec<bool> {
+        let deck = disassemble(package).unwrap().deck;
+        deck.slides.iter().map(|s| s.notes.is_some()).collect()
+    };
+    assert_eq!(notes(&package), notes(&whole));
+}
+
+/// PowerPoint 16.114 makes the master again as its default one, and the slides that were on it
+/// follow a new layout with no shape (`testing/powerpoint-probes/missing-parts`, `master-gone`).
+#[test]
+fn a_missing_slide_master_is_made_again_as_the_default_one() {
+    let whole = read(&original()).unwrap();
+    let master = "ppt/slideMasters/slideMaster1.xml";
+    let (why, package) = asked_and_repaired(&without(&[master]));
+    assert!(
+        why.contains(&format!("the slide master {master} is missing")),
+        "{why:?}"
+    );
+    let made = part_text(&package, master);
+    assert!(
+        made.contains("type=\"title\"") && made.contains("<p:titleStyle>"),
+        "{made}"
+    );
+    let deck = disassemble(&package).unwrap().deck;
+    assert_eq!(deck.masters[0].layouts.len(), 1);
+    assert!(!part_text(&package, &layout_of_slide_1(&package)).contains("<p:sp>"));
+    assert_eq!(
+        part_text(&package, "ppt/slides/slide1.xml"),
+        part_text(&whole, "ppt/slides/slide1.xml")
+    );
+}
+
+/// On slides of 4 by 3 its placeholders stand at three quarters of the default master's widths
+/// (`testing/powerpoint-probes/missing-parts`, `master-gone-43`).
+#[test]
+fn a_slide_master_made_again_fits_the_slides() {
+    let master = "ppt/slideMasters/slideMaster1.xml";
+    let narrow = rewritten(&without(&[master]), |name, data| {
+        if name != "ppt/presentation.xml" {
+            return Some(data);
+        }
+        let xml = String::from_utf8(data).unwrap();
+        let (before, rest) = xml.split_once("<p:sldSz ").unwrap();
+        let (_, after) = rest.split_once('>').unwrap();
+        Some(format!("{before}<p:sldSz cx=\"9144000\" cy=\"6858000\"/>{after}").into_bytes())
+    });
+    let (_, package) = asked_and_repaired(&narrow);
+    let made = part_text(&package, master);
+    assert!(
+        made.contains("<a:off x=\"628650\" y=\"365125\"/><a:ext cx=\"7886700\" cy=\"1325563\"/>"),
+        "{made}"
+    );
+}
+
+/// A slide whose slide layout is lost past naming keeps its content on a new layout with no shape
+/// (`testing/powerpoint-probes/missing-parts`, `layout-no-rel`, `layout-unnamed`).
+#[test]
+fn a_slide_without_a_slide_layout_follows_a_new_empty_one() {
+    let rels = "ppt/slides/_rels/slide1.xml.rels";
+    let whole = read(&original()).unwrap();
+    let layouts = |package: &Package| disassemble(package).unwrap().deck.masters[0].layouts.len();
+    let without_relationship = |text: &str| -> String {
+        text.split_inclusive('>')
+            .filter(|tag| !tag.contains("relationships/slideLayout\""))
+            .collect()
+    };
+    let elsewhere = |text: &str| {
+        let own = layout_of_slide_1(&whole);
+        text.replace(own.rsplit('/').next().unwrap(), "slideLayout70.xml")
+    };
+    let edits: [&dyn Fn(&str) -> String; 2] = [&without_relationship, &elsewhere];
+    for edit in edits {
+        let bytes = rewritten(&original(), |name, data| {
+            Some(if name == rels {
+                edit(std::str::from_utf8(&data).unwrap()).into_bytes()
+            } else {
+                data
+            })
+        });
+        let (why, package) = asked_and_repaired(&bytes);
+        assert_eq!(
+            why,
+            ["the slide ppt/slides/slide1.xml follows no slide layout of a master"]
+        );
+        assert!(!part_text(&package, &layout_of_slide_1(&package)).contains("<p:sp>"));
+        assert_eq!(layouts(&package), layouts(&whole) + 1);
+        assert_eq!(
+            part_text(&package, "ppt/slides/slide1.xml"),
+            part_text(&whole, "ppt/slides/slide1.xml")
+        );
+    }
+}
+
+/// A presentation may list any number of slides the package lacks: what the repair adds for them is
+/// held to what a package may hold.
+#[test]
+fn the_slides_a_repair_adds_are_bounded_by_what_a_package_may_hold() {
+    let many = 400;
+    let bytes = rewritten(&original(), |name, data| {
+        let text = |data: Vec<u8>| String::from_utf8(data).unwrap();
+        Some(match name {
+            "ppt/presentation.xml" => {
+                let ids: String = (0..many)
+                    .map(|i| format!("<p:sldId id=\"{}\" r:id=\"lost{i}\"/>", 1000 + i))
+                    .collect();
+                text(data)
+                    .replace("</p:sldIdLst>", &format!("{ids}</p:sldIdLst>"))
+                    .into_bytes()
+            }
+            "ppt/_rels/presentation.xml.rels" => {
+                let rels: String = (0..many)
+                    .map(|i| format!("<Relationship Id=\"lost{i}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide\" Target=\"slides/lost{i}.xml\"/>"))
+                    .collect();
+                text(data)
+                    .replace("</Relationships>", &format!("{rels}</Relationships>"))
+                    .into_bytes()
+            }
+            _ => data,
+        })
+    });
+    let repaired =
+        |limits: &ReadLimits| repair_zip(&bytes, limits, RepairLanguage::default(), None);
+    assert!(repaired(&ReadLimits::default()).is_ok());
+    let tight = ReadLimits {
+        entries: 200,
+        ..ReadLimits::default()
+    };
+    assert!(matches!(repaired(&tight), Err(PptxError::Limit(_))));
+}
+
 #[test]
 fn a_file_that_is_no_zip_at_all_is_not_offered_repair() {
     let error = read(b"not a package at all").expect_err("refused");
@@ -210,7 +568,7 @@ fn slide_xml(package: &typeslides_pptx::Package, name: &str) -> String {
 #[test]
 fn a_slide_with_a_graphic_frame_of_an_unknown_kind_needs_repair_and_is_made_empty() {
     let uri = "urn:typeslides:unknown-frame";
-    let bytes = with_frame(uri);
+    let bytes = titled(&with_frame(uri));
     let Err(PptxError::NeedsRepair(why)) = read(&bytes) else {
         panic!("not offered repair");
     };
@@ -335,7 +693,7 @@ fn with_connector(geometry: &str) -> Vec<u8> {
 #[test]
 fn a_connector_with_a_custom_geometry_needs_repair_and_the_slide_is_made_empty() {
     let custom = "<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"10\" h=\"10\"><a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo><a:lnTo><a:pt x=\"10\" y=\"10\"/></a:lnTo></a:path></a:pathLst></a:custGeom>";
-    let bytes = with_connector(custom);
+    let bytes = titled(&with_connector(custom));
     let Err(PptxError::NeedsRepair(why)) = read(&bytes) else {
         panic!("not offered repair");
     };
