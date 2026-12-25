@@ -75,8 +75,8 @@
 - **명령은 뷰어의 표 하나다.** `view.run(commandId, args?)`는 `Command::from_id`로 `commands.rs`의 표에서 명령을 찾고,
   `Viewer::enabled`가 표의 보기, 페이지, `Need` 조건을 읽어 쓸 수 있는지 판정하며, 쓸 수 있으면 `Viewer::run`으로 실행한다. 키보드와
   막대가 쓰는 경로와 같다. 없는 id는 `{ code: "unknown-command" }`, 쓸 수 없으면 `{ code: "disabled" }`로 거절한다.
-  값을 받는 명령(`go-to-number`, `slide-zoom`)의 인수는 `frameless`가 명령별로 읽기만 한다. 표의 행에 값을 실을 수 없는 호출
-  (`setZoom(scale)`, `scrollTo`, `find(query)`)은 `view`의 메서드이며, 뷰어의 화면이 부르는 같은 `Viewer` 메서드를 실행한다.
+  값을 받는 명령(`go-to-number`, `paste-location`, 잉크 도구)의 인수는 `frameless`가 명령별로 읽기만 한다. 표의 행에 값을 실을 수 없는 호출
+  (`goTo(index)`, `setZoom(scale)`, `find(query)`)은 `view`의 메서드이며, 뷰어의 화면이 부르는 같은 `Viewer` 메서드를 실행한다.
   `view.commands()`는 표를 읽어 id, 묶음, 지금 쓸 수 있는지, 기본 단축키(`Chord`를 `{ key, command, alt, shift }`로 바꾼 값)를
   돌려주고 문구는 내보내지 않는다.
 - **상태는 한 스냅샷이다.** `Viewer`의 값(현재 슬라이드, 보기, 확대, 선택, 찾기, 쇼, 잉크, 숨긴 슬라이드, 그리는 중)을 프레임
@@ -194,10 +194,10 @@
   캔버스 하나에 인스턴스 하나(`view`)를 만든다(wasm 쪽 진입점은 `createView`). `options`는 `fontsUrl`(기본 `fonts/`), `hosted`(호스트 글꼴
   색인), `language`(`"ko"` 또는 `"en"`), `onlineVideo`, `links`(`"host"` 또는 `"open"`)다. `view`의 호출은 `open(bytes, { name, start })`, `built()`, `run(commandId, args?)`, `can(commandId)`,
   `commands()`, `state()`, `goTo(index, { drawn })`, `prepare(index)`, `setZoom(scale | "fit")`, `find(query)`, `findNext(forward)`, `setHostedFonts(index)`,
-  `fetchedFonts()`, `fontHosts()`, `fontOrigins()`, `onEvent(callback)`, `destroy()`이고, 뷰어의 화면이 부르는 `Viewer` 메서드를 그대로 부르는 `goTo`, `setZoom`,
-  `scrollTo`, `find`가 있다. 덱의 질의(노트, 개요, 속성, 문제)와 내보내기도 `view`의 메서드다. 쇼의 호출과 이벤트는 「쇼 재생」이,
-  잉크의 호출과 이벤트는 「잉크」 절이 정한다. 배치의 호출과 이벤트는 「슬라이드 배치」가 정한다. 애니메이션 표시의 호출과 이벤트는 「애니메이션 표시」가 정한다. 이벤트는 `state`, `opened`, `deck-ready`, `queued`, `slideDrawn`, `prompt`,
-  `select`, `hover`, `show`, `find`, `message`, `progress`, `fonts`, `ready`, `effectSelected`, `effectsEnded`다.
+  `fetchedFonts()`, `fontHosts()`, `fontOrigins()`, `onEvent(callback)`, `destroy()`이고, `goTo`, `setZoom`, `find`는 뷰어의 화면이
+  부르는 `Viewer` 메서드를 그대로 부른다. 키보드는 `setKeyboard(on)`, `sendKey(key)`, `focus()`가 맡는다. 덱의 질의(노트, 개요, 속성, 문제)와 내보내기도 `view`의 메서드다. 쇼의 호출과 이벤트는 「쇼 재생」이,
+  잉크의 호출과 이벤트는 「잉크」 절이 정한다. 배치의 호출과 이벤트는 「슬라이드 배치」가 정한다. 애니메이션 표시의 호출과 이벤트는 「애니메이션 표시」가 정한다. 이벤트는
+  `state`, `opened`, `refused`, `deck-ready`, `queued`, `deck`, `slideDrawn`, `prompt`, `open-request`, `link`, `ink`, `ink-saved`, `ink-unsaved`, `show`, `showEnded`, `showClicked`, `showMenu`, `media`, `fullscreen`, `effectSelected`, `effectsEnded`다.
 - **접근성**: 캔버스 바깥으로 문구를 내보내지 않는다. 캔버스 안의 문구(슬라이드의 이름, 그리지 못한 슬라이드와 글꼴을 기다리는
   슬라이드의 카드)는 뷰어의 것이고 `language` 옵션이 고른 언어로 나온다.
 - 확인: 「프레임 없는 뷰어」의 「확인」이 정한 검사가 이 절의 동작도 본다. 격자 보기는 같은 덱을 뷰어 웹의 「여러 슬라이드」와 임베드의
@@ -212,8 +212,8 @@
 
 임베드 캔버스가 슬라이드를 보이는 방식은 뷰어의 보기 모드(`mode`)가 정한다. `normal`과 `reading`은 슬라이드 한 장을 영역에 맞춰
 그리고, `sorter`(뷰어의 「여러 슬라이드」)는 덱의 모든 슬라이드를 미리 보기 격자로 그린다. 바깥 앱은 `view.run("sorter")`로 격자를,
-`view.run("normal")`이나 `view.run("reading")`으로 슬라이드 한 장을 보이고, 지금 보기는 상태 `mode`로 읽는다. 글자와 요소를 골라 복사하는
-「읽기 모드」(`setMode("read")`)는 이 보기 모드와 다른 축이며, 격자는 그 모드와 상관없이 같게 동작한다.
+`view.run("normal")`이나 `view.run("reading")`으로 슬라이드 한 장을 보이고, 지금 보기는 상태 `mode`로 읽는다. 글자와 요소는
+`normal`에서 눌러 고르고 복사한다.
 
 격자는 뷰어의 「여러 슬라이드」 그 자체다. 임베드는 격자를 따로 그리지 않고, 틀 없는 모드의 뷰어가 뷰어 앱과 같은 코드로 격자 영역만
 그린다. 크기, 간격, 색, 테두리, 숨긴 슬라이드 표시, 섹션 머리글, 그리는 중 빗금, 그리지 못한 슬라이드와 글꼴 기다림 표시는
@@ -296,7 +296,7 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
   `"laser"`, `"slide-zoom"`, `"all-slides"`, `"show-hidden"`, `"play-trigger"`, `"media-*"`, `"end-show"`가 있다. 잉크 도구의 id는 「잉크」 절이 정한다.
   명령의 단축키는 표에 한 번 적혀 있고 `view.commands()`가 그 표를 읽는다.
 - 쇼를 시작할 슬라이드는 `view.goTo(i)`로 정한 뒤 `from-current`로 시작한다. 반복 재생과 키오스크 재시작은 덱의 쇼 설정을 뷰어와 같이 읽고,
-  호출로 바꾸지 않는다. 쇼에는 편집 모드가 없다. 쇼 중에 `setMode`를 호출해도 쇼가 끝난 뒤에 적용한다.
+  호출로 바꾸지 않는다. 쇼에는 편집 모드가 없다.
 - 틀 없는 쇼는 슬라이드와 모든 슬라이드 보기와 검은 화면과 흰 화면만 그린다. 쇼 도구 막대, 잉크 도구 막대, 하단 막대, 메뉴, 끝 화면의 글은 바깥 앱이
   그린다. 슬라이드를 그리지 못한 카드, 글꼴을 기다리는 카드, 미디어 컨트롤, 자막, 클릭 강조, 레이저 점, 잉크는 뷰어와 같은 코드가 캔버스에 그린다.
 - 펜과 잉크는 뷰어의 잉크 구현이 하고, 쇼는 도구가 화살표가 아닐 때 포인터 입력을 거기에 전달한다.
@@ -471,15 +471,16 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
 바깥 앱은 막대, 메뉴, 대화상자, 상태 표시줄을 모두 자기 화면으로 그리고, 임베드는 슬라이드 영역만 그린다. 뷰어의 창이 보여 주거나
 실행하는 것은 모두 임베드의 호출과 이벤트로 쓸 수 있어야 한다. 아래 규칙은 그 호출과 이벤트의 모양을 하나로 맞춘다.
 
-- **임베드는 문구를 내보내지 않는다.** 이름, 설명, 오류 문장, 도움말은 임베드에 없다. 상태는 값과 코드로 전달되고, 바깥 앱이 자기
-  언어로 문구를 만든다. 접근성 이름은 `setLabel`로 받는다.
+- **임베드는 화면의 문구를 내보내지 않는다.** 명령의 이름, 설명, 도움말은 임베드에 없다. 상태는 값과 코드로 전달되고, 바깥 앱이 자기
+  언어로 문구를 만든다. 캔버스 안의 문구(슬라이드의 접근성 이름, 그리지 못한 슬라이드의 카드)와 `problems()`의 진단 문장은 뷰어의
+  것이고 `language` 옵션이 언어를 정한다.
 - **바깥 앱이 막대에 그리는 값은 모두 질의이거나 이벤트이다.** 현재 슬라이드, 슬라이드 수, 확대 배율, 보기 모드와 배치, 선택, 되돌릴 수
   있는지, 찾기 결과 수, 쇼의 상태, 저장하지 않은 변경 여부, 경고가 그 값이다.
 - **명령은 `view.run(commandId, args?)` 하나로 실행한다.** `commandId`는 뷰어 명령표(`typeslides-viewer`의 `commands.rs`)의 `id`와
   같은 문자열이다(`next-slide`, `zoom-in`, `black-screen`, `copy-text`). `run`은 Promise를 돌려주고, 없는 id는
   `{ code: "unknown-command" }`로, 쓸 수 없는 명령은 `{ code: "disabled" }`로 거절한다(뷰어는 아무 일도 하지 않지만 바깥 앱은 이유를
   알아야 한다). `view.commands()`는 표를 읽어 id, 묶음, 지금 쓸 수 있는지, 기본 단축키(바깥 앱이 자기 키 설정에 쓰는 값)를 돌려주고,
-  `view.can(id, args?)`는 쓸 수 있는지만 돌려준다.
+  `view.can(id)`는 쓸 수 있는지만 돌려준다.
 - **상태는 질의로 읽고 `state` 이벤트로 받는다.** 상태는 `view.state()`가 돌려주며, `{ type: "state", changed: [필드 이름], state }`
   이벤트를 프레임마다 최대 한 번 보낸다. 이벤트는 `view.onEvent`로 받는다.
 
@@ -487,13 +488,12 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
   | --- | --- | --- |
   | `view` | `slides`, `hidden` | 덱의 슬라이드 수와 쇼가 건너뛰는 슬라이드의 번호들 |
   | `view` | `canUndo`, `canRedo`, `dirty` | 세션 이력에서 되돌릴 수 있는지와 다시 할 수 있는지, 마지막 내보내기 뒤에 바뀐 것이 있는지 |
-  | `view` | `readOnly`, `problems` | 고칠 수 없는 덱인지, 빌드가 알린 진단의 수 |
-  | `view` | `slide`, `mode` | 보이는 슬라이드(0부터), 보기 모드 `"normal"` · `"sorter"` · `"reading"` · `"show"`(글자를 고르는 `setMode`의 값은 이 필드가 아니다) |
-  | `view` | `zoom` | `{ fit: "page" \| "width" \| null, scale, min, max }`. 배율은 슬라이드 px당 화면 포인트이고 한도는 `ZOOM_STEPS`의 양 끝이다 |
-  | `view` | `transform` | 슬라이드 px와 화면 px의 변환 `{ x, y, scale }`. 바깥 앱이 슬라이드 위에 자기 표시를 올릴 때 쓴다 |
-  | `view` | `selection` | 고른 요소의 키들 |
+  | `view` | `problems` | 빌드가 알린 진단의 수 |
+  | `view` | `slide`, `mode` | 보이는 슬라이드(0부터), 보기 모드 `"normal"` · `"sorter"` · `"reading"` · `"show"` |
+  | `view` | `zoom` | `{ fit, scale, min, max }`. `fit`은 창에 맞춘 상태인지(참 · 거짓)이고, 배율은 슬라이드 px당 화면 포인트이고 한도는 `ZOOM_STEPS`의 양 끝이다 |
+  | `view` | `selection` | 고른 요소의 키, 고른 것이 없으면 `null` |
   | `view` | `find` | `{ query, count, index }`, 찾기가 닫혀 있으면 `null` |
-  | `view` | `show` | `{ slide, step, steps, paused, screen: "black" \| "white" \| null, tool }`, 쇼가 없으면 `null` |
+  | `view` | `show` | 쇼의 위치와 화면, 도구(「쇼 재생」의 「상태와 이벤트」), 쇼가 없으면 `null` |
   | `view` | `ink`, `dirty`, `canUndo`, `canRedo` | 켜진 잉크 도구와 그 옵션, 잉크가 바뀌어 내보내지 않았는지, 되돌리기와 다시 하기가 되는지(「잉크」 절) |
   | `view` | `showHidden`, `drawing` | 이 영역이 숨긴 슬라이드를 보이는지, 보이는 슬라이드(쇼에서는 슬라이드와 단계)를 아직 그리는 중인지(「그리는 중과 `slideDrawn`」) |
   | `view` | `building` | 슬라이드를 먼저 연 덱의 나머지를 아직 짓는 중인지(「슬라이드를 먼저 열기」) |
@@ -504,7 +504,7 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
   노트, 메모, 개요, 문서 속성, 내보내기)과 영역의 것(배율, 위치, 선택, 찾기, 쇼, 잉크 도구)을 한 객체가 함께 돌려준다. 한 페이지에서
   캔버스를 여럿 쓰려면 캔버스마다 `view`를 만든다(「한 페이지의 캔버스 여럿」). 발표자 보기와 청중 화면은 로더가 두 `view`의 쇼 위치를
   서로에게 옮겨 한 쇼를 따라가게 한다.
-- **이벤트는 모두 `view.onEvent`로 받는다.** `state`, `opened`, `deck-ready`, `queued`, `prompt`, `select`, `hover`, `show`, `find`, `message`, `progress`, `fonts`, `ready`, `effectSelected`, `effectsEnded`다.
+- **이벤트는 모두 `view.onEvent`로 받는다.** `state`, `opened`, `refused`, `deck-ready`, `queued`, `deck`, `slideDrawn`, `prompt`, `open-request`, `link`, `ink`, `ink-saved`, `ink-unsaved`, `show`, `showEnded`, `showClicked`, `showMenu`, `media`, `fullscreen`, `effectSelected`, `effectsEnded`다.
 
 ### 슬라이드를 먼저 열기
 
@@ -512,9 +512,14 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
 먼저 보이고 덱의 나머지는 그 뒤에 짓는다. `start`가 마지막 슬라이드를 넘으면 마지막 슬라이드를 연다. 슬라이드 번호가 아닌 값(음수,
 소수, 숫자가 아닌 값)은 `bad-arguments`로 거절한다. `start`를 주지 않으면 덱을 모두 지은 뒤에 열고 이 절은 해당하지 않는다.
 
-- **먼저 짓는 것**: 덱을 한 번 평가한 뒤 `start`의 슬라이드 하나만 내용과 함께 짓는다(`Memo::build_preview_stepping`). 다른
+- **먼저 짓는 것**: 덱을 평가한 뒤 `start`의 슬라이드 하나만 내용과 함께 짓는다(`Memo::build_preview_stepping`). 다른
   슬라이드는 키와 레이아웃만 있고 요소가 없다. 슬라이드 수, 섹션, 슬라이드 링크의 대상, 슬라이드 번호는 완성본과 같다. 이 단계는
   린트 진단을 알리지 않는다. 미리 짓기가 실패하면 덱을 한 번에 짓고 그 빌드가 실패의 이유를 알린다.
+- **슬라이드 모듈의 대체**: `Slide` 요소 하나만 내보내는 슬라이드 모듈(가져온 덱의 슬라이드가 모두 이 모양이다)은 미리 짓기에서
+  키와 레이아웃만 있는 짧은 모듈로 대체해 평가한다(`slide_stub`). 모두 대체한 덱을 한 번 평가해 `start`의 슬라이드를 쓴 모듈을
+  찾고, 그 모듈만 원문으로 되돌려 다시 평가한다. 대체할 수 있는 모듈의 원문이 모두 합해 256 KiB(`STUB_MIN_BYTES`)보다 작으면
+  대체하지 않고 원문을 한 번 평가한다. 다른 값도 내보내는 모듈, 함수 컴포넌트, 키가 문자열이 아닌 모듈은 대체하지 않는다. 나머지를
+  짓는 빌드의 첫 단계가 모든 모듈을 원문으로 평가하므로 다 지은 덱은 한 번에 지은 덱과 같다.
 - **나머지**: 프레임 사이에 한 걸음씩 짓는다. 한 프레임이 짓는 시간은 창이 입력을 받는 동안 8 ms(`STEP_BUDGET`), 입력이 없는 동안
   32 ms(`IDLE_STEP_BUDGET`)이고, 웹 뷰어의 첫 빌드도 같다. 한 걸음은 끊을 수 없어서 걸음 하나가 예산을 넘을 수 있다. 같은 `Memo`의 증분 빌드라서
   먼저 보인 슬라이드는 다시 짓지 않고 나머지 슬라이드를 짓는다. 빌드가 끝나면 먼저 보인 슬라이드는 다시 그리지 않고 다른
@@ -542,12 +547,13 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
   시작한다(「먼저 짓는 슬라이드」와 같은 값). 기다리지 않으면 다시 짓는 일은 덱이 다 지어진 뒤에 한다.
 - **비용**: 첫 빌드의 순서만 바꾼다. 첫 슬라이드 앞에는 덱의 읽기와 변환, 평가, 마스터와 `start`의 슬라이드 하나의 빌드가 있고,
   나머지 슬라이드의 빌드와 배치, 린트는 뒤에 있다. 덱의 읽기는 이진 파트(그림, 영상, 음성, 글꼴)를 한 번 풀어 BLAKE3 해시로
-  식별한다(`AssetId`). 평가와 변환은 덱의 모든 모듈에 대한 일이라 첫 슬라이드 앞에 있고, 그 시간은 모듈의 크기에 비례한다(가져온 덱에서는
-  슬라이드, 레이아웃, 마스터, SmartArt의 소스). 슬라이드마다 늦게 평가하는 부분은 없다. 편집 한 번이 하는 일은 바뀌지 않는다. 슬라이드마다 빌드한 것을 메모가 보관하고
+  식별한다(`AssetId`). 평가의 시간은 평가하는 모듈의 원문 크기에 비례한다.
+  첫 슬라이드 앞의 평가는 `start`의 슬라이드와 대체하지 않는 모듈(레이아웃, 마스터, 덱 모듈), 대체한 짧은 모듈에 대한 일이고, 다른 슬라이드
+  모듈의 평가는 뒤에 있다. 대체하지 않는 작은 덱에서는 모든 모듈의 평가가 첫 슬라이드 앞에 있다. 편집 한 번이 하는 일은 바뀌지 않는다. 슬라이드마다 빌드한 것을 메모가 보관하고
   덱 전체에 대해 쌓는 캐시는 없다.
 - **확인**: 빌더의 `preview_build` 시험이 코퍼스의 모든 덱에서 미리 짓기 뒤의 빌드가 한 번에 지은 빌드와 같은지, 미리 짓기를 바꾸지
   않은 슬라이드가 다시 쓰이는지, 이어지는 편집의 빌드가 슬라이드 하나만 짓는지 본다. 뷰어의 `frameless_preview` 시험이 먼저 보인
-  슬라이드가 끝까지 같은 그림인지와 모든 슬라이드의 픽셀을, `testing/embed/check.mjs`가 브라우저의 호출과 이벤트를, 시간은
+  슬라이드가 끝까지 같은 그림인지와 모든 슬라이드의 픽셀을(슬라이드 모듈을 대체하는 큰 덱에서도), `testing/embed/check.mjs`가 브라우저의 호출과 이벤트를, 시간은
   `testing/embed/open.mjs`가 잰다.
 
 ### 그리는 중과 `slideDrawn`
@@ -582,7 +588,7 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
 
 ### 기능 대응표
 
-상태는 「구현」(임베드에 있다), 「예정: 담당」(담당 항목이 구현한다), 「제안」(아직 아무도 구현하지 않았고 이 문서가 호출을 정한다),
+상태는 「구현」(임베드에 있다), 「제안」(임베드에 없고, 이 문서가 호출의 모양만 정한다. 어느 계획도 구현을 정하지 않았다),
 「바깥 앱」(임베드가 하지 않고 바깥 앱이 한다)으로 쓴다. 모든 호출은 `view`(캔버스 하나의 인스턴스)의 메서드다.
 
 **거절하는 명령**
@@ -592,7 +598,7 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
 | 분류 | 명령 | 이유 |
 | --- | --- | --- |
 | 틀 | `notes`, `comments`, `slide-list`, `ink-bar`, `view-bar`, `tools-bar`, `more-options`, `presenter`와 발표자 보기의 명령들(`hide-presenter`, `show-presenter`, `swap-displays`, `use-slide-show`, `pause-timer`, `resume-timer`, `restart-timer`, `notes-larger`, `notes-smaller`) | 창, 창 옆의 칸, 막대, 메뉴는 틀이다. 바깥 앱이 읽은 데이터로 자기 화면에 그린다 |
-| 바깥 앱 | `open-recent`, `open-in-new-window`, `new-window`, `next-window`, `close-window`, `export-pdf`, `find`, `settings`, `about`, `shortcuts` | 창, 최근 목록, 설정과 정보 쪽은 바깥 앱의 것이고, PDF와 찾기는 `exportPdf`와 `find` 호출이 한다 |
+| 바깥 앱 | `open-recent`, `open-in-new-window`, `new-window`, `next-window`, `close-window`, `export-pdf`, `export-pptx`, `find`, `settings`, `about`, `shortcuts` | 창, 최근 목록, 설정과 정보 쪽은 바깥 앱의 것이고, PDF, PPTX, 찾기는 `exportPdf`, `exportPptx`, `find` 호출이 한다 |
 
 **열기와 닫기**
 
@@ -613,11 +619,11 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
 
 | 기능 | 뷰어 명령 | 호출과 이벤트 | 상태 |
 | --- | --- | --- | --- |
-| 이동 | `next-slide`, `previous-slide`, `first-slide`, `last-slide` | `view.goTo(i)`, `view.run(id)` | `goTo` 구현, `run` 제안 |
-| 번호로 이동 | `go-to-number` | `view.run("go-to-number", { slide })`. 쇼 중에는 쇼가 그 슬라이드로 가고 끝나지 않는다 | 제안 |
-| 슬라이드 수, 현재 슬라이드 | 상태 표시줄 | `view.slides()`, `view.slide()`, 상태 `view.state().slides`·`view.state().slide` | 질의 구현, 상태 제안 |
-| 확대, 축소 | `zoom-in`, `zoom-out` | `view.run("zoom-in")`, `view.setZoom(scale)`. 배율은 한도 안으로 맞춘다 | 제안 |
-| 창에 맞춤 | `zoom-fit` | `view.setZoom("page")` | 제안 |
+| 이동 | `next-slide`, `previous-slide`, `first-slide`, `last-slide` | `view.goTo(i)`, `view.run(id)` | 구현 |
+| 번호로 이동 | `go-to-number` | `view.run("go-to-number", { slide })`(1부터). 쇼와 읽기용 보기에서만 쓸 수 있고, 쇼는 그 슬라이드로 가고 끝나지 않는다. 기본 보기에서는 `goTo`로 옮긴다 | 구현 |
+| 슬라이드 수, 현재 슬라이드 | 상태 표시줄 | 상태 `view.state().slides` · `view.state().slide` | 구현 |
+| 확대, 축소 | `zoom-in`, `zoom-out` | `view.run("zoom-in")`, `view.setZoom(scale)`(슬라이드 px당 화면 포인트). 배율은 한도 안으로 맞춘다. 상태 `zoom` | 구현 |
+| 창에 맞춤 | `zoom-fit` | `view.run("zoom-fit")`, `view.setZoom("fit")` | 구현 |
 | 폭에 맞춤 | 읽기용 보기의 폭 맞춤 | `view.setZoom("width")` | 제안 |
 | 스크롤 | 끌기, 휠 | `view.scrollTo(x, y)`(슬라이드 px), 상태 `transform` | 제안 |
 | 슬라이드 크기, 가로세로 비율 | 없음 | `await view.deckInfo()`의 `size: { width, height }`(슬라이드 px)다. 비율은 두 값의 나눗셈이다 | 구현 |
@@ -632,21 +638,20 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
 | 밝은 테마, 어두운 테마 | 설정 › 일반 | `view.setTheme("light" \| "dark" \| "system")`, 편집 틀과 강조 표시의 기본 색을 바꾸고 슬라이드의 색은 바꾸지 않는다 | 제안 |
 | 슬라이드를 그리는 중 | 빗금 무늬 | 상태 `drawing`, `slideDrawn` 이벤트(「그리는 중과 `slideDrawn`」) | 구현 |
 | 슬라이드 미리 그리기 | 없음 | `view.prepare(i)`, `view.goTo(i, { drawn: true })` | 구현 |
-| 키보드 입력 | 모든 단축키 | `view.setKeyboard(on)`. 끄면 캔버스가 키를 받지 않고 바깥 앱이 `run`을 호출한다. 기본 단축키는 `view.commands()`가 돌려준다 | 제안 |
+| 키보드 입력 | 모든 단축키 | `view.setKeyboard(on)`. 끄면 캔버스가 키를 받지 않고 바깥 앱이 `run`이나 `view.sendKey(key)`를 호출한다. 기본 단축키는 `view.commands()`가 돌려준다 | 구현 |
 | 접근성 이름 | 접근성 | 슬라이드의 이름은 뷰어의 문구이고 `language`가 언어를 정한다. `view.reading(i)`가 슬라이드의 글을 읽는 순서로 돌려준다 | 이름은 구현, `reading`은 제안 |
 | 눈금자, 안내선 | 없음 | 뷰어 설계에 눈금자와 안내선이 없다(「자」는 잉크의 자이다). 바깥 앱이 `transform`으로 자기 표시를 올린다 | 바깥 앱 |
 
-**선택, 복사, 편집**
+**선택과 복사**
 
 | 기능 | 뷰어 명령 | 호출과 이벤트 | 상태 |
 | --- | --- | --- | --- |
-| 선택, 글자 고르기, 포인터 아래 요소 | 읽기용 보기의 선택 | `select`, `editing`, `hover` 이벤트 | 구현 |
+| 요소와 글자 고르기 | 기본 보기의 선택 | 기본 보기에서 누르거나 끌어 요소와 그 글자를 고른다. 고른 요소의 키는 상태 `selection` | 구현 |
 | 선택한 요소의 정보 | 요소 메뉴 | `view.selection()`이 `[{ key, box, text, location }]`을 돌려준다 | 제안 |
-| 복사 | `copy`, `copy-text` | 키보드의 복사는 브라우저가 처리한다. `view.run("copy-text")`가 글자를 돌려주면 바깥 앱이 클립보드에 쓴다 | 제안 |
-| 위치 복사, 붙여 넣은 위치로 이동 | `copy-location`, `copy-slide-location`, `paste-location` | `view.run("copy-location")`이 위치 글을 돌려주고, `view.run("paste-location", { text })`가 그 슬라이드로 가서 요소를 고르고 `{ slide, key }`를 돌려준다 | 제안 |
-| 편집 의도 | 편집기 | `intent` 이벤트. 의도를 패치로 바꾸는 규칙은 공개 API가 아니므로 이 저장소에서 적용하지 않는다 | 구현(적용은 범위 밖) |
+| 복사 | `copy`, `copy-text` | 키보드의 복사는 브라우저가 처리한다. `view.run("copy")`, `view.run("copy-text")`는 글자를 브라우저의 클립보드에 쓴다. 고른 것이 없으면 `disabled`로 거절한다 | 구현 |
+| 위치 복사, 붙여 넣은 위치로 이동 | `copy-location`, `copy-slide-location`, `paste-location` | `view.run("copy-location")`, `view.run("copy-slide-location")`이 위치 글을 브라우저의 클립보드에 쓰고, `view.run("paste-location", { text })`가 그 슬라이드로 가서 요소를 고른다. 옮긴 곳은 상태 `slide`와 `selection`으로 읽는다 | 구현 |
 | 되돌리기, 다시 하기 | `undo-ink`, `redo-ink` | 상태 `canUndo`·`canRedo`, `view.run("undo-ink")`(「잉크」 절) | 구현 |
-| 저장하지 않은 변경 | 제목 표시줄 | 덱 상태 `dirty`. `view.exportPptx()`가 끝나면 거짓이 된다 | 제안 |
+| 저장하지 않은 변경 | 제목 표시줄 | 상태 `dirty`. 메모리에만 있는 변경이 덱에 있으면 참이고, `view.exportPptx()`가 끝나면 거짓이 된다 | 구현 |
 
 **찾기, 노트, 메모, 개요**
 
@@ -660,18 +665,18 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
 | 섹션, 슬라이드 목록 | `slide-list` | `await view.deckInfo()`가 `{ slides, size, sections: [{ name, first, count }] }`로, `await view.outline()`이 슬라이드마다 `slideInfo`의 값과 `texts`(읽는 순서의 글, 한 줄씩)와 `notes`(노트, 한 줄씩)로, `await view.slideInfo(i)`가 `{ slide, key, title, section, layout, hidden, hasNotes, hasMedia, transition: { kind, duration } \| null }`로 이행한다. 비용은 호출 때 읽는 슬라이드 수에 비례하고 편집이 미리 만들어 두는 것은 없다 | 구현 |
 | 바뀐 슬라이드 | 없음 | `deck` 이벤트 `{ all, changed: [슬라이드 번호] }`. 빌드가 바꾼 슬라이드만 알리고(`all`은 덱을 열었거나 구조가 바뀐 경우), 바깥 앱은 목록의 미리 보기와 개요를 그 슬라이드만 다시 읽는다 | 구현 |
 | 문서 속성 | 없음 | `await view.properties()`가 패키지가 적은 `{ title, subject, author, keywords, description, lastModifiedBy, created, modified }`로 이행한다(적지 않은 필드는 `null`, 속성을 담지 않는 덱은 `null`) | 구현 |
-| 문서 변형 | 설정 › 문서 변형 | `view.variants()`, `view.setVariant(selection)` | 제안 |
+| 문서 변형 | 변형 막대 | `view.variants()`, `view.setVariant(selection)` | 제안 |
 
 **슬라이드 쇼**
 
 | 기능 | 뷰어 명령 | 호출과 이벤트 | 상태 |
 | --- | --- | --- | --- |
-| 시작, 다음, 이전, 마침 | `from-current`, `from-start`, `next`, `previous`, `end-show` | `view.run(id)`. 호출, 전체 화면, 미디어 준비, 상태의 `show` 필드는 「쇼 재생」이 정한다 | 구현(호출), 예정: embed-show(그 밖) |
+| 시작, 다음, 이전, 마침 | `from-current`, `from-start`, `next`, `previous`, `end-show` | `view.run(id)`. 호출, 전체 화면, 미디어 준비, 상태의 `show` 필드는 「쇼 재생」이 정한다 | 구현 |
 | 쇼 일시 중지 | 없음 | 뷰어에 일시 중지가 없으므로 임베드에도 없다. viewer.md에 명령이 생기면 표의 행으로 더한다 | 없음 |
-| 쇼 상태 | 쇼 도구 막대 | 상태 `show`와 `show`, `showEnded` 이벤트(「쇼 재생」) | 예정: embed-show |
-| 모든 슬라이드 보기 | `all-slides` | 뷰어의 쇼 격자를 쇼 위에 그린다. 쇼는 멈춰 있다가 고른 슬라이드에서 이어진다(「슬라이드 배치」) | `run("all-slides")`는 구현, 이벤트는 예정: embed-grid |
-| 검은 화면, 흰 화면, 레이저 포인터, 슬라이드 확대, 트리거 재생, 미디어 | `black-screen`, `white-screen`, `laser`, `slide-zoom`, `play-trigger`, `media-*` | `view.run(id)`. 상태와 이벤트는 「쇼 재생」이 정한다 | 구현(호출), 예정: embed-show(상태) |
-| 슬라이드 시간표 | 발표자 보기의 타이머 | `presenterState`(「쇼 재생」). 타이머 화면은 바깥 앱이 그린다 | 예정: embed-show |
+| 쇼 상태 | 쇼 도구 막대 | 상태 `show`와 `show`, `showEnded` 이벤트(「쇼 재생」) | 구현 |
+| 모든 슬라이드 보기 | `all-slides` | `view.run("all-slides")`. 뷰어의 쇼 격자를 쇼 위에 그린다. 쇼는 멈춰 있다가 고른 슬라이드에서 이어진다(「슬라이드 배치」). 격자가 열렸는지는 상태 `show.grid`로 읽는다 | 구현 |
+| 검은 화면, 흰 화면, 레이저 포인터, 슬라이드 확대, 트리거 재생, 미디어 | `black-screen`, `white-screen`, `laser`, `slide-zoom`, `play-trigger`, `media-*` | `view.run(id)`. 상태와 이벤트는 「쇼 재생」이 정한다 | 구현 |
+| 슬라이드 시간표 | 발표자 보기의 타이머 | `presenterState`(「쇼 재생」). 타이머 화면은 바깥 앱이 그린다 | 구현 |
 | 발표자 보기 | `presenter`와 그 명령들 | 틀의 일이므로 임베드는 명령을 거절한다. 바깥 앱이 보기 둘을 만들고, 한 쇼를 두 보기가 따라가게 하는 일은 로더가 두 `view`의 `show` 이벤트를 서로의 호출로 옮겨 이룬다(「한 페이지의 캔버스 여럿」) | 바깥 앱 |
 | 쇼 도구 막대, 더 보기 | `tools-bar`, `more-options`, `ink-bar` | 막대는 바깥 앱이 그린다 | 바깥 앱 |
 | 숨긴 슬라이드 | `hide-slide`, `unhide-slide`, `show-hidden` | `view.run(id)`, 상태 `hidden`·`showHidden` | 구현 |
