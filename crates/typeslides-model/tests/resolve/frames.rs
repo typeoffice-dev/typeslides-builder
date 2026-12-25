@@ -271,3 +271,31 @@ fn a_list_styles_default_paragraph_answers_nothing_at_any_stage() {
         assert_eq!(run.sz.as_ref().map(|s| s.value), None, "{own}");
     }
 }
+
+/// A placeholder its layout lacks is told with where it stands in the shape tree, also inside a
+/// group.
+#[test]
+fn a_placeholder_the_layout_lacks_is_located() {
+    const BODY_PH: &str = r#"<p:ph type="body" idx="7"/>"#;
+    let words = body("", "", ONE_RUN);
+    let grouped = format!(
+        r#"<p:grpSp><p:nvGrpSpPr><p:cNvPr id="9" name="g"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{}{}</p:grpSp>"#,
+        sp(4, "", "", None),
+        sp(5, BODY_PH, "", Some(&words)),
+    );
+    let deck = Fixture {
+        master: sp(2, TITLE_PH, "", Some(&body("", "", "<a:p/>"))),
+        layout: sp(2, TITLE_PH, "", Some(&body("", "", "<a:p/>"))),
+        slide: [
+            sp(2, TITLE_PH, "", Some(&words)),
+            sp(3, BODY_PH, "", Some(&words)),
+            grouped,
+        ]
+        .concat(),
+        ..Fixture::default()
+    }
+    .deck();
+    let scope = Scope::slide(&deck, 0).unwrap();
+    assert_eq!(scope.unpaired_locations(), [vec![1], vec![2, 1]]);
+    assert_eq!(scope.unpaired_placeholders().len(), 2);
+}

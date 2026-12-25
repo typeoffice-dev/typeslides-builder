@@ -10,12 +10,16 @@
 //! contract's own capacity. A role drawn in the body area keeps the contract's capacity, which
 //! no placeholder of the deck measures.
 
+use std::collections::BTreeMap;
+
 use crate::SlidesQueryError;
 use schemars::JsonSchema;
 use serde::Serialize;
 use typecore_doc::Built;
 use typecore_doc::Files;
+use typecore_model::assets::DocumentFiles;
 use typecore_ooxml::Value as _;
+use typecore_registry::{Child, Node};
 use typeslides_doc::DeckModel;
 use typeslides_model::resolve::Scope;
 use typeslides_registry::Registry;
@@ -220,7 +224,7 @@ pub fn pattern_layout(
 /// its `components/` folder whose contract is of the slide level.
 pub fn pattern_layout_in(
     deck: &impl DeckLayouts,
-    files: &Files,
+    files: &dyn DocumentFiles,
     id: &str,
     design: Option<&str>,
 ) -> Result<PatternLayout, QueryError> {
@@ -294,6 +298,47 @@ fn place_of(
         },
         layout,
         missing,
+    }
+}
+
+/// The slide layouts of `deck` that the slide patterns called in `slide`, a `Slide` element of
+/// the evaluated tree of the deck of `files`, do not stand on: each by its id, with the
+/// placeholder types it lacks. A slide that calls no pattern stands on any layout.
+pub fn layouts_lacking(
+    deck: &impl DeckLayouts,
+    files: &Files,
+    slide: &Node,
+) -> BTreeMap<String, Vec<String>> {
+    let patterns = PatternSources::of_deck(Registry::shared(), files).views();
+    let mut called = Vec::new();
+    patterns_called(slide, &patterns, &mut called);
+    let mut lacking = BTreeMap::new();
+    if called.is_empty() {
+        return lacking;
+    }
+    for layout in deck.layout_holds() {
+        let lacks = called
+            .iter()
+            .map(|pattern| missing(&layout, &needed_of(&pattern.fills)))
+            .max_by_key(Vec::len)
+            .unwrap_or_default();
+        if !lacks.is_empty() {
+            lacking.insert(layout.id, lacks);
+        }
+    }
+    lacking
+}
+
+/// The patterns of `patterns` that elements under `node` call.
+fn patterns_called<'p>(node: &Node, patterns: &'p [PatternView], out: &mut Vec<&'p PatternView>) {
+    for child in &node.children {
+        let Child::Node(child) = child else {
+            continue;
+        };
+        match patterns.iter().find(|p| p.id == child.component) {
+            Some(pattern) => out.push(pattern),
+            None => patterns_called(child, patterns, out),
+        }
     }
 }
 

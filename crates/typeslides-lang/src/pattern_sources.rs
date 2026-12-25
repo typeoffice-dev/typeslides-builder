@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use typecore_doc::Files;
+use typecore_model::assets::DocumentFiles;
 use typeslides_registry::Registry;
 use typeslides_registry::contract::files::{ContractFile, RoleFile};
 use typeslides_registry::contract::{
@@ -171,7 +171,7 @@ impl PatternView {
 /// The slide patterns of the library, and of a deck where its files are given.
 pub(crate) struct PatternSources<'f> {
     registry: &'f Registry,
-    deck: Option<(Arc<DeckComponents>, &'f Files)>,
+    deck: Option<(Arc<DeckComponents>, &'f dyn DocumentFiles)>,
 }
 
 impl<'f> PatternSources<'f> {
@@ -186,7 +186,10 @@ impl<'f> PatternSources<'f> {
     /// The library's patterns and the slide components of the deck of `files`. A deck pattern
     /// with the id of a library pattern is the one a call of that tag draws through, so it
     /// stands in the library's place.
-    pub(crate) fn of_deck(registry: &'f Registry, files: &'f Files) -> PatternSources<'f> {
+    pub(crate) fn of_deck(
+        registry: &'f Registry,
+        files: &'f dyn DocumentFiles,
+    ) -> PatternSources<'f> {
         PatternSources {
             registry,
             deck: Some((DeckComponents::of_files(registry, files), files)),

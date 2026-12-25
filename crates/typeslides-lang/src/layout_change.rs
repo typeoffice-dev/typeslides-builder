@@ -72,6 +72,8 @@ pub struct PlaceholderChange {
     pub element: String,
     pub placeholder: PlaceholderRef,
     pub holds: PlaceholderContent,
+    /// Whether it is a shape with no text: there is no content to find a place for.
+    pub empty: bool,
     /// The new layout's placeholder it pairs with, where that one takes its content.
     pub paired: Option<PlaceholderRef>,
     /// What can become of it when it is not paired, the default first; none when paired.
@@ -264,6 +266,13 @@ pub fn layout_change_plan(
     let placeholders = found
         .iter()
         .map(|(node, ph, element, content, pair)| {
+            let text = match node {
+                Placed::Shape(shape) => {
+                    Some(shape.tx_body.as_deref().map(body_text).unwrap_or_default())
+                }
+                _ => None,
+            };
+            let empty = text.as_ref().is_some_and(|text| text.trim().is_empty());
             let mut treatments = Vec::new();
             if pair.is_none() {
                 if let Some(applied) = scope.transform(*node) {
@@ -277,13 +286,10 @@ pub fn layout_change_plan(
                         .filter(|o| accepts(o, *content) && !taken.iter().any(|t| ptr::eq(*t, **o)))
                         .map(|o| Treatment::Move { to: reference(o) }),
                 );
-                if let (
-                    PlaceholderContent::Title | PlaceholderContent::Text,
-                    Placed::Shape(shape),
-                ) = (content, node)
+                if let (PlaceholderContent::Title | PlaceholderContent::Text, Some(text)) =
+                    (content, &text)
                 {
-                    let text = shape.tx_body.as_deref().map(body_text).unwrap_or_default();
-                    if !text.trim().is_empty() {
+                    if !empty {
                         treatments.push(Treatment::Notes {
                             paragraphs: text.split('\n').map(str::to_string).collect(),
                         });
@@ -294,6 +300,7 @@ pub fn layout_change_plan(
                 element: element.clone(),
                 placeholder: reference(ph),
                 holds: *content,
+                empty,
                 paired: pair.map(reference),
                 treatments,
             }

@@ -355,16 +355,20 @@ impl<'a> Scope<'a> {
     /// draws them with what they state alone (`docs/design/agent-authoring.md`,
     /// `placeholder-unpaired`). A layout or master scope has none.
     pub fn unpaired_placeholders(&self) -> Vec<&'a p::Placeholder> {
-        let Some(slide) = self.slide else {
-            return Vec::new();
-        };
-        if self.layout.is_none() {
-            return Vec::new();
-        }
-        placeholders_of(slide.c_sld())
+        self.unpaired().map(|(_, ph)| ph).collect()
+    }
+
+    /// Where the placeholders of [`unpaired_placeholders`](Self::unpaired_placeholders) stand:
+    /// each one's location in the slide's shape tree, the places of its children from the top.
+    pub fn unpaired_locations(&self) -> Vec<Vec<usize>> {
+        self.unpaired().map(|(location, _)| location).collect()
+    }
+
+    fn unpaired(&self) -> impl Iterator<Item = (Vec<usize>, &'a p::Placeholder)> {
+        let slide = self.slide.filter(|_| self.layout.is_some());
+        located_placeholders(slide.and_then(|slide| slide.c_sld()))
             .into_iter()
-            .filter(|ph| self.pairs(ph).layout.is_none())
-            .collect()
+            .filter(|(_, ph)| self.pairs(ph).layout.is_none())
     }
 
     /// The placeholder `node` pairs with on the part right above its own, whose values it takes
@@ -586,9 +590,17 @@ pub fn each_placeholder<'a>(tree: &'a p::GroupShape, each: &mut dyn FnMut(&[usiz
 
 /// Every placeholder of a part's shape tree, in document order with groups entered.
 fn placeholders_of(c_sld: Option<&p::CommonSlideData>) -> Vec<&p::Placeholder> {
+    let located = located_placeholders(c_sld);
+    located.into_iter().map(|(_, ph)| ph).collect()
+}
+
+/// [`placeholders_of`], each with its location in the shape tree.
+fn located_placeholders(c_sld: Option<&p::CommonSlideData>) -> Vec<(Vec<usize>, &p::Placeholder)> {
     let mut out = Vec::new();
     if let Some(tree) = c_sld.and_then(|c| c.sp_tree.as_deref()) {
-        each_placeholder(tree, &mut |_, node| out.extend(node.placeholder()));
+        each_placeholder(tree, &mut |at, node| {
+            out.extend(node.placeholder().map(|ph| (at.to_vec(), ph)));
+        });
     }
     out
 }

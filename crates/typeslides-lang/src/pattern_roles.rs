@@ -145,7 +145,7 @@ pub(crate) fn role_placeholders(
 pub(crate) fn deck_role_placeholders(
     registry: &Registry,
     deck: &DeckComponents,
-    files: &Files,
+    files: &dyn DocumentFiles,
     tag: &str,
     design: &str,
 ) -> Arc<RolePlaceholders> {

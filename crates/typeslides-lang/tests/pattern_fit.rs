@@ -9,10 +9,11 @@ use std::path::Path;
 
 use common::app_fonts;
 use typecore_doc::Files;
+use typecore_registry::{Child, Node};
 use typeslides_doc::{ENTRY, read_folder};
 use typeslides_lang::{
     DeckContext, DeckLayouts, LayoutHolds, PatternRole, Placement, built, describe_deck,
-    pattern_layout, run, search_patterns, search_patterns_in,
+    layouts_lacking, pattern_layout, run, search_patterns, search_patterns_in,
 };
 
 const ENTRY_TEXT: &str = r#"import { Presentation } from "@typeslides/components";
@@ -80,6 +81,35 @@ fn every_pattern_is_placed_on_the_slide_layout_of_its_type_on_the_shared_master(
     }
     // Without a deck there is no fit.
     assert!(all.iter().all(|h| h.deck.is_none()));
+}
+
+/// The slide `key` under the evaluated `node`; the component that returns it stands above it.
+fn slide<'t>(node: &'t Node, key: &str) -> Option<&'t Node> {
+    if node.component == "Slide" && node.key.as_deref() == Some(key) {
+        return Some(node);
+    }
+    node.children.iter().find_map(|child| match child {
+        Child::Node(child) => slide(child, key),
+        Child::Text(_) => None,
+    })
+}
+
+/// A slide that calls a pattern stands only on the layouts that hold what the pattern fills; one
+/// that calls none stands on any.
+#[test]
+fn a_layout_tells_what_it_lacks_for_the_pattern_of_a_slide() {
+    let files = shared();
+    let fonts = app_fonts();
+    let (deck, tree) = built(run(&files, ENTRY, Some(&fonts))).expect("the deck builds");
+    let cover = slide(&tree, "cover").expect("the cover");
+    let lacking = layouts_lacking(&deck, &files, cover);
+    assert!(!lacking.contains_key("title"), "{lacking:?}");
+    assert!(!lacking["blank"].is_empty(), "{lacking:?}");
+
+    let files = quarterly();
+    let (deck, tree) = built(run(&files, ENTRY, Some(&fonts))).expect("the deck builds");
+    let none = slide(&tree, "results").expect("a slide that calls no pattern");
+    assert!(layouts_lacking(&deck, &files, none).is_empty());
 }
 
 /// A role's own capacity, as a slot states it: the most items of a list (one for any other

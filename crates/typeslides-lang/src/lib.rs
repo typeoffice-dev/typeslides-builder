@@ -143,8 +143,8 @@ pub use pattern_fill::{
     FillRequest, PatternFill, UnitChoice, UnitTo, pattern_fill, swap_pattern_edits,
 };
 pub use pattern_fit::{
-    DeckFit, DeckLayouts, DeckSlot, LayoutHolds, PatternLayout, Placement, pattern_fit_in,
-    pattern_layout, pattern_layout_in,
+    DeckFit, DeckLayouts, DeckSlot, LayoutHolds, PatternLayout, Placement, layouts_lacking,
+    pattern_fit_in, pattern_layout, pattern_layout_in,
 };
 #[doc(hidden)]
 pub use pattern_roles::pairings_read;
