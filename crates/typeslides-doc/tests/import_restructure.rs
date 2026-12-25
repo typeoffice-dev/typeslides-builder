@@ -78,23 +78,29 @@ fn the_restructured_deck_builds_what_the_literal_deck_builds_at_tier_b() {
 
 #[test]
 fn strict_keeps_the_written_package_byte_identical() {
-    let pptx = quarterly();
-    let literal = import_pptx(&pptx).expect("imports");
-    let strict = import_pptx_with_options(&pptx, &options(ImportForm::Package)).expect("imports");
-    assert_eq!(
-        same_deck(
-            &built(&literal.files),
-            &built(&strict.files),
-            &Tier::Package
-        ),
-        Ok(())
-    );
-    // Tier A takes no rewrite that drops a shape's number.
-    assert!(
-        !strict.report.rewrites.contains_key("ids"),
-        "{}",
-        strict.report
-    );
+    // The second deck has modules every element of which is restructured.
+    for pptx in [
+        quarterly(),
+        read("testing/corpus/decks/generated/latin-bullets.pptx"),
+    ] {
+        let literal = import_pptx(&pptx).expect("imports");
+        let strict =
+            import_pptx_with_options(&pptx, &options(ImportForm::Package)).expect("imports");
+        assert_eq!(
+            same_deck(
+                &built(&literal.files),
+                &built(&strict.files),
+                &Tier::Package
+            ),
+            Ok(())
+        );
+        // Tier A takes no rewrite that drops a shape's number.
+        assert!(
+            !strict.report.rewrites.contains_key("ids"),
+            "{}",
+            strict.report
+        );
+    }
 }
 
 #[test]

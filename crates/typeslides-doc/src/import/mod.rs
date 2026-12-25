@@ -455,7 +455,9 @@ fn import_read(
 /// The restructured tree's sources, the import marker left out of every module without
 /// residue (`docs/design/import-restructuring.md`, 「가져온 모듈의 표시」). A module the authored
 /// profile still refuses (a lint rule the residue check does not see) keeps its marker: the
-/// deck is built once with the marks, and every module an error lies in is marked again.
+/// deck is built once with the marks, and every module an error lies in is marked again. The strict
+/// form keeps every marker: the build gives the elements of an unmarked module identifiers, which
+/// the package read does not hold.
 fn print_marked(
     registry: &Registry,
     root: &Node,
@@ -463,6 +465,18 @@ fn print_marked(
     files: &Files,
     options: &ImportOptions,
 ) -> BTreeMap<String, String> {
+    let all_marked = || {
+        typeslides_author::print_deck_composed(
+            root,
+            &|_| true,
+            &shared.styles,
+            true,
+            &shared.components,
+        )
+    };
+    if options.form == ImportForm::Package {
+        return all_marked();
+    }
     let mut forced: BTreeSet<String> = BTreeSet::new();
     loop {
         let marked = |module: &Node| {
@@ -502,13 +516,7 @@ fn print_marked(
         };
         if refused.is_empty() || refused.is_subset(&forced) {
             // An error no unmarked module holds: every module keeps its marker.
-            return typeslides_author::print_deck_composed(
-                root,
-                &|_| true,
-                &shared.styles,
-                true,
-                &shared.components,
-            );
+            return all_marked();
         }
         forced.extend(refused);
     }
