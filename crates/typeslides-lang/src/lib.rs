@@ -103,7 +103,7 @@ pub use describe::{
 };
 pub use design_offers::{
     DesignCall, DesignOffer, DesignOffers, DesignSwapSources, design_call, design_offers,
-    design_swap_sources,
+    design_swap_sources, pattern_call,
 };
 pub use designs::{
     DesignSwap, HiddenContent, hidden_content, hidden_content_with, needs_component_update,

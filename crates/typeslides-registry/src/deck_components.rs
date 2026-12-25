@@ -44,6 +44,7 @@ use crate::deck_records::{Record, RecordCache};
 use crate::kits::{self, KITS};
 use crate::library::files::{ContractFile, DesignFile, FormFile};
 use crate::library::json_prop;
+use crate::plan::PatternIntent;
 use typecore_registry::diagnostic::nearest;
 use typecore_registry::layout::ITEM_PROPS;
 use typecore_registry::node::{Child, Node, Prop, Source};
@@ -197,6 +198,14 @@ impl<'a> ContractRef<'a> {
         match self {
             ContractRef::Deck(c) => (c.gallery, c.also),
             ContractRef::Library(c) => (c.gallery, c.also),
+        }
+    }
+
+    /// What the slides of a slide pattern are for; none for a block.
+    pub fn intents(&self) -> &'a [PatternIntent] {
+        match self {
+            ContractRef::Deck(c) => &c.intents,
+            ContractRef::Library(c) => c.intents,
         }
     }
 

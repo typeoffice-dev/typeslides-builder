@@ -72,6 +72,25 @@ pub fn design_call(
     pattern
 }
 
+/// The call of a slide pattern that drew the element at `path`, whatever component of the pattern
+/// did; `None` for an element of a slide written with no pattern.
+#[must_use]
+pub fn pattern_call(
+    registry: &Registry,
+    components: &DeckComponents,
+    path: &ElementPath,
+) -> Option<DesignCall> {
+    path.0.iter().enumerate().find_map(|(i, step)| {
+        let component = step.component.as_str();
+        let contract = components.contract_of(registry, component)?;
+        (contract.level() == Level::Slide).then(|| DesignCall {
+            element: ElementPath(path.0[..=i].to_vec()),
+            component: component.to_string(),
+            level: Level::Slide,
+        })
+    })
+}
+
 /// A design a call can be swapped to, and what the swap leaves of the call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DesignOffer {
