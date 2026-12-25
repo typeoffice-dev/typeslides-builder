@@ -802,7 +802,7 @@ A는 나가는 슬라이드의 마지막 단계 끝 상태, B는 들어오는 �
 
 | 종류 | 합성 |
 | --- | --- |
-| 이동과 잘라 내기 | A와 B를 각각 그룹으로 두고 `transform`과 `clip`과 알파 `mask`를 진행률로 바꾼다: `cut`, `fade`(검정을 거치는 `thruBlk` 포함), `push`, `cover`, `pull`, `wipe`, `split`, `circle`, `diamond`, `plus`, `wedge`, `wheel`, `strips`, `comb`, `newsflash` |
+| 이동과 잘라 내기 | A와 B를 각각 그룹으로 두고 `transform`과 `clip`과 알파 `mask`를 진행률로 바꾼다: `cut`, `fade`(검정을 거치는 `thruBlk` 포함), `push`, `cover`, `pull`, `wipe`, `split`, `circle`, `diamond`, `plus`, `wedge`, `wheel`, `strips`, `comb`, `newsflash`(B가 가운데에서 일정한 속도로 0에서 제 크기까지 커지고, 시계 방향으로 7라디안 돌아간 자세에서 일정한 속도로 되돌아오며, 불투명도는 진행률이 p일 때 1 − (1 − p)³이다. PowerPoint 16.114에서 측정) |
 | 무늬 | B에 칸이나 막대의 불투명도를 담은 알파 `mask`를 지정한다: `dissolve`, `randomBar` |
 | 창 | 위에 그리는 슬라이드에 가로와 세로의 알파 `mask`를 겹쳐 가운데의 창으로만 보이게 한다: `zoom` |
 | 3차원과 변형 | `p14` 화면 전환(`vortex`, `switch`, `flip`, `ripple`, `honeycomb`, `prism`, `doors`, `window`, `ferris`, `gallery`, `conveyor`, `pan`, `glitter`, `warp`, `flythrough`, `flash`, `shred`, `reveal`, `wheelReverse`)과 `p15:prstTrans`의 프리셋 12개. 「블라인드」와 「바둑판」도 여기에 든다. 면을 작은 칸의 격자로 나눠 칸마다 원본 삼각형을 원근으로 옮긴 삼각형에 놓는 워프(`Item::Warp`, [architecture.md](architecture.md) 「렌더」)로 그리고, 음영은 칸의 검정 불투명도다(「3차원 전환」, 「맞춘 전환」) |
@@ -1683,7 +1683,7 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 | `p:split`, `p:circle`, `p:diamond`, `p:plus`, `p:wedge`, `p:wheel`, `p:strips` | 1차 | 그린다. 경계와 곡선을 재생 VRT 사례 `playback-shaped`로 쟀다(「두 그림의 합성」). `p:wheel`의 살 수는 그릴 때만 상한을 둔다(「동작이 바꾸는 값」의 `p:animEffect`) |
 | `p:cover`, 모서리 방향의 `p:pull`, `p:comb` | 1차 | 그린다. 곡선을 재생 VRT 사례 `playback-transitions`, `playback-authoring`으로 쟀다(「두 그림의 합성」) |
 | `p:blinds`, `p:checker` | 1차 | 그린다. 3차원으로 뒤집어 그린다(「두 그림의 합성」, 「3차원 전환」) |
-| `p:newsflash` | 1차 | 측정에 맞춘 상수로 그리고 근사로 보고한다(「두 그림의 합성」) |
+| `p:newsflash` | 1차 | 그린다. 크기, 회전, 불투명도를 PowerPoint의 동영상으로 쟀다(「두 그림의 합성」) |
 | `p:random` | 1차 | PowerPoint가 그린 360번의 전환에서 슬라이드의 출처 키를 시드로 한 번 골라 그리고 보고한다(「두 그림의 합성」). 재생 VRT는 전환 프레임을 그 전환 전부로 그려 가장 가까운 것과 비교한다 |
 | `p14` 화면 전환 19종 | 2차 | `wheelReverse`는 그린다(「두 그림의 합성」). 나머지 18종은 측정에 맞춘 모델로 그리고 근사로 보고한다(「맞춘 전환」). 재생 VRT 사례 `playback-p14`가 차이를 기록한다 |
 | `p15:prstTrans` 프리셋 12개 | 2차 | 측정에 맞춘 모델로 그리고 근사로 보고한다(「맞춘 전환」). 재생 VRT 사례 `playback-presets`가 차이를 기록한다. 그 밖의 `prst`는 `fade`로 그리고 보고한다 |

@@ -396,6 +396,7 @@ impl Transition {
                 | TransitionKind::Pull(_)
                 | TransitionKind::Cover(_)
                 | TransitionKind::Comb { .. }
+                | TransitionKind::Newsflash
                 | TransitionKind::Dissolve
                 | TransitionKind::RandomBar { .. }
                 | TransitionKind::Morph(_)
@@ -686,7 +687,7 @@ pub fn transition(
                 TransitionKind::NotDrawn(_) => {
                     "a transition the playback does not draw yet, drawn as a fade"
                 }
-                TransitionKind::Fitted(_) | TransitionKind::Newsflash => {
+                TransitionKind::Fitted(_) => {
                     "a transition drawn by a model fitted to PowerPoint's frames, measured only"
                 }
                 _ => "a transition drawn with hard edges and fixed patterns",
@@ -814,22 +815,22 @@ pub fn transition(
         TransitionKind::Fitted(model) => fitted::compose(model, &a_items, &b_items, bounds, u)?,
         TransitionKind::Comb { horizontal } => comb(&a_items, &b_items, bounds, horizontal, u)?,
         TransitionKind::Newsflash => {
-            // B grows from nothing turning 756 degrees clockwise down to none on
-            // cubic-bezier(0.36, 0.03, 0.62, 0.95) over [-0.01, 0.98], fading in linearly over
-            // [0.05, 0.55], fitted to PowerPoint 16.114's movie (mean error 0.021).
-            let q = cubic_bezier(0.3625, 0.0288, 0.6208, 0.9508, passed(u, -0.0082, 0.9843));
-            if q <= 1e-4 {
+            // B grows from nothing to its size at one speed, turned clockwise by 7 radians at
+            // first and turning back to none at one speed, and lets A through by the cube of what
+            // is left of the transition (PowerPoint 16.114's movies of 1 s and 2 s, measured).
+            let left = 1.0 - u;
+            if u <= 1e-4 {
                 vec![Item::Group(a())]
             } else {
                 let (cx, cy) = (bounds.x + w / 2.0, bounds.y + h / 2.0);
                 let mut g = b();
                 g.transform = Affine::translate(cx, cy)
-                    .then(Affine::rotate(756.32 * (1.0 - q), 0.0, 0.0))
-                    .then(Affine::scale(q, q))
+                    .then(Affine::rotate(NEWSFLASH_TURN.to_degrees() * left, 0.0, 0.0))
+                    .then(Affine::scale(u, u))
                     .then(Affine::translate(-cx, -cy));
                 vec![
                     Item::Group(a()),
-                    Item::Group(faded(g, passed(u, 0.0537, 0.5488))?),
+                    Item::Group(faded(g, 1.0 - left * left * left)?),
                 ]
             }
         }
@@ -908,6 +909,9 @@ fn masked(a: Group, b: Group, mask: Mask) -> Vec<Item> {
     b.mask = Some(Box::new(mask));
     vec![Item::Group(a), Item::Group(b)]
 }
+
+/// How far the incoming slide of `p:newsflash` stands turned at first, in radians.
+const NEWSFLASH_TURN: f64 = 7.0;
 
 fn faded(mut g: Group, opacity: f64) -> Result<Group, PlaybackError> {
     g.opacity = Opacity::new(opacity.clamp(0.0, 1.0))?;
