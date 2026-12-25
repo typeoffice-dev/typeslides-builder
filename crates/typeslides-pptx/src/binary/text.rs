@@ -22,6 +22,29 @@ impl TextColor {
     }
 }
 
+/// The paragraph properties a run states whose values are not read.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct ParaLeft {
+    /// Tab stops, or a default tab size that is not an inch.
+    pub tabs: bool,
+    pub right_to_left: bool,
+    /// Where a line may break, or how its characters align on it, other than by the defaults.
+    pub line_rules: bool,
+}
+
+impl ParaLeft {
+    pub fn or(self, other: ParaLeft) -> ParaLeft {
+        ParaLeft {
+            tabs: self.tabs || other.tabs,
+            right_to_left: self.right_to_left || other.right_to_left,
+            line_rules: self.line_rules || other.line_rules,
+        }
+    }
+}
+
+/// The default tab size of a text that states none: an inch in master units.
+const DEFAULT_TAB_SIZE: u16 = 576;
+
 /// The paragraph properties a run states; `None` leaves the property to the style.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Para {
@@ -45,6 +68,8 @@ pub(crate) struct Para {
     /// Master units.
     pub left_margin: Option<u16>,
     pub indent: Option<u16>,
+    /// What the run states that is not among the properties above.
+    pub left: ParaLeft,
     /// The automatic numbering a PowerPoint 2000 extension gives the paragraphs: the scheme
     /// ([MS-PPT] `TextAutoNumberSchemeEnum`) and the number to start at.
     pub auto_number: Option<(u16, i16)>,
@@ -68,6 +93,7 @@ impl Para {
             space_after: over.space_after.or(self.space_after),
             left_margin: over.left_margin.or(self.left_margin),
             indent: over.indent.or(self.indent),
+            left: self.left.or(over.left),
             auto_number: over.auto_number.or(self.auto_number),
         }
     }
@@ -139,6 +165,13 @@ impl Fields<'_> {
     fn skip(&mut self, n: usize) {
         self.at += n;
     }
+
+    /// The next field, `default` when the data ends before it.
+    fn u16_or(&mut self, default: u16) -> u16 {
+        let v = u16_at(self.bytes, self.at).unwrap_or(default);
+        self.skip(2);
+        v
+    }
 }
 
 fn bit(masks: u32, n: u32) -> bool {
@@ -196,20 +229,24 @@ pub(crate) fn read_para(bytes: &[u8]) -> Option<(Para, usize)> {
         p.indent = Some(f.u16()?);
     }
     if bit(masks, 15) {
-        f.skip(2);
+        p.left.tabs |= f.u16_or(DEFAULT_TAB_SIZE) != DEFAULT_TAB_SIZE;
     }
     if bit(masks, 20) {
         let count = f.u16()? as usize;
+        p.left.tabs |= count > 0;
         f.skip(count * 4);
     }
+    // Characters align on the baseline, and lines break by character and by word and hang
+    // their punctuation, unless a run says otherwise.
     if bit(masks, 16) {
-        f.skip(2);
+        p.left.line_rules |= f.u16_or(0) != 0;
     }
-    if masks & (0x7 << 17) != 0 {
-        f.skip(2);
+    let wrap = (masks >> 17) & 0x7;
+    if wrap != 0 {
+        p.left.line_rules |= u32::from(f.u16_or(0x7)) & wrap != wrap;
     }
     if bit(masks, 21) {
-        f.skip(2);
+        p.left.right_to_left = f.u16_or(0) != 0;
     }
     Some((p, f.at))
 }
@@ -419,6 +456,10 @@ pub(crate) fn read_master_style(record: &Record<'_>) -> MasterStyle {
     MasterStyle { levels }
 }
 
+/// The left margin and the indent of each of the five indent levels, in master units, where
+/// stated.
+type Margins = [(Option<u16>, Option<u16>); 5];
+
 /// The text of a text box: its characters (paragraphs split at a carriage return, a vertical
 /// tab a line break) and its runs.
 #[derive(Debug, Clone, Default)]
@@ -432,28 +473,33 @@ pub(crate) struct Text {
     pub fields: Vec<(usize, Field)>,
     /// The left margin and indent the text's ruler ([MS-PPT] `TextRuler`) gives each of the
     /// five indent levels, in master units; what it does not state is left to the style.
-    pub ruler: [(Option<u16>, Option<u16>); 5],
+    pub ruler: Margins,
+    /// What the ruler states beside them.
+    pub ruler_left: ParaLeft,
 }
 
 /// The margins and indents of each level a `TextRuler` states: its masks, then the level count,
 /// the default tab size and the tab stops when stated, then each level's left margin and
-/// indent when stated.
-fn read_ruler(data: &[u8]) -> [(Option<u16>, Option<u16>); 5] {
+/// indent when stated. With them comes what the ruler states that is not read.
+fn read_ruler(data: &[u8]) -> (Margins, ParaLeft) {
     let mut out = [(None, None); 5];
+    let mut left = ParaLeft::default();
     let Some(masks) = u32_at(data, 0) else {
-        return out;
+        return (out, left);
     };
     let mut at = 4usize;
     if masks & 0x2 != 0 {
         at += 2;
     }
     if masks & 0x1 != 0 {
+        left.tabs = u16_at(data, at).is_some_and(|size| size != DEFAULT_TAB_SIZE);
         at += 2;
     }
     if masks & 0x4 != 0 {
         let Some(count) = u16_at(data, at) else {
-            return out;
+            return (out, left);
         };
+        left.tabs |= count > 0;
         at += 2 + usize::from(count) * 4;
     }
     for (level, slot) in out.iter_mut().enumerate() {
@@ -466,7 +512,7 @@ fn read_ruler(data: &[u8]) -> [(Option<u16>, Option<u16>); 5] {
             at += 2;
         }
     }
-    out
+    (out, left)
 }
 
 /// A field a meta-character atom places in text ([MS-PPT] 2.9.11 to 2.9.16): the character
@@ -525,7 +571,7 @@ pub(crate) fn read_texts<'a>(records: impl Iterator<Item = Record<'a>>) -> Vec<T
             }
             kind::TEXT_RULER_ATOM => {
                 if let Some(t) = texts.last_mut() {
-                    t.ruler = read_ruler(r.data);
+                    (t.ruler, t.ruler_left) = read_ruler(r.data);
                 }
             }
             kind::STYLE_TEXT_PROP_ATOM => {

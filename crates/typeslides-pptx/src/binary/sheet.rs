@@ -108,16 +108,7 @@ impl HeadersFooters {
             container
                 .children()
                 .find(|r| r.kind == kind::CSTRING && r.instance == instance)
-                .map(|r| {
-                    let units: Vec<u16> = r
-                        .data
-                        .as_chunks::<2>()
-                        .0
-                        .iter()
-                        .map(|c| u16::from_le_bytes(*c))
-                        .collect();
-                    String::from_utf16_lossy(&units)
-                })
+                .map(|r| r.string())
                 .unwrap_or_default()
         };
         Some(HeadersFooters {
@@ -255,7 +246,7 @@ pub(crate) fn read_sheet(
 
 /// Groups nested deeper than this are not read: the reader's bound, which keeps the shape tree
 /// and the XML written from it within the thread's stack.
-const MAX_GROUP_DEPTH: usize = 64;
+pub(crate) const MAX_GROUP_DEPTH: usize = 64;
 
 /// The shapes a group container holds after its own shape container. `space` is the group's
 /// coordinate space, for children placed by child anchors; `depth` is the group's nesting.
@@ -364,8 +355,8 @@ fn read_shape(
                 kind::INTERACTIVE_INFO => {
                     pending = r.child(kind::INTERACTIVE_INFO_ATOM).and_then(interactive);
                 }
-                // TextInteractiveInfoAtom: the range the preceding action applies to.
-                0x0FDF => {
+                // The range the preceding action applies to.
+                kind::TEXT_INTERACTIVE_INFO_ATOM => {
                     if let (Some(link), Some(start), Some(end)) =
                         (pending.take(), r.u32(0), r.u32(4))
                     {
@@ -384,18 +375,7 @@ fn read_shape(
             .filter(|r| r.kind == kind::PROG_TAGS)
             .flat_map(|r| r.children())
             .filter(|r| r.kind == kind::PROG_BINARY_TAG)
-            .find(|r| {
-                r.child(kind::CSTRING).is_some_and(|name| {
-                    let units: Vec<u16> = name
-                        .data
-                        .as_chunks::<2>()
-                        .0
-                        .iter()
-                        .map(|c| u16::from_le_bytes(*c))
-                        .collect();
-                    String::from_utf16_lossy(&units) == "___PPT9"
-                })
-            })
+            .find(|r| tag_name(r).is_some_and(|name| name == "___PPT9"))
             .and_then(|r| r.child(kind::BINARY_TAG_DATA_BLOB))
             .and_then(|r| r.held().find(|r| r.kind == kind::STYLE_TEXT_PROP_9_ATOM))
             .map(|r| read_auto_numbers(r.data))
@@ -440,6 +420,12 @@ fn read_shape(
         click,
         text_links,
     })
+}
+
+/// The name of the program tag `tag`; `___PPT9` to `___PPT12` are those PowerPoint 2000 to 2007
+/// put on a presentation, a page or a shape.
+pub(crate) fn tag_name(tag: &Record<'_>) -> Option<String> {
+    tag.child(kind::CSTRING).map(|name| name.string())
 }
 
 fn interactive(r: Record<'_>) -> Option<Interactive> {

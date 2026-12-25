@@ -1,17 +1,18 @@
 //! Binary presentations ([MS-PPT]) are read into the package PowerPoint saves them as: each deck
 //! below gives the slides, the texts, the shapes and the pictures of PowerPoint 16.114's own
 //! conversion (`testing/package-files/binary/powerpoint`), the paragraphs numbered and the
-//! placeholders styled as that conversion numbers and styles them; an encrypted deck opens with
-//! its password; a deck from before PowerPoint 97 and one whose current user names no edit are
-//! refused, as PowerPoint refuses them.
+//! placeholders styled as that conversion numbers and styles them; what a deck holds that is not
+//! read is named in the package's findings; an encrypted deck opens with its password; a deck
+//! from before PowerPoint 97 and one whose current user names no edit are refused, as PowerPoint
+//! refuses them.
 
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 
-use typecore_package::CryptoError;
-use typecore_package::Unlocking;
-use typeslides_pptx::{PptxError, disassemble, read, read_unlocked, unlock};
+use typecore_package::deferred::PackageOrigin;
+use typecore_package::{CryptoError, Finding, ReadLimits, Unlocking};
+use typeslides_pptx::{PptxError, disassemble, read, read_deferred, read_unlocked, unlock};
 
 use crate::compound_file;
 
@@ -302,6 +303,85 @@ fn a_placeholder_states_what_its_layout_changes_at_the_value_the_binary_styles_g
         .find(|sp| sp.contains("type=\"subTitle\""))
         .unwrap();
     assert!(!subtitle.contains("<a:buChar"), "{subtitle}");
+}
+
+/// What the import report says of the deck `name`, by part.
+fn unread(name: &str) -> Vec<(String, String)> {
+    let bytes = deck(name);
+    let told = |findings: Vec<Finding>| -> Vec<(String, String)> {
+        findings.into_iter().map(|f| (f.part, f.message)).collect()
+    };
+    let whole = read(&bytes).expect("the deck opens");
+    let origin = PackageOrigin::Memory(bytes.into());
+    let deferred = read_deferred(origin, &ReadLimits::default()).expect("the deck opens");
+    let findings = told(whole.findings);
+    assert_eq!(findings, told(deferred.package.findings), "{name}");
+    findings
+}
+
+#[test]
+fn what_a_deck_holds_that_is_not_read_is_named_for_the_part_it_belongs_to() {
+    let presentation = "ppt/presentation.xml";
+    let master = "ppt/slideMasters/slideMaster1.xml";
+    let told = |findings: &[(&str, &[&str])]| -> Vec<(String, String)> {
+        findings
+            .iter()
+            .map(|(part, what)| {
+                let what = what.join("; ");
+                let message = format!("not read from the binary file: {what}");
+                (part.to_string(), message)
+            })
+            .collect()
+    };
+    assert_eq!(
+        unread("backgrounds.ppt"),
+        told(&[
+            (
+                presentation,
+                &[
+                    "the levels of the masters' sample text",
+                    "the languages of the text",
+                    "the defaults under the text styles",
+                    "the masters' further colour schemes",
+                    "the names of slides and designs",
+                    "the black and white settings of shapes",
+                    "the locks of shapes",
+                    "the view settings",
+                ]
+            ),
+            (master, &["5 texts with tab stops"]),
+        ])
+    );
+    assert_eq!(
+        unread("numbers.ppt"),
+        told(&[
+            (
+                presentation,
+                &[
+                    "1 text with its own rules for breaking or aligning lines",
+                    "the header and footer settings of masters and notes",
+                    "the levels of the masters' sample text",
+                    "the languages of the text",
+                    "the defaults under the text styles",
+                    "the masters' further colour schemes",
+                    "the names of slides and designs",
+                    "the print settings",
+                    "the black and white settings of shapes",
+                    "the locks of shapes",
+                    "the view settings",
+                    "the copies of themes, layouts and shapes for newer versions",
+                    "records of the types 0x1773, 0x178C, 0x178D",
+                ]
+            ),
+            (
+                master,
+                &[
+                    "2 texts with tab stops",
+                    "2 texts with their own rules for breaking or aligning lines",
+                ]
+            ),
+        ])
+    );
 }
 
 #[test]

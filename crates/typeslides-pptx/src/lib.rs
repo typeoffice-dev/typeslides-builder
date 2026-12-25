@@ -150,17 +150,27 @@ pub fn read_with(bytes: &[u8], limits: &ReadLimits) -> Result<Package, PptxError
     read_unlocked(bytes, limits, &Unlocking::default())
 }
 
-/// The ZIP bytes [`unlock`] gives, and what their integrity check showed: `None` for a package
-/// that is not encrypted.
+/// The ZIP bytes [`unlock`] gives, and what is to be told about them.
 #[derive(Debug)]
 pub struct Unlocked<'a> {
     pub zip: Cow<'a, [u8]>,
+    /// What the integrity check showed; `None` for a package that is not encrypted.
     pub integrity: Option<Integrity>,
+    /// What a binary presentation holds that the package does not, a finding for each part it
+    /// belongs to; empty for a package.
+    pub unread: Vec<Finding>,
 }
 
 impl Unlocked<'_> {
+    /// The findings the package read from these bytes carries.
+    fn findings(&self) -> impl Iterator<Item = Finding> + '_ {
+        self.unverified()
+            .into_iter()
+            .chain(self.unread.iter().cloned())
+    }
+
     /// The finding a package whose integrity was not verified carries.
-    fn finding(&self) -> Option<Finding> {
+    fn unverified(&self) -> Option<Finding> {
         let message = match self.integrity? {
             Integrity::Verified => return None,
             Integrity::Unverifiable => {
@@ -193,7 +203,7 @@ pub fn read_unlocked(
         (unlocking.language, unlocking.today),
     )?;
     let mut package = package::parse(raw);
-    package.findings.extend(unlocked.finding());
+    package.findings.extend(unlocked.findings());
     package.findings.extend(repaired);
     Ok(package)
 }
@@ -222,14 +232,16 @@ pub(crate) fn unlock_within<'a>(
 ) -> Result<Unlocked<'a>, PptxError> {
     let password = unlocking.password.as_deref();
     if !compound::holds_encrypted_package(bytes) {
-        let zip = if binary::is_binary_presentation(bytes) {
-            Cow::Owned(zip_parts(&binary::convert(bytes, password, limits)?)?)
+        let (zip, unread) = if binary::is_binary_presentation(bytes) {
+            let converted = binary::convert(bytes, password, limits)?;
+            (Cow::Owned(zip_parts(&converted.parts)?), converted.unread)
         } else {
-            Cow::Borrowed(bytes)
+            (Cow::Borrowed(bytes), Vec::new())
         };
         return Ok(Unlocked {
             zip,
             integrity: None,
+            unread,
         });
     }
     let password = password.ok_or(PptxError::Encrypted)?;
@@ -238,6 +250,7 @@ pub(crate) fn unlock_within<'a>(
     Ok(Unlocked {
         zip: Cow::Owned(decrypted.zip),
         integrity: Some(decrypted.integrity),
+        unread: Vec::new(),
     })
 }
 

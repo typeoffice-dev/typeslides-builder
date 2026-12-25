@@ -40,11 +40,11 @@ pub fn read_deferred_unlocked(
     limits: &ReadLimits,
     unlocking: &Unlocking,
 ) -> Result<Deferred, PptxError> {
-    let mut finding = None;
+    let mut told = Vec::new();
     let origin = match origin.compound_bytes(limits)? {
         Some(bytes) => {
             let unlocked = unlock_within(bytes.as_ref(), unlocking, limits)?;
-            finding = unlocked.finding();
+            told.extend(unlocked.findings());
             match unlocked.zip {
                 Cow::Owned(zip) => PackageOrigin::Memory(zip.into()),
                 Cow::Borrowed(_) => PackageOrigin::Memory(bytes),
@@ -106,7 +106,7 @@ pub fn read_deferred_unlocked(
     }
     let mut package = package::parse(xml);
     package.findings.extend(repaired);
-    package.findings.extend(finding);
+    package.findings.extend(told);
     Ok(Deferred {
         package,
         parts: Arc::new(DeferredParts::new(origin, *limits, parts)),
