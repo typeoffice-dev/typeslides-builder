@@ -8,7 +8,9 @@
 //! leaves absolute because their gaps or lines differ within the tolerance (`layout`); hex
 //! colors equal to a theme slot (R11b, `theme-colour`); values a shape's text applies the
 //! same without (R10, `inherit`); and the spell-check state and language of runs
-//! (`normalise`).
+//! (`normalise`). Beside them stand the shapes a design of the library draws (`library`).
+
+mod library;
 
 use crate::ast::SLIDES_LANG;
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,6 +27,7 @@ use typeslides_registry::Registry;
 use typeslides_registry::restructure::{SHAPE_COMPONENTS, near_boxes};
 
 use crate::build_diff::{BuildSources, slide_node};
+use library::library_suggestions;
 use typecore_lang::ast::{AstEdit, ParamValue, Target, node_at, resolve};
 use typecore_lang::authoring_unit;
 
@@ -43,6 +46,8 @@ pub enum SuggestionKind {
     Inherit,
     /// The spell-check state and language of runs taken out.
     Normalise,
+    /// Shapes a design of a library component draws, written as a call of it.
+    Library,
 }
 
 /// How a cleanup item keeps what the deck writes (`docs/design/import-restructuring.md`,
@@ -66,7 +71,7 @@ pub struct Suggestion {
     pub slide: String,
     /// The keys of the elements it rewrites.
     pub elements: Vec<String>,
-    /// How it keeps what the deck writes; none for a `layout` item, which moves elements.
+    /// How it keeps what the deck writes; none for an item that moves elements.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub equality: Option<Equality>,
     /// The farthest an element moves, in the deck's authoring unit (`0.08cm`).
@@ -77,6 +82,11 @@ pub struct Suggestion {
     /// Whether the slide's module holds no residue of the literal form once it is applied,
     /// so the import marker can be taken out.
     pub clears_residue: bool,
+    /// The library component a `library` item calls, and the design it draws through.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub component: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub design: Option<String>,
 }
 
 /// What the cleanup items read besides the deck.
@@ -264,10 +274,21 @@ fn slide_suggestions(
             moved: None,
             clears_residue: clears_residue(registry, slide, &changed),
             edits,
+            component: None,
+            design: None,
         })
     };
     // R12's forms: two elements or more of one form on the slide.
     out.extend(component_suggestions(src, slide, &elements, &key, registry));
+    // The shapes a design of the library draws.
+    out.extend(library_suggestions(
+        src,
+        deck_model,
+        (index, &key),
+        slide,
+        tolerance,
+        registry,
+    ));
     // R13's runs within the tolerance.
     let library = |c: &str| registry.meta(c).and_then(|m| m.expands_to);
     let unit = authoring_unit(src.tree);
@@ -305,6 +326,8 @@ fn slide_suggestions(
             moved: Some(format!("{}{}", unit.of(near.moved), unit.as_str())),
             clears_residue: !registry.keeps_residue(&replaced(slide, &members, &near.node)),
             edits,
+            component: None,
+            design: None,
         });
     }
     // R11b.
@@ -638,6 +661,8 @@ fn component_suggestions(
             // The calls build what the elements built, residue and all.
             clears_residue: !registry.keeps_residue(slide),
             edits,
+            component: None,
+            design: None,
         });
     }
     out

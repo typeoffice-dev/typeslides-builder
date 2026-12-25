@@ -78,10 +78,14 @@ pub fn suggest(args: &[String]) -> ExitCode {
     }
     for s in &items {
         say!(
-            "{} {:?} {}{}{}: {} edit(s){}",
+            "{} {:?} {}{}{}{}: {} edit(s){}",
             s.slide,
             s.kind,
             s.elements.join(","),
+            match (&s.component, &s.design) {
+                (Some(component), Some(design)) => format!(" as {component} {design}"),
+                _ => String::new(),
+            },
             s.equality.map(|e| format!(" ({e:?})")).unwrap_or_default(),
             s.moved
                 .as_ref()

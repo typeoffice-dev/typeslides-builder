@@ -4,6 +4,7 @@
 
 use crate::common;
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use typeslides_lang::SLIDES_LANG;
 
@@ -23,21 +24,36 @@ use typeslides_lang::{
 /// hex, each with a paragraph stating the alignment it inherits and a run its language; and a
 /// shape whose style matrix reference no convenience writes, which keeps the module marked.
 fn deck() -> Files {
+    let shape = |key: &str, fill: &str, x: &str, y: &str, text: &str| {
+        format!(
+            "      <Shape key=\"{key}\" geometry=\"rect\" fill=\"{fill}\" frame={{{{ x: \"{x}\", y: \"{y}\", width: \"8cm\", height: \"2cm\" }}}}><P align=\"left\"><R lang=\"en-US\">{text}</R></P></Shape>\n"
+        )
+    };
+    deck_of(
+        "P, R, Shape",
+        &format!(
+            "{}{}",
+            shape("left", "#1F4E79", "2cm", "5cm", "Left"),
+            shape("right", "#C00000", "11cm", "5.05cm", "Right")
+        ),
+    )
+}
+
+/// The example master's deck with one slide that holds `entries`, written with `tags`, and the
+/// shape that keeps the module marked.
+fn deck_of(tags: &str, entries: &str) -> Files {
     let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/components");
     let mut files: Files = read_folder(&package.join("catalog/examples/_shared"))
         .expect("the master")
         .into_iter()
         .map(|(path, bytes)| (format!("_shared/{path}"), bytes))
         .collect();
-    let shape = |key: &str, fill: &str, x: &str, y: &str, text: &str| {
-        format!(
-            "      <Shape key=\"{key}\" geometry=\"rect\" fill=\"{fill}\" frame={{{{ x: \"{x}\", y: \"{y}\", width: \"8cm\", height: \"2cm\" }}}}><P align=\"left\"><R lang=\"en-US\">{text}</R></P></Shape>\n"
-        )
-    };
+    let mut tags: BTreeSet<&str> = tags.split(", ").collect();
+    tags.extend(["Presentation", "Shape", "Slide"]);
+    let tags: Vec<&str> = tags.into_iter().collect();
     let entry = format!(
-        "import {{ P, Presentation, R, Shape, Slide }} from \"@typeslides/components\";\nimport {{ ExampleMaster }} from \"./_shared/master\";\n\nexport default (\n  <Presentation slideSize={{{{ width: \"33.867cm\", height: \"19.05cm\" }}}}>\n    <ExampleMaster />\n    <Slide layout=\"blank\" key=\"only\">\n{}{}      <Shape key=\"styled\" geometry=\"rect\" frame={{{{ x: \"2cm\", y: \"12cm\", width: \"4cm\", height: \"2cm\" }}}} style={{{{ lnRef: {{ idx: 2, schemeClr: {{ val: \"accent1\" }} }}, fillRef: {{ idx: 1, schemeClr: {{ val: \"accent1\" }} }}, effectRef: {{ idx: 0, schemeClr: {{ val: \"accent1\" }} }}, fontRef: {{ idx: \"minor\", schemeClr: {{ val: \"lt1\" }} }} }}}} />\n    </Slide>\n  </Presentation>\n);\n",
-        shape("left", "#1F4E79", "2cm", "5cm", "Left"),
-        shape("right", "#C00000", "11cm", "5.05cm", "Right"),
+        "import {{ {} }} from \"@typeslides/components\";\nimport {{ ExampleMaster }} from \"./_shared/master\";\n\nexport default (\n  <Presentation slideSize={{{{ width: \"33.867cm\", height: \"19.05cm\" }}}}>\n    <ExampleMaster />\n    <Slide layout=\"blank\" key=\"only\">\n{entries}      <Shape key=\"styled\" geometry=\"rect\" frame={{{{ x: \"2cm\", y: \"12cm\", width: \"4cm\", height: \"2cm\" }}}} style={{{{ lnRef: {{ idx: 2, schemeClr: {{ val: \"accent1\" }} }}, fillRef: {{ idx: 1, schemeClr: {{ val: \"accent1\" }} }}, effectRef: {{ idx: 0, schemeClr: {{ val: \"accent1\" }} }}, fontRef: {{ idx: \"minor\", schemeClr: {{ val: \"lt1\" }} }} }}}} />\n    </Slide>\n  </Presentation>\n);\n",
+        tags.join(", ")
     );
     files.insert(ENTRY.into(), entry.into_bytes());
     files
@@ -45,7 +61,11 @@ fn deck() -> Files {
 
 /// The deck exported and imported back in the default form.
 fn imported() -> Files {
-    let (exported, _) = built(run(&deck(), ENTRY, None)).expect("the deck builds");
+    imported_from(&deck())
+}
+
+fn imported_from(deck: &Files) -> Files {
+    let (exported, _) = built(run(deck, ENTRY, None)).expect("the deck builds");
     let pptx = write_pptx(&exported).expect("the deck exports").bytes;
     import_pptx_with_options(&pptx, &ImportOptions::default())
         .expect("the PPTX imports")
@@ -198,5 +218,159 @@ fn an_authored_deck_has_no_cleanup_item() {
         },
         &SuggestOptions::default(),
     );
+    assert!(items.is_empty(), "{items:#?}");
+}
+
+/// The `library` items of the deck of `entries` exported and imported back, with its files.
+fn library_items(tags: &str, entries: &str) -> (Files, Vec<Suggestion>) {
+    let files = imported_from(&deck_of(tags, entries));
+    let items = library_items_of(&files);
+    (files, items)
+}
+
+fn library_items_of(files: &Files) -> Vec<Suggestion> {
+    let (built, tree) = built(run(files, ENTRY, None)).expect("the import builds");
+    let src = BuildSources {
+        files,
+        built: &built,
+        tree: &tree,
+    };
+    let items = SuggestionCache::default().suggestions(&src, &SuggestOptions::default());
+    items
+        .into_iter()
+        .filter(|item| item.kind == SuggestionKind::Library)
+        .collect()
+}
+
+/// The source of the slides of `files`.
+fn slides(files: &Files) -> String {
+    files
+        .iter()
+        .filter(|(path, _)| path.starts_with("slides/"))
+        .map(|(_, bytes)| String::from_utf8(bytes.clone()).expect("a module is text"))
+        .collect()
+}
+
+#[test]
+fn shapes_a_diagram_of_the_library_draws_are_offered_as_its_call() {
+    let at = "key=\"d\" frame={{ x: \"3cm\", y: \"3cm\", width: \"12cm\", height: \"6cm\" }}";
+    let round = "key=\"d\" position=\"absolute\" inset=\"1cm auto auto 9cm\"";
+    let three = "items={[\"Plan\", \"Build\", \"Ship\"]}";
+    let cases = [
+        (
+            format!("<ProcessSteps {at} stepHeight=\"2cm\" {three} />"),
+            "ProcessSteps",
+            3,
+            "stepHeight=\"2cm\"",
+        ),
+        (
+            format!("<Cycle {round} diameter=\"6cm\" {three} />"),
+            "Cycle",
+            6,
+            "diameter=\"6cm\"",
+        ),
+        (
+            format!("<HubSpoke {round} radius=\"4cm\" center=\"Team\" {three} />"),
+            "HubSpoke",
+            7,
+            "center=\"Team\"",
+        ),
+        (
+            format!("<Venn {round} size=\"5cm\" shared=\"Both\" {three} />"),
+            "Venn",
+            4,
+            "shared=\"Both\"",
+        ),
+        (
+            format!("<Pyramid {round} width=\"9cm\" layerHeight=\"2cm\" {three} />"),
+            "Pyramid",
+            3,
+            "layerHeight=\"2cm\"",
+        ),
+        (
+            format!("<Quadrant {at} items={{[\"A\", \"B\", \"C\", \"D\"]}} />"),
+            "Quadrant",
+            4,
+            "\"D\"",
+        ),
+        (
+            format!(
+                "<Lanes {at} lanes={{[\"Design\", \"Code\"]}} steps={{2}} items={{[{{ lane: 0, step: 0, text: \"Draw\" }}, {{ lane: 1, step: 1, text: \"Write\" }}]}} />"
+            ),
+            "Lanes",
+            4,
+            "\"Write\"",
+        ),
+    ];
+    for (call, component, shapes, written) in cases {
+        let (files, items) = library_items(component, &format!("      {call}\n"));
+        let [item] = items.as_slice() else {
+            panic!("{component} is found once: {items:#?}\n{}", slides(&files))
+        };
+        assert_eq!(item.component.as_deref(), Some(component));
+        assert_eq!(item.elements.len(), shapes, "{item:#?}");
+        assert_eq!(
+            (item.equality, item.moved.as_deref()),
+            (Some(Equality::C), None),
+            "{item:#?}"
+        );
+        // The look the diagram chooses by itself is not written.
+        let (_, tree) = built(run(&files, ENTRY, None)).expect("the import builds");
+        let lowered = lower(&SLIDES_LANG, &files, Some(&tree), &item.edits).expect("it lowers");
+        let after = common::applied(&files, &lowered);
+        let source = slides(&after);
+        assert!(source.contains(&format!("<{component}")), "{source}");
+        assert!(source.contains(written), "{source}");
+        assert!(!source.contains("textSize="), "{source}");
+        assert!(library_items_of(&after).is_empty(), "{source}");
+    }
+}
+
+/// Three steps drawn as shapes: `second` is what the second states besides its place, which is
+/// `x` from the left.
+fn steps(x: &str, second: &str) -> String {
+    let step = |key: &str, preset: &str, x: &str, more: &str, text: &str| {
+        format!(
+            "      <Shape key=\"{key}\" geometry={{{{ preset: \"{preset}\", adjust: {{ adj: 50000 }} }}}} fill={{{{ scheme: \"accent1\" }}}} line=\"none\" frame={{{{ x: \"{x}\", y: \"5cm\", width: \"6cm\", height: \"2cm\" }}}} txBody={{{{ bodyPr: {{ anchor: \"ctr\", lIns: 45720, tIns: 45720, rIns: 45720, bIns: 45720 }} }}}} {more}><P align=\"ctr\"><R color={{{{ scheme: \"bg1\" }}}} size=\"14pt\">{text}</R></P></Shape>\n"
+        )
+    };
+    format!(
+        "{}{}{}",
+        step("one", "homePlate", "2cm", "", "Plan"),
+        step("two", "chevron", x, second, "Build"),
+        step("three", "chevron", "12cm", "", "Ship"),
+    )
+}
+
+#[test]
+fn steps_drawn_by_hand_are_offered_with_how_far_they_move() {
+    let (_, items) = library_items("P, R", &steps("7.05cm", ""));
+    let [item] = items.as_slice() else {
+        panic!("one item: {items:#?}")
+    };
+    assert_eq!(item.elements, ["one", "two", "three"]);
+    assert_eq!(item.design.as_deref(), Some("chevron"));
+    assert_eq!(
+        (item.equality, item.moved.as_deref()),
+        (None, Some("0.05cm")),
+        "{item:#?}"
+    );
+}
+
+#[test]
+fn shapes_no_design_draws_are_left_as_they_are() {
+    // Farther than the tolerance, and with a description a step of the diagram has not.
+    for (x, second) in [("7.5cm", ""), ("7cm", "descr=\"The second step\"")] {
+        let (files, items) = library_items("P, R", &steps(x, second));
+        assert!(items.is_empty(), "{items:#?}\n{}", slides(&files));
+    }
+}
+
+#[test]
+fn shapes_something_else_names_are_left_as_they_are() {
+    let connector = "      <Connector key=\"to\" geometry=\"straightConnector1\" from={{ shape: \"three\", site: 0 }} to={{ shape: \"styled\", site: 0 }} />\n";
+    let entries = format!("{}{connector}", steps("7cm", ""));
+    let (files, items) = library_items("Connector, P, R", &entries);
+    assert!(slides(&files).contains("three"), "{}", slides(&files));
     assert!(items.is_empty(), "{items:#?}");
 }

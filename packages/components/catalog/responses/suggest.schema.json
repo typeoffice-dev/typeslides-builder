@@ -868,6 +868,19 @@
           "description": "Whether the slide's module holds no residue of the literal form once it is applied,\nso the import marker can be taken out.",
           "type": "boolean"
         },
+        "component": {
+          "description": "The library component a `library` item calls, and the design it draws through.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "design": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "edits": {
           "description": "The source edits that apply it.",
           "items": {
@@ -891,7 +904,7 @@
               "type": "null"
             }
           ],
-          "description": "How it keeps what the deck writes; none for a `layout` item, which moves elements."
+          "description": "How it keeps what the deck writes; none for an item that moves elements."
         },
         "kind": {
           "$ref": "#/$defs/SuggestionKind"
@@ -943,6 +956,11 @@
         {
           "const": "normalise",
           "description": "The spell-check state and language of runs taken out.",
+          "type": "string"
+        },
+        {
+          "const": "library",
+          "description": "Shapes a design of a library component draws, written as a call of it.",
           "type": "string"
         }
       ]

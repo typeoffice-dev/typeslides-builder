@@ -35,8 +35,7 @@ use typeslides_registry::contract::{
 use typeslides_registry::variants::{DEFAULT_SLIDE_SIZE, slide_size};
 use typeslides_registry::{Registry, hex_sha256};
 
-use crate::beside::Beside;
-use crate::calls::{Made, Swapped, made, pinned_config, show_picture, swapped};
+use crate::calls::{Made, Swapped, made, pinned_beside, show_picture, swapped};
 use crate::frames::{
     Fills, dressed_as, filling, framed, in_the_corner, nodes, on_stage, standing_in,
 };
@@ -124,7 +123,7 @@ pub(crate) fn stage(tree: &Node, layout: Option<&str>) -> Result<Stage, QueryErr
 }
 
 /// The scratch deck of `slides` on `stage`.
-fn scratch_tree(stage: &Stage, slides: impl IntoIterator<Item = Node>) -> Evaluated {
+pub(crate) fn scratch_tree(stage: &Stage, slides: impl IntoIterator<Item = Node>) -> Evaluated {
     let mut root = stage.root.clone();
     for (i, slide) in slides.into_iter().enumerate() {
         root.children.push(Child::from(
@@ -660,9 +659,7 @@ pub(crate) fn built_alone(
     made: &Made<'_>,
     faces: &mut DocumentFaces,
 ) -> Result<Built, QueryError> {
-    let config = pinned_config(deck.files, &made.pins)?;
-    let own = config.map(|(path, text)| (path.to_string(), text.into_bytes()));
-    let beside = Beside::new(deck.files, own.into_iter().collect());
+    let beside = pinned_beside(deck.files, &made.pins)?;
     build_beside(&scratch_tree(stage, [slide]), &beside, deck.fonts, faces).map_err(|e| {
         QueryError::edit(format!(
             "{} {} does not build: {}",

@@ -21,6 +21,8 @@ use typeslides_registry::contract::{
 use typeslides_registry::pins::{self, CONFIG, Pins};
 
 use crate::ast::config_json::pinned;
+use crate::beside::Beside;
+use crate::build_diff::BuildSources;
 use crate::component_swap::carried_call;
 use crate::deck_designs::{deck_drawn, evaluated};
 use crate::designs::{Callee, Drawn, callee, put_in, removed_between};
@@ -52,7 +54,7 @@ impl NewCall {
 }
 
 /// The deck's config with `pins` in it, by its path; `None` for no pins.
-pub(crate) fn pinned_config(
+fn pinned_config(
     files: &dyn DocumentFiles,
     pins: &[LibraryPin],
 ) -> Result<Option<(&'static str, String)>, QueryError> {
@@ -70,6 +72,17 @@ pub(crate) fn pinned_config(
     };
     let pins: Vec<(String, u32)> = pins.iter().map(|p| (p.key.clone(), p.version)).collect();
     Ok(Some((CONFIG, pinned(text.as_deref(), &pins)?)))
+}
+
+/// The deck's `files` with `pins` laid in its config: what a call builds from before the edit that
+/// pins them.
+pub(crate) fn pinned_beside<'f>(
+    files: &'f dyn DocumentFiles,
+    pins: &[LibraryPin],
+) -> Result<Beside<'f>, QueryError> {
+    let config = pinned_config(files, pins)?;
+    let own = config.map(|(path, text)| (path.to_string(), text.into_bytes()));
+    Ok(Beside::new(files, own.into_iter().collect()))
 }
 
 /// A call with what draws it.
@@ -286,6 +299,22 @@ pub(crate) fn entering<'a>(
         by,
         pins: pin.into_iter().chain(brought).collect(),
     })
+}
+
+/// The versions the edit that writes a new call of `design` of the library component
+/// `component` into the deck `src` pins.
+pub(crate) fn library_pins(
+    registry: &Registry,
+    src: &BuildSources<'_>,
+    (component, design): (&str, &str),
+) -> Result<Vec<LibraryPin>, QueryError> {
+    let components = DeckComponents::of_files(registry, src.files);
+    let deck = SampleDeck {
+        files: src.files,
+        tree: src.tree,
+        fonts: None,
+    };
+    Ok(entering(registry, &components, &deck, component, design)?.pins)
 }
 
 /// [`new_call`] with what draws it.
