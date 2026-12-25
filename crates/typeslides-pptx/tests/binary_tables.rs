@@ -13,14 +13,14 @@ fn attribute(tag: &str, name: &str) -> Option<String> {
 /// The elements `tag` of `xml` that hold no element of the same name, each from its start tag to its
 /// end.
 fn elements<'a>(xml: &'a str, tag: &str) -> Vec<&'a str> {
-    let end = format!("</{tag}>");
-    xml.split(&format!("<{tag}"))
-        .skip(1)
+    let (start, end) = (format!("<{tag}"), format!("</{tag}>"));
+    xml.match_indices(&start)
+        .map(|(at, _)| &xml[at + start.len()..])
         .filter(|rest| rest.starts_with([' ', '>', '/']))
         .map(|rest| {
-            let start = rest.find('>').unwrap();
-            if rest[..start].ends_with('/') {
-                &rest[..=start]
+            let open = rest.find('>').unwrap();
+            if rest[..open].ends_with('/') {
+                &rest[..=open]
             } else {
                 rest.split(&end).next().unwrap()
             }

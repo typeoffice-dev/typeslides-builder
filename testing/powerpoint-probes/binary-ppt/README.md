@@ -29,5 +29,5 @@ A table is a group whose property 0x039F says so: a rectangle for each cell and 
 | Columns and rows | The edges of the cells give the grid. A column's width lies between its edges in EMU; a row's height is rounded to EMU by itself, and the frame is as high as its rows together |
 | Merged cells | A cell over several columns or rows states how many in its first place; every other place is covered (`hMerge`, `vMerge`) and holds nothing |
 | Borders | A line belongs to the cells on both its sides, for every row or column it runs along; a line across a cell is its diagonal. A side without a line has no border (`a:noFill`) |
-| Look of a border or a cell | What the shape leaves out has the property's own default, a black line and a white fill, and not the default of the drawing (`OfficeArtDggContainer`), which other shapes take |
+| Look of a border or a cell | What the shape leaves out has the property's own default, a black line and a white fill, and not the default the file states for its drawings (`OfficeArtDggContainer`) |
 | Text | The margins, the anchoring and the direction of the cell's text box; `horzOverflow="overflow"` always |
