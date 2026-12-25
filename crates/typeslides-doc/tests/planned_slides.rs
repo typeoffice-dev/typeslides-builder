@@ -1,10 +1,16 @@
 //! What a plan says of a slide as the deck has it: the slide's key and the words of its title
-//! placeholder, wherever the top of its shape tree holds it.
+//! placeholder, wherever the top of its shape tree holds it. And what the check of the plan says
+//! of the slides that do not stand in its order, found again only when the deck's slides or the
+//! plan change.
 
 use std::path::Path;
 
 use typecore_doc::Files;
-use typeslides_doc::{DeckModel, ENTRY, build, planned_as, read_folder, slide_title, title_shape};
+use typecore_registry::{Code, Diagnostic};
+use typeslides_doc::{
+    DeckModel, ENTRY, PLAN, PlanMemo, build, check_plan, planned_as, read_folder, slide_title,
+    title_shape,
+};
 use typeslides_registry::plan::Rhythm;
 
 /// The quarterly deck's master and theme with the slides `slides`, written in the deck module.
@@ -77,5 +83,75 @@ fn a_slide_is_planned_by_its_key_and_the_words_of_its_title_placeholder() {
             ),
             (None, None, "none".into(), String::new()),
         ]
+    );
+}
+
+/// The deck of the slides `shown`, each titled by its key, with a plan of the slides `listed`.
+fn listed_and_shown(listed: &[&str], shown: &[&str]) -> Files {
+    let slides: String = shown
+        .iter()
+        .map(|key| {
+            format!(
+                "    <Slide key=\"{key}\" layout=\"title-content\"><Title>{key}</Title></Slide>\n"
+            )
+        })
+        .collect();
+    let rows: Vec<String> = listed
+        .iter()
+        .map(|key| {
+            format!("    {{ \"key\": \"{key}\", \"title\": \"{key}\", \"coreMessage\": \"\" }}")
+        })
+        .collect();
+    let mut files = deck(&slides);
+    files.insert(
+        PLAN.into(),
+        format!(
+            "{{\n  \"audience\": \"\", \"purpose\": \"\", \"outcome\": \"\", \"coreMessage\": \"\",\n  \
+             \"delivery\": \"presented\", \"readingMode\": \"balanced\",\n  \"slides\": [\n{}\n  ]\n}}\n",
+            rows.join(",\n")
+        )
+        .into_bytes(),
+    );
+    files
+}
+
+/// Each finding's slide, the line of the plan it stands at and what it expects.
+fn found(findings: &[Diagnostic]) -> Vec<(&str, u32, Vec<&str>)> {
+    findings
+        .iter()
+        .map(|d| {
+            assert_eq!(d.code, Code::PlanSlideMissing, "{d:?}");
+            (
+                d.actual.as_deref().expect("a slide key"),
+                d.source.as_ref().expect("a place in the plan").line,
+                d.expected.iter().map(String::as_str).collect(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_slide_that_stands_out_of_the_plans_order_is_told_with_the_order() {
+    let mut memo = PlanMemo::default();
+    let mut check = |listed: &[&str], shown: &[&str]| {
+        let files = listed_and_shown(listed, shown);
+        let built = build(&files, ENTRY, None).expect("the deck builds");
+        let findings = check_plan(&files, &built).diagnostics;
+        // The check kept between edits says what a check of its own says.
+        assert_eq!(memo.check(&files, &built), findings);
+        findings
+    };
+    let plan = ["a", "b", "c", "d"];
+    assert_eq!(check(&plan, &["a", "b", "c", "d"]), []);
+    // One slide moved is the only one told, at its row of the plan.
+    let moved = check(&plan, &["a", "c", "d", "b"]);
+    assert_eq!(found(&moved), [("b", 6, plan.to_vec())]);
+    // A slide the deck lacks is told by the slides it has, and is out of no order.
+    let lacks = check(&["a", "x", "b", "c", "d"], &["a", "b", "c", "d"]);
+    assert_eq!(found(&lacks), [("x", 6, plan.to_vec())]);
+    let both = check(&["a", "x", "b", "c", "d"], &["d", "a", "b", "c"]);
+    assert_eq!(
+        found(&both),
+        [("x", 6, vec!["d", "a", "b", "c"]), ("d", 9, plan.to_vec()),]
     );
 }
