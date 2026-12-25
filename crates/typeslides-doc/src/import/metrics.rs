@@ -14,6 +14,7 @@ use typeslides_registry::restructure::{
     LIFTED_COMPONENTS, SCHEMA_CONTAINERS, SHAPE_COMPONENTS, Styles, box_target_with, referenced,
 };
 
+use super::places::{ImportPlace, ImportPlaces, holds_kept, keeps_a_choice};
 use crate::DocumentFiles;
 use typeslides_registry::PRESENTATION_COMPONENTS;
 
@@ -112,6 +113,16 @@ impl ImportMetrics {
     /// [`ImportMetrics::of`] for a tree whose nodes spread the shared style constants
     /// `styles` (R12): M2 reads what the constants hold as each node's own.
     pub fn of_with(root: &Node, files: &dyn DocumentFiles, styles: &Styles) -> ImportMetrics {
+        ImportMetrics::placed(root, files, styles).0
+    }
+
+    /// [`ImportMetrics::of_with`], with where the elements M1 and M2 count stand and which hold
+    /// content kept as written.
+    pub(super) fn placed(
+        root: &Node,
+        files: &dyn DocumentFiles,
+        styles: &Styles,
+    ) -> (ImportMetrics, ImportPlaces) {
         let registry = Registry::new(&PRESENTATION_COMPONENTS);
         let bytes_of = |module: &dyn Fn(&str) -> bool| -> usize {
             files
@@ -126,16 +137,19 @@ impl ImportMetrics {
             ..ImportMetrics::default()
         };
         let mut objects: BTreeMap<String, usize> = BTreeMap::new();
+        let mut places = ImportPlaces::default();
         let mut walk = Walk {
             registry: &registry,
             styles,
             out: &mut out,
             objects: &mut objects,
+            places: &mut places,
+            slide: String::new(),
         };
         walk.slides(root);
         out.objects = objects.values().sum();
         out.repeated = objects.values().map(|n| n.saturating_sub(1)).sum();
-        out
+        (out, places)
     }
 }
 
@@ -145,11 +159,24 @@ struct Walk<'a> {
     out: &'a mut ImportMetrics,
     /// Every literal prop object of a slide, printed, with how often it occurs.
     objects: &'a mut BTreeMap<String, usize>,
+    places: &'a mut ImportPlaces,
+    /// The key of the slide walked.
+    slide: String,
+}
+
+/// Where a frame element stands.
+#[derive(Clone, Copy, Default)]
+struct Held {
+    /// A `Box` places it.
+    in_box: bool,
+    /// It stands in for a choice of alternate content kept as written.
+    for_kept: bool,
 }
 
 impl Walk<'_> {
     fn slides(&mut self, node: &Node) {
         if node.component == "Slide" {
+            self.slide = node.key.clone().unwrap_or_default();
             self.part(node);
             return;
         }
@@ -168,17 +195,31 @@ impl Walk<'_> {
             if n.component == "Notes" {
                 continue;
             }
-            self.element(n, false);
+            self.element(n, Held::default());
+        }
+    }
+
+    /// Where `node` stands in the slide walked.
+    fn place(&self, node: &Node) -> ImportPlace {
+        ImportPlace {
+            slide: self.slide.clone(),
+            element: node.key.clone(),
         }
     }
 
     /// A frame element, or a node a frame element holds.
-    fn element(&mut self, node: &Node, in_box: bool) {
+    fn element(&mut self, node: &Node, held: Held) {
         let frame = self.is_frame(node);
         if node.component == "Box" {
             for child in &node.children {
                 if let Child::Node(n) = child {
-                    self.element(n, true);
+                    self.element(
+                        n,
+                        Held {
+                            in_box: true,
+                            ..held
+                        },
+                    );
                 }
             }
             self.counts(node, false);
@@ -188,11 +229,16 @@ impl Walk<'_> {
             self.out.frame_elements += 1;
             if self.registry.is_library(&node.component) {
                 self.out.library_elements += 1;
+                self.places.library.push(self.place(node));
             }
-            if in_box || box_target_with(node, self.styles) {
+            if held.for_kept || holds_kept(node, &|n| self.is_frame(n)) {
+                self.places.kept.push(self.place(node));
+            }
+            if held.in_box || box_target_with(node, self.styles) {
                 self.out.box_targets += 1;
-                if in_box {
+                if held.in_box {
                     self.out.boxed += 1;
+                    self.places.boxed.push(self.place(node));
                 }
             }
         }
@@ -200,9 +246,18 @@ impl Walk<'_> {
             node,
             frame || matches!(node.component.as_str(), "P" | "R" | "Field"),
         );
+        let keeps = keeps_a_choice(node);
         for child in &node.children {
             if let Child::Node(n) = child {
-                self.element(n, false);
+                // The fallback's own element, not what that element holds.
+                let for_kept = (keeps && n.component == "Fallback") || (held.for_kept && !frame);
+                self.element(
+                    n,
+                    Held {
+                        in_box: false,
+                        for_kept,
+                    },
+                );
             }
         }
     }

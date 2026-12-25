@@ -7,7 +7,7 @@ use std::fmt;
 
 use typeslides_registry::restructure::Rewrite;
 
-use super::ImportMetrics;
+use super::{ImportMetrics, ImportPlaces};
 
 /// One rewrite's count.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -43,6 +43,8 @@ pub struct ImportReport {
     pub unmarked: Vec<String>,
     /// The stop criteria's metrics of the slides written.
     pub metrics: ImportMetrics,
+    /// Where the elements the metrics count stand, and the ones kept as the package wrote them.
+    pub places: ImportPlaces,
     /// How many times the import built the whole deck to prove a form: the literal deck, the
     /// restructured one, the `Box`es' candidates and the printed deck with its marks. Each
     /// is one pass over the deck, so the proofs cost this many passes however many elements

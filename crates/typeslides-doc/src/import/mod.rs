@@ -10,6 +10,7 @@ mod forms;
 mod inherited;
 mod metrics;
 mod normalise;
+mod places;
 mod report;
 mod restructure;
 mod returned;
@@ -41,6 +42,7 @@ pub use default_master::{
 pub(crate) use forms::form_of as element_form;
 pub(crate) use inherited::omit_in as omit_inherited_in;
 pub use metrics::ImportMetrics;
+pub use places::{ImportPlace, ImportPlaces};
 pub use report::{ImportReport, RewriteCount};
 
 use crate::{package_diagnostics_deferred, package_diagnostics_with};
@@ -432,7 +434,7 @@ fn import_read(
     report.builds = verdict::builds_counted();
     report.unmarked = unmarked;
     if measure {
-        report.metrics = ImportMetrics::of_with(&root, &sources, &shared.styles);
+        (report.metrics, report.places) = ImportMetrics::placed(&root, &sources, &shared.styles);
     }
     let mut findings: Vec<String> = package
         .findings

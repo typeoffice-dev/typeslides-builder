@@ -663,6 +663,25 @@ fn alternate_content_and_transitions_are_restructured_too() {
         );
         assert_eq!(report.metrics.bare_numbers, 0, "{deck}: {report}");
         assert!(report.metrics.frame_elements > 0, "{deck}");
+        // Every element counted is told where it stands.
+        let places = &report.places;
+        assert_eq!(places.boxed.len(), report.metrics.boxed, "{deck}");
+        assert_eq!(
+            places.library.len(),
+            report.metrics.library_elements,
+            "{deck}"
+        );
+        let told = places
+            .boxed
+            .iter()
+            .chain(&places.library)
+            .chain(&places.kept);
+        for place in told {
+            assert!(
+                restructured.slide_ids.contains_key(&place.slide),
+                "{place:?}"
+            );
+        }
         assert_eq!(
             same_deck(
                 &built(&literal.files),
