@@ -19,6 +19,8 @@ use typecore_draw::{
     Affine, DisplayList, EdgeMode, Fill, FillRule, GradientStop, Group, Item, LinearGradient, Mask,
     MaskKind, Opacity, Paint, Path, PathEl, PathItem, Point, Rect, Spread, Stops,
 };
+use typecore_model::relationship::Relationship;
+use typeslides_model::deck::{Deck, Slide};
 use typeslides_model::schema::{p, p14, p159};
 
 use crate::apply::picture_mask;
@@ -28,6 +30,7 @@ use crate::fitted::{self, Fitted};
 use crate::flip;
 use crate::noise;
 use crate::soft;
+use crate::targets::made_from;
 use crate::timeline::Unplayed;
 use crate::{Frame, Played};
 use typecore_render::merge::{absorb, prefixed};
@@ -143,7 +146,34 @@ pub struct Transition {
     pub random: bool,
 }
 
+/// The `p:transition` that brings `slide` in, with the relationships its sound goes by: the
+/// slide's own, also where it names no transition, else its layout's, else its master's, each
+/// whole, with its length, its sound and its time to move on (PowerPoint 16.114's movie,
+/// `testing/powerpoint-probes/transition-cuts`).
+#[must_use]
+pub fn stated<'d>(
+    deck: &'d Deck,
+    slide: &'d Slide,
+) -> Option<(&'d p::SlideTransition, &'d [Relationship])> {
+    if let Some(own) = slide.slide.transition.as_deref() {
+        return Some((own, &slide.rels));
+    }
+    let (m, l) = made_from(deck, slide)?;
+    let master = &deck.masters[m];
+    let layout = &master.layouts[l];
+    if let Some(above) = layout.layout.transition.as_deref() {
+        return Some((above, &layout.rels));
+    }
+    Some((master.master.transition.as_deref()?, &master.rels))
+}
+
 impl Transition {
+    /// The transition a show brings `slide` of `deck` in by ([`stated`], [`Transition::of`]).
+    #[must_use]
+    pub fn into_slide(deck: &Deck, slide: &Slide) -> Option<Self> {
+        Self::of(stated(deck, slide).map(|(t, _)| t), &slide.key)
+    }
+
     /// The transition into a slide whose `p:transition` is `t` and whose provenance key is
     /// `key`; `None` when it states none, which shows the slide at once. `p:random` is resolved
     /// here to the transition [`random_pick`] gives for the key.
@@ -337,8 +367,9 @@ impl Transition {
 
     /// `kind` lasting `duration`, but a plain cut, which shows the slide at once whatever
     /// length it states: PowerPoint 16.114's movie shows the next slide in the frame after the
-    /// slide's time is up (testing/vrt/cases/playback-authoring). Through black it shows black
-    /// for the length.
+    /// slide's time is up (testing/vrt/cases/playback-authoring). One through black keeps its
+    /// length: the slide before stays for the first half of it, and black for the second
+    /// (`testing/powerpoint-probes/transition-cuts`).
     fn settled(kind: TransitionKind, duration: u32, random: bool) -> Self {
         let duration = match kind {
             TransitionKind::Cut {
@@ -378,9 +409,7 @@ impl Transition {
                 | TransitionKind::Strips(_)
                 | TransitionKind::Blinds { .. }
                 | TransitionKind::Checker { .. }
-                | TransitionKind::Cut {
-                    through_black: false
-                }
+                | TransitionKind::Cut { .. }
         )
     }
 }
@@ -669,6 +698,8 @@ pub fn transition(
     let items = match transition.kind {
         TransitionKind::Cut { through_black } => {
             if through_black && u < 0.5 {
+                vec![Item::Group(a())]
+            } else if through_black && u < 1.0 {
                 vec![black(bounds)?]
             } else {
                 vec![Item::Group(b())]

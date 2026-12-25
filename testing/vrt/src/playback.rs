@@ -27,7 +27,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use typecore_font::FontFace;
 use typeslides_model::deck::Deck;
-use typeslides_playback::transition::Transition;
+use typeslides_playback::transition::{Transition, stated};
 use typeslides_playback::{
     At, Fired, Frame, Heard, Input, Position, Route, ShowPlan, SlidePicture, SlideRedraw,
     SlideTimeline, play_redrawn, transition_into, transition_into_as,
@@ -453,7 +453,7 @@ fn draw(
                 ]);
             };
             let into = &deck.slides[index];
-            let choices = Transition::choices(into.slide.transition.as_deref(), &into.key);
+            let choices = Transition::choices(stated(deck, into).map(|(t, _)| t), &into.key);
             if choices.is_empty() {
                 return Err(format!("slide {slide} states no transition").into());
             }

@@ -262,10 +262,17 @@ impl Reader<'_> {
             let formula = tav.fmla.as_deref().and_then(|f| Formula::parse(f).ok());
             keys.push(Key { at, value, formula });
         }
-        let attr_value = |s: &Option<String>| s.as_deref().map(text_value);
+        let attr_value = |s: &Option<String>| s.as_deref().map(stated_value);
         let sum_by = keys.is_empty() && b.by.is_some() && b.from.is_none() && b.to.is_none();
         if keys.is_empty() {
-            match (attr_value(&b.from), attr_value(&b.to), attr_value(&b.by)) {
+            let ends = (attr_value(&b.from), attr_value(&b.to), attr_value(&b.by));
+            let unread = |v: &Option<Value>| matches!(v, Some(Value::Text(_)));
+            if property.is_number() && [&ends.0, &ends.1, &ends.2].into_iter().any(unread) {
+                // PowerPoint 16.114 plays nothing of a behaviour one of whose values does not
+                // read, whatever the others say (`testing/powerpoint-probes/time-dials`).
+                return None;
+            }
+            match ends {
                 (from, Some(to), _) => {
                     keys.push(Key {
                         at: 0.0,
@@ -550,6 +557,17 @@ fn shape_target(c_bhvr: &p::TLCommonBehaviorData) -> Option<String> {
     match c_bhvr.tgt_el.as_deref()?.choice.as_ref()? {
         p::TLTimeTargetElementChoiceChoice::SpTgt(sp) => sp.spid.clone(),
         _ => None,
+    }
+}
+
+/// A value a `p:anim` states in `from`, `to` or `by`: a number, or a formula, which stands in
+/// brackets as a whole there (`(#ppt_w/2)`). Any other text is a word.
+fn stated_value(s: &str) -> Value {
+    let s = s.trim();
+    let bracketed = s.starts_with('(') && s.ends_with(')');
+    match text_value(s) {
+        Value::Formula(_) if !bracketed => Value::Text(s.to_owned()),
+        value => value,
     }
 }
 
