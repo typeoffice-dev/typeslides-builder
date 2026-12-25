@@ -388,8 +388,8 @@ pub fn published_of(path: &str) -> Option<(String, u32)> {
 }
 
 /// The finding of the file `file` that is one with the file `other` where letter case does not
-/// count, or that stands twice in what the kit was read from.
-pub fn twice(file: &str, other: &str) -> KitFinding {
+/// count.
+fn twice(file: &str, other: &str) -> KitFinding {
     KitFinding::at(KitReason::FileTwice, file)
         .with("file", file)
         .with("other", other)
