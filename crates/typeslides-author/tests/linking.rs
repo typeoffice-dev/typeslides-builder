@@ -39,9 +39,12 @@ fn a_value_used_otherwise_is_not_a_child_value_import() {
     let found = values(
         "import { Presentation, Section } from \"@typeslides/components\";\nimport a from \"./slides/a\";\nimport b from \"./slides/b\";\nimport c from \"./slides/c\";\nimport D from \"./slides/d\";\nimport e from \"./slides/e\";\nconst list = [b];\nexport default <Presentation>{a}{a}{list}<Section>{c}{[c].map((x) => x)}<D />{e.title}</Section></Presentation>;\n",
     );
-    // `a` is only ever a child, however often.
-    assert!(found.contains("./slides/a"), "{found:?}");
-    for specifier in ["./slides/b", "./slides/c", "./slides/d", "./slides/e"] {
+    // `a` is only ever a child, however often. `D` stands as an element type, which counts as
+    // a child use too: its module's value is drawn where the element stands.
+    for specifier in ["./slides/a", "./slides/d"] {
+        assert!(found.contains(specifier), "{specifier}: {found:?}");
+    }
+    for specifier in ["./slides/b", "./slides/c", "./slides/e"] {
         assert!(!found.contains(specifier), "{specifier}: {found:?}");
     }
 }
