@@ -37,7 +37,7 @@
 - Section: A named run of slides.
 - Slide: A slide: the layout it follows, its shapes, its effects, its notes and its comments.
 - Theme: A theme: the color scheme, font scheme and format scheme of a master.
-- ThemeOverride: A layout's, a slide's or a chart's theme override: the colors, fonts and formats it takes in place of its master's theme.
+- ThemeOverride: Colors, fonts and formats a layout, slide or chart takes instead of its master's theme.
 - Variant: Children kept only in some document variants.
 - ViewProperties: A presentation's views and its snap grid.
 
