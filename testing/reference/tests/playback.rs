@@ -1,11 +1,12 @@
 //! The playback mode's reading of a movie: still states, changes and the frames kept, on a
 //! movie of thumbnails made here.
 
+use std::fs;
 use std::path::Path;
 
 use typeslides_reference::playback::{
-    Frames, PlannedSlide, STILL, job_deck_name, keep, movie_length_ms, plan_still,
-    planned_length_ms, read_gap_ms, read_plan, read_timeline, verify_movie,
+    Frames, PlannedSlide, STILL, Spans, job_deck_name, keep, movie_length_ms, plan_still,
+    planned_length_ms, read_gap_ms, read_plan, read_timeline, read_timeline_within, verify_movie,
 };
 
 /// A movie at 30 frames a second (20 ticks of 1/600 s) whose frames show `levels`, one
@@ -93,6 +94,79 @@ fn an_encoder_refresh_inside_a_still_state_does_not_split_it() {
     assert_eq!(timeline.stills.len(), 3);
 }
 
+#[test]
+fn black_held_inside_a_transition_is_no_state_of_a_slide() {
+    // A cut through black: slide 1 still, a click step, still, six frames of black, slide 2.
+    let mut levels = vec![(10, RED); 6];
+    levels.extend((1..=6).map(|k| (10 + 20 * k, RED)));
+    levels.extend(vec![(130, RED); 6]);
+    levels.extend(vec![(0, [0, 0, 0]); 6]);
+    levels.extend(vec![(200, BLUE); 6]);
+    let mut plan = plan();
+    plan[1].transition_ms = Some(400);
+    plan[1].transition = Some("cut(thruBlk=1)".to_owned());
+    let timeline = read_timeline(&movie(&levels), &plan).expect("the movie matches the plan");
+    assert_eq!(timeline.stills.len(), 3);
+    let cut = &timeline.changes[1];
+    assert_eq!((cut.slide, cut.first, cut.last), (2, 18, 23));
+    // Black for its second half, six frames: it starts six frames before the black.
+    assert_eq!(cut.start, 2 * 17 * 20 + 20 - 6 * 40);
+}
+
+/// The start of the transition of a movie that shows it for `shown` frames from the twelfth on
+/// (halves of a tick of 1/600 s), planned 500 ms long under the name `name`.
+fn transition_start(shown: u8, name: Option<&str>, spans: &str) -> Result<i64, String> {
+    let mut levels = vec![(10, RED); 12];
+    levels.extend((1..=shown).map(|k| (10 + 20 * k, BLUE)));
+    levels.extend(vec![(250, BLUE); 6]);
+    let mut plan = plan();
+    plan[0].steps.clear();
+    plan[1].transition_ms = Some(500);
+    plan[1].transition = name.map(str::to_owned);
+    let timeline = read_timeline_within(&movie(&levels), &plan, STILL, &Spans::read(spans)?)?;
+    Ok(timeline.changes[0].start)
+}
+
+#[test]
+fn a_transition_is_placed_by_the_part_of_its_length_it_shows() {
+    let spans = r#"{"even": [0.2, 0.8], "late": [0.4, 1.0], "early": [0.0, 0.6]}"#;
+    // Nine frames shown of 500 ms, fifteen frames: from half a frame before the twelfth frame.
+    // As long unseen at either end is what a name that tells nothing reads too.
+    let even = transition_start(9, Some("even"), spans).expect("it reads");
+    assert_eq!(even, 2 * 11 * 20 + 20 - 3 * 40);
+    assert_eq!(transition_start(9, None, spans), Ok(even));
+    // Unseen for its first 200 ms, or its last: six frames earlier, or none.
+    let late = transition_start(9, Some("late"), spans).expect("it reads");
+    assert_eq!(late, 2 * 11 * 20 + 20 - 6 * 40);
+    let early = transition_start(9, Some("early"), spans).expect("it reads");
+    assert_eq!(early, 2 * 11 * 20 + 20);
+    let refused = transition_start(9, Some("other"), spans);
+    assert!(refused.is_err_and(|e| e.contains("other")));
+    assert!(Spans::read(r#"{"back": [0.8, 0.2]}"#).is_err());
+}
+
+#[test]
+fn every_transition_the_playback_cases_name_has_its_span() {
+    let spans = Spans::measured().expect("the measured spans read");
+    let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../vrt/cases");
+    let mut named = 0;
+    for case in fs::read_dir(cases).expect("the VRT's cases") {
+        let plan = case.expect("a case").path().join("deck.json");
+        if !plan.is_file() {
+            continue;
+        }
+        let text = fs::read_to_string(&plan).expect("the plan reads");
+        for slide in read_plan(&text).expect("the plan parses") {
+            let (Some(name), Some(1..)) = (&slide.transition, slide.transition_ms) else {
+                continue;
+            };
+            spans.of(name).expect("a span");
+            named += 1;
+        }
+    }
+    assert!(named > 0);
+}
+
 /// The movie of `still_states_and_changes_are_read_in_the_plans_order`: slide 1 still, a click
 /// step, still, a transition into slide 2, still; 27 frames, 900 ms.
 fn two_slide_movie() -> Frames {
@@ -145,6 +219,7 @@ fn a_movie_is_checked_against_the_plans_slides_and_length() {
         background: [0x30, 0xD0, 0x30],
         steps: vec![],
         transition_ms: Some(100),
+        transition: None,
         length_ms: None,
     });
     let refused = verify_movie(&frames, &longer, gap, STILL).expect_err("a slide is missing");

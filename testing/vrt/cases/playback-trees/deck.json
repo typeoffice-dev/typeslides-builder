@@ -15,7 +15,8 @@
     1000,
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "end-after-delay",
@@ -23,7 +24,8 @@
    "steps": [
     1300
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "end-after-delay-late",
@@ -31,7 +33,8 @@
    "steps": [
     1800
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "end-sync-first",
@@ -39,7 +42,8 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "time-filter",
@@ -47,13 +51,15 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "end",
    "background": "D08080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   }
  ],
  "step_ms": 1000,

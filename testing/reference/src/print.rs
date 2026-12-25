@@ -1471,7 +1471,10 @@ mod tests {
             "/c/typeslides-powerpoint/reference-421/0-notes.pptx",
             folder
         ));
-        assert!(!own_copy("/c/typeslides-powerpoint/open-24852/deck.pptx", folder));
+        assert!(!own_copy(
+            "/c/typeslides-powerpoint/open-24852/deck.pptx",
+            folder
+        ));
         assert!(!own_copy(
             "/c/typeslides-powerpoint/w5-notes-probe/notes.pptx",
             folder

@@ -15,7 +15,8 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "push(dir=u)"
   },
   {
    "name": "wipe-split",
@@ -23,7 +24,8 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "zoom-float-in",
@@ -31,7 +33,8 @@
    "steps": [
     2000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "wipe(dir=r)"
   },
   {
    "name": "fade-out-spin",
@@ -39,7 +42,8 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "cover(dir=l)"
   },
   {
    "name": "grow-transparency-path",
@@ -47,121 +51,141 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "pull(dir=r)"
   },
   {
    "name": "split",
    "background": "D08080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "split(dir=out,orient=horz)"
   },
   {
    "name": "zoom",
    "background": "308080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "zoom(dir=in)"
   },
   {
    "name": "circle",
    "background": "8030D0",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "circle"
   },
   {
    "name": "diamond",
    "background": "D03030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "diamond"
   },
   {
    "name": "plus",
    "background": "D0D080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "plus"
   },
   {
    "name": "wedge",
    "background": "30D080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "wedge"
   },
   {
    "name": "wheel",
    "background": "8080D0",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "wheel(spokes=4)"
   },
   {
    "name": "strips",
    "background": "D08030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "strips(dir=ru)"
   },
   {
    "name": "blinds",
    "background": "308030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "blinds(dir=horz)"
   },
   {
    "name": "checker",
    "background": "803080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "checker(dir=horz)"
   },
   {
    "name": "comb",
    "background": "80D0D0",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "comb(dir=horz)"
   },
   {
    "name": "random-bar",
    "background": "D0D030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "randomBar(dir=vert)"
   },
   {
    "name": "newsflash",
    "background": "30D030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "newsflash"
   },
   {
    "name": "dissolve",
    "background": "808080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "dissolve"
   },
   {
    "name": "cut",
    "background": "D030D0",
    "steps": [],
-   "transition_ms": 0
+   "transition_ms": 0,
+   "transition": "cut(thruBlk=0)"
   },
   {
    "name": "fade-through-black",
    "background": "3030D0",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade(thruBlk=1)"
   },
   {
    "name": "push-left",
    "background": "803030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "push(dir=l)"
   },
   {
    "name": "wipe-up",
    "background": "80D080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "wipe(dir=u)"
   },
   {
    "name": "cover-corner",
    "background": "D080D0",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "cover(dir=rd)"
   }
  ],
  "step_ms": 1000,

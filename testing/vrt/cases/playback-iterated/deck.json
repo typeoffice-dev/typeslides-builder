@@ -14,7 +14,8 @@
    "steps": [
     1800
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "bold-by-letter",
@@ -22,7 +23,8 @@
    "steps": [
     701
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "underline-by-letter",
@@ -30,7 +32,8 @@
    "steps": [
     701
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "grow-colour-by-letter",
@@ -38,13 +41,15 @@
    "steps": [
     3300
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "end",
    "background": "80D030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   }
  ],
  "step_ms": 1000,

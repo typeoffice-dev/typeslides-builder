@@ -657,7 +657,8 @@ mod tests {
 
     #[test]
     fn only_the_folders_of_ended_processes_are_removed() {
-        let container = std::env::temp_dir().join(format!("typeslides-jobs-{}", std::process::id()));
+        let container =
+            std::env::temp_dir().join(format!("typeslides-jobs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&container);
         let mut ended = Command::new("true").spawn().expect("spawn true");
         let ended_pid = ended.id();

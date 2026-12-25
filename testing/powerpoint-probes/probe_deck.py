@@ -30,6 +30,10 @@ import zlib
 from dataclasses import dataclass, field
 
 SLIDE_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.slide+xml"
+LAYOUT_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"
+MASTER = "ppt/slideMasters/slideMaster1.xml"
+MASTER_RELS = "ppt/slideMasters/_rels/slideMaster1.xml.rels"
+MASTER_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster"
 SLIDE_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide"
 LAYOUT_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout"
 IMAGE_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"
@@ -158,3 +162,33 @@ def write_deck(base, path, slides, replace=None, extra=None):
     for name, payload in extra.items():
         zout.writestr(name, payload)
     zout.close()
+
+
+def with_layouts(base, layouts, on_master="", rels=None):
+    """The parts that put `layouts` (`{number: xml}`, the base deck's own being 1) beside each other
+    under the base deck's master, which states `on_master` after its list of layouts; `rels` holds the
+    further relationships of a layout by its number. Returns `(replace, parts, extra)`: the first and
+    the last for write_deck, the parts for one of the slides."""
+    zin = zipfile.ZipFile(base)
+    added = [number for number in layouts if number != 1]
+    ids = "".join(f'<p:sldLayoutId id="{2147483648 + n}" r:id="rIdLayout{n}"/>' for n in added)
+    listed = "".join(
+        f'<Relationship Id="rIdLayout{n}" Type="{LAYOUT_REL}" Target="../slideLayouts/slideLayout{n}.xml"/>' for n in added
+    )
+    replace = {}
+    for name, end, new in (
+        (MASTER, "</p:sldLayoutIdLst>", f"{ids}</p:sldLayoutIdLst>{on_master}"),
+        (MASTER_RELS, "</Relationships>", f"{listed}</Relationships>"),
+    ):
+        text = zin.read(name).decode()
+        if text.count(end) != 1:
+            raise SystemExit(f"{name} of the base deck holds {end} {text.count(end)} times")
+        replace[name] = text.replace(end, new).encode()
+    first = "ppt/slideLayouts/slideLayout1.xml"
+    bodies = {1: zin.read(first).decode(), **layouts}
+    parts = {f"ppt/slideLayouts/slideLayout{n}.xml": (LAYOUT_TYPE, xml.encode()) for n, xml in bodies.items()}
+    to_master = ("rId1", MASTER_REL, "../slideMasters/slideMaster1.xml")
+    extra = {
+        f"ppt/slideLayouts/_rels/slideLayout{n}.xml.rels": relationships(to_master, *(rels or {}).get(n, ())) for n in bodies
+    }
+    return replace, parts, extra

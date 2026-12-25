@@ -10,61 +10,71 @@
    "name": "blinds-horizontal",
    "background": "808030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "blinds(dir=horz)"
   },
   {
    "name": "blinds-vertical",
    "background": "D03080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "blinds(dir=vert)"
   },
   {
    "name": "checker-horizontal",
    "background": "303080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "checker(dir=horz)"
   },
   {
    "name": "checker-vertical",
    "background": "30D0D0",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "checker(dir=vert)"
   },
   {
    "name": "zoom-in",
    "background": "80D030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "zoom(dir=in)"
   },
   {
    "name": "zoom-out",
    "background": "D08080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "zoom(dir=out)"
   },
   {
    "name": "cover-left",
    "background": "308080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "cover(dir=l)"
   },
   {
    "name": "cover-down-right",
    "background": "8030D0",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "cover(dir=rd)"
   },
   {
    "name": "pull-right",
    "background": "D03030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "pull(dir=r)"
   },
   {
    "name": "pull-up",
    "background": "D0D080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "pull(dir=u)"
   }
  ],
  "step_ms": 1000,

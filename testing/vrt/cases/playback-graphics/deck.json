@@ -21,7 +21,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "bar-by-series-element",
@@ -33,7 +34,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "bar-by-category-element",
@@ -45,7 +47,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "bar-series-by-index",
@@ -56,7 +59,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "pie-by-category",
@@ -68,7 +72,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "line-by-series",
@@ -79,7 +84,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "line-by-category",
@@ -91,7 +97,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "scatter-by-series",
@@ -102,7 +109,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "bubble-by-series-element",
@@ -114,7 +122,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "radar-by-series",
@@ -125,7 +134,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "stock-by-series",
@@ -136,7 +146,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "stock-by-category",
@@ -148,7 +159,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "doughnut-by-series",
@@ -158,7 +170,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "doughnut-by-category",
@@ -170,7 +183,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "combo-by-series",
@@ -181,7 +195,8 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "combo-by-category",
@@ -193,13 +208,15 @@
     1,
     1
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "end",
    "background": "D0D030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   }
  ],
  "step_ms": 1000,
