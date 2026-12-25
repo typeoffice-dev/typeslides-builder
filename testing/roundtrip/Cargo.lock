@@ -2381,6 +2381,7 @@ dependencies = [
  "serde_json",
  "typecore-author",
  "typecore-registry",
+ "typeslides-model",
  "typeslides-registry",
 ]
 
@@ -2470,6 +2471,7 @@ dependencies = [
  "typecore-model",
  "typecore-ooxml",
  "typecore-registry",
+ "typecore-text",
  "typecore-units",
  "typeslides-model",
 ]
