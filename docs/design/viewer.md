@@ -1416,26 +1416,26 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 
 ## 세션과 빌더에서 읽는 값
 
-화면마다 읽는 답이다. 「만들 답」은 아직 어느 크레이트도 돌려주지 않는 값이며, 그 화면은 그 답이 생긴 뒤에 상태를 그린다.
+화면마다 읽는 답이다.
 
-| 화면 | 지금 있는 답 | 만들 답 |
-| --- | --- | --- |
-| 열기 | `Session::view`(폴더), `typeslides_doc::import_pptx`와 `Session::view_files`(PPTX), `SessionError` | 덱 모듈이 없는 폴더를 다른 오류와 구분하는 종류 |
-| 기본 보기와 슬라이드 목록 | `Session::built`(`Built::deck`의 슬라이드, 섹션, 숨김), `Canvas::new(deck, index, options).mode(Mode::Read)`, `SlideCache`의 그림과 미리 보기, `CanvasError`(그리지 못한 슬라이드) | |
-| 발표자 노트 창 | `typeslides_render::render_notes_pane`(노트 페이지 본문 개체 틀의 문단을 창 너비로 줄을 바꿔 그린 그리기 목록과 글자 상자. 열쇠는 노트 페이지와 같은 `notes:<슬라이드 열쇠>/<자리>`), 편집 중에는 `render_notes_pane_composing` | |
-| 빌드하는 중 | `Session::view_following` · `Session::view_pptx_following`에 넘긴 `BuildProgress`, `BuildState::of`(단계와 만든 슬라이드 수, 전체 수). 처음 빌드는 데스크톱에서 세션 스레드가 화면 스레드 밖에서 하고, 웹에서는 `Memo::build_stepping`이 프레임 사이에 나누어 한 프레임에 8 ms까지 하며 모듈 8개를 실행하거나 슬라이드 하나를 만들거나 부분 하나를 배치할 때마다 멈춘다. 편집으로 다시 하는 빌드는 나누지 않는다 | |
-| 빌드하지 못함 | `Session::problem`(`DocError`), `Session::placed_problems`와 `typeslides_doc::place_diagnostics`(진단마다 슬라이드 번호와 요소 설명: 컴포넌트 이름의 키와 요소의 글자. 파일 이름과 원문 위치는 없다) | |
-| 바깥 변경 | `Session::poll`, `Session::take_drawn_changes`(`PartChanges`), `Session::watch_pending`, `Session::state`(`State`: 빌드 상태, 쓰기 잠금을 잡은 프로그램 `Holder`, 출처 `SourceState`의 `Followed` · `Fixed` · `Gone`), `Session::reimport_problem`(다시 가져오지 못한 이유) | |
-| 찾기 | `DrawnSlide::text`의 `SlideText::search`(슬라이드가 그린 글자, 결과 목록의 앞뒤 문맥), `render_notes_pane`이 그린 노트의 `SlideText::search`(노트 결과와 그 글자 상자) | |
-| 여러 슬라이드, 읽기용 보기 | 기본 보기와 같다 | |
-| 슬라이드 쇼, 발표자 보기 | 기본 보기의 답, 그리기 목록의 `Link::Internal`과 URL 링크, `typeslides_playback`의 쇼 계획(`ShowPlan`: 순서, 다음 위치, 다음 변화 시각)과 슬라이드 타임라인(`SlideTimeline`), 위치의 그림(`play`), 화면 전환 합성(`transition_into`) | 미디어의 포스터 그림 |
-| PDF로 내보내기 | `typecore_pdf::export`, 숨긴 슬라이드 표시 | 설치된 글꼴로 배치한 슬라이드와 글꼴 이름(`FontReport`의 단계) |
-| 글꼴 대체, 이 컴퓨터의 글꼴 | 캔버스가 슬라이드를 그리며 기록한 `DrawingFonts`(`DrawingFonts::recording`, `SlideCache::fonts`: 슬라이드마다 다른 글꼴로 그린 글꼴, 답한 단계, 대신 쓴 글꼴, 설치된 글꼴에 물은 이름과 답한 글꼴 `DrawingFonts::installed`), `DocumentFontUse::of`(덱 전체의 글꼴과 쓰인 슬라이드, 설치된 글꼴로 그린 글꼴 `DocumentFontUse::installed`), `InstalledSeen::changed_families`(설치된 글꼴이 바뀐 글꼴 이름), `LayoutInfo::unread_faces`(읽지 못하거나 쓰지 않은 포함 글꼴과 fonts 폴더의 파일, 그 이유 `UnreadReason`) | |
-| 글꼴 받기 | `fonts.lock`의 묶음(`group`), 앱에 포함하는 묶음(`essential`), 파일 크기(`bytes`)와 `app_font_groups`, `draw_slide`의 `SlideDrawing::Waiting`(받지 않은 묶음이 필요한 슬라이드), `DocumentFontUse::waiting`(묶음마다 그 묶음이 필요한 슬라이드) | |
-| 문서 변형 | | 세션이 소유하는 보는 변형 조합과 그 조합의 빌드 |
-| 메모 창 | `Built::deck`의 메모 | |
-| 애니메이션 표시 | 보이는 슬라이드의 `p:timing`(`typeslides_model::effects::effect_rows`), 도형 상자(캔버스가 그린 슬라이드의 요소 상자), 고른 도형(캔버스의 선택) | |
-| 표시 언어 | `Viewer::set_language`, `RenderOptions::ui_language` | |
+| 화면 | 답 |
+| --- | --- |
+| 열기 | `Session::view`(폴더), `typeslides_doc::import_pptx`와 `Session::view_files`(PPTX), `SessionError`. 덱 모듈이 없는 폴더는 `SlidesRefusal::NotAPresentationFolder`로 다른 오류와 구분한다 |
+| 기본 보기와 슬라이드 목록 | `Session::built`(`Built::deck`의 슬라이드, 섹션, 숨김), `Canvas::new(deck, index, options).mode(Mode::Read)`, `SlideCache`의 그림과 미리 보기, `CanvasError`(그리지 못한 슬라이드) |
+| 발표자 노트 창 | `typeslides_render::render_notes_pane`(노트 페이지 본문 개체 틀의 문단을 창 너비로 줄을 바꿔 그린 그리기 목록과 글자 상자. 열쇠는 노트 페이지와 같은 `notes:<슬라이드 열쇠>/<자리>`), 편집 중에는 `render_notes_pane_composing` |
+| 빌드하는 중 | `Session::view_following` · `Session::view_pptx_following`에 넘긴 `BuildProgress`, `BuildState::of`(단계와 만든 슬라이드 수, 전체 수). 처음 빌드는 데스크톱에서 세션 스레드가 화면 스레드 밖에서 하고, 웹에서는 `Memo::build_stepping`이 프레임 사이에 나누어 한 프레임에 8 ms까지 하며 모듈 8개를 실행하거나 슬라이드 하나를 만들거나 부분 하나를 배치할 때마다 멈춘다. 편집으로 다시 하는 빌드는 나누지 않는다 |
+| 빌드하지 못함 | `Session::problem`(`DocError`), `Session::placed_problems`와 `typeslides_doc::place_diagnostics`(진단마다 슬라이드 번호와 요소 설명: 컴포넌트 이름의 키와 요소의 글자. 파일 이름과 원문 위치는 없다) |
+| 바깥 변경 | `Session::poll`, `Session::take_drawn_changes`(`PartChanges`), `Session::watch_pending`, `Session::state`(`State`: 빌드 상태, 쓰기 잠금을 잡은 프로그램 `Holder`, 출처 `SourceState`의 `Followed` · `Fixed` · `Gone`), `Session::reimport_problem`(다시 가져오지 못한 이유) |
+| 찾기 | `DrawnSlide::text`의 `SlideText::search`(슬라이드가 그린 글자, 결과 목록의 앞뒤 문맥), `render_notes_pane`이 그린 노트의 `SlideText::search`(노트 결과와 그 글자 상자) |
+| 여러 슬라이드, 읽기용 보기 | 기본 보기와 같다 |
+| 슬라이드 쇼, 발표자 보기 | 기본 보기의 답, 그리기 목록의 `Link::Internal`과 URL 링크, `typeslides_playback`의 쇼 계획(`ShowPlan`: 순서, 다음 위치, 다음 변화 시각)과 슬라이드 타임라인(`SlideTimeline`), 위치의 그림(`play`), 화면 전환 합성(`transition_into`), 미디어의 포스터 그림(그 슬라이드의 그리기 목록에 있다) |
+| PDF로 내보내기 | `typecore_pdf::export`, 숨긴 슬라이드 표시, 설치된 글꼴로 그린 슬라이드와 글꼴 이름(`DocumentFontUse::installed`) |
+| 글꼴 대체, 이 컴퓨터의 글꼴 | 캔버스가 슬라이드를 그리며 기록한 `DrawingFonts`(`DrawingFonts::recording`, `SlideCache::fonts`: 슬라이드마다 다른 글꼴로 그린 글꼴, 답한 단계, 대신 쓴 글꼴, 설치된 글꼴에 물은 이름과 답한 글꼴 `DrawingFonts::installed`), `DocumentFontUse::of`(덱 전체의 글꼴과 쓰인 슬라이드, 설치된 글꼴로 그린 글꼴 `DocumentFontUse::installed`), `InstalledSeen::changed_families`(설치된 글꼴이 바뀐 글꼴 이름), `LayoutInfo::unread_faces`(읽지 못하거나 쓰지 않은 포함 글꼴과 fonts 폴더의 파일, 그 이유 `UnreadReason`) |
+| 글꼴 받기 | `fonts.lock`의 묶음(`group`), 앱에 포함하는 묶음(`essential`), 파일 크기(`bytes`)와 `app_font_groups`, `draw_slide`의 `SlideDrawing::Waiting`(받지 않은 묶음이 필요한 슬라이드), `DocumentFontUse::waiting`(묶음마다 그 묶음이 필요한 슬라이드) |
+| 문서 변형 | `Session::variants`(덱의 축과 선택지), `Session::variant`(보는 조합), `Session::set_variant`(그 조합으로 다시 빌드한다) |
+| 메모 창 | `Built::deck`의 메모 |
+| 애니메이션 표시 | 보이는 슬라이드의 `p:timing`(`typeslides_model::effects::effect_rows`), 도형 상자(캔버스가 그린 슬라이드의 요소 상자), 고른 도형(캔버스의 선택) |
+| 표시 언어 | `Viewer::set_language`, `RenderOptions::ui_language` |
 
 ## 실시간 편집 경로
 

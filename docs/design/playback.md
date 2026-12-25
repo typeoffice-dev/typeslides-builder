@@ -1350,7 +1350,7 @@ PowerPoint 16.114 for Mac은 이렇게 쓴 덱을 복구 없이 열고 다시 �
 | `p:audio`의 `isNarration`, `p15:isNarration` | V20 | 내레이션으로 표시하고 `showNarration`에 따라 시작한다 |
 | `p:showPr`의 `showNarration` | V20 | 쇼 계획이 내레이션 노드를 시작할지 정한다 |
 | `p14:showEvtLst`의 `p14:triggerEvt`, `p14:playEvt`, `p14:stopEvt`, `p14:pauseEvt`, `p14:resumeEvt`, `p14:seekEvt` | V20 | `useTimings`가 켜진 쇼에서 기록한 시각에 클릭 입력과 미디어 명령으로 재생한다 |
-| `p14:nullEvt` | V20 | 재생하지 않고 보고한다. 스펙이 뜻을 정하지 않은 기록이다 |
+| `p14:nullEvt` | V20 | 시각만 표시하고 아무것도 시작하지 않는다. 보고하지 않는다(「기록한 클릭 시간」) |
 | 슬라이드 태그 `TIMING`(태그 목록 파트의 `p:tag`) | V18d | `useTimings`가 켜진 쇼에서 기록한 시각에 클릭 단계를 시작한다(「기록한 클릭 시간」) |
 | `p14:laserTraceLst`, `p14:tracePtLst`, `p14:tracePt`, `p14:laserClr` | V20 | 레이저 점을 시각 순서대로 보간해 그린다 |
 | 잉크 동작(`p:contentPart`가 `inkAction` 관계로 가리키는 `iact:actions`) | V20 | 녹음한 시간으로 재생하는 쇼에서 획을 `startTime`부터 그린다(「녹음한 잉크」) |

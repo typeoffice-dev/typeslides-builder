@@ -13,8 +13,8 @@ use typecore_package::ReadLimits;
 use typecore_package::deferred::PackageOrigin;
 use typecore_package::{RepairDate, Unlocking};
 use typeslides_pptx::{
-    Content, PptxError, RepairLanguage, disassemble, read, read_deferred_unlocked, read_unlocked,
-    repair_zip,
+    Content, Package, PptxError, RepairLanguage, assemble, disassemble, read,
+    read_deferred_unlocked, read_unlocked, repair_zip, write,
 };
 
 fn original() -> Vec<u8> {
@@ -173,8 +173,13 @@ fn a_file_that_is_no_zip_at_all_is_not_offered_repair() {
 
 /// The deck with a graphic frame whose graphic data holds `uri` in its first slide.
 fn with_frame(uri: &str) -> Vec<u8> {
+    with_graphic(uri, &format!("<x:root xmlns:x=\"{uri}\">kept</x:root>"))
+}
+
+/// The deck with a graphic frame of the kind `uri` holding `content` in its first slide.
+fn with_graphic(uri: &str, content: &str) -> Vec<u8> {
     let frame = format!(
-        "<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"900\" name=\"Unknown 1\"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x=\"914400\" y=\"914400\"/><a:ext cx=\"3657600\" cy=\"1828800\"/></p:xfrm><a:graphic><a:graphicData uri=\"{uri}\"><x:root xmlns:x=\"{uri}\">kept</x:root></a:graphicData></a:graphic></p:graphicFrame>"
+        "<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"900\" name=\"Unknown 1\"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x=\"914400\" y=\"914400\"/><a:ext cx=\"3657600\" cy=\"1828800\"/></p:xfrm><a:graphic><a:graphicData uri=\"{uri}\">{content}</a:graphicData></a:graphic></p:graphicFrame>"
     );
     rewritten(&original(), |name, data| {
         Some(if name == "ppt/slides/slide1.xml" {
@@ -277,6 +282,33 @@ fn a_graphic_frame_of_a_kind_powerpoint_reads_is_no_damage() {
             result.err()
         );
     }
+}
+
+/// PowerPoint 16.114 asks to repair a deck whose OLE object has no preview picture (`p:pic`). It
+/// opens here without the question, so that the rest of its slides is shown (coverage.md 「복구를
+/// 묻지 않고 여는 덱」): the slide keeps its shapes, and the object is written back as it was read.
+#[test]
+fn an_ole_object_with_no_preview_picture_is_opened_without_a_question() {
+    let object = "<p:oleObj spid=\"_x0000_s1026\" name=\"Worksheet\" showAsIcon=\"1\" imgW=\"914400\" imgH=\"457200\" progId=\"Excel.Sheet.12\"><p:embed/></p:oleObj>";
+    let bytes = with_graphic(
+        "http://schemas.openxmlformats.org/presentationml/2006/ole",
+        object,
+    );
+    let package = read(&bytes).unwrap();
+    let shapes = |package: &Package| {
+        slide_xml(package, "ppt/slides/slide1.xml")
+            .matches("<p:sp>")
+            .count()
+    };
+    assert_eq!(shapes(&package), shapes(&read(&original()).unwrap()));
+    let taken = disassemble(&package).unwrap();
+    let written = read(&write(&assemble(&taken.deck).unwrap()).unwrap()).unwrap();
+    let slide = slide_xml(&written, "ppt/slides/slide1.xml");
+    assert!(
+        slide.contains("progId=\"Excel.Sheet.12\"") && slide.contains("<p:embed"),
+        "{slide}"
+    );
+    assert_eq!(shapes(&written), shapes(&package));
 }
 
 /// The deck with a connector stating `geometry` in its first slide.

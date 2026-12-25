@@ -268,6 +268,15 @@ registry는 [components.md](components.md)에 있다.
   렌더를 비교한다.
 - 보고서는 PowerPoint 열기 검사와 같은 형식으로 빌드, 커밋, 덱 해시를 기록한다.
 
+## 복구를 묻지 않고 여는 덱
+
+PowerPoint가 열 때 복구를 묻는 덱은 제품도 묻는다([model.md](model.md) 「범위」의 「물어서 복구」). 아래 내용은 묻지 않고
+연다. 덱의 나머지 내용을 모두 보여 주는 쪽이 사용자에게 낫기 때문이다.
+
+| 내용 | PowerPoint 16.114 | TypeSlides |
+| --- | --- | --- |
+| 미리 보기 그림(`p:pic`)이 없는 OLE 개체(`p:oleObj`) | 덱을 열 때 복구를 묻는다(`testing/powerpoint-probes/pictures-text`의 `ole`) | 묻지 않고 덱을 연다. 슬라이드의 다른 요소는 모두 그리고, 그 개체만 그리지 않은 채 근사로 그린 요소의 목록(`Rendered::approximated`)에 이유와 함께 보고한다. 다시 쓸 때 개체와 내장 파일은 그대로 남는다 |
+
 ## 실행 위치
 
 | 검사 | 실행 위치 | 시점 |
