@@ -61,7 +61,7 @@ pub fn render_notes_composing<'a>(
 /// top, its top inset, the lines' height and its bottom inset, its words as `edits` leave them
 /// (none for the words as built). The box's foot where no fonts are given to measure the words
 /// with, or the box has no place.
-pub(super) fn body_foot(
+pub(crate) fn body_foot(
     deck: &Deck,
     scope: &Scope<'_>,
     body: &p::Shape,
