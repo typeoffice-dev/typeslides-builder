@@ -115,8 +115,9 @@ fn listed_and_shown(listed: &[&str], shown: &[&str]) -> Files {
     files
 }
 
-/// Each finding's slide, the line of the plan it stands at and what it expects.
-fn found(findings: &[Diagnostic]) -> Vec<(&str, u32, Vec<&str>)> {
+/// Each finding's slide, the line of the plan it stands at, what it expects, and the key of the
+/// slide element it names.
+fn found(findings: &[Diagnostic]) -> Vec<(&str, u32, Vec<&str>, Option<&str>)> {
     findings
         .iter()
         .map(|d| {
@@ -125,13 +126,14 @@ fn found(findings: &[Diagnostic]) -> Vec<(&str, u32, Vec<&str>)> {
                 d.actual.as_deref().expect("a slide key"),
                 d.source.as_ref().expect("a place in the plan").line,
                 d.expected.iter().map(String::as_str).collect(),
+                d.element.as_ref().and_then(|e| e.key.as_deref()),
             )
         })
         .collect()
 }
 
 #[test]
-fn a_slide_that_stands_out_of_the_plans_order_is_told_with_the_order() {
+fn a_slide_that_stands_out_of_the_plans_order_is_told_with_the_slide_it_belongs_beside() {
     let mut memo = PlanMemo::default();
     let mut check = |listed: &[&str], shown: &[&str]| {
         let files = listed_and_shown(listed, shown);
@@ -143,15 +145,58 @@ fn a_slide_that_stands_out_of_the_plans_order_is_told_with_the_order() {
     };
     let plan = ["a", "b", "c", "d"];
     assert_eq!(check(&plan, &["a", "b", "c", "d"]), []);
-    // One slide moved is the only one told, at its row of the plan.
+    // One slide moved is the only one told, at its row of the plan: `b` belongs before `c`.
     let moved = check(&plan, &["a", "c", "d", "b"]);
-    assert_eq!(found(&moved), [("b", 6, plan.to_vec())]);
+    assert_eq!(found(&moved), [("b", 6, vec!["c"], Some("b"))]);
+    assert!(moved[0].message.contains("\"b\" (\"b\") before \"c\""));
+    let first = check(&plan, &["d", "a", "b", "c"]);
+    assert_eq!(found(&first), [("d", 8, vec!["c"], Some("d"))]);
+    assert!(first[0].message.contains("after \"c\""));
+    // Of two blocks that changed places one is told, each slide by one it stands wrong of.
+    let blocks = check(&plan, &["c", "d", "a", "b"]);
+    assert_eq!(
+        found(&blocks),
+        [
+            ("a", 5, vec!["c"], Some("a")),
+            ("b", 6, vec!["c"], Some("b")),
+        ]
+    );
     // A slide the deck lacks is told by the slides it has, and is out of no order.
     let lacks = check(&["a", "x", "b", "c", "d"], &["a", "b", "c", "d"]);
-    assert_eq!(found(&lacks), [("x", 6, plan.to_vec())]);
+    assert_eq!(found(&lacks), [("x", 6, plan.to_vec(), None)]);
     let both = check(&["a", "x", "b", "c", "d"], &["d", "a", "b", "c"]);
     assert_eq!(
         found(&both),
-        [("x", 6, vec!["d", "a", "b", "c"]), ("d", 9, plan.to_vec()),]
+        [
+            ("x", 6, vec!["d", "a", "b", "c"], None),
+            ("d", 9, vec!["c"], Some("d")),
+        ]
     );
+}
+
+#[test]
+fn a_slide_out_of_order_is_named_where_it_stands_once_its_deck_has_sections() {
+    let mut files = listed_and_shown(&["a", "b", "c"], &["b", "c", "a"]);
+    let mut memo = PlanMemo::default();
+    let built = build(&files, ENTRY, None).expect("the deck builds");
+    assert_eq!(found(&memo.check(&files, &built))[0].3, Some("a"));
+    let made = memo.findings_made();
+    memo.check(&files, &built);
+    assert_eq!(memo.findings_made(), made, "nothing changed");
+
+    // The slides stay as they are, each at another place in the tree of elements.
+    let entry = String::from_utf8(files[ENTRY].clone()).expect("the deck module is text");
+    let sectioned = entry
+        .replace(
+            "    <Slide key=\"b\"",
+            "    <Section name=\"One\">\n    <Slide key=\"b\"",
+        )
+        .replace("  </Presentation>", "    </Section>\n  </Presentation>")
+        .replace("Presentation, Shape,", "Presentation, Section, Shape,");
+    assert_ne!(sectioned, entry);
+    files.insert(ENTRY.into(), sectioned.into_bytes());
+    let built = build(&files, ENTRY, None).expect("the deck builds");
+    let findings = memo.check(&files, &built);
+    assert_eq!(findings, check_plan(&files, &built).diagnostics);
+    assert_eq!(findings[0].element, built.sites.units[2].element);
 }

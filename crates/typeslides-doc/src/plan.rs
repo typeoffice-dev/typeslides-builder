@@ -15,7 +15,7 @@ use typecore_ooxml::Value;
 use typeslides_model::deck::Deck;
 use typeslides_model::schema::p;
 
-use typecore_registry::{Code, Diagnostic, Site, Source};
+use typecore_registry::{Code, Diagnostic, ElementRef, Site, Source};
 use typeslides_registry::plan::{PlanFile, Rhythm, SlidePlan};
 
 use typecore_doc::Built;
@@ -167,7 +167,10 @@ pub fn compare_plan(
     slide_sites: &[Arc<Site>],
 ) -> Vec<Diagnostic> {
     let first = first_planned(plan);
-    let mut out = not_as_listed(plan, &first, text, deck);
+    let mut out: Vec<Diagnostic> = not_as_listed(plan, &first, text, deck, slide_sites)
+        .into_iter()
+        .map(|(_, finding)| finding)
+        .collect();
     by_slide(
         plan,
         &first,
@@ -186,6 +189,11 @@ fn first_planned(plan: &PlanFile) -> BTreeMap<String, usize> {
         first.entry(planned.key.clone()).or_insert(i);
     }
     first
+}
+
+/// The element of the slide at `place`, as the build wrote its site.
+fn element_at(slide_sites: &[Arc<Site>], place: Option<usize>) -> Option<ElementRef> {
+    slide_sites.get(place?)?.element.clone()
 }
 
 /// Which of `places` are left when as few as can be are taken out for the rest to rise.
@@ -210,62 +218,101 @@ fn rising(places: &[usize]) -> Vec<bool> {
     left
 }
 
+/// A planned slide the deck has out of the plan's order.
+struct OutOfOrder<'p> {
+    /// Its place in the deck.
+    place: usize,
+    /// The key of the nearest planned slide in order that it stands on the wrong side of.
+    beside: &'p str,
+    /// Whether the plan lists it after that slide.
+    after: bool,
+}
+
+/// The fewest slides whose moves would give the deck the plan's order, by their rows of the plan;
+/// `places` holds the place in the deck of each planned slide it has, by its row.
+fn out_of_order<'p>(
+    plan: &'p PlanFile,
+    places: &[(usize, usize)],
+) -> BTreeMap<usize, OutOfOrder<'p>> {
+    let stood: Vec<usize> = places.iter().map(|(_, place)| *place).collect();
+    let in_order = rising(&stood);
+    let kept = |at: &usize| in_order[*at];
+    let key = |at: usize| plan.slides[places[at].0].key.as_str();
+    let mut out = BTreeMap::new();
+    for (at, (row, place)) in places.iter().enumerate().filter(|(at, _)| !in_order[*at]) {
+        // A slide on the right side of both its neighbours in order would be in order itself.
+        let before = (0..at).rev().find(kept).filter(|k| stood[*k] > *place);
+        let beside = before.or_else(|| (at + 1..places.len()).find(kept));
+        if let Some(beside) = beside {
+            let found = OutOfOrder {
+                place: *place,
+                beside: key(beside),
+                after: before.is_some(),
+            };
+            out.insert(*row, found);
+        }
+    }
+    out
+}
+
 /// `plan-slide-missing` for each planned key no slide of `deck` has, and for each planned slide
-/// that stands out of the plan's order, both in the plan's order. The slides out of order are the
-/// fewest whose moves would give the deck the plan's order; what the finding expects of one is
-/// that order, which names the slide itself, and of a key without a slide the deck's keys.
+/// that stands out of the plan's order ([`out_of_order`]), both in the plan's order. The finding of
+/// a key without a slide expects the deck's keys. The one of a slide out of order names the slide's
+/// element beside its row of the plan, expects the key of the slide it stands on the wrong side
+/// of, and is answered with the slide's place in the deck.
 fn not_as_listed(
     plan: &PlanFile,
     first: &BTreeMap<String, usize>,
     text: &str,
     deck: &Deck,
-) -> Vec<Diagnostic> {
-    let places: BTreeMap<&str, usize> = deck
+    slide_sites: &[Arc<Site>],
+) -> Vec<(Option<usize>, Diagnostic)> {
+    let stands: BTreeMap<&str, usize> = deck
         .slides
         .iter()
         .enumerate()
         .map(|(place, slide)| (slide.key.as_str(), place))
         .collect();
-    // The rows that plan a slide of the deck, with its place there; a key planned twice is planned
-    // by its first row.
-    let (rows, stood): (Vec<usize>, Vec<usize>) = plan
+    // A key planned twice is planned by its first row.
+    let places: Vec<(usize, usize)> = plan
         .slides
         .iter()
         .enumerate()
         .filter(|(row, planned)| first.get(&planned.key) == Some(row))
-        .filter_map(|(row, planned)| Some((row, *places.get(planned.key.as_str())?)))
-        .unzip();
-    let apart: BTreeSet<usize> = rows
-        .iter()
-        .zip(rising(&stood))
-        .filter_map(|(row, left)| (!left).then_some(*row))
+        .filter_map(|(row, planned)| Some((row, *stands.get(planned.key.as_str())?)))
         .collect();
+    let apart = out_of_order(plan, &places);
     let mut out = Vec::new();
-    for (row, planned) in plan.slides.iter().enumerate() {
-        let key = planned.key.as_str();
-        let found = if !places.contains_key(key) {
-            Diagnostic::new(
-                Code::PlanSlideMissing,
-                format!(
-                    "the plan lists slide {key:?} ({:?}), which the deck does not have",
-                    planned.title
-                ),
-            )
-            .expected(deck.slides.iter().map(|s| s.key.clone()))
-        } else if apart.contains(&row) {
-            Diagnostic::new(
-                Code::PlanSlideMissing,
-                format!(
-                    "slide {key:?} ({:?}) does not stand in the deck where the plan lists it",
-                    planned.title
-                ),
-            )
-            .expected(rows.iter().map(|row| plan.slides[*row].key.clone()))
-        } else {
-            continue;
+    for (row, SlidePlan { key, title, .. }) in plan.slides.iter().enumerate() {
+        let (place, message, expected) = match apart.get(&row) {
+            Some(slide) => {
+                let side = if slide.after { "after" } else { "before" };
+                let message = format!(
+                    "the plan lists slide {key:?} ({title:?}) {side} {:?}, and the deck does not",
+                    slide.beside
+                );
+                (Some(slide.place), message, vec![slide.beside.to_owned()])
+            }
+            None if stands.contains_key(key.as_str()) => continue,
+            None => {
+                let message = format!(
+                    "the plan lists slide {key:?} ({title:?}), which the deck does not have"
+                );
+                let keys = deck.slides.iter().map(|s| s.key.clone()).collect();
+                (None, message, keys)
+            }
         };
         let (line, column) = key_position(text, key).unwrap_or((1, 1));
-        out.push(found.actual(key).at(Some(at(line, column))));
+        let slide = Site {
+            element: element_at(slide_sites, place),
+            ..Site::default()
+        };
+        let found = Diagnostic::new(Code::PlanSlideMissing, message)
+            .actual(key.as_str())
+            .expected(expected)
+            .at(Some(at(line, column)))
+            .at(slide);
+        out.push((place, found));
     }
     out
 }
@@ -374,12 +421,16 @@ struct KeptPlan {
 pub struct PlanMemo {
     plan: Option<KeptPlan>,
     /// The deck's slide keys in order and the missing findings found for them.
-    missing: Option<(Vec<String>, Vec<Arc<Diagnostic>>)>,
+    missing: Option<(Vec<String>, Vec<Missing>)>,
     titles: BTreeMap<String, KeptTitle>,
     titled: u64,
     /// Findings made rather than handed on from the last check.
     made: u64,
 }
+
+/// A finding of the plan against the whole deck, one of a slide out of order with the slide's
+/// place.
+type Missing = (Option<usize>, Arc<Diagnostic>);
 
 /// One slide's title as a check read it, and its findings as the check made them.
 struct KeptTitle {
@@ -441,24 +492,28 @@ impl PlanMemo {
         };
         let deck_model = DeckModel::of(built);
         let deck = &deck_model.deck;
-        let same_keys = self.missing.as_ref().is_some_and(|(keys, _)| {
+        let sites = &built.sites.units;
+        let stands = self.missing.as_ref().is_some_and(|(keys, found)| {
             keys.len() == deck.slides.len()
                 && keys.iter().zip(&deck.slides).all(|(k, s)| *k == s.key)
+                && found
+                    .iter()
+                    .all(|(place, d)| place.is_none() || d.element == element_at(sites, *place))
         });
-        if !same_keys {
+        if !stands {
             let keys = deck.slides.iter().map(|s| s.key.clone()).collect();
-            let found = not_as_listed(plan, &kept.first, &kept.text, deck);
+            let found = not_as_listed(plan, &kept.first, &kept.text, deck, sites);
             self.made += found.len() as u64;
-            self.missing = Some((keys, found.into_iter().map(Arc::new).collect()));
+            let shared = found.into_iter().map(|(place, d)| (place, Arc::new(d)));
+            self.missing = Some((keys, shared.collect()));
         }
-        let mut out = self
+        let mut out: Vec<Arc<Diagnostic>> = self
             .missing
-            .as_ref()
-            .map(|(_, found)| found.clone())
-            .unwrap_or_default();
+            .iter()
+            .flat_map(|(_, found)| found.iter().map(|(_, d)| Arc::clone(d)))
+            .collect();
         let present: BTreeSet<&str> = deck.slides.iter().map(|s| s.key.as_str()).collect();
         self.titles.retain(|key, _| present.contains(key.as_str()));
-        let sites = &built.sites.units;
         for (index, slide) in deck.slides.iter().enumerate() {
             let hash = built.parts.hash_at(index);
             let site = sites.get(index);
