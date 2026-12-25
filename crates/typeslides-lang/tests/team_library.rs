@@ -491,6 +491,49 @@ fn a_name_the_deck_s_copy_has_no_more_is_told_with_the_version_raised() {
 }
 
 #[test]
+fn a_raise_writes_the_versions_before_the_current_files_and_a_record_after_what_it_names() {
+    let mut deck = deck();
+    let copy = team_copy_edits(&deck, "acme", &team(), "Badge", 1).unwrap();
+    apply(&mut deck, &copy.edits);
+    for (path, was, is) in [
+        ("components/Badge/component.json", "\"tone\"", "\"mood\""),
+        ("components/Badge/designs/basic.tsx", "ellipse", "rect"),
+        ("components/Badge/strings/en.ftl", "Badge", "Label"),
+    ] {
+        let edited = text(&deck, path).replace(was, is);
+        deck.insert(path.into(), edited.into_bytes());
+    }
+    let written = |team: &Files| -> Vec<(String, bool)> {
+        let raised = team_raise_edits(&deck, "acme", team, "Badge", "Square.").unwrap();
+        let file = |edit: SourceEdit| {
+            let file = edit
+                .file
+                .strip_prefix("components/Badge/")
+                .unwrap()
+                .to_owned();
+            (file, edit.create)
+        };
+        raised.team.into_iter().map(file).collect()
+    };
+    let of = |files: [(&str, bool); 7]| files.map(|(file, new)| (file.to_owned(), new));
+    assert_eq!(
+        written(&team()),
+        of([
+            ("designs/basic.2.tsx", true),
+            ("designs/basic.2.json", true),
+            ("component.2.json", true),
+            ("designs/basic.tsx", false),
+            ("strings/en.ftl", false),
+            ("designs/basic.json", false),
+            ("component.json", false),
+        ])
+    );
+    let first = written(&Files::new());
+    assert!(first.iter().all(|(_, new)| *new), "{first:?}");
+    assert_eq!(first[0].0, "designs/basic.1.tsx");
+}
+
+#[test]
 fn a_deck_publishes_over_no_newer_version_and_no_other_component_of_the_name() {
     let mut deck = deck();
     let copy = team_copy_edits(&deck, "acme", &team(), "Badge", 1).unwrap();

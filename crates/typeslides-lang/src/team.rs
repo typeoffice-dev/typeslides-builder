@@ -391,7 +391,11 @@ fn config_edit(
 /// What raising a team component's version writes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TeamRaise {
-    /// The team folder's files: the new version files and the current files.
+    /// The team folder's files in the order they are written: the new version files, a version's
+    /// module before its record and the contract's last, then the current files. Whoever reads
+    /// the folder in between finds no record whose files are missing, and a version file
+    /// [creates](SourceEdit::create) its file: where another wrote one of the name meanwhile,
+    /// nothing current was changed yet.
     pub team: Vec<SourceEdit>,
     /// The deck's files: its copy's contract at the new version and its pins.
     pub deck: Vec<SourceEdit>,
@@ -401,6 +405,18 @@ pub struct TeamRaise {
     pub version: Option<u32>,
     /// The design versions the deck now pins, by design id.
     pub designs: BTreeMap<String, u32>,
+}
+
+/// When the file at `path` of a team folder is written among those of a raise.
+fn write_order(path: &str) -> u8 {
+    match team_file(path) {
+        Some((_, TeamFile::Design(_, Some(_), "tsx"))) => 0,
+        Some((_, TeamFile::Design(_, Some(_), _))) => 1,
+        Some((_, TeamFile::Contract(Some(_)))) => 2,
+        Some((_, TeamFile::Strings(_) | TeamFile::Design(_, None, "tsx"))) => 3,
+        Some((_, TeamFile::Design(_, None, _))) => 4,
+        Some((_, TeamFile::Contract(None))) | None => 5,
+    }
 }
 
 /// What a version of a record changed against the one before it: the props the record had and has
@@ -648,6 +664,7 @@ pub fn team_raise_edits(
         .map(|(id, v)| (pins::design_key(component, id), *v));
     let pins: Vec<(String, u32)> = contract.into_iter().chain(of_designs).collect();
     deck_edits.push(config_edit(deck, library, &pins)?);
+    team_edits.sort_by_key(|edit| write_order(&edit.file));
     Ok(TeamRaise {
         team: team_edits,
         deck: deck_edits,
