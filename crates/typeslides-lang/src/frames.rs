@@ -117,18 +117,20 @@ pub(crate) fn filling(mut call: Node, frame: &Frame, fills: Fills) -> Node {
     )
 }
 
-/// `drawn`, what a call [`filling`] `frame` stands as, at `frame` of a stage. The box around
-/// it is one cell as long as the frame along the sides filled, so a design whose function reads
-/// nothing of its call's place fills them too, as an item stretched in the deck's layout does.
+/// `drawn`, what a call [`filling`] `frame` stands as, at `frame` of a stage. A block as wide as
+/// its content stands there itself, as one placed by itself does in the deck: a box around it
+/// would be measured by another rule than the slide's. Any other stands in a box of one cell as
+/// long as the frame along the sides filled, so a design whose function reads nothing of its
+/// call's place fills them too, as an item stretched in the deck's layout does.
 pub(crate) fn framed(drawn: Node, frame: &Frame, fills: Fills) -> Node {
-    let cell = stating(
-        Node::new("Box"),
-        [
-            ("position", "absolute".into()),
-            ("inset", format!("{}emu auto auto {}emu", frame.y, frame.x)),
-            ("display", "grid".into()),
-        ],
-    );
+    let at_frame = |node: Node| {
+        let corner = format!("{}emu auto auto {}emu", frame.y, frame.x);
+        stating(node, [("position", "absolute".into()), ("inset", corner)])
+    };
+    if !fills.width {
+        return at_frame(fills.sized(drawn, frame));
+    }
+    let cell = stating(at_frame(Node::new("Box")), [("display", "grid".into())]);
     let tracks = [
         ("gridTemplateColumns", fills.width),
         ("gridTemplateRows", fills.height),
