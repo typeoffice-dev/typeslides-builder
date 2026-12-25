@@ -5,14 +5,16 @@
 //! One edit: [`KitsLeft::read`] reads the slides an edit changed. A slide whose node is the very
 //! node of the last reading keeps what was read of it, as long as the deck holds the same
 //! designs. What stays with the deck's size is a walk of its slides.
+//! [`KitsLeft::read_stepping`] is the same reading for an owner that runs it a step at a time.
 //!
-//! Bound: one entry for each slide of the last reading that stands under a kit's master.
+//! Bound: one entry for each slide of the last reading that ended which stands under a kit's
+//! master, and of the readings let go since.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::mem;
 use std::sync::Arc;
 
 use typecore_doc::{Built, Files};
+use typecore_registry::steps::{block_on, yield_now};
 use typecore_registry::{Child, Node, Prop, Shared};
 use typeslides_registry::Registry;
 use typeslides_registry::contract::{DESIGN_PROP, DeckComponents};
@@ -70,6 +72,8 @@ struct SlideRead {
     slide: Shared,
     kit: String,
     left: Arc<SlideLeft>,
+    /// The reading that last read it or took it as it was read.
+    seen: u64,
 }
 
 /// The designs a deck holds for the components it calls: a call of one the kit draws is not
@@ -112,6 +116,8 @@ pub struct KitsLeft {
     designs: Designs,
     /// The slides read, by the pointer of their node.
     slides: HashMap<usize, SlideRead>,
+    /// The number of the reading running or last run.
+    reading: u64,
     /// How many slides were read rather than kept, over every reading.
     read: usize,
 }
@@ -121,6 +127,19 @@ impl KitsLeft {
     /// the first such slide first. The deck is `files`, evaluated to `tree` and built as
     /// `built`.
     pub fn read(
+        &mut self,
+        registry: &Registry,
+        files: &Files,
+        tree: &Node,
+        built: &Built,
+    ) -> Vec<KitLeft> {
+        block_on(self.read_stepping(registry, files, tree, built))
+    }
+
+    /// [`read`](Self::read) run in steps: yields after each slide read rather than kept.
+    ///
+    /// A caller may let the reading go at any yield: the slides read until then are kept.
+    pub async fn read_stepping(
         &mut self,
         registry: &Registry,
         files: &Files,
@@ -139,11 +158,12 @@ impl KitsLeft {
             return Vec::new();
         }
         let designs = Designs::of(&DeckComponents::of_files(registry, files));
-        let mut held = mem::take(&mut self.slides);
         if designs != self.designs {
-            held.clear();
+            self.slides.clear();
             self.designs = designs;
         }
+        self.reading += 1;
+        let reading = self.reading;
         let nodes = slide_nodes(tree);
         let pins = KitPins::of_files(files);
         let mut out: Vec<KitLeft> = Vec::new();
@@ -156,19 +176,27 @@ impl KitsLeft {
                 continue;
             };
             let key = node.as_ptr() as usize;
-            let kept = held
-                .remove(&key)
-                .filter(|read| Shared::ptr_eq(&read.slide, node) && read.kit == kit);
-            let read = kept.unwrap_or_else(|| {
-                self.read += 1;
-                SlideRead {
-                    slide: node.clone(),
-                    kit: kit.to_owned(),
-                    left: Arc::new(self.designs.left(registry, files, node, kit)),
+            let kept = self.slides.get_mut(&key);
+            let kept = kept.filter(|read| Shared::ptr_eq(&read.slide, node) && read.kit == kit);
+            let left = match kept {
+                Some(read) => {
+                    read.seen = reading;
+                    Arc::clone(&read.left)
                 }
-            });
-            let left = Arc::clone(&read.left);
-            self.slides.insert(key, read);
+                None => {
+                    self.read += 1;
+                    let left = Arc::new(self.designs.left(registry, files, node, kit));
+                    let read = SlideRead {
+                        slide: node.clone(),
+                        kit: kit.to_owned(),
+                        left: Arc::clone(&left),
+                        seen: reading,
+                    };
+                    self.slides.insert(key, read);
+                    yield_now().await;
+                    left
+                }
+            };
             let of = match out.iter().position(|of| of.kit == kit) {
                 Some(place) => &mut out[place],
                 None => {
@@ -198,6 +226,7 @@ impl KitsLeft {
                 color: color.clone(),
             }));
         }
+        self.slides.retain(|_, read| read.seen == reading);
         out
     }
 

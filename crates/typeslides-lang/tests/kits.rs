@@ -12,6 +12,7 @@ use typecore_color::SchemeColorKey;
 use typecore_doc::Changed;
 use typecore_doc::Files;
 use typecore_font::AppFonts;
+use typecore_registry::steps::{block_on, until};
 use typecore_registry::{Child, Node, Severity};
 use typeslides_doc::{
     DeckModel, ENTRY, Memo, SlidesMemo, SlidesWork, SourceEdit, build, evaluate, read_folder,
@@ -706,6 +707,21 @@ fn what_a_kit_leaves_is_read_again_of_the_slide_an_edit_changed_alone() {
     assert_eq!(after[0].calls, of.calls);
     let others = of.colors.iter().filter(|c| c.slide != slide);
     assert!(after[0].colors.iter().eq(others), "{after:#?}");
+
+    // A reading let go after its first slide keeps that slide for the next.
+    let tree = &memo.evaluated().expect("evaluated").root;
+    let built = memo.kept().expect("built");
+    let mut steps = 0;
+    let mut stepped = KitsLeft::default();
+    let reading = stepped.read_stepping(&registry, &files, tree, built);
+    let let_go = block_on(until(reading, || {
+        steps += 1;
+        steps > 1
+    }));
+    assert_eq!(let_go, None);
+    assert_eq!(stepped.slides_read(), 1);
+    assert_eq!(stepped.read(&registry, &files, tree, built), after);
+    assert_eq!(stepped.slides_read(), slides);
 }
 
 /// A kit is shown by its cover, a slide on its own master, and by the first block it draws.
