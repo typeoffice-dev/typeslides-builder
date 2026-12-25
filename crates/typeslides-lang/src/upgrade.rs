@@ -17,7 +17,8 @@ use serde::Serialize;
 use typecore_doc::Files;
 use typecore_registry::{Node, Prop, SourceEdit};
 use typeslides_registry::Registry;
-use typeslides_registry::contract::{Changes, ComponentContract, DesignMeta};
+use typeslides_registry::contract::files::{ChangesFile, RenameFile, ValueMapFile};
+use typeslides_registry::contract::{Changes, ComponentContract, DesignMeta, ValueMap};
 use typeslides_registry::pins::{self, Pins};
 
 use crate::ast::config_json::pins_of;
@@ -80,27 +81,132 @@ fn json_of(prop: &Prop) -> Option<serde_json::Value> {
 
 impl Moving {
     /// Carries the prop across one version's `changes`.
-    fn through(&mut self, changes: &Changes) {
+    fn through(&mut self, changes: &ChangesFile) {
         if self.removed {
             return;
         }
-        if let Some((_, to)) = changes.renames.iter().find(|(from, _)| *from == self.now) {
-            self.now = (*to).to_string();
+        if let Some(rename) = changes.renames.iter().find(|r| r.from == self.now) {
+            self.now.clone_from(&rename.to);
         }
-        if changes.removed.contains(&self.now.as_str()) {
+        if changes.removed.contains(&self.now) {
             self.removed = true;
             return;
         }
         let current = self.value.clone();
         for map in changes.values.iter().filter(|m| m.prop == self.now) {
-            let (Ok(from), Ok(to)) = (
-                serde_json::from_str::<serde_json::Value>(map.from),
-                serde_json::from_str::<serde_json::Value>(map.to),
-            ) else {
-                continue;
+            if current.as_ref() == Some(&map.from) {
+                self.value = Some(map.to.clone());
+            }
+        }
+    }
+}
+
+/// `changes` of a compiled record as a package's file states them.
+fn written_changes(changes: &Changes) -> ChangesFile {
+    let renamed = |(from, to): &(&str, &str)| RenameFile {
+        from: (*from).to_string(),
+        to: (*to).to_string(),
+    };
+    let mapped = |map: &ValueMap| {
+        Some(ValueMapFile {
+            prop: map.prop.to_string(),
+            from: serde_json::from_str(map.from).ok()?,
+            to: serde_json::from_str(map.to).ok()?,
+        })
+    };
+    ChangesFile {
+        summary: changes.summary.to_string(),
+        renames: changes.renames.iter().map(renamed).collect(),
+        removed: changes.removed.iter().map(ToString::to_string).collect(),
+        values: changes.values.iter().filter_map(mapped).collect(),
+    }
+}
+
+/// The versions the calls of one component are carried across, with what each changed.
+#[derive(Default)]
+pub(crate) struct Steps {
+    /// The contract's, oldest first.
+    pub(crate) contract: Vec<(u32, ChangesFile)>,
+    /// Those of each design that moves, oldest first.
+    pub(crate) designs: BTreeMap<String, Vec<(u32, ChangesFile)>>,
+}
+
+impl Steps {
+    /// Writes into `upgrade` the edits that carry each of `calls`, given with its design, across
+    /// the versions, and the places they leave to the author.
+    pub(crate) fn carry(
+        &self,
+        files: &Files,
+        tree: &Node,
+        calls: &[(&Node, &str)],
+        upgrade: &mut ComponentUpgrade,
+    ) {
+        let mut lowered: Vec<SourceEdit> = Vec::new();
+        for (node, design) in calls {
+            let mut moving: Vec<Moving> = node
+                .props
+                .iter()
+                .filter(|(_, p)| **p != Prop::Null)
+                .map(|(name, prop)| Moving {
+                    written: name.clone(),
+                    now: name.clone(),
+                    value: json_of(prop),
+                    removed: false,
+                })
+                .collect();
+            for m in &mut moving {
+                let design = self.designs.get(*design).into_iter().flatten();
+                for (_, changes) in self.contract.iter().chain(design) {
+                    m.through(changes);
+                }
+            }
+            let element = node.path.to_string();
+            let target = Target::Path {
+                element: element.clone(),
             };
-            if current.as_ref() == Some(&from) {
-                self.value = Some(to);
+            for m in moving {
+                if m.removed {
+                    upgrade.manual.push(ManualSite {
+                        element: element.clone(),
+                        prop: m.written.clone(),
+                        reason: format!(
+                            "version {} of {} has no prop {}",
+                            upgrade.to, upgrade.component, m.now
+                        ),
+                    });
+                    continue;
+                }
+                let mut edits = Vec::new();
+                if m.now != m.written {
+                    edits.push(AstEdit::RenameProp {
+                        target: target.clone(),
+                        from: m.written.clone(),
+                        to: m.now.clone(),
+                    });
+                }
+                let before = node.props.get(&m.written).and_then(json_of);
+                if let Some(value) = m.value.as_ref().filter(|v| before.as_ref() != Some(*v)) {
+                    edits.push(AstEdit::SetValue {
+                        target: target.clone(),
+                        path: vec![m.written.clone()],
+                        value: value.to_string(),
+                    });
+                }
+                for edit in edits {
+                    match lower(&SLIDES_LANG, files, Some(tree), std::slice::from_ref(&edit)) {
+                        Ok(source) => {
+                            if source.iter().any(|s| !lowered.contains(s)) {
+                                lowered.extend(source);
+                                upgrade.edits.push(edit);
+                            }
+                        }
+                        Err(e) => upgrade.manual.push(ManualSite {
+                            element: element.clone(),
+                            prop: m.written.clone(),
+                            reason: e.to_string(),
+                        }),
+                    }
+                }
             }
         }
     }
@@ -121,15 +227,10 @@ fn calls<'t>(registry: &Registry, node: &'t Node, component: &str, out: &mut Vec
     }
 }
 
-/// The versions of `record` after `from` up to and including `to`, with their `changes`.
-fn steps<T: Copy>(
-    from: u32,
-    to: u32,
-    get: impl Fn(u32) -> Option<T>,
-    changes: impl Fn(T) -> Option<Changes>,
-) -> Vec<(u32, Changes)> {
+/// The versions of a record after `from` up to and including `to`, with their `changes`.
+fn steps(from: u32, to: u32, changes: impl Fn(u32) -> Option<Changes>) -> Vec<(u32, ChangesFile)> {
     (from + 1..=to)
-        .filter_map(|v| Some((v, changes(get(v)?)?)))
+        .filter_map(|v| Some((v, written_changes(&changes(v)?))))
         .collect()
 }
 
@@ -177,19 +278,18 @@ pub fn upgrade_edits(
         manual: Vec::new(),
         changes: Vec::new(),
     };
-    let contract_steps = steps(
-        from,
-        target,
-        |v| registry.contract_version(component, v),
-        |c: &ComponentContract| c.changes,
-    );
-    for (v, c) in &contract_steps {
+    let mut steps_of = Steps {
+        contract: steps(from, target, |v| {
+            registry.contract_version(component, v)?.changes
+        }),
+        ..Steps::default()
+    };
+    for (v, c) in &steps_of.contract {
         upgrade
             .changes
             .push(format!("{component}@{v}: {}", c.summary));
     }
     // Each used design moves to the newest version that takes the contract it moves to.
-    let mut design_steps: BTreeMap<&str, Vec<(u32, Changes)>> = BTreeMap::new();
     for id in &used {
         let at = pins.design(component, id);
         let newest = (at + 1..=registry.design(component, id).map_or(at, |d| d.version))
@@ -206,17 +306,15 @@ pub fn upgrade_edits(
                 from: at,
                 to: newest,
             });
-            for (v, c) in steps(
-                at,
-                newest,
-                |v| registry.design_version(component, id, v),
-                |d: &DesignMeta| d.changes,
-            ) {
+            let taken = steps(at, newest, |v| {
+                registry.design_version(component, id, v)?.changes
+            });
+            for (v, c) in &taken {
                 upgrade
                     .changes
                     .push(format!("{component}/{id}@{v}: {}", c.summary));
-                design_steps.entry(id).or_default().push((v, c));
             }
+            steps_of.designs.insert((*id).to_string(), taken);
         }
     }
     let mut moved = Vec::new();
@@ -233,82 +331,15 @@ pub fn upgrade_edits(
     if !moved.is_empty() {
         upgrade.edits.push(AstEdit::SetLibraryPins { pins: moved });
     }
-    let mut lowered: Vec<SourceEdit> = Vec::new();
-    let mut manual = Vec::new();
-    for node in call_nodes {
-        let design = registry
-            .call_design_with(node, &pins)
-            .map(|(_, d)| d.id)
-            .unwrap_or(contract.default_design);
-        let mut moving: Vec<Moving> = node
-            .props
-            .iter()
-            .filter(|(_, p)| **p != Prop::Null)
-            .map(|(name, prop)| Moving {
-                written: name.clone(),
-                now: name.clone(),
-                value: json_of(prop),
-                removed: false,
-            })
-            .collect();
-        for m in &mut moving {
-            for (_, c) in &contract_steps {
-                m.through(c);
-            }
-            for (_, c) in design_steps.get(design).into_iter().flatten() {
-                m.through(c);
-            }
-        }
-        let element = node.path.to_string();
-        let target = Target::Path {
-            element: element.clone(),
-        };
-        for m in moving {
-            let mut edits = Vec::new();
-            if m.removed {
-                manual.push(ManualSite {
-                    element: element.clone(),
-                    prop: m.written.clone(),
-                    reason: format!(
-                        "version {} of {component} has no prop {}",
-                        upgrade.to, m.now
-                    ),
-                });
-                continue;
-            }
-            if m.now != m.written {
-                edits.push(AstEdit::RenameProp {
-                    target: target.clone(),
-                    from: m.written.clone(),
-                    to: m.now.clone(),
-                });
-            }
-            let before = node.props.get(&m.written).and_then(json_of);
-            if let Some(value) = m.value.as_ref().filter(|v| before.as_ref() != Some(*v)) {
-                edits.push(AstEdit::SetValue {
-                    target: target.clone(),
-                    path: vec![m.written.clone()],
-                    value: value.to_string(),
-                });
-            }
-            for edit in edits {
-                match lower(&SLIDES_LANG, files, Some(tree), std::slice::from_ref(&edit)) {
-                    Ok(source) => {
-                        if source.iter().any(|s| !lowered.contains(s)) {
-                            lowered.extend(source);
-                            upgrade.edits.push(edit);
-                        }
-                    }
-                    Err(e) => manual.push(ManualSite {
-                        element: element.clone(),
-                        prop: m.written.clone(),
-                        reason: e.to_string(),
-                    }),
-                }
-            }
-        }
-    }
-    upgrade.manual = manual;
+    let design_of = |node: &Node| {
+        let chosen = registry.call_design_with(node, &pins);
+        chosen.map_or(contract.default_design, |(_, design)| design.id)
+    };
+    let call_nodes: Vec<(&Node, &str)> = call_nodes
+        .into_iter()
+        .map(|node| (node, design_of(node)))
+        .collect();
+    steps_of.carry(files, tree, &call_nodes, &mut upgrade);
     Ok(upgrade)
 }
 

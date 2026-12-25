@@ -15,6 +15,8 @@
 //! [`deck_component_cards`] lists a deck's own components with the labels and text their
 //! author wrote, for a gallery.
 
+mod upgrade;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
@@ -31,6 +33,8 @@ use typeslides_registry::contract::files::{
 use typeslides_registry::contract::{DeckComponents, FOLDER, INDEX};
 
 use typecore_lang::QueryError;
+
+pub use upgrade::{TeamStep, TeamUpgrade, team_upgrade_edits, updatable_team_components};
 
 /// One component of a team library: its published contract versions and, by design, its
 /// published design versions.
@@ -169,6 +173,29 @@ pub fn team_components(team: &Files) -> Result<Vec<TeamComponent>, QueryError> {
     Ok(out.into_values().collect())
 }
 
+/// The newest published version of each design of `component` that takes version `version` of its
+/// contract, by design id.
+fn designs_at(
+    team: &Files,
+    component: &str,
+    version: u32,
+) -> Result<BTreeMap<String, u32>, QueryError> {
+    let mut designs: BTreeMap<String, u32> = BTreeMap::new();
+    for path in team.keys() {
+        let Some((c, TeamFile::Design(id, Some(v), "json"))) = team_file(path) else {
+            continue;
+        };
+        if c != component {
+            continue;
+        }
+        let record: DesignFile = json(team, path)?;
+        if record.requires_contract <= version && designs.get(&id).is_none_or(|have| *have < v) {
+            designs.insert(id, v);
+        }
+    }
+    Ok(designs)
+}
+
 /// What copying a team component into a deck writes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TeamCopy {
@@ -204,22 +231,11 @@ pub fn team_copy_edits(
         &format!("{folder}/component.json"),
         text(team, &contract_path)?.to_string(),
     ));
-    let mut designs: BTreeMap<String, u32> = BTreeMap::new();
-    let mut strings = Vec::new();
-    for path in team.keys() {
-        match team_file(path) {
-            Some((c, TeamFile::Design(id, Some(v), "json"))) if c == component => {
-                let record: DesignFile = json(team, path)?;
-                if record.requires_contract <= version
-                    && designs.get(&id).is_none_or(|have| *have < v)
-                {
-                    designs.insert(id, v);
-                }
-            }
-            Some((c, TeamFile::Strings(locale))) if c == component => strings.push(locale),
-            _ => {}
-        }
-    }
+    let designs = designs_at(team, component, version)?;
+    let strings = team.keys().filter_map(|path| match team_file(path) {
+        Some((c, TeamFile::Strings(locale))) if c == component => Some(locale),
+        _ => None,
+    });
     if designs.is_empty() {
         return Err(QueryError::edit(format!(
             "{library} has no published design of {component} that takes version {version}"

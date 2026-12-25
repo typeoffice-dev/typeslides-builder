@@ -5,10 +5,13 @@
 use std::path::Path;
 
 use typecore_doc::Files;
+use typecore_lang::ast::{AstEdit, lower};
+use typecore_lang::edited;
 use typecore_registry::{Child, Node, SourceEdit};
 use typeslides_doc::{CONFIG, ENTRY, build, evaluate, read_folder};
 use typeslides_lang::{
-    blocks_in, deck_component_cards, team_components, team_copy_edits, team_raise_edits,
+    SLIDES_LANG, blocks_in, deck_component_cards, team_components, team_copy_edits,
+    team_raise_edits, team_upgrade_edits, updatable_team_components,
 };
 use typeslides_registry::Registry;
 use typeslides_registry::contract::DeckComponents;
@@ -226,4 +229,132 @@ fn a_deck_component_call_is_a_block_with_its_design() {
     // The call and what its design drew are one block.
     assert_eq!(badge.nodes.len(), 4, "{badge:#?}");
     assert!(badge.blocks.is_empty(), "{badge:#?}");
+}
+
+/// `team` with version 2 of `Badge`: its `label` is called `text`, `tone` "soft" is "quiet", and it
+/// has no `size`; and with version 2 of its design, which takes that contract.
+fn raised(mut team: Files) -> Files {
+    let contract = CONTRACT_V1
+        .replace("\"version\": 1", "\"version\": 2")
+        .replace("\"name\": \"label\"", "\"name\": \"text\"")
+        .replace(
+            "\"defaultDesign\"",
+            r#""changes": {
+    "summary": "The label is a text.",
+    "renames": [{ "from": "label", "to": "text" }],
+    "removed": ["size"],
+    "values": [{ "prop": "tone", "from": "soft", "to": "quiet" }]
+  },
+  "defaultDesign""#,
+        );
+    let design = DESIGN_V1
+        .replace("\"version\": 1", "\"version\": 2")
+        .replace(
+            "\"requiresContract\": 1",
+            "\"changes\": { \"summary\": \"Square corners.\" },\n  \"requiresContract\": 2",
+        );
+    let module = MODULE_V1
+        .replace("label", "text")
+        .replace("ellipse", "rect");
+    for (path, text) in [
+        ("components/Badge/component.json", &contract),
+        ("components/Badge/component.2.json", &contract),
+        ("components/Badge/designs/basic.json", &design),
+        ("components/Badge/designs/basic.2.json", &design),
+        ("components/Badge/designs/basic.tsx", &module),
+        ("components/Badge/designs/basic.2.tsx", &module),
+    ] {
+        team.insert(path.into(), text.clone().into_bytes());
+    }
+    team
+}
+
+#[test]
+fn a_newer_version_of_the_team_folder_is_told_for_the_components_the_deck_takes_from_it() {
+    let mut deck = deck();
+    let copy = team_copy_edits(&deck, "acme", &team(), "Badge", 1).unwrap();
+    apply(&mut deck, &copy.edits);
+    let tree = evaluate(&deck, ENTRY).unwrap().root;
+    let told = |deck: &Files, library: &str, team: &Files| {
+        updatable_team_components(deck, &tree, library, team).unwrap()
+    };
+    assert!(told(&deck, "acme", &team()).is_empty());
+    assert_eq!(told(&deck, "acme", &raised(team())), ["Badge"]);
+    // The folder of another library says nothing of it.
+    assert!(told(&deck, "other", &raised(team())).is_empty());
+    // A design the folder publishes beside the one the deck has is new to the deck.
+    let mut more = team();
+    let round = DESIGN_V1.replace("\"id\": \"basic\"", "\"id\": \"round\"");
+    let round = round.replace("basic.tsx", "round.tsx");
+    more.insert(
+        "components/Badge/designs/round.1.json".into(),
+        round.into_bytes(),
+    );
+    more.insert(
+        "components/Badge/designs/round.1.tsx".into(),
+        MODULE_V1.into(),
+    );
+    assert_eq!(told(&deck, "acme", &more), ["Badge"]);
+}
+
+#[test]
+fn a_team_component_moves_with_its_copy_its_pins_and_its_calls() {
+    let mut deck = deck();
+    let copy = team_copy_edits(&deck, "acme", &team(), "Badge", 1).unwrap();
+    apply(&mut deck, &copy.edits);
+    let tree = evaluate(&deck, ENTRY).unwrap().root;
+    let team = raised(team());
+    let moved = team_upgrade_edits(&deck, &tree, "acme", &team, "Badge", None).unwrap();
+    let upgrade = &moved.upgrade;
+    assert_eq!((upgrade.from, upgrade.to), (1, 2));
+    assert_eq!(upgrade.designs.len(), 1);
+    assert_eq!((upgrade.designs[0].from, upgrade.designs[0].to), (1, 2));
+    assert!(upgrade.manual.is_empty(), "{:?}", upgrade.manual);
+    assert_eq!(
+        upgrade.changes,
+        [
+            "Badge@2: The label is a text.",
+            "Badge/basic@2: Square corners."
+        ]
+    );
+    let steps: Vec<_> = moved
+        .steps
+        .iter()
+        .map(|step| (step.design.as_deref(), step.version))
+        .collect();
+    assert_eq!(steps, [(None, 2), (Some("basic"), 2)]);
+
+    let [AstEdit::RenameProp { from, to, .. }] = &upgrade.edits[..] else {
+        panic!("{:?}", upgrade.edits);
+    };
+    assert_eq!((from.as_str(), to.as_str()), ("label", "text"));
+    let calls = lower(&SLIDES_LANG, &deck, Some(&tree), &upgrade.edits).unwrap();
+    let (mut deck, _) = edited(&deck, &calls).unwrap();
+    apply(&mut deck, &moved.copy);
+    assert!(text(&deck, "slides/extra.tsx").contains("text=\"New\""));
+    assert!(text(&deck, "components/Badge/designs/basic.tsx").contains("rect"));
+    let config: serde_json::Value = serde_json::from_str(&text(&deck, CONFIG)).unwrap();
+    let pinned = serde_json::json!({ "team": "acme", "version": 2 });
+    assert_eq!(config["library"]["Badge"], pinned);
+    assert_eq!(config["library"]["Badge/basic"], pinned);
+    build(&deck, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    // The deck stands at the newest version now.
+    let tree = evaluate(&deck, ENTRY).unwrap().root;
+    let left = updatable_team_components(&deck, &tree, "acme", &team).unwrap();
+    assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
+fn a_component_of_another_library_and_a_version_the_folder_lacks_are_refused() {
+    let mut deck = deck();
+    let copy = team_copy_edits(&deck, "acme", &team(), "Badge", 1).unwrap();
+    apply(&mut deck, &copy.edits);
+    let tree = evaluate(&deck, ENTRY).unwrap().root;
+    let asked = |library: &str, to: Option<u32>| {
+        team_upgrade_edits(&deck, &tree, library, &team(), "Badge", to)
+            .expect_err("refused")
+            .to_string()
+    };
+    assert!(asked("other", None).contains("takes no component Badge"));
+    assert!(asked("acme", Some(2)).contains("versions 1 to 1"));
 }
