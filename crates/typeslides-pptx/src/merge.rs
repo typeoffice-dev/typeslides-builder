@@ -738,7 +738,7 @@ fn names_id(xml: &[u8], id: &str) -> bool {
 
 /// `xml` with each attribute value that is the first identifier of a pair written as the
 /// second, every pair at once.
-fn rename_ids(xml: &[u8], renames: &[(String, String)]) -> Vec<u8> {
+pub(crate) fn rename_ids(xml: &[u8], renames: &[(String, String)]) -> Vec<u8> {
     let mut out = Vec::with_capacity(xml.len());
     let mut i = 0;
     'outer: while i < xml.len() {

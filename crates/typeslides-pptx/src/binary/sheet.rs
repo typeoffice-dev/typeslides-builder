@@ -2,12 +2,14 @@
 //! with geometry, fill, line and text, their colour schemes, backgrounds and transitions.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use super::escher::{Props, ShapeRecord, prop};
+use super::links::{Interactive, TextLinks};
 use super::record::{Record, kind};
 use super::text::{Text, read_auto_numbers, read_texts};
+use super::transition::Transition;
 
 /// EMU per master unit: a master unit is 1/576 inch.
 pub(crate) const EMU_PER_MASTER: f64 = 914_400.0 / 576.0;
@@ -21,45 +23,44 @@ pub(crate) type Scheme = [[u8; 3]; 8];
 pub(crate) struct Placeholder {
     pub kind: u8,
     pub position: i32,
+    /// The size it is meant to have ([MS-PPT] `PlaceholderSize`): of the master's text, half of it
+    /// or a quarter.
+    pub size: u8,
 }
 
 /// A shape read from a drawing.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct Shape {
     /// The shape identifier the drawing gives it (`OfficeArtFSP.spid`): the drawing's number
     /// times 1024 plus the shape's number in it.
     pub spid: u32,
     pub shape_type: u16,
-    /// Left, top, width, height in EMU in the parent's coordinates.
+    /// Left, top, width, height: in EMU, for a shape of a group in the units of the group's space.
     pub rect: [i64; 4],
     pub flip_h: bool,
     pub flip_v: bool,
     /// Degrees clockwise.
     pub rotation: f64,
     pub props: Props,
-    /// The properties the shape states itself, without the drawing's defaults.
-    pub own: Props,
     pub placeholder: Option<Placeholder>,
     pub text: Option<Arc<Text>>,
     pub hidden: bool,
-    /// For a group: its children and its own coordinate space (left, top, width, height in EMU).
+    /// For a group: its children and its own coordinate space (left, top, width, height).
     pub children: Vec<Shape>,
     pub child_space: Option<[i64; 4]>,
-    /// A click action on the shape: the `InteractiveInfoAtom` fields (action, jump, hyperlink
-    /// identifier).
+    /// What a click on the shape does, and what the pointer over it does.
     pub click: Option<Interactive>,
-    /// Hyperlinks on ranges of the text: character start, end and action.
-    pub text_links: Vec<(usize, usize, Interactive)>,
-}
-
-/// An `InteractiveInfoAtom` ([MS-PPT]): what clicking does: the action (3 a jump, 4 a
-/// hyperlink), the jump (1 next, 2 previous, 3 first, 4 last slide, 5 last viewed, 6 end of
-/// show) and the `ExHyperlink` identifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Interactive {
-    pub action: u8,
-    pub jump: u8,
-    pub hyperlink: u32,
+    pub pointed: Option<Interactive>,
+    /// The number of the external object the shape shows.
+    pub object: Option<u32>,
+    /// The number of the shape this one follows, by a newer version: of a slide's placeholder the
+    /// slide layout's, of a shape of a layout merged with its master the master's.
+    pub follows: Option<u32>,
+    /// For a connector: the shape its start is attached to and the one its end is, each with the
+    /// number of the connection site.
+    pub attached: [Option<(u32, u32)>; 2],
+    /// Whether the shape states an animation the way versions before PowerPoint 2002 do.
+    pub animated: bool,
 }
 
 /// A slide, master or notes page.
@@ -123,15 +124,6 @@ impl HeadersFooters {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Transition {
-    pub effect: u8,
-    pub direction: u8,
-    pub speed: u8,
-    pub advance_ms: Option<i32>,
-    pub manual: bool,
-}
-
 /// The texts the slide list holds for a sheet, each handed to one shape: an
 /// `OutlineTextRefAtom` that names a text another shape took holds no text, so a text is
 /// written once however many shapes name it.
@@ -159,13 +151,8 @@ impl<'a> Outline<'a> {
 }
 
 /// Reads the sheet container `container`, with `outline` the texts the slide list holds for it
-/// (what an `OutlineTextRefAtom` indexes) and `defaults` the drawing group's default
-/// properties.
-pub(crate) fn read_sheet(
-    container: &Record<'_>,
-    outline: &[Arc<Text>],
-    defaults: &Arc<Props>,
-) -> Sheet {
+/// (what an `OutlineTextRefAtom` indexes).
+pub(crate) fn read_sheet(container: &Record<'_>, outline: &[Arc<Text>]) -> Sheet {
     let outline = Outline::new(outline);
     let outline = &outline;
     let mut sheet = Sheet {
@@ -211,13 +198,7 @@ pub(crate) fn read_sheet(
     if let Some(info) = container.child(kind::SLIDE_SHOW_SLIDE_INFO_ATOM) {
         let flags = info.u16(10).unwrap_or(0);
         sheet.hidden = flags & 0x4 != 0;
-        sheet.transition = Some(Transition {
-            effect: info.u8(9).unwrap_or(0),
-            direction: info.u8(8).unwrap_or(0),
-            speed: info.u8(12).unwrap_or(1),
-            advance_ms: (flags & 0x400 != 0).then(|| info.i32(0).unwrap_or(0)),
-            manual: flags & 0x1 != 0,
-        });
+        sheet.transition = Some(Transition::read(&info));
     }
     sheet.styles = container
         .children()
@@ -236,25 +217,74 @@ pub(crate) fn read_sheet(
         .filter_map(|r| ShapeRecord::read(&r))
         .find(|s| s.background)
     {
-        sheet.background = Some(Props::over(defaults, &bg.props));
+        sheet.background = Some(bg.props);
     }
     if let Some(group) = dg.child(kind::SPGR_CONTAINER) {
-        sheet.shapes = read_group_children(&group, outline, defaults, None, 0);
+        sheet.shapes = read_group_children(&group, outline, None, 0);
+    }
+    if let Some(rules) = dg.child(kind::SOLVER_CONTAINER) {
+        attach(&mut sheet.shapes, &attachments(&rules));
     }
     sheet
+}
+
+/// What the connector rules of a drawing ([MS-ODRAW] 2.2.36 `OfficeArtFConnectorRule`) attach each
+/// connector to, by the number of the connector.
+fn attachments(rules: &Record<'_>) -> HashMap<u32, [Option<(u32, u32)>; 2]> {
+    /// The site of an end that is attached to no shape.
+    const NO_SITE: u32 = 0xFFFF_FFFF;
+    rules
+        .children()
+        .filter(|r| r.kind == kind::CONNECTOR_RULE)
+        .filter_map(|r| {
+            let end = |shape: usize, site: usize| {
+                let (shape, site) = (r.u32(shape)?, r.u32(site)?);
+                (shape != 0 && site != NO_SITE).then_some((shape, site))
+            };
+            Some((r.u32(12)?, [end(4, 16), end(8, 20)]))
+        })
+        .collect()
+}
+
+fn attach(shapes: &mut [Shape], attached: &HashMap<u32, [Option<(u32, u32)>; 2]>) {
+    for shape in shapes {
+        if let Some(ends) = attached.get(&shape.spid) {
+            shape.attached = *ends;
+        }
+        attach(&mut shape.children, attached);
+    }
 }
 
 /// Groups nested deeper than this are not read: the reader's bound, which keeps the shape tree
 /// and the XML written from it within the thread's stack.
 pub(crate) const MAX_GROUP_DEPTH: usize = 64;
 
-/// The shapes a group container holds after its own shape container. `space` is the group's
-/// coordinate space, for children placed by child anchors; `depth` is the group's nesting.
+/// How the coordinates of a group's children are taken.
+#[derive(Debug, Clone, Copy)]
+enum Units {
+    /// As they stand, in the units of the group's own space, as PowerPoint 16.114 writes them.
+    Own,
+    /// As units of the slide, in EMU: a table's, whose rows are rounded in them.
+    Slide,
+}
+
+impl Units {
+    /// Left, top, right, bottom to left, top, width, height.
+    fn to_box(self, edges: [i32; 4]) -> [i64; 4] {
+        let [l, t, r, b] = edges.map(i64::from);
+        match self {
+            Units::Own => [l, t, r - l, b - t],
+            Units::Slide => to_box(edges),
+        }
+    }
+}
+
+/// The shapes a group container holds after its own shape container. `units` are those of the
+/// group's space, for children placed by child anchors; `depth` is the group's nesting.
 fn read_group_children(
     group: &Record<'_>,
     outline: &Outline<'_>,
-    defaults: &Arc<Props>,
-    space: Option<[i32; 4]>,
+    units: Option<Units>,
     depth: usize,
 ) -> Vec<Shape> {
     let mut shapes = Vec::new();
@@ -265,7 +295,7 @@ fn read_group_children(
         match r.kind {
             kind::SP_CONTAINER => {
                 if let Some(s) = ShapeRecord::read(&r).filter(|s| !s.deleted && !s.patriarch)
-                    && let Some(shape) = read_shape(&s, outline, defaults, space, Vec::new(), None)
+                    && let Some(shape) = read_shape(&s, outline, units, Vec::new(), None)
                 {
                     shapes.push(shape);
                 }
@@ -277,11 +307,14 @@ fn read_group_children(
                 else {
                     continue;
                 };
-                let inner = own.group_space;
-                let children = read_group_children(&r, outline, defaults, inner, depth + 1);
-                if let Some(shape) =
-                    read_shape(&own, outline, defaults, space, children, inner.map(to_box))
-                {
+                let inner = match own.props.get(prop::TABLE) {
+                    Some(_) => Units::Slide,
+                    None => Units::Own,
+                };
+                let space = own.group_space;
+                let children = read_group_children(&r, outline, space.map(|_| inner), depth + 1);
+                let space = space.map(|edges| inner.to_box(edges));
+                if let Some(shape) = read_shape(&own, outline, units, children, space) {
                     shapes.push(shape);
                 }
             }
@@ -300,22 +333,21 @@ fn to_box([l, t, r, b]: [i32; 4]) -> [i64; 4] {
 fn read_shape(
     s: &ShapeRecord<'_>,
     outline: &Outline<'_>,
-    defaults: &Arc<Props>,
-    space: Option<[i32; 4]>,
+    units: Option<Units>,
     children: Vec<Shape>,
     child_space: Option<[i64; 4]>,
 ) -> Option<Shape> {
-    let props = Props::over(defaults, &s.props);
+    let props = &s.props;
     let rotation = s
         .props
         .get(prop::ROTATION)
         .map(|v| f64::from(v as i32) / 65536.0)
         .unwrap_or(0.0);
-    let rect = match (s.child_anchor, s.anchor) {
-        (Some(c), _) if space.is_some() => to_box(c),
-        (_, Some([top, left, right, bottom])) => to_box([left, top, right, bottom]),
-        (Some(c), None) => to_box(c),
-        (None, None) => return None,
+    let rect = match (s.child_anchor, units, s.anchor) {
+        (Some(c), Some(units), _) => units.to_box(c),
+        (_, _, Some([top, left, right, bottom])) => to_box([left, top, right, bottom]),
+        (Some(c), None, None) => to_box(c),
+        (None, _, None) => return None,
     };
     // A shape turned by 45 to 135 degrees (or 225 to 315) is anchored by its turned bounds;
     // its own rectangle has the same centre with width and height exchanged.
@@ -327,56 +359,60 @@ fn read_shape(
         rect
     };
     let mut placeholder = None;
-    let mut click = None;
+    let (mut click, mut pointed) = (None, None);
+    let mut object = None;
+    let mut animated = false;
+    let mut follows = None;
     if let Some(data) = &s.client_data {
+        animated = data.child(kind::ANIMATION_INFO).is_some();
+        object = data.child(kind::EX_OBJ_REF_ATOM).and_then(|r| r.u32(0));
         if let Some(p) = data.find(kind::PLACEHOLDER_ATOM) {
             placeholder = Some(Placeholder {
                 kind: p.u8(4).unwrap_or(0),
                 position: p.i32(0).unwrap_or(-1),
+                size: p.u8(5).unwrap_or(0),
             });
         }
-        click = data
-            .children()
-            .filter(|r| r.kind == kind::INTERACTIVE_INFO && r.instance == 0)
-            .find_map(|r| r.child(kind::INTERACTIVE_INFO_ATOM))
-            .and_then(interactive);
+        // A newer version keeps a placeholder the older format has no kind for as a shape without
+        // one, or as one of another kind.
+        if let Some(kind) = [kind::HEADER_FOOTER_PLACEHOLDER, kind::NEW_PLACEHOLDER_ID]
+            .into_iter()
+            .find_map(|kind| data.child(kind)?.u8(0))
+        {
+            let (position, size) = placeholder.map_or((-1, 0), |p| (p.position, p.size));
+            placeholder = Some(Placeholder {
+                kind,
+                position,
+                size,
+            });
+        }
+        follows = data.child(kind::SHAPE_ID).and_then(|r| r.u32(0));
+        let action = |pointed: bool| {
+            data.children()
+                .filter(|r| r.kind == kind::INTERACTIVE_INFO && (r.instance != 0) == pointed)
+                .find_map(|r| Interactive::read(&r))
+        };
+        (click, pointed) = (action(false), action(true));
     }
     let mut text = None;
-    let mut text_links = Vec::new();
     if let Some(tb) = &s.client_textbox {
         if let Some(r) = tb.child(kind::OUTLINE_TEXT_REF_ATOM) {
             text = r.u32(0).and_then(|i| outline.take(i));
+            // The links of such a text stand with it in the outline; one that has some here too
+            // is copied, as a text with numbering below is.
+            let mut links = TextLinks::default();
+            let own: Vec<_> = tb.children().filter_map(|r| links.take(&r)).collect();
+            if let Some(t) = text.as_mut().filter(|_| !own.is_empty()) {
+                Arc::make_mut(t).links.extend(own);
+            }
         } else {
             text = read_texts(tb.children()).into_iter().next().map(Arc::new);
-        }
-        let mut pending: Option<Interactive> = None;
-        for r in tb.children() {
-            match r.kind {
-                kind::INTERACTIVE_INFO => {
-                    pending = r.child(kind::INTERACTIVE_INFO_ATOM).and_then(interactive);
-                }
-                // The range the preceding action applies to.
-                kind::TEXT_INTERACTIVE_INFO_ATOM => {
-                    if let (Some(link), Some(start), Some(end)) =
-                        (pending.take(), r.u32(0), r.u32(4))
-                    {
-                        text_links.push((start as usize, end as usize, link));
-                    }
-                }
-                _ => {}
-            }
         }
     }
     // The automatic numbering the PowerPoint 2000 tag of the shape's client data states: each
     // paragraph run takes the entry its first character's run names.
     if let (Some(t), Some(data)) = (text.as_mut(), &s.client_data) {
-        let numbers = data
-            .children()
-            .filter(|r| r.kind == kind::PROG_TAGS)
-            .flat_map(|r| r.children())
-            .filter(|r| r.kind == kind::PROG_BINARY_TAG)
-            .find(|r| tag_name(r).is_some_and(|name| name == "___PPT9"))
-            .and_then(|r| r.child(kind::BINARY_TAG_DATA_BLOB))
+        let numbers = program_tag(data, "___PPT9")
             .and_then(|r| r.held().find(|r| r.kind == kind::STYLE_TEXT_PROP_9_ATOM))
             .map(|r| read_auto_numbers(r.data))
             .unwrap_or_default();
@@ -410,15 +446,18 @@ fn read_shape(
         flip_h: s.flip_h,
         flip_v: s.flip_v,
         rotation,
-        props,
-        own: s.props.clone(),
+        props: s.props.clone(),
         placeholder: placeholder.filter(|p| p.kind != 0),
         text,
         hidden,
         children,
         child_space,
         click,
-        text_links,
+        pointed,
+        object,
+        follows,
+        attached: [None; 2],
+        animated,
     })
 }
 
@@ -428,10 +467,17 @@ pub(crate) fn tag_name(tag: &Record<'_>) -> Option<String> {
     tag.child(kind::CSTRING).map(|name| name.string())
 }
 
-fn interactive(r: Record<'_>) -> Option<Interactive> {
-    Some(Interactive {
-        action: r.u8(8)?,
-        jump: r.u8(10)?,
-        hyperlink: r.u32(4)?,
-    })
+/// What the program tag `name` of `holder`, a page, a shape's client data or the document's list
+/// of further settings, holds.
+pub(crate) fn program_tag<'a>(holder: &Record<'a>, name: &str) -> Option<Record<'a>> {
+    holder
+        .children()
+        .filter(|r| r.kind == kind::PROG_TAGS)
+        .flat_map(|r| r.children())
+        .filter(|r| r.kind == kind::PROG_BINARY_TAG)
+        .find(|r| tag_name(r).is_some_and(|n| n == name))
+        .and_then(|r| r.child(kind::BINARY_TAG_DATA_BLOB))
 }
+
+#[cfg(test)]
+mod tests;

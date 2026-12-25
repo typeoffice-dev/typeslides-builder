@@ -322,7 +322,6 @@ fn unread(name: &str) -> Vec<(String, String)> {
 #[test]
 fn what_a_deck_holds_that_is_not_read_is_named_for_the_part_it_belongs_to() {
     let presentation = "ppt/presentation.xml";
-    let master = "ppt/slideMasters/slideMaster1.xml";
     let told = |findings: &[(&str, &[&str])]| -> Vec<(String, String)> {
         findings
             .iter()
@@ -335,52 +334,32 @@ fn what_a_deck_holds_that_is_not_read_is_named_for_the_part_it_belongs_to() {
     };
     assert_eq!(
         unread("backgrounds.ppt"),
-        told(&[
-            (
-                presentation,
-                &[
-                    "the levels of the masters' sample text",
-                    "the languages of the text",
-                    "the defaults under the text styles",
-                    "the masters' further colour schemes",
-                    "the names of slides and designs",
-                    "the black and white settings of shapes",
-                    "the locks of shapes",
-                    "the view settings",
-                ]
-            ),
-            (master, &["5 texts with tab stops"]),
-        ])
+        told(&[(
+            presentation,
+            &[
+                "the masters' further colour schemes",
+                "the names of slides and designs",
+                "the black and white settings of shapes",
+                "the locks of shapes",
+                "the view settings",
+            ]
+        ),])
     );
     assert_eq!(
         unread("numbers.ppt"),
-        told(&[
-            (
-                presentation,
-                &[
-                    "1 text with its own rules for breaking or aligning lines",
-                    "the header and footer settings of masters and notes",
-                    "the levels of the masters' sample text",
-                    "the languages of the text",
-                    "the defaults under the text styles",
-                    "the masters' further colour schemes",
-                    "the names of slides and designs",
-                    "the print settings",
-                    "the black and white settings of shapes",
-                    "the locks of shapes",
-                    "the view settings",
-                    "the copies of themes, layouts and shapes for newer versions",
-                    "records of the types 0x1773, 0x178C, 0x178D",
-                ]
-            ),
-            (
-                master,
-                &[
-                    "2 texts with tab stops",
-                    "2 texts with their own rules for breaking or aligning lines",
-                ]
-            ),
-        ])
+        told(&[(
+            presentation,
+            &[
+                "the header and footer settings of masters and notes",
+                "the masters' further colour schemes",
+                "the names of slides and designs",
+                "the print settings",
+                "the black and white settings of shapes",
+                "the locks of shapes",
+                "the view settings",
+                "records of the types 0x1773, 0x178C, 0x178D",
+            ]
+        ),])
     );
 }
 

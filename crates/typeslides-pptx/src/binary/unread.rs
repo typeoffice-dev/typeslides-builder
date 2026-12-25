@@ -12,17 +12,16 @@
 
 mod left;
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use typecore_package::Finding;
 
 use super::document::Streams;
 use super::escher::{Props, ShapeRecord, prop};
-use super::preset::{preset, takes_first_adjust};
+use super::preset::{preset, takes_first_adjust, text_warp};
 use super::record::{Children, Record, kind};
 use super::sheet::MAX_GROUP_DEPTH;
-use super::text::{ParaLeft, read_master_style, read_texts};
-use super::transition_effect;
 pub(super) use left::Left;
 
 /// The part the report names what concerns the whole presentation with.
@@ -34,23 +33,11 @@ const NUMBERS_NAMED: usize = 16;
 mod unread_kind {
     pub const VBA_INFO: u16 = 0x03FF;
     pub const VBA_INFO_ATOM: u16 = 0x0400;
-    pub const DOC_INFO_LIST: u16 = 0x07D0;
-    pub const SOUND_COLLECTION: u16 = 0x07E4;
-    pub const EX_OBJ_REF_ATOM: u16 = 0x0BC1;
-    pub const EX_OLE_OBJ_ATOM: u16 = 0x0FC3;
     pub const KINSOKU: u16 = 0x0FC8;
     pub const KINSOKU_ATOM: u16 = 0x0FD2;
     pub const HANDOUT: u16 = 0x0FC9;
-    pub const EX_OLE_EMBED: u16 = 0x0FCC;
-    pub const EX_OLE_LINK: u16 = 0x0FCE;
     pub const EX_CONTROL: u16 = 0x0FEE;
-    pub const EX_MEDIA_ATOM: u16 = 0x1004;
-    pub const EX_OBJ_STG: u16 = 0x1011;
     pub const PROG_STRING_TAG: u16 = 0x1389;
-    pub const SOLVER_CONTAINER: u16 = 0xF005;
-    pub const SECONDARY_FOPT: u16 = 0xF121;
-    pub const EXT_TIME_NODE: u16 = 0xF144;
-    pub const BUILD_LIST: u16 = 0x2B02;
 }
 use unread_kind as other;
 
@@ -69,16 +56,12 @@ enum Within {
     Tags,
     TagData,
     Extension,
-    Timing,
     Drawing,
     /// A group's children, with the group's nesting.
     Group(usize),
     Shape,
     ClientData,
-    Text {
-        /// Whether the text stands in the slide list rather than in its shape.
-        outline: bool,
-    },
+    Text,
 }
 
 /// What becomes of one record.
@@ -106,6 +89,13 @@ impl Unread {
     /// Counts one more of `left` on `part`, or on the presentation for a kind that concerns it.
     pub fn add(&mut self, part: &str, left: Left) {
         self.add_n(part, left, 1);
+    }
+
+    /// Counts what the writers of `part` found and could not write.
+    pub fn take(&mut self, part: &str, left: &RefCell<BTreeMap<Left, usize>>) {
+        for (left, n) in left.take() {
+            self.add_n(part, left, n);
+        }
     }
 
     /// Counts `n` more of `left`, as [`add`](Unread::add) counts one.
@@ -183,30 +173,25 @@ struct Walk<'a> {
     objects: BTreeMap<u32, Left>,
     /// The objects a shape shows.
     shown: BTreeSet<u32>,
-    /// The hyperlinks of the document that were read.
-    hyperlinks: &'a [(u32, String, String)],
     /// The bytes that may still be looked at.
     left: usize,
 }
 
 /// Counts into `unread` what the records of `streams` hold that the reader leaves behind: `doc`
-/// is the document container, `parts` the part each persist object was written as, `pictures`
-/// whether each picture of the blip store was read and `hyperlinks` the hyperlinks read, sorted
-/// by identifier.
+/// is the document container, `parts` the part each persist object was written as, and
+/// `pictures` whether each picture of the blip store was read.
 pub(super) fn survey(
     unread: &mut Unread,
     streams: &Streams,
     doc: &Record<'_>,
     parts: &BTreeMap<u32, String>,
     pictures: &[bool],
-    hyperlinks: &[(u32, String, String)],
 ) {
     let mut walk = Walk {
         unread,
         pictures,
         objects: external_objects(doc),
         shown: BTreeSet::new(),
-        hyperlinks,
         // Each record once, and a shape's container once more for its properties.
         left: streams.document.len().saturating_mul(2),
     };
@@ -241,11 +226,6 @@ pub(super) fn survey(
         };
         match parts.get(id) {
             Some(part) => {
-                if object.kind == kind::SLIDE {
-                    walk.transition(part, &object);
-                } else if object.kind == kind::MAIN_MASTER {
-                    walk.master_transition(&object);
-                }
                 let slide = object.kind == kind::SLIDE;
                 walk.walk(part, Within::Sheet { slide }, object.children());
             }
@@ -270,16 +250,16 @@ fn external_objects(doc: &Record<'_>) -> BTreeMap<u32, Left> {
         return objects;
     };
     for object in list.children() {
-        let ole = |left| Some((object.child(other::EX_OLE_OBJ_ATOM)?.u32(8)?, left));
-        let media = |left| Some((object.find(other::EX_MEDIA_ATOM)?.u32(0)?, left));
+        let ole = |left| Some((object.child(kind::EX_OLE_OBJ_ATOM)?.u32(8)?, left));
+        let media = |left| Some((object.find(kind::EX_MEDIA_ATOM)?.u32(0)?, left));
         let entry = match object.kind {
-            other::EX_OLE_EMBED => ole(Left::EmbeddedObject),
-            other::EX_OLE_LINK => ole(Left::LinkedObject),
+            kind::EX_OLE_EMBED => ole(Left::EmbeddedObject),
+            kind::EX_OLE_LINK => ole(Left::LinkedObject),
             other::EX_CONTROL => ole(Left::Control),
-            // A video, an AVI movie and one a media control plays.
-            0x1005..=0x1007 => media(Left::Movie),
-            // MIDI, a track of a CD, and a WAVE sound in the file or beside it.
-            0x100D..=0x1010 => media(Left::Sound),
+            kind::EX_VIDEO | kind::EX_AVI_MOVIE | kind::EX_MCI_MOVIE => media(Left::Movie),
+            kind::EX_MIDI_AUDIO | kind::EX_CD_AUDIO | kind::EX_WAV_EMBEDDED | kind::EX_WAV_LINK => {
+                media(Left::Sound)
+            }
             _ => None,
         };
         if let Some((id, left)) = entry {
@@ -359,92 +339,77 @@ impl Walk<'_> {
             (Within::DrawingGroup, kind::DGG_CONTAINER) => into(Within::DrawingGroup),
             // Shape identifier clusters and the pictures.
             (Within::DrawingGroup, 0xF006 | kind::BSTORE_CONTAINER) => Pass,
-            (Within::DrawingGroup, kind::FOPT | kind::TERTIARY_FOPT) => {
+            (Within::DrawingGroup, kind::FOPT | kind::SECONDARY_FOPT | kind::TERTIARY_FOPT) => {
                 self.settings(PRESENTATION, &Props::read(record), None);
                 Pass
             }
             // The colours last used in menus and dialogs.
             (Within::DrawingGroup, 0xF11A | 0xF11E) => Leave(Left::ViewSettings),
             (Within::Extension, k) => extension_step(k, record),
-            // The nodes and conditions of the timeline: an effect is one of its behaviours or
-            // the target of one, and a timeline without any animates nothing.
-            (Within::Timing, 0xF12B..=0xF132 | 0xF13C | 0x2B03..=0x2B0A) => Leave(Left::Animation),
-            (Within::Timing, 0xF125..=0xF12A | 0xF133..=0xF143 | other::EXT_TIME_NODE) => {
-                into(Within::Timing)
-            }
-            (Within::Sheet { .. } | Within::Environment, kind::TX_MASTER_STYLE_ATOM) => {
-                let style = read_master_style(record);
-                self.paragraph_settings(part, style.levels.iter().map(|(para, _)| para.left));
-                Pass
-            }
+            (Within::Sheet { .. } | Within::Environment, kind::TX_MASTER_STYLE_ATOM) => Pass,
             (Within::Sheet { slide }, k) => sheet_step(k, slide, record),
             (Within::Environment, k) => environment_step(k, record),
             (Within::Drawing, _) | (Within::Group(_), _) => self.drawing_step(part, within, record),
             (Within::Shape, k) => match k {
                 kind::FSP
                 | kind::FOPT
+                | kind::SECONDARY_FOPT
                 | kind::TERTIARY_FOPT
                 | kind::FSPGR
                 | kind::CHILD_ANCHOR
                 | kind::CLIENT_ANCHOR => Pass,
                 kind::CLIENT_DATA => into(Within::ClientData),
-                kind::CLIENT_TEXTBOX => {
-                    self.text_settings(part, record.children());
-                    into(Within::Text { outline: false })
-                }
-                other::SECONDARY_FOPT => {
-                    self.settings(part, &Props::read(record), None);
-                    Pass
-                }
+                kind::CLIENT_TEXTBOX => into(Within::Text),
                 // The shape a deleted one stood on.
                 0xF11D => Pass,
                 k => Leave(Left::Record(k)),
             },
             (Within::ClientData, k) => match k {
                 kind::PLACEHOLDER_ATOM => Pass,
-                kind::INTERACTIVE_INFO => {
-                    self.action(part, record);
-                    Pass
-                }
-                other::EX_OBJ_REF_ATOM => match record.u32(0) {
+                kind::INTERACTIVE_INFO => Pass,
+                kind::EX_OBJ_REF_ATOM => match record.u32(0) {
                     Some(id) => {
                         let object = self.objects.get(&id).copied();
                         self.shown.insert(id);
-                        object.map_or(Pass, Leave)
+                        match object {
+                            Some(Left::Control) => Leave(Left::Control),
+                            // The writer counts any other whose data it cannot read.
+                            _ => Pass,
+                        }
                     }
                     None => Pass,
                 },
-                0x1014 => Leave(Left::Animation),
+                // The animation for versions before PowerPoint 2002: the writer counts one that is
+                // not a copy of the page's animations.
+                kind::ANIMATION_INFO => Pass,
                 0x0FE7 => Leave(Left::PictureColors),
                 // Whether PowerPoint 95 drew it on top, and whether it is a photo album's.
                 0x0BDB | 0x0BDC => Pass,
-                0x0BDD | 0x041F | 0x0420 | 0x0426 => Leave(Left::NewerCopy),
+                // What a newer version follows the shape by, and the sums of its look and its text by
+                // which that version tells whether an older one changed them.
+                kind::NEW_PLACEHOLDER_ID
+                | kind::HEADER_FOOTER_PLACEHOLDER
+                | kind::SHAPE_ID
+                | 0x0426 => Pass,
                 k => Leave(Left::Record(k)),
             },
-            (Within::Text { outline }, k) => match k {
+            (Within::Text, k) => match k {
                 kind::OUTLINE_TEXT_REF_ATOM
                 | kind::TEXT_HEADER_ATOM
                 | kind::TEXT_CHARS_ATOM
                 | kind::TEXT_BYTES_ATOM
                 | kind::STYLE_TEXT_PROP_ATOM
                 | kind::TEXT_RULER_ATOM
+                | kind::TEXT_SPECIAL_INFO_ATOM
+                | kind::MASTER_TEXT_PROP_ATOM
                 | kind::SLIDE_NUMBER_MC_ATOM
                 | kind::DATE_TIME_MC_ATOM
                 | kind::GENERIC_DATE_MC_ATOM
                 | kind::HEADER_MC_ATOM
                 | kind::FOOTER_MC_ATOM => Pass,
-                kind::INTERACTIVE_INFO if outline && record.instance == 0 => {
-                    Leave(Left::OutlineLink)
-                }
-                kind::INTERACTIVE_INFO => {
-                    self.action(part, record);
-                    Pass
-                }
-                // The range the action before it stands on.
-                kind::TEXT_INTERACTIVE_INFO_ATOM => Pass,
-                0x0FA2 => Leave(Left::MasterLevels),
+                // An action and the range it stands on: the writer counts what it leaves out.
+                kind::INTERACTIVE_INFO | kind::TEXT_INTERACTIVE_INFO_ATOM => Pass,
                 0x0FA7 => Leave(Left::Bookmark),
-                0x0FAA => Leave(Left::TextLanguage),
                 0x1015 => Leave(Left::DateField),
                 k => Leave(Left::Record(k)),
             },
@@ -464,13 +429,9 @@ impl Walk<'_> {
             0xF008 if depth.is_none() => Step::Pass,
             // The regroup hints of shapes ungrouped.
             0xF118 if depth.is_none() => Step::Pass,
-            other::SOLVER_CONTAINER if depth.is_none() => {
-                // The rules of arcs and callouts repeat what their shapes state.
-                for _ in record.children().filter(|r| r.kind == 0xF012) {
-                    self.unread.add(part, Left::Connection);
-                }
-                Step::Pass
-            }
+            // The rules of connectors are read; those of arcs and callouts repeat what their shapes
+            // state.
+            kind::SOLVER_CONTAINER if depth.is_none() => Step::Pass,
             kind::SPGR_CONTAINER => match depth {
                 None => Step::Into(Within::Group(0), record.children()),
                 Some(depth) if depth < MAX_GROUP_DEPTH => {
@@ -502,12 +463,22 @@ impl Walk<'_> {
     /// Counts what the properties `props` of one shape, of type `shape_type` when it is one, say
     /// that the reader does not take, each kind once.
     fn settings(&mut self, part: &str, props: &Props, shape_type: Option<u16>) {
+        // The writer takes how a shape looks from its newer copy, and counts a copy it cannot read.
+        let copied = props.complex(prop::NEWER_COPY).is_some()
+            && shape_type.is_none_or(|ty| text_warp(ty).is_none());
         let mut found = BTreeSet::new();
         for (id, value) in props.stated() {
-            // The first adjustment is taken for the presets whose own means the same.
-            let taken = id == prop::ADJUST_FIRST
-                && shape_type.and_then(preset).is_some_and(takes_first_adjust);
-            if !taken && let Setting::Leave(left) = self.setting(id, value, props) {
+            let taken = match id {
+                // The first adjustment is taken for the presets whose own means the same.
+                prop::ADJUST_FIRST => shape_type.and_then(preset).is_some_and(takes_first_adjust),
+                // The shadow of a shape is taken, one of a whole group is not.
+                prop::SHADOW_BOOLEANS => shape_type.is_some(),
+                _ => false,
+            };
+            if !taken
+                && let Setting::Leave(left) = self.setting(id, value, props)
+                && !(copied && left.is_look())
+            {
                 found.insert(left);
             }
         }
@@ -563,37 +534,27 @@ impl Walk<'_> {
             // Which way the text runs is stated again by its paragraphs.
             0x008B => Pass,
             0x00C2 | 0x00C4 | 0x00C6 => Leave(Left::WordArtDetail),
-            0x00FF => when(
-                (0..13).any(|bit| bit != 5 && on(bit)) || on(5),
-                Left::WordArtDetail,
-            ),
+            // Bold and italic are taken; an underline, a shadow, small capitals and a line through
+            // the text are not drawn ([MS-ODRAW] 2.3.22).
+            prop::GTEXT_BOOLEANS => when((6..13).any(on), Left::WordArtDetail),
             // Names and origins of pictures, and what it was before a colour change.
             0x0105 | 0x0106 | 0x010B..=0x0111 => Pass,
-            0x0107 | 0x011A => Leave(Left::PictureColors),
-            0x0108 => when(value != 0x0001_0000, Left::PictureColors),
-            0x0109 => when(value != 0, Left::PictureColors),
+            prop::PICTURE_TRANSPARENT..=prop::PICTURE_BRIGHTNESS | prop::PICTURE_BOOLEANS => Pass,
+            0x011A => Leave(Left::PictureColors),
             0x0112 => Leave(Left::Movie),
-            0x013F => when(on(1) || on(2), Left::PictureColors),
             // Whether the vertices are lines or curves, which the segments state.
             0x0144 => Pass,
             prop::ADJUST_FIRST..=0x014E => Leave(Left::Adjustment),
             0x0151..=0x0158 => when(value != 0, Left::GeometryDetail),
             0x017F => Pass,
             0x0187..=0x018A | 0x0195 | 0x0198..=0x019C => Pass,
-            0x0197 => when(
-                props
-                    .complex(id)
-                    .and_then(|stops| super::record::u16_at(stops, 0))
-                    .is_some_and(|n| n > 2),
-                Left::GradientStops,
-            ),
+            prop::FILL_SHADE_COLORS => Pass,
             // The preset a gradient was picked from; its colours are stated.
             0x0191..=0x0194 | 0x0196 => Pass,
             0x01C2 | 0x01C3 | 0x01C5..=0x01CA | 0x01CC => Pass,
             0x01C4 | 0x01CF => when(value != 0, Left::LineDetail),
-            // Flat caps are the default of a line.
-            0x01D7 => when(value != 2, Left::LineDetail),
-            0x023F => when(on(1), Left::Shadow),
+            prop::LINE_CAP => Pass,
+            prop::SHADOW_BOOLEANS => when(on(1), Left::Shadow),
             0x027F => when(on(0), Left::Perspective),
             0x02BF => when(on(3), Left::ThreeD),
             // What the shadow, the perspective and the depth look like where one is on.
@@ -609,7 +570,8 @@ impl Walk<'_> {
             0x0383..=0x038C | 0x038F..=0x0396 | 0x039B..=0x039E | 0x03AA => Pass,
             // A table and the least heights of its rows: the writer counts a table it cannot write.
             0x039F | 0x03A0 => Pass,
-            0x03A9 => Leave(Left::NewerCopy),
+            // The writer counts a copy it cannot read.
+            prop::NEWER_COPY => Pass,
             0x0540..=0x063F => Leave(Left::SideLine),
             0x0700..=0x073F => Leave(Left::Ink),
             // The second form of a colour, which names a theme's for a newer version.
@@ -620,57 +582,6 @@ impl Walk<'_> {
         }
     }
 
-    /// Counts what the paragraphs of the texts in `records` state that the reader does not take.
-    fn text_settings(&mut self, part: &str, records: Children<'_>) {
-        for text in read_texts(records) {
-            let paragraphs = text.paras.iter().map(|run| run.props.left);
-            self.paragraph_settings(part, paragraphs.chain([text.ruler_left]));
-        }
-    }
-
-    /// Counts what the paragraph properties of one text or style, `left`, hold, each kind once.
-    fn paragraph_settings(&mut self, part: &str, left: impl Iterator<Item = ParaLeft>) {
-        let all = left.fold(ParaLeft::default(), ParaLeft::or);
-        for (stated, left) in [
-            (all.tabs, Left::TabStops),
-            (all.right_to_left, Left::TextDirection),
-            (all.line_rules, Left::LineRules),
-        ] {
-            if stated {
-                self.unread.add(part, left);
-            }
-        }
-    }
-
-    /// Counts the action `info` states when the reader leaves it out, and its sound.
-    fn action(&mut self, part: &str, info: &Record<'_>) {
-        let Some(atom) = info.child(kind::INTERACTIVE_INFO_ATOM) else {
-            return;
-        };
-        if atom.u32(0).unwrap_or(0) != 0 {
-            self.unread.add(part, Left::ActionSound);
-        }
-        let action = atom.u8(8).unwrap_or(0);
-        let hyperlink = atom.u32(4).unwrap_or(0);
-        let known = |id: u32| {
-            self.hyperlinks
-                .binary_search_by_key(&id, |(id, ..)| *id)
-                .is_ok()
-        };
-        // Opening an object and playing a movie are part of the object, which is named itself.
-        let nothing = matches!(action, 0 | 5 | 6);
-        if nothing {
-            return;
-        }
-        if info.instance != 0 {
-            self.unread.add(part, Left::PointerAction);
-        } else if !matches!((action, atom.u8(10)), (3, Some(1..=6)))
-            && !(action == 4 && known(hyperlink))
-        {
-            self.unread.add(part, Left::ClickAction);
-        }
-    }
-
     /// Counts what the slide list `list` holds beside the texts, each on the page it is of.
     fn outline(&mut self, list: &Record<'_>, parts: &BTreeMap<u32, String>) {
         let mut records = list.children();
@@ -678,8 +589,7 @@ impl Walk<'_> {
         let mut part = PRESENTATION;
         loop {
             let page = records.before(kind::SLIDE_PERSIST_ATOM);
-            self.text_settings(part, page.clone());
-            self.walk(part, Within::Text { outline: true }, page);
+            self.walk(part, Within::Text, page);
             let Some(next) = records.next() else {
                 return;
             };
@@ -687,31 +597,6 @@ impl Walk<'_> {
                 .u32(0)
                 .and_then(|id| parts.get(&id))
                 .map_or(PRESENTATION, String::as_str);
-        }
-    }
-
-    /// Counts the transition of the slide `slide` when its effect is not known, and its sound.
-    fn transition(&mut self, part: &str, slide: &Record<'_>) {
-        let Some(info) = slide.child(kind::SLIDE_SHOW_SLIDE_INFO_ATOM) else {
-            return;
-        };
-        let (direction, effect) = (info.u8(8).unwrap_or(0), info.u8(9).unwrap_or(0));
-        if transition_effect(effect, direction).is_none() {
-            self.unread.add(part, Left::Transition);
-        }
-        // `fSound` and `fStopSound`.
-        if info.u16(10).unwrap_or(0) & 0x0110 != 0 {
-            self.unread.add(part, Left::TransitionSound);
-        }
-    }
-
-    /// Counts the transition of the main master `master`.
-    fn master_transition(&mut self, master: &Record<'_>) {
-        let effect = master
-            .child(kind::SLIDE_SHOW_SLIDE_INFO_ATOM)
-            .and_then(|info| Some((info.u8(8)?, info.u8(9)?)));
-        if effect.is_some_and(|e| e != (0, 0)) {
-            self.unread.add(PRESENTATION, Left::MasterTransition);
         }
     }
 
@@ -723,7 +608,7 @@ impl Walk<'_> {
             other::HANDOUT => Left::HandoutMaster,
             // The storage of an object, a control or the macros, named with what refers to it;
             // the encryption session; the document's older versions and the edits themselves.
-            other::EX_OBJ_STG
+            kind::EX_OLE_OBJ_STG
             | kind::CRYPT_SESSION_10
             | kind::DOCUMENT
             | kind::USER_EDIT_ATOM
@@ -742,7 +627,7 @@ fn document_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
         kind::DOCUMENT_ATOM => Pass,
         0x03EA => Pass,
         // The objects are named on the page that shows them, the sounds with what plays them.
-        kind::EX_OBJ_LIST | other::SOUND_COLLECTION => Pass,
+        kind::EX_OBJ_LIST | kind::SOUND_COLLECTION => Pass,
         // The pages' texts, which are looked at with the pages.
         kind::SLIDE_LIST_WITH_TEXT => Pass,
         // The settings of the slides; instance 4 holds those of the notes and handouts.
@@ -750,14 +635,12 @@ fn document_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
         kind::HEADERS_FOOTERS => Leave(Left::FooterSettings),
         kind::ENVIRONMENT => into(Within::Environment),
         kind::DRAWING_GROUP => into(Within::DrawingGroup),
-        other::DOC_INFO_LIST => into(Within::DocInfo),
-        // A container of the custom shows, each a container of its own.
-        0x0410 => into(Within::Document),
-        0x0411 => Leave(Left::CustomShow),
-        0x0401 => Leave(Left::ShowSettings),
+        kind::DOC_INFO_LIST => into(Within::DocInfo),
+        kind::SHOW_SETTINGS | kind::NAMED_SHOWS => Pass,
         0x0402 => Leave(Left::Bookmark),
         0x0406 => Leave(Left::MailEnvelope),
-        0x0428 => Leave(Left::NewerCopy),
+        // The reader counts the table styles when it cannot read them.
+        kind::TABLE_STYLES => Pass,
         0x1770 => Leave(Left::PrintSettings),
         k => Leave(Left::Record(k)),
     }
@@ -787,7 +670,10 @@ fn environment_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
     match k {
         kind::FONT_COLLECTION => Step::Into(Within::Fonts, record.children()),
         other::KINSOKU => line_breaking(record),
-        0x0FA4 | 0x0FA5 | 0x0FA9 | 0x0FAB => Step::Leave(Left::TextDefaults),
+        kind::TEXT_CF_EXCEPTION_ATOM
+        | kind::TEXT_PF_EXCEPTION_ATOM
+        | kind::TEXT_SI_EXCEPTION_ATOM => Step::Pass,
+        0x0FAB => Step::Leave(Left::DefaultRuler),
         k => Step::Leave(Left::Record(k)),
     }
 }
@@ -818,8 +704,18 @@ fn sheet_step<'r>(k: u16, slide: bool, record: &Record<'r>) -> Step<'r> {
         kind::COLOR_SCHEME_ATOM => Leave(Left::ColorSchemes),
         kind::CSTRING => Leave(Left::Names),
         0x3714 => Leave(Left::SlideLibrary),
-        // The theme, the colour map, the layouts and the text styles as newer versions keep them.
-        0x040E | 0x040F | 0x041C..=0x041F | 0x0420..=0x0427 => Leave(Left::NewerCopy),
+        // The theme and the colour map of a slide of its own.
+        kind::THEME | kind::COLOR_MAPPING if slide => Leave(Left::NewerCopy),
+        // The theme, the colour map and the layouts of a master: the reader counts those it cannot
+        // read. The text styles say what the older ones beside them do.
+        kind::THEME
+        | kind::COLOR_MAPPING
+        | kind::ORIGINAL_MASTER_ID
+        | kind::COMPOSITE_MASTER_ID
+        | kind::CONTENT_MASTER_INFO
+        | kind::CONTENT_MASTER_ID
+        | 0x0423
+        | 0x0427 => Pass,
         k => Leave(Left::Record(k)),
     }
 }
@@ -837,13 +733,12 @@ fn extension_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
         0x07F9 => Leave(Left::PictureBullet),
         0x07D6 | 0x0FB1..=0x0FB6 | 0x36B3 => Leave(Left::TextExtras),
         other::KINSOKU => line_breaking(record),
-        // A further setting of a link: its screen tip.
-        0x0FE4 if record.child(kind::CSTRING).is_some() => Leave(Left::ScreenTip),
-        0x0FE4 => Pass,
-        other::EXT_TIME_NODE | other::BUILD_LIST => Into(Within::Timing, record.children()),
-        0x2EE0 => Leave(Left::Comment),
-        // Who wrote the comments, and the colour of each.
-        0x2EE4 => Pass,
+        // The screen tip of a link.
+        kind::EX_HYPERLINK_9 => Pass,
+        // The animations of a page: the writer counts what it leaves out of them.
+        kind::EXT_TIME_NODE | kind::BUILD_LIST => Pass,
+        // The comments of a page, and who wrote them with the colour of each.
+        kind::COMMENT_10 | kind::COMMENT_INDEX_10 => Pass,
         0x2EE6 | 0x2EE7 | 0x2EEC..=0x2EF1 => Leave(Left::ReviewerChanges),
         0x2EEA => match record.u32(0) {
             Some(0) | None => Pass,
@@ -851,7 +746,9 @@ fn extension_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
         },
         // When the slide was made, and a sum of its animations for older versions.
         0x2EEB | 0x2B00 | 0x2B01 => Pass,
-        0x2B0B | 0x2B0D | 0x0424 | 0x0425 => Leave(Left::NewerCopy),
+        0x2B0B | 0x2B0D | 0x0424 => Leave(Left::NewerCopy),
+        // Whether the pictures are to be made smaller when the file is saved.
+        0x0425 => Pass,
         0x040D | 0x36B1 => Leave(Left::ViewSettings),
         // What the assistant no longer warns of, which part of a font is embedded, and whether
         // names are taken out when the file is saved.

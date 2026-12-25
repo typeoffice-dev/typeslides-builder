@@ -64,7 +64,7 @@ pub(crate) fn is_binary_presentation(bytes: &[u8]) -> bool {
 
 /// The stream `name`, read through a bound of one past `bound` bytes; `None` when the file has
 /// no such stream, a limit error when the stream passes the bound.
-fn read_stream<F: Read + Seek>(
+pub(crate) fn read_stream<F: Read + Seek>(
     file: &mut cfb::CompoundFile<F>,
     name: &str,
     bound: u64,
@@ -86,7 +86,7 @@ fn read_stream<F: Read + Seek>(
     Ok(Some(data))
 }
 
-fn exceeded(limit: Limit, part: &str, bound: u64) -> PptxError {
+pub(crate) fn exceeded(limit: Limit, part: &str, bound: u64) -> PptxError {
     PptxError::Limit(LimitExceeded {
         limit,
         part: Some(part.trim_start_matches('/').to_string()),

@@ -1,6 +1,8 @@
 //! Text of a binary presentation: the characters, the paragraph and character runs of a
 //! `StyleTextPropAtom` and the levels of a `TxMasterStyleAtom` ([MS-PPT] 2.9).
 
+use super::language::{Language, read_languages};
+use super::links::{TextLink, TextLinks};
 use super::record::{Record, kind, u16_at, u32_at};
 
 /// A colour as a text property states it ([MS-PPT] 2.12.2 `ColorIndexStruct`).
@@ -12,7 +14,7 @@ pub(crate) enum TextColor {
 }
 
 impl TextColor {
-    fn read(bytes: &[u8]) -> Option<TextColor> {
+    pub(crate) fn read(bytes: &[u8]) -> Option<TextColor> {
         let [r, g, b, index] = bytes.get(..4)?.try_into().ok()?;
         match index {
             0xFE => Some(TextColor::Rgb(r, g, b)),
@@ -22,28 +24,32 @@ impl TextColor {
     }
 }
 
-/// The paragraph properties a run states whose values are not read.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) struct ParaLeft {
-    /// Tab stops, or a default tab size that is not an inch.
-    pub tabs: bool,
-    pub right_to_left: bool,
-    /// Where a line may break, or how its characters align on it, other than by the defaults.
-    pub line_rules: bool,
+/// The most tab stops a paragraph takes: what a list of them may hold (ECMA-376 Part 1,
+/// `CT_TextTabStopList`).
+const MAX_TAB_STOPS: usize = 32;
+
+/// A tab stop ([MS-PPT] 2.9.24): its place in master units, and how text stands at it
+/// (`TextTabTypeEnum`: 0 left, 1 centre, 2 right, 3 by the decimal point).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct TabStop {
+    pub at: i16,
+    pub kind: u16,
 }
 
-impl ParaLeft {
-    pub fn or(self, other: ParaLeft) -> ParaLeft {
-        ParaLeft {
-            tabs: self.tabs || other.tabs,
-            right_to_left: self.right_to_left || other.right_to_left,
-            line_rules: self.line_rules || other.line_rules,
-        }
-    }
+/// Reads the `TabStops` ([MS-PPT] 2.9.23) at `at` in `bytes`, giving them and their length.
+fn read_tab_stops(bytes: &[u8], at: usize) -> Option<(Vec<TabStop>, usize)> {
+    let count = usize::from(u16_at(bytes, at)?);
+    let stops = (0..count.min(MAX_TAB_STOPS))
+        .map_while(|n| {
+            let at = at + 2 + n * 4;
+            Some(TabStop {
+                at: u16_at(bytes, at)? as i16,
+                kind: u16_at(bytes, at + 2)?,
+            })
+        })
+        .collect();
+    Some((stops, 2 + count * 4))
 }
-
-/// The default tab size of a text that states none: an inch in master units.
-const DEFAULT_TAB_SIZE: u16 = 576;
 
 /// The paragraph properties a run states; `None` leaves the property to the style.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -69,7 +75,18 @@ pub(crate) struct Para {
     pub left_margin: Option<u16>,
     pub indent: Option<u16>,
     /// What the run states that is not among the properties above.
-    pub left: ParaLeft,
+    /// The distance between the tab stops no paragraph sets, in master units.
+    pub default_tab: Option<u16>,
+    pub tabs: Option<Vec<TabStop>>,
+    /// How characters stand on the line ([MS-PPT] `TextFontAlignmentEnum`): 0 on the baseline,
+    /// 1 at the top, 2 in the middle, 3 at the bottom.
+    pub font_align: Option<u16>,
+    /// Whether lines break by the East Asian rules, whether they break only between words, and
+    /// whether punctuation may hang past the end of a line.
+    pub asian_breaks: Option<bool>,
+    pub word_breaks: Option<bool>,
+    pub hanging: Option<bool>,
+    pub right_to_left: Option<bool>,
     /// The automatic numbering a PowerPoint 2000 extension gives the paragraphs: the scheme
     /// ([MS-PPT] `TextAutoNumberSchemeEnum`) and the number to start at.
     pub auto_number: Option<(u16, i16)>,
@@ -93,7 +110,13 @@ impl Para {
             space_after: over.space_after.or(self.space_after),
             left_margin: over.left_margin.or(self.left_margin),
             indent: over.indent.or(self.indent),
-            left: self.left.or(over.left),
+            default_tab: over.default_tab.or(self.default_tab),
+            tabs: over.tabs.clone().or_else(|| self.tabs.clone()),
+            font_align: over.font_align.or(self.font_align),
+            asian_breaks: over.asian_breaks.or(self.asian_breaks),
+            word_breaks: over.word_breaks.or(self.word_breaks),
+            hanging: over.hanging.or(self.hanging),
+            right_to_left: over.right_to_left.or(self.right_to_left),
             auto_number: over.auto_number.or(self.auto_number),
         }
     }
@@ -107,6 +130,8 @@ pub(crate) struct Chars {
     pub underline: Option<bool>,
     pub shadow: Option<bool>,
     pub emboss: Option<bool>,
+    /// Whether runs of digits stand upright in vertical text.
+    pub kumimoji: Option<bool>,
     pub font: Option<u16>,
     pub east_asian_font: Option<u16>,
     pub symbol_font: Option<u16>,
@@ -128,6 +153,7 @@ impl Chars {
             underline: over.underline.or(self.underline),
             shadow: over.shadow.or(self.shadow),
             emboss: over.emboss.or(self.emboss),
+            kumimoji: over.kumimoji.or(self.kumimoji),
             font: over.font.or(self.font),
             east_asian_font: over.east_asian_font.or(self.east_asian_font),
             symbol_font: over.symbol_font.or(self.symbol_font),
@@ -164,13 +190,6 @@ impl Fields<'_> {
 
     fn skip(&mut self, n: usize) {
         self.at += n;
-    }
-
-    /// The next field, `default` when the data ends before it.
-    fn u16_or(&mut self, default: u16) -> u16 {
-        let v = u16_at(self.bytes, self.at).unwrap_or(default);
-        self.skip(2);
-        v
     }
 }
 
@@ -229,24 +248,26 @@ pub(crate) fn read_para(bytes: &[u8]) -> Option<(Para, usize)> {
         p.indent = Some(f.u16()?);
     }
     if bit(masks, 15) {
-        p.left.tabs |= f.u16_or(DEFAULT_TAB_SIZE) != DEFAULT_TAB_SIZE;
+        p.default_tab = Some(f.u16()?);
     }
     if bit(masks, 20) {
-        let count = f.u16()? as usize;
-        p.left.tabs |= count > 0;
-        f.skip(count * 4);
+        let (stops, length) = read_tab_stops(bytes, f.at)?;
+        p.tabs = Some(stops);
+        f.skip(length);
     }
-    // Characters align on the baseline, and lines break by character and by word and hang
-    // their punctuation, unless a run says otherwise.
     if bit(masks, 16) {
-        p.left.line_rules |= f.u16_or(0) != 0;
+        p.font_align = f.u16();
     }
-    let wrap = (masks >> 17) & 0x7;
-    if wrap != 0 {
-        p.left.line_rules |= u32::from(f.u16_or(0x7)) & wrap != wrap;
+    if (masks >> 17) & 0x7 != 0
+        && let Some(rules) = f.u16()
+    {
+        let rule = |m: u32, b: u16| bit(masks, m).then_some(rules & b != 0);
+        p.asian_breaks = rule(17, 0x1);
+        p.word_breaks = rule(18, 0x2);
+        p.hanging = rule(19, 0x4);
     }
     if bit(masks, 21) {
-        p.left.right_to_left = f.u16_or(0) != 0;
+        p.right_to_left = f.u16().map(|direction| direction != 0);
     }
     Some((p, f.at))
 }
@@ -263,6 +284,7 @@ pub(crate) fn read_chars(bytes: &[u8]) -> Option<(Chars, usize)> {
         c.italic = flag(1, 0x2);
         c.underline = flag(2, 0x4);
         c.shadow = flag(4, 0x10);
+        c.kumimoji = flag(7, 0x80);
         c.emboss = flag(9, 0x200);
         if masks & 0x3C00 != 0 {
             c.pp9rt = Some(((style >> 10) & 0xF) as u8);
@@ -347,6 +369,19 @@ pub(crate) fn read_style(bytes: &[u8], len: usize) -> (Vec<Run<Para>>, Vec<Run<C
     (paras, chars)
 }
 
+/// The outline levels of a master's sample text, as a `MasterTextPropAtom` ([MS-PPT] 2.9.79)
+/// states them over its characters.
+fn read_levels(bytes: &[u8]) -> Vec<Run<Para>> {
+    let (runs, _) = bytes.as_chunks::<6>();
+    runs.iter()
+        .map(|[a, b, c, d, level @ ..]| Run {
+            count: u32::from_le_bytes([*a, *b, *c, *d]) as usize,
+            level: u16::from_le_bytes(*level),
+            props: Para::default(),
+        })
+        .collect()
+}
+
 /// The levels of a master text style: paragraph and character properties per outline level.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct MasterStyle {
@@ -389,28 +424,10 @@ pub(crate) fn read_auto_numbers(data: &[u8]) -> Vec<Option<(u16, i16)>> {
         if cf & 0x0010_0000 != 0 {
             at += 4;
         }
-        // TextSIException: spelling, language, alternative language, bidi, the 2002 run
-        // identifier and smart tags, each when its mask bit is set.
-        let Some(si) = u32_at(data, at) else {
+        let Some((_, length)) = Language::read(data, at) else {
             break;
         };
-        at += 4;
-        for bit in [0, 1, 2, 6] {
-            if si & (1 << bit) != 0 {
-                at += 2;
-            }
-        }
-        if si & (1 << 5) != 0 {
-            at += 4;
-        }
-        if si & (1 << 9) != 0 {
-            let Some(count) = u32_at(data, at) else {
-                break;
-            };
-            at = at
-                .saturating_add(4)
-                .saturating_add((count as usize).saturating_mul(4));
-        }
+        at = at.saturating_add(length);
         if at > data.len() {
             break;
         }
@@ -456,6 +473,45 @@ pub(crate) fn read_master_style(record: &Record<'_>) -> MasterStyle {
     MasterStyle { levels }
 }
 
+/// The properties of text the document states beneath every style (its `TextPFExceptionAtom` and
+/// `TextCFExceptionAtom`, [MS-PPT] 2.9.19 and 2.9.13).
+#[derive(Debug, Default)]
+pub(crate) struct Defaults {
+    para: Para,
+    chars: Chars,
+}
+
+impl Defaults {
+    /// Reads them from the document's text settings `environment`.
+    pub fn read(environment: &Record<'_>) -> Defaults {
+        let para = environment.child(kind::TEXT_PF_EXCEPTION_ATOM);
+        let chars = environment.child(kind::TEXT_CF_EXCEPTION_ATOM);
+        Defaults {
+            para: para
+                .and_then(|r| Some(read_para(r.data.get(2..)?)?.0))
+                .unwrap_or_default(),
+            chars: chars
+                .and_then(|r| Some(read_chars(r.data)?.0))
+                .unwrap_or_default(),
+        }
+    }
+
+    /// The master style `style` of text type `ty` over them; the types from the centre body on
+    /// state what they change over the title or body type.
+    pub fn under(&self, ty: u16, style: MasterStyle) -> MasterStyle {
+        if ty >= 5 {
+            return style;
+        }
+        MasterStyle {
+            levels: style
+                .levels
+                .iter()
+                .map(|(para, chars)| (self.para.over(para), self.chars.over(chars)))
+                .collect(),
+        }
+    }
+}
+
 /// The left margin and the indent of each of the five indent levels, in master units, where
 /// stated.
 type Margins = [(Option<u16>, Option<u16>); 5];
@@ -474,35 +530,39 @@ pub(crate) struct Text {
     /// The left margin and indent the text's ruler ([MS-PPT] `TextRuler`) gives each of the
     /// five indent levels, in master units; what it does not state is left to the style.
     pub ruler: Margins,
-    /// What the ruler states beside them.
-    pub ruler_left: ParaLeft,
+    /// The distance between the tab stops the ruler does not set, in master units, and the ones
+    /// it sets: those of every paragraph that states none.
+    pub default_tab: Option<u16>,
+    pub tabs: Option<Vec<TabStop>>,
+    /// The actions on ranges of the text.
+    pub links: Vec<TextLink>,
+    /// The languages of the text, by runs of their own.
+    pub languages: Vec<Run<Language>>,
 }
 
 /// The margins and indents of each level a `TextRuler` states: its masks, then the level count,
 /// the default tab size and the tab stops when stated, then each level's left margin and
-/// indent when stated. With them comes what the ruler states that is not read.
-fn read_ruler(data: &[u8]) -> (Margins, ParaLeft) {
-    let mut out = [(None, None); 5];
-    let mut left = ParaLeft::default();
+/// indent when stated.
+fn read_ruler(data: &[u8], text: &mut Text) {
     let Some(masks) = u32_at(data, 0) else {
-        return (out, left);
+        return;
     };
     let mut at = 4usize;
     if masks & 0x2 != 0 {
         at += 2;
     }
     if masks & 0x1 != 0 {
-        left.tabs = u16_at(data, at).is_some_and(|size| size != DEFAULT_TAB_SIZE);
+        text.default_tab = u16_at(data, at);
         at += 2;
     }
     if masks & 0x4 != 0 {
-        let Some(count) = u16_at(data, at) else {
-            return (out, left);
+        let Some((stops, length)) = read_tab_stops(data, at) else {
+            return;
         };
-        left.tabs |= count > 0;
-        at += 2 + usize::from(count) * 4;
+        text.tabs = Some(stops);
+        at += length;
     }
-    for (level, slot) in out.iter_mut().enumerate() {
+    for (level, slot) in text.ruler.iter_mut().enumerate() {
         if masks & (0x8 << level) != 0 {
             slot.0 = u16_at(data, at);
             at += 2;
@@ -512,7 +572,6 @@ fn read_ruler(data: &[u8]) -> (Margins, ParaLeft) {
             at += 2;
         }
     }
-    (out, left)
 }
 
 /// A field a meta-character atom places in text ([MS-PPT] 2.9.11 to 2.9.16): the character
@@ -532,6 +591,7 @@ pub(crate) enum Field {
 /// follow it up to the next header belong to it.
 pub(crate) fn read_texts<'a>(records: impl Iterator<Item = Record<'a>>) -> Vec<Text> {
     let mut texts: Vec<Text> = Vec::new();
+    let mut links = TextLinks::default();
     for r in records {
         match r.kind {
             kind::TEXT_HEADER_ATOM => texts.push(Text {
@@ -571,7 +631,7 @@ pub(crate) fn read_texts<'a>(records: impl Iterator<Item = Record<'a>>) -> Vec<T
             }
             kind::TEXT_RULER_ATOM => {
                 if let Some(t) = texts.last_mut() {
-                    (t.ruler, t.ruler_left) = read_ruler(r.data);
+                    read_ruler(r.data, t);
                 }
             }
             kind::STYLE_TEXT_PROP_ATOM => {
@@ -581,8 +641,26 @@ pub(crate) fn read_texts<'a>(records: impl Iterator<Item = Record<'a>>) -> Vec<T
                     t.runs = runs;
                 }
             }
+            kind::MASTER_TEXT_PROP_ATOM => {
+                if let Some(t) = texts.last_mut() {
+                    t.paras = read_levels(r.data);
+                }
+            }
+            kind::TEXT_SPECIAL_INFO_ATOM => {
+                if let Some(t) = texts.last_mut() {
+                    t.languages = read_languages(r.data);
+                }
+            }
+            kind::INTERACTIVE_INFO | kind::TEXT_INTERACTIVE_INFO_ATOM => {
+                if let (Some(t), Some(link)) = (texts.last_mut(), links.take(&r)) {
+                    t.links.push(link);
+                }
+            }
             _ => {}
         }
     }
     texts
 }
+
+#[cfg(test)]
+mod tests;

@@ -16,13 +16,21 @@ Apache-2.0) that `crates/typeslides-pptx/tests/binary.rs` reads:
 | `ppt_with_png_encrypted.ppt` | the same with a picture, password `password` |
 | `57272_corrupted_usereditatom.ppt` | a `Current User` stream that names no user edit, which PowerPoint refuses |
 
-Decks PowerPoint for Mac 16.114 saved in the older format from
-`testing/powerpoint-probes/binary-ppt/make_decks.py`, without the copies newer versions put beside
-their shapes:
+Decks PowerPoint for Mac 16.114 saved in the older format, without the copies newer versions put
+beside their shapes. `testing/powerpoint-probes/binary-ppt/make_decks.py` writes the ones of tables,
+objects and shows; those of transitions and animations state their effects as the probes
+`transitions`, `animation-xml`, `layout-text` and `time-dials` do:
 
 | Deck | What it carries |
 | --- | --- |
 | `tables.ppt` | tables: cells merged both ways, borders of their own, a table style, texts in cells |
+| `transitions.ppt` | every slide transition in every direction, with a sound, by a click and after a time |
+| `builds.ppt` | texts that appear a paragraph at a time, by every level, in reverse and with their shape |
+| `emphases.ppt` | the emphasis effects |
+| `targets.ppt` | effects on a shape, its background, its text and a range of it, on a group and a picture; sounds of effects |
+| `objects.ppt` | embedded objects shown by their picture and as an icon, and a linked one |
+| `shows.ppt` | comments of two authors, custom shows, a kiosk show of some slides, a hidden slide, actions on a click and on the pointer |
+| `window.ppt` | a show in a window with its scroll bar, of a custom show, without narration and animation |
 
 `powerpoint/` holds PowerPoint for Mac 16.114's own conversion of each of the first ten decks and of
 the decks it saved (opened and saved as a PPTX): what the conversion is compared with. The name of

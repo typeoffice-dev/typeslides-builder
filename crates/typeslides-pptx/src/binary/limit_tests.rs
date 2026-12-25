@@ -3,17 +3,17 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use std::cell::Cell;
 use std::sync::Arc;
 
 use typecore_alloc_count::{Counting, peak_bytes, reset_peak};
 
-use super::escher::Props;
+use super::links::link_index;
 use super::record::{Record, kind};
-use super::sheet::{Interactive, Sheet, read_sheet};
+use super::sheet::{Sheet, read_sheet};
+use super::test_records::Listed;
 use super::text::{Chars, Para, Run, Text};
-use super::xml::{Colors, Context, Rels, shape_numbers, write_shapes};
-use super::{DEFAULT_SCHEME, Stop, convert, refuse_past_cap, xml};
+use super::xml::{Rels, shape_numbers, write_shapes};
+use super::{Stop, body, convert, refuse_past_cap};
 use crate::PptxError;
 use typecore_package::limits::{Limit, ReadLimits};
 
@@ -81,18 +81,10 @@ fn a_binary_presentation_larger_than_the_input_limit_is_refused() {
 }
 
 /// The first link whose range covers each character, found by asking each character in turn.
-fn first_covering(links: &[(usize, usize, Interactive)], len: usize) -> Vec<Option<usize>> {
+fn first_covering(links: &[(usize, usize)], len: usize) -> Vec<Option<usize>> {
     (0..len)
-        .map(|k| links.iter().position(|(a, b, _)| *a <= k && k < *b))
+        .map(|k| links.iter().position(|(a, b)| *a <= k && k < *b))
         .collect()
-}
-
-fn link() -> Interactive {
-    Interactive {
-        action: 4,
-        jump: 0,
-        hyperlink: 1,
-    }
 }
 
 #[test]
@@ -106,14 +98,14 @@ fn each_character_takes_the_first_link_that_covers_it() {
     };
     for round in 0..200 {
         let len = next(60);
-        let links: Vec<(usize, usize, Interactive)> = (0..next(12))
+        let links: Vec<(usize, usize)> = (0..next(12))
             .map(|_| {
                 let start = next(80);
-                (start, start + next(40), link())
+                (start, start + next(40))
             })
             .collect();
         assert_eq!(
-            xml::link_index(&links, len),
+            link_index(&links, len),
             first_covering(&links, len),
             "round {round}: {links:?} over {len} characters"
         );
@@ -124,12 +116,10 @@ fn each_character_takes_the_first_link_that_covers_it() {
 fn the_links_of_a_long_text_are_found_in_time_that_grows_with_its_length() {
     let len = 200_000;
     // Ranges past the text's end come first, then ranges that overlap one another and cover it.
-    let mut links: Vec<(usize, usize, Interactive)> = (0..100_000)
-        .map(|i| (len + i, len + i + 10, link()))
-        .collect();
-    links.extend((0..100_000).map(|i| (i % len, (i % len) + 1 + (i % 7) * 50_000, link())));
+    let mut links: Vec<(usize, usize)> = (0..100_000).map(|i| (len + i, len + i + 10)).collect();
+    links.extend((0..100_000).map(|i| (i % len, (i % len) + 1 + (i % 7) * 50_000)));
     let started = Instant::now();
-    let found = xml::link_index(&links, len);
+    let found = link_index(&links, len);
     let elapsed = started.elapsed();
     assert_eq!(found.len(), len);
     assert!(found.iter().all(|c| c.is_some()));
@@ -153,10 +143,10 @@ fn the_run_of_each_paragraph_is_found_in_time_that_grows_with_the_runs() {
             .collect(),
         ..Text::default()
     };
-    let ends = xml::ends_of(&text.paras);
+    let ends = body::ends_of(&text.paras);
     let started = Instant::now();
     for i in 0..runs {
-        let run = xml::para_run(&text, &ends, i * 2).expect("a run");
+        let run = body::para_run(&text, &ends, i * 2).expect("a run");
         assert_eq!(run.level, (i % 5) as u16);
     }
     let elapsed = started.elapsed();
@@ -226,9 +216,9 @@ fn slide_of_spids(spids: &[u32]) -> Vec<u8> {
     )
 }
 
-fn read(bytes: &[u8], outline: &[Arc<Text>], defaults: &Arc<Props>) -> Sheet {
+fn read(bytes: &[u8], outline: &[Arc<Text>]) -> Sheet {
     let (slide, _) = Record::read(bytes).expect("the slide record");
-    read_sheet(&slide, outline, defaults)
+    read_sheet(&slide, outline)
 }
 
 fn long_text(chars: usize, one_run_per_character: bool) -> Text {
@@ -257,10 +247,9 @@ fn long_text(chars: usize, one_run_per_character: bool) -> Text {
 fn shapes_that_name_one_outline_text_share_it_and_only_the_first_holds_it() {
     let bytes = slide_of_shapes_with_one_text(300);
     let text = Arc::new(long_text(1 << 20, false));
-    let defaults = Arc::new(Props::default());
     reset_peak();
     let before = peak_bytes();
-    let sheet = read(&bytes, std::slice::from_ref(&text), &defaults);
+    let sheet = read(&bytes, std::slice::from_ref(&text));
     let spent = peak_bytes() - before;
     assert_eq!(sheet.shapes.len(), 300);
     assert_eq!(
@@ -278,25 +267,10 @@ fn writing_a_text_stops_at_the_bytes_its_part_may_hold() {
     let bytes = slide_of_shapes_with_one_text(1);
     // Every character in a run of its own: the XML is a hundred times the text.
     let text = Arc::new(long_text(300_000, true));
-    let sheet = read(&bytes, std::slice::from_ref(&text), &Arc::default());
+    let sheet = read(&bytes, std::slice::from_ref(&text));
     let cap = 1 << 20;
-    let scheme = DEFAULT_SCHEME;
-    let cx = Context {
-        colors: Colors::Named(&scheme),
-        fonts: &[],
-        pictures: &[],
-        hyperlinks: &[],
-        slide_parts: &[],
-        styles: &[],
-        master_rects: &[],
-        layout: &[],
-        master_anchors: &[],
-        part: "ppt/slides/slide1.xml",
-        slide_number: Some(1),
-        cap,
-        exceeded: Cell::new(false),
-        groups_of_tables: Cell::new(0),
-    };
+    let listed = Listed::default();
+    let cx = listed.context(cap);
     let mut out = String::new();
     reset_peak();
     let before = peak_bytes();
@@ -330,24 +304,9 @@ fn numbers_in(xml: &str) -> Vec<u32> {
 #[test]
 fn no_two_shapes_of_a_converted_part_state_the_same_number() {
     let bytes = slide_of_spids(&[0, 2, 3, 1, 5, 5, 3]);
-    let sheet = read(&bytes, &[Arc::new(long_text(8, false))], &Arc::default());
-    let scheme = DEFAULT_SCHEME;
-    let cx = Context {
-        colors: Colors::Named(&scheme),
-        fonts: &[],
-        pictures: &[],
-        hyperlinks: &[],
-        slide_parts: &[],
-        styles: &[],
-        master_rects: &[],
-        layout: &[],
-        master_anchors: &[],
-        part: "ppt/slides/slide1.xml",
-        slide_number: Some(1),
-        cap: 1 << 20,
-        exceeded: Cell::new(false),
-        groups_of_tables: Cell::new(0),
-    };
+    let sheet = read(&bytes, &[Arc::new(long_text(8, false))]);
+    let listed = Listed::default();
+    let cx = listed.context(1 << 20);
     let mut out = String::new();
     write_shapes(
         &mut out,

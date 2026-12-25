@@ -10,12 +10,12 @@ use crate::PptxError;
 use typecore_package::limits::{Limit, LimitExceeded, ReadLimits};
 
 /// A property table ([MS-ODRAW] 2.2.9 `OfficeArtFOPT`): each property's value and, for a
-/// complex property, its data.
+/// complex property, its data. What a table leaves out has the default of the property itself:
+/// the defaults the file states for all of its drawings (2.2.12 `OfficeArtDggContainer`) are not
+/// laid under it, as PowerPoint 16.114 reads and writes shapes
+/// (`testing/powerpoint-probes/binary-ppt`).
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Props {
-    /// The table this one is laid over, shared by every table laid over it: a shape's
-    /// properties are its own over the drawing's defaults, which are held once.
-    base: Option<Arc<Props>>,
     values: BTreeMap<u16, u32>,
     complex: BTreeMap<u16, Arc<[u8]>>,
 }
@@ -45,10 +45,19 @@ impl Props {
         props
     }
 
-    /// `self` with the properties of `over` laid on it.
+    /// `self` with the properties of `over` laid on it. Of a property that packs booleans, the last
+    /// of each set of 64, only those `over` states are laid.
     pub fn merge(&mut self, over: &Props) {
-        self.values
-            .extend(over.values.iter().map(|(k, v)| (*k, *v)));
+        for (id, value) in &over.values {
+            let below = self.values.entry(*id).or_insert(*value);
+            *below = if id & 0x3F == 0x3F {
+                let stated = value >> 16;
+                let both = stated << 16 | stated;
+                *below & !both | value & both
+            } else {
+                *value
+            };
+        }
         self.complex.extend(
             over.complex
                 .iter()
@@ -56,33 +65,17 @@ impl Props {
         );
     }
 
-    /// The properties `own` states over `base`, which are shared, not copied.
-    pub fn over(base: &Arc<Props>, own: &Props) -> Props {
-        let mut props = Props {
-            base: Some(Arc::clone(base)),
-            ..Props::default()
-        };
-        props.merge(own);
-        props
-    }
-
     pub fn get(&self, id: u16) -> Option<u32> {
-        self.values
-            .get(&id)
-            .copied()
-            .or_else(|| self.base.as_ref()?.get(id))
+        self.values.get(&id).copied()
     }
 
-    /// The properties this table states itself, by number, without those of the table under it.
+    /// The properties the table states, by number.
     pub fn stated(&self) -> impl Iterator<Item = (u16, u32)> + '_ {
         self.values.iter().map(|(id, value)| (*id, *value))
     }
 
     pub fn complex(&self, id: u16) -> Option<&[u8]> {
-        self.complex
-            .get(&id)
-            .map(|data| &**data)
-            .or_else(|| self.base.as_ref()?.complex(id))
+        self.complex.get(&id).map(|data| &**data)
     }
 
     /// A boolean of a packed boolean property ([MS-ODRAW] 2.3): bit `n` holds the value and
@@ -120,11 +113,16 @@ pub(crate) mod prop {
     pub const GTEXT_UNICODE: u16 = 0x00C0;
     pub const GTEXT_SIZE: u16 = 0x00C3;
     pub const GTEXT_FONT: u16 = 0x00C5;
+    pub const GTEXT_BOOLEANS: u16 = 0x00FF;
     pub const CROP_TOP: u16 = 0x0100;
     pub const CROP_BOTTOM: u16 = 0x0101;
     pub const CROP_LEFT: u16 = 0x0102;
     pub const CROP_RIGHT: u16 = 0x0103;
     pub const PIB: u16 = 0x0104;
+    pub const PICTURE_TRANSPARENT: u16 = 0x0107;
+    pub const PICTURE_CONTRAST: u16 = 0x0108;
+    pub const PICTURE_BRIGHTNESS: u16 = 0x0109;
+    pub const PICTURE_BOOLEANS: u16 = 0x013F;
     pub const GEO_LEFT: u16 = 0x0140;
     pub const GEO_TOP: u16 = 0x0141;
     pub const GEO_RIGHT: u16 = 0x0142;
@@ -144,10 +142,12 @@ pub(crate) mod prop {
     pub const FILL_TO_TOP: u16 = 0x018E;
     pub const FILL_TO_RIGHT: u16 = 0x018F;
     pub const FILL_TO_BOTTOM: u16 = 0x0190;
+    pub const FILL_SHADE_COLORS: u16 = 0x0197;
     pub const FILL_BOOLEANS: u16 = 0x01BF;
     pub const LINE_COLOR: u16 = 0x01C0;
     pub const LINE_OPACITY: u16 = 0x01C1;
     pub const LINE_WIDTH: u16 = 0x01CB;
+    pub const LINE_MITER_LIMIT: u16 = 0x01CC;
     pub const LINE_STYLE: u16 = 0x01CD;
     pub const LINE_DASHING: u16 = 0x01CE;
     pub const LINE_START_ARROW: u16 = 0x01D0;
@@ -157,10 +157,29 @@ pub(crate) mod prop {
     pub const LINE_END_WIDTH: u16 = 0x01D4;
     pub const LINE_END_LENGTH: u16 = 0x01D5;
     pub const LINE_JOIN: u16 = 0x01D6;
+    pub const LINE_CAP: u16 = 0x01D7;
     pub const LINE_BOOLEANS: u16 = 0x01FF;
+    pub const SHADOW_TYPE: u16 = 0x0200;
+    pub const SHADOW_COLOR: u16 = 0x0201;
+    pub const SHADOW_OPACITY: u16 = 0x0204;
+    pub const SHADOW_OFFSET_X: u16 = 0x0205;
+    pub const SHADOW_OFFSET_Y: u16 = 0x0206;
+    /// The matrix of a shadow that is scaled or slanted, in parts of 65536: what of the width goes
+    /// into the width, of the height into the width, of the width into the height, and of the
+    /// height into the height.
+    pub const SHADOW_SCALE_X: u16 = 0x0209;
+    pub const SHADOW_SLANT_X: u16 = 0x020A;
+    pub const SHADOW_SLANT_Y: u16 = 0x020B;
+    pub const SHADOW_SCALE_Y: u16 = 0x020C;
+    pub const SHADOW_ORIGIN_X: u16 = 0x0210;
+    pub const SHADOW_ORIGIN_Y: u16 = 0x0211;
+    pub const SHADOW_SOFTNESS: u16 = 0x021C;
+    pub const SHADOW_BOOLEANS: u16 = 0x023F;
     pub const NAME: u16 = 0x0380;
     pub const DESCRIPTION: u16 = 0x0381;
     pub const TABLE: u16 = 0x039F;
+    /// The newer copy of the shape, a package of its own.
+    pub const NEWER_COPY: u16 = 0x03A9;
     pub const GROUP_BOOLEANS: u16 = 0x03BF;
 }
 
@@ -218,8 +237,10 @@ impl<'a> ShapeRecord<'a> {
         if let Some(p) = sp.child(kind::FOPT) {
             props = Props::read(&p);
         }
-        if let Some(p) = sp.child(kind::TERTIARY_FOPT) {
-            props.merge(&Props::read(&p));
+        for more in [kind::SECONDARY_FOPT, kind::TERTIARY_FOPT] {
+            if let Some(p) = sp.child(more) {
+                props.merge(&Props::read(&p));
+            }
         }
         let anchor = sp.child(kind::CLIENT_ANCHOR).and_then(|a| {
             if a.data.len() >= 16 {

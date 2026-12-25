@@ -3,9 +3,12 @@
 
 use std::fmt::Write as _;
 
+use super::body::{anchoring, text_body, text_flow};
 use super::escher::prop;
+use super::look::{fill_xml, line_xml};
 use super::sheet::{EMU_PER_MASTER, Shape};
-use super::xml::{Context, Rels, anchoring, fill_xml, line_xml, text_body, text_flow};
+use super::unread::Left;
+use super::xml::{Context, Rels};
 
 /// The shape type of a line, which draws a border.
 const LINE: u16 = 20;
@@ -208,7 +211,7 @@ impl Table {
 
 /// The table's own flags of `group`.
 fn flags(group: &Shape) -> u32 {
-    group.own.get(prop::TABLE).unwrap_or(0)
+    group.props.get(prop::TABLE).unwrap_or(0)
 }
 
 /// `size`, measured in a space `own` long, where that space is drawn `drawn` long.
@@ -252,7 +255,7 @@ pub(crate) fn graphic(group: &Shape, cx: &Context<'_>, rels: &mut Rels) -> Optio
         return None;
     }
     let Some(table) = Table::of(group, cx.cap / LEAST_CELL_BYTES) else {
-        cx.groups_of_tables.set(cx.groups_of_tables.get() + 1);
+        cx.leave(Left::Table);
         return None;
     };
     let [_, _, width, height] = group.rect;
@@ -349,8 +352,7 @@ fn cell(
         match line {
             Some(border) => {
                 let line = &group.children[border as usize];
-                // What a border or a cell leaves out is not taken from the drawing's own defaults.
-                out.push_str(&line_xml(&line.own, cx, true, side.tag()));
+                out.push_str(&line_xml(line, cx, true, side.tag()));
             }
             // A cell that states no border at a side has the border of a table without a style.
             None if !matches!(side, Side::Down | Side::Up) => {
@@ -359,7 +361,7 @@ fn cell(
             None => {}
         }
     }
-    out.push_str(&fill_xml(&shape.own, cx, rels, true));
+    out.push_str(&fill_xml(&shape.props, cx, rels, true));
     out.push_str("</a:tcPr></a:tc>");
 }
 

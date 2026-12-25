@@ -9,6 +9,9 @@ mod typecore;
 
 mod assemble;
 mod binary;
+mod binary_animations;
+mod binary_contents;
+mod binary_layouts;
 mod binary_limits;
 mod binary_tables;
 mod chart_parts;

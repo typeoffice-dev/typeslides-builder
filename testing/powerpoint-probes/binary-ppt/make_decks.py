@@ -54,6 +54,17 @@ def png(w, h, rgb):
     )
 
 
+def checks(w, h):
+    """A picture whose colours change across and down, with a red corner."""
+    rows = b"".join(
+        b"\0" + b"".join(bytes((255, 0, 0)) if x < w // 4 and y < h // 4 else bytes((x * 255 // w, y * 255 // h, 255 - x * 255 // w)) for x in range(w))
+        for y in range(h)
+    )
+    plain = png(w, h, (0, 0, 0))
+    chunk = lambda k, d: struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d))
+    return plain[:33] + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
 def workbook():
     """The smallest workbook with a sheet of three numbers."""
     m = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -136,12 +147,12 @@ class Deck:
         if kind:
             self.overrides.append((name, kind))
 
-    def slide(self, shapes, links=(), after="", hidden=False):
+    def slide(self, shapes, links=(), after="", hidden=False, ground=""):
         n = len(self.slides) + 1
         name = f"ppt/slides/slide{n}.xml"
         self.part(
             name,
-            DECL + f'<p:sld {NS}{" show=\"0\"" if hidden else ""}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>'
+            DECL + f'<p:sld {NS}{" show=\"0\"" if hidden else ""}><p:cSld>{ground}<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>'
             f"{shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>{after}</p:sld>",
             CT + "presentationml.slide+xml",
         )
@@ -412,6 +423,206 @@ def links(base):
     return deck
 
 
+def glowing(i, name, box, text, turn=0):
+    """A shape with an effect the older format has no property for: it shows which description was read."""
+    turned = f' rot="{turn}"' if turn else ""
+    return (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{i}" name="{name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(*box).replace("<a:xfrm>", f"<a:xfrm{turned}>")}'
+        f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>{rgb("A0C0E0")}<a:ln w="25400">{rgb("204060")}</a:ln>'
+        f'<a:effectLst><a:glow rad="101600"><a:srgbClr val="FF8000"/></a:glow></a:effectLst></p:spPr>'
+        f'<p:txBody><a:bodyPr anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="en-US" sz="1400"/><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>'
+    )
+
+
+def newer(base):
+    """Shapes, tables and groups with something only newer versions describe, each of its own name and text, so that
+    the older description of one can be altered beside its newer copy and read back."""
+    deck = Deck(base)
+    place = lambda n: (600000 + (n % 4) * 2800000, 1500000 + (n // 4) * 1200000, 2200000, 800000)
+    deck.slide(title("Shapes") + "".join(glowing(4 + n, f"Shape {n + 1:02}", place(n), f"S{n + 1:02} text", 600000 if n == 7 else 0) for n in range(16)))
+    one = lambda n: table([1500000] * 2, [(400000, [cell(f"T{n} left"), cell("right")]), (400000, [cell("a", '', line("lnB", 25400, "C00000")), cell("b")])])
+    deck.slide(title("Tables") + "".join(frame(3 + n, f"Table {n}", (600000 + 3800000 * ((n - 1) % 3), 1600000 + 1600000 * ((n - 1) // 3), 3000000, 800000), TABLE, one(n)) for n in range(1, 5)))
+    def group(i, n):
+        x = 600000 + 5000000 * (n - 1)
+        box = xfrm(x, 1600000, 4200000, 800000)[:-9] + f'<a:chOff x="{x}" y="1600000"/><a:chExt cx="4200000" cy="800000"/></a:xfrm>'
+        return f'<p:grpSp><p:nvGrpSpPr><p:cNvPr id="{i}" name="Group {n}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr>{box}</p:grpSpPr>' + "".join(
+            glowing(i + 1 + k, f"Part {n}{k}", (x + 2200000 * k, 1600000, 2000000, 800000), f"G{n}{k} text") for k in range(2)) + "</p:grpSp>"
+    deck.slide(title("Groups") + group(10, 1) + group(20, 2))
+    return deck
+
+
+def looks(base):
+    """Fills, shadows, lines, pictures and texts, each differing from the shape beside it in one thing its name says."""
+    deck = Deck(base)
+    deck.part("ppt/media/image1.png", checks(32, 24))
+    deck.defaults["png"] = "image/png"
+    picture = [("rId2", "image", "../media/image1.png")]
+    place = lambda n, across=8: (300_000 + (n % across) * 11_600_000 // across, 1_300_000 + (n // across) * 900_000, 9_800_000 // across, 650_000)
+
+    def grid(heading, cases, links=(), across=8):
+        """A slide of `cases`: the name of each, the look its `p:spPr` states, and more of the shape."""
+        body = ""
+        for n, (name, look, *more) in enumerate(cases):
+            geometry, attributes, text = (list(more) + ["rect", "", ""][len(more):])
+            words = text or f'<a:p><a:r><a:rPr lang="en-US" sz="800"/><a:t>{name}</a:t></a:r></a:p>'
+            body += (
+                f'<p:sp><p:nvSpPr><p:cNvPr id="{3 + n}" name="{name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(*place(n, across))}'
+                f'<a:prstGeom prst="{geometry}"><a:avLst/></a:prstGeom>{look}</p:spPr><p:txBody>{attributes if attributes.startswith("<") else f"<a:bodyPr{attributes}/>"}<a:lstStyle/>{words}</p:txBody></p:sp>'
+            )
+        deck.slide(title(heading) + body, links)
+
+    thin = f'<a:ln w="9525">{rgb("404040")}</a:ln>'
+    stop = lambda at, value, more="": f'<a:gs pos="{at}"><a:srgbClr val="{value}">{more}</a:srgbClr></a:gs>'
+    two = stop(0, "FF0000") + stop(100000, "0000FF")
+    three = stop(0, "FF0000") + stop(50000, "FFFF00") + stop(100000, "0000FF")
+    shade = lambda stops, way, more="": f'<a:gradFill{more}><a:gsLst>{stops}</a:gsLst>{way}</a:gradFill>{thin}'
+    along = lambda degrees, scaled=0: f'<a:lin ang="{degrees * 60000}" scaled="{scaled}"/>'
+    out = lambda path, l, t, r, b: f'<a:path path="{path}"><a:fillToRect l="{l}" t="{t}" r="{r}" b="{b}"/></a:path>'
+    grid("Gradients", [
+        *((f"two at {a}", shade(two, along(a))) for a in (0, 45, 90, 135, 180, 225, 270, 315)),
+        *((f"three at {a}", shade(three, along(a))) for a in (0, 45, 90, 270)),
+        ("scaled", shade(two, along(45, 1))), ("with the shape", shade(two, along(45), ' rotWithShape="1"')),
+        ("mirrored", shade(stop(0, "FF0000") + stop(50000, "0000FF") + stop(100000, "FF0000"), along(90))),
+        ("mirrored aside", shade(stop(0, "FF0000") + stop(30000, "0000FF") + stop(100000, "FF0000"), along(90))),
+        ("uneven", shade(stop(0, "FF0000") + stop(20000, "FFFF00") + stop(70000, "00B050") + stop(100000, "0000FF"), along(90))),
+        ("inside", shade(stop(20000, "FF0000") + stop(80000, "0000FF"), along(90))),
+        ("clear ends", shade(stop(0, "FF0000", '<a:alpha val="20000"/>') + stop(100000, "0000FF", '<a:alpha val="80000"/>'), along(90))),
+        ("clear middle", shade(stop(0, "FF0000") + stop(50000, "FFFF00", '<a:alpha val="30000"/>') + stop(100000, "0000FF"), along(90))),
+        ("rect middle", shade(two, out("rect", 50000, 50000, 50000, 50000))), ("rect corner", shade(two, out("rect", 0, 0, 100000, 100000))),
+        ("circle middle", shade(three, out("circle", 50000, 50000, 50000, 50000))), ("shape", shade(three, out("shape", 50000, 50000, 50000, 50000))),
+        ("theme stops", shade('<a:gs pos="0"><a:schemeClr val="accent1"><a:lumMod val="40000"/><a:lumOff val="60000"/></a:schemeClr></a:gs><a:gs pos="100000"><a:schemeClr val="accent2"/></a:gs>', along(90))),
+        ("a line", f'{rgb("FFFFFF")}<a:ln w="76200"><a:gradFill><a:gsLst>{three}</a:gsLst>{along(0)}</a:gradFill></a:ln>'),
+    ])
+    flat = rgb("A0C0E0") + thin
+    outer = lambda more, inner='<a:srgbClr val="800000"/>': f"{flat}<a:effectLst><a:outerShdw{more}>{inner}</a:outerShdw></a:effectLst>"
+    half = '<a:srgbClr val="800000"><a:alpha val="50000"/></a:srgbClr>'
+    grid("Shadows", [
+        *((f"to {a}", outer(f' dist="76200" dir="{a * 60000}" algn="ctr" rotWithShape="0"')) for a in (0, 45, 90, 135, 180, 225, 270, 315)),
+        ("half clear", outer(' dist="76200" dir="2700000" algn="ctr" rotWithShape="0"', half)),
+        ("blurred", outer(' blurRad="76200" dist="76200" dir="2700000" algn="ctr" rotWithShape="0"', half)),
+        ("larger", outer(' dist="0" dir="0" sx="120000" sy="120000" algn="ctr" rotWithShape="0"', half)),
+        ("larger from a corner", outer(' dist="0" dir="0" sx="120000" sy="120000" algn="br" rotWithShape="0"', half)),
+        ("flattened", outer(' dist="0" dir="0" sy="50000" kx="-2453608" algn="bl" rotWithShape="0"', half)),
+        ("flattened back", outer(' dist="0" dir="0" sy="-50000" kx="2453608" algn="bl" rotWithShape="0"', half)),
+        ("inner", f'{flat}<a:effectLst><a:innerShdw dist="76200" dir="2700000">{half}</a:innerShdw></a:effectLst>'),
+        *((f"preset {n}", f'{flat}<a:effectLst><a:prstShdw prst="shdw{n}" dist="76200" dir="2700000">{half}</a:prstShdw></a:effectLst>') for n in (1, 3, 5, 13, 14, 17, 18)),
+        ("of a line", f'<a:noFill/>{thin}<a:effectLst><a:outerShdw dist="76200" dir="2700000" algn="ctr" rotWithShape="0">{half}</a:outerShdw></a:effectLst>'),
+        ("of a text", f'<a:noFill/><a:ln><a:noFill/></a:ln><a:effectLst><a:outerShdw dist="38100" dir="2700000" algn="ctr" rotWithShape="0">{half}</a:outerShdw></a:effectLst>'),
+    ])
+    drawn = lambda attributes="", more="", width=57150: f'{rgb("F0F0F0")}<a:ln w="{width}"{attributes}>{rgb("204060")}{more}</a:ln>'
+    dash = lambda kind: f'<a:prstDash val="{kind}"/>'
+    grid("Lines", [
+        *((f"dash {d}", drawn("", dash(d))) for d in ("dot", "dash", "lgDash", "dashDot", "lgDashDot", "lgDashDotDot", "sysDash", "sysDot", "sysDashDot", "sysDashDotDot")),
+        ("dash of its own", drawn("", '<a:custDash><a:ds d="300000" sp="100000"/><a:ds d="100000" sp="100000"/></a:custDash>')),
+        *((f"cap {c}", drawn(f' cap="{c}"', dash("dash"))) for c in ("rnd", "sq", "flat")),
+        *((f"{c} line", drawn(f' cmpd="{c}"')) for c in ("dbl", "thickThin", "thinThick", "tri")),
+        ("round join", drawn("", "<a:round/>")), ("bevel join", drawn("", "<a:bevel/>")), ("miter join", drawn("", '<a:miter lim="800000"/>')), ("low miter", drawn("", '<a:miter lim="200000"/>')),
+        ("inside", drawn(' algn="in"')), ("half clear", f'{rgb("F0F0F0")}<a:ln w="57150"><a:solidFill><a:srgbClr val="204060"><a:alpha val="50000"/></a:srgbClr></a:solidFill></a:ln>'),
+        ("pattern line", f'{rgb("F0F0F0")}<a:ln w="76200"><a:pattFill prst="wdUpDiag"><a:fgClr><a:srgbClr val="C00000"/></a:fgClr><a:bgClr><a:srgbClr val="FFFFFF"/></a:bgClr></a:pattFill></a:ln>'),
+        ("hair", drawn("", "", 0)),
+    ])
+    blip = lambda more="": f'<a:blip r:embed="rId2">{more}</a:blip>'
+    tile = lambda more: f'<a:blipFill dpi="0" rotWithShape="0">{blip()}<a:srcRect/><a:tile {more}/></a:blipFill>{thin}'
+    pattern = lambda kind: f'<a:pattFill prst="{kind}"><a:fgClr><a:srgbClr val="C00000"/></a:fgClr><a:bgClr><a:srgbClr val="FFFF99"/></a:bgClr></a:pattFill>{thin}'
+    even = 'tx="0" ty="0" sx="100000" sy="100000"'
+    grid("Pictures and patterns as fills", [
+        ("stretched", f'<a:blipFill dpi="0" rotWithShape="0">{blip()}<a:srcRect/><a:stretch><a:fillRect/></a:stretch></a:blipFill>{thin}'),
+        ("stretched inside", f'<a:blipFill dpi="0" rotWithShape="0">{blip()}<a:srcRect/><a:stretch><a:fillRect l="10000" t="20000" r="30000" b="10000"/></a:stretch></a:blipFill>{thin}'),
+        ("clear", f"""<a:blipFill dpi="0" rotWithShape="0">{blip('<a:alphaModFix amt="40000"/>')}<a:srcRect/><a:stretch><a:fillRect/></a:stretch></a:blipFill>{thin}"""),
+        ("tiled", tile(f'{even} flip="none" algn="tl"')), ("tiled half", tile('tx="0" ty="0" sx="50000" sy="50000" flip="none" algn="tl"')),
+        ("tiled moved", tile('tx="95250" ty="47625" sx="100000" sy="100000" flip="none" algn="tl"')), ("tiled from the middle", tile(f'{even} flip="none" algn="ctr"')),
+        ("tiled mirrored", tile(f'{even} flip="xy" algn="tl"')),
+        *((f"pattern {k}", pattern(k)) for k in ("pct5", "pct50", "wdUpDiag", "cross", "smCheck", "horzBrick", "weave", "lgConfetti")),
+    ], picture)
+    body = ""
+    for n, (name, change, crop) in enumerate([
+        ("plain", "", ""), ("bright", '<a:lum bright="30000"/>', ""), ("dark", '<a:lum bright="-30000"/>', ""), ("much contrast", '<a:lum contrast="40000"/>', ""),
+        ("little contrast", '<a:lum contrast="-40000"/>', ""), ("washed out", '<a:lum bright="70000" contrast="-70000"/>', ""), ("grey", "<a:grayscl/>", ""),
+        ("black and white", '<a:biLevel thresh="50000"/>', ""), ("a colour cleared", '<a:clrChange><a:clrFrom><a:srgbClr val="FF0000"/></a:clrFrom><a:clrTo><a:srgbClr val="FF0000"><a:alpha val="0"/></a:srgbClr></a:clrTo></a:clrChange>', ""),
+        ("two tones", '<a:duotone><a:srgbClr val="000080"/><a:srgbClr val="FFFF80"/></a:duotone>', ""), ("half clear", '<a:alphaModFix amt="50000"/>', ""),
+        ("cropped", "", ' l="25000" t="10000" r="5000" b="20000"'), ("cropped outwards", "", ' l="-20000" r="-20000"'),
+    ]):
+        body += (
+            f'<p:pic><p:nvPicPr><p:cNvPr id="{3 + n}" name="{name}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill>{blip(change)}<a:srcRect{crop}/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+            f'<p:spPr>{xfrm(*place(n))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
+        )
+    deck.slide(title("Pictures") + body, picture)
+    solid = '<a:sp3d extrusionH="152400"><a:extrusionClr><a:srgbClr val="804000"/></a:extrusionClr></a:sp3d>'
+    seen = lambda camera, turn="": f'<a:scene3d><a:camera prst="{camera}">{turn}</a:camera><a:lightRig rig="legacyFlat3" dir="b"/></a:scene3d>'
+    grid("Depth", [
+        *((f"seen from {c}", flat + seen(c) + solid) for c in ("legacyObliqueTopRight", "legacyObliqueBottomLeft", "legacyObliqueFront", "legacyPerspectiveTopRight", "legacyPerspectiveFront", "orthographicFront", "isometricTopUp")),
+        ("turned", flat + seen("orthographicFront", '<a:rot lat="1200000" lon="2400000" rev="0"/>') + solid),
+        ("bevelled", flat + seen("orthographicFront") + '<a:sp3d><a:bevelT w="101600" h="50800"/></a:sp3d>'),
+    ])
+    words = lambda paragraph, run, text="Words 가나": f'<a:p><a:pPr{paragraph}/><a:r><a:rPr lang="en-US" sz="1200"{run[0]}>{run[1]}</a:rPr><a:t>{text}</a:t></a:r></a:p>'
+    plain = "<a:noFill/>" + thin
+    many = lambda paragraph, inner="", text="One\tTwo\tThree 가나다라 마바사, 아자차카 타파하.": f'<a:p><a:pPr{paragraph}>{inner}</a:pPr><a:r><a:rPr lang="ko-KR" altLang="en-US" sz="1000"/><a:t>{text}</a:t></a:r></a:p>'
+    kinds = "".join(f'<a:tab pos="{at}" algn="{kind}"/>' for at, kind in ((400_000, "l"), (900_000, "ctr"), (1_400_000, "r"), (1_900_000, "dec")))
+    grid("Texts", [
+        ("tab stops", plain, "rect", "", many("", f"<a:tabLst>{kinds}</a:tabLst>", "a\tb\tc\t1.25\td")), ("tabs apart", plain, "rect", "", many(' defTabSz="300000"')),
+        ("right to left", plain, "rect", "", many(' algn="r" rtl="1"')), ("no word breaks", plain, "rect", "", many(' latinLnBrk="1"')),
+        ("no Asian rules", plain, "rect", "", many(' eaLnBrk="0"')), ("no hanging", plain, "rect", "", many(' hangingPunct="0"')),
+        *((f"on the line {a}", plain, "rect", "", f'<a:p><a:pPr fontAlgn="{a}"/><a:r><a:rPr lang="en-US" sz="800"/><a:t>small </a:t></a:r><a:r><a:rPr lang="en-US" sz="2400"/><a:t>Large</a:t></a:r></a:p>') for a in ("base", "t", "ctr", "b")),
+        ("justified", plain, "rect", "", many(' algn="just"')), ("distributed", plain, "rect", "", many(' algn="dist"')),
+        ("languages", plain, "rect", "", '<a:p>' + "".join(f'<a:r><a:rPr lang="{l}" sz="1000"{m}/><a:t>{t} </a:t></a:r>' for l, m, t in (("en-GB", "", "grey"), ("fr-FR", ' altLang="ko-KR"', "gris"), ("ja-JP", "", "灰色"), ("zh-CN", "", "灰色"), ("ko-KR", ' noProof="1"', "회색"))) + "</a:p>"),
+        ("struck", plain, "rect", "", words("", (' strike="sngStrike"', ""))), ("two lines under", plain, "rect", "", words("", (' u="dbl"', ""))), ("raised", plain, "rect", "", words("", (' baseline="30000"', ""))),
+        ("lowered", plain, "rect", "", words("", (' baseline="-25000"', ""))), ("spread", plain, "rect", "", words("", (' spc="300"', ""))), ("small capitals", plain, "rect", "", words("", (' cap="small"', ""))),
+        ("shadowed text", plain, "rect", "", words("", ("", rgb("204060") + '<a:effectLst><a:outerShdw dist="38100" dir="2700000" algn="tl"><a:srgbClr val="C0C0C0"/></a:outerShdw></a:effectLst>'))),
+        ("three fonts", plain, "rect", "", words("", ("", '<a:latin typeface="Georgia"/><a:ea typeface="Batang"/><a:cs typeface="Tahoma"/>'))),
+        ("columns", plain, "rect", ' numCol="2" spcCol="100000"', many("")), ("not wrapped", plain, "rect", ' wrap="none"', many("")), ("upright", plain, "rect", ' vert="vert"', words("", ("", ""), "세로 12")),
+        ("upright digits", plain, "rect", ' vert="eaVert"', words("", (' kumimoji="1"', ""), "세로 12")), ("turned text", plain, "rect", ' rot="1800000"', words("", ("", ""))),
+    ], across=5)
+    warp = lambda kind, run="", inner="": (
+        f"word {kind}{run}", "<a:noFill/>", "rect", f'<a:bodyPr wrap="none"><a:prstTxWarp prst="{kind}"><a:avLst/></a:prstTxWarp></a:bodyPr>',
+        f'<a:p><a:r><a:rPr lang="en-US" sz="2400"{run}>{inner or rgb("C00000")}<a:latin typeface="Georgia"/></a:rPr><a:t>Word Art</a:t></a:r></a:p>',
+    )
+    arts = [warp("textPlain"), warp("textPlain", ' b="1"'), warp("textPlain", ' i="1"'), warp("textPlain", ' u="sng"'), warp("textArchUp"), warp("textWave1"), warp("textInflate"), warp("textDeflate"), warp("textCanUp"), warp("textCircle")]
+    grid("Words as shapes", [(n.replace('"', ""), look, g, a, t) for n, look, g, a, t in arts])
+    joined = "".join(shape(3 + n, f"End {n}", (600_000 + 3_000_000 * n, 1_800_000 + 1_500_000 * (n % 2), 1_200_000, 700_000), f"end {n}") for n in range(4))
+    for n, (kind, start, end) in enumerate((("straightConnector1", (3, 3), (4, 1)), ("bentConnector3", (4, 3), (5, 1)), ("curvedConnector3", (5, 3), (6, 1)))):
+        x, y = 1_800_000 + 3_000_000 * n, 2_150_000 if n % 2 == 0 else 3_650_000
+        turn = "" if n % 2 == 0 else ' flipV="1"'
+        joined += (
+            f'<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="{20 + n}" name="{kind}"/><p:cNvCxnSpPr><a:stCxn id="{start[0]}" idx="{start[1]}"/><a:endCxn id="{end[0]}" idx="{end[1]}"/></p:cNvCxnSpPr><p:nvPr/></p:nvCxnSpPr>'
+            f'<p:spPr>{xfrm(x, 2_150_000, 1_800_000, 1_500_000).replace("<a:xfrm>", f"<a:xfrm{turn}>")}<a:prstGeom prst="{kind}"><a:avLst/></a:prstGeom>{thin}</p:spPr></p:cxnSp>'
+        )
+    deck.slide(title("Connections") + joined)
+    return deck
+
+
+def shadowed(base):
+    """Words in shadow, in dark and light colours on a light slide, a dark slide and dark shapes; fills that let more or
+    less through; and words of scripts that take a font of their own."""
+    deck = Deck(base)
+    place = lambda n: (300_000 + n % 8 * 1_450_000, 1_300_000 + n // 8 * 800_000, 1_300_000, 600_000)
+    box = lambda n, name, look, words: (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{3 + n}" name="{name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(*place(n))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+        f'{look}<a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p>{words}</a:p></p:txBody></p:sp>'
+    )
+    scheme = lambda name: f'<a:solidFill><a:schemeClr val="{name}"/></a:solidFill>'
+    colours = [(c, rgb(c)) for c in (
+        "000000", "202020", "404040", "606060", "707070", "7F7F7F", "808080", "909090", "A0A0A0", "B0B0B0", "C0C0C0", "D0D0D0", "E0E0E0", "FFFFFF",
+        "FF0000", "00FF00", "0000FF", "FFFF00", "00FFFF", "FF00FF", "800000", "008000", "000080", "FF8000",
+    )] + [(c, scheme(c)) for c in ("tx1", "bg1", "tx2", "bg2", "accent1", "accent2", "accent3", "accent4")]
+    shade = '<a:effectLst><a:outerShdw dist="38100" dir="2700000" algn="tl"><a:srgbClr val="123456"/></a:outerShdw></a:effectLst>'
+    cast = lambda look: "".join(
+        box(n, name, look, f'<a:r><a:rPr lang="en-US" sz="1400">{colour}{shade}</a:rPr><a:t>{name}</a:t></a:r>') for n, (name, colour) in enumerate(colours)
+    )
+    deck.slide(title("On a light slide") + cast("<a:noFill/>"))
+    deck.slide(title("On a dark slide") + cast("<a:noFill/>"), ground=f"<p:bg><p:bgPr>{rgb('102040')}<a:effectLst/></p:bgPr></p:bg>")
+    deck.slide(title("On dark shapes") + cast(rgb("102040")))
+    shares = (1, 2, 3, 5, 7, 9, 11, 13, 17, 19, 23, 27, 31, 33, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 77, 83, 87, 89, 93, 95, 97, 99)
+    clear = lambda share: f'<a:solidFill><a:srgbClr val="C00000"><a:alpha val="{share * 1000}"/></a:srgbClr></a:solidFill>'
+    deck.slide(title("Clear") + "".join(box(n, f"clear {share}", clear(share), '<a:endParaRPr lang="en-US"/>') for n, share in enumerate(shares)))
+    scripts = [("Arabic", "ar-SA", "مرحبا", 1), ("Hebrew", "he-IL", "שלום", 1), ("Thai", "th-TH", "สวัสดี", 0), ("Hindi", "hi-IN", "नमस्ते", 0), ("Korean", "ko-KR", "안녕", 0)]
+    faces = [("", ""), (" in Tahoma", '<a:cs typeface="Tahoma"/>'), (" in three", '<a:latin typeface="Georgia"/><a:ea typeface="Batang"/><a:cs typeface="Tahoma"/>')]
+    deck.slide(title("Scripts") + "".join(
+        box(n, name + face, "<a:noFill/>", f'<a:pPr rtl="{back}"/><a:r><a:rPr lang="{language}" sz="1400">{fonts}</a:rPr><a:t>{text} abc</a:t></a:r>')
+        for n, (name, language, text, back, face, fonts) in enumerate((*s, *f) for s in scripts for f in faces)
+    ))
+    return deck
+
+
 def adjustments(base, presets):
     """Every preset with adjustments, wide and tall: as it stands, and with one value after another at two others.
     The name of a shape states the preset, the box and the values."""
@@ -457,6 +668,9 @@ def main():
     shows(base, WINDOW).write(out / "old-window.pptx")
     borders(base).write(out / "old-borders.pptx")
     links(base).write(out / "old-links.pptx")
+    newer(base).write(out / "old-newer.pptx")
+    looks(base).write(out / "old-looks.pptx")
+    shadowed(base).write(out / "old-shadowed.pptx")
     if len(sys.argv) > 3:
         adjustments(base, sys.argv[3]).write(out / "old-adjust.pptx")
     if len(sys.argv) == 6:

@@ -31,3 +31,44 @@ A table is a group whose property 0x039F says so: a rectangle for each cell and 
 | Borders | A line belongs to the cells on both its sides, for every row or column it runs along; a line across a cell is its diagonal. A side without a line has no border (`a:noFill`) |
 | Look of a border or a cell | What the shape leaves out has the property's own default, a black line and a white fill, and not the default the file states for its drawings (`OfficeArtDggContainer`) |
 | Text | The margins, the anchoring and the direction of the cell's text box; `horzOverflow="overflow"` always |
+
+## What PowerPoint 16.114 makes of a shape's look
+
+From the deck `old-looks`, saved without the copies.
+
+| Property | Rule |
+| --- | --- |
+| Gradient | The angle is 90 degrees less the file's. A shaded fill of the type 7 is `scaled="1"`. With a focus of 0 and more the fill colour stands at both ends and the back colour at the focus; the stops of property 0x0197 stand in their order at a focus of 100, closed by the back colour |
+| Line | Without a join: a miter of 8, but round for an ellipse, a line and a connector. Without a cap: flat |
+| Shadow | The offsets, the scales and the skews as they stand, the skew from its tangent; the origin gives `algn` |
+| Picture | A contrast gain above 1 is `1 - 1/gain`, else `gain - 1`; the transparent colour is `a:clrChange` |
+| Opacity | Rounded up to 1/100000: 13107 of 65536 is 20000 |
+| Text flow | 1 is `eaVert`, 2 `vert270`, 3 `vert`, 5 `wordArtVert` |
+| Booleans of a packed property | A second table of the shape states single ones; the others stay as the first table states them |
+| Connection | A connector rule names its two shapes and the numbers of their connection sites, which are the ones `a:stCxn` and `a:endCxn` state |
+
+## What it makes of a timeline
+
+| Part | Rule |
+| --- | --- |
+| Conditions | The instance of a condition's record says its list: 1 begin, 2 end, 3 next, 4 previous, 5 the end of the iteration |
+| Groups without a kind | `clickPar` under the main or an interactive sequence; under that `afterGroup` when its first effect starts after the one before, else `withGroup` |
+| Colours | The space and the direction from their properties, whatever the flags beside them say. A value `#ed7d31 [5]` is the scheme colour 5, also at a key point |
+| Motion by, from and to | In percent of the slide |
+| Transition | Written when its speed is not fast, also without an effect |
+
+## What it makes of placeholders
+
+A body states its type always and a size of a half or a quarter by the size byte. The date, the footer and
+the slide number of a slide layout are numbered anew from 10. A slide's placeholder its slide layout has no
+place for states the index 4294967295.
+
+## What it makes of links and objects
+
+| In the file | In the package |
+| --- | --- |
+| an object linked to a file, a `FileMoniker` in the storage's `\x01Ole` stream | the relationship's target `file:///C:/numbers/my%20costs.xlsx`: forward slashes, a space as `%20` |
+| the range behind the path (`sales.xlsx!Sheet1!R1C1:R3C3`) | part of the same target, as it stands |
+| an object beside the presentation, a `URLMoniker` with the bare name | the name, resolved against the folder the presentation is opened from |
+| `ObjectUpdateEnum` 1 (always) | `updateAutomatic="1"` |
+| a click on an object that opens or edits it | `ppaction://ole?verb=0` and `verb=1` |

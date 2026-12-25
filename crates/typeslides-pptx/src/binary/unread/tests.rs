@@ -1,52 +1,17 @@
-//! Each presentation here is the records of one, built in the order [MS-PPT] gives them.
-
 use std::collections::BTreeMap;
 
 use typecore_package::Finding;
 
 use super::{PRESENTATION, Unread, survey};
 use crate::binary::document::Streams;
+use crate::binary::escher::prop;
 use crate::binary::record::{Record, kind};
+use crate::binary::test_records::{atom, container, record, tagged, words};
 
 const SLIDE: &str = "ppt/slides/slide1.xml";
 /// The persist identifiers of the document and its slide.
 const DOCUMENT_ID: u32 = 1;
 const SLIDE_ID: u32 = 2;
-
-/// A record of type `kind`: a container when `version` is `0xF`.
-fn record(version: u16, instance: u16, kind: u16, data: &[u8]) -> Vec<u8> {
-    let mut out = (instance << 4 | version).to_le_bytes().to_vec();
-    out.extend(kind.to_le_bytes());
-    out.extend(u32::try_from(data.len()).unwrap().to_le_bytes());
-    out.extend(data);
-    out
-}
-
-fn atom(kind: u16, data: &[u8]) -> Vec<u8> {
-    record(0, 0, kind, data)
-}
-
-fn container(kind: u16, records: &[Vec<u8>]) -> Vec<u8> {
-    record(0xF, 0, kind, &records.concat())
-}
-
-fn words(values: &[u32]) -> Vec<u8> {
-    values.iter().flat_map(|v| v.to_le_bytes()).collect()
-}
-
-fn text(instance: u16, text: &str) -> Vec<u8> {
-    let data: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    record(0, instance, kind::CSTRING, &data)
-}
-
-/// The records a version of PowerPoint adds under its tag `name`.
-fn tagged(name: &str, records: &[Vec<u8>]) -> Vec<u8> {
-    let blob = atom(kind::BINARY_TAG_DATA_BLOB, &records.concat());
-    container(
-        kind::PROG_TAGS,
-        &[container(kind::PROG_BINARY_TAG, &[text(0, name), blob])],
-    )
-}
 
 /// A shape with the properties `props` and the records `more`.
 fn shape(props: &[(u16, u32)], more: &[Vec<u8>]) -> Vec<u8> {
@@ -110,7 +75,6 @@ fn survey_of(document: Vec<u8>, persist: BTreeMap<u32, usize>) -> Vec<(String, S
         &streams.document_container().expect("the document"),
         &BTreeMap::from([(SLIDE_ID, SLIDE.to_string())]),
         &[true, false],
-        &[(7, "https://example.com/".into(), String::new())],
     );
     unread
         .findings()
@@ -132,18 +96,6 @@ fn on_presentation(what: &str) -> Vec<(String, String)> {
     vec![(PRESENTATION.to_string(), what.to_string())]
 }
 
-/// An action on the object it stands with: `instance` 0 for a click, 1 for the pointer over it.
-fn action(instance: u16, action: u8, jump: u8, hyperlink: u32, sound: u32) -> Vec<u8> {
-    let mut data = words(&[sound, hyperlink]);
-    data.extend([action, 0, jump, 0, 0, 0, 0, 0]);
-    record(
-        0xF,
-        instance,
-        kind::INTERACTIVE_INFO,
-        &atom(kind::INTERACTIVE_INFO_ATOM, &data),
-    )
-}
-
 #[test]
 fn a_presentation_read_whole_says_nothing() {
     let document = [
@@ -151,44 +103,44 @@ fn a_presentation_read_whole_says_nothing() {
         container(kind::ENVIRONMENT, &[container(kind::FONT_COLLECTION, &[])]),
         atom(0x03EA, &[]),
     ];
-    let link = action(0, 4, 0, 7, 0);
     let slide = [
         atom(kind::SLIDE_ATOM, &[0; 24]),
         drawing(&[shape(
             &[(0x0181, 0xFF), (0x0104, 1)],
-            &[container(kind::CLIENT_DATA, &[link])],
+            &[container(
+                kind::CLIENT_DATA,
+                &[container(kind::INTERACTIVE_INFO, &[])],
+            )],
         )]),
         record(0, 1, kind::COLOR_SCHEME_ATOM, &[0; 32]),
+        tagged(
+            "___PPT10",
+            &[
+                container(kind::COMMENT_10, &[]),
+                container(kind::EXT_TIME_NODE, &[]),
+            ],
+        ),
     ];
     assert_eq!(told(&document, &slide), []);
 }
 
 #[test]
-fn a_slide_s_objects_and_comments_are_counted_on_it() {
-    let embedded = container(0x0FCC, &[atom(0x0FC3, &words(&[1, 0, 3, 0, 9, 0]))]);
+fn a_slide_s_objects_are_counted_on_it() {
+    let control = container(0x0FEE, &[atom(0x0FC3, &words(&[1, 2, 3, 0, 9, 0]))]);
     let movie = container(
         0x1006,
         &[container(0x1005, &[atom(0x1004, &words(&[4, 0]))])],
     );
-    let document = [container(kind::EX_OBJ_LIST, &[embedded, movie])];
+    let document = [container(kind::EX_OBJ_LIST, &[control, movie])];
     let shows = |id| container(kind::CLIENT_DATA, &[atom(0x0BC1, &words(&[id]))]);
-    let slide = [
-        drawing(&[
-            shape(&[], &[shows(3)]),
-            shape(&[], &[shows(4)]),
-            shape(&[(0x023F, 0x0002_0002)], &[]),
-        ]),
-        tagged(
-            "___PPT10",
-            &[container(0x2EE0, &[]), container(0x2EE0, &[])],
-        ),
-    ];
+    let slide = [drawing(&[
+        shape(&[], &[shows(3)]),
+        shape(&[], &[shows(4)]),
+        shape(&[(0x027F, 0x0001_0001)], &[]),
+    ])];
     assert_eq!(
         told(&document, &slide),
-        on_slide(
-            "1 movie (its picture is read); 1 embedded object (its picture is read); 2 comments; 1 \
-             shape shadow"
-        )
+        on_slide("1 control (its picture is read); 1 perspective effect")
     );
 }
 
@@ -202,43 +154,6 @@ fn an_object_no_shape_shows_is_named_with_the_presentation() {
 }
 
 #[test]
-fn a_timeline_is_named_only_when_it_animates_something() {
-    let timeline = |inner: &[Vec<u8>]| {
-        [tagged(
-            "___PPT10",
-            &[container(
-                0xF144,
-                &[atom(0xF127, &[0; 32]), container(0xF144, inner)],
-            )],
-        )]
-    };
-    assert_eq!(told(&[], &timeline(&[])), []);
-    assert_eq!(
-        told(&[], &timeline(&[container(0xF131, &[])])),
-        on_slide("animations")
-    );
-}
-
-#[test]
-fn the_actions_left_out_and_the_sounds_are_counted() {
-    let data = |actions: &[Vec<u8>]| shape(&[], &[container(kind::CLIENT_DATA, actions)]);
-    let slide = [drawing(&[
-        // A jump to the next slide with a sound; the same for the pointer; a macro; a link whose
-        // target the file does not hold.
-        data(&[action(0, 3, 1, 0, 5), action(1, 3, 1, 0, 0)]),
-        data(&[action(0, 1, 0, 0, 0)]),
-        data(&[action(0, 4, 0, 8, 0)]),
-    ])];
-    assert_eq!(
-        told(&[], &slide),
-        on_slide(
-            "1 sound of an action; 1 action for the pointer over an object; 2 click actions \
-             (macros, programs, custom shows or missing targets)"
-        )
-    );
-}
-
-#[test]
 fn an_unknown_record_and_an_unknown_property_are_named_by_number() {
     let slide = [atom(0x7777, &[]), drawing(&[shape(&[(0x3EEE, 1)], &[])])];
     assert_eq!(
@@ -248,17 +163,22 @@ fn an_unknown_record_and_an_unknown_property_are_named_by_number() {
 }
 
 #[test]
-fn a_page_list_with_a_link_names_the_slide_it_is_of() {
-    let list = container(
-        kind::SLIDE_LIST_WITH_TEXT,
-        &[
-            atom(kind::SLIDE_PERSIST_ATOM, &words(&[SLIDE_ID, 0, 0, 256, 0])),
-            atom(kind::TEXT_HEADER_ATOM, &words(&[0])),
-            action(0, 4, 0, 7, 0),
-            atom(kind::TEXT_INTERACTIVE_INFO_ATOM, &words(&[0, 3])),
-        ],
+fn how_a_shape_looks_is_not_named_where_its_newer_copy_states_it() {
+    // A perspective that is shown, and the locks of the shape, which a copy does not state here.
+    let properties = [(0x007F, 0x0004_0004), (0x027F, 0x0001_0001)];
+    assert_eq!(
+        told(&[], &[drawing(&[shape(&properties, &[])])]),
+        [
+            on_presentation("the locks of shapes"),
+            on_slide("1 perspective effect"),
+        ]
+        .concat()
     );
-    assert_eq!(told(&[list], &[]), on_slide("1 link in a placeholder"));
+    let copied = [&properties[..], &[(0x8000 | prop::NEWER_COPY, 0)]].concat();
+    assert_eq!(
+        told(&[], &[drawing(&[shape(&copied, &[])])]),
+        on_presentation("the locks of shapes")
+    );
 }
 
 #[test]
@@ -291,7 +211,7 @@ fn persist_objects_that_overlap_are_looked_at_up_to_a_bound() {
         .collect();
     let mut unread = Unread::default();
     let doc = streams.document_container().expect("the document");
-    survey(&mut unread, &streams, &doc, &parts, &[], &[]);
+    survey(&mut unread, &streams, &doc, &parts, &[]);
     let found = unread.findings();
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(
@@ -306,7 +226,7 @@ fn containers_nested_deeper_than_a_thread_s_stack_are_walked() {
     let mut nested = Vec::new();
     for i in 0..depth {
         nested.extend(0xFu16.to_le_bytes());
-        nested.extend(0xF144u16.to_le_bytes());
+        nested.extend(0x07F8u16.to_le_bytes());
         nested.extend(u32::try_from((depth - i - 1) * 8).unwrap().to_le_bytes());
     }
     assert!(Record::read(&nested).is_some());

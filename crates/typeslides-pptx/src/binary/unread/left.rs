@@ -11,14 +11,10 @@ pub(crate) enum Left {
     Sound,
     TransitionSound,
     ActionSound,
-    Transition,
     EmbeddedObject,
     LinkedObject,
     Control,
-    Comment,
-    PointerAction,
     ClickAction,
-    OutlineLink,
     ScreenTip,
     Diagram,
     Picture,
@@ -27,14 +23,10 @@ pub(crate) enum Left {
     Shadow,
     ThreeD,
     Perspective,
-    GradientStops,
     LineDetail,
     SideLine,
     Ink,
     Equation,
-    TabStops,
-    TextDirection,
-    LineRules,
     DateField,
     DeepGroup,
     Unplaced,
@@ -43,25 +35,19 @@ pub(crate) enum Left {
     RepeatedSlide,
     UnlistedSheet,
     LostNotes,
-    ShowSettings,
-    CustomShow,
     HandoutMaster,
     FooterSettings,
     EmbeddedFont,
     PictureBullet,
     OutlineNumbering,
     StyleNumbering,
-    MasterLevels,
-    MasterTransition,
-    TextLanguage,
-    TextDefaults,
+    DefaultRuler,
     TextExtras,
     LineBreaking,
     WordArtDetail,
     TextBoxDetail,
     GeometryDetail,
     CalloutDetail,
-    Connection,
     ColorSchemes,
     Names,
     Bookmark,
@@ -89,6 +75,22 @@ pub(crate) enum Left {
 }
 
 impl Left {
+    /// Whether it is how a shape looks, which the newer copy of the shape states too.
+    pub fn is_look(self) -> bool {
+        matches!(
+            self,
+            Left::Picture
+                | Left::PictureColors
+                | Left::Adjustment
+                | Left::Shadow
+                | Left::ThreeD
+                | Left::Perspective
+                | Left::LineDetail
+                | Left::GeometryDetail
+                | Left::NewerCopy
+        )
+    }
+
     /// Whether the report counts it for the presentation rather than for the page it stands on.
     pub fn of_presentation(self) -> bool {
         self >= Left::MissingSlide
@@ -117,7 +119,6 @@ impl Left {
             ),
             Left::TransitionSound => "the sound of the transition".into(),
             Left::ActionSound => counted("sound of an action", "sounds of actions"),
-            Left::Transition => "the transition".into(),
             Left::EmbeddedObject => counted(
                 "embedded object (its picture is read)",
                 "embedded objects (their pictures are read)",
@@ -130,16 +131,9 @@ impl Left {
                 "control (its picture is read)",
                 "controls (their pictures are read)",
             ),
-            Left::Comment => counted("comment", "comments"),
-            Left::PointerAction => counted(
-                "action for the pointer over an object",
-                "actions for the pointer over an object",
-            ),
-            Left::ClickAction => counted(
-                "click action (a macro, a program, a custom show or a missing target)",
-                "click actions (macros, programs, custom shows or missing targets)",
-            ),
-            Left::OutlineLink => counted("link in a placeholder", "links in placeholders"),
+            Left::ClickAction => {
+                counted("action without its target", "actions without their targets")
+            }
             Left::ScreenTip => counted("screen tip", "screen tips"),
             Left::Diagram => counted(
                 "diagram (read as a group of shapes)",
@@ -160,10 +154,6 @@ impl Left {
             Left::Shadow => counted("shape shadow", "shape shadows"),
             Left::ThreeD => counted("three-dimensional effect", "three-dimensional effects"),
             Left::Perspective => counted("perspective effect", "perspective effects"),
-            Left::GradientStops => counted(
-                "gradient of more than two colours",
-                "gradients of more than two colours",
-            ),
             Left::LineDetail => counted(
                 "line's pattern, caps or own dashes",
                 "lines' patterns, caps or own dashes",
@@ -174,12 +164,6 @@ impl Left {
             ),
             Left::Ink => counted("ink drawing", "ink drawings"),
             Left::Equation => counted("equation", "equations"),
-            Left::TabStops => counted("text with tab stops", "texts with tab stops"),
-            Left::TextDirection => counted("text set right to left", "texts set right to left"),
-            Left::LineRules => counted(
-                "text with its own rules for breaking or aligning lines",
-                "texts with their own rules for breaking or aligning lines",
-            ),
             Left::DateField => counted("date in a form of its own", "dates in a form of their own"),
             Left::DeepGroup => counted(
                 "group nested too deep to read",
@@ -196,18 +180,13 @@ impl Left {
                 "pages or masters that no slide uses",
             ),
             Left::LostNotes => counted("notes page of no slide", "notes pages of no slide"),
-            Left::ShowSettings => "the slide show settings".into(),
-            Left::CustomShow => counted("custom show", "custom shows"),
             Left::HandoutMaster => "the handout master".into(),
             Left::FooterSettings => "the header and footer settings of masters and notes".into(),
             Left::EmbeddedFont => counted("embedded font", "embedded fonts"),
             Left::PictureBullet => counted("picture bullet", "picture bullets"),
             Left::OutlineNumbering => "numbering of placeholder text".into(),
             Left::StyleNumbering => "numbering of the text styles".into(),
-            Left::MasterLevels => "the levels of the masters' sample text".into(),
-            Left::MasterTransition => "the transitions of masters".into(),
-            Left::TextLanguage => "the languages of the text".into(),
-            Left::TextDefaults => "the defaults under the text styles".into(),
+            Left::DefaultRuler => "the default ruler of the text".into(),
             Left::TextExtras => "smart tags and further fonts of the text".into(),
             Left::LineBreaking => "the characters set for line breaking".into(),
             Left::WordArtDetail => "the style and spacing of WordArt".into(),
@@ -216,7 +195,6 @@ impl Left {
                 "the text areas, handles and connection sites of freeforms".into()
             }
             Left::CalloutDetail => "the settings of callouts".into(),
-            Left::Connection => counted("attachment of a connector", "attachments of connectors"),
             Left::ColorSchemes => "the masters' further colour schemes".into(),
             Left::Names => "the names of slides and designs".into(),
             Left::Bookmark => counted("bookmark", "bookmarks"),
