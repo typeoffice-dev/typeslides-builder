@@ -38,7 +38,7 @@ if ! python3 -I "$typecore/scripts/fetch-fonts.py" --dest "${TYPECORE_FONTS:-tar
 fi
 lane fmt cargo fmt --all --check &
 lane schemas python3 -I "$typecore/testing/schemas/verify.py" &
-lane python bash -c 'for d in testing/coverage testing/schema-instances testing/powerpoint-open testing/powerpoint-probes; do python3 -m unittest discover -s "$d" -p "test_*.py" || exit 1; done' &
+lane python bash -c 'for d in testing/coverage testing/schema-instances testing/powerpoint-open testing/powerpoint-probes testing/package-files; do python3 -m unittest discover -s "$d" -p "test_*.py" || exit 1; done' &
 lane facets python3 -I "$typecore/tools/model-gen/facets.py" "$typecore/testing/schemas/open-xml-sdk" "$typecore/testing/schemas/ecma-376" crates/typeslides-model/src/schema=crates/typeslides-model/src/facets --config=scripts/model-gen.json --check &
 lane roots python3 -I "$typecore/tools/model-gen/roots.py" "$typecore/testing/schemas/open-xml-sdk" --document=crates/typeslides-model/src/schema=crates/typeslides-pptx/src/roots.rs --config=scripts/model-gen.json --check &
 CARGO_TARGET_DIR=target/gates-clippy lane clippy cargo clippy --workspace --all-targets -- -D warnings &
