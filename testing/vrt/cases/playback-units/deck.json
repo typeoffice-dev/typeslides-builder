@@ -14,7 +14,8 @@
    "steps": [
     2280
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "letter-appear",
@@ -22,7 +23,8 @@
    "steps": [
     3501
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "word-fade-cjk",
@@ -30,7 +32,8 @@
    "steps": [
     5700
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "letter-fade-backwards",
@@ -38,7 +41,8 @@
    "steps": [
     2280
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "word-fly",
@@ -46,7 +50,8 @@
    "steps": [
     1800
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "word-colour",
@@ -54,13 +59,15 @@
    "steps": [
     1800
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "end",
    "background": "308080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   }
  ],
  "step_ms": 1000,

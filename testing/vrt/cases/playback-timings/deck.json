@@ -22,6 +22,7 @@
     1000
    ],
    "transition_ms": 1000,
+   "transition": "fade",
    "recorded_ms": [
     1000,
     2500

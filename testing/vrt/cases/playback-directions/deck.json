@@ -14,7 +14,8 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "by-minus-unstated",
@@ -22,7 +23,8 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "same-hue-cw",
@@ -30,7 +32,8 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "same-hue-ccw",
@@ -38,13 +41,15 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   },
   {
    "name": "end",
    "background": "80D030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "fade"
   }
  ],
  "step_ms": 1000,

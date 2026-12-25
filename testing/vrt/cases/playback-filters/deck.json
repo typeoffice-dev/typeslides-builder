@@ -14,7 +14,8 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "dissolve"
   },
   {
    "name": "randombar-horizontal-in",
@@ -22,7 +23,8 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "randomBar(dir=horz)"
   },
   {
    "name": "randombar-vertical-in",
@@ -30,7 +32,8 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "randomBar(dir=vert)"
   },
   {
    "name": "dissolve-small-in",
@@ -38,7 +41,8 @@
    "steps": [
     1000
    ],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "dissolve"
   }
  ],
  "step_ms": 1000,

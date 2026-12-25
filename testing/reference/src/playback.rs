@@ -14,15 +14,17 @@
 //!   state's slide is read from its background at (8, 8).
 //! - A change's first frame is the first one past [`DETECT`] levels from the still state before
 //!   it, its last the last one past [`DETECT`] from the state after it. An eased change stays
-//!   below that at both ends, so its start is taken half a frame before its first frame, less
-//!   half of what it shows short of its length: exact for a curve as slow to leave as to arrive
-//!   (`PowerPoint` 16.114's fade, push and wipe), late for one slower to leave (its cover and
-//!   pull, read about 0.06 to 0.15 s late).
+//!   below that at both ends, a click step for as long at the one as at the other: its start is
+//!   half a frame before its first frame, less half of what it shows short of its length. A
+//!   transition may take longer to show at one end than at the other (a card that turns is seen
+//!   late, one that settles is still early), so the plan names it and [`Spans`] holds the part of
+//!   its length it shows, by which both its first and its last frame place it.
 //!
 //! A frame's time is its presentation time in the movie's time base; a frame within a step is
 //! named by its time from the step's start and one within a transition by its time from the
 //! transition's start, both in whole ms.
 
+use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::fs;
 use std::io::{BufReader, ErrorKind, Read};
@@ -59,6 +61,52 @@ pub const DETECT: u8 = 4;
 /// How far a background pixel may be from the plan's colour.
 const BACKGROUND: u8 = 40;
 
+/// The part of its length each transition of the playback cases shows, measured from
+/// `PowerPoint` 16.114's movie of `testing/powerpoint-probes/transition-times`, whose slides
+/// time the transitions between them.
+const MEASURED_SPANS: &str = include_str!("../transition-spans.json");
+
+/// The part of its length a transition shows, by the name a plan gives it: the shares of the
+/// length at which the frame is first past [`DETECT`] levels from the slide before the
+/// transition and last past it from the slide after.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Spans(BTreeMap<String, [f64; 2]>);
+
+impl Spans {
+    /// The spans `text` holds: `{"<name>": [<first>, <last>]}`.
+    pub fn read(text: &str) -> Result<Self, String> {
+        let value: Value = serde_json::from_str(text).map_err(|e| format!("spans: {e}"))?;
+        value
+            .as_object()
+            .ok_or("spans: not an object")?
+            .iter()
+            .map(|(name, span)| {
+                let share = |i: usize| span[i].as_f64().filter(|v| (0.0..=1.0).contains(v));
+                match (share(0), share(1)) {
+                    (Some(first), Some(last)) if first < last => Ok((name.clone(), [first, last])),
+                    _ => Err(format!("spans: {name}: {span}")),
+                }
+            })
+            .collect::<Result<_, _>>()
+            .map(Self)
+    }
+
+    /// The measured spans.
+    pub fn measured() -> Result<Self, String> {
+        Self::read(MEASURED_SPANS)
+    }
+
+    /// The span of the transition `name`.
+    pub fn of(&self, name: &str) -> Result<[f64; 2], String> {
+        self.0.get(name).copied().ok_or_else(|| {
+            format!(
+                "no span is measured for the transition {name} \
+                 (testing/powerpoint-probes/transition-times)"
+            )
+        })
+    }
+}
+
 /// One slide of the plan.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlannedSlide {
@@ -68,6 +116,9 @@ pub struct PlannedSlide {
     pub steps: Vec<u32>,
     /// The transition into the slide's length, in ms; `None` for none.
     pub transition_ms: Option<u32>,
+    /// The transition's name, by which its [`Spans`] entry is found; `None` for one a name does
+    /// not tell (`p:random`), which is placed as a click step is.
+    pub transition: Option<String>,
     /// How long the slide stays after its transition (`length_ms`), in ms, when its `advTm` is
     /// not its steps and their gaps: a slide whose clicks a `TIMING` tag records at its own times.
     pub length_ms: Option<u32>,
@@ -103,6 +154,7 @@ pub fn read_plan(text: &str) -> Result<Vec<PlannedSlide>, String> {
                 transition_ms: s["transition_ms"]
                     .as_u64()
                     .and_then(|v| u32::try_from(v).ok()),
+                transition: s["transition"].as_str().map(str::to_owned),
                 length_ms: s["length_ms"].as_u64().and_then(|v| u32::try_from(v).ok()),
             })
         })
@@ -276,10 +328,25 @@ fn is_black(c: [u8; 3]) -> bool {
     c.iter().all(|&v| v <= BACKGROUND)
 }
 
+/// The slide of `plan`, counted from 1, whose background is `c`.
+fn slide_of(plan: &[PlannedSlide], c: [u8; 3]) -> Option<usize> {
+    plan.iter()
+        .position(|s| (0..3).all(|j| c[j].abs_diff(s.background[j]) <= BACKGROUND))
+        .map(|p| p + 1)
+}
+
 /// The still states of `frames`, with the black the movie of a plan that opens on black starts
-/// from as the first, however few frames show it.
+/// from as the first, however few frames show it. Black past the first state is part of a
+/// transition (a cut through black holds it), where no slide of the plan is black.
 fn plan_stills(frames: &Frames, plan: &[PlannedSlide], still: u8) -> Vec<(usize, usize)> {
     let mut runs = still_runs(frames, still);
+    let mut later = false;
+    runs.retain(|&(a, b)| {
+        let corner = frames.corner[a.midpoint(b)];
+        let held = later && is_black(corner) && slide_of(plan, corner).is_none();
+        later = true;
+        !held
+    });
     let starts_black = frames.corner.first().is_some_and(|&c| is_black(c));
     if opens_on_black(plan) && starts_black && runs.first().is_none_or(|r| r.0 > 0) {
         runs.insert(0, (0, 0));
@@ -289,7 +356,7 @@ fn plan_stills(frames: &Frames, plan: &[PlannedSlide], still: u8) -> Vec<(usize,
 
 /// The movie's still states and changes, matched with `plan`.
 pub fn read_timeline(frames: &Frames, plan: &[PlannedSlide]) -> Result<Timeline, String> {
-    read_timeline_within(frames, plan, STILL)
+    read_timeline_within(frames, plan, STILL, &Spans::measured()?)
 }
 
 /// The still threshold a plan states (`"still"`), for a deck whose text keeps the movie's
@@ -305,11 +372,26 @@ pub fn plan_still(text: &str) -> Result<u8, String> {
     }
 }
 
-/// [`read_timeline`] with frames within `still` of the one before taken as still.
+/// The start of a change of `length` that shows from `before` to `after`, all in half ticks: by
+/// the `span` of its length it shows, or where it stays unseen as long at one end as at the other.
+fn start_of(before: i64, after: i64, length: i64, span: Option<[f64; 2]>) -> i64 {
+    match span {
+        None => before - (length - (after - before)).max(0) / 2,
+        Some([first, last]) => {
+            #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
+            let unseen = ((first + last) * length as f64).round() as i64;
+            (before + after - unseen).div_euclid(2)
+        }
+    }
+}
+
+/// [`read_timeline`] with frames within `still` of the one before taken as still and the
+/// transitions placed by `spans`.
 pub fn read_timeline_within(
     frames: &Frames,
     plan: &[PlannedSlide],
     still: u8,
+    spans: &Spans,
 ) -> Result<Timeline, String> {
     let merged = plan_stills(frames, plan, still);
     // The plan's changes in order.
@@ -322,11 +404,6 @@ pub fn read_timeline_within(
             expected.push((s + 1, Some(k + 1), *length));
         }
     }
-    let slide_of = |c: [u8; 3]| {
-        plan.iter()
-            .position(|s| (0..3).all(|j| c[j].abs_diff(s.background[j]) <= BACKGROUND))
-            .map(|p| p + 1)
-    };
     if merged.len() != expected.len() + 1 {
         let listing: Vec<String> = merged
             .iter()
@@ -335,7 +412,7 @@ pub fn read_timeline_within(
                     "{}-{} ms slide {:?}",
                     ms_of(frames.pts[*a], frames.ticks_per_second),
                     ms_of(frames.pts[*b], frames.ticks_per_second),
-                    slide_of(frames.corner[a.midpoint(*b)])
+                    slide_of(plan, frames.corner[a.midpoint(*b)])
                 )
             })
             .collect();
@@ -357,7 +434,7 @@ pub fn read_timeline_within(
             step = k.unwrap_or(0);
         }
         let corner = frames.corner[a.midpoint(*b)];
-        let seen = slide_of(corner);
+        let seen = slide_of(plan, corner);
         let black = slide == 0 && seen.is_none() && is_black(corner);
         if seen != Some(slide) && !black {
             return Err(format!(
@@ -392,18 +469,21 @@ pub fn read_timeline_within(
             Some(next) => frames.pts[last] + next,
             None => 2 * frames.pts[last],
         };
-        let shown = half_after - half_before;
         let planned =
             i64::from(length) * 2 * i64::try_from(frames.ticks_per_second).unwrap_or(i64::MAX)
                 / 1000;
-        let short = (planned - shown).max(0);
+        // A cut shows at once, whatever its name.
+        let span = match (step, &plan[slide - 1].transition) {
+            (None, Some(name)) if length > 0 => Some(spans.of(name)?),
+            _ => None,
+        };
         changes.push(Change {
             slide,
             step,
             length,
             first,
             last,
-            start: half_before - short / 2,
+            start: start_of(half_before, half_after, planned, span),
         });
     }
     Ok(Timeline { changes, stills })
@@ -435,18 +515,13 @@ pub fn verify_movie(
     gap_ms: u32,
     still: u8,
 ) -> Result<(), String> {
-    let slide_of = |c: [u8; 3]| {
-        plan.iter()
-            .position(|s| (0..3).all(|j| c[j].abs_diff(s.background[j]) <= BACKGROUND))
-            .map(|p| p + 1)
-    };
     let mut seen: Vec<usize> = Vec::new();
     for (r, (a, b)) in plan_stills(frames, plan, still).into_iter().enumerate() {
         let corner = frames.corner[a.midpoint(b)];
         if r == 0 && opens_on_black(plan) && is_black(corner) {
             continue;
         }
-        let Some(slide) = slide_of(corner) else {
+        let Some(slide) = slide_of(plan, corner) else {
             return Err(format!(
                 "the movie is not of this plan: the still state at {} ms shows no planned background",
                 ms_of(frames.pts[a], frames.ticks_per_second)
@@ -824,7 +899,7 @@ fn movie_of(
     };
     let read = read_frames(&source).and_then(|frames| {
         verify_movie(&frames, planned, gap_ms, still)?;
-        let timeline = read_timeline_within(&frames, planned, still)?;
+        let timeline = read_timeline_within(&frames, planned, still, &Spans::measured()?)?;
         Ok((frames, timeline))
     });
     let read = match read {

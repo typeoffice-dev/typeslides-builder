@@ -116,10 +116,8 @@ fn deck(dir: &Path) -> PathBuf {
 
 #[test]
 fn a_deck_read_whole_maps_its_three_pages_around_the_hidden_second_slide() {
-    let dir = std::env::temp_dir().join(format!(
-        "typeslides-reference-pages-{}",
-        std::process::id()
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("typeslides-reference-pages-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("made");
     let slides = read_slides(&deck(&dir)).expect("reads");
     std::fs::remove_dir_all(&dir).expect("removed");
@@ -148,10 +146,8 @@ fn a_shown_slide_keeps_every_attribute_but_show() {
 
 #[test]
 fn a_shown_copy_hides_no_slide_and_keeps_the_other_parts() {
-    let dir = std::env::temp_dir().join(format!(
-        "typeslides-reference-shown-{}",
-        std::process::id()
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("typeslides-reference-shown-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("made");
     let copy = dir.join("shown.pptx");
     write_copy(
@@ -194,10 +190,8 @@ fn a_frozen_clock_leaves_a_run_with_the_stored_text_and_other_fields_alone() {
 
 #[test]
 fn the_clock_fields_of_a_deck_are_read_in_deck_order() {
-    let dir = std::env::temp_dir().join(format!(
-        "typeslides-reference-clock-{}",
-        std::process::id()
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("typeslides-reference-clock-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("made");
     let path = dir.join("clock.pptx");
     let mut zip = ZipWriter::new(std::fs::File::create(&path).expect("created"));

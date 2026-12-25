@@ -10,115 +10,134 @@
    "name": "vortex",
    "background": "808030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "vortex(dir=r)"
   },
   {
    "name": "switch",
    "background": "D03080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "switch(dir=r)"
   },
   {
    "name": "flip",
    "background": "303080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "flip(dir=r)"
   },
   {
    "name": "ripple",
    "background": "30D0D0",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "ripple(dir=center)"
   },
   {
    "name": "honeycomb",
    "background": "80D030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "honeycomb"
   },
   {
    "name": "prism",
    "background": "D08080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "prism(dir=l)"
   },
   {
    "name": "doors",
    "background": "308080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "doors(dir=vert)"
   },
   {
    "name": "window",
    "background": "8030D0",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "window(dir=vert)"
   },
   {
    "name": "ferris",
    "background": "D03030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "ferris(dir=l)"
   },
   {
    "name": "gallery",
    "background": "D0D080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "gallery(dir=l)"
   },
   {
    "name": "conveyor",
    "background": "30D080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "conveyor(dir=l)"
   },
   {
    "name": "pan",
    "background": "8080D0",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "pan(dir=d)"
   },
   {
    "name": "glitter",
    "background": "D08030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "glitter(dir=l,pattern=diamond)"
   },
   {
    "name": "warp",
    "background": "308030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "warp(dir=in)"
   },
   {
    "name": "flythrough",
    "background": "803080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "flythrough(dir=in)"
   },
   {
    "name": "flash",
    "background": "80D0D0",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "flash"
   },
   {
    "name": "shred",
    "background": "D0D030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "shred(dir=in,pattern=strip)"
   },
   {
    "name": "reveal",
    "background": "30D030",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "reveal(dir=l,thruBlk=0)"
   },
   {
    "name": "wheel-reverse",
    "background": "808080",
    "steps": [],
-   "transition_ms": 1000
+   "transition_ms": 1000,
+   "transition": "wheelReverse(spokes=1)"
   }
  ],
  "step_ms": 1000,

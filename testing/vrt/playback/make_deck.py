@@ -8,17 +8,18 @@ Every slide advances by itself (`advTm`) and every click step is separated from 
 still frames, so the reference tool finds each step and transition as one run of changing frames.
 
 Usage: python3 -I make_deck.py <out.pptx> [--filters | --shapes | --shapes-b | --shaped | --p14 |
---presets | --random | --builds | --measures | --morph | --show | --triggers | --pointer | --opening |
---colours | --units | --iterated | --directions | --conditions | --motion | --trees | --graphics |
---diagrams <authored.pptx> | --chartex | --layouts | --timings]; also writes <out without .pptx>.json, the
-slides with their backgrounds, the length of each click step and of the transition into each slide,
-which `testing/reference playback` reads. `--filters` writes the playback-filters deck instead: the
+--presets | --random | --builds | --measures | --morph | --morph-pictures | --show | --triggers |
+--pointer | --opening | --colours | --units | --iterated | --directions | --conditions | --motion |
+--trees | --graphics | --diagrams <authored.pptx> | --chartex | --layouts | --timings | --cuts]; also writes
+<out without .pptx>.json, the slides with their backgrounds, the length of each click step, the
+transition into each slide and its length, which `testing/reference playback` reads. `--filters` writes the playback-filters deck instead: the
 dissolve and random bars filters entering and leaving large and small boxes, the slides joined by
 the dissolve and random bars transitions. `--builds` writes the playback-builds deck: effects on
 paragraphs of a shape's text (`p:txEl`, `p:pRg`). `--measures` writes the playback-transitions
 deck: the transitions drawn in three dimensions or with shadows, between slides of boxes.
 `--morph` writes the playback-morph deck: pairs of slides, the second entered by a morph by object,
-word or letter, the first by a cut.
+word or letter, the first by a cut. `--morph-pictures` writes the playback-morph-pictures deck: the
+same with pictures, their places, crops, images, opacity and frames, and shapes filled with a picture.
 `--show` writes the playback-show deck, which testing/powerpoint-probes/slideshow drives as a slide
 show: a click step and a trigger sequence clicked after it, then a still slide. `--pointer` writes
 the deck testing/powerpoint-probes/slideshow/pointer.py drives: trigger sequences started by the
@@ -39,7 +40,9 @@ transition decks. `--trees` writes the timing-tree deck (after effects, end cond
 time filter), `--graphics`, `--diagrams` and `--chartex` the chart, SmartArt and extended chart
 build decks, `--layouts` the layout and master timing deck. `--timings` writes the
 playback-timings deck: click steps PowerPoint replays at the times a slide's TIMING tag records,
-each slide's `recorded_ms` and its own `length_ms` (its `advTm`) in the JSON.
+each slide's `recorded_ms` and its own `length_ms` (its `advTm`) in the JSON. `--cuts` writes the
+playback-cuts deck: a cut, a cut through black, and slides over a layout that states a transition,
+without one of their own and with one that names none.
 """
 
 import json
@@ -47,11 +50,21 @@ import os
 import re
 import sys
 import zipfile
+from xml.etree import ElementTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "powerpoint-probes"))
 
-from probe_deck import Slide, relationships, write_deck, xfrm, LAYOUT_REL  # noqa: E402
+from probe_deck import (  # noqa: E402
+    IMAGE_REL,
+    LAYOUT_REL,
+    Slide,
+    png,
+    relationships,
+    with_layouts,
+    write_deck,
+    xfrm,
+)
 
 sys.path.insert(0, HERE)
 from chart_parts import chart_part  # noqa: E402
@@ -127,6 +140,15 @@ def transition(steps, body, gap=GAP_MS):
         f'<p:transition spd="slow" advClick="0" advTm="{adv}" p14:dur="{TRANSITION_MS}">{body}'
         "</p:transition>"
     )
+
+
+def transition_name(body):
+    """The transition `body` states: its element and its options, `blinds(dir=horz)`, by which the
+    reference tool finds how much of its length it shows (`testing/reference/transition-spans.json`)."""
+    element = ElementTree.fromstring(f"<x {NS}>{body}</x>")[0]
+    options = ",".join(f"{name}={value}" for name, value in sorted(element.attrib.items()))
+    name = element.tag.split("}")[1]
+    return f"{name}({options})" if options else name
 
 
 class Ids:
@@ -717,6 +739,41 @@ def transition_slides(cases, requires=None):
     return out
 
 
+# What the layout under the slides of CUTS states: a push, and the time its slide stays.
+ABOVE = '<p:push dir="u"/>'
+# (name, the transition the slide states, or None for a slide that states none, over that layout)
+CUTS = [
+    ("start", "", False),
+    ("cut", "<p:cut/>", False),
+    ("cut-through-black", '<p:cut thruBlk="1"/>', False),
+    ("layouts-push", None, True),
+    ("bare-over-layout", "", True),
+    ("end", "", False),
+]
+
+
+def cut_slides():
+    """The slides of CUTS: a cut takes no time, and a slide that states no transition takes its
+    layout's."""
+    out = []
+    for name, body, _ in CUTS:
+        rgb = background(len(out))
+        into = "" if body is None else transition([], body, FILTER_GAP_MS)
+        lasting = body is None or "thruBlk" in body
+        out.append((name, rgb, [], TRANSITION_MS if lasting else None, slide(grid(ink(rgb)), rgb, into)))
+    return out
+
+
+def layout_above():
+    """The layout that states ABOVE, holding no shape."""
+    return (
+        f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sldLayout {NS} preserve="1" userDrawn="1">'
+        '<p:cSld name="Pushed"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+        "<p:grpSpPr/></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>"
+        f"{transition([], ABOVE, FILTER_GAP_MS)}</p:sldLayout>"
+    )
+
+
 def grid(rgb):
     """Nine boxes of colour `rgb` in three rows and three columns."""
     return "".join(
@@ -741,6 +798,11 @@ def measure_slides():
 # points in the box (a custom geometry), `line` `(width in pt, colour)` or None, `text` a string
 # of bold 54 pt Calibri or None.
 MORPH_MS = 2000
+
+
+def morph_transition(option):
+    """The morph by `option` (byObject, byWord, byChar)."""
+    return f'<p159:morph xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" option="{option}"/>'
 
 
 def morph_shape(spid, name, box, geometry="rect", fill="FFFFFF", line=None, rot=0, text=None, adj=None):
@@ -861,23 +923,163 @@ def morph_tree(shapes, rgb):
 
 
 def morph_slides():
+    return paired_slides(MORPHS)
+
+
+def paired_slides(morphs):
+    """The two slides of each of `morphs`, `(name, option, outgoing, incoming)`, and a closing slide;
+    outgoing and incoming are lists of `morph_shape`'s arguments or shape trees."""
     out = []
-    for name, option, before, after in MORPHS:
+
+    def tree(shapes, rgb):
+        return shapes if isinstance(shapes, str) else morph_tree(shapes, rgb)
+
+    for name, option, before, after in morphs:
         rgb = background(len(out))
         cut = "<p:cut/>" if out else ""
         out.append((f"{name}-from", rgb, [], 0 if out else None,
-                    slide(morph_tree(before, rgb), rgb, transition([], cut, FILTER_GAP_MS))))
+                    slide(tree(before, rgb), rgb, transition([], cut, FILTER_GAP_MS))))
         rgb = background(len(out))
         adv = 2 * FILTER_GAP_MS
         body = (
             f'<p:transition spd="slow" advClick="0" advTm="{adv}" p14:dur="{MORPH_MS}">'
-            f'<p159:morph xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" option="{option}"/>'
-            "</p:transition>"
+            f"{morph_transition(option)}</p:transition>"
         )
-        out.append((name, rgb, [], MORPH_MS, slide(morph_tree(after, rgb), rgb, body)))
+        out.append((name, rgb, [], MORPH_MS, slide(tree(after, rgb), rgb, body)))
     rgb = background(len(out))
     out.append(("end", rgb, [], TRANSITION_MS, slide("", rgb, transition([], "<p:fade/>", FILTER_GAP_MS))))
     return out
+
+
+# Morphs of pictures: pairs of slides as in MORPHS, each shape a `morph_picture`, a `morph_filled`
+# shape or a `morph_shape`. Each image is 240 by 160 px of four quarters inside a white rim, so a
+# frame reads which part of it stands where and how the images mix.
+IMAGES = {
+    "one.png": ((0xE0, 0x20, 0x20), (0xF0, 0xD0, 0x20), (0x20, 0xA0, 0x40), (0x20, 0x40, 0xE0)),
+    "two.png": ((0x20, 0xD0, 0xE0), (0xD0, 0x20, 0xD0), (0xF0, 0x80, 0x10), (0x10, 0x10, 0x10)),
+}
+
+
+def quarters(colours):
+    """A 240 by 160 px picture: the four `colours` in its quarters, inside a white rim of 10 px."""
+    def pixel(x, y):
+        if not (10 <= x < 230 and 10 <= y < 150):
+            return (255, 255, 255)
+        return colours[(y >= 80) * 2 + (x >= 120)]
+
+    return png(240, 160, pixel)
+
+
+def blip_fill(tag, image, crop, alpha):
+    """A picture fill of `image`, cropped by `crop` (left, top, right, bottom in percent) and
+    `alpha` percent opaque."""
+    rel = f"rIdImage{sorted(IMAGES).index(image)}"
+    opacity = f'<a:alphaModFix amt="{alpha * 1000}"/>' if alpha is not None else ""
+    left, top, right, bottom = (round(c * 1000) for c in crop)
+    source = f'<a:srcRect l="{left}" t="{top}" r="{right}" b="{bottom}"/>' if any(crop) else ""
+    return (
+        f'<{tag}><a:blip r:embed="{rel}">{opacity}</a:blip>{source}<a:stretch><a:fillRect/></a:stretch></{tag}>'
+    )
+
+
+def turned(box, rot):
+    """The transform of `box` turned by `rot` degrees."""
+    return xfrm(*box).replace("<a:xfrm>", f'<a:xfrm rot="{rot * 60000}">', 1) if rot else xfrm(*box)
+
+
+def outlined(line):
+    """The line `(width in pt, colour)`, or none stated."""
+    return (
+        f'<a:ln w="{line[0] * 12700}"><a:solidFill><a:srgbClr val="{line[1]}"/></a:solidFill></a:ln>' if line else ""
+    )
+
+
+def morph_picture(spid, name, box, image, crop=(0, 0, 0, 0), geometry="rect", rot=0, line=None, alpha=None):
+    return (
+        f'<p:pic><p:nvPicPr><p:cNvPr id="{spid}" name="{name}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>'
+        f'{blip_fill("p:blipFill", image, crop, alpha)}<p:spPr>{turned(box, rot)}'
+        f'<a:prstGeom prst="{geometry}"><a:avLst/></a:prstGeom>{outlined(line)}</p:spPr></p:pic>'
+    )
+
+
+def morph_filled(spid, name, box, image, crop=(0, 0, 0, 0), geometry="rect", rot=0, line=None, alpha=None):
+    """A shape filled with a picture."""
+    return (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{spid}" name="{name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>'
+        f'{turned(box, rot)}<a:prstGeom prst="{geometry}"><a:avLst/></a:prstGeom>'
+        f'{blip_fill("a:blipFill", image, crop, alpha)}{outlined(line) or "<a:ln><a:noFill/></a:ln>"}</p:spPr></p:sp>'
+    )
+
+
+# (name, outgoing shapes, incoming shapes), each `(maker, its keyword arguments)`.
+PICTURE_MORPHS = [
+    # Pictures only their image pairs, two that swap places; and one of a name in both slides that
+    # moves, grows and turns.
+    ("morph-pictures", [
+        (morph_picture, dict(spid=2, name="Picture 2", box=(60, 40, 180, 120), image="one.png")),
+        (morph_picture, dict(spid=3, name="Picture 3", box=(700, 40, 180, 120), image="two.png")),
+        (morph_picture, dict(spid=4, name="!!turn", box=(60, 300, 180, 120), image="one.png")),
+    ], [
+        (morph_picture, dict(spid=5, name="Picture 5", box=(60, 40, 180, 120), image="two.png")),
+        (morph_picture, dict(spid=6, name="Picture 6", box=(700, 40, 180, 120), image="one.png")),
+        (morph_picture, dict(spid=4, name="!!turn", box=(540, 250, 300, 200), image="one.png", rot=40)),
+    ]),
+    # The crop: into the upper left quarter in one place, out of it while the box grows, and
+    # across the image.
+    ("morph-crops", [
+        (morph_picture, dict(spid=2, name="!!in", box=(60, 40, 240, 160), image="one.png")),
+        (morph_picture, dict(spid=3, name="!!out", box=(400, 40, 120, 80), image="one.png", crop=(0, 0, 50, 50))),
+        (morph_picture, dict(spid=4, name="!!across", box=(60, 300, 240, 160), image="two.png",
+                             crop=(0, 25, 50, 25))),
+    ], [
+        (morph_picture, dict(spid=2, name="!!in", box=(60, 40, 240, 160), image="one.png", crop=(0, 0, 50, 50))),
+        (morph_picture, dict(spid=3, name="!!out", box=(400, 40, 480, 320), image="one.png")),
+        (morph_picture, dict(spid=4, name="!!across", box=(60, 300, 240, 160), image="two.png",
+                             crop=(50, 25, 0, 25))),
+    ]),
+    # One image into another in one place; a picture into a shape and a shape into a picture; the
+    # opacity of a picture.
+    ("morph-images", [
+        (morph_picture, dict(spid=2, name="!!image", box=(60, 40, 240, 160), image="one.png")),
+        (morph_picture, dict(spid=3, name="!!shape", box=(400, 40, 180, 120), image="one.png")),
+        (morph_shape, dict(spid=4, name="!!picture", box=(700, 40, 180, 120), fill="C04010")),
+        (morph_picture, dict(spid=5, name="!!clear", box=(60, 300, 240, 160), image="two.png")),
+    ], [
+        (morph_picture, dict(spid=2, name="!!image", box=(60, 40, 240, 160), image="two.png")),
+        (morph_shape, dict(spid=3, name="!!shape", box=(400, 40, 180, 120), fill="1060C0")),
+        (morph_picture, dict(spid=4, name="!!picture", box=(700, 40, 180, 120), image="two.png")),
+        (morph_picture, dict(spid=5, name="!!clear", box=(500, 300, 240, 160), image="two.png", alpha=40)),
+    ]),
+    # The frame around a picture: its geometry, its line; and shapes filled with a picture, one
+    # moved, one whose image changes.
+    ("morph-frames", [
+        (morph_picture, dict(spid=2, name="!!round", box=(60, 40, 240, 160), image="one.png")),
+        (morph_picture, dict(spid=3, name="!!line", box=(400, 40, 180, 120), image="two.png", line=(4, "FFFFFF"))),
+        (morph_filled, dict(spid=4, name="!!filled", box=(60, 300, 180, 120), image="one.png")),
+        (morph_filled, dict(spid=5, name="!!refilled", box=(700, 40, 180, 120), image="one.png")),
+    ], [
+        (morph_picture, dict(spid=2, name="!!round", box=(60, 40, 240, 160), image="one.png", geometry="ellipse")),
+        (morph_picture, dict(spid=3, name="!!line", box=(400, 40, 180, 120), image="two.png", line=(12, "000000"))),
+        (morph_filled, dict(spid=4, name="!!filled", box=(500, 280, 300, 200), image="one.png")),
+        (morph_filled, dict(spid=5, name="!!refilled", box=(700, 40, 180, 120), image="two.png")),
+    ]),
+]
+
+
+def morph_picture_slides():
+    """The slides of PICTURE_MORPHS, the relationships they share and the media those name."""
+    names = sorted(IMAGES)
+    rels = relationships(
+        ("rId1", LAYOUT_REL, "../slideLayouts/slideLayout1.xml"),
+        *((f"rIdImage{i}", IMAGE_REL, f"../media/{name}") for i, name in enumerate(names)),
+    )
+    cases = paired_slides([
+        (name, "byObject", *("".join(make(**args) for make, args in shapes) for shapes in (before, after)))
+        for name, before, after in PICTURE_MORPHS
+    ])
+    return cases, rels, {name: quarters(IMAGES[name]) for name in names}
+
+
 # The trigger slide of the slide-show deck: box 2 fades in on the first click, box 3 is the
 # trigger, and a click on it turns box 4, twice as wide as it is tall, by a quarter turn.
 TRIGGER = (420, 400, 120, 80)
@@ -2039,51 +2241,6 @@ def motion_slides():
         out.append((name, rgb, steps, None, xml))
     return out
 
-# The trigger slide of the slide-show deck: box 2 fades in on the first click, box 3 is the
-# trigger, and a click on it turns box 4, twice as wide as it is tall, by a quarter turn.
-TRIGGER = (420, 400, 120, 80)
-TURNED = (600, 210, 240, 120)
-
-
-def trigger_timing():
-    """A main sequence of one click (fade box 2 in) and a trigger sequence on box 3 of one click
-    (box 4 turns by a quarter turn), as PowerPoint writes them."""
-    ids = Ids()
-    main_click = click((fade, 2))
-    main = timing([main_click])
-    seq_id, par_id, group_id, effect_id = ids(), ids(), ids(), ids()
-    ids.n += 100
-    behaviours = (
-        f'<p:animRot by="5400000"><p:cBhvr><p:cTn id="{ids()}" dur="{STEP_MS}" fill="hold"/>{target(4)}'
-        "<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>"
-    )
-    trigger = (
-        f'<p:seq concurrent="1" nextAc="seek"><p:cTn id="{seq_id + 200}" restart="whenNotActive" fill="hold" '
-        'evtFilter="cancelBubble" nodeType="interactiveSeq"><p:stCondLst><p:cond evt="onClick" delay="0">'
-        f'{target(3)}</p:cond></p:stCondLst><p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync>'
-        f'<p:childTnLst><p:par><p:cTn id="{par_id + 200}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst>'
-        f'<p:childTnLst><p:par><p:cTn id="{group_id + 200}" fill="hold"><p:stCondLst><p:cond delay="0"/>'
-        f'</p:stCondLst><p:childTnLst><p:par><p:cTn id="{effect_id + 200}" presetID="8" presetClass="emph" '
-        'presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst>'
-        f"<p:childTnLst>{behaviours}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>"
-        "</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:nextCondLst><p:cond evt=\"onClick\" delay=\"0\">"
-        f"{target(3)}</p:cond></p:nextCondLst></p:seq>"
-    )
-    return main.replace("</p:seq></p:childTnLst>", "</p:seq>" + trigger + "</p:childTnLst>", 1)
-
-
-def show_slides():
-    """The slide-show deck: the trigger slide, then a still slide the show moves on to."""
-    rgb = background(0)
-    tree = rect(2, "box 2", LEFT, "FFFFFF") + rect(3, "trigger", TRIGGER, "000000") + rect(4, "box 4", TURNED, "000000")
-    first = slide(tree, rgb, "", trigger_timing())
-    rgb2 = background(1)
-    second = slide(rect(2, "box", MIDDLE, "FFFFFF"), rgb2, "")
-    return [
-        ("trigger", rgb, [step_ms(click((fade, 2)))], None, first),
-        ("after", rgb2, [], None, second),
-    ]
-
 
 def layout_parts():
     """The base deck's layout with the animated one beside it, and the master listing both and
@@ -2229,7 +2386,7 @@ def recorded_ms(value):
 
 def main(path, mode=None, authored=None):
     rels = relationships(("rId1", LAYOUT_REL, "../slideLayouts/slideLayout1.xml"))
-    parts, own_rels = {}, {}
+    parts, own_rels, media = {}, {}, {}
     layout_files = ({}, {}, {})
     if mode == "--graphics":
         cases, parts = graphic_slides()
@@ -2240,6 +2397,12 @@ def main(path, mode=None, authored=None):
         layout_files = ({}, chartex_extra, {})
     elif mode == "--timings":
         cases, parts, own_rels = timing_slides()
+    elif mode == "--morph-pictures":
+        cases, rels, media = morph_picture_slides()
+    elif mode == "--cuts":
+        cases = cut_slides()
+        replace, above, extra = with_layouts(BASE, {2: layout_above()})
+        layout_files = (above, extra, replace)
     elif mode == "--layouts":
         cases = layout_slides()
         layout_files = layout_parts()
@@ -2272,6 +2435,10 @@ def main(path, mode=None, authored=None):
         raise SystemExit("two slides share a background")
 
     def made(i, xml):
+        if mode == "--cuts":
+            number = 2 if CUTS[i][2] else 1
+            under = relationships(("rId1", LAYOUT_REL, f"../slideLayouts/slideLayout{number}.xml"))
+            return Slide(xml, under, parts=layout_files[0] if i == 0 else {})
         if mode == "--layouts":
             # The first slide carries the layouts' parts; every slide but the closing one shows
             # the animated layout.
@@ -2279,11 +2446,27 @@ def main(path, mode=None, authored=None):
         if i in own_rels:
             return Slide(xml, own_rels[i], parts=parts[i])
         if i not in parts:
-            return Slide(xml, rels)
+            return Slide(xml, rels, media)
         (name,) = parts[i]
         chart_rels = relationships(("rId1", LAYOUT_REL, "../slideLayouts/slideLayout1.xml"),
                                    ("rId2", CHART_REL, "../" + name.split("/", 1)[1]))
         return Slide(xml, chart_rels, parts=parts[i])
+
+    def named(xml):
+        """The transition into the slide `xml`, for its entry in the JSON; the random one and the morph,
+        which shows as much as its shapes change, name none."""
+        body = re.search(r"<p:transition[^>]*[^/]>(.+?)</p:transition>", xml)
+        stated = body.group(1) if body else ABOVE if mode == "--cuts" and "<p:transition" not in xml else None
+        name = transition_name(stated) if stated else "random"
+        return {} if name.split("(")[0] in ("random", "morph") else {"transition": name}
+
+    gap = GAP_MS if mode in (None, "--opening") else FILTER_GAP_MS
+
+    def rest(steps, xml):
+        """How long a slide without click steps rests, where its `advTm` is not the plan's gap."""
+        stated = re.search(r'advTm="(\d+)"', xml)
+        ms = int(stated.group(1)) if stated and not steps else gap
+        return {} if ms == gap else {"length_ms": ms}
 
     timed = ({n: (v, adv) for n, v, _, adv, _ in TIMED} | {"still": ("", 2000)}) if mode == "--timings" else {}
     # A case is (name, background, steps, transition, slide XML[, script]).
@@ -2292,18 +2475,18 @@ def main(path, mode=None, authored=None):
     with open(os.path.splitext(path)[0] + ".json", "w") as f:
         json.dump({
             "slides": [
-                {"name": c[0], "background": c[1], "steps": c[2], "transition_ms": c[3],
+                {"name": c[0], "background": c[1], "steps": c[2], "transition_ms": c[3], **named(c[4]),
                  **({"script": c[5]} if len(c) > 5 else {}),
                  **({"recorded_ms": recorded_ms(timed[c[0]][0]), "length_ms": timed[c[0]][1]}
-                    if c[0] in timed else {})}
+                    if c[0] in timed else rest(c[2], c[4]))}
                 for c in cases
             ],
             "step_ms": STEP_MS,
-            "gap_ms": GAP_MS if mode in (None, "--opening") else FILTER_GAP_MS,
+            "gap_ms": gap,
             "transition_ms": TRANSITION_MS,
             # Text on a still slide of the units deck flickers by 3 levels in the movie's
             # 8 px cells, one past the reference tool's default still threshold.
-            **({"still": 3} if mode in ("--units", "--iterated") else {}),
+            **({"still": 3} if mode in ("--units", "--iterated", "--morph-pictures") else {}),
         }, f, indent=1)
         f.write("\n")
 
