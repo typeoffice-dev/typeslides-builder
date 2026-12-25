@@ -24,6 +24,16 @@ fn page_shapes(paragraphs: &[&str]) -> String {
     .concat()
 }
 
+/// Whether `page` draws the red line [`master_shapes`] frames its slide image with.
+fn framed_in_red(page: &Rendered) -> bool {
+    let mut items = Vec::new();
+    walk(&page.list.items, Affine::IDENTITY, &mut items);
+    let red = Paint::Solid(ResolvedColor::new(Rgb::new(0xC0, 0, 0), 1.0));
+    items.iter().any(
+        |(_, i)| matches!(i, Item::Path(p) if p.stroke.as_ref().is_some_and(|s| s.paint == red)),
+    )
+}
+
 /// A slide with no notes page is printed with the master's slide image and
 /// number (`probes/notes.pptx` slide 5); the master's shapes that are not
 /// placeholders are drawn on every page, its body is not.
@@ -44,19 +54,40 @@ fn a_slide_without_a_notes_page_takes_the_masters_image_and_number() {
     );
 }
 
+/// A page stating `showMasterSp` 0 is drawn without the master's shapes, and its own placeholders
+/// still take the master's box and frame (PowerPoint 16.114,
+/// `testing/powerpoint-probes/handouts/make_master_shapes.py`).
+#[test]
+fn a_page_hiding_the_masters_shapes_draws_its_own_alone() {
+    let mut deck = deck(&master_shapes(), "", Some(&page_shapes(&["A note."])));
+    let drawn = |deck: &Deck| {
+        render_notes_page(deck, 0, &Fonts::new().options())
+            .expect("a page")
+            .remove(0)
+    };
+    let shown = keys(&drawn(&deck));
+    assert!(shown.contains(&"notesMaster/0".to_owned()), "{shown:?}");
+    let slide = Arc::make_mut(&mut deck.slides[0]);
+    if let Some(notes) = &mut slide.notes {
+        notes.notes.show_master_sp = Some(false);
+    }
+    let own: Vec<String> = shown
+        .into_iter()
+        .filter(|k| !k.starts_with("notesMaster/"))
+        .collect();
+    assert_eq!(own.len(), 3, "the slide, its frame and the note: {own:?}");
+    let hidden = drawn(&deck);
+    assert_eq!(keys(&hidden), own);
+    assert!(framed_in_red(&hidden));
+}
+
 /// A page placeholder stating no outline or fill takes the master's: the
 /// red frame round the master's slide image is drawn round the page's.
 #[test]
 fn a_page_placeholder_takes_the_masters_frame() {
     let deck = deck(&master_shapes(), "", Some(&page_shapes(&["A note."])));
     let pages = render_notes_page(&deck, 0, &Fonts::new().options()).expect("a page");
-    let mut items = Vec::new();
-    walk(&pages[0].list.items, Affine::IDENTITY, &mut items);
-    let red = ResolvedColor::new(Rgb::new(0xC0, 0, 0), 1.0);
-    let framed = items.iter().any(|(_, i)| {
-        matches!(i, Item::Path(p) if p.stroke.as_ref().is_some_and(|s| s.paint == Paint::Solid(red)))
-    });
-    assert!(framed);
+    assert!(framed_in_red(&pages[0]));
 }
 
 /// The slide's picture is the slide drawn whole, scaled into the slide
