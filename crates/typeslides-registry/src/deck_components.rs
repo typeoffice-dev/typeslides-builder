@@ -545,6 +545,34 @@ impl DeckComponents {
         DeckComponents::assemble(registry, items)
     }
 
+    /// What a deck that declares these declares with the copies of the kits of `other` in it. A
+    /// kit designs library components alone, so a component the deck declares under the name of
+    /// one takes none of its designs.
+    #[must_use]
+    pub fn with_kits(&self, other: &DeckComponents) -> DeckComponents {
+        let mut all = self.clone();
+        for (tag, folder) in &other.components {
+            let Some(held) = all.components.get_mut(tag) else {
+                all.components.insert(tag.clone(), folder.clone());
+                continue;
+            };
+            if held.contract.is_some() {
+                continue;
+            }
+            let designs = folder.designs.iter();
+            held.designs
+                .extend(designs.map(|(id, design)| (id.clone(), design.clone())));
+            let mut hash = Sha256::new();
+            hash.update(held.fingerprint);
+            hash.update(folder.fingerprint);
+            held.fingerprint = hash.finalize().into();
+        }
+        let kits = other.kits.iter();
+        all.kits
+            .extend(kits.map(|(id, kit)| (id.clone(), kit.clone())));
+        all
+    }
+
     fn assemble(registry: &Registry, items: Vec<Item<'_>>) -> DeckComponents {
         /// A design record: its path, identity, parsed record and the kit whose copy holds it.
         type DesignItem<'p> = (&'p str, AssetId, Arc<Record>, Option<&'p str>);

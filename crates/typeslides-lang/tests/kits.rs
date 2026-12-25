@@ -461,6 +461,10 @@ fn a_kit_laid_beside_a_deck_offers_its_designs_and_names_the_files_an_edit_write
     );
     let own = DeckComponents::of_files(&registry, &files);
     assert!(own.kit("harbor").is_none(), "the deck itself holds no kit");
+    let copy = DeckComponents::of_files(&registry, &kit.copy());
+    let with = own.with_kits(&copy);
+    assert!(with.kit("harbor").is_some());
+    assert_eq!(with.design_ids(&registry, "KpiTile"), designs);
 
     // The files in front are those the edit that puts one design in writes beside the call.
     let root = tree(&files);
