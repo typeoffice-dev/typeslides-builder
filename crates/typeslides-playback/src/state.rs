@@ -98,6 +98,9 @@ pub struct ShapeState {
     pub rot: f64,
     /// A stretch on top of the size (`p:animScale`), per axis.
     pub scale: (f64, f64),
+    /// How far it leans (`xshear`, `yshear`): the share of a point's height over the centre it
+    /// moves sideways by, and of its way from the centre it moves down by.
+    pub shear: (f64, f64),
     /// The filters drawing it.
     pub filters: Vec<ActiveFilter>,
     /// Its colours and text format, drawn by drawing the element again.
@@ -154,6 +157,7 @@ impl ShapeState {
             h: rest.h,
             rot: rest.rot,
             scale: (1.0, 1.0),
+            shear: (0.0, 0.0),
             filters: Vec::new(),
             style: Style::default(),
         }
@@ -519,6 +523,8 @@ fn current(shape: &ShapeState, property: Property, (sw, sh): (f64, f64)) -> Opti
         Property::W => shape.w / sw,
         Property::H => shape.h / sh,
         Property::Rotation => shape.rot,
+        Property::ShearX => shape.shear.0,
+        Property::ShearY => shape.shear.1,
         Property::Opacity => shape.opacity,
         Property::FontSize => shape.style.size.unwrap_or(1.0),
         Property::Embedded(n) => shape
@@ -702,6 +708,8 @@ fn apply(
                 Property::W => (&mut shape.w, sw),
                 Property::H => (&mut shape.h, sh),
                 Property::Rotation => (&mut shape.rot, 1.0),
+                Property::ShearX => (&mut shape.shear.0, 1.0),
+                Property::ShearY => (&mut shape.shear.1, 1.0),
                 Property::Opacity => (&mut shape.opacity, 1.0),
                 _ => return,
             };

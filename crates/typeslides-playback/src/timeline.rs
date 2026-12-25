@@ -88,6 +88,10 @@ pub(crate) enum Property {
     H,
     /// `r`, `style.rotation`, `ppt_r`: the turn, in degrees.
     Rotation,
+    /// `xshear`: how far the shape leans, a share of its height.
+    ShearX,
+    /// `yshear`: the same of its width.
+    ShearY,
     /// `style.opacity`.
     Opacity,
     /// `style.visibility`.
@@ -147,6 +151,8 @@ impl Property {
             "ppt_w" => Self::W,
             "ppt_h" => Self::H,
             "r" | "style.rotation" | "ppt_r" => Self::Rotation,
+            "xshear" => Self::ShearX,
+            "yshear" => Self::ShearY,
             "style.opacity" => Self::Opacity,
             "style.visibility" => Self::Visibility,
             "fillcolor" | "fill.color" => Self::FillColour,

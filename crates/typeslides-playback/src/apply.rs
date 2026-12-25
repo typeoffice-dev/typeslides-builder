@@ -150,25 +150,31 @@ fn wrapped(
             }
         }
     }
-    let sx = if rest.w > 0.0 {
-        w.state.w / rest.w
-    } else {
-        1.0
-    } * w.state.scale.0;
-    let sy = if rest.h > 0.0 {
-        w.state.h / rest.h
-    } else {
-        1.0
-    } * w.state.scale.1;
-    let on_slide = Affine::translate(w.state.cx, w.state.cy)
-        .then(Affine::rotate(w.state.rot, 0.0, 0.0))
-        .then(Affine::scale(sx, sy))
-        .then(Affine::rotate(-rest.rot, 0.0, 0.0))
-        .then(Affine::translate(-rest.cx, -rest.cy));
     let mut g = Group::new(vec![item]);
-    g.transform = to_local.then(on_slide).then(at);
+    g.transform = to_local.then(placed(w.state, rest)).then(at);
     g.opacity = Opacity::new(opacity.clamp(0.0, 1.0)).map_err(PlaybackError::Draw)?;
     Ok(Some(Item::Group(g)))
+}
+
+/// Takes a shape from where it stands at `rest` to where `state` puts it. The size changes along the
+/// shape's own sides. What it leans is taken along the slide's axes about its centre, over its own
+/// turn and under the turn effects give it, both leans at once (PowerPoint 16.114, measured).
+fn placed(state: &ShapeState, rest: Rest) -> Affine {
+    let grown = |now: f64, own: f64, stretch: f64| match own > 0.0 {
+        true => now / own * stretch,
+        false => stretch,
+    };
+    let (lean_x, lean_y) = state.shear;
+    Affine::translate(state.cx, state.cy)
+        .then(Affine::rotate(state.rot - rest.rot, 0.0, 0.0))
+        .then(Affine::new([1.0, lean_y, lean_x, 1.0, 0.0, 0.0]))
+        .then(Affine::rotate(rest.rot, 0.0, 0.0))
+        .then(Affine::scale(
+            grown(state.w, rest.w, state.scale.0),
+            grown(state.h, rest.h, state.scale.1),
+        ))
+        .then(Affine::rotate(-rest.rot, 0.0, 0.0))
+        .then(Affine::translate(-rest.cx, -rest.cy))
 }
 
 /// The least a zero-extent shape's reveal covers across its length, in slide px, so a shape with
@@ -253,7 +259,7 @@ pub(crate) fn texture_mask(
 #[cfg(test)]
 mod tests {
     use typecore_color::{ResolvedColor, Rgb};
-    use typecore_draw::{NodeKey, Paint, PathBuilder, PathItem};
+    use typecore_draw::{NodeKey, Paint, PathBuilder, PathItem, Point};
 
     use super::*;
     use crate::filter::FilterSpec;
@@ -279,12 +285,55 @@ mod tests {
             h: rest.h,
             rot: rest.rot,
             scale: (1.0, 1.0),
+            shear: (0.0, 0.0),
             filters: vec![ActiveFilter {
                 spec: FilterSpec::Wipe(Side::Left),
                 progress,
                 leaving: false,
             }],
             style: Style::default(),
+        }
+    }
+
+    /// Where the corners of a box 320 by 160 about (640, 360) stand once it leans, as the frames
+    /// PowerPoint 16.114 exported show them (`testing/powerpoint-probes/shear`).
+    #[test]
+    fn a_shape_leans_over_its_own_turn_and_under_an_effects() {
+        const TOP_LEFT: Point = Point::new(480.0, 280.0);
+        const TOP_RIGHT: Point = Point::new(800.0, 280.0);
+        // The lean, the shape's own turn, the turn of an effect and the stretch across; a corner
+        // and where it stands.
+        type Case = ((f64, f64), f64, f64, f64, Point, (f64, f64));
+        let cases: [Case; 9] = [
+            ((0.5, 0.0), 0.0, 0.0, 1.0, TOP_LEFT, (440.0, 280.0)),
+            ((-0.5, 0.0), 0.0, 0.0, 1.0, TOP_LEFT, (520.0, 280.0)),
+            ((0.0, 0.5), 0.0, 0.0, 1.0, TOP_LEFT, (480.0, 200.0)),
+            ((0.5, 0.5), 0.0, 0.0, 1.0, TOP_LEFT, (440.0, 200.0)),
+            ((0.5, 0.0), 30.0, 0.0, 1.0, TOP_LEFT, (467.0, 211.0)),
+            ((0.5, 0.0), 30.0, 0.0, 1.0, TOP_RIGHT, (824.0, 371.0)),
+            ((0.5, 0.0), 0.0, 45.0, 1.0, TOP_LEFT, (555.0, 162.0)),
+            ((0.5, 0.0), 0.0, 45.0, 1.0, TOP_RIGHT, (781.0, 388.0)),
+            ((0.5, 0.0), 0.0, 0.0, 0.5, TOP_LEFT, (520.0, 280.0)),
+        ];
+        for (shear, own, turn, stretch, corner, (x, y)) in cases {
+            let rest = Rest {
+                cx: 640.0,
+                cy: 360.0,
+                w: 320.0,
+                h: 160.0,
+                rot: own,
+            };
+            let mut state = wiping(rest, 1.0);
+            state.shear = shear;
+            state.rot = own + turn;
+            state.scale = (stretch, 1.0);
+            // Where the shape draws the corner at rest.
+            let stands = Affine::rotate(own, 640.0, 360.0).apply(corner);
+            let at = placed(&state, rest).apply(stands);
+            assert!(
+                (at.x - x).abs() < 1.0 && (at.y - y).abs() < 1.0,
+                "{shear:?} {own} {turn} {stretch}: {at:?}, not ({x}, {y})"
+            );
         }
     }
 
