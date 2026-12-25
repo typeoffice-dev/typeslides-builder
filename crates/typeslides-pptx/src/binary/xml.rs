@@ -7,6 +7,7 @@ use std::fmt::Write;
 use super::escher::{Color, Props, prop};
 use super::preset::{preset, takes_first_adjust, text_warp};
 use super::sheet::{EMU_PER_MASTER, Interactive, Scheme, Shape};
+use super::table;
 use super::text::{Chars, Field, MasterStyle, Para, Text, TextColor};
 use super::{LayoutText, Placeholder};
 use crate::ids::ShapeNumbers;
@@ -183,6 +184,8 @@ pub(crate) struct Context<'a> {
     pub cap: usize,
     /// Whether writing passed `cap` and stopped.
     pub exceeded: Cell<bool>,
+    /// How many groups that say they are a table were written as groups, their shapes being none.
+    pub groups_of_tables: Cell<usize>,
 }
 
 impl Context<'_> {
@@ -294,6 +297,13 @@ fn write_shape(
 
     if !s.children.is_empty() || s.child_space.is_some() {
         let [x, y, w, h] = s.rect;
+        if let Some((graphic, h)) = table::graphic(s, cx, rels) {
+            let _ = write!(
+                out,
+                "<p:graphicFrame><p:nvGraphicFramePr>{c_nv_pr}<p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr>{ph}</p:nvPr></p:nvGraphicFramePr><p:xfrm><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{w}\" cy=\"{h}\"/></p:xfrm>{graphic}</p:graphicFrame>"
+            );
+            return;
+        }
         let [cx0, cy0, cw, ch] = s.child_space.unwrap_or(s.rect);
         let _ = write!(
             out,
@@ -333,7 +343,7 @@ fn write_shape(
             out,
             "<p:pic><p:nvPicPr>{c_nv_pr}<p:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></p:cNvPicPr><p:nvPr>{ph}</p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed=\"{rid}\"/>{src}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>{}<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>{}</p:spPr></p:pic>",
             xfrm(s),
-            line_xml(s, cx, false)
+            line_xml(&s.props, cx, false, "a:ln")
         );
         return;
     }
@@ -359,7 +369,7 @@ fn write_shape(
     } else if placeholder && s.own.flag(prop::LINE_BOOLEANS, 3).is_none() {
         String::new()
     } else {
-        line_xml(s, cx, !(s.shape_type == 202 || placeholder))
+        line_xml(&s.props, cx, !(s.shape_type == 202 || placeholder), "a:ln")
     };
     if connector && s.text.is_none() {
         let _ = write!(
@@ -379,7 +389,7 @@ fn write_shape(
     } else {
         s.text
             .as_ref()
-            .map(|t| text_body(s, t, cx, rels))
+            .map(|t| text_body(s, t, cx, rels, false))
             .unwrap_or_default()
     };
     let _ = write!(
@@ -734,10 +744,11 @@ pub(crate) fn fill_xml(
     }
 }
 
-fn line_xml(s: &Shape, cx: &Context<'_>, default_line: bool) -> String {
-    let props = &s.props;
+/// The line of `s` as the element `tag`; `default_line` says whether a shape that states nothing
+/// has one.
+pub(crate) fn line_xml(props: &Props, cx: &Context<'_>, default_line: bool, tag: &str) -> String {
     if !props.flag(prop::LINE_BOOLEANS, 3).unwrap_or(default_line) {
-        return "<a:ln><a:noFill/></a:ln>".into();
+        return format!("<{tag}><a:noFill/></{tag}>");
     }
     let width = props.get(prop::LINE_WIDTH).unwrap_or(9525);
     let color = Color::read(props.get(prop::LINE_COLOR).unwrap_or(0));
@@ -788,7 +799,7 @@ fn line_xml(s: &Shape, cx: &Context<'_>, default_line: bool) -> String {
         _ => "<a:round/>",
     };
     format!(
-        "<a:ln w=\"{width}\"{compound}><a:solidFill>{}</a:solidFill><a:prstDash val=\"{dash}\"/>{join}{}{}</a:ln>",
+        "<{tag} w=\"{width}\"{compound}><a:solidFill>{}</a:solidFill><a:prstDash val=\"{dash}\"/>{join}{}{}</{tag}>",
         cx.colors
             .color(color, props.get(prop::LINE_OPACITY), Some(fill_color)),
         head(
@@ -810,7 +821,6 @@ fn line_xml(s: &Shape, cx: &Context<'_>, default_line: bool) -> String {
 /// (`ANCHOR_TEXT`) written when the shape states none.
 fn body_properties(s: &Shape, extra: &str, inherited_anchor: Option<u32>) -> String {
     let p = &s.props;
-    let anchoring = p.get(prop::ANCHOR_TEXT).or(inherited_anchor);
     let inset = |id: u16, default: u32, name: &str| match p.get(id) {
         Some(v) if v != default => format!(" {name}=\"{}\"", v as i32),
         _ => String::new(),
@@ -820,34 +830,45 @@ fn body_properties(s: &Shape, extra: &str, inherited_anchor: Option<u32>) -> Str
     } else {
         ""
     };
-    let anchor = match anchoring {
-        Some(1 | 4 | 7) => " anchor=\"ctr\"",
-        Some(2 | 5 | 8) => " anchor=\"b\"",
-        Some(0 | 3 | 6 | 9) => " anchor=\"t\"",
-        _ => "",
-    };
-    let centred = match anchoring {
-        Some(3..=5) => " anchorCtr=\"1\"",
-        _ => "",
-    };
-    let vert = match p.get(prop::TEXT_FLOW) {
-        Some(1 | 3) => " vert=\"vert\"",
-        Some(2) => " vert=\"vert270\"",
-        Some(5) => " vert=\"wordArtVert\"",
-        _ => "",
-    };
     let fit = if p.flag(prop::TEXT_BOOLEANS, 1) == Some(true) {
         "<a:spAutoFit/>"
     } else {
         ""
     };
     format!(
-        "<a:bodyPr{}{}{}{}{wrap}{vert}{anchor}{centred} rtlCol=\"0\">{extra}{fit}</a:bodyPr>",
+        "<a:bodyPr{}{}{}{}{wrap}{}{} rtlCol=\"0\">{extra}{fit}</a:bodyPr>",
         inset(prop::TEXT_LEFT, 91_440, "lIns"),
         inset(prop::TEXT_TOP, 45_720, "tIns"),
         inset(prop::TEXT_RIGHT, 91_440, "rIns"),
         inset(prop::TEXT_BOTTOM, 45_720, "bIns"),
+        text_flow(p),
+        anchoring(p.get(prop::ANCHOR_TEXT).or(inherited_anchor)),
     )
+}
+
+/// The attributes that place a text in its box for the anchoring `stated` (`ANCHOR_TEXT`).
+pub(crate) fn anchoring(stated: Option<u32>) -> String {
+    let anchor = match stated {
+        Some(1 | 4 | 7) => " anchor=\"ctr\"",
+        Some(2 | 5 | 8) => " anchor=\"b\"",
+        Some(0 | 3 | 6 | 9) => " anchor=\"t\"",
+        _ => "",
+    };
+    let centred = match stated {
+        Some(3..=5) => " anchorCtr=\"1\"",
+        _ => "",
+    };
+    format!("{anchor}{centred}")
+}
+
+/// The attribute for the direction of a text.
+pub(crate) fn text_flow(props: &Props) -> &'static str {
+    match props.get(prop::TEXT_FLOW) {
+        Some(1 | 3) => " vert=\"vert\"",
+        Some(2) => " vert=\"vert270\"",
+        Some(5) => " vert=\"wordArtVert\"",
+        _ => "",
+    }
 }
 
 /// A WordArt shape's text: its string, in the shape's font and fill, under its warp.
@@ -1201,7 +1222,15 @@ fn placeholder_style(s: &Shape, t: &Text, cx: &Context<'_>) -> Option<MasterStyl
     Some(MasterStyle { levels })
 }
 
-fn text_body(s: &Shape, t: &Text, cx: &Context<'_>, rels: &mut Rels) -> String {
+/// The text `t` of the shape `s`, or of the table cell `s`, whose place and margins the cell's own
+/// properties state.
+pub(crate) fn text_body(
+    s: &Shape,
+    t: &Text,
+    cx: &Context<'_>,
+    rels: &mut Rels,
+    cell: bool,
+) -> String {
     // Text outside a placeholder takes the master style of its text type; a placeholder's
     // states what its kind and its layout change.
     let base = if s.placeholder.is_none() {
@@ -1228,10 +1257,12 @@ fn text_body(s: &Shape, t: &Text, cx: &Context<'_>, rels: &mut Rels) -> String {
         ),
         _ => None,
     };
-    let mut out = format!(
-        "<p:txBody>{}<a:lstStyle/>",
-        body_properties(s, "", inherited_anchor)
-    );
+    let mut out = if cell {
+        String::from("<a:txBody><a:bodyPr/><a:lstStyle/>")
+    } else {
+        let body = body_properties(s, "", inherited_anchor);
+        format!("<p:txBody>{body}<a:lstStyle/>")
+    };
     let mut text: Vec<u16> = t.chars.clone();
     if text.last() == Some(&0x0D) {
         text.pop();
@@ -1374,7 +1405,7 @@ fn text_body(s: &Shape, t: &Text, cx: &Context<'_>, rels: &mut Rels) -> String {
         );
         start = end + 1;
     }
-    out.push_str("</p:txBody>");
+    out.push_str(if cell { "</a:txBody>" } else { "</p:txBody>" });
     out
 }
 

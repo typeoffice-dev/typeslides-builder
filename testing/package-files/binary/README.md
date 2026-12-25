@@ -16,5 +16,14 @@ Apache-2.0) that `crates/typeslides-pptx/tests/binary.rs` reads:
 | `ppt_with_png_encrypted.ppt` | the same with a picture, password `password` |
 | `57272_corrupted_usereditatom.ppt` | a `Current User` stream that names no user edit, which PowerPoint refuses |
 
-`powerpoint/` holds PowerPoint for Mac 16.114's own conversion of each of the first ten decks
-(opened and saved as a PPTX): what the conversion is compared with.
+Decks PowerPoint for Mac 16.114 saved in the older format from
+`testing/powerpoint-probes/binary-ppt/make_decks.py`, without the copies newer versions put beside
+their shapes:
+
+| Deck | What it carries |
+| --- | --- |
+| `tables.ppt` | tables: cells merged both ways, borders of their own, a table style, texts in cells |
+
+`powerpoint/` holds PowerPoint for Mac 16.114's own conversion of each of the first ten decks and of
+the decks it saved (opened and saved as a PPTX): what the conversion is compared with. The name of
+the person who saved a file is taken out of it (`testing/powerpoint-probes/binary-ppt/clean.py`).

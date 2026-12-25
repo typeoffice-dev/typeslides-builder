@@ -295,6 +295,7 @@ fn writing_a_text_stops_at_the_bytes_its_part_may_hold() {
         slide_number: Some(1),
         cap,
         exceeded: Cell::new(false),
+        groups_of_tables: Cell::new(0),
     };
     let mut out = String::new();
     reset_peak();
@@ -345,6 +346,7 @@ fn no_two_shapes_of_a_converted_part_state_the_same_number() {
         slide_number: Some(1),
         cap: 1 << 20,
         exceeded: Cell::new(false),
+        groups_of_tables: Cell::new(0),
     };
     let mut out = String::new();
     write_shapes(
