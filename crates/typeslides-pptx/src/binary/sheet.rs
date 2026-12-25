@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use super::escher::{Props, ShapeRecord, prop};
 use super::links::{Interactive, TextLinks};
+use super::older_timing::Animation;
 use super::record::{Record, kind};
 use super::text::{Text, read_auto_numbers, read_texts};
 use super::transition::Transition;
@@ -59,8 +60,8 @@ pub(crate) struct Shape {
     /// For a connector: the shape its start is attached to and the one its end is, each with the
     /// number of the connection site.
     pub attached: [Option<(u32, u32)>; 2],
-    /// Whether the shape states an animation the way versions before PowerPoint 2002 do.
-    pub animated: bool,
+    /// The animation the shape states the way versions before PowerPoint 2002 do.
+    pub animation: Option<Animation>,
 }
 
 /// A slide, master or notes page.
@@ -361,10 +362,10 @@ fn read_shape(
     let mut placeholder = None;
     let (mut click, mut pointed) = (None, None);
     let mut object = None;
-    let mut animated = false;
+    let mut animation = None;
     let mut follows = None;
     if let Some(data) = &s.client_data {
-        animated = data.child(kind::ANIMATION_INFO).is_some();
+        animation = (data.child(kind::ANIMATION_INFO)).and_then(|info| Animation::read(&info));
         object = data.child(kind::EX_OBJ_REF_ATOM).and_then(|r| r.u32(0));
         if let Some(p) = data.find(kind::PLACEHOLDER_ATOM) {
             placeholder = Some(Placeholder {
@@ -457,7 +458,7 @@ fn read_shape(
         object,
         follows,
         attached: [None; 2],
-        animated,
+        animation,
     })
 }
 

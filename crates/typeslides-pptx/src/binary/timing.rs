@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use super::older_timing::older_timing;
 use super::record::{Record, kind};
 use super::sheet::{Shape, program_tag};
 use super::unread::Left;
@@ -75,26 +76,12 @@ pub(crate) fn page_timing(
         let root = tag.held().find(|r| r.kind == kind::EXT_TIME_NODE)?;
         Some((tag, root))
     }) else {
-        for _ in 0..animated(shapes) {
-            cx.leave(Left::Animation);
-        }
-        return String::new();
+        return older_timing(shapes, cx, rels);
     };
     let builds = tag.held().find(|r| r.kind == kind::BUILD_LIST);
     Timing::new(shapes, cx, rels)
         .xml(&root, builds.as_ref())
         .unwrap_or_default()
-}
-
-/// How many of `shapes` and of those in their groups state an animation the way older versions do.
-fn animated(shapes: &[Shape]) -> usize {
-    let mut pending: Vec<&Shape> = shapes.iter().collect();
-    let mut count = 0;
-    while let Some(s) = pending.pop() {
-        count += usize::from(s.animated);
-        pending.extend(&s.children);
-    }
-    count
 }
 
 /// What a timing is written with.
