@@ -676,16 +676,16 @@ fn what_a_kit_leaves_is_read_again_of_the_slide_an_edit_changed_alone() {
     assert_eq!((of.kit.as_str(), of.version), ("harbor", plan.version));
     assert_eq!(of.slides.len(), plan.slides.len());
     assert_eq!(slides, plan.slides.len());
-    let named: Vec<(&str, &str)> = plan
+    let named: Vec<(String, &str)> = plan
         .calls
         .iter()
         .filter(|c| c.change == KitCallChange::NoKitDesign)
-        .map(|c| (c.element.as_str(), c.component.as_str()))
+        .map(|c| (c.element.clone(), c.component.as_str()))
         .collect();
-    let calls: Vec<(&str, &str)> = of
+    let calls: Vec<(String, &str)> = of
         .calls
         .iter()
-        .map(|c| (c.element.as_str(), c.component.as_str()))
+        .map(|c| (c.element.to_string(), c.component.as_str()))
         .collect();
     assert_eq!(calls, named);
     let colors: Vec<LiteralColor> = of.colors.iter().map(|c| c.color.clone()).collect();

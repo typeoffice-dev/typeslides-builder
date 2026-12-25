@@ -1,6 +1,7 @@
 //! The plan of applying a kit, or no kit, to a deck, made on a scratch build of the deck with
 //! the kit placed.
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -167,7 +168,7 @@ pub fn kits_in_use(tree: &Node, built: &Built) -> Vec<(String, usize)> {
             Some((kit_of(node)?.to_owned(), on.count()))
         })
         .collect();
-    kits.sort_by(|a, b| b.1.cmp(&a.1));
+    kits.sort_by_key(|(_, slides)| Reverse(*slides));
     kits
 }
 
@@ -273,8 +274,9 @@ pub(super) fn calls_in<'n>(
     }
 }
 
-/// Every literal color the slide `node` and what it holds write in the deck's own modules.
-pub(super) fn colors_in(files: &Files, node: &Node, out: &mut Vec<LiteralColor>) {
+/// Hands `found` every literal color the slide `node` and what it holds write in the deck's own
+/// modules, with the node that writes it.
+pub(super) fn colors_in(files: &Files, node: &Node, found: &mut impl FnMut(&Node, LiteralColor)) {
     if node.component == "Theme" || node.component == "ThemeOverride" {
         return;
     }
@@ -284,20 +286,21 @@ pub(super) fn colors_in(files: &Files, node: &Node, out: &mut Vec<LiteralColor>)
         .is_some_and(|s| files.contains_key(&s.file) && !s.file.starts_with(&format!("{KITS}/")));
     if written {
         for (prop, value) in &node.props {
-            let mut found = Vec::new();
-            hex_colors(value, &mut found);
-            for hex in found {
-                out.push(LiteralColor {
+            let mut colors = Vec::new();
+            hex_colors(value, &mut colors);
+            for hex in colors {
+                let color = LiteralColor {
                     element: node.path.to_string(),
                     prop: prop.clone(),
                     color: format!("#{hex}"),
-                });
+                };
+                found(node, color);
             }
         }
     }
     for c in &node.children {
         if let Child::Node(n) = c {
-            colors_in(files, n, out);
+            colors_in(files, n, found);
         }
     }
 }
@@ -537,7 +540,7 @@ pub fn kit_apply_plan(
     }
     let mut colors = Vec::new();
     for slide in &slide_nodes {
-        colors_in(files, slide, &mut colors);
+        colors_in(files, slide, &mut |_, color| colors.push(color));
     }
     let removes = removed_kits(
         registry,

@@ -14,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use typecore_doc::{Built, Files};
+use typecore_registry::node::ElementPath;
 use typecore_registry::steps::{block_on, yield_now};
 use typecore_registry::{Child, Node, Prop, Shared};
 use typeslides_registry::Registry;
@@ -28,7 +29,7 @@ use super::{kit_of, presentation_children};
 pub struct CallLeft {
     /// The slide it stands on, by its place in the deck from 0.
     pub slide: usize,
-    pub element: String,
+    pub element: ElementPath,
     /// The contract it calls.
     pub component: String,
 }
@@ -38,6 +39,8 @@ pub struct CallLeft {
 pub struct ColorLeft {
     /// The slide it stands on, by its place in the deck from 0.
     pub slide: usize,
+    /// The element that writes it.
+    pub element: ElementPath,
     pub color: LiteralColor,
 }
 
@@ -61,8 +64,9 @@ type At = (String, u32, u32);
 #[derive(Debug, Default)]
 struct SlideLeft {
     /// Where each call is written, its element and its component.
-    calls: Vec<(At, String, String)>,
-    colors: Vec<LiteralColor>,
+    calls: Vec<(At, ElementPath, String)>,
+    /// Each literal color with the element that writes it.
+    colors: Vec<(ElementPath, LiteralColor)>,
 }
 
 /// One slide as the last reading read it.
@@ -221,10 +225,12 @@ impl KitsLeft {
                     });
                 }
             }
-            of.colors.extend(left.colors.iter().map(|color| ColorLeft {
-                slide: at,
-                color: color.clone(),
-            }));
+            of.colors
+                .extend(left.colors.iter().map(|(element, color)| ColorLeft {
+                    slide: at,
+                    element: element.clone(),
+                    color: color.clone(),
+                }));
         }
         self.slides.retain(|_, read| read.seen == reading);
         out
@@ -243,7 +249,9 @@ impl Designs {
         let mut calls = Vec::new();
         calls_in(registry, files, node, &mut BTreeSet::new(), &mut calls);
         let mut left = SlideLeft::default();
-        colors_in(files, node, &mut left.colors);
+        colors_in(files, node, &mut |of, color| {
+            left.colors.push((of.path.clone(), color));
+        });
         for call in calls {
             let (component, design) = match registry.alias(&call.component) {
                 Some(alias) => (alias.component.to_owned(), Some(alias.design.to_owned())),
@@ -263,7 +271,7 @@ impl Designs {
             }
             if let Some(at) = &call.source {
                 let written = (at.file.clone(), at.line, at.column);
-                left.calls.push((written, call.path.to_string(), component));
+                left.calls.push((written, call.path.clone(), component));
             }
         }
         left
