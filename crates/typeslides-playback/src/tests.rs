@@ -21,7 +21,7 @@ use crate::{
 pub(crate) const NS: &str = r#"xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main""#;
 
 /// A box `spid` at `(x, y, w, h)` in points, filled `rgb`.
-fn rect(spid: u32, (x, y, w, h): (i64, i64, i64, i64), rgb: &str) -> String {
+pub(crate) fn rect(spid: u32, (x, y, w, h): (i64, i64, i64, i64), rgb: &str) -> String {
     let e = 12_700;
     format!(
         r#"<p:sp><p:nvSpPr><p:cNvPr id="{spid}" name="box {spid}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{}" y="{}"/><a:ext cx="{}" cy="{}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="{rgb}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>"#,

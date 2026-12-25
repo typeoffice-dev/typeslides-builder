@@ -547,7 +547,7 @@ PowerPoint 16.114에서 잰 예행 연습의 시간 규칙은 다음과 같고, 
 
 속성 이름은 ECMA-376 1부 19.5.3의 목록을 따른다. 이름은 대소문자를 구분하지 않고, `p:attrNameLst`에 이름이 여럿이면
 첫 이름의 속성만 바꾼다([MS-OI29500] 2.1.1138, 2.1.1144). 위치와 크기는 `ppt_x`, `ppt_y`, `ppt_w`, `ppt_h`(슬라이드
-크기에 대한 비율), 회전은 `r`과 `style.rotation`, 불투명도는 `style.opacity`, 글자 서식은 `style.color`,
+크기에 대한 비율), 회전은 `r`과 `style.rotation`, 기울이기는 `xshear`와 `yshear`, 불투명도는 `style.opacity`, 글자 서식은 `style.color`,
 `style.fontSize`, `style.fontWeight`, `style.fontStyle`, `style.textDecorationUnderline`이다.
 
 ### 상태를 그리기 목록으로
@@ -558,6 +558,10 @@ PowerPoint 16.114에서 잰 예행 연습의 시간 규칙은 다음과 같고, 
 - 보임: 숨긴 대상의 그룹은 목록에서 뺀다.
 - 위치 이동, 크기, 회전: 대상 그룹을 새 그룹으로 감싸고 `transform`에 이동과, 요소 중심을 기준으로 한 크기와
   회전을 지정한다.
+- 기울이기: 요소 중심에서 잰 위치가 (x, y)인 점을 `xshear`만큼 (x + `xshear` × y, y)로, `yshear`만큼
+  (x, y + `yshear` × x)로 옮긴다. y는 아래로 커지므로 `xshear`가 양수이면 아래쪽이 오른쪽으로 간다. 두 값은 함께
+  계산한다. 순서는 크기, 요소에 원래 있던 회전, 기울이기, 효과가 준 회전이다. 그룹은 그룹 전체를 그룹 중심에서
+  기울이고, 글자도 함께 기울인다(PowerPoint 16.114에서 측정, `testing/powerpoint-probes/shear`).
 - 불투명도: 감싼 그룹의 `opacity`에 지정한다.
 - 필터 효과: 감싼 그룹의 `mask`에 필터의 무늬를 진행률로 자른 알파를 지정하고, 페이드는 `opacity`에
   지정한다(「효과 필터」).

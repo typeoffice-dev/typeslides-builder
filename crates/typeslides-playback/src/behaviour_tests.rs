@@ -7,7 +7,7 @@ use typecore_color::{ResolvedColor, Rgb};
 use crate::colour::{ColourSpace, ColourStep};
 use crate::filter::{FilterSpec, Side};
 use crate::state::{ActiveFilter, ShapeState};
-use crate::tests::{deck, show_to, timing, two_boxes};
+use crate::tests::{deck, effect, rect, show_to, slide_xml, timing, two_boxes};
 use crate::{At, SlideTimeline};
 
 const TARGET: &str = r#"<p:tgtEl><p:spTgt spid="2"/></p:tgtEl>"#;
@@ -232,5 +232,68 @@ fn the_ends_of_a_change_are_formulas_only_in_brackets() {
             (shown, factor) => shown.is_none_or(|f| (f - 1.0).abs() < 1e-9) && factor.is_none(),
         };
         assert!(same, "{ends}: {shown:?}, not {factor:?}");
+    }
+}
+
+/// The entrance numbered 34 as PowerPoint writes it: the shape comes from the left for 600 ms, then
+/// overshoots, leaning back and pressed together, and returns over 400 ms.
+#[test]
+fn the_entrance_that_leans_back_stands_where_powerpoint_draws_it() {
+    let anim = |id: u32, values: &str, sum: &str, time: &str, name: &str| {
+        format!(
+            r#"<p:anim {values} calcmode="lin" valueType="num"><p:cBhvr{sum}><p:cTn id="{id}" {time}</p:cTn>{TARGET}<p:attrNameLst><p:attrName>{name}</p:attrName></p:attrNameLst></p:cBhvr></p:anim>"#
+        )
+    };
+    let from = |delay: u32| format!(r#"<p:stCondLst><p:cond delay="{delay}"/></p:stCondLst>"#);
+    let back = |decel: u32| {
+        format!(
+            r#"dur="200" decel="{decel}" autoRev="1" fill="hold">{}"#,
+            from(600)
+        )
+    };
+    let behaviours = [
+        show_to(11, TARGET),
+        anim(
+            12,
+            r##"from="(-#ppt_w/2)" to="(#ppt_x)""##,
+            "",
+            &format!(r#"dur="600" fill="hold">{}"#, from(0)),
+            "ppt_x",
+        ),
+        anim(13, r#"from="0" to="-1.0""#, "", &back(50_000), "xshear"),
+        format!(
+            r#"<p:animScale><p:cBhvr><p:cTn id="14" {}</p:cTn>{TARGET}</p:cBhvr><p:from x="100000" y="100000"/><p:to x="80000" y="100000"/></p:animScale>"#,
+            back(100_000)
+        ),
+        anim(
+            15,
+            r##"by="(#ppt_h/3+#ppt_w*0.1)""##,
+            r#" additive="sum""#,
+            &back(100_000),
+            "ppt_x",
+        ),
+    ];
+    let entrance = effect(10, 34, "entr", "clickEffect", &behaviours.concat());
+    let shape = rect(2, (360, 210, 240, 120), "FFFFFF");
+    let slide = slide_xml(&shape, "3080D0", "", &timing(&[vec![entrance]]));
+    let tl = SlideTimeline::read(&deck(&[slide]), 0).expect("reads");
+    // The time of a frame of the exported movie, where its middle stood, how wide it was and how
+    // far it leaned (`testing/powerpoint-probes/shear`, slide 13).
+    for (ms, middle, width, lean) in [
+        (424, 405.0, 320.0, 0.0),
+        (688, 735.5, 272.0, -0.587),
+        (753, 764.5, 258.0, -0.948),
+        (919, 730.0, 275.0, -0.535),
+        (1017, 640.0, 320.0, 0.0),
+    ] {
+        let shape = at(&tl, ms);
+        let found = (shape.cx, shape.w * shape.scale.0, shape.shear.0);
+        assert!(
+            (found.0 - middle).abs() < 3.0
+                && (found.1 - width).abs() < 3.0
+                && (found.2 - lean).abs() < 0.02,
+            "{ms} ms: {found:?}, not {:?}",
+            (middle, width, lean)
+        );
     }
 }
