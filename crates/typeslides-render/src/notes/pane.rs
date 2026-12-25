@@ -13,7 +13,6 @@ use typecore_color::ResolvedColor;
 use typecore_draw::DisplayList;
 use typecore_model::schema::a;
 use typecore_ooxml::Element;
-use typecore_ooxml::value::{Emu, FontSize};
 use typecore_render::element_style::{Composing, ElementStyle};
 use typecore_render::error::RenderError;
 use typecore_render::shape;
@@ -24,13 +23,11 @@ use typeslides_model::schema::p;
 
 use super::page::{body_of, notes_master};
 use super::view::body_foot;
+use crate::column::{ColumnWords, in_column};
 use crate::deck_resources::DeckResources;
 use crate::resolve_failure;
 use crate::slide::fields::slide_fields;
 use crate::slide::{RenderOptions, Rendered, SlidePart, TextAt, deck_renderer, top_place};
-
-/// EMU in a px at 96 px to the inch.
-const EMU_PER_PX: f64 = 9525.0;
 
 /// How the notes pane sets a slide's notes: one column as wide as the pane,
 /// as tall as the notes need.
@@ -249,76 +246,17 @@ fn blank_notes() -> Notes {
     }
 }
 
-/// `body` as the pane sets it: its box the pane's column (`width` by `height` px, the pane's
-/// insets in from its corner), its text unrotated and wrapped across that width with no inset
-/// and no fit of its own, and every run, line break, field and paragraph end at the pane's one
-/// size and in the pane's faces. A letter typed or composed into the body takes the faces of the
-/// run or the paragraph end it stands in, so it is drawn in the pane's faces too.
-fn in_pane(body: &p::Shape, pane: &NotesPaneOptions, (width, height): (f64, f64)) -> p::Shape {
-    let emu = |px: f64| Emu((px * EMU_PER_PX).round() as i64);
-    let mut shape = body.clone();
-    let sp_pr = shape.sp_pr.get_or_insert_with(Box::default);
-    sp_pr.xfrm = Some(Box::new(a::Transform2D {
-        off: Some(Box::new(a::Point2D {
-            x: Some(emu(pane.inset)),
-            y: Some(emu(pane.inset)),
-            ..a::Point2D::default()
-        })),
-        ext: Some(Box::new(a::PositiveSize2D {
-            cx: Some(emu(width)),
-            cy: Some(emu(height)),
-            ..a::PositiveSize2D::default()
-        })),
-        ..a::Transform2D::default()
-    }));
-    let size = FontSize((pane.font_size_pt * 100.0).round() as i64);
-    let face = |family: Option<&String>| {
-        family.map(|f| {
-            Box::new(a::TextFont {
-                typeface: Some(f.clone()),
-                ..a::TextFont::default()
-            })
-        })
-    };
-    let latin = face(pane.font_family.as_ref());
-    let ea = face(pane.font_family_ea.as_ref().or(pane.font_family.as_ref()));
-    let set = |props: &mut Option<Box<a::TextCharacterProperties>>| {
-        let props = props.get_or_insert_with(Box::default);
-        props.sz = Some(size);
-        if latin.is_some() {
-            props.latin.clone_from(&latin);
-            props.cs.clone_from(&latin);
-        }
-        if ea.is_some() {
-            props.ea.clone_from(&ea);
-        }
-    };
-    if let Some(text) = shape.tx_body.as_deref_mut() {
-        text.body_pr = Some(Box::new(a::TextBodyProperties {
-            wrap: Some(a::TextWrappingType::Square),
-            l_ins: Some(Emu(0)),
-            t_ins: Some(Emu(0)),
-            r_ins: Some(Emu(0)),
-            b_ins: Some(Emu(0)),
-            num_col: Some(1),
-            vert: Some(a::TextVerticalType::Horz),
-            anchor: Some(a::TextAnchoringType::T),
-            rot: None,
-            choice: Some(a::TextBodyPropertiesChoiceChoice::NoAutofit(Box::default())),
-            ..a::TextBodyProperties::default()
-        }));
-        for paragraph in &mut text.p {
-            for child in &mut paragraph.choice {
-                let props = match child {
-                    a::TextParagraphChoiceChoice::R(r) => &mut r.r_pr,
-                    a::TextParagraphChoiceChoice::Br(b) => &mut b.r_pr,
-                    a::TextParagraphChoiceChoice::Fld(f) => &mut f.r_pr,
-                    a::TextParagraphChoiceChoice::M(_) => continue,
-                };
-                set(props);
-            }
-            set(&mut paragraph.end_para_r_pr);
-        }
+/// `body` as the pane sets it: its words across the pane's column, `width` by `height` px and the
+/// pane's insets in from its corner, in the pane's faces and at its one size.
+fn in_pane(body: &p::Shape, pane: &NotesPaneOptions, size: (f64, f64)) -> p::Shape {
+    let mut shape = in_column(body, (pane.inset, pane.inset), size);
+    let words = ColumnWords::new(
+        pane.font_size_pt,
+        pane.font_family.as_deref(),
+        pane.font_family_ea.as_deref(),
+    );
+    for paragraph in shape.tx_body.iter_mut().flat_map(|text| &mut text.p) {
+        words.set(paragraph, |_| {});
     }
     shape
 }

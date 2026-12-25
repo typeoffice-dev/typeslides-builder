@@ -9,6 +9,7 @@
 //! [`render_notes_page`] draws a slide's notes page as PowerPoint prints it,
 //! [`render_notes_text`] its notes as pages of text alone, and
 //! [`render_notes_pane`] its notes page's body as one column the width of a notes pane.
+//! [`render_outline_slide`] draws a slide's title and bodies as the outline view lists them.
 //!
 //! [`render_master_page`] draws a slide master or a slide layout as a page of its own, as the
 //! slide master view shows it, [`render_page_master`] the notes master or the handout master as
@@ -35,6 +36,7 @@
 pub mod boxes;
 mod canvas;
 mod chart_shapes;
+mod column;
 mod deck_resources;
 mod diagram_shapes;
 mod drawing;
@@ -46,6 +48,7 @@ pub mod inheritance;
 mod ink;
 pub(crate) mod notes;
 mod ole;
+mod outline_view;
 mod slide;
 mod table;
 #[cfg(test)]
@@ -64,6 +67,9 @@ pub use notes::{
     NotesPaneOptions, NotesTextOptions, notes_size, notes_text, render_notes_composing,
     render_notes_page, render_notes_pane, render_notes_pane_composing, render_notes_text,
     render_notes_view,
+};
+pub use outline_view::{
+    OutlineOptions, OutlineRow, outline_rows, render_outline_slide, render_outline_slide_composing,
 };
 pub use slide::{
     Approximated, ChartPart, Composing, ElementStyle, FormatPart, GraphicPartBox, HandoutSlides,
