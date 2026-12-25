@@ -22,6 +22,7 @@ use crate::args::{ArgError, Args, deck, print_json};
 use crate::check::diagnostic_line;
 use crate::edit::apply_request;
 use crate::fonts::app_fonts;
+use crate::kit_list::list;
 use crate::strings::Language;
 
 /// How many lines the help text of each command has.
@@ -30,7 +31,7 @@ const APPLY_HELP_LINES: usize = 8;
 
 /// The language and the parsed arguments of `typeslides kit <command>`, or the exit code of the help
 /// text and of a usage mistake already printed.
-fn begin(
+pub fn begin(
     args: &[String],
     command: &'static str,
     help_lines: usize,
@@ -97,6 +98,7 @@ pub fn run(args: &[String]) -> ExitCode {
     match args.first().map(String::as_str) {
         Some("check") => check(&args[1..]),
         Some("apply") => apply(&args[1..]),
+        Some("list") => list(&args[1..]),
         _ => {
             let language = Language::of_args(args).unwrap_or_default();
             eprintln!(
@@ -112,6 +114,13 @@ pub fn run(args: &[String]) -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+/// Tells why `command` did not do its work.
+pub fn fail(language: Language, command: &str, reason: &str) -> ExitCode {
+    let values = [("command", command), ("reason", reason)];
+    eprintln!("{}", language.say("kit-error", &values));
+    ExitCode::FAILURE
 }
 
 /// A finding's text in `language`: its reason's message with the finding's values.
@@ -213,11 +222,7 @@ pub fn check(args: &[String]) -> ExitCode {
     let (kit, _) = match installed("kit check", &args.words[0]) {
         Ok(k) => k,
         Err(e) => {
-            eprintln!(
-                "{}",
-                language.say("kit-error", &[("command", "kit check"), ("reason", &e)])
-            );
-            return ExitCode::FAILURE;
+            return fail(language, "kit check", &e);
         }
     };
     let text = text_diagnostics(&kit);
@@ -228,11 +233,7 @@ pub fn check(args: &[String]) -> ExitCode {
             installs: kit.check.installs(),
         };
         if let Err(e) = print_json(&report) {
-            eprintln!(
-                "{}",
-                language.say("kit-error", &[("command", "kit check"), ("reason", &e)])
-            );
-            return ExitCode::FAILURE;
+            return fail(language, "kit check", &e);
         }
     } else {
         print_check(&kit, &text, language);
@@ -447,6 +448,7 @@ mod tests {
     use typeslides_registry::kits::KitReason;
 
     use super::*;
+    use crate::kit_list::HELP_LINES;
 
     /// The message keys a source file names: its string literals shaped like a key of
     /// `strings/<tag>/kit.ftl`.
@@ -463,6 +465,10 @@ mod tests {
 
     fn used() -> Vec<String> {
         let mut used = keys_in(include_str!("kit.rs"));
+        used.extend(keys_in(include_str!("kit_list.rs")));
+        for n in 1..=HELP_LINES {
+            used.push(format!("kit-help-list-{n}"));
+        }
         for n in 1..=CHECK_HELP_LINES {
             used.push(format!("kit-help-check-{n}"));
         }
@@ -470,7 +476,7 @@ mod tests {
             used.push(format!("kit-help-apply-{n}"));
         }
         used.extend(
-            ["check", "apply", "command"]
+            ["check", "apply", "list", "command"]
                 .iter()
                 .map(|c| format!("kit-error-needs-{c}")),
         );
@@ -538,6 +544,7 @@ mod tests {
     fn the_code_holds_no_text_for_a_person() {
         let source = include_str!("kit.rs");
         let code = source.split("#[cfg(test)]").next().expect("the code");
+        let code = [code, include_str!("kit_list.rs")].concat();
         for opener in ["say!(", "eprintln!("] {
             for (at, _) in code.match_indices(opener) {
                 let rest = code[at + opener.len()..].trim_start();

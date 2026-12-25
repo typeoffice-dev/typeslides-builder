@@ -39,6 +39,7 @@ mod emit;
 #[cfg(test)]
 mod growth;
 pub mod kinds;
+pub mod kit_lists;
 pub mod kits;
 pub mod layout;
 mod library;

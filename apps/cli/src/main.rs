@@ -21,6 +21,7 @@ mod edit;
 mod fonts;
 mod import;
 mod kit;
+mod kit_list;
 mod lsp;
 mod measures;
 mod migrate;
@@ -245,6 +246,10 @@ COMMANDS
                kit design that replaces its design. With --check the plan is printed and
                nothing is written. `typeslides kit apply --help` prints the options in
                --ui-language
+    kit list <kits-folder> [--ui-language en|ko]
+               Write the kits.json of a folder of kit folders, with the size and the
+               SHA-256 of each file: an app gets the kits from the address the folder is
+               served at over https
     batch <deck-folder> [--check] [--rows <from>-<to>] [--only <key>...]
           [--existing overwrite|skip] [--out <folder>] [--include-held <key>...]
           [--ui-language en|ko]

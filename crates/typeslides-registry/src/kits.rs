@@ -142,7 +142,7 @@ reasons! {
     MasterInvalid = "master-invalid", "{export} of master.tsx draws no one Master: {reason}";
     ImportScope = "import-scope", "{file} imports {specifier}: a kit's modules import @typeslides/components and @typeslides/library only";
     ContractUnknown = "contract-unknown", "design {design} is of {component}, which is no contract of the library";
-    FolderLevel = "folder-level", "design {design} of {component} stands in {folder}, and {component} is a contract of the other level";
+    FolderLevel = "folder-level", "design {design} of {component} stands in {folder}, the folder for contracts of the other level";
     ReplacesUnknown = "replaces-unknown", "design {design} of {component} replaces {replaced}, which is no library design of it";
     ReplacesOverlap = "replaces-overlap", "designs {design} and {other} of {component} both replace {replaced}";
     DefaultUnknown = "default-unknown", "the default design {design} of {component} is no design of the kit";

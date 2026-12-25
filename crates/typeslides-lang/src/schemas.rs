@@ -19,6 +19,7 @@ use typecore_registry::node::element_path_described;
 use typeslides_doc::DeckDiff;
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::contract::files::{DesignRecords, design_schema};
+use typeslides_registry::kit_lists::KitListFile;
 use typeslides_registry::kits::KitFile;
 
 fn schema<T: JsonSchema>() -> String {
@@ -101,7 +102,8 @@ pub fn response_schemas() -> Vec<(String, String)> {
 
 /// The schemas of the deck's own files this crate's types read: `catalog/config.schema.json`,
 /// and a kit's record and design records, which a deck's copy holds
-/// (`catalog/kit.schema.json`, `catalog/kit-design.schema.json`). The registry generates the
+/// (`catalog/kit.schema.json`, `catalog/kit-design.schema.json`), with that of a list of kits on
+/// a web server (`catalog/kit-list.schema.json`). The registry generates the
 /// rest (`catalog/plan.schema.json`, `catalog/variant.schema.json`).
 pub fn deck_file_schemas() -> Vec<(String, String)> {
     vec![
@@ -110,6 +112,10 @@ pub fn deck_file_schemas() -> Vec<(String, String)> {
             typeslides_doc::config_schema(),
         ),
         ("catalog/kit.schema.json".to_string(), schema::<KitFile>()),
+        (
+            "catalog/kit-list.schema.json".to_string(),
+            schema::<KitListFile>(),
+        ),
         (
             "catalog/paginate.schema.json".to_string(),
             schema::<PaginateFile>(),
