@@ -118,10 +118,12 @@ pub(crate) fn filling(mut call: Node, frame: &Frame, fills: Fills) -> Node {
 }
 
 /// `drawn`, what a call [`filling`] `frame` stands as, at `frame` of a stage. A block as wide as
-/// its content stands there itself, as one placed by itself does in the deck: a box around it
-/// would be measured by another rule than the slide's. Any other stands in a box of one cell as
-/// long as the frame along the sides filled, so a design whose function reads nothing of its
-/// call's place fills them too, as an item stretched in the deck's layout does.
+/// its content stands there itself, as one placed by itself does in the deck: in a box the
+/// layout measures it by its max-content width, which counts the least width of an item with a
+/// negative margin without that margin, so it would stand wider than on the slide. Any other
+/// stands in a box of one cell as long as the frame along the sides filled, so a design whose
+/// function reads nothing of its call's place fills them too, as an item stretched in the
+/// deck's layout does.
 pub(crate) fn framed(drawn: Node, frame: &Frame, fills: Fills) -> Node {
     let at_frame = |node: Node| {
         let corner = format!("{}emu auto auto {}emu", frame.y, frame.x);
