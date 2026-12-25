@@ -24,7 +24,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use typecore_model::assets::DocumentFiles;
+use typecore_model::assets::{DocumentFiles, is_device_name};
 
 use crate::Registry;
 use crate::contract::Level;
@@ -232,16 +232,6 @@ impl KitFinding {
     }
 }
 
-/// Whether `name`, in lowercase, is one Windows keeps for a device, whatever ending follows it:
-/// a file of that name is not written there, the device is.
-fn is_device_name(name: &str) -> bool {
-    let numbered = |port: &str| {
-        let number = name.strip_prefix(port);
-        number.is_some_and(|n| n.len() == 1 && n.bytes().all(|b| b.is_ascii_digit()))
-    };
-    matches!(name, "con" | "prn" | "aux" | "nul") || numbered("com") || numbered("lpt")
-}
-
 /// Whether `name` is one a folder or a file of a kit may have, without its endings: ASCII
 /// letters, digits, `_` and `-`, a letter or a digit first, and no device's. Every system reads
 /// it as one step of a path, and a module's source holds it as it is.
@@ -250,7 +240,7 @@ fn is_entry_name(name: &str) -> bool {
         && name
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
-        && !is_device_name(&name.to_ascii_lowercase())
+        && !is_device_name(name)
 }
 
 /// Whether `publisher` is one a kit may state: one line of at most [`PUBLISHER_CHARS`]
