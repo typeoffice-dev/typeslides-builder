@@ -1177,7 +1177,9 @@ apply_edit(edits: SourceEdit[] | AstEdit[], expect?: { slide, keys, content })
 **`AstEdit`**: 원문 범위 대신 요소와 prop으로 쓴 편집이다. 대상은 요소 경로(진단의 `element.path`와 같은
 문자열)이거나 JSX 요소가 시작하는 파일 · 줄 · 열이다. 값은 prop에 쓰는 TSX 식이다(`"2cm"`,
 `{ scheme: "accent1" }`, `12`). `typecore-author`의 `element_at`이 찾은 요소와 특성의 범위로
-`SourceEdit`을 만들므로, 바뀐 범위만 고치고 나머지 원문의 형식과 주석은 그대로 둔다.
+`SourceEdit`을 만들므로, 바뀐 범위만 고치고 나머지 원문의 형식과 주석은 그대로 둔다. prop 이름은 JSX 속성 이름의 문법에
+맞아야 하고(하이픈, 콜론 하나로 붙인 네임스페이스, ASCII 밖의 글자를 쓸 수 있다) 컴포넌트 이름은 대문자로 시작하는 식별자여야 한다.
+맞지 않는 이름은 원문에 쓰지 않고 거부한다.
 
 | 연산 | 원문에서 바뀌는 곳 |
 | --- | --- |

@@ -25,7 +25,7 @@ use crate::contract::{Level, RoleKind, STANDARD_ROLES, accepts_cycle, role_file_
 use crate::kits::Kit;
 use crate::library::files::{
     ChangesFile, ContractFile, DeckName, DesignFile, DesignRecords, FormFile, GroupName,
-    InsertFile, PropFile, RangeFile, RoleFile, TypeFile, UnitName, design_schema,
+    InsertFile, PropFile, RangeFile, RoleFile, TypeFile, UnitName, change_faults, design_schema,
 };
 use typecore_registry::{Code, Diagnostic, Source};
 
@@ -724,19 +724,8 @@ fn role_at<'r>(roles: &'r [RoleFile], path: &str) -> Option<&'r RoleFile> {
     Some(role)
 }
 
-/// The props a contract version takes: its roles written as props and its settings.
-fn contract_props(c: &ContractFile) -> BTreeSet<&str> {
-    c.roles
-        .iter()
-        .filter(|r| !r.children)
-        .map(|r| r.name.as_str())
-        .chain(c.settings.iter().map(|s| s.name.as_str()))
-        .collect()
-}
-
 /// Checks the `changes` of one version against the version before it (`before` is `None` for
-/// version 1, which has none): every later version states them, and what they name exists on
-/// the side it belongs to.
+/// version 1) and adds what they state wrongly ([`change_faults`]).
 fn check_changes(
     version: u32,
     changes: &Option<ChangesFile>,
@@ -746,74 +735,20 @@ fn check_changes(
     check: &'static str,
     findings: &mut Vec<Finding>,
 ) {
-    let mut fail = |message: String| {
-        findings.push(Finding {
-            check,
-            file: file.into(),
-            message,
-            expected: Vec::new(),
-        })
-    };
-    let (Some(before), true) = (before, version > 1) else {
-        if changes.is_some() {
-            fail("version 1 has no earlier version, so it states no changes".into());
-        }
-        return;
-    };
-    let Some(changes) = changes else {
-        fail(format!(
-            "version {version} states no `changes`: a version states what it changed against version {}",
-            version - 1
-        ));
-        return;
-    };
-    if changes.summary.trim().is_empty() {
-        fail("the summary of `changes` is empty".into());
-    }
-    for r in &changes.renames {
-        if !before.contains(r.from.as_str()) || before.contains(r.to.as_str()) && r.from != r.to {
-            fail(format!(
-                "renames {} to {}, and version {} has no prop {} or already has {}",
-                r.from,
-                r.to,
-                version - 1,
-                r.from,
-                r.to
-            ));
-        }
-        if !now.contains(r.to.as_str()) || now.contains(r.from.as_str()) {
-            fail(format!(
-                "renames {} to {}, and version {version} has no prop {} or still has {}",
-                r.from, r.to, r.to, r.from
-            ));
-        }
-    }
-    for name in &changes.removed {
-        if !before.contains(name.as_str()) || now.contains(name.as_str()) {
-            fail(format!(
-                "removes {name}, and version {} has no such prop or version {version} still has it",
-                version - 1
-            ));
-        }
-    }
-    for v in &changes.values {
-        if !now.contains(v.prop.as_str()) {
-            fail(format!(
-                "maps values of {}, which version {version} lacks",
-                v.prop
-            ));
-        }
-        if v.from == v.to {
-            fail(format!("maps a value of {} to itself", v.prop));
-        }
-    }
+    let faults = change_faults(version, changes.as_ref(), before, now);
+    findings.extend(faults.messages.into_iter().map(|message| Finding {
+        check,
+        file: file.into(),
+        message,
+        expected: Vec::new(),
+    }));
 }
 
 /// The `changes` of every version of the component's contract and designs.
 fn check_version_changes(c: &Component, findings: &mut Vec<Finding>) {
     for (i, contract) in c.contracts.iter().enumerate() {
-        let now = contract_props(contract);
-        let before = i.checked_sub(1).map(|j| contract_props(&c.contracts[j]));
+        let now = contract.prop_names();
+        let before = i.checked_sub(1).map(|j| c.contracts[j].prop_names());
         let file = format!(
             "{}/{}/component.{}.json",
             c.root, c.folder, contract.version

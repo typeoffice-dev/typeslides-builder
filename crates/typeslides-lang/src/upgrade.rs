@@ -39,8 +39,8 @@ pub struct ManualSite {
     /// The element's path in the evaluated tree.
     pub element: String,
     pub prop: String,
-    /// Why the author fixes it: the new version no longer has the prop, or the call states
-    /// the prop where a rewrite cannot reach it.
+    /// Why the author fixes it: the new version no longer has the prop or renames it to none
+    /// of its own, or the call states the prop where a rewrite cannot reach it.
     pub reason: String,
 }
 
@@ -62,12 +62,20 @@ pub struct ComponentUpgrade {
 }
 
 /// A prop of a call as it moves through the versions: the name it was written under, the
-/// name it has now, what it has become.
+/// name it has now, what it has become, and why the author writes it where no version says.
 struct Moving {
     written: String,
     now: String,
     value: Option<serde_json::Value>,
-    removed: bool,
+    left: Option<Left>,
+}
+
+/// Why a prop is left to the author.
+enum Left {
+    /// A version has no such prop.
+    Removed,
+    /// A version gives it a new name that is none of its props.
+    Misnamed(String),
 }
 
 fn json_of(prop: &Prop) -> Option<serde_json::Value> {
@@ -80,16 +88,21 @@ fn json_of(prop: &Prop) -> Option<serde_json::Value> {
 }
 
 impl Moving {
-    /// Carries the prop across one version's `changes`.
-    fn through(&mut self, changes: &ChangesFile) {
-        if self.removed {
+    /// Carries the prop across one version.
+    fn through(&mut self, step: &Step) {
+        if self.left.is_some() {
             return;
         }
+        if let Some(fault) = step.misnamed.get(&self.now) {
+            self.left = Some(Left::Misnamed(fault.clone()));
+            return;
+        }
+        let changes = &step.changes;
         if let Some(rename) = changes.renames.iter().find(|r| r.from == self.now) {
             self.now.clone_from(&rename.to);
         }
         if changes.removed.contains(&self.now) {
-            self.removed = true;
+            self.left = Some(Left::Removed);
             return;
         }
         let current = self.value.clone();
@@ -122,13 +135,22 @@ fn written_changes(changes: &Changes) -> ChangesFile {
     }
 }
 
+/// A version the calls of a component are carried across.
+pub(crate) struct Step {
+    pub(crate) version: u32,
+    pub(crate) changes: ChangesFile,
+    /// The props it renames to none of its own, each with what is wrong with the rename, which
+    /// is none of [`changes`](Self::changes).
+    pub(crate) misnamed: BTreeMap<String, String>,
+}
+
 /// The versions the calls of one component are carried across, with what each changed.
 #[derive(Default)]
 pub(crate) struct Steps {
     /// The contract's, oldest first.
-    pub(crate) contract: Vec<(u32, ChangesFile)>,
+    pub(crate) contract: Vec<Step>,
     /// Those of each design that moves, oldest first.
-    pub(crate) designs: BTreeMap<String, Vec<(u32, ChangesFile)>>,
+    pub(crate) designs: BTreeMap<String, Vec<Step>>,
 }
 
 impl Steps {
@@ -151,13 +173,13 @@ impl Steps {
                     written: name.clone(),
                     now: name.clone(),
                     value: json_of(prop),
-                    removed: false,
+                    left: None,
                 })
                 .collect();
             for m in &mut moving {
                 let design = self.designs.get(*design).into_iter().flatten();
-                for (_, changes) in self.contract.iter().chain(design) {
-                    m.through(changes);
+                for step in self.contract.iter().chain(design) {
+                    m.through(step);
                 }
             }
             let element = node.path.to_string();
@@ -165,14 +187,17 @@ impl Steps {
                 element: element.clone(),
             };
             for m in moving {
-                if m.removed {
+                if let Some(left) = m.left {
                     upgrade.manual.push(ManualSite {
                         element: element.clone(),
-                        prop: m.written.clone(),
-                        reason: format!(
-                            "version {} of {} has no prop {}",
-                            upgrade.to, upgrade.component, m.now
-                        ),
+                        prop: m.written,
+                        reason: match left {
+                            Left::Removed => format!(
+                                "version {} of {} has no prop {}",
+                                upgrade.to, upgrade.component, m.now
+                            ),
+                            Left::Misnamed(fault) => fault,
+                        },
                     });
                     continue;
                 }
@@ -227,11 +252,17 @@ fn calls<'t>(registry: &Registry, node: &'t Node, component: &str, out: &mut Vec
     }
 }
 
-/// The versions of a record after `from` up to and including `to`, with their `changes`.
-fn steps(from: u32, to: u32, changes: impl Fn(u32) -> Option<Changes>) -> Vec<(u32, ChangesFile)> {
-    (from + 1..=to)
-        .filter_map(|v| Some((v, written_changes(&changes(v)?))))
-        .collect()
+/// The versions of a library record after `from` up to and including `to`, with their
+/// `changes`, which were checked when the library was built.
+fn steps(from: u32, to: u32, changes: impl Fn(u32) -> Option<Changes>) -> Vec<Step> {
+    let step = |version| {
+        Some(Step {
+            version,
+            changes: written_changes(&changes(version)?),
+            misnamed: BTreeMap::new(),
+        })
+    };
+    (from + 1..=to).filter_map(step).collect()
 }
 
 /// The edits that move `component` in the deck whose files are `files` and evaluated tree
@@ -284,10 +315,11 @@ pub fn upgrade_edits(
         }),
         ..Steps::default()
     };
-    for (v, c) in &steps_of.contract {
+    for step in &steps_of.contract {
+        let summary = &step.changes.summary;
         upgrade
             .changes
-            .push(format!("{component}@{v}: {}", c.summary));
+            .push(format!("{component}@{}: {summary}", step.version));
     }
     // Each used design moves to the newest version that takes the contract it moves to.
     for id in &used {
@@ -309,10 +341,11 @@ pub fn upgrade_edits(
             let taken = steps(at, newest, |v| {
                 registry.design_version(component, id, v)?.changes
             });
-            for (v, c) in &taken {
+            for step in &taken {
+                let summary = &step.changes.summary;
                 upgrade
                     .changes
-                    .push(format!("{component}/{id}@{v}: {}", c.summary));
+                    .push(format!("{component}/{id}@{}: {summary}", step.version));
             }
             steps_of.designs.insert((*id).to_string(), taken);
         }

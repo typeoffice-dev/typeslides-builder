@@ -6,21 +6,24 @@
 //! The folder of the team library is the caller's to know and to read; nothing here asks for a
 //! file outside the two it is given.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use typecore_doc::Files;
 use typecore_lang::QueryError;
-use typecore_registry::{Child, Node, Prop, SourceEdit};
+use typecore_registry::{Child, Code, Diagnostic, Node, Prop, Source, SourceEdit};
 use typeslides_registry::Registry;
-use typeslides_registry::contract::FOLDER;
-use typeslides_registry::contract::files::{ChangesFile, ContractFile, DesignFile};
+use typeslides_registry::contract::files::{
+    ChangesFile, ContractFile, DesignFile, FormFile, change_faults,
+};
+use typeslides_registry::contract::{CONTRACT_INVALID, DESIGN_INVALID, FOLDER};
 use typeslides_registry::pins::{self, Pin, Pins};
 
 use super::{designs_at, json, team_components, team_copy_edits};
 use crate::ast::config_json::pins_of;
-use crate::upgrade::{ComponentUpgrade, DesignUpgrade, Steps};
+use crate::upgrade::{ComponentUpgrade, DesignUpgrade, Step, Steps};
 
 /// A version an item of a team library moves across.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
@@ -29,7 +32,8 @@ pub struct TeamStep {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub design: Option<String>,
     pub version: u32,
-    /// What it changed, as who raised it wrote.
+    /// What it changed, as who raised it wrote, without the renames
+    /// [`findings`](TeamUpgrade::findings) tells are none.
     pub changes: ChangesFile,
 }
 
@@ -43,6 +47,10 @@ pub struct TeamUpgrade {
     pub upgrade: ComponentUpgrade,
     /// The versions between, the contract's first and each design's after them, oldest first.
     pub steps: Vec<TeamStep>,
+    /// What those versions state of their changes that their records do not bear out, by the
+    /// check a library package passes when it is built. A call that writes a prop such a rename
+    /// is of stays as it is, a place left to the author.
+    pub findings: Vec<Diagnostic>,
     /// The deck's files at the new version, with its pins.
     pub copy: Vec<SourceEdit>,
 }
@@ -70,6 +78,90 @@ fn design_of(node: &Node) -> Option<&str> {
         Prop::String(design) => Some(design),
         _ => None,
     }
+}
+
+/// The settings a call drawn with the design of `component` with the record `record` takes: for a
+/// design that is values over another, those of the one it rests on, in the team folder `team` or
+/// the library.
+fn design_settings(team: &Files, component: &str, record: &DesignFile) -> BTreeSet<String> {
+    let own = |record: &DesignFile| {
+        let settings = record.settings.iter();
+        settings.map(|setting| setting.name.clone()).collect()
+    };
+    let mut passed = BTreeSet::new();
+    let mut form = record.form.clone();
+    let mut names = own(record);
+    while let FormFile::Values { base, .. } = form {
+        let path = format!("{FOLDER}/{component}/designs/{base}.json");
+        let Ok(rested) = json::<DesignFile>(team, &path) else {
+            let library = Registry::shared().design(component, &base);
+            let settings = library.map_or(&[][..], |design| design.settings);
+            return settings.iter().map(|s| s.name.to_string()).collect();
+        };
+        if !passed.insert(base) {
+            break;
+        }
+        names = own(&rested);
+        form = rested.form;
+    }
+    names
+}
+
+/// The versions after `from` up to `to` of the record whose published files are
+/// `<stem>.<version>.json` in the team folder, with what each changed; `findings` takes what
+/// they state that the names `names` gives of the records do not bear out, told as `check`. The
+/// version the deck has is read from its copy where the folder holds it no more.
+fn versions<T: DeserializeOwned>(
+    (deck, team): (&Files, &Files),
+    stem: &str,
+    (from, to): (u32, u32),
+    check: &str,
+    names: impl Fn(&T) -> BTreeSet<String>,
+    changes: impl Fn(T) -> Option<ChangesFile>,
+    findings: &mut Vec<Diagnostic>,
+) -> Result<Vec<Step>, QueryError> {
+    let mut out = Vec::new();
+    if from >= to {
+        return Ok(out);
+    }
+    let first = format!("{stem}.{from}.json");
+    let mut before = names(&match team.contains_key(&first) {
+        true => json(team, &first)?,
+        false => json(deck, &format!("{stem}.json"))?,
+    });
+    for version in from + 1..=to {
+        let path = format!("{stem}.{version}.json");
+        let record: T = json(team, &path)?;
+        let now = names(&record);
+        let changes = changes(record);
+        let [was, is] = [&before, &now].map(|names| names.iter().map(String::as_str).collect());
+        let faults = change_faults(version, changes.as_ref(), Some(&was), &is);
+        let start = Source {
+            file: path,
+            line: 1,
+            column: 1,
+            end_line: 1,
+            end_column: 1,
+        };
+        findings.extend(faults.messages.into_iter().map(|message| {
+            Diagnostic::new(Code::LibraryInvalid, message)
+                .actual(check)
+                .at(Some(start.clone()))
+        }));
+        if let Some(mut changes) = changes {
+            let misnamed = faults.renames;
+            changes
+                .renames
+                .retain(|rename| !misnamed.contains_key(&rename.from));
+            out.push(Step {
+                version,
+                changes,
+                misnamed,
+            });
+        }
+        before = now;
+    }
+    Ok(out)
 }
 
 /// Every node of `node`'s tree `takes` takes, in tree order.
@@ -189,13 +281,22 @@ pub fn team_upgrade_edits(
         changes: Vec::new(),
     };
     let folder = format!("{FOLDER}/{component}");
-    let mut passed = Steps::default();
-    for version in contract.0 + 1..=contract.1 {
-        let record: ContractFile = json(team, &format!("{folder}/component.{version}.json"))?;
-        if let Some(changes) = record.changes {
-            passed.contract.push((version, changes));
-        }
-    }
+    let mut findings = Vec::new();
+    let mut passed = Steps {
+        contract: versions(
+            (deck, team),
+            &format!("{folder}/component"),
+            contract,
+            CONTRACT_INVALID,
+            |record: &ContractFile| {
+                let names = record.prop_names().into_iter();
+                names.map(str::to_string).collect()
+            },
+            |record| record.changes,
+            &mut findings,
+        )?,
+        ..Steps::default()
+    };
     for (design, now) in &copy.designs {
         let Some(at) = pins.get(&pins::design_key(component, design)) else {
             // The deck has not had the design: no call is drawn with it.
@@ -210,14 +311,15 @@ pub fn team_upgrade_edits(
             from: at,
             to: *now,
         });
-        let mut between = Vec::new();
-        for version in at + 1..=*now {
-            let path = format!("{folder}/designs/{design}.{version}.json");
-            let record: DesignFile = json(team, &path)?;
-            if let Some(changes) = record.changes {
-                between.push((version, changes));
-            }
-        }
+        let between = versions(
+            (deck, team),
+            &format!("{folder}/designs/{design}"),
+            (at, *now),
+            DESIGN_INVALID,
+            |record: &DesignFile| design_settings(team, component, record),
+            |record| record.changes,
+            &mut findings,
+        )?;
         passed.designs.insert(design.clone(), between);
     }
     let first: Option<ContractFile> = match design {
@@ -251,20 +353,19 @@ pub fn team_upgrade_edits(
         version: target,
         upgrade,
         steps,
+        findings,
         copy: copy.edits,
     })
 }
 
 /// The versions `passed`, the contract's first.
 fn steps_of(passed: Steps) -> Vec<TeamStep> {
-    let of = |design: Option<String>, versions: Vec<(u32, ChangesFile)>| {
-        versions
-            .into_iter()
-            .map(move |(version, changes)| TeamStep {
-                design: design.clone(),
-                version,
-                changes,
-            })
+    let of = |design: Option<String>, versions: Vec<Step>| {
+        versions.into_iter().map(move |step| TeamStep {
+            design: design.clone(),
+            version: step.version,
+            changes: step.changes,
+        })
     };
     let designs: BTreeMap<_, _> = passed.designs;
     of(None, passed.contract)

@@ -24,6 +24,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Map, Value};
+use typecore_author::edit::{is_attribute_name, is_component_name};
 use typecore_author::position;
 use typecore_doc::Files;
 use typecore_registry::SourceEdit;
@@ -201,6 +202,17 @@ fn designs_at(
     Ok(designs)
 }
 
+/// Refuses the record at `path` of a team folder where one of the props it declares, `names`, is
+/// no name the grammar of JSX has: the calls a deck writes of the component would hold it as code.
+fn check_props<'n>(path: &str, names: impl IntoIterator<Item = &'n str>) -> Result<(), QueryError> {
+    match names.into_iter().find(|name| !is_attribute_name(name)) {
+        Some(name) => Err(QueryError::edit(format!(
+            "{path}: {name:?} is no name of a prop"
+        ))),
+        None => Ok(()),
+    }
+}
+
 /// What copying a team component into a deck writes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TeamCopy {
@@ -231,6 +243,11 @@ pub fn team_copy_edits(
         }
         None => item,
     };
+    if !is_component_name(component) {
+        return Err(QueryError::edit(format!(
+            "{component:?} of {library} is no name of a component"
+        )));
+    }
     let folder = format!("{FOLDER}/{component}");
     let contract_path = format!("{folder}/component.{version}.json");
     if !team.contains_key(&contract_path) {
@@ -238,6 +255,8 @@ pub fn team_copy_edits(
             "{library} has published no version {version} of {component}"
         )));
     }
+    let contract: ContractFile = json(team, &contract_path)?;
+    check_props(&contract_path, contract.prop_names())?;
     let mut edits = Vec::new();
     edits.push(write(
         deck,
@@ -283,7 +302,9 @@ fn design_files(
     version: u32,
 ) -> Result<(DesignFile, Vec<SourceEdit>), QueryError> {
     let folder = format!("{FOLDER}/{component}/designs");
-    let mut record: DesignFile = json(team, &format!("{folder}/{design}.{version}.json"))?;
+    let published = format!("{folder}/{design}.{version}.json");
+    let mut record: DesignFile = json(team, &published)?;
+    check_props(&published, design_names(&record))?;
     let mut edits = Vec::new();
     if let FormFile::Tree(_) = record.form {
         // The deck's copy is the current file of its design, its module beside it.
@@ -382,10 +403,15 @@ pub struct TeamRaise {
     pub designs: BTreeMap<String, u32>,
 }
 
-/// What a version of a record changed against the one before it: the settings and the roles the
-/// record had and has no more, by the summary who raises it wrote. Version 1 changed nothing.
-fn raised(version: u32, summary: &str, was: &[&str], is: &[&str]) -> Option<ChangesFile> {
-    let gone = was.iter().filter(|name| !is.contains(name));
+/// What a version of a record changed against the one before it: the props the record had and has
+/// no more, by the summary who raises it wrote. Version 1 changed nothing.
+fn raised(
+    version: u32,
+    summary: &str,
+    was: &BTreeSet<&str>,
+    is: &BTreeSet<&str>,
+) -> Option<ChangesFile> {
+    let gone = was.difference(is);
     (version > 1).then(|| ChangesFile {
         summary: summary.to_string(),
         renames: Vec::new(),
@@ -394,15 +420,8 @@ fn raised(version: u32, summary: &str, was: &[&str], is: &[&str]) -> Option<Chan
     })
 }
 
-/// The names a call of a component with the contract `record` writes.
-fn contract_names(record: &ContractFile) -> Vec<&str> {
-    let roles = record.roles.iter().map(|role| role.name.as_str());
-    let settings = record.settings.iter().map(|setting| setting.name.as_str());
-    roles.chain(settings).collect()
-}
-
 /// The settings the design with the record `record` adds.
-fn design_names(record: &DesignFile) -> Vec<&str> {
+fn design_names(record: &DesignFile) -> BTreeSet<&str> {
     let settings = record.settings.iter();
     settings.map(|setting| setting.name.as_str()).collect()
 }
@@ -532,8 +551,9 @@ pub fn team_raise_edits(
             let version = latest.map_or(1, |n| if same { n } else { n + 1 });
             if latest != Some(version) {
                 contract.version = version;
-                let was = before.as_ref().map(contract_names).unwrap_or_default();
-                let changes = raised(version, summary, &was, &contract_names(&contract));
+                let was = before.as_ref().map(ContractFile::prop_names);
+                let was = was.unwrap_or_default();
+                let changes = raised(version, summary, &was, &contract.prop_names());
                 contract.changes = changes;
                 let text = written(&contract)?;
                 for path in [format!("component.{version}.json"), "component.json".into()] {

@@ -5,7 +5,7 @@
 //! components are document components ([`DeckComponents`](crate::contract::DeckComponents)).
 //! Writing them back keeps a field at its default out of the file.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -49,6 +49,85 @@ pub struct ValueMapFile {
     pub prop: String,
     pub from: Value,
     pub to: Value,
+}
+
+/// What the `changes` of a version state that its records do not bear out.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ChangeFaults {
+    /// Every one of them, as a finding tells it.
+    pub messages: Vec<String>,
+    /// The renames among them by the old name, each with what is wrong with it: a call that
+    /// writes the old name has no new one to be written with.
+    pub renames: BTreeMap<String, String>,
+}
+
+/// Checks `changes`, which version `version` states, against the props it takes, `now`, and
+/// those the version before it took, `before` (`None` for version 1, which states no changes):
+/// every later version states them, and what they name exists on the side it belongs to. The
+/// records of a library package are checked by it when the package is built, those of a team's
+/// folder when a deck moves to them.
+pub fn change_faults(
+    version: u32,
+    changes: Option<&ChangesFile>,
+    before: Option<&BTreeSet<&str>>,
+    now: &BTreeSet<&str>,
+) -> ChangeFaults {
+    let mut out = ChangeFaults::default();
+    let (Some(before), true) = (before, version > 1) else {
+        if changes.is_some() {
+            out.messages
+                .push("version 1 has no earlier version, so it states no changes".into());
+        }
+        return out;
+    };
+    let earlier = version - 1;
+    let Some(changes) = changes else {
+        out.messages.push(format!(
+            "version {version} states no `changes`: a version states what it changed against version {earlier}"
+        ));
+        return out;
+    };
+    if changes.summary.trim().is_empty() {
+        out.messages
+            .push("the summary of `changes` is empty".into());
+    }
+    for RenameFile { from, to } in &changes.renames {
+        let mut faults = Vec::new();
+        if !before.contains(from.as_str()) || before.contains(to.as_str()) && from != to {
+            faults.push(format!(
+                "renames {from} to {to}, and version {earlier} has no prop {from} or already has {to}"
+            ));
+        }
+        if !now.contains(to.as_str()) || now.contains(from.as_str()) {
+            faults.push(format!(
+                "renames {from} to {to}, and version {version} has no prop {to} or still has {from}"
+            ));
+        }
+        if !faults.is_empty() {
+            out.renames.insert(from.clone(), faults.join("; "));
+            out.messages.append(&mut faults);
+        }
+    }
+    for name in &changes.removed {
+        if !before.contains(name.as_str()) || now.contains(name.as_str()) {
+            out.messages.push(format!(
+                "removes {name}, and version {earlier} has no such prop or version {version} still has it"
+            ));
+        }
+    }
+    for map in &changes.values {
+        let ValueMapFile { prop, from, to } = map;
+        if !now.contains(prop.as_str()) {
+            out.messages.push(format!(
+                "maps values of {prop}, which version {version} lacks"
+            ));
+        }
+        if from == to {
+            out.messages
+                .push(format!("maps a value of {prop} to itself"));
+        }
+    }
+    out
 }
 
 /// A contract file, `components/<component>/component.json` and its published versions.
@@ -102,6 +181,16 @@ impl ContractFile {
     /// The setting named `name`.
     pub fn setting(&self, name: &str) -> Option<&PropFile> {
         self.settings.iter().find(|s| s.name == name)
+    }
+
+    /// The props a call of this contract takes: its roles written as props and its settings.
+    pub fn prop_names(&self) -> BTreeSet<&str> {
+        let roles = self.roles.iter().filter(|role| !role.children);
+        let settings = self.settings.iter().map(|setting| setting.name.as_str());
+        roles
+            .map(|role| role.name.as_str())
+            .chain(settings)
+            .collect()
     }
 
     /// What `insert` states that a call of this contract does not take: a setting it does not

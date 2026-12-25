@@ -25,9 +25,17 @@ const CONTRACT_V1: &str = r#"{
   "gallery": "shape",
   "keywords": [],
   "roles": [{ "name": "label", "kind": "text", "required": true }],
+  "settings": [
+    { "name": "tone", "type": "string", "description": "Its tone." },
+    { "name": "size", "type": "string", "description": "Its size." }
+  ],
   "defaultDesign": "basic"
 }
 "#;
+
+/// The setting of [`CONTRACT_V1`] its version 2 has no more.
+const SIZE: &str = r#",
+    { "name": "size", "type": "string", "description": "Its size." }"#;
 
 const DESIGN_V1: &str = r#"{
   "component": "Badge",
@@ -237,6 +245,7 @@ fn raised(mut team: Files) -> Files {
     let contract = CONTRACT_V1
         .replace("\"version\": 1", "\"version\": 2")
         .replace("\"name\": \"label\"", "\"name\": \"text\"")
+        .replace(SIZE, "")
         .replace(
             "\"defaultDesign\"",
             r#""changes": {
@@ -323,6 +332,7 @@ fn a_team_component_moves_with_its_copy_its_pins_and_its_calls() {
         .map(|step| (step.design.as_deref(), step.version))
         .collect();
     assert_eq!(steps, [(None, 2), (Some("basic"), 2)]);
+    assert!(moved.findings.is_empty(), "{:?}", moved.findings);
 
     let [AstEdit::RenameProp { from, to, .. }] = &upgrade.edits[..] else {
         panic!("{:?}", upgrade.edits);
@@ -342,6 +352,107 @@ fn a_team_component_moves_with_its_copy_its_pins_and_its_calls() {
     let tree = evaluate(&deck, ENTRY).unwrap().root;
     let left = updatable_team_items(&deck, &tree, "acme", &team).unwrap();
     assert!(left.is_empty(), "{left:?}");
+}
+
+/// `team` with each file of version 2 of `Badge` holding `to` for `from`.
+fn rewritten(mut team: Files, from: &str, to: &str) -> Files {
+    for path in ["component.json", "component.2.json"] {
+        let path = format!("components/Badge/{path}");
+        let record = text(&team, &path);
+        assert!(record.contains(from), "{record}");
+        team.insert(path, record.replace(from, to).into_bytes());
+    }
+    team
+}
+
+/// Names that would write code of their own into the deck, or a call that does not read.
+const NO_NAMES: [&str; 5] = [
+    "a={alert(1)} b",
+    "a/><Shape",
+    "a {...evil} b",
+    "",
+    "two words",
+];
+
+#[test]
+fn a_new_name_the_version_has_not_leaves_the_call_as_it_is_and_is_told() {
+    let mut deck = deck();
+    let copy = team_copy_edits(&deck, "acme", &team(), "Badge", 1).unwrap();
+    apply(&mut deck, &copy.edits);
+    let tree = evaluate(&deck, ENTRY).unwrap().root;
+    for name in NO_NAMES.into_iter().chain(["caption"]) {
+        let to = format!("\"to\": {}", serde_json::Value::from(name));
+        let team = rewritten(raised(team()), "\"to\": \"text\"", &to);
+        let moved = team_upgrade_edits(&deck, &tree, "acme", &team, "Badge", None).unwrap();
+        let upgrade = &moved.upgrade;
+        assert!(upgrade.edits.is_empty(), "{name:?}: {:?}", upgrade.edits);
+        let [left] = &upgrade.manual[..] else {
+            panic!("{name:?}: {:?}", upgrade.manual);
+        };
+        assert_eq!(left.prop, "label");
+        assert!(left.reason.contains("has no prop"), "{}", left.reason);
+        let [finding] = &moved.findings[..] else {
+            panic!("{name:?}: {:?}", moved.findings);
+        };
+        let file = finding.source.as_ref().map(|at| at.file.as_str());
+        assert_eq!(file, Some("components/Badge/component.2.json"));
+        assert!(moved.steps[0].changes.renames.is_empty(), "it is no rename");
+
+        let calls = lower(&SLIDES_LANG, &deck, Some(&tree), &upgrade.edits).unwrap();
+        assert!(calls.is_empty(), "{calls:?}");
+        let written = moved.copy.iter().map(|edit| edit.file.as_str());
+        let outside: Vec<&str> = written
+            .filter(|file| !file.starts_with("components/Badge/") && *file != CONFIG)
+            .collect();
+        assert!(outside.is_empty(), "{outside:?}");
+    }
+}
+
+#[test]
+fn a_component_whose_own_names_are_none_is_copied_into_no_deck() {
+    let mut deck = deck();
+    let copy = team_copy_edits(&deck, "acme", &team(), "Badge", 1).unwrap();
+    apply(&mut deck, &copy.edits);
+    let tree = evaluate(&deck, ENTRY).unwrap().root;
+    for name in NO_NAMES {
+        // The contract and its list of changes agree on the name.
+        let quoted = serde_json::Value::from(name).to_string();
+        let team = rewritten(raised(team()), "\"text\" }", &format!("{quoted} }}"));
+        let team = rewritten(team, "\"name\": \"text\"", &format!("\"name\": {quoted}"));
+        let refused = team_upgrade_edits(&deck, &tree, "acme", &team, "Badge", None);
+        let refused = refused.expect_err("refused").to_string();
+        assert!(refused.contains("is no name of a prop"), "{refused}");
+        let refused = team_copy_edits(&deck, "acme", &team, "Badge", 2);
+        assert!(refused.is_err(), "{name:?}");
+    }
+    // The name of its folder is written as code too.
+    let tag = "Badge = 1; const X";
+    let renamed: Files = team()
+        .into_iter()
+        .map(|(path, bytes)| (path.replace("Badge", tag), bytes))
+        .collect();
+    let refused = team_copy_edits(&deck, "acme", &renamed, tag, 1).expect_err("refused");
+    assert!(refused.to_string().contains("no name of a component"));
+}
+
+#[test]
+fn a_new_name_in_letters_outside_ascii_is_carried() {
+    let mut deck = deck();
+    let copy = team_copy_edits(&deck, "acme", &team(), "Badge", 1).unwrap();
+    apply(&mut deck, &copy.edits);
+    let tree = evaluate(&deck, ENTRY).unwrap().root;
+    let team = rewritten(raised(team()), "\"text\" }", "\"제목\" }");
+    let mut team = rewritten(team, "\"name\": \"text\"", "\"name\": \"제목\"");
+    let module = MODULE_V1.replace("label", "제목").into_bytes();
+    team.insert("components/Badge/designs/basic.2.tsx".into(), module);
+    let moved = team_upgrade_edits(&deck, &tree, "acme", &team, "Badge", None).unwrap();
+    assert!(moved.findings.is_empty(), "{:?}", moved.findings);
+    assert!(moved.upgrade.manual.is_empty(), "{:?}", moved.upgrade);
+    let calls = lower(&SLIDES_LANG, &deck, Some(&tree), &moved.upgrade.edits).unwrap();
+    let (mut deck, _) = edited(&deck, &calls).unwrap();
+    apply(&mut deck, &moved.copy);
+    assert!(text(&deck, "slides/extra.tsx").contains("제목=\"New\""));
+    build(&deck, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
 }
 
 #[test]

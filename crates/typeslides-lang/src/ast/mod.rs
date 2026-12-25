@@ -400,4 +400,51 @@ mod tests {
             .is_err()
         );
     }
+
+    #[test]
+    fn an_edit_that_would_write_code_for_a_name_is_refused() {
+        let f = files(TEXT);
+        let edits = |name: &str| {
+            let (target, name) = (at(3, 3), name.to_string());
+            let prop = [
+                AstEdit::RenameProp {
+                    target: target.clone(),
+                    from: "fill".into(),
+                    to: name.clone(),
+                },
+                AstEdit::SetProp {
+                    target: target.clone(),
+                    prop: name.clone(),
+                    value: "1".into(),
+                },
+            ];
+            let tag = [
+                AstEdit::RenameTag {
+                    target: target.clone(),
+                    to: name.clone(),
+                },
+                AstEdit::Wrap {
+                    target,
+                    wrapper: name,
+                },
+            ];
+            (prop, tag)
+        };
+        let lowers = |edit: &AstEdit| lower(&SLIDES_LANG, &f, None, std::slice::from_ref(edit));
+        for name in ["a={alert(1)} b", "a/><Shape", "a {...b}", "", "a b", "a\nb"] {
+            let (prop, tag) = edits(name);
+            for edit in prop.iter().chain(&tag) {
+                let refused = lowers(edit).expect_err("refused").to_string();
+                assert!(refused.contains("is no name of a"), "{refused}");
+            }
+        }
+        // The grammar has a hyphen, a namespace and letters outside ASCII in a prop's name.
+        for name in ["data-note", "a:b", "채우기"] {
+            let (prop, tag) = edits(name);
+            for edit in &prop {
+                assert!(apply(TEXT, &lowers(edit).expect("lowers")).contains(name));
+            }
+            assert!(tag.iter().all(|edit| lowers(edit).is_err()), "{name}");
+        }
+    }
 }
