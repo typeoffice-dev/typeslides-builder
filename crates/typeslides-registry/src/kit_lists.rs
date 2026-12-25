@@ -369,6 +369,8 @@ mod tests {
         };
         for path in [
             "../kit.json",
+            "..%2Fkit.json",
+            "..%5Ckit.json",
             "/kit.json",
             "C:/kit.json",
             "components\\Card\\designs\\flat.json",
