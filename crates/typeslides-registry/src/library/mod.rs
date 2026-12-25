@@ -47,6 +47,7 @@ pub(crate) mod conformance;
 mod content;
 mod designs;
 pub(crate) mod diagram;
+pub mod diagram_read;
 pub(crate) mod drawn;
 pub mod files;
 // The generated tables import every type a table may name.
