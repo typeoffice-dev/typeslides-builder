@@ -1111,6 +1111,13 @@
       },
       "type": "array"
     },
+    "files": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "The files the added elements read that the deck does not have: the path each takes in the\ndeck, as the edits name it, and its path in the returned PPTX's import.",
+      "type": "object"
+    },
     "unmappable": {
       "description": "What the edits leave out, with why.",
       "items": {

@@ -88,6 +88,9 @@ pub fn diff(args: &[String]) -> ExitCode {
                 for e in &c.edits {
                     say!("edit {}", serde_json::to_string(e).unwrap_or_default());
                 }
+                for (path, from) in &c.files {
+                    say!("file {path} <- {from}");
+                }
                 for u in &c.unmappable {
                     say!(
                         "unmappable {} {} {}: {:?}",

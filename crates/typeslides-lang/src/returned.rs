@@ -4,22 +4,27 @@
 //! keys the deck gave them, and built; its difference from the deck is then written into the
 //! deck's sources: a changed field into the literal the deck's value was written as, a shape
 //! PowerPoint added as its imported TSX at the end of its slide, an element it took out as the
-//! element taken out.
+//! element taken out. The files an added element reads (a picture) are named beside the edits, by
+//! the paths they take in the deck.
+
+use std::collections::BTreeMap;
+use std::{iter, mem, slice};
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use typecore_doc::{Difference, ValueOrigin};
+use typecore_doc::{Difference, Files, ValueOrigin};
 use typecore_registry::layout::{BOX, is_item_prop};
-use typecore_registry::{Child, Node};
+use typecore_registry::{Child, Node, Prop};
 use typeslides_author::print_element;
 use typeslides_doc::{
     DeckModel, ElementName, EmuBox, SlideChange, computed_frames, deck_diff, element_frame,
 };
 use typeslides_registry::Registry;
 
+use crate::ast::SLIDES_LANG;
 use crate::build_diff::{BuildSources, field_edit};
 use typecore_lang::QueryError;
-use typecore_lang::ast::{AstEdit, Target, node_at};
+use typecore_lang::ast::{AstEdit, Target, lower, node_at};
 use typecore_lang::{AuthoringUnit, authoring_unit};
 
 /// Why a difference of the returned PPTX is not written into the deck's sources.
@@ -80,13 +85,18 @@ pub struct PptxChanges {
     pub edits: Vec<AstEdit>,
     /// What the edits leave out, with why.
     pub unmappable: Vec<Unmapped>,
+    /// The files the added elements read that the deck does not have: the path each takes in the
+    /// deck, as the edits name it, and its path in the returned PPTX's import.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub files: BTreeMap<String, String>,
 }
 
 /// The difference from `now` to `returned` (the returned PPTX imported against `now` and
 /// built) as edits of `now`'s sources: each changed field of an element both have writes the
 /// returned value into the literal `now`'s value was written as; each element only `returned`
 /// has goes at the end of its slide as its imported TSX; each element only `now` has is taken
-/// out. What cannot be written so is returned with its reason; a layout-placed element's
+/// out. What cannot be written so is returned with its reason, an element whose edit `now`'s
+/// sources refuse (one a list or a component writes) among it; a layout-placed element's
 /// position and size come with the edits that take it out of its layout.
 pub fn pptx_changes(
     now: &BuildSources<'_>,
@@ -99,6 +109,16 @@ pub fn pptx_changes(
     let mut out = PptxChanges {
         edits: Vec::new(),
         unmappable: Vec::new(),
+        files: BTreeMap::new(),
+    };
+    let lowers = |edit: &AstEdit| {
+        lower(
+            &SLIDES_LANG,
+            now.files,
+            Some(now.tree),
+            slice::from_ref(edit),
+        )
+        .is_ok()
     };
     let whole = |slide: &str, element: Option<ElementName>| Unmapped {
         slide: slide.to_string(),
@@ -176,28 +196,28 @@ pub fn pptx_changes(
         }
         // Only the deck has it: PowerPoint took it out.
         for e in &slide.added {
-            match removable(now, index, &slide.added, e) {
-                Some(path) => {
-                    let edit = AstEdit::Remove {
-                        target: Target::Path { element: path },
-                    };
-                    if !out.edits.contains(&edit) {
-                        out.edits.push(edit);
-                    }
-                }
+            let edit = removable(now, index, &slide.added, e).map(|path| AstEdit::Remove {
+                target: Target::Path { element: path },
+            });
+            match edit.filter(|edit| out.edits.contains(edit) || lowers(edit)) {
+                Some(edit) if out.edits.contains(&edit) => {}
+                Some(edit) => out.edits.push(edit),
                 None => out.unmappable.push(whole(&slide.slide, Some(e.clone()))),
             }
         }
         // Only the returned PPTX has it: PowerPoint added it.
         for e in &slide.removed {
-            match (imported_tsx(returned, e), &slide_path) {
-                (Ok(tsx), Some(path)) => out.edits.push(AstEdit::Append {
-                    target: Target::Path {
-                        element: path.clone(),
-                    },
-                    tsx,
-                }),
-                _ => out.unmappable.push(whole(&slide.slide, Some(e.clone()))),
+            let added = imported_tsx(returned, now.files, &out.files, e).ok();
+            let added = added.zip(slide_path.clone()).map(|((tsx, files), path)| {
+                let target = Target::Path { element: path };
+                (AstEdit::Append { target, tsx }, files)
+            });
+            match added.filter(|(edit, _)| lowers(edit)) {
+                Some((edit, files)) => {
+                    out.edits.push(edit);
+                    out.files.extend(files);
+                }
+                None => out.unmappable.push(whole(&slide.slide, Some(e.clone()))),
             }
         }
         for f in &slide.fields {
@@ -253,8 +273,15 @@ fn removable(
 /// An element PowerPoint added, as the basic component TSX an import writes of it: the
 /// returned import's node with the registry defaults left out (R1), its numbers in units (R3),
 /// its schema props as the conveniences that write them (R2) and its shape number and creation
-/// ID left to the registry, so an authored module takes it.
-fn imported_tsx(returned: &BuildSources<'_>, e: &ElementName) -> Result<String, QueryError> {
+/// ID left to the registry, so an authored module takes it. With it the files it reads that the
+/// deck, whose files are `held`, is to be given beside those `taken` for others already
+/// ([`PptxChanges::files`]).
+fn imported_tsx(
+    returned: &BuildSources<'_>,
+    held: &Files,
+    taken: &BTreeMap<String, String>,
+    e: &ElementName,
+) -> Result<(String, BTreeMap<String, String>), QueryError> {
     let missing = || QueryError::edit(format!("{} has no source", e.component));
     let path = e.element.as_deref().ok_or_else(missing)?;
     let mut node = node_at(returned.tree, path).ok_or_else(missing)?.clone();
@@ -270,7 +297,68 @@ fn imported_tsx(returned: &BuildSources<'_>, e: &ElementName) -> Result<String, 
             node = next;
         }
     }
-    Ok(print_element(&node))
+    let brought = brought(&mut node, returned.files, held, taken);
+    Ok((print_element(&node), brought))
+}
+
+/// Has `node`, an element of the import whose files are `back`, name the files it reads by the paths
+/// they take in the deck whose files are `held`: a file it holds under the same path stays, another
+/// takes that path or the first numbered one that is free of the deck's files and of those `taken`
+/// for others. The files the deck is to be given, by their paths there.
+fn brought(
+    node: &mut Node,
+    back: &Files,
+    held: &Files,
+    taken: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    let mut brought = BTreeMap::new();
+    rename(node, &mut |value| {
+        let Some(bytes) = back.get(value.as_str()) else {
+            return;
+        };
+        if held.get(value.as_str()) == Some(bytes) {
+            return;
+        }
+        let free = |path: &String| match taken.get(path).or_else(|| brought.get(path)) {
+            Some(from) => from == value,
+            None => !held.contains_key(path.as_str()),
+        };
+        let Some(path) = numbered(value).find(free) else {
+            return;
+        };
+        let from = mem::replace(value, path.clone());
+        brought.insert(path, from);
+    });
+    brought
+}
+
+/// `path`, then `path` with a number before its extension, counted from 2.
+fn numbered(path: &str) -> impl Iterator<Item = String> {
+    let name = path.rfind('/').map_or(0, |at| at + 1);
+    let dot = path[name..].rfind('.').filter(|at| *at > 0);
+    let (stem, extension) = path.split_at(dot.map_or(path.len(), |at| name + at));
+    let rest = (2..).map(move |n: u32| format!("{stem}-{n}{extension}"));
+    iter::once(path.to_owned()).chain(rest)
+}
+
+/// Hands each string among the props of `node` and of the elements under it to `names`.
+fn rename(node: &mut Node, names: &mut impl FnMut(&mut String)) {
+    fn each(prop: &mut Prop, names: &mut impl FnMut(&mut String)) {
+        match prop {
+            Prop::String(value) => names(value),
+            Prop::List(items) => items.iter_mut().for_each(|item| each(item, names)),
+            Prop::Object(fields) => fields.values_mut().for_each(|field| each(field, names)),
+            Prop::Null | Prop::Bool(_) | Prop::Number(_) => {}
+        }
+    }
+    for prop in node.props.values_mut() {
+        each(prop, names);
+    }
+    for child in &mut node.children {
+        if let Child::Node(child) = child {
+            rename(child, names);
+        }
+    }
 }
 
 /// The edits that take a layout-placed element out of its layout and put it at `frame`: out of
@@ -339,20 +427,16 @@ fn in_box(tree: &Node, path: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
     use std::io::{Cursor, Read as _, Write as _};
     use std::path::Path;
     use std::str;
 
-    use typecore_doc::Files;
     use typeslides_doc::{
         ENTRY, ImportForm, ImportOptions, deck_diff, import_against, read_folder, write_pptx,
     };
 
     use super::*;
-    use crate::ast::SLIDES_LANG;
     use crate::{built, run};
-    use typecore_lang::ast::lower;
     use typecore_lang::ast::support::apply;
 
     /// The example master's deck with one slide: a keyed text box, a shape the edit takes
@@ -517,5 +601,41 @@ mod tests {
             .filter(|p| !p.starts_with("spPr/xfrm"))
             .collect();
         assert!(left.iter().all(|p| p.starts_with("nvSpPr")), "{left:#?}");
+    }
+
+    #[test]
+    fn the_file_of_an_added_picture_comes_with_it_beside_the_decks_own() {
+        // The deck holds another picture where the import puts the returned one's.
+        let png = |tone: u8| {
+            let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+            png.push(tone);
+            png
+        };
+        let node = |src: &str| {
+            let mut node = Node::new("Picture");
+            node.props.insert("src".into(), Prop::String(src.into()));
+            node
+        };
+        let mut held = Files::new();
+        held.insert("img/image1.png".into(), png(1));
+        let mut back = Files::new();
+        back.insert("img/image1.png".into(), png(2));
+        let named = |src: &str, taken: &BTreeMap<String, String>| {
+            let mut node = node(src);
+            let brought = brought(&mut node, &back, &held, taken);
+            (node.props["src"].clone(), brought)
+        };
+        let (src, files) = named("img/image1.png", &BTreeMap::new());
+        assert_eq!(src, Prop::String("img/image1-2.png".into()));
+        let one = BTreeMap::from([("img/image1-2.png".to_owned(), "img/image1.png".to_owned())]);
+        assert_eq!(files, one);
+        // A second element that shows the same picture reads the one file.
+        assert_eq!(named("img/image1.png", &one), (src, one.clone()));
+        // Words that name none of its files stay, and the deck's own file is not brought again.
+        let none = named("img/none.png", &one);
+        assert_eq!(none, (Prop::String("img/none.png".into()), BTreeMap::new()));
+        held.insert("img/image1.png".into(), png(2));
+        let mut same = node("img/image1.png");
+        assert!(brought(&mut same, &back, &held, &BTreeMap::new()).is_empty());
     }
 }
