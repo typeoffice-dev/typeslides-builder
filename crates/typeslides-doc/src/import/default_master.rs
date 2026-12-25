@@ -236,6 +236,7 @@ mod tests {
     use super::*;
     use typecore_registry::Prop;
     use typeslides_model::page_master::default_notes_master_of;
+    use typeslides_registry::contract::written_placeholder;
 
     fn layouts(master: &Node) -> Vec<&Node> {
         master
@@ -280,7 +281,7 @@ mod tests {
 
     /// The children of `node` that are placeholders: each one's type and name.
     fn placeholders(node: &Node) -> Vec<(String, String)> {
-        let text = |p: Option<&Prop>| match p {
+        let name = |n: &Node| match n.props.get("name") {
             Some(Prop::String(s)) => s.clone(),
             _ => String::new(),
         };
@@ -288,7 +289,7 @@ mod tests {
             .iter()
             .filter_map(|c| match c {
                 Child::Node(n) if n.component != "Theme" => {
-                    Some((text(n.props.get("type")), text(n.props.get("name"))))
+                    Some((written_placeholder(n).unwrap_or_default(), name(n)))
                 }
                 _ => None,
             })
@@ -346,11 +347,11 @@ mod tests {
                 .children
                 .iter()
                 .find_map(|c| match c {
-                    Child::Node(n) if n.props.get("type") == one.props.get("type") => Some(n),
+                    Child::Node(n) if written_placeholder(n).as_deref() == Some(written) => Some(n),
                     _ => None,
                 })
                 .expect("the master's own");
-            assert_eq!(one.props.get("type"), Some(&Prop::String(written.into())));
+            assert_eq!(written_placeholder(&one).as_deref(), Some(written));
             assert!(!one.props.contains_key("name"));
             let Some(Prop::Object(frame)) = one.props.get("frame") else {
                 panic!("{one:?}");
@@ -360,7 +361,10 @@ mod tests {
                 "{one:?}"
             );
             let registry = Registry::new(&PRESENTATION_COMPONENTS);
-            let whole = registry.print_units(whole).expect("its frame at least");
+            // Nothing is answered where every value states its unit already.
+            let whole = registry
+                .print_units(whole)
+                .unwrap_or_else(|| Node::clone(whole));
             assert_eq!(one.children, whole.children);
         }
         assert_eq!(
