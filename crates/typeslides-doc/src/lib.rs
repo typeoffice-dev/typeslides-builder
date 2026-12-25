@@ -93,6 +93,7 @@ pub use plan::{
     PLAN, PlanCheck, PlanMemo, body_text, check_plan, compare_plan, planned_as, read_plan,
     slide_title, title_shape,
 };
+pub use properties::{Properties, titled_part};
 pub use recorded_ink::{RecordedStroke, ink_actions, ink_frame};
 pub use review::{
     Autofit, Capacity, Composition, Convention, EXCERPT_CHARS, ElementKind, ElementRecord, EmuBox,
@@ -103,7 +104,6 @@ pub use review::{
     placeholder_measures, placeholder_measures_with, review, review_of, scheme_uses,
     slide_overflows, slide_records, slide_records_of, slide_records_with,
 };
-pub use properties::Properties;
 pub use same::{
     ChartContent, ContentSummary, DeckDiff, ElementDiff, ElementName, FieldChange, Moved,
     SeriesContent, SlideChange, SlideContent, SlideDiff, SlideOrder, deck_diff, design_hash,
