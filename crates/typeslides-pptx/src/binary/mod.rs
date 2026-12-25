@@ -17,6 +17,7 @@ mod preset;
 mod record;
 mod sheet;
 mod text;
+mod unread;
 mod xml;
 
 use std::cell::Cell;
@@ -32,9 +33,11 @@ use escher::{Props, blip_store, prop};
 use record::{Record, kind};
 use sheet::{HeadersFooters, Scheme, Sheet, read_sheet};
 use text::{MasterStyle, Text, read_texts};
+use unread::{Left, PRESENTATION, Unread};
 use xml::{Colors, Context, Rels, esc, shape_numbers, style_levels, write_shapes};
 
 use crate::PptxError;
+use typecore_package::Finding;
 use typecore_package::limits::{Limit, LimitExceeded, Produced, ReadLimits};
 
 pub(crate) use document::is_binary_presentation;
@@ -64,7 +67,9 @@ struct ListEntry {
     texts: Vec<Arc<Text>>,
 }
 
-fn slide_list(doc: &Record<'_>, instance: u16) -> Vec<ListEntry> {
+/// The list of kind `instance` in `doc`: 0 the slides, 1 the masters, 2 the notes pages. A page
+/// listed again is counted in `unread`.
+fn slide_list(doc: &Record<'_>, instance: u16, unread: &mut Unread) -> Vec<ListEntry> {
     let Some(list) = doc
         .children()
         .find(|r| r.kind == kind::SLIDE_LIST_WITH_TEXT && r.instance == instance)
@@ -82,6 +87,7 @@ fn slide_list(doc: &Record<'_>, instance: u16) -> Vec<ListEntry> {
             let persist = r.u32(0).unwrap_or(0);
             repeated = !seen.insert(persist);
             if repeated {
+                unread.add(PRESENTATION, Left::RepeatedSlide);
                 continue;
             }
             entries.push((
@@ -143,13 +149,22 @@ fn refuse_past_cap(cx: &Context<'_>, name: &str, stop: Stop) -> Result<(), PptxE
     }
 }
 
-/// The package parts of the binary presentation `bytes`, decrypted with `password` when it is
-/// encrypted.
+/// A binary presentation converted.
+#[derive(Debug)]
+pub(crate) struct Converted {
+    /// The package's parts.
+    pub parts: Parts,
+    /// What the file holds that the parts do not: a finding per part it belongs to.
+    pub unread: Vec<Finding>,
+}
+
+/// The package of the binary presentation `bytes`, decrypted with `password` when it is
+/// encrypted, and what the file holds that is not in it.
 pub(crate) fn convert(
     bytes: &[u8],
     password: Option<&str>,
     limits: &ReadLimits,
-) -> Result<Parts, PptxError> {
+) -> Result<Converted, PptxError> {
     let streams = document::open(bytes, password, limits)?;
     let doc = streams
         .document_container()
@@ -234,16 +249,20 @@ pub(crate) fn convert(
     produced.check(&parts).map_err(PptxError::Limit)?;
     let hyperlinks = read_hyperlinks(&doc);
 
-    let master_list = slide_list(&doc, 1);
-    let slide_entries = slide_list(&doc, 0);
-    let notes_entries = slide_list(&doc, 2);
+    let mut unread = Unread::default();
+    // The part each persist object is written as.
+    let mut written: BTreeMap<u32, String> = BTreeMap::new();
+    let master_list = slide_list(&doc, 1, &mut unread);
+    let slide_entries = slide_list(&doc, 0, &mut unread);
+    let notes_entries = slide_list(&doc, 2, &mut unread);
 
     // Main masters: each a slide master with its theme; title masters become their main
     // master's title layout.
     let mut masters: Vec<Master> = Vec::new();
-    let mut title_masters: Vec<(u32, Sheet)> = Vec::new();
+    let mut title_masters: Vec<(u32, u32, Sheet)> = Vec::new();
     for e in &master_list {
         let Some(container) = streams.object(e.persist) else {
+            unread.add(PRESENTATION, Left::MissingSlide);
             continue;
         };
         let sheet = read_sheet(&container, &e.texts, &defaults);
@@ -253,16 +272,18 @@ pub(crate) fn convert(
                 styles.retain(|(t, _)| t != ty);
                 styles.push((*ty, st.clone()));
             }
+            let number = masters.len() + 1;
+            written.insert(e.persist, master_part(number));
             masters.push(Master {
                 slide_id: e.slide_id,
                 scheme: sheet.scheme.unwrap_or(DEFAULT_SCHEME),
                 styles,
                 sheet,
-                number: masters.len() + 1,
+                number,
                 title: None,
             });
         } else {
-            title_masters.push((e.slide_id, sheet));
+            title_masters.push((e.slide_id, e.persist, sheet));
         }
     }
     if masters.is_empty() {
@@ -282,37 +303,38 @@ pub(crate) fn convert(
     }
     let master_index = |id: u32| master_ids_by_index.get(&id).copied().unwrap_or(0);
 
-    let slides: Vec<(u32, Sheet)> = slide_entries
-        .iter()
-        .filter_map(|e| {
-            let c = streams
-                .object(e.persist)
-                .filter(|c| c.kind == kind::SLIDE)?;
-            Some((e.slide_id, read_sheet(&c, &e.texts, &defaults)))
-        })
-        .collect();
+    let mut slides: Vec<(u32, Sheet)> = Vec::new();
+    for e in &slide_entries {
+        let Some(c) = streams.object(e.persist).filter(|c| c.kind == kind::SLIDE) else {
+            unread.add(PRESENTATION, Left::MissingSlide);
+            continue;
+        };
+        slides.push((e.slide_id, read_sheet(&c, &e.texts, &defaults)));
+        written.insert(e.persist, slide_part(slides.len()));
+    }
     // Sorted by slide identifier, the first slide that names an identifier first, so a link to
     // a slide is a binary search.
     let mut slide_parts: Vec<(u32, String)> = slides
         .iter()
         .enumerate()
-        .map(|(i, (id, _))| (*id, format!("ppt/slides/slide{}.xml", i + 1)))
+        .map(|(i, (id, _))| (*id, slide_part(i + 1)))
         .collect();
     slide_parts.sort_by_key(|(id, _)| *id);
     slide_parts.dedup_by_key(|(id, _)| *id);
 
     // Layouts: every master has the eleven standard layouts; a title master's shapes go into
     // its main master's title layout, and each slide takes the layout its geometry names.
-    for (_, t) in &title_masters {
+    for (_, persist, t) in &title_masters {
         let main = master_index(t.master_id);
         if masters[main].title.is_none() {
             masters[main].title = Some(t.clone());
+            written.insert(*persist, layout_part(masters[main].number, 0));
         }
     }
     // The master each title master names, by the title master's slide identifier, the first
     // title master of an identifier winning.
     let mut title_main: BTreeMap<u32, usize> = BTreeMap::new();
-    for (id, t) in &title_masters {
+    for (id, _, t) in &title_masters {
         title_main.entry(*id).or_insert(master_index(t.master_id));
     }
     let slide_layout: Vec<(usize, usize)> = slides
@@ -340,7 +362,7 @@ pub(crate) fn convert(
             theme_xml(&m.scheme, &fonts, &m.styles).into_bytes(),
         ));
         content_types.push((theme_name.clone(), format!("{CT}theme+xml")));
-        let name = format!("ppt/slideMasters/slideMaster{}.xml", m.number);
+        let name = master_part(m.number);
         let mut rels = Rels::default();
         let mut layout_ids = String::new();
         for i in 0..STANDARD_LAYOUTS.len() {
@@ -413,8 +435,7 @@ pub(crate) fn convert(
         );
 
         for (i, layout) in STANDARD_LAYOUTS.iter().enumerate() {
-            let n = (m.number - 1) * STANDARD_LAYOUTS.len() + i + 1;
-            let lname = format!("ppt/slideLayouts/slideLayout{n}.xml");
+            let lname = layout_part(m.number, i);
             let mut lrels = Rels::default();
             lrels.add(
                 &format!("{REL}slideMaster"),
@@ -500,6 +521,9 @@ pub(crate) fn convert(
             .map(|(_, s)| style_levels(s, &cx))
             .unwrap_or_default();
         let name = "ppt/notesMasters/notesMaster1.xml".to_string();
+        if notes_master.is_some() {
+            written.insert(notes_master_ref, name.clone());
+        }
         let xml = format!(
             "{DECL}<p:notesMaster {NS}><p:cSld><p:bg><p:bgRef idx=\"1001\"><a:schemeClr val=\"bg1\"/></p:bgRef></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree></p:cSld><p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/><p:notesStyle>{notes_style}</p:notesStyle></p:notesMaster>"
         );
@@ -524,7 +548,7 @@ pub(crate) fn convert(
     let mut slide_ids = String::new();
     let mut notes_count = 0;
     for (i, ((_, slide), (main, layout_index))) in slides.iter().zip(&slide_layout).enumerate() {
-        let name = format!("ppt/slides/slide{}.xml", i + 1);
+        let name = slide_part(i + 1);
         let master = &masters[*main];
         let master_rects = layout_rects(master, *layout_index, width, height);
         // The first anchoring each placeholder type states: a type has one, however many
@@ -607,6 +631,7 @@ pub(crate) fn convert(
             notes_count += 1;
             let nsheet = read_sheet(&c, &notes.texts, &defaults);
             let nname = format!("ppt/notesSlides/notesSlide{notes_count}.xml");
+            written.insert(notes.persist, nname.clone());
             let mut nrels = Rels::default();
             nrels.add(
                 &format!("{REL}notesMaster"),
@@ -738,7 +763,35 @@ pub(crate) fn convert(
     }
     types.push_str("</Types>");
     parts.insert(0, ("[Content_Types].xml".into(), types.into_bytes()));
-    Ok(parts)
+    let pictures: Vec<bool> = media_names.iter().map(Option::is_some).collect();
+    unread::survey(
+        &mut unread,
+        &streams,
+        &doc,
+        &written,
+        &pictures,
+        &hyperlinks,
+    );
+    Ok(Converted {
+        parts,
+        unread: unread.findings(),
+    })
+}
+
+/// The part of slide `n`, counted from one.
+fn slide_part(n: usize) -> String {
+    format!("ppt/slides/slide{n}.xml")
+}
+
+/// The part of master `number`, counted from one.
+fn master_part(number: usize) -> String {
+    format!("ppt/slideMasters/slideMaster{number}.xml")
+}
+
+/// The part of the standard layout `index` of master `number`.
+fn layout_part(number: usize, index: usize) -> String {
+    let n = (number - 1) * STANDARD_LAYOUTS.len() + index + 1;
+    format!("ppt/slideLayouts/slideLayout{n}.xml")
 }
 
 fn rels_name(part: &str) -> String {
@@ -762,16 +815,7 @@ fn read_hyperlinks(doc: &Record<'_>) -> Vec<(u32, String, String)> {
             let string = |instance: u16| {
                 h.children()
                     .find(|r| r.kind == kind::CSTRING && r.instance == instance)
-                    .map(|r| {
-                        let units: Vec<u16> = r
-                            .data
-                            .as_chunks::<2>()
-                            .0
-                            .iter()
-                            .map(|u| u16::from_le_bytes(*u))
-                            .collect();
-                        String::from_utf16_lossy(&units)
-                    })
+                    .map(|r| r.string())
                     .unwrap_or_default()
             };
             Some((id, string(1), string(3)))
@@ -1131,12 +1175,9 @@ fn background_xml(props: Option<&Props>, cx: &Context<'_>, rels: &mut Rels) -> O
 
 /// A slide transition ([MS-PPT] `SlideShowSlideInfoAtom`): the effect, its direction, its
 /// speed and how the slide advances.
-fn transition_xml(t: sheet::Transition) -> String {
-    let speed = match t.speed {
-        0 => "slow",
-        1 => "med",
-        _ => "fast",
-    };
+/// The element of the transition `effect` with its variant `direction` ([MS-PPT]
+/// `SlideShowSlideInfoAtom`), empty for none; `None` for an effect the format does not name.
+fn transition_effect(effect: u8, direction: u8) -> Option<String> {
     let side = |d: u8| match d {
         0 => "l",
         1 => "u",
@@ -1151,43 +1192,52 @@ fn transition_xml(t: sheet::Transition) -> String {
         d => side(d - 4),
     };
     let dir_hv = |d: u8| if d == 0 { "horz" } else { "vert" };
-    let effect = match t.effect {
-        0 if t.direction == 0 => String::new(),
+    Some(match effect {
+        0 if direction == 0 => String::new(),
         0 => "<p:fade thruBlk=\"1\"/>".into(),
         1 => "<p:random/>".into(),
-        2 => format!("<p:blinds dir=\"{}\"/>", dir_hv(t.direction)),
-        3 => format!("<p:checker dir=\"{}\"/>", dir_hv(t.direction)),
-        4 => format!("<p:cover dir=\"{}\"/>", corner(t.direction)),
+        2 => format!("<p:blinds dir=\"{}\"/>", dir_hv(direction)),
+        3 => format!("<p:checker dir=\"{}\"/>", dir_hv(direction)),
+        4 => format!("<p:cover dir=\"{}\"/>", corner(direction)),
         5 => "<p:dissolve/>".into(),
         6 => "<p:fade/>".into(),
-        7 => format!("<p:pull dir=\"{}\"/>", corner(t.direction)),
-        8 => format!("<p:randomBar dir=\"{}\"/>", dir_hv(t.direction)),
-        9 => format!("<p:strips dir=\"{}\"/>", corner(t.direction)),
-        10 => format!("<p:wipe dir=\"{}\"/>", side(t.direction)),
+        7 => format!("<p:pull dir=\"{}\"/>", corner(direction)),
+        8 => format!("<p:randomBar dir=\"{}\"/>", dir_hv(direction)),
+        9 => format!("<p:strips dir=\"{}\"/>", corner(direction)),
+        10 => format!("<p:wipe dir=\"{}\"/>", side(direction)),
         11 => format!(
             "<p:zoom dir=\"{}\"/>",
-            if t.direction == 0 { "out" } else { "in" }
+            if direction == 0 { "out" } else { "in" }
         ),
         13 => format!(
             "<p:split orient=\"{}\" dir=\"{}\"/>",
-            if t.direction.is_multiple_of(2) {
+            if direction.is_multiple_of(2) {
                 "horz"
             } else {
                 "vert"
             },
-            if t.direction < 2 { "out" } else { "in" }
+            if direction < 2 { "out" } else { "in" }
         ),
         17 => "<p:diamond/>".into(),
         18 => "<p:plus/>".into(),
         19 => "<p:wedge/>".into(),
-        20 => format!("<p:push dir=\"{}\"/>", side(t.direction)),
-        21 => format!("<p:comb dir=\"{}\"/>", dir_hv(t.direction)),
+        20 => format!("<p:push dir=\"{}\"/>", side(direction)),
+        21 => format!("<p:comb dir=\"{}\"/>", dir_hv(direction)),
         22 => "<p:newsflash/>".into(),
         23 => "<p:fade/>".into(),
-        26 => format!("<p:wheel spokes=\"{}\"/>", t.direction.max(1)),
+        26 => format!("<p:wheel spokes=\"{}\"/>", direction.max(1)),
         27 => "<p:circle/>".into(),
-        _ => String::new(),
+        _ => return None,
+    })
+}
+
+fn transition_xml(t: sheet::Transition) -> String {
+    let speed = match t.speed {
+        0 => "slow",
+        1 => "med",
+        _ => "fast",
     };
+    let effect = transition_effect(t.effect, t.direction).unwrap_or_default();
     let advance = match (t.manual, t.advance_ms) {
         (true, Some(ms)) => format!(" advTm=\"{ms}\""),
         (false, Some(ms)) => format!(" advClick=\"0\" advTm=\"{ms}\""),
@@ -1372,7 +1422,7 @@ mod dump {
         let bytes = std::fs::read(path).unwrap();
         let streams = document::open(&bytes, None, &ReadLimits::default()).unwrap();
         let doc = streams.document_container().unwrap();
-        for e in slide_list(&doc, 0) {
+        for e in slide_list(&doc, 0, &mut Unread::default()) {
             let c = streams.object(e.persist).unwrap();
             let sheet = read_sheet(&c, &e.texts, &Arc::default());
             eprintln!(

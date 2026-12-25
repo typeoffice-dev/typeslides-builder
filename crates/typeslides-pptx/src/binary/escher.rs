@@ -73,6 +73,11 @@ impl Props {
             .or_else(|| self.base.as_ref()?.get(id))
     }
 
+    /// The properties this table states itself, by number, without those of the table under it.
+    pub fn stated(&self) -> impl Iterator<Item = (u16, u32)> + '_ {
+        self.values.iter().map(|(id, value)| (*id, *value))
+    }
+
     pub fn complex(&self, id: u16) -> Option<&[u8]> {
         self.complex
             .get(&id)

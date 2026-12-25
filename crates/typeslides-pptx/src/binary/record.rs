@@ -82,6 +82,18 @@ impl<'a> Record<'a> {
         None
     }
 
+    /// The UTF-16 text the data holds.
+    pub fn string(&self) -> String {
+        let units: Vec<u16> = self
+            .data
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|unit| u16::from_le_bytes(*unit))
+            .collect();
+        String::from_utf16_lossy(&units)
+    }
+
     pub fn u8(&self, at: usize) -> Option<u8> {
         self.data.get(at).copied()
     }
@@ -107,6 +119,24 @@ impl<'a> Record<'a> {
 #[derive(Clone)]
 pub(crate) struct Children<'a> {
     rest: &'a [u8],
+}
+
+impl<'a> Children<'a> {
+    /// The records before the next one of type `kind`, all of them when none is; `self` goes on
+    /// with that one.
+    pub fn before(&mut self, kind: u16) -> Children<'a> {
+        let from = self.rest;
+        loop {
+            let here = self.rest;
+            if self.next().is_some_and(|r| r.kind != kind) {
+                continue;
+            }
+            self.rest = here;
+            return Children {
+                rest: &from[..from.len() - here.len()],
+            };
+        }
+    }
 }
 
 impl<'a> Iterator for Children<'a> {
@@ -139,6 +169,7 @@ pub(crate) mod kind {
     pub const SLIDE_PERSIST_ATOM: u16 = 0x03F3;
     pub const MAIN_MASTER: u16 = 0x03F8;
     pub const SLIDE_SHOW_SLIDE_INFO_ATOM: u16 = 0x03F9;
+    pub const DRAWING_GROUP: u16 = 0x040B;
     pub const DRAWING: u16 = 0x040C;
     pub const COLOR_SCHEME_ATOM: u16 = 0x07F0;
     pub const FONT_COLLECTION: u16 = 0x07D5;
@@ -157,6 +188,7 @@ pub(crate) mod kind {
     pub const PERSIST_DIRECTORY_ATOM: u16 = 0x1772;
     pub const INTERACTIVE_INFO: u16 = 0x0FF2;
     pub const INTERACTIVE_INFO_ATOM: u16 = 0x0FF3;
+    pub const TEXT_INTERACTIVE_INFO_ATOM: u16 = 0x0FDF;
     pub const EX_OBJ_LIST: u16 = 0x0409;
     pub const EX_HYPERLINK: u16 = 0x0FD7;
     pub const EX_HYPERLINK_ATOM: u16 = 0x0FD3;
