@@ -232,10 +232,10 @@ impl ListedKit {
             }
         }
         // The cover is a picture beside the kit's files, not one of them.
-        if let Some(cover) = &self.cover {
-            if !is_picture_path(&cover.path) || paths.contains(&cover.path.to_ascii_lowercase()) {
-                return Some(ListedRefusal::Path(cover.path.clone()));
-            }
+        if let Some(cover) = &self.cover
+            && (!is_picture_path(&cover.path) || paths.contains(&cover.path.to_ascii_lowercase()))
+        {
+            return Some(ListedRefusal::Path(cover.path.clone()));
         }
         let all = || self.files.iter().chain(&self.cover);
         if let Some(file) = all().find(|f| !f.is_hashed()) {
@@ -280,9 +280,9 @@ impl ListedFile {
     }
 }
 
-/// Whether `path` is one a list states for the picture of a cover: every step of it is a name of ASCII letters, digits, `.`, `_` and `-` that starts
-/// with a letter or a digit, so that no system reads one as a drive, a folder above or a hidden
-/// file, and an address holds it as it is.
+/// Whether `path` is one a list states for the picture of a cover: every step of it is a name of
+/// ASCII letters, digits, `.`, `_` and `-` that starts with a letter or a digit, so that no system
+/// reads one as a drive, a folder above or a hidden file, and an address holds it as it is.
 fn is_picture_path(path: &str) -> bool {
     path.split('/').all(|step| {
         let mut letters = step.bytes();
