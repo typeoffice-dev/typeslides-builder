@@ -169,7 +169,8 @@ fn reference(ph: &p::Placeholder) -> PlaceholderRef {
 
 /// What changing the slide `slide` (its `Slide` element) to the layout `layout` does to each
 /// placeholder it writes: its pair, and for one without a pair that takes its content, the
-/// treatments it can have.
+/// treatments it can have. On the layout the slide follows already the plan tells the
+/// placeholders that layout lacks and what can be done about each.
 pub fn layout_change_plan(
     built: &Built,
     tree: &Node,
@@ -191,11 +192,6 @@ pub fn layout_change_plan(
             element: slide.to_string(),
         })?;
     let from = &deck.slides[index].layout;
-    if from == layout {
-        return Err(QueryError::edit(format!(
-            "{slide} follows layout {layout:?} already"
-        )));
-    }
     let (master, target) = deck
         .masters
         .iter()
@@ -288,12 +284,11 @@ pub fn layout_change_plan(
                 );
                 if let (PlaceholderContent::Title | PlaceholderContent::Text, Some(text)) =
                     (content, &text)
+                    && !empty
                 {
-                    if !empty {
-                        treatments.push(Treatment::Notes {
-                            paragraphs: text.split('\n').map(str::to_string).collect(),
-                        });
-                    }
+                    treatments.push(Treatment::Notes {
+                        paragraphs: text.split('\n').map(str::to_string).collect(),
+                    });
                 }
             }
             PlaceholderChange {
@@ -350,7 +345,9 @@ fn frame_literal(frame: &Rect) -> String {
 
 /// The edits of a layout change: the slide's `layout`, and for each placeholder the plan
 /// leaves without a pair the treatment `choices` name for it, its first (keep it where it
-/// stands) when they name none.
+/// stands) when they name none. A plan on the layout the slide follows already writes the
+/// treatments chosen alone. A placeholder chosen to move to the very one it pairs with, or moved
+/// on the layout its slide has, stands where the layout places it: its own `frame` goes.
 pub fn layout_change_edits(
     tree: &Node,
     plan: &LayoutChangePlan,
@@ -362,11 +359,31 @@ pub fn layout_change_edits(
     let at = |element: &str| Target::Path {
         element: element.to_string(),
     };
-    let mut edits = vec![AstEdit::SetProp {
-        target: at(&plan.slide),
-        prop: "layout".into(),
-        value: format!("{:?}", plan.to),
-    }];
+    let stays = plan.from == plan.to;
+    let mut edits = Vec::new();
+    if !stays {
+        edits.push(AstEdit::SetProp {
+            target: at(&plan.slide),
+            prop: "layout".into(),
+            value: format!("{:?}", plan.to),
+        });
+    }
+    let has_frame =
+        |element: &str| node_at(tree, element).is_some_and(|node| node.props.contains_key("frame"));
+    let unplaced = |element: &str| AstEdit::RemoveProp {
+        target: at(element),
+        prop: "frame".into(),
+    };
+    for change in &plan.placeholders {
+        let mut chosen = choices.iter().filter(|c| c.element == change.element);
+        let to_pair = chosen.any(|c| match &c.treatment {
+            Treatment::Move { to } => change.paired.as_ref() == Some(to),
+            Treatment::Keep { .. } | Treatment::Notes { .. } => false,
+        });
+        if to_pair && has_frame(&change.element) {
+            edits.push(unplaced(&change.element));
+        }
+    }
     let mut notes = Vec::new();
     for change in plan.placeholders.iter().filter(|c| c.paired.is_none()) {
         let chosen = choices.iter().find(|c| c.element == change.element);
@@ -378,7 +395,8 @@ pub fn layout_change_edits(
                 c.element
             )));
         }
-        let Some(treatment) = chosen.map(|c| &c.treatment).or(change.treatments.first()) else {
+        let default = change.treatments.first().filter(|_| !stays);
+        let Some(treatment) = chosen.map(|c| &c.treatment).or(default) else {
             continue;
         };
         let node = node_at(tree, &change.element).ok_or_else(|| QueryError::NoElement {
@@ -392,6 +410,9 @@ pub fn layout_change_edits(
                 value: frame_literal(frame),
             }),
             Treatment::Move { to } => {
+                if stays && has_frame(&change.element) {
+                    edits.push(unplaced(&change.element));
+                }
                 let idx = to.idx.map(|i| i.to_string());
                 if node.props.contains_key("placeholder") {
                     let value = match &idx {

@@ -213,12 +213,19 @@ fn every_swap_builds_as_the_full_build_and_writes_its_slide_alone() {
         "{plan}"
     );
 
-    // A layout change of a slide to the layout it follows is refused; the quarterly master
-    // has one layout, so the layout change itself is the next deck's.
+    // On the layout a slide follows, one whose placeholders all have their pair stays as it is;
+    // the quarterly master has one layout, so the layout change itself is the next deck's.
     let built = build(&files, ENTRY, None).expect("the deck builds");
     let root = tree(&files);
     let slide = path_of(&root, "Slide", "summary");
-    assert!(layout_change_plan(&built, &root, &slide, "title-content").is_err());
+    let plan = layout_change_plan(&built, &root, &slide, "title-content").expect("the plan");
+    assert!(
+        plan.placeholders.iter().all(|p| p.paired.is_some()),
+        "{plan:#?}"
+    );
+    let edits = layout_change_edits(&root, &plan, &[]).expect("the edits");
+    assert!(edits.is_empty(), "{edits:#?}");
+    assert!(layout_change_plan(&built, &root, &slide, "no-such-layout").is_err());
 }
 
 #[test]
