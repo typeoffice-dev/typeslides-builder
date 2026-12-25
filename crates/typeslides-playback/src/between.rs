@@ -70,8 +70,7 @@ fn changed(
         .slides
         .get(index)
         .ok_or(PlaybackError::NoSlide(index))?;
-    let kind = Transition::of(slide.slide.transition.as_deref(), &slide.key)
-        .ok_or(PlaybackError::NoTransition(index))?;
+    let kind = Transition::into_slide(deck, slide).ok_or(PlaybackError::NoTransition(index))?;
     composed((from, from_redraw), (into, into_redraw), &kind, t)
 }
 

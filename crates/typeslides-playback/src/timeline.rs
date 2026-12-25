@@ -123,6 +123,21 @@ pub(crate) enum Property {
 }
 
 impl Property {
+    /// Whether the property's values are numbers.
+    fn is_number(self) -> bool {
+        matches!(
+            self,
+            Self::X
+                | Self::Y
+                | Self::W
+                | Self::H
+                | Self::Rotation
+                | Self::Opacity
+                | Self::FontSize
+                | Self::Embedded(_)
+        )
+    }
+
     /// The property the attribute `name` names, whatever its case ([MS-OI29500] 2.1.1144).
     fn named(name: &str) -> Option<Self> {
         let name = name.to_ascii_lowercase();

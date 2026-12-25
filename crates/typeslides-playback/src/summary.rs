@@ -16,7 +16,7 @@ use crate::recorded::Recorded;
 use crate::slide_timing::SlideTiming;
 use crate::stage::{Rules, Stage};
 use crate::timeline::{Step, Timeline, Unplayed};
-use crate::transition::Transition;
+use crate::transition::{Transition, stated};
 
 /// How long a step of a sequence plays, in ms.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -148,7 +148,7 @@ impl SlideSummary {
         let timing = SlideTiming::read(deck, index, None, None);
         let read = &timing.timeline;
         let lengths = Lengths::of(read);
-        let t = slide.slide.transition.as_deref();
+        let t = stated(deck, slide).map(|(t, _)| t);
         let Recorded {
             inputs,
             media,

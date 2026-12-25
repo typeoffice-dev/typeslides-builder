@@ -287,7 +287,7 @@ impl SlideTimeline {
         let timing = SlideTiming::read(deck, index, palette, inherited.as_ref());
         targets.extend(inherited.map(|shown| shown.targets).unwrap_or_default());
         let morph_units = matches!(
-            Transition::of(slide.slide.transition.as_deref(), &slide.key).map(|t| t.kind),
+            Transition::into_slide(deck, slide).map(|t| t.kind),
             Some(TransitionKind::Morph(
                 MorphOption::ByWord | MorphOption::ByChar
             ))

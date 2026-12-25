@@ -200,3 +200,37 @@ fn an_effect_on_a_part_of_an_embedded_chart_plays_on_the_whole_object() {
     assert_eq!(at(&tl, 1000).filters[0].progress, 0.5);
     assert!(at(&tl, 2000).filters.is_empty());
 }
+
+#[test]
+fn the_ends_of_a_change_are_formulas_only_in_brackets() {
+    let width = |ends: &str| {
+        let anim = format!(
+            r#"<p:anim {ends} calcmode="lin" valueType="num"><p:cBhvr><p:cTn id="12" dur="1000"{HOLD}/>{TARGET}<p:attrNameLst><p:attrName>ppt_w</p:attrName></p:attrNameLst></p:cBhvr></p:anim>"#
+        );
+        let tl = played("emph", HOLD, &anim);
+        assert!(tl.unplayed().is_empty(), "{ends}: {:?}", tl.unplayed());
+        let wide = |ms| Some(tl.state(&At::step(1, ms)).shapes.get("2")?.w);
+        wide(0).zip(wide(1000)).map(|(first, last)| last / first)
+    };
+    // Each read from PowerPoint 16.114's movie of a box 240 pt wide.
+    for (ends, factor) in [
+        (r##"from="(#ppt_w)" to="(#ppt_w/2)""##, Some(0.5)),
+        (r##"to="(#ppt_w/2)""##, Some(0.5)),
+        (r##"by="(#ppt_w/2)""##, Some(1.5)),
+        (r##"from="(#ppt_w)" to="#ppt_w/2""##, None),
+        (r##"from="#ppt_w" to="(#ppt_w/2)""##, None),
+        (r##"to="#ppt_w/2""##, None),
+        (r##"from="#ppt_w" to="#ppt_h""##, None),
+        (r##"from="(#ppt_w)" to="(#ppt_w)/2""##, None),
+        (r##"from="(#ppt_w)" to="-(-#ppt_w/2)""##, None),
+        (r##"from="0.25" to="0.25/2""##, None),
+        (r##"by="#ppt_w/2""##, None),
+    ] {
+        let shown = width(ends);
+        let same = match (shown, factor) {
+            (Some(shown), Some(factor)) => (shown - factor).abs() < 1e-6,
+            (shown, factor) => shown.is_none_or(|f| (f - 1.0).abs() < 1e-9) && factor.is_none(),
+        };
+        assert!(same, "{ends}: {shown:?}, not {factor:?}");
+    }
+}

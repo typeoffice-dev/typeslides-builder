@@ -13,6 +13,7 @@ use typeslides_model::deck::Deck;
 use typeslides_model::schema::{p, p14, p232};
 
 use crate::laser::time_offset;
+use crate::transition::stated;
 
 /// Where a media file is.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -227,11 +228,7 @@ impl SlideSound {
                 Some((r.id.clone(), sound))
             })
             .collect();
-        out.transition = slide
-            .slide
-            .transition
-            .as_deref()
-            .and_then(|t| TransitionSound::of(t, rels));
+        out.transition = stated(deck, slide).and_then(|(t, rels)| TransitionSound::of(t, rels));
         out
     }
 }

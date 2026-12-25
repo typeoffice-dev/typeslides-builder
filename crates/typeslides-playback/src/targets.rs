@@ -462,7 +462,7 @@ pub(crate) fn drawn_by_slide(id: &str) -> bool {
 
 /// The master and the layout `slide` is made from, by their places in `deck`; `None` when it
 /// names no layout of the deck.
-fn made_from(deck: &Deck, slide: &Slide) -> Option<(usize, usize)> {
+pub(crate) fn made_from(deck: &Deck, slide: &Slide) -> Option<(usize, usize)> {
     deck.masters.iter().enumerate().find_map(|(m, master)| {
         let l = master.layouts.iter().position(|l| l.key == slide.layout)?;
         Some((m, l))

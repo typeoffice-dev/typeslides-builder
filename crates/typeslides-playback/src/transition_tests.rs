@@ -1,8 +1,17 @@
 //! Transitions drawn by the rules measured on PowerPoint 16.114's movie of the playback
 //! transition deck (`testing/vrt/cases/playback-transitions`).
 
-use crate::tests::{black_then_white, raster, share_of_b};
-use crate::transition;
+use typecore_model::relationship::{RelKind, RelTarget, Relationship};
+use typecore_ooxml::read_fragment;
+use typeslides_model::deck::Deck;
+use typeslides_model::schema::p;
+
+use crate::tests::{black_then_white, deck, raster, rest, share_of_b, slide_xml};
+use crate::transition::Toward;
+use crate::{
+    MediaSource, SlidePicture, SlideSound, SlideSummary, SlideTimeline, Transition, TransitionKind,
+    TransitionSound, transition, transition_into,
+};
 
 /// The share of the incoming (white) slide over the outgoing (black) one at points given as
 /// shares of the slide, the transition `body` drawn at `ms`.
@@ -248,4 +257,111 @@ fn a_random_transition_is_one_of_powerpoints_picks_seeded_by_the_slide() {
         "{:?}",
         played.approximated
     );
+}
+
+#[test]
+fn a_cut_through_black_holds_the_slide_before_for_half_its_length() {
+    // Read from PowerPoint 16.114's movie at lengths of 100 to 2000 ms: the slide before for the
+    // first half, black for the second, then the slide.
+    let d = deck(&[
+        slide_xml("", "FFFFFF", "", ""),
+        slide_xml(
+            "",
+            "FF0000",
+            r#"<p:transition spd="slow" p14:dur="1000"><p:cut thruBlk="1"/></p:transition>"#,
+            "",
+        ),
+    ]);
+    let t = Transition::of(d.slides[1].slide.transition.as_deref(), &d.slides[1].key)
+        .expect("a transition");
+    assert_eq!(t.duration, 1000);
+    assert!(!t.approximated());
+    for (ms, colour) in [
+        (0, [255, 255, 255]),
+        (490, [255, 255, 255]),
+        (510, [0, 0, 0]),
+        (990, [0, 0, 0]),
+        (1000, [255, 0, 0]),
+    ] {
+        let played = transition(&rest(&d, 0), &rest(&d, 1), &t, ms).expect("composes");
+        assert_eq!(raster(&played).0[..3], colour, "{ms}");
+    }
+}
+
+/// Two slides, the second stating `own`, over a layout that states `above`, under a master that
+/// states `top`.
+fn over_layout(own: &str, above: Option<&str>, top: Option<&str>) -> Deck {
+    let mut d = deck(&[
+        slide_xml("", "000000", "", ""),
+        slide_xml("", "FFFFFF", own, ""),
+    ]);
+    let key = d.slides[1].layout.clone();
+    let stated = |xml: Option<&str>| {
+        xml.map(|xml| {
+            let t = read_fragment::<p::SlideTransition>(xml.as_bytes()).expect("a transition");
+            Box::new(t)
+        })
+    };
+    for master in &mut d.masters {
+        master.master.transition = stated(top);
+    }
+    for layout in d.masters.iter_mut().flat_map(|m| &mut m.layouts) {
+        if layout.key == key {
+            layout.layout.transition = stated(above);
+            layout.rels.push(Relationship {
+                id: "rIdChime".into(),
+                kind: RelKind::Audio,
+                target: RelTarget::Asset("ppt/media/chime.wav".into()),
+            });
+        }
+    }
+    d
+}
+
+#[test]
+fn a_slide_without_a_transition_comes_in_by_its_layouts_or_its_masters() {
+    const NS: &str = r#"xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships""#;
+    let above = format!(
+        r#"<p:transition {NS} spd="slow" advClick="0" advTm="800"><p:push dir="u"/><p:sndAc><p:stSnd><p:snd r:embed="rIdChime" name="chime.wav"/></p:stSnd></p:sndAc></p:transition>"#
+    );
+    let top = format!(r#"<p:transition {NS} spd="med"><p:wipe dir="r"/></p:transition>"#);
+    let d = over_layout("", Some(&above), Some(&top));
+    let summary = SlideSummary::of(&d, 1).expect("a slide");
+    let push = Transition::of(
+        d.masters[0].layouts[0].layout.transition.as_deref(),
+        &d.slides[1].key,
+    );
+    assert!(push.is_some_and(|t| t.kind == TransitionKind::Push(Toward::Up)));
+    assert_eq!(summary.transition, push);
+    assert_eq!(summary.advance_after, Some(800));
+    assert!(!summary.advance_on_click);
+    let chime = SlideSound::read(&d, 1).transition;
+    assert!(
+        matches!(&chime, Some(TransitionSound::Start(s)) if s.source == MediaSource::Embedded("ppt/media/chime.wav".into())),
+        "{chime:?}"
+    );
+    let rests = [rest(&d, 0), rest(&d, 1)];
+    let timelines = [0, 1].map(|i| SlideTimeline::read(&d, i).expect("reads"));
+    let picture = |i: usize| SlidePicture {
+        rest: &rests[i],
+        timeline: &timelines[i],
+    };
+    assert!(transition_into(&d, 1, picture(0), picture(1), 500).is_ok());
+    // A slide that has a p:transition keeps to it, also where it names no transition.
+    let bare = r#"<p:transition advClick="0" advTm="1500"/>"#;
+    let d = over_layout(bare, Some(&above), Some(&top));
+    let summary = SlideSummary::of(&d, 1).expect("a slide");
+    assert_eq!(summary.transition, None);
+    assert_eq!(summary.advance_after, Some(1500));
+    assert_eq!(SlideSound::read(&d, 1).transition, None);
+    // Without one on the slide and on its layout the master's plays.
+    let d = over_layout("", None, Some(&top));
+    let summary = SlideSummary::of(&d, 1).expect("a slide");
+    let wipe = summary.transition.expect("the master's transition");
+    assert_eq!(
+        (wipe.kind, wipe.duration),
+        (TransitionKind::Wipe(Toward::Right), 750)
+    );
+    assert_eq!(summary.advance_after, None);
+    assert!(summary.advance_on_click);
 }
