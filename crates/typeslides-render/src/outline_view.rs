@@ -4,8 +4,9 @@
 //! pane's faces, at the pane's one size and in the pane's one colour, a title's bold and every
 //! other regular; a run's italic stays. A paragraph keeps its bullet or its number, and the pane
 //! indents it by its level alone: a bullet stands where the words of a paragraph without one
-//! start. Text boxes, tables, pictures and the date, footer and slide number placeholders are
-//! not listed.
+//! start. A title without words keeps its line, whether it writes a text body or none; a body
+//! that writes none is not listed, nor are text boxes, tables, pictures and the date, footer and
+//! slide number placeholders.
 //!
 //! Each placeholder is keyed as the slide keys it (`<slide key>/<place>`) and its characters are
 //! counted as the slide counts them, so a caret, a selection, an input method's composition and
@@ -13,6 +14,8 @@
 //! typed in either is the same edit of the placeholder's paragraphs.
 //!
 //! One edit: a call sets the one slide it names, whatever the deck's length.
+
+use std::borrow::Cow;
 
 use typecore_color::ResolvedColor;
 use typecore_draw::DisplayList;
@@ -73,22 +76,29 @@ pub enum OutlineRow {
     Body,
 }
 
+impl OutlineRow {
+    /// What the outline lists a placeholder of type `kind` (none: a content placeholder) as;
+    /// none for a type it does not list.
+    #[must_use]
+    pub fn of(kind: Option<&p::PlaceholderType>) -> Option<OutlineRow> {
+        match kind.unwrap_or(&p::PlaceholderType::Obj) {
+            p::PlaceholderType::Title | p::PlaceholderType::CtrTitle => Some(OutlineRow::Title),
+            p::PlaceholderType::Body | p::PlaceholderType::SubTitle | p::PlaceholderType::Obj => {
+                Some(OutlineRow::Body)
+            }
+            _ => None,
+        }
+    }
+}
+
 /// What the outline lists of `child`, or nothing.
 fn listed(child: &p::GroupShapeChoiceChoice) -> Option<(OutlineRow, &p::Shape)> {
     let p::GroupShapeChoiceChoice::Sp(shape) = child else {
         return None;
     };
-    shape.tx_body.as_ref()?;
     let ph = Placed::Shape(shape).placeholder()?;
-    match ph.type_.as_ref().unwrap_or(&p::PlaceholderType::Obj) {
-        p::PlaceholderType::Title | p::PlaceholderType::CtrTitle => {
-            Some((OutlineRow::Title, shape))
-        }
-        p::PlaceholderType::Body | p::PlaceholderType::SubTitle | p::PlaceholderType::Obj => {
-            Some((OutlineRow::Body, shape))
-        }
-        _ => None,
-    }
+    let row = OutlineRow::of(ph.type_.as_ref())?;
+    (row == OutlineRow::Title || shape.tx_body.is_some()).then_some((row, shape))
 }
 
 /// The elements of `tree` the outline lists, each with its place in it: the title first, then
@@ -105,6 +115,18 @@ pub(crate) fn places(tree: &p::GroupShape) -> Vec<(usize, OutlineRow, &p::Shape)
     out
 }
 
+/// `shape` with the paragraphs the outline lists of it: its own, or one without words where it
+/// writes none.
+fn with_paragraphs(shape: &p::Shape) -> Cow<'_, p::Shape> {
+    if shape.tx_body.as_deref().is_some_and(|b| !b.p.is_empty()) {
+        return Cow::Borrowed(shape);
+    }
+    let mut shape = shape.clone();
+    let body = shape.tx_body.get_or_insert_with(Box::default);
+    body.p.push(a::TextParagraph::default());
+    Cow::Owned(shape)
+}
+
 /// The shape tree of the slide at `index`.
 pub(crate) fn tree_of(deck: &Deck, index: usize) -> Option<&p::GroupShape> {
     let slide = &deck.slides.get(index)?.slide;
@@ -113,10 +135,11 @@ pub(crate) fn tree_of(deck: &Deck, index: usize) -> Option<&p::GroupShape> {
 
 /// The elements of the slide at `index` the outline lists, by their places in its shape tree and
 /// in the order [`render_outline_slide`] draws them, each with the number of paragraphs it
-/// holds. Nothing for a slide that lists none, or is not in the deck.
+/// holds, one for a title without words. Nothing for a slide that lists none, or is not in the
+/// deck.
 #[must_use]
 pub fn outline_rows(deck: &Deck, index: usize) -> Vec<(usize, OutlineRow, usize)> {
-    let paragraphs = |shape: &p::Shape| shape.tx_body.as_deref().map_or(0, |b| b.p.len());
+    let paragraphs = |shape: &p::Shape| shape.tx_body.as_deref().map_or(1, |b| b.p.len().max(1));
     tree_of(deck, index)
         .map(places)
         .unwrap_or_default()
@@ -202,7 +225,7 @@ fn draw_outline<'a>(
     for (at, row, shape) in tree.map(places).unwrap_or_default() {
         let key = format!("{}/{at}", slide.key);
         let edits = edits_of(composing, &key).map_or(&[][..], |c| c.edits);
-        let mut listed = in_outline(&scope, shape, row, outline, top);
+        let mut listed = in_outline(&scope, &with_paragraphs(shape), row, outline, top);
         let foot = body_foot(deck, &scope, &listed, edits, &options, index)?;
         let height = (foot - top).max(0.0);
         place(&mut listed, (0.0, top), (outline.width, height));
