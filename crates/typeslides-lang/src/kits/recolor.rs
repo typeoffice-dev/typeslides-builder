@@ -5,33 +5,27 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use typecore_color::SchemeColorKey;
 use typecore_doc::Files;
-use typecore_lang::QueryError;
 use typecore_lang::ast::{AstEdit, Target, lower, node_at};
 use typecore_registry::{Node, Prop};
 use typeslides_author::print_value;
 use typeslides_doc::{SourceEdit, hex_colors};
 
-use super::KitApplyPlan;
+use super::LiteralColor;
 use crate::ast::SLIDES_LANG;
 
-/// The edits that write the literal colors of `plan` as the theme color `color`, each where its
-/// element's source states it, its transforms kept. An element a list makes writes its color
-/// once.
-pub(super) fn recolored(
+/// The source edits that write the literal colors `colors` of the deck `files`, evaluated to
+/// `tree`, as the theme color `color`, each where its element's source states it, its transforms
+/// kept. An element a list makes writes its color once; a color its element's own source does
+/// not state, as one a variable gives, stays as it is.
+pub fn theme_color_edits<'c>(
     files: &Files,
     tree: &Node,
-    plan: &KitApplyPlan,
+    colors: impl IntoIterator<Item = &'c LiteralColor>,
     color: SchemeColorKey,
-) -> Result<Vec<SourceEdit>, QueryError> {
-    let taken_out = |element: &str, prop: &str| {
-        let mut calls = plan.calls.iter().filter(|call| call.element == element);
-        calls.any(|call| call.removed.iter().any(|removed| removed == prop))
-    };
-    let props: BTreeSet<(&str, &str)> = plan
-        .colors
-        .iter()
+) -> Vec<SourceEdit> {
+    let props: BTreeSet<(&str, &str)> = colors
+        .into_iter()
         .map(|c| (c.element.as_str(), c.prop.as_str()))
-        .filter(|(element, prop)| !taken_out(element, prop))
         .collect();
     let mut out: Vec<SourceEdit> = Vec::new();
     for (element, prop) in props {
@@ -64,7 +58,7 @@ pub(super) fn recolored(
             }
         }
     }
-    Ok(out)
+    out
 }
 
 /// Each literal color `value`, which stands at `path`, states ([`hex_colors`]): where the color

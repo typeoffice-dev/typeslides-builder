@@ -14,10 +14,10 @@ use typeslides_registry::Registry;
 use typeslides_registry::contract::DeckComponents;
 use typeslides_registry::kits::{self, KITS, KitPins, design_id, master_export};
 
-use super::recolor::recolored;
+use super::recolor::theme_color_edits;
 use super::{
-    InstalledKit, KitApplyPlan, KitCallChange, KitScope, KitTarget, copied, copy_into, diff,
-    kit_apply_plan, kit_master, master_edits, named, placed, remove_import,
+    InstalledKit, KitApplyPlan, KitCallChange, KitScope, KitTarget, LiteralColor, copied,
+    copy_into, diff, kit_apply_plan, kit_master, master_edits, named, placed, remove_import,
 };
 
 use crate::ast::config_json::kits_in;
@@ -115,7 +115,13 @@ pub fn kit_apply_edits(
     let mut lowered = lower(&SLIDES_LANG, files, Some(tree), &ast)?;
     lowered.extend(rekeys);
     if let Some(color) = answers.colors {
-        lowered.extend(recolored(files, tree, plan, color)?);
+        // A setting a swap takes out states no color any more.
+        let stays = |c: &&LiteralColor| {
+            let mut calls = plan.calls.iter().filter(|call| call.element == c.element);
+            !calls.any(|call| call.removed.contains(&c.prop))
+        };
+        let colors = plan.colors.iter().filter(stays);
+        lowered.extend(theme_color_edits(files, tree, colors, color));
     }
     if let (KitTarget::Kit(_), Some(name)) = (target, plan.kit.as_deref())
         && kit_master(tree, name).is_none()

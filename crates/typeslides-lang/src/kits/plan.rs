@@ -116,13 +116,13 @@ pub struct KitApplyPlan {
 }
 
 /// A slide of a built deck: its element, its layout's key and the master that holds it.
-struct SlideAt {
-    element: String,
+pub(super) struct SlideAt {
+    pub(super) element: String,
     layout: String,
-    master: usize,
+    pub(super) master: usize,
 }
 
-fn slides_of(built: &Built) -> Vec<SlideAt> {
+pub(super) fn slides_of(built: &Built) -> Vec<SlideAt> {
     let deck_model = DeckModel::of(built);
     let deck = &deck_model.deck;
     deck.slides
@@ -249,7 +249,7 @@ fn layout_for(
 
 /// Every call of a library contract the deck writes under `node`, once per JSX element: the
 /// calls a design draws are its design module's, which no edit writes.
-fn calls_in<'n>(
+pub(super) fn calls_in<'n>(
     registry: &Registry,
     files: &Files,
     node: &'n Node,
@@ -274,7 +274,7 @@ fn calls_in<'n>(
 }
 
 /// Every literal color the slide `node` and what it holds write in the deck's own modules.
-fn colors_in(files: &Files, node: &Node, out: &mut Vec<LiteralColor>) {
+pub(super) fn colors_in(files: &Files, node: &Node, out: &mut Vec<LiteralColor>) {
     if node.component == "Theme" || node.component == "ThemeOverride" {
         return;
     }

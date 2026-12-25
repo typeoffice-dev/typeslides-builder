@@ -21,6 +21,7 @@
 mod cover;
 mod edits;
 mod install;
+mod left;
 mod plan;
 mod recolor;
 
@@ -43,10 +44,12 @@ use typecore_lang::edited;
 pub use cover::kit_cover;
 pub use edits::{KitAnswers, apply_kit, deck_kits, kit_apply_edits, kit_design_edits};
 pub use install::{InstalledKit, KitCheck, KitDesignCheck, install_kit};
+pub use left::{CallLeft, ColorLeft, KitLeft, KitsLeft};
 pub use plan::{
     KitApplyPlan, KitCall, KitCallChange, KitScope, KitSlide, KitTarget, LiteralColor,
     kit_apply_plan, kit_masters, kits_in_use,
 };
+pub use recolor::theme_color_edits;
 
 /// The master component a deck's `tree` places from the copy of `kit`: the `Master` child of
 /// its presentation whose module is the copy's.

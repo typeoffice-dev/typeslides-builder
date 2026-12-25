@@ -17,8 +17,9 @@ use typeslides_doc::{
     DeckModel, ENTRY, Memo, SlidesMemo, SlidesWork, SourceEdit, build, evaluate, read_folder,
 };
 use typeslides_lang::{
-    InstalledKit, KitAnswers, KitCallChange, KitScope, KitTarget, beside_kit, install_kit,
-    kit_apply_edits, kit_apply_plan, kit_cover, kit_design_edits,
+    InstalledKit, KitAnswers, KitCallChange, KitScope, KitTarget, KitsLeft, LiteralColor,
+    beside_kit, install_kit, kit_apply_edits, kit_apply_plan, kit_cover, kit_design_edits,
+    theme_color_edits,
 };
 use typeslides_registry::Registry;
 use typeslides_registry::contract::{DeckComponents, SampleSpec};
@@ -628,6 +629,83 @@ fn literal_colors_become_the_theme_color_answered_in_the_same_patch() {
         recolored.contains("upColor={{ scheme: \"accent1\" }}"),
         "{recolored}"
     );
+}
+
+/// What a kit leaves on the slides of its master is what its plan named: the calls it has no
+/// design of and the literal colors. An edit has the slide it changed read again alone.
+#[test]
+fn what_a_kit_leaves_is_read_again_of_the_slide_an_edit_changed_alone() {
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let fonts = fonts();
+    let kit = installed(&harbor());
+    let mut files = deck();
+    let mut memo = Memo::default();
+    memo.build(&files, ENTRY, Some(&fonts), &Changed::All)
+        .expect("the deck builds");
+    let mut left = KitsLeft::default();
+    let mut read = |memo: &Memo, files: &Files| {
+        let tree = &memo.evaluated().expect("evaluated").root;
+        let built = memo.kept().expect("built");
+        let found = left.read(&registry, files, tree, built);
+        (found, left.slides_read())
+    };
+    assert_eq!(read(&memo, &files), (Vec::new(), 0), "no kit is applied");
+
+    let root = tree(&files);
+    let built = build(&files, ENTRY, Some(&fonts)).expect("the deck builds");
+    let target = KitTarget::Kit(&kit);
+    let plan = kit_apply_plan(
+        &registry,
+        &files,
+        &root,
+        &built,
+        target,
+        &KitScope::Deck,
+        Some(&fonts),
+    )
+    .expect("the plan");
+    let answers = KitAnswers::default();
+    let edits =
+        kit_apply_edits(&registry, &files, &root, target, &plan, &answers).expect("the edits");
+    through_memo(&mut memo, &mut files, &edits, &fonts);
+    let (found, slides) = read(&memo, &files);
+    let [of] = found.as_slice() else {
+        panic!("one kit: {found:#?}")
+    };
+    assert_eq!((of.kit.as_str(), of.version), ("harbor", plan.version));
+    assert_eq!(of.slides.len(), plan.slides.len());
+    assert_eq!(slides, plan.slides.len());
+    let named: Vec<(&str, &str)> = plan
+        .calls
+        .iter()
+        .filter(|c| c.change == KitCallChange::NoKitDesign)
+        .map(|c| (c.element.as_str(), c.component.as_str()))
+        .collect();
+    let calls: Vec<(&str, &str)> = of
+        .calls
+        .iter()
+        .map(|c| (c.element.as_str(), c.component.as_str()))
+        .collect();
+    assert_eq!(calls, named);
+    let colors: Vec<LiteralColor> = of.colors.iter().map(|c| c.color.clone()).collect();
+    assert_eq!(colors, plan.colors);
+
+    // The colors of one slide written as a color of the theme.
+    let green = of.colors.iter().find(|c| c.color.color == "#1B5E20");
+    let slide = green.expect("the color of the tile").slide;
+    let of_slide = of.colors.iter().filter(|c| c.slide == slide);
+    let edits = theme_color_edits(
+        &files,
+        &memo.evaluated().expect("evaluated").root,
+        of_slide.map(|c| &c.color),
+        SchemeColorKey::Accent1,
+    );
+    through_memo(&mut memo, &mut files, &edits, &fonts);
+    let (after, slides_after) = read(&memo, &files);
+    assert_eq!(slides_after, slides + 1, "the slide changed alone");
+    assert_eq!(after[0].calls, of.calls);
+    let others = of.colors.iter().filter(|c| c.slide != slide);
+    assert!(after[0].colors.iter().eq(others), "{after:#?}");
 }
 
 /// A kit is shown by its cover, a slide on its own master, and by the first block it draws.
