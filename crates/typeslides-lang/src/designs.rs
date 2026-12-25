@@ -260,12 +260,45 @@ pub(crate) fn removed_between(
 /// than the deck builds, which the refusal's message starts with.
 const DESIGN_NEEDS_CONTRACT: &str = "design-needs-contract";
 
+/// The refusal of `design` of `component`, which needs version `needed` of the contract, in a
+/// deck that builds it at version `version`.
+pub(crate) fn needs_contract(
+    component: &str,
+    design: &str,
+    needed: u32,
+    version: u32,
+) -> QueryError {
+    QueryError::edit(format!(
+        "{DESIGN_NEEDS_CONTRACT}: design {design} of {component} needs contract version {needed}, and the deck pins version {version}: update {component} first"
+    ))
+}
+
+/// The name of the refusal of an item of a team library that a deck has one of already, which the
+/// refusal's message starts with.
+const NAME_TAKEN: &str = "name-taken";
+
+/// The refusal of `item`, a component or a design of one, in a deck that has one of its name.
+pub(crate) fn name_taken(item: &str) -> QueryError {
+    QueryError::edit(format!("{NAME_TAKEN}: the deck has a {item} already"))
+}
+
+/// Whether the refusal `error` is the one named `name`.
+fn is_refusal(error: &QueryError, name: &str) -> bool {
+    matches!(error, QueryError::Edit { message } if message.split(':').next() == Some(name))
+}
+
+/// Whether `error` refuses an item of a team library for its name: the deck has a component or a
+/// design of that name.
+#[must_use]
+pub fn takes_name(error: &QueryError) -> bool {
+    is_refusal(error, NAME_TAKEN)
+}
+
 /// Whether `error` refuses a design until its component is updated in the deck: the design
 /// needs a newer version of the contract than the deck builds.
 #[must_use]
 pub fn needs_component_update(error: &QueryError) -> bool {
-    matches!(error, QueryError::Edit { message }
-        if message.split(':').next() == Some(DESIGN_NEEDS_CONTRACT))
+    is_refusal(error, DESIGN_NEEDS_CONTRACT)
 }
 
 /// The design `design` of `component` as an edit puts it into `deck`, a deck that pins the
@@ -309,11 +342,7 @@ fn own_version<'a>(
     version: u32,
     design: &str,
 ) -> Result<(Drawn<'a>, Option<LibraryPin>), QueryError> {
-    let needs = |design: &str, needed: u32| {
-        QueryError::edit(format!(
-            "{DESIGN_NEEDS_CONTRACT}: design {design} of {component} needs contract version {needed}, and the deck pins version {version}: update {component} first"
-        ))
-    };
+    let needs = |design: &str, needed: u32| needs_contract(component, design, needed, version);
     let own = deck.and_then(|d| d.get(component));
     if let Some((folder, (id, _))) = own.and_then(|f| Some((f, f.designs.get_key_value(design)?))) {
         // A kit design states the least contract version it draws, as a library design does.

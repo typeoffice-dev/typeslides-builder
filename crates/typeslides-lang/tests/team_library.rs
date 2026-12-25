@@ -17,7 +17,7 @@ use typeslides_lang::{
 use typeslides_registry::Registry;
 use typeslides_registry::contract::DeckComponents;
 
-const CONTRACT_V1: &str = r#"{
+pub(super) const CONTRACT_V1: &str = r#"{
   "id": "Badge",
   "version": 1,
   "level": "block",
@@ -38,7 +38,7 @@ const CONTRACT_V1: &str = r#"{
 const SIZE: &str = r#",
     { "name": "size", "type": "string", "description": "Its size." }"#;
 
-const DESIGN_V1: &str = r#"{
+pub(super) const DESIGN_V1: &str = r#"{
   "component": "Badge",
   "id": "basic",
   "version": 1,
@@ -47,7 +47,7 @@ const DESIGN_V1: &str = r#"{
 }
 "#;
 
-const MODULE_V1: &str = r#"import { P, R, Shape } from "@typeslides/components";
+pub(super) const MODULE_V1: &str = r#"import { P, R, Shape } from "@typeslides/components";
 
 export default function Basic({ label, frame }) {
   return (
@@ -59,7 +59,7 @@ export default function Basic({ label, frame }) {
 "#;
 
 /// A team folder holding version 1 of `Badge`, published and current.
-fn team() -> Files {
+pub(super) fn team() -> Files {
     [
         ("components/Badge/component.json", CONTRACT_V1),
         ("components/Badge/component.1.json", CONTRACT_V1),
@@ -74,11 +74,15 @@ fn team() -> Files {
     .collect()
 }
 
+/// The quarterly deck.
+pub(super) fn quarterly() -> Files {
+    read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
+        .expect("the quarterly deck reads")
+}
+
 /// The quarterly deck with a slide calling `Badge`.
-fn deck() -> Files {
-    let mut files =
-        read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
-            .expect("the quarterly deck reads");
+pub(super) fn deck() -> Files {
+    let mut files = quarterly();
     files.insert(
         "slides/extra.tsx".into(),
         br#"import { Slide, Title } from "@typeslides/components";
@@ -108,7 +112,7 @@ export default function Extra() {
 }
 
 /// `files` with `edits` applied: each makes a file or replaces a file's whole text.
-fn apply(files: &mut Files, edits: &[SourceEdit]) {
+pub(super) fn apply(files: &mut Files, edits: &[SourceEdit]) {
     for e in edits {
         assert_eq!((e.line, e.column), (1, 1), "{e:?}");
         assert_eq!(e.create, !files.contains_key(&e.file), "{e:?}");
@@ -116,7 +120,7 @@ fn apply(files: &mut Files, edits: &[SourceEdit]) {
     }
 }
 
-fn text(files: &Files, path: &str) -> String {
+pub(super) fn text(files: &Files, path: &str) -> String {
     String::from_utf8(files[path].clone()).unwrap()
 }
 
@@ -242,7 +246,7 @@ fn a_deck_component_call_is_a_block_with_its_design() {
 
 /// `team` with version 2 of `Badge`: its `label` is called `text`, `tone` "soft" is "quiet", and it
 /// has no `size`; and with version 2 of its design, which takes that contract.
-fn raised(mut team: Files) -> Files {
+pub(super) fn raised(mut team: Files) -> Files {
     let contract = CONTRACT_V1
         .replace("\"version\": 1", "\"version\": 2")
         .replace("\"name\": \"label\"", "\"name\": \"text\"")
@@ -367,7 +371,7 @@ fn rewritten(mut team: Files, from: &str, to: &str) -> Files {
 }
 
 /// Names that would write code of their own into the deck, or a call that does not read.
-const NO_NAMES: [&str; 5] = [
+pub(super) const NO_NAMES: [&str; 5] = [
     "a={alert(1)} b",
     "a/><Shape",
     "a {...evil} b",
@@ -570,7 +574,7 @@ fn a_deck_publishes_over_no_newer_version_and_no_other_component_of_the_name() {
 const BOXED: &str = "components/KpiTile/designs/boxed.tsx";
 
 /// The quarterly deck with a design `boxed` of the library's `KpiTile`, and a call of it.
-fn with_design() -> Files {
+pub(super) fn with_design() -> Files {
     let mut files = deck();
     let slide = text(&files, "slides/extra.tsx")
         .replace(

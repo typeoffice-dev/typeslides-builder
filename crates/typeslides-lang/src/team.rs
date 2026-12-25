@@ -17,6 +17,7 @@
 //! [`deck_component_cards`] lists a deck's own components with the labels and text their
 //! author wrote, for a gallery.
 
+mod beside;
 mod raise;
 mod upgrade;
 
@@ -35,9 +36,12 @@ use typeslides_registry::contract::files::{ContractFile, DesignFile, FormFile, t
 use typeslides_registry::contract::{DeckComponents, FOLDER, INDEX};
 use typeslides_registry::pins;
 
-use crate::ast::config_json::pins_of;
 use typecore_lang::QueryError;
 
+use crate::ast::config_json::pins_of;
+use crate::designs::needs_contract;
+
+pub use beside::{TeamOffers, beside_team, offered_files, team_item_checks};
 pub use raise::{RaiseBlocked, RaisedVersion, TeamRaise, team_raise_blocked, team_raise_edits};
 pub use upgrade::{TeamStep, TeamUpgrade, team_upgrade_edits, updatable_team_items};
 
@@ -146,37 +150,46 @@ fn write(files: &Files, path: &str, text: String) -> SourceEdit {
 
 /// The components of the team library whose files are `team`, by tag.
 pub fn team_components(team: &Files) -> Result<Vec<TeamComponent>, QueryError> {
-    let mut out: BTreeMap<String, TeamComponent> = BTreeMap::new();
+    let mut out = published(team);
+    for of in &mut out {
+        let current = format!("{FOLDER}/{}/component.json", of.component);
+        if team.contains_key(&current) {
+            of.label = json::<ContractFile>(team, &current)?.label;
+        }
+    }
+    Ok(out)
+}
+
+/// The versions the team library whose files are `team` has published of each component, by tag,
+/// none with a label: no record is read.
+fn published(team: &Files) -> Vec<TeamComponent> {
+    let mut out: BTreeMap<&str, TeamComponent> = BTreeMap::new();
     for path in team.keys() {
         let Some((component, file)) = team_file(path) else {
             continue;
         };
-        let entry = out
-            .entry(component.to_string())
-            .or_insert_with(|| TeamComponent {
-                component: component.to_string(),
-                label: None,
-                versions: Vec::new(),
-                designs: BTreeMap::new(),
-            });
+        let entry = out.entry(component).or_insert_with(|| TeamComponent {
+            component: component.to_string(),
+            label: None,
+            versions: Vec::new(),
+            designs: BTreeMap::new(),
+        });
         match file {
             TeamFile::Contract(Some(v)) => entry.versions.push(v),
-            TeamFile::Contract(None) => {
-                entry.label = json::<ContractFile>(team, path)?.label;
-            }
             TeamFile::Design(id, Some(v), "json") => {
                 entry.designs.entry(id).or_default().push(v);
             }
-            TeamFile::Design(..) | TeamFile::Strings(_) => {}
+            TeamFile::Contract(None) | TeamFile::Design(..) | TeamFile::Strings(_) => {}
         }
     }
-    for c in out.values_mut() {
-        c.versions.sort_unstable();
-        for versions in c.designs.values_mut() {
+    let mut out: Vec<TeamComponent> = out.into_values().collect();
+    for of in &mut out {
+        of.versions.sort_unstable();
+        for versions in of.designs.values_mut() {
             versions.sort_unstable();
         }
     }
-    Ok(out.into_values().collect())
+    out
 }
 
 /// The newest published version of each design of `component` that takes version `version` of its
@@ -224,12 +237,14 @@ pub struct TeamCopy {
 }
 
 /// The edits that copy version `version` of `item` from the team library `library`, whose files
-/// are `team`, into the deck whose files are `deck`. For a component: the contract of that
-/// version, the latest published version of each design that takes it, and the component's text,
-/// as the deck's `components/<component>/`; the tag's constant in `components/index.ts`; and the
-/// pins `{ "team": library, "version": n }` of the contract and each design. For a design of a
-/// library component: that version of the design and its pin, refused where the version of the
-/// component the deck builds with is older than the design takes.
+/// are `team`, into the deck whose files are `deck`, each a file made or written whole. For a
+/// component: the contract of that version, the latest published version of each design that
+/// takes it, and the component's text, as the deck's `components/<component>/`; the tag's
+/// constant in `components/index.ts`; and the pins `{ "team": library, "version": n }` of the
+/// contract and each design. For a design of a library component: that version of the design and
+/// its pin, refused as `design-needs-contract` where the version of the component the deck builds
+/// with is older than the design takes. The deck's `components/index.ts` and config alone are
+/// read to tell what the edits write.
 pub fn team_copy_edits(
     deck: &Files,
     library: &str,
@@ -237,114 +252,123 @@ pub fn team_copy_edits(
     item: &str,
     version: u32,
 ) -> Result<TeamCopy, QueryError> {
-    let component = match item.split_once('/') {
+    let Copied {
+        files,
+        designs,
+        requires,
+    } = copied(library, team, item, version)?;
+    let mut edits: Vec<SourceEdit> = files
+        .into_iter()
+        .map(|(path, text)| write(deck, &path, text))
+        .collect();
+    let mut pins = vec![(item.to_string(), version)];
+    match item.split_once('/') {
         Some((component, design)) => {
-            return design_copy(deck, library, team, (component, design), version);
+            let pinned = pins_of(deck).contract(component);
+            if let Some(needed) = requires.filter(|needed| *needed > pinned) {
+                return Err(needs_contract(component, design, needed, pinned));
+            }
         }
-        None => item,
-    };
-    if !is_component_name(component) {
-        return Err(QueryError::edit(format!(
-            "{component:?} of {library} is no name of a component"
-        )));
+        None => {
+            edits.extend(index_edit(deck, item)?);
+            let of_design = designs.iter();
+            pins.extend(of_design.map(|(id, v)| (pins::design_key(item, id), *v)));
+        }
     }
-    let folder = format!("{FOLDER}/{component}");
-    let contract_path = format!("{folder}/component.{version}.json");
-    if !team.contains_key(&contract_path) {
-        return Err(QueryError::edit(format!(
-            "{library} has published no version {version} of {component}"
-        )));
-    }
-    let contract: ContractFile = json(team, &contract_path)?;
-    check_props(&contract_path, contract.prop_names())?;
-    let mut edits = Vec::new();
-    edits.push(write(
-        deck,
-        &format!("{folder}/component.json"),
-        text(team, &contract_path)?.to_string(),
-    ));
-    let designs = designs_at(team, component, version)?;
-    let strings = team.keys().filter_map(|path| match team_file(path) {
-        Some((c, TeamFile::Strings(locale))) if c == component => Some(locale),
-        _ => None,
-    });
-    if designs.is_empty() {
-        return Err(QueryError::edit(format!(
-            "{library} has no published design of {component} that takes version {version}"
-        )));
-    }
-    for (id, v) in &designs {
-        edits.extend(design_files(deck, team, (component, id), *v)?.1);
-    }
-    for locale in strings {
-        let path = format!("{folder}/strings/{locale}.ftl");
-        edits.push(write(deck, &path, text(team, &path)?.to_string()));
-    }
-    if let Some(edit) = index_edit(deck, component)? {
-        edits.push(edit);
-    }
-    let mut pins = vec![(component.to_string(), version)];
-    pins.extend(
-        designs
-            .iter()
-            .map(|(id, v)| (format!("{component}/{id}"), *v)),
-    );
     edits.push(config_edit(deck, library, &pins)?);
     Ok(TeamCopy { edits, designs })
 }
 
+/// What a version of an item gives a deck.
+struct Copied {
+    /// The files of its folder, by their paths in the deck.
+    files: Vec<(String, String)>,
+    /// The design versions among them, by design id.
+    designs: BTreeMap<String, u32>,
+    /// The version of a library component a design of it takes; none for a component.
+    requires: Option<u32>,
+}
+
+/// What version `version` of `item` of the team library `library`, whose files are `team`, gives
+/// a deck.
+fn copied(library: &str, team: &Files, item: &str, version: u32) -> Result<Copied, QueryError> {
+    if let Some((component, design)) = item.split_once('/') {
+        let (record, files) = design_files(team, (component, design), version)?;
+        return Ok(Copied {
+            files,
+            designs: BTreeMap::from([(design.to_string(), version)]),
+            requires: Some(record.requires_contract),
+        });
+    }
+    if !is_component_name(item) {
+        return Err(QueryError::edit(format!(
+            "{item:?} of {library} is no name of a component"
+        )));
+    }
+    let folder = format!("{FOLDER}/{item}");
+    let published = format!("{folder}/component.{version}.json");
+    if !team.contains_key(&published) {
+        return Err(QueryError::edit(format!(
+            "{library} has published no version {version} of {item}"
+        )));
+    }
+    let contract: ContractFile = json(team, &published)?;
+    check_props(&published, contract.prop_names())?;
+    let mut files = vec![(
+        format!("{folder}/component.json"),
+        text(team, &published)?.to_string(),
+    )];
+    let designs = designs_at(team, item, version)?;
+    if designs.is_empty() {
+        return Err(QueryError::edit(format!(
+            "{library} has no published design of {item} that takes version {version}"
+        )));
+    }
+    for (id, v) in &designs {
+        files.extend(design_files(team, (item, id), *v)?.1);
+    }
+    for path in team.keys() {
+        if matches!(team_file(path), Some((c, TeamFile::Strings(_))) if c == item) {
+            files.push((path.clone(), text(team, path)?.to_string()));
+        }
+    }
+    Ok(Copied {
+        files,
+        designs,
+        requires: None,
+    })
+}
+
 /// The record of version `version` of `design` of `component` in the team folder `team`, and the
-/// edits that write it and its module as the deck's.
+/// files a deck holds it in: the record and its module, by their paths in the deck.
 fn design_files(
-    deck: &Files,
     team: &Files,
     (component, design): (&str, &str),
     version: u32,
-) -> Result<(DesignFile, Vec<SourceEdit>), QueryError> {
+) -> Result<(DesignFile, Vec<(String, String)>), QueryError> {
     let folder = format!("{FOLDER}/{component}/designs");
     let published = format!("{folder}/{design}.{version}.json");
     let mut record: DesignFile = json(team, &published)?;
     check_props(&published, design_names(&record))?;
-    let mut edits = Vec::new();
+    let mut files = Vec::new();
     if let FormFile::Tree(_) = record.form {
         // The deck's copy is the current file of its design, its module beside it.
         record.form = FormFile::Tree(format!("{design}.tsx"));
         let module = text(team, &format!("{folder}/{design}.{version}.tsx"))?;
-        let path = format!("{folder}/{design}.tsx");
-        edits.push(write(deck, &path, module.to_string()));
+        files.push((format!("{folder}/{design}.tsx"), module.to_string()));
     }
-    let path = format!("{folder}/{design}.json");
-    edits.push(write(deck, &path, written(&record)?));
-    Ok((record, edits))
+    files.push((format!("{folder}/{design}.json"), written(&record)?));
+    Ok((record, files))
 }
 
-/// [`team_copy_edits`] of a design the team made for the library component `component`.
-fn design_copy(
-    deck: &Files,
-    library: &str,
-    team: &Files,
-    (component, design): (&str, &str),
-    version: u32,
-) -> Result<TeamCopy, QueryError> {
-    let (record, mut edits) = design_files(deck, team, (component, design), version)?;
-    let pinned = pins_of(deck).contract(component);
-    if record.requires_contract > pinned {
-        return Err(QueryError::edit(format!(
-            "version {version} of {component}/{design} takes version {} of {component}, and the deck builds with {pinned}",
-            record.requires_contract
-        )));
-    }
-    let pins = [(pins::design_key(component, design), version)];
-    edits.push(config_edit(deck, library, &pins)?);
-    Ok(TeamCopy {
-        edits,
-        designs: BTreeMap::from([(design.to_string(), version)]),
-    })
+/// The line that names `component`'s tag in `components/index.ts`.
+fn constant(component: &str) -> String {
+    format!("export const {component} = {component:?};\n")
 }
 
 /// The edit that names `component`'s tag in `components/index.ts`, `None` where it does.
 fn index_edit(deck: &Files, component: &str) -> Result<Option<SourceEdit>, QueryError> {
-    let line = format!("export const {component} = {component:?};\n");
+    let line = constant(component);
     let old = match deck.get(INDEX) {
         Some(_) => text(deck, INDEX)?.to_string(),
         None => String::new(),

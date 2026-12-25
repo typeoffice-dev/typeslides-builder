@@ -110,7 +110,7 @@ pub use design_offers::{
 };
 pub use designs::{
     DesignSwap, HiddenContent, hidden_content, hidden_content_with, needs_component_update,
-    swap_design_edits,
+    swap_design_edits, takes_name,
 };
 pub use diff::{DiagnosticGroup, DiffReport, ElementChange, Snapshot, diff_report};
 pub use edit::{EditOutcome, EditRequest, LiveDeck, apply_edit};
@@ -184,8 +184,9 @@ pub use suggest::{
 };
 pub use team::{
     DeckComponentCard, DeckDesignCard, RaiseBlocked, RaisedVersion, TeamComponent, TeamCopy,
-    TeamRaise, TeamStep, TeamUpgrade, deck_component_cards, team_components, team_copy_edits,
-    team_raise_blocked, team_raise_edits, team_upgrade_edits, updatable_team_items,
+    TeamOffers, TeamRaise, TeamStep, TeamUpgrade, beside_team, deck_component_cards, offered_files,
+    team_components, team_copy_edits, team_item_checks, team_raise_blocked, team_raise_edits,
+    team_upgrade_edits, updatable_team_items,
 };
 pub use upgrade::{
     ComponentUpgrade, DesignUpgrade, ManualSite, updatable_components, upgrade_edits,

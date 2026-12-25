@@ -42,6 +42,7 @@ mod structure_source;
 mod structured;
 mod suggest;
 mod swap_edits;
+mod team_beside;
 mod team_library;
 mod value_source_map;
 mod values_design;
