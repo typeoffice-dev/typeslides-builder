@@ -62,6 +62,7 @@ def chart_slides(parts, picture=False):
 
 DECKS = {
     "view": chart_parts.deck_view,
+    "light": chart_parts.deck_light,
     "bars": chart_parts.deck_bars,
     "walls": chart_parts.deck_walls,
     "kinds": chart_parts.deck_kinds,

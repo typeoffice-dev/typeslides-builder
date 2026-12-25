@@ -155,6 +155,62 @@ def deck_view():
     return [(d, space(plot, v)) for d, v in cases]
 
 
+# A colour whose green is 0 and one whose red is: what a face adds to every channel alike reads apart
+# from the share of its colour it keeps.
+LIGHT_COLOURS = ("C80064", "0064C8")
+
+LIGHT_VIEWS = [
+    # (rotX, rotY), no perspective, the axes turned with the box: every quarter of the turn.
+    *[(0, y, False, 0) for y in (0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330)],
+    *[(20, y, False, 0) for y in (110, 160, 200, 250, 290, 340)],
+    *[(x, 20, False, 0) for x in (-90, -60, -30, -10, 45, 90)],
+    # Right-angle axes.
+    *[(0, y, True, None) for y in (30, 120, 210, 300)],
+    # The eye near the box.
+    *[(0, y, False, 100) for y in (0, 340)],
+    (0, 0, False, 30),
+]
+
+
+LIGHT_PIES = [
+    # (rotX, first slice, perspective).
+    *[(x, 0, 0) for x in (10, 30, 50, 70, 90)],
+    (30, 90, 0),
+    *[(x, 0, 30) for x in (30, 75)],
+    (75, 0, 100),
+]
+
+
+def light_pie():
+    """A 3D pie of two half circles in LIGHT_COLOURS without borders, the first on the right."""
+    points = "".join(
+        f'<c:dPt><c:idx val="{i}"/><c:bubble3D val="0"/>{sp(colour, "none")}</c:dPt>' for i, colour in enumerate(LIGHT_COLOURS))
+    ser = (f'<c:ser><c:idx val="0"/><c:order val="0"/><c:tx>{str_ref(["Share"], "Sheet1!$B$1")}</c:tx>{points}'
+           f"<c:cat>{str_ref(['A', 'B'])}</c:cat><c:val>{num_ref([1, 1])}</c:val></c:ser>")
+    return f'<c:pie3DChart><c:varyColors val="1"/>{ser}</c:pie3DChart>'
+
+
+def light_columns(shape="box"):
+    """The clustered columns of `view` in LIGHT_COLOURS."""
+    plot = bar_plot(shape=shape)
+    for old, new in zip(COLOURS, LIGHT_COLOURS):
+        plot = plot.replace(f'val="{old}"', f'val="{new}"')
+    return plot
+
+
+def deck_light():
+    """3D clustered columns, cylinders and a pie of two colours under views from every side."""
+    def named(x, y, right_angle, p):
+        return f"rotX {x} rotY {y} rAngAx {int(right_angle)}" + ("" if p is None else f" perspective {p}")
+
+    cases = [(named(x, y, r, p), space(light_columns(), view3d(x, y, r_ang=r, perspective=p))) for x, y, r, p in LIGHT_VIEWS]
+    cases += [(f"cylinders, {named(x, y, False, 0)}", space(light_columns("cylinder"), view3d(x, y, r_ang=False, perspective=0)))
+              for x, y in ((0, 0), (30, 200))]
+    cases += [(f"pie, {named(x, y, False, p)}", space(light_pie(), view3d(x, y, r_ang=False, perspective=p), ""))
+              for x, y, p in LIGHT_PIES]
+    return cases
+
+
 def deck_bars():
     """Groupings, directions, shapes and gap depth under the default view."""
     v = view3d()

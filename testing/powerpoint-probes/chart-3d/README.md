@@ -19,6 +19,7 @@ decks through `testing/reference render` (`$REFERENCE` names a built binary to u
 | Deck | What it states | What is read |
 | --- | --- | --- |
 | `view` | clustered 3D columns under the default view, rotX 0 to 30 and -20, rotY 0 to 340, rAngAx 0 with perspective 0, 30 and 100, depthPercent 30 and 300, hPercent 50 and 200, no `c:view3D` | picture, tick marks, solids |
+| `light` | clustered 3D columns of C80064 and 0064C8 (one with no green, one with no red, so what a face adds to every channel reads apart from the share of its colour it keeps) under every quarter of rotY, rotX -90 to 90, rAngAx 1 past 90 degrees and perspective 100 and 30; cylinders seen from the front and from behind; a pie of two halves at rotX 10 to 90 and perspective 0, 30 and 100 | picture, tick marks, solids |
 | `bars` | 3D columns clustered, stacked, percent stacked and standard (series axis), bars, gapDepth 0, 50 and 500, gapWidth 30, three series, each `c:shape` on the group and on one series | picture, tick marks, solids |
 | `walls` | floor, side wall and back wall filled and bordered, thickness 0 and 10, under rAngAx 0 and rotX -20; no walls stated; a floor alone 20 thick | picture, tick marks, solids |
 | `kinds` | line 3D, area 3D standard and stacked, pie 3D at rotX 30 and 75, an exploded slice, hPercent 50; surface 3D plain, wireframe and with band formats; the top-view surface (contour) plain, with band formats and wireframe | picture, tick marks, solids |
@@ -69,5 +70,19 @@ PowerPoint 16.114 for Mac, macOS 26.6, Korean interface, PNGs by pdftocairo at 9
   its foreground and background colours.
 - **3D plot**: the PDF holds the plot body (walls, floor, gridlines, bars, slices, surfaces) as one
   300 dpi picture, and the tick marks and labels as vector strokes and text. A bar's faces are each
-  one flat colour: of E04040 the front E14040, the top AB3030, the right side 8F2828, the left side
-  and the bottom 581818 (`solids`).
+  one flat colour while the eye is far: of E04040 the front E14040, the top AB3030, the right side
+  8F2828, the left side and the bottom 581818 under right-angle axes (`solids`).
+- **Light** (`light`, 2026-12-26): a face keeps `0.4 + 0.75 x N.L` of its colour, `L` (0.4, 0.6, 1)
+  normalised, right, up and toward the viewer, and adds `255 x 0.22 x (R.V)^8` levels of white,
+  `R` the light's mirror image in the face and `V` the way to the viewer; each of the two is cut to a
+  whole level. Under right-angle axes the light stands still and `V` runs along the slanting depth,
+  `(sin rotY, sin rotX, -1)`. Where the axes turn, the light's `x` takes the sign of `sin rotY` and
+  its depth that of `cos rotY`: the front at 30 and the back at 150 and 210 degrees drew the same
+  C90064 of C80064, and either side 800040. The flat faces of the 28 columns drew these colours to
+  the level, the tops one level darker. At perspective 100 the white falls evenly from a front's top
+  to its foot (19, 16, 13, 11, 8, 5, 2), so it is worked out at the corners. A pie's light stands
+  still in the view at (-1, 1, 1): `c:rotY` turns the slices and not the light.
+- **Camera** (`light`, `view`, `kinds`, `walls`, 2026-12-26): with the axes turned, the field of view
+  is as high as the plot and the eye stands 1.029 times the least distance that shows the whole solid
+  away, beside its middle so that the solid stands evenly in the field. The tick marks of every
+  turned column slide, of the surfaces and of the walls 10 thick lie within 0.3 pt of it.
