@@ -8,7 +8,7 @@ use typecore_doc::Files;
 use typecore_model::assets::{AssetError, AssetId, Assets, DocumentFiles, FileBytes};
 
 /// The files of `base` with those of `own` at their paths, in place of its own there.
-pub(crate) struct Beside<'f> {
+pub struct Beside<'f> {
     base: &'f dyn DocumentFiles,
     own: Files,
 }
@@ -16,6 +16,12 @@ pub(crate) struct Beside<'f> {
 impl<'f> Beside<'f> {
     pub(crate) fn new(base: &'f dyn DocumentFiles, own: Files) -> Self {
         Beside { base, own }
+    }
+
+    /// The files that stand in front, by their paths: what an edit that keeps them writes.
+    #[must_use]
+    pub fn own(&self) -> &Files {
+        &self.own
     }
 }
 

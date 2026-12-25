@@ -80,6 +80,7 @@ use typecore_registry::Node;
 pub use typecore_layout::Frame;
 
 pub use ast::{SLIDES_LANG, SlidesLang};
+pub use beside::Beside;
 pub use blocks::{Block, BlockDesign, BlockKind, SlideBlocks, blocks, blocks_in};
 pub use build_diff::{BuildSources, deck_diff_of, slide_node};
 pub use calls::{NewCall, design_facets, new_call, sample_subject};
@@ -115,7 +116,7 @@ pub use expect::{ContentCache, Expect, unexpected_between};
 pub use frames::{call_frame, preview_frame};
 pub use kits::{
     InstalledKit, KitAnswers, KitApplyPlan, KitCall, KitCallChange, KitCheck, KitDesignCheck,
-    KitScope, KitSlide, KitTarget, LiteralColor, apply_kit, deck_kits, install_kit,
+    KitScope, KitSlide, KitTarget, LiteralColor, apply_kit, beside_kit, deck_kits, install_kit,
     kit_apply_edits, kit_apply_plan, kit_cover, kit_design_edits, kit_masters, kits_in_use,
 };
 pub use layout::{

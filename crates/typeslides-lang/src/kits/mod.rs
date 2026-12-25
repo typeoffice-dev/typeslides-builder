@@ -27,12 +27,14 @@ mod recolor;
 use crate::ast::SLIDES_LANG;
 use typecore_author::edit::{import_name, relative_specifier};
 use typecore_doc::Files;
+use typecore_model::assets::DocumentFiles;
 use typecore_registry::{Child, Node};
 use typeslides_author::index;
 use typeslides_doc::{CONFIG, SourceEdit};
 use typeslides_registry::kits::{KITS, KitFinding, MASTER, master_export};
 
 use crate::ast::config_json::kits_in;
+use crate::beside::Beside;
 use crate::migrate::{names, specifier_range};
 use typecore_lang::QueryError;
 use typecore_lang::ast::{AstEdit, Target, lower, source_edit, text};
@@ -86,24 +88,58 @@ fn copied(
     let KitTarget::Kit(kit) = target else {
         return Ok(files.clone());
     };
-    let (name, version) = named(kit)?;
+    let (name, _) = named(kit)?;
     let mut edits = Vec::new();
     if master && kit_master(tree, name).is_none() {
         edits.extend(master_edits(files, tree, name)?);
     }
     let (mut out, _) = edited(files, &edits)?;
-    let prefix = format!("{KITS}/{name}/");
-    out.retain(|p, _| !p.starts_with(&prefix));
-    out.extend(kit.copy());
-    let config = out
-        .get(CONFIG)
-        .map(|b| String::from_utf8_lossy(b).into_owned())
-        .unwrap_or_else(|| "{}\n".into());
-    out.insert(
-        CONFIG.into(),
-        kits_in(&config, &[(name.to_string(), Some(version))])?.into_bytes(),
-    );
+    copy_into(&mut out, kit)?;
     Ok(out)
+}
+
+/// Puts the copy of `kit` into the deck's files `files`, in place of an older one, and records
+/// its version in their config.
+fn copy_into(files: &mut Files, kit: &InstalledKit) -> Result<(), QueryError> {
+    let (name, version) = named(kit)?;
+    let prefix = format!("{KITS}/{name}/");
+    files.retain(|p, _| !p.starts_with(&prefix));
+    files.extend(kit.copy());
+    let config = config_with(files.get(CONFIG).map(Vec::as_slice), name, version)?;
+    files.insert(CONFIG.into(), config);
+    Ok(())
+}
+
+/// The config `held` with the version `version` of the kit `name` recorded; a new one where the
+/// deck has none.
+fn config_with(held: Option<&[u8]>, name: &str, version: u32) -> Result<Vec<u8>, QueryError> {
+    let config = held.map_or_else(
+        || "{}\n".into(),
+        |bytes| String::from_utf8_lossy(bytes).into_owned(),
+    );
+    Ok(kits_in(&config, &[(name.to_owned(), Some(version))])?.into_bytes())
+}
+
+/// The deck's files with the copy of `kit` and its version in the config laid over them, its
+/// master placed nowhere: what a design of a kit the deck holds no copy of is previewed,
+/// inserted and swapped in with. An edit that uses the design writes [`Beside::own`] too.
+///
+/// # Errors
+///
+/// A kit that does not install, and a config of the deck that does not read.
+pub fn beside_kit<'f>(
+    files: &'f dyn DocumentFiles,
+    kit: &InstalledKit,
+) -> Result<Beside<'f>, QueryError> {
+    let (name, version) = named(kit)?;
+    let held = files.contains(CONFIG).then(|| files.read(CONFIG));
+    let held = held
+        .transpose()
+        .map_err(|e| QueryError::edit(e.to_string()))?;
+    let mut own: Files = kit.copy();
+    let config = config_with(held.as_deref(), name, version)?;
+    own.insert(CONFIG.into(), config);
+    Ok(Beside::new(files, own))
 }
 
 /// The name and version of an installed kit that installs.

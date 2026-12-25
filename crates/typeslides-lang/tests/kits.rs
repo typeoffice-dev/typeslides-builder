@@ -17,11 +17,11 @@ use typeslides_doc::{
     DeckModel, ENTRY, Memo, SlidesMemo, SlidesWork, SourceEdit, build, evaluate, read_folder,
 };
 use typeslides_lang::{
-    InstalledKit, KitAnswers, KitCallChange, KitScope, KitTarget, install_kit, kit_apply_edits,
-    kit_apply_plan, kit_cover, kit_design_edits,
+    InstalledKit, KitAnswers, KitCallChange, KitScope, KitTarget, beside_kit, install_kit,
+    kit_apply_edits, kit_apply_plan, kit_cover, kit_design_edits,
 };
 use typeslides_registry::Registry;
-use typeslides_registry::contract::SampleSpec;
+use typeslides_registry::contract::{DeckComponents, SampleSpec};
 use typeslides_registry::kits::KitReason;
 
 use crate::common;
@@ -445,6 +445,32 @@ fn one_kit_design_put_in_copies_the_kit_and_builds_its_slide_alone() {
     let kept = slides_work(&memo).slides_layout_reused - slides_before.slides_layout_reused;
     assert_eq!((laid_out, kept), (1, laid_first - 1));
     assert!(String::from_utf8_lossy(&files[SUMMARY]).contains("design=\"harbor/figure\""));
+}
+
+#[test]
+fn a_kit_laid_beside_a_deck_offers_its_designs_and_names_the_files_an_edit_writes() {
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let kit = installed(&harbor());
+    let files = deck();
+    let beside = beside_kit(&files, &kit).expect("the kit beside the deck");
+    let held = DeckComponents::of_files(&registry, &beside);
+    let designs = held.design_ids(&registry, "KpiTile");
+    assert!(
+        designs.iter().any(|id| id == "harbor/figure"),
+        "{designs:?}"
+    );
+    let own = DeckComponents::of_files(&registry, &files);
+    assert!(own.kit("harbor").is_none(), "the deck itself holds no kit");
+
+    // The files in front are those the edit that puts one design in writes beside the call.
+    let root = tree(&files);
+    let head = path_of(&root, "KpiTile", "head");
+    let edits = kit_design_edits(&registry, &files, &root, &kit, &head, "figure");
+    let written: Files = applied(&files, &edits.expect("the edits"))
+        .into_iter()
+        .filter(|(path, bytes)| path != SUMMARY && files.get(path) != Some(bytes))
+        .collect();
+    assert_eq!(*beside.own(), written);
 }
 
 #[test]

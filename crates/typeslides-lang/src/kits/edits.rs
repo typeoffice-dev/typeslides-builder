@@ -16,8 +16,8 @@ use typeslides_registry::kits::{self, KITS, KitPins, design_id, master_export};
 
 use super::recolor::recolored;
 use super::{
-    InstalledKit, KitApplyPlan, KitCallChange, KitScope, KitTarget, copied, diff, kit_apply_plan,
-    kit_master, master_edits, named, placed, remove_import,
+    InstalledKit, KitApplyPlan, KitCallChange, KitScope, KitTarget, copied, copy_into, diff,
+    kit_apply_plan, kit_master, master_edits, named, placed, remove_import,
 };
 
 use crate::ast::config_json::kits_in;
@@ -201,18 +201,7 @@ pub fn kit_design_edits(
     let mut lowered = lower(&SLIDES_LANG, files, Some(tree), &swap.edits)?;
     lowered.extend(swap.rekeys);
     let (mut after, _) = edited(files, &lowered)?;
-    let prefix = format!("{KITS}/{name}/");
-    after.retain(|p, _| !p.starts_with(&prefix));
-    after.extend(kit.copy());
-    let config = after
-        .get(CONFIG)
-        .map(|b| String::from_utf8_lossy(b).into_owned())
-        .unwrap_or_else(|| "{}\n".into());
-    let version = kit.check.version.unwrap_or(1);
-    after.insert(
-        CONFIG.into(),
-        kits_in(&config, &[(name.to_string(), Some(version))])?.into_bytes(),
-    );
+    copy_into(&mut after, kit)?;
     Ok(diff(files, &after))
 }
 
