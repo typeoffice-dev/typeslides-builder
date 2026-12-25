@@ -770,7 +770,7 @@ CLI는 `typeslides diff <덱> <파일.pptx> --json`이다.
 | `normalise` | `dirty`, `smtClean`, `err`, `lang` 지우기 | 정규화 |
 
 허용 거리는 덱 정책의 `alignmentTolerance`이고, 정책이 없으면 가져오기 설정의 `layoutTolerance`(기본 0.1cm)다. 정리 항목은
-슬라이드마다 계산해 슬라이드 빌드 해시로 캐시한다. CLI는 `typeslides suggest <덱> [--settings <가져오기 설정>] --json`이고 `layoutTolerance`를 가져오기 설정 파일에서 읽는다. MCP 도구는 `restructure_suggestions`다.
+슬라이드마다 계산하고, 슬라이드의 빌드 해시 · 트리에서의 위치 · 모듈 원문이 모두 같으면 계산해 둔 목록을 다시 쓴다(모양이 바뀌지 않는 정리 항목은 원문만 바꾸므로 빌드 해시만으로는 구별하지 못한다). CLI는 `typeslides suggest <덱> [--settings <가져오기 설정>] --json`이고 `layoutTolerance`를 가져오기 설정 파일에서 읽는다. MCP 도구는 `restructure_suggestions`다.
 
 ## 증분 검토
 
