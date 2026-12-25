@@ -19,11 +19,11 @@ use typeslides_doc::ENTRY;
 use typeslides_lang::{
     DeckContext, FillRequest, PatternHit, PatternOrigin, Placement, UnitChoice, UnitKind, UnitTo,
     built, describe_deck, pairings_read, pattern_candidates, pattern_fill, pattern_fit_in,
-    pattern_layout, pattern_layout_in, run, search_patterns, search_patterns_in,
+    pattern_layout, pattern_layout_in, patterns_by_name, run, search_patterns, search_patterns_in,
     slide_content_units, swap_pattern_edits,
 };
 use typeslides_registry::Registry;
-use typeslides_registry::contract::RecordCache;
+use typeslides_registry::contract::{RecordCache, SampleSpec};
 
 /// The pairings and records read are counted for the whole process, and the drawings are kept
 /// by content for it: the tests of this file run one at a time, so the counts one test reads
@@ -466,6 +466,21 @@ fn the_candidates_of_a_slide_include_the_deck_patterns_and_the_kit_designs() {
     // The first list of `Duel` takes every item, so its required second list takes none and
     // the pattern is left out, as a library pattern in that case is.
     assert!(found.iter().all(|c| c.pattern != "Duel"), "{found:#?}");
+    // Chosen by name it is there after those that take the slide, with what it lacks.
+    let named = patterns_by_name(
+        Registry::shared(),
+        &deck.files,
+        &deck.built,
+        &deck.tree,
+        &deck.context,
+        &path_of(&deck.tree, "Slide", "two"),
+    )
+    .expect("the patterns");
+    assert_eq!(named[..found.len()], found[..]);
+    let duel = named.iter().find(|c| c.pattern == "Duel");
+    let unfilled = &duel.expect("the pattern").unfilled;
+    let unfilled: Vec<&str> = unfilled.iter().map(|u| u.role.as_str()).collect();
+    assert_eq!(unfilled, ["second"]);
     // A kit's design of a library pattern is a candidate beside the library's own designs.
     assert_eq!(of("Cover", "harbor/plain").layout.as_deref(), Some("title"));
     assert!(
@@ -499,6 +514,7 @@ fn a_slide_is_filled_into_a_deck_pattern_and_a_kit_design() {
             &deck.built,
             &deck.tree,
             request,
+            &SampleSpec::default(),
         )
     };
     let written = |fill: &typeslides_lang::PatternFill| {

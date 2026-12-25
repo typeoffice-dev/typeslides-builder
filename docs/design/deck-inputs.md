@@ -751,7 +751,7 @@ CLI는 `typeslides diff <덱> <파일.pptx> --json`이다.
 | --- | --- |
 | `slide_content_units(built, slide)` | 슬라이드 내용의 단위 목록: 제목, 부제, 글 항목(문단이나 목록 항목), 수치(값과 이름표), 차트, 표, 그림, 인용. 단위마다 역할 종류와 표준 역할 이름([component-model.md](component-model.md) 「역할 어휘」), 요소 경로, 출처 키, 글자 |
 | `pattern_candidates(built, slide)` | 단위를 역할에 받을 수 있는 패턴과 그 디자인 목록. 대상 덱에 다시 배치한 수용량으로 넘치지 않고 옮기는 단위 수, 계획 의도와의 일치 순서로 정렬한다 |
-| `pattern_fill(pattern, design, mapping)` | 대응(단위 → 역할, 발표자 노트, 자유 위치로 남기기, 버리기)대로 역할 값을 채운 패턴 호출과, `pattern_layout`이 고른 `layout`을 쓴 슬라이드 모듈 TSX. 슬라이드 키와 발표자 노트는 그대로 둔다 |
+| `pattern_fill(pattern, design, mapping)` | 대응(단위 → 역할, 발표자 노트, 자유 위치로 남기기, 버리기)대로 역할 값을 채운 패턴 호출과, `pattern_layout`이 고른 `layout`을 쓴 슬라이드 모듈 TSX. 슬라이드 키와 발표자 노트는 그대로 둔다. 단위가 채우지 않는 필수 역할에는 패턴의 샘플을 쓰고 `sampled`에 이름을 적는다 |
 
 출력은 `typeslides_author::print_deck`의 출력기로 쓴다. MCP 도구는 `pattern_candidates`, `pattern_fill`이다.
 

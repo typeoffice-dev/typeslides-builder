@@ -363,6 +363,13 @@ pub fn slide_content_units(
     Ok(reader.out)
 }
 
+/// A required role of a slide pattern that none of a slide's content units fills.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct UnfilledRole {
+    pub role: String,
+    pub kind: RoleKind,
+}
+
 /// A slide pattern and design that takes a slide's content units.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct PatternCandidate {
@@ -379,6 +386,10 @@ pub struct PatternCandidate {
     /// The units a role would take but its capacity on the deck does not hold, by element.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overflowing: Vec<String>,
+    /// The required roles no unit fills, which [`pattern_fill`](crate::pattern_fill) writes the
+    /// pattern's sample in. A pattern with any is one of [`patterns_by_name`] alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unfilled: Vec<UnfilledRole>,
     /// Whether one of the pattern's intents is the slide's planned intent.
     pub intended: bool,
     /// The mapping [`pattern_fill`](crate::pattern_fill) writes the call from: each unit a
@@ -410,19 +421,28 @@ fn takes(role: &RoleView, unit: &ContentUnit) -> bool {
     }
 }
 
+/// What becomes of a slide's units in a pattern, as [`PatternCandidate`] tells it.
+struct Mapped {
+    mapping: Vec<UnitChoice>,
+    moved: usize,
+    overflowing: Vec<String>,
+    unfilled: Vec<UnfilledRole>,
+}
+
 /// The mapping of `units` to the roles of `contract`: each role, in its order, takes the
 /// units it takes that no role before it took, as many as its room holds; a unit past its room
-/// overflows. `None` where a required role takes no unit.
+/// overflows.
 fn mapping(
     contract: &PatternView,
     units: &[ContentUnit],
     layout: Option<&LayoutInfo>,
     pairs: &RolePlaceholders,
-) -> Option<(Vec<UnitChoice>, usize, Vec<String>)> {
+) -> Mapped {
     let mut taken = vec![false; units.len()];
     let mut out = Vec::new();
     let mut moved = 0;
     let mut overflowing = Vec::new();
+    let mut unfilled = Vec::new();
     for role in &contract.roles {
         // What the role takes on the deck, as `search_patterns_in` tells it.
         let room = slot_on(layout, role, pairs);
@@ -461,10 +481,18 @@ fn mapping(
             .iter()
             .any(|u| matches!(&u.to, UnitTo::Role { role: r } if *r == role.name));
         if role.required && !filled {
-            return None;
+            unfilled.push(UnfilledRole {
+                role: role.name.clone(),
+                kind: role.kind,
+            });
         }
     }
-    Some((out, moved, overflowing))
+    Mapped {
+        mapping: out,
+        moved,
+        overflowing,
+        unfilled,
+    }
 }
 
 /// The slide patterns and designs that take the content units of the slide at `slide` (its
@@ -473,6 +501,22 @@ fn mapping(
 /// the slide's planned intent, then those placed on a layout of the deck. A pattern a required
 /// role of which no unit fills is left out.
 pub fn pattern_candidates(
+    registry: &Registry,
+    files: &Files,
+    built: &Built,
+    tree: &Node,
+    context: &DeckContext,
+    slide: &str,
+) -> Result<Vec<PatternCandidate>, QueryError> {
+    let mut found = patterns_by_name(registry, files, built, tree, context, slide)?;
+    found.retain(|candidate| candidate.unfilled.is_empty());
+    Ok(found)
+}
+
+/// Every slide pattern and design of the library and of the deck, for one a person chooses by
+/// name: what becomes of the content units of the slide at `slide` in each, in the order of
+/// [`pattern_candidates`], those with a required role no unit fills after all others.
+pub fn patterns_by_name(
     registry: &Registry,
     files: &Files,
     built: &Built,
@@ -490,14 +534,14 @@ pub fn pattern_candidates(
         }
         patterns.push((view, designs));
     }
-    candidates_of(&sources, &patterns, files, built, tree, context, slide)
+    placings_of(&sources, &patterns, files, built, tree, context, slide)
 }
 
 /// A slide pattern with its designs, each with the slide layout type it is placed by.
 pub(crate) type PatternDesigns = Vec<(PatternView, Vec<(String, Option<String>)>)>;
 
-/// [`pattern_candidates`] over the slide patterns `patterns`, each with its designs.
-pub(crate) fn candidates_of(
+/// [`patterns_by_name`] over the slide patterns `patterns`, each with its designs.
+fn placings_of(
     sources: &PatternSources<'_>,
     patterns: &PatternDesigns,
     files: &Files,
@@ -528,9 +572,12 @@ pub(crate) fn candidates_of(
                 .as_deref()
                 .and_then(|id| layouts.iter().copied().find(|l| l.id == id));
             let pairs = sources.pairing(contract, design);
-            let Some((mapping, moved, overflowing)) = mapping(contract, &units, on, &pairs) else {
-                continue;
-            };
+            let Mapped {
+                mapping,
+                moved,
+                overflowing,
+                unfilled,
+            } = mapping(contract, &units, on, &pairs);
             out.push(PatternCandidate {
                 pattern: contract.id.clone(),
                 design: design.clone(),
@@ -538,14 +585,18 @@ pub(crate) fn candidates_of(
                 moved,
                 units: units.len(),
                 overflowing,
+                unfilled,
                 intended: intent.is_some_and(|i| contract.intents.contains(&i)),
                 mapping,
             });
         }
     }
     out.sort_by(|a, b| {
-        b.moved
-            .cmp(&a.moved)
+        a.unfilled
+            .is_empty()
+            .cmp(&b.unfilled.is_empty())
+            .reverse()
+            .then(b.moved.cmp(&a.moved))
             .then(b.intended.cmp(&a.intended))
             .then(b.layout.is_some().cmp(&a.layout.is_some()))
     });
@@ -732,7 +783,7 @@ mod tests {
             of(&QUOTE, &QUOTE_BASIC),
             of(&POINTS, &POINTS_BASIC),
         ];
-        let found = candidates_of(
+        let found = placings_of(
             &PatternSources::library(),
             &contracts,
             &files,
@@ -746,8 +797,15 @@ mod tests {
             .iter()
             .map(|c| (c.pattern.as_str(), c.moved, c.intended))
             .collect();
-        // No unit is a quote, so the quote pattern is left out; the pair overflows by one.
-        assert_eq!(order, [("PointsSlide", 4, true), ("PairSlide", 3, false)]);
+        // The quote pattern takes no unit and leaves its quote unfilled, so it comes last though it
+        // has the planned intent as the points have; the pair overflows by one.
+        let expected = [
+            ("PointsSlide", 4, true),
+            ("PairSlide", 3, false),
+            ("QuoteSlide", 0, true),
+        ];
+        assert_eq!(order, expected);
+        assert!(!found[2].unfilled.is_empty(), "{:#?}", found[2]);
         assert_eq!(found[1].overflowing.len(), 1, "{:#?}", found[1]);
         assert_eq!(found[0].layout.as_deref(), Some("obj"));
 
@@ -761,6 +819,7 @@ mod tests {
             DesignRef {
                 id: POINTS_BASIC.id,
                 layout_type: POINTS_BASIC.layout_type,
+                sample: None,
             },
             &found[0].mapping,
         )

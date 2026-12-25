@@ -5,41 +5,56 @@
 
 use crate::common;
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use typeslides_lang::SLIDES_LANG;
 
-use typecore_doc::Files;
+use typecore_doc::{Built, Files};
 use typecore_lang::ast::lower;
 use typeslides_doc::{DeckModel, ENTRY, read_folder};
 use typeslides_lang::{
-    FillRequest, UnitKind, built, describe_deck, pattern_candidates, pattern_fill, run,
-    slide_content_units,
+    FillRequest, UnitChoice, UnitKind, UnitTo, built, describe_deck, pattern_candidates,
+    pattern_fill, run, slide_content_units,
 };
 use typeslides_registry::Registry;
-use typeslides_registry::contract::Level;
+use typeslides_registry::contract::{Level, SampleSpec};
 
 fn quarterly() -> Files {
     read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
         .expect("the quarterly deck reads")
 }
 
+/// The quarterly deck of `files` with a slide layout for a picture beside its one of a title and
+/// contents.
+fn with_a_picture_layout(mut files: Files) -> Files {
+    let module = "masters/corporate.tsx";
+    let master = String::from_utf8(files[module].clone()).expect("UTF-8");
+    let picture = r#"      <Layout id="picture" name="그림" type="picTx">
+        <Shape key="title" placeholder={{ type: "title" }} />
+        <Shape key="picture" placeholder={{ type: "pic", idx: 1 }}
+               frame={{ x: "1.27cm", y: "4.45cm", width: "15.4cm", height: "12.6cm" }} />
+      </Layout>
+    </Master>"#;
+    assert_eq!(master.matches("    </Master>").count(), 1, "{master}");
+    let master = master.replace("    </Master>", picture);
+    files.insert(module.into(), master.into_bytes());
+    files
+}
+
+/// The path of the results slide's element, as the build of `deck` recorded it.
+fn results(deck: &Built) -> String {
+    let slides = &DeckModel::of(deck).deck.slides;
+    let index = slides.iter().position(|s| s.key == "results");
+    let site = &deck.sites.units[index.expect("the results slide")];
+    let element = site.element.as_ref().expect("the slide's element");
+    element.path.to_string()
+}
+
 #[test]
 fn the_library_slide_patterns_take_the_results_slide_and_the_best_fills_it() {
     let files = quarterly();
     let (deck, tree) = built(run(&files, ENTRY, None)).expect("the deck builds");
-    // The slide's element path, as the build recorded it.
-    let index = DeckModel::of(&deck)
-        .deck
-        .slides
-        .iter()
-        .position(|s| s.key == "results")
-        .expect("the results slide");
-    let slide = deck.sites.units[index]
-        .element
-        .as_ref()
-        .expect("the slide's element")
-        .path
-        .to_string();
+    let slide = results(&deck);
     let units = slide_content_units(&files, &tree, &slide).expect("the units");
     let kinds: Vec<UnitKind> = units.iter().map(|u| u.kind).collect();
     assert_eq!(
@@ -85,10 +100,68 @@ fn the_library_slide_patterns_take_the_results_slide_and_the_best_fills_it() {
             design: Some(best.design.clone()),
             units: best.mapping.clone(),
         },
+        &SampleSpec::default(),
     )
     .expect("the best candidate's mapping fills the slide");
     assert_eq!(Some(&fill.layout), best.layout.as_ref());
     let edits = lower(&SLIDES_LANG, &files, Some(&tree), &fill.edits).expect("the edits lower");
     let after = common::applied(&files, &edits);
     built(run(&after, ENTRY, None)).expect("the filled deck builds");
+}
+
+#[test]
+fn a_pattern_chosen_by_name_holds_its_sample_where_no_unit_fills_a_required_role() {
+    let files = with_a_picture_layout(quarterly());
+    let (deck, tree) = built(run(&files, ENTRY, None)).expect("the deck builds");
+    let slide = results(&deck);
+    let units = slide_content_units(&files, &tree, &slide).expect("the units");
+    let title = units.iter().find(|u| u.kind == UnitKind::Title);
+    let title = title.expect("the slide's title").element.clone();
+    let filled = |files: &Files, pattern: &str| {
+        let request = FillRequest {
+            slide: slide.clone(),
+            pattern: pattern.into(),
+            design: None,
+            units: vec![UnitChoice {
+                element: title.clone(),
+                path: Vec::new(),
+                to: UnitTo::Role {
+                    role: "title".into(),
+                },
+            }],
+        };
+        let example = SampleSpec {
+            texts: BTreeMap::from([("alt".to_string(), "What the picture shows".to_string())]),
+            ..SampleSpec::default()
+        };
+        pattern_fill(Registry::shared(), files, &deck, &tree, &request, &example)
+    };
+    let written = |pattern: &str| {
+        let fill = filled(&files, pattern).unwrap_or_else(|e| panic!("{pattern}: {e}"));
+        let edits = lower(&SLIDES_LANG, &files, Some(&tree), &fill.edits).expect("the edits lower");
+        let after = common::applied(&files, &edits);
+        built(run(&after, ENTRY, None)).unwrap_or_else(|e| panic!("{pattern}: {e:?}"));
+        let text = String::from_utf8(after["slides/results.tsx"].clone()).expect("UTF-8");
+        (fill.sampled, text)
+    };
+    // An optional role stays empty and is not named.
+    let (sampled, text) = written("SectionBreak");
+    assert!(sampled.is_empty(), "{sampled:?}");
+    assert!(!text.contains("subtitle"), "{text}");
+    let (sampled, text) = written("ChartCommentary");
+    assert_eq!(sampled, ["chart", "points"], "{text}");
+    let (sampled, text) = written("PictureCaption");
+    assert_eq!(sampled, ["picture", "alt"]);
+    assert!(text.contains("alt=\"What the picture shows\""), "{text}");
+
+    // A deck that holds no picture has none for a picture role.
+    let bare = files.iter().filter(|(path, _)| !path.ends_with(".png"));
+    let bare: Files = bare
+        .map(|(path, file)| (path.clone(), file.clone()))
+        .collect();
+    let refused = filled(&bare, "PictureCaption").expect_err("no picture in the deck");
+    assert!(
+        refused.to_string().contains("requires the role picture"),
+        "{refused}"
+    );
 }

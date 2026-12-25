@@ -7,24 +7,28 @@
 //! A pattern call writes its `design` always, so a contract version whose default design
 //! changes never changes how the slide looks.
 
-use crate::ast::SLIDES_LANG;
+use std::collections::BTreeMap;
 use std::ptr;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use typecore_author::edit::jsx_attribute;
+use typecore_author::edit::{jsx_attribute, value_code};
 use typecore_author::element_at;
 use typecore_doc::Built;
 use typecore_doc::Files;
 use typecore_registry::{Child, Node, Prop};
+use typeslides_author::print_element_with;
 use typeslides_doc::DeckModel;
 use typeslides_registry::Registry;
-use typeslides_registry::contract::{DESIGN_PROP, DeckComponents, RoleKind};
+use typeslides_registry::contract::{DESIGN_PROP, DeckComponents, RoleKind, SampleSpec};
 
+use crate::ast::SLIDES_LANG;
+use crate::calls::new_call;
 use crate::component_swap::{ComponentSwap, swap_component_edits};
 use crate::pattern_fit::place;
-use crate::pattern_sources::{PatternSources, PatternView};
+use crate::pattern_sources::{PatternSources, PatternView, RoleView};
+use crate::previews::{SampleDeck, deck_picture};
 use typecore_lang::QueryError;
 use typecore_lang::ast::ops::param_range;
 use typecore_lang::ast::{AstEdit, ParamValue, Target, node_at, text};
@@ -73,6 +77,9 @@ pub struct PatternFill {
     pub design: String,
     /// The slide layout the slide follows once filled.
     pub layout: String,
+    /// The required roles no unit fills, which hold the pattern's sample for their author to
+    /// write over.
+    pub sampled: Vec<String>,
     pub edits: Vec<AstEdit>,
 }
 
@@ -125,11 +132,16 @@ fn slide_of<'t>(tree: &'t Node, path: &str) -> Option<&'t Node> {
 }
 
 /// A design of a pattern with the slide layout type it is placed by.
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone, Copy)]
 pub(crate) struct DesignRef<'d> {
     pub id: &'d str,
     pub layout_type: Option<&'d str>,
+    /// What a required role no unit fills holds; without it such a role refuses the fill.
+    pub sample: Option<SampleCall<'d>>,
 }
+
+/// A call of the pattern holding its sample, made where a required role needs a value of it.
+pub(crate) type SampleCall<'c> = &'c dyn Fn() -> Result<Node, QueryError>;
 
 /// [`pattern_fill`] for the records themselves.
 pub(crate) fn fill_with(
@@ -228,18 +240,19 @@ pub(crate) fn fill_with(
             UnitTo::Free => {}
         }
     }
-    if let Some(missing) = contract.roles.iter().find(|r| {
-        r.required
-            && !values.iter().any(|(name, _)| *name == r.name)
-            && !(r.kind == RoleKind::Component && !children.is_empty())
-    }) {
-        return Err(QueryError::edit(format!(
-            "{} requires the role {}, which no unit fills",
-            contract.id, missing.name
-        )));
-    }
+    let missing: Vec<&RoleView> = contract
+        .roles
+        .iter()
+        .filter(|r| {
+            r.required
+                && !values.iter().any(|(name, _)| *name == r.name)
+                && !(r.kind == RoleKind::Component && !children.is_empty())
+        })
+        .collect();
+    let sampled = sample_values(files, contract, &missing, design.sample)?;
     let mut attributes = format!(" {}", jsx_attribute(DESIGN_PROP, &print_string(design.id)));
     let mut text_children = Vec::new();
+    let mut written_roles: Vec<(&RoleView, String)> = Vec::new();
     for (name, vs) in &values {
         let meta = contract.role(name).expect("a role the loop above found");
         let written = if meta.kind == RoleKind::List {
@@ -247,11 +260,20 @@ pub(crate) fn fill_with(
         } else {
             vs.join(" + \" \" + ")
         };
+        written_roles.push((meta, written));
+    }
+    for (meta, held) in missing.iter().copied().zip(sampled) {
+        match held {
+            Held::Value(code) => written_roles.push((meta, code)),
+            Held::Elements(code) => children.push(code),
+        }
+    }
+    for (meta, written) in written_roles {
         if meta.children {
             text_children.push(format!("{{{written}}}"));
         } else {
             attributes.push(' ');
-            attributes.push_str(&jsx_attribute(name, &written));
+            attributes.push_str(&jsx_attribute(&meta.name, &written));
         }
     }
     children.extend(text_children);
@@ -323,23 +345,99 @@ pub(crate) fn fill_with(
         pattern: contract.id.clone(),
         design: design.id.to_string(),
         layout,
+        sampled: missing.iter().map(|r| r.name.to_string()).collect(),
         edits,
     })
 }
 
+/// What a role takes of the pattern's sample.
+enum Held {
+    /// The value of its prop, as code.
+    Value(String),
+    /// The elements that stand in the call for a component role, as code.
+    Elements(String),
+}
+
+/// What each of the roles `missing` of `contract` takes of `sample`, in their order.
+///
+/// # Errors
+///
+/// `edit` for a role with no sample: every one without `sample`, and a picture role in a deck
+/// that holds no picture.
+fn sample_values(
+    files: &Files,
+    contract: &PatternView,
+    missing: &[&RoleView],
+    sample: Option<SampleCall<'_>>,
+) -> Result<Vec<Held>, QueryError> {
+    let Some(first) = missing.first() else {
+        return Ok(Vec::new());
+    };
+    let unfilled = |role: &RoleView| {
+        QueryError::edit(format!(
+            "{} requires the role {}, which no unit fills",
+            contract.id, role.name
+        ))
+    };
+    let call = sample.ok_or_else(|| unfilled(first))?()?;
+    let held = missing.iter().map(|role| {
+        let elements = || {
+            let nodes = call.children.iter().filter_map(|child| match child {
+                Child::Node(node) => Some(print_element_with(node, &|_| None).0),
+                Child::Text(_) => None,
+            });
+            Some(nodes.collect::<String>()).filter(|code| !code.is_empty())
+        };
+        let text = || {
+            let text = text_of(&call);
+            (!text.is_empty()).then(|| print_string(&text))
+        };
+        match role.kind {
+            RoleKind::Component => elements().map(Held::Elements),
+            RoleKind::Picture if deck_picture(files).is_none() => None,
+            _ => {
+                let prop = call.props.get(role.name.as_str());
+                let code = prop.map(|value| value_code(value, &|_| None));
+                code.or_else(|| role.children.then(text).flatten())
+                    .map(Held::Value)
+            }
+        }
+        .ok_or_else(|| unfilled(role))
+    });
+    held.collect()
+}
+
 /// The edits that write the request's slide as a call of its slide pattern, the content
-/// units placed as the request says, on the layout that holds every placeholder its design fills. The slide's key
-/// and its speaker notes stay; an element no unit names stays where it is.
+/// units placed as the request says, on the layout that holds every placeholder its design
+/// fills. The slide's key and its speaker notes stay; an element no unit names stays where it
+/// is. A required role no unit fills holds the pattern's sample, whose words are those of
+/// `example`, and is named in [`PatternFill::sampled`]; an optional one stays empty.
+///
+/// # Errors
+///
+/// A pattern, a design, a role or an element there is none of, a deck none of whose slide
+/// layouts holds the design's placeholders, and a required picture role no unit fills in a deck
+/// that holds no picture.
 pub fn pattern_fill(
     registry: &Registry,
     files: &Files,
     built: &Built,
     tree: &Node,
     request: &FillRequest,
+    example: &SampleSpec,
 ) -> Result<PatternFill, QueryError> {
     let sources = PatternSources::of_deck(registry, files);
     let (contract, design, layout_type) =
         pattern_records(&sources, &request.pattern, request.design.as_deref())?;
+    let sample = || {
+        let deck = SampleDeck {
+            files,
+            tree,
+            fonts: None,
+        };
+        let id = contract.id.as_str();
+        new_call(registry, &deck, id, &design, example, &BTreeMap::new()).map(|made| made.call)
+    };
     fill_with(
         files,
         built,
@@ -349,6 +447,7 @@ pub fn pattern_fill(
         DesignRef {
             id: &design,
             layout_type: layout_type.as_deref(),
+            sample: Some(&sample),
         },
         &request.units,
     )
@@ -547,6 +646,7 @@ mod tests {
             DesignRef {
                 id: "basic",
                 layout_type: Some("obj"),
+                sample: None,
             },
             &units,
         )
@@ -577,6 +677,7 @@ mod tests {
             DesignRef {
                 id: "basic",
                 layout_type: None,
+                sample: None,
             },
             &units[..1],
         )

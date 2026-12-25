@@ -23,7 +23,7 @@ use typeslides_lang::{
     swap_component_edits, swap_design_edits, swap_pattern_edits,
 };
 use typeslides_registry::Registry;
-use typeslides_registry::contract::DeckComponents;
+use typeslides_registry::contract::{DeckComponents, SampleSpec};
 
 use crate::common;
 use common::applied;
@@ -650,7 +650,15 @@ fn a_slide_filled_into_two_options_takes_the_two_content_layout_and_its_slide_al
             unit("Placeholder[\"body\"]", UnitTo::Drop),
         ],
     };
-    let fill = pattern_fill(registry, &files, &built, &root, &request).expect("the fill");
+    let fill = pattern_fill(
+        registry,
+        &files,
+        &built,
+        &root,
+        &request,
+        &SampleSpec::default(),
+    )
+    .expect("the fill");
     // The contract fills a title and two bodies, which the two-content layout alone holds.
     assert_eq!(fill.design, "columns");
     assert_eq!(fill.layout, "twoObj");

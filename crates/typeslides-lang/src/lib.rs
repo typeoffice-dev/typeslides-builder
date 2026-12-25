@@ -150,7 +150,8 @@ pub use pattern_fit::{
 pub use pattern_roles::pairings_read;
 pub use pattern_sources::PatternOrigin;
 pub use pattern_units::{
-    ContentUnit, PatternCandidate, UnitKind, pattern_candidates, slide_content_units,
+    ContentUnit, PatternCandidate, UnfilledRole, UnitKind, pattern_candidates, patterns_by_name,
+    slide_content_units,
 };
 pub use patterns::{check_tree_design, drawn, library_catalogs, print_pattern_slide};
 pub use previews::{
