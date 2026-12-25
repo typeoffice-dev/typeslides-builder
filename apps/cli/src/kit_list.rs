@@ -9,7 +9,7 @@ use typeslides_doc::read_folder;
 use typeslides_registry::kit_lists::{
     KitListFile, LIST_FILE, LIST_FORM, LIST_KITS, ListedFile, ListedKit, ListedRefusal,
 };
-use typeslides_registry::kits::KIT_FILE;
+use typeslides_registry::kits::{KIT_FILE, PUBLISHER_CHARS};
 
 use crate::kit::{begin, fail};
 use crate::strings::Language;
@@ -105,6 +105,10 @@ fn refusal(language: Language, name: &str, why: &ListedRefusal) -> String {
     let say = |key: &str, at: &str| language.say(key, &[("name", name), ("at", at)]);
     match why {
         ListedRefusal::Name | ListedRefusal::Twice => say("kit-list-name", ""),
+        ListedRefusal::Publisher => language.say(
+            "kit-list-publisher",
+            &[("name", name), ("most", &PUBLISHER_CHARS.to_string())],
+        ),
         ListedRefusal::NoRecord => say("kit-list-no-record", ""),
         ListedRefusal::Path(path) | ListedRefusal::Hash(path) => say("kit-list-path", path),
         ListedRefusal::PathTwice(path) => say("kit-list-path-twice", path),

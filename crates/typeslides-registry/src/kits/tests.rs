@@ -249,6 +249,7 @@ fn names_and_published_files_read_as_the_format_writes_them() {
     assert_eq!(master_export("harbor-blue"), "HarborBlueMaster");
     assert!(is_kit_name("harbor-2"));
     assert!(!is_kit_name("Harbor") && !is_kit_name("2harbor") && !is_kit_name("harbor-"));
+    assert!(!is_kit_name("con") && !is_kit_name("lpt1") && is_kit_name("console"));
     assert_eq!(split_design("harbor/flow"), Some(("harbor", "flow")));
     assert_eq!(split_design("flow"), None);
     assert_eq!(split_design("Harbor/flow"), None);
@@ -259,6 +260,7 @@ fn names_and_published_files_read_as_the_format_writes_them() {
     assert_eq!(published_of("kit.json"), None);
     assert_eq!(published_of("kit.x.json"), None);
     assert_eq!(published_of("kit.0.json"), None);
+    assert_eq!(published_of("kit.01.json"), None);
     assert_eq!(
         kit_entry("patterns/Cover/designs/plain.tsx"),
         Some(KitEntry::Design {
@@ -276,9 +278,79 @@ fn names_and_published_files_read_as_the_format_writes_them() {
         "components/Card/designs/a\\b.json",
         "strings/..\\ko.ftl",
         "strings/c:ko.ftl",
+        "strings/NUL.ftl",
+        "strings/.ftl",
+        "components/Card/designs/con.json",
+        "components/Aux/designs/plain.json",
+        "components/Card/designs/com1.tsx",
+        "components/Card/designs/a b.json",
+        "components/Card/designs/-a.json",
+        "components/Card/designs/a\"}.json",
+        "components/Card/designs/\u{ff0e}\u{ff0e}.json",
     ] {
         assert_eq!(kit_entry(out), None, "{out}");
+        assert!(!is_kit_file(out), "{out}");
     }
+    assert!(is_kit_file("strings/pt-BR.2.ftl") && is_kit_file("kit.3.json"));
+    assert!(is_kit_file("components/Card/designs/com10.json"));
+}
+
+/// A kit whose files another system would write elsewhere, or over one another, is refused with
+/// the files named, and so is a publisher no screen can show in its line.
+#[test]
+fn a_kit_whose_names_do_not_hold_on_every_system_is_refused() {
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let found = |change: &dyn Fn(&mut BTreeMap<String, Vec<u8>>)| {
+        let mut files = harbor();
+        change(&mut files);
+        kit(&files)
+            .findings(&registry)
+            .into_iter()
+            .map(|f| (f.reason, f.file))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(found(&|_| {}), []);
+    for path in [
+        "components/..\\..\\x/designs/plain.json",
+        "components/KpiTile/designs/nul.json",
+        "strings/a:b.1.ftl",
+    ] {
+        assert_eq!(
+            found(&|files| drop(files.insert(path.into(), b"{}".to_vec()))),
+            [(KitReason::FileName, path.to_string())]
+        );
+    }
+    let of_case = found(&|files| {
+        let same = files["strings/ko.ftl"].clone();
+        files.insert("strings/KO.ftl".into(), same);
+    });
+    assert_eq!(
+        of_case,
+        [(KitReason::FileTwice, "strings/ko.ftl".to_string())]
+    );
+    // What the format does not name is no part of the kit.
+    assert_eq!(
+        found(&|files| drop(files.insert("nul".into(), Vec::new()))),
+        []
+    );
+    for publisher in [
+        "a".repeat(PUBLISHER_CHARS + 1),
+        "Team\nVerified".into(),
+        "\u{202e}maeT".into(),
+    ] {
+        assert!(!is_publisher(&publisher), "{publisher:?}");
+        let refused = found(&|files| {
+            let mut record: serde_json::Value =
+                serde_json::from_slice(&files[KIT_FILE]).expect("a record");
+            record["publisher"] = publisher.clone().into();
+            files.insert(KIT_FILE.into(), record.to_string().into_bytes());
+        });
+        assert_eq!(
+            refused,
+            [(KitReason::PublisherInvalid, KIT_FILE.to_string())]
+        );
+    }
+    assert!(is_publisher(&"가".repeat(PUBLISHER_CHARS)));
 }
 
 #[test]

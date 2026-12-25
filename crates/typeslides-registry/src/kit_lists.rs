@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::kits::{KIT_FILE, Kit, KitEntry, is_kit_name, kit_entry, published_of};
+use crate::kits::{KIT_FILE, Kit, KitEntry, is_kit_file, is_kit_name, is_publisher, kit_entry};
 use crate::print::hex_sha256;
 
 /// The list's file, at the folder's root.
@@ -111,6 +111,8 @@ pub enum ListedRefusal {
     Name,
     /// A kit before it in the list has the same name.
     Twice,
+    /// Its publisher is none a kit may state.
+    Publisher,
     /// `kit.json` is not among its files.
     NoRecord,
     /// The path of a file leads out of the kit's folder, or is of no file a kit has.
@@ -174,7 +176,7 @@ impl ListedKit {
         let mut listed = Vec::new();
         let mut held = Vec::new();
         for (path, bytes) in files {
-            if is_listed_path(path) {
+            if is_kit_file(path) {
                 listed.push(ListedFile::of(path, bytes));
                 held.push((path, bytes));
             }
@@ -214,12 +216,15 @@ impl ListedKit {
         if !is_kit_name(&self.name) || self.version == 0 {
             return Some(ListedRefusal::Name);
         }
+        if self.publisher.as_deref().is_some_and(|p| !is_publisher(p)) {
+            return Some(ListedRefusal::Publisher);
+        }
         if self.files.len() > KIT_FILES {
             return Some(ListedRefusal::TooMany(self.files.len()));
         }
         let mut paths = BTreeSet::new();
         for file in &self.files {
-            if !is_listed_path(&file.path) {
+            if !is_kit_file(&file.path) {
                 return Some(ListedRefusal::Path(file.path.clone()));
             }
             if !paths.insert(file.path.to_ascii_lowercase()) {
@@ -228,7 +233,7 @@ impl ListedKit {
         }
         // The cover is a picture beside the kit's files, not one of them.
         if let Some(cover) = &self.cover {
-            if !is_plain(&cover.path) || paths.contains(&cover.path.to_ascii_lowercase()) {
+            if !is_picture_path(&cover.path) || paths.contains(&cover.path.to_ascii_lowercase()) {
                 return Some(ListedRefusal::Path(cover.path.clone()));
             }
         }
@@ -275,17 +280,10 @@ impl ListedFile {
     }
 }
 
-/// Whether `path` is one a list states for a file of a kit: names of plain letters under the
-/// kit's folder, of a file the kit format names, or of a published version of one.
-fn is_listed_path(path: &str) -> bool {
-    let current = published_of(path).map_or_else(|| path.to_owned(), |(current, _)| current);
-    is_plain(path) && kit_entry(&current).is_some()
-}
-
-/// Whether every step of `path` is a name of ASCII letters, digits, `.`, `_` and `-` that starts
+/// Whether `path` is one a list states for the picture of a cover: every step of it is a name of ASCII letters, digits, `.`, `_` and `-` that starts
 /// with a letter or a digit, so that no system reads one as a drive, a folder above or a hidden
 /// file, and an address holds it as it is.
-fn is_plain(path: &str) -> bool {
+fn is_picture_path(path: &str) -> bool {
     path.split('/').all(|step| {
         let mut letters = step.bytes();
         letters.next().is_some_and(|b| b.is_ascii_alphanumeric())
@@ -377,6 +375,7 @@ mod tests {
             "components/../designs/flat.json",
             "components/.hidden/designs/flat.json",
             "strings/k o.ftl",
+            "strings/nul.ftl",
             "fonts/Own.ttf",
             "",
         ] {
@@ -405,6 +404,10 @@ mod tests {
             Some(ListedRefusal::Name)
         );
         assert_eq!(refused(&|kit| kit.version = 0), Some(ListedRefusal::Name));
+        assert_eq!(
+            refused(&|kit| kit.publisher = Some("Team\nVerified".into())),
+            Some(ListedRefusal::Publisher)
+        );
         assert_eq!(
             refused(&|kit| kit.files[0].sha256 = "A".repeat(64)),
             Some(ListedRefusal::Hash("kit.json".into()))

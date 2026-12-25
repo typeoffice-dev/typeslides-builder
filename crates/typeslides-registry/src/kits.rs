@@ -42,6 +42,9 @@ pub const KIT_FILE: &str = "kit.json";
 /// A kit's master module, at the kit folder's root.
 pub const MASTER: &str = "master.tsx";
 
+/// The most characters of a kit's publisher, which a screen shows in one line.
+pub const PUBLISHER_CHARS: usize = 100;
+
 /// The folders a kit's designs stand in, with the level of the contracts each holds.
 pub const DESIGN_FOLDERS: &[(&str, Level)] =
     &[("components", Level::Block), ("patterns", Level::Slide)];
@@ -55,7 +58,8 @@ pub struct KitFile {
     /// The kit's name: lowercase letters, digits and hyphens, a letter first. A deck's copy
     /// stands in `kits/<name>/` and its designs are named `"<name>/<design>"`.
     pub name: String,
-    /// Who made the kit, as a person reads it (「SimpleCORE」).
+    /// Who made the kit, as a person reads it (「SimpleCORE」): one line of at
+    /// most 100 characters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub publisher: Option<String>,
     /// The kit's version, from 1; the published files of it are `<file>.<version>.<ext>`.
@@ -134,7 +138,8 @@ macro_rules! reasons {
 reasons! {
     RecordMissing = "record-missing", "the kit has no kit.json";
     RecordUnreadable = "record-unreadable", "kit.json does not read: {reason}";
-    NameInvalid = "name-invalid", "{name} is no kit name: write lowercase letters, digits and hyphens, a letter first";
+    NameInvalid = "name-invalid", "{name} is no kit name: write lowercase letters, digits and hyphens, a letter first, and no name Windows keeps for a device";
+    PublisherInvalid = "publisher-invalid", "the publisher is longer than {most} characters or is not one line of text";
     FolderMismatch = "folder-mismatch", "the kit is named {name} and its copy stands in kits/{folder}";
     LocaleMissing = "locale-missing", "the source locale {locale} is not among the kit's locales";
     MasterMissing = "master-missing", "the kit has no master.tsx";
@@ -150,6 +155,8 @@ reasons! {
     RequiresUnknown = "requires-unknown", "the kit requires contract version {version} of {component}, which the library does not have";
     RequiresBelow = "requires-below", "design {design} of {component} needs contract version {version}, above the {requires} the kit requires";
     CoverInvalid = "cover-invalid", "the cover names design {design} of {component}, which is no slide pattern design of the kit";
+    FileName = "file-name", "{file} has a name no file of a kit may have: write letters, digits, underscores and hyphens, a letter or a digit first, and no name Windows keeps for a device";
+    FileTwice = "file-twice", "{file} and {other} are one file where letter case does not count";
     FontFile = "font-file", "{file} is a font: a kit names its typefaces in kit.json and holds no font file";
     VersionUnpublished = "version-unpublished", "version {version} of the kit has no published copy of {file}";
     VersionChanged = "version-changed", "{file} differs from its published copy of version {version}";
@@ -225,12 +232,45 @@ impl KitFinding {
     }
 }
 
-/// Whether `name` is a kit name: lowercase letters, digits and hyphens, a letter first.
+/// Whether `name`, in lowercase, is one Windows keeps for a device, whatever ending follows it:
+/// a file of that name is not written there, the device is.
+fn is_device_name(name: &str) -> bool {
+    let numbered = |port: &str| {
+        let number = name.strip_prefix(port);
+        number.is_some_and(|n| n.len() == 1 && n.bytes().all(|b| b.is_ascii_digit()))
+    };
+    matches!(name, "con" | "prn" | "aux" | "nul") || numbered("com") || numbered("lpt")
+}
+
+/// Whether `name` is one a folder or a file of a kit may have, without its endings: ASCII
+/// letters, digits, `_` and `-`, a letter or a digit first, and no device's. Every system reads
+/// it as one step of a path, and a module's source holds it as it is.
+fn is_entry_name(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        && !is_device_name(&name.to_ascii_lowercase())
+}
+
+/// Whether `publisher` is one a kit may state: one line of at most [`PUBLISHER_CHARS`]
+/// characters, none of them a sign that changes how the text around it reads.
+pub fn is_publisher(publisher: &str) -> bool {
+    // The marks that turn the direction of all that follows them.
+    let turns = |c: char| matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    let breaks = |c: char| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}');
+    publisher.chars().count() <= PUBLISHER_CHARS
+        && !publisher.chars().any(|c| turns(c) || breaks(c))
+}
+
+/// Whether `name` is a kit name: lowercase letters, digits and hyphens, a letter first, and no
+/// name Windows keeps for a device.
 pub fn is_kit_name(name: &str) -> bool {
     let mut chars = name.chars();
     chars.next().is_some_and(|c| c.is_ascii_lowercase())
         && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
         && !name.ends_with('-')
+        && !is_device_name(name)
 }
 
 /// The name of the master component a kit's `master.tsx` exports: the kit's name in
@@ -276,26 +316,50 @@ pub enum KitEntry<'p> {
     Strings(&'p str),
 }
 
-/// What `path`, from a kit folder, is; `None` for a file the format does not name, one whose
-/// name a system reads as a drive or as another folder among them.
+impl KitEntry<'_> {
+    /// Whether the names the kit's author chose in it are ones a file of a kit may have.
+    fn is_named(&self) -> bool {
+        match self {
+            KitEntry::Record | KitEntry::Master => true,
+            KitEntry::Design {
+                component, design, ..
+            } => is_entry_name(component) && is_entry_name(design),
+            KitEntry::Strings(locale) => is_entry_name(locale),
+        }
+    }
+}
+
+/// What `path`, from a kit folder, is; `None` for a file the format does not name, and for one
+/// whose name is none a file of a kit may have. Every reader and writer of a kit's files, those
+/// of a folder, a ZIP file, a list, the app's own copy and a deck's, judges a path by this alone.
 pub fn kit_entry(path: &str) -> Option<KitEntry<'_>> {
-    let plain = |name: &str| !name.is_empty() && !name.contains(['.', '\\', ':']);
+    entry_at(path).filter(KitEntry::is_named)
+}
+
+/// Whether `path`, from a kit folder, is of a file of the kit ([`kit_entry`]) or of a published
+/// version of one.
+pub fn is_kit_file(path: &str) -> bool {
+    kit_entry(&current_of(path)).is_some()
+}
+
+/// `path` without the version of a published file.
+fn current_of(path: &str) -> String {
+    published_of(path).map_or_else(|| path.to_string(), |(current, _)| current)
+}
+
+/// What `path` is by its place in a kit folder, whatever the names in it.
+fn entry_at(path: &str) -> Option<KitEntry<'_>> {
     match path.split('/').collect::<Vec<_>>().as_slice() {
         [KIT_FILE] => Some(KitEntry::Record),
         [MASTER] => Some(KitEntry::Master),
-        ["strings", file] => file
-            .strip_suffix(".ftl")
-            .filter(|l| plain(l))
-            .map(KitEntry::Strings),
-        [folder, component, "designs", file]
-            if plain(component) && DESIGN_FOLDERS.iter().any(|(f, _)| f == folder) =>
-        {
+        ["strings", file] => file.strip_suffix(".ftl").map(KitEntry::Strings),
+        [folder, component, "designs", file] if DESIGN_FOLDERS.iter().any(|(f, _)| f == folder) => {
             let (design, module) = match (file.strip_suffix(".json"), file.strip_suffix(".tsx")) {
                 (Some(d), _) => (d, false),
                 (_, Some(d)) => (d, true),
                 _ => return None,
             };
-            plain(design).then_some(KitEntry::Design {
+            Some(KitEntry::Design {
                 folder,
                 component,
                 design,
@@ -318,7 +382,8 @@ pub fn published_of(path: &str) -> Option<(String, u32)> {
         return None;
     }
     let version: u32 = parts[1].parse().ok().filter(|v| *v > 0)?;
-    if !parts[1].bytes().all(|b| b.is_ascii_digit()) {
+    // One version is written one way, so no two files are the same version of one.
+    if !parts[1].bytes().all(|b| b.is_ascii_digit()) || parts[1].starts_with('0') {
         return None;
     }
     parts.remove(1);
@@ -330,6 +395,14 @@ pub fn published_of(path: &str) -> Option<(String, u32)> {
         },
         version,
     ))
+}
+
+/// The finding of the file `file` that is one with the file `other` where letter case does not
+/// count, or that stands twice in what the kit was read from.
+pub fn twice(file: &str, other: &str) -> KitFinding {
+    KitFinding::at(KitReason::FileTwice, file)
+        .with("file", file)
+        .with("other", other)
 }
 
 /// Whether `path` names a font file.
@@ -365,6 +438,8 @@ pub struct Kit {
     pub designs: BTreeMap<(String, String), KitDesign>,
     /// The font files among the kit's files.
     fonts: Vec<String>,
+    /// The files that stand where the format has one, under a name no file of a kit may have.
+    misnamed: Vec<String>,
 }
 
 impl Kit {
@@ -376,9 +451,10 @@ impl Kit {
                 kit.fonts.push(path.to_string());
                 continue;
             }
-            let plain = published_of(path).map_or_else(|| path.to_string(), |(p, _)| p);
-            if kit_entry(&plain).is_some() {
+            if is_kit_file(path) {
                 kit.files.insert(path.to_string(), bytes.to_vec());
+            } else if entry_at(&current_of(path)).is_some() {
+                kit.misnamed.push(path.to_string());
             }
         }
         if let Some(bytes) = kit.files.get(KIT_FILE) {
@@ -489,6 +565,15 @@ impl Kit {
         for font in &self.fonts {
             out.push(KitFinding::at(KitReason::FontFile, font).with("file", font.clone()));
         }
+        for file in &self.misnamed {
+            out.push(KitFinding::at(KitReason::FileName, file).with("file", file.clone()));
+        }
+        let mut folded: BTreeMap<String, &str> = BTreeMap::new();
+        for file in self.files.keys() {
+            if let Some(other) = folded.insert(file.to_ascii_lowercase(), file) {
+                out.push(twice(file, other));
+            }
+        }
         let Some(record) = &self.record else {
             out.push(match &self.unreadable {
                 Some(reason) => KitFinding::at(KitReason::RecordUnreadable, KIT_FILE)
@@ -500,6 +585,16 @@ impl Kit {
         if !is_kit_name(&record.name) {
             out.push(
                 KitFinding::at(KitReason::NameInvalid, KIT_FILE).with("name", record.name.clone()),
+            );
+        }
+        if record
+            .publisher
+            .as_deref()
+            .is_some_and(|p| !is_publisher(p))
+        {
+            out.push(
+                KitFinding::at(KitReason::PublisherInvalid, KIT_FILE)
+                    .with("most", PUBLISHER_CHARS.to_string()),
             );
         }
         if !record.locales.contains(&record.source_locale) {
