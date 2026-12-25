@@ -116,7 +116,7 @@ pub use frames::{call_frame, preview_frame};
 pub use kits::{
     InstalledKit, KitAnswers, KitApplyPlan, KitCall, KitCallChange, KitCheck, KitDesignCheck,
     KitScope, KitSlide, KitTarget, LiteralColor, apply_kit, deck_kits, install_kit,
-    kit_apply_edits, kit_apply_plan, kit_cover, kit_design_edits, kits_in_use,
+    kit_apply_edits, kit_apply_plan, kit_cover, kit_design_edits, kit_masters, kits_in_use,
 };
 pub use layout::{
     CompositionReport, ElementName, ElementReport, FingerprintReport, FingerprintRun, FontUse,

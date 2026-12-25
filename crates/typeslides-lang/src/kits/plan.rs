@@ -143,6 +143,18 @@ fn slides_of(built: &Built) -> Vec<SlideAt> {
         .collect()
 }
 
+/// The masters of the deck of `tree`, built as `built`, that are a kit's: the key of each and the
+/// name of its kit. No slide is read.
+#[must_use]
+pub fn kit_masters(tree: &Node, built: &Built) -> Vec<(String, String)> {
+    let deck_model = DeckModel::of(built);
+    let nodes = presentation_children(tree).filter(|n| n.component == "Master");
+    let masters = deck_model.deck.masters.iter().zip(nodes);
+    masters
+        .filter_map(|(master, node)| Some((master.key.clone(), kit_of(node)?.to_owned())))
+        .collect()
+}
+
 /// The kits whose master the deck of `tree`, built as `built`, holds, each with how many of its
 /// slides stand on that master, the one with the most first.
 pub fn kits_in_use(tree: &Node, built: &Built) -> Vec<(String, usize)> {

@@ -43,7 +43,7 @@ pub use edits::{KitAnswers, apply_kit, deck_kits, kit_apply_edits, kit_design_ed
 pub use install::{InstalledKit, KitCheck, KitDesignCheck, install_kit};
 pub use plan::{
     KitApplyPlan, KitCall, KitCallChange, KitScope, KitSlide, KitTarget, LiteralColor,
-    kit_apply_plan, kits_in_use,
+    kit_apply_plan, kit_masters, kits_in_use,
 };
 
 /// The master component a deck's `tree` places from the copy of `kit`: the `Master` child of
