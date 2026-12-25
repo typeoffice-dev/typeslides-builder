@@ -28,6 +28,18 @@ fn turn(id: u32, spid: u32, kind: &str, attrs: &str, delay: u32, dur: u32) -> St
     .replace(" untilNext", "")
 }
 
+/// The sequence a click on shape `spid` starts, of one step that plays `effect`: its nodes are `id`
+/// and the two after it.
+fn clicked(id: u32, spid: u32, effect: &str) -> String {
+    let (step, group) = (id + 1, id + 2);
+    let click = format!(
+        r#"<p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cond>"#
+    );
+    format!(
+        r#"<p:seq concurrent="1" nextAc="seek"><p:cTn id="{id}" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq"><p:stCondLst>{click}</p:stCondLst><p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync><p:childTnLst><p:par><p:cTn id="{step}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="{group}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{effect}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:nextCondLst>{click}</p:nextCondLst></p:seq>"#
+    )
+}
+
 fn timeline(slide: &str) -> SlideTimeline {
     SlideTimeline::read(&deck(&[two_boxes("", slide)]), 0).expect("the slide reads")
 }
@@ -35,6 +47,25 @@ fn timeline(slide: &str) -> SlideTimeline {
 /// The clip of the step's `at`th effect.
 fn nth(step: &StepClips, at: usize) -> &Clip {
     step.clips().nth(at).expect("a clip")
+}
+
+#[test]
+fn the_sequences_of_shapes_stand_apart_also_where_one_shape_starts_two() {
+    let effect = |id| turn(id, 2, "clickEffect", "", 0, 500);
+    let sequences = [(200, 3), (300, 3), (400, 2)]
+        .map(|(id, spid)| clicked(id, spid, &effect(id + 10)))
+        .concat();
+    let main = timing(&[vec![effect(10)]]);
+    let read = timeline(&main.replacen("</p:seq>", &format!("</p:seq>{sequences}"), 1)).clips();
+    let places: Vec<Vec<CallPlace>> = read
+        .sequences()
+        .map(|steps| steps.iter().map(|step| step.place).collect())
+        .collect();
+    let click = 0;
+    assert_eq!(
+        places,
+        [0, 1, 2].map(|sequence| vec![CallPlace::Trigger { sequence, click }])
+    );
 }
 
 #[test]

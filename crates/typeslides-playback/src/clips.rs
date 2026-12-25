@@ -184,6 +184,16 @@ pub struct SlideClips {
 }
 
 impl SlideClips {
+    /// The sequences a shape starts, each by its clicks.
+    pub fn sequences(&self) -> impl Iterator<Item = &[StepClips]> {
+        let sequence = |step: &StepClips| match step.place {
+            CallPlace::Trigger { sequence, .. } => Some(sequence),
+            CallPlace::Slide | CallPlace::Step(_) => None,
+        };
+        self.triggers
+            .chunk_by(move |a, b| sequence(a) == sequence(b))
+    }
+
     /// The clips of `steps`, whose containers play as `timeline` read them. An effect whose start no
     /// time of the tree gives has no clip: it starts when what it waits for comes in the show.
     pub(crate) fn of(steps: &[EffectStep], timeline: &Timeline) -> Self {
