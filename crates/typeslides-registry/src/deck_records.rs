@@ -36,7 +36,12 @@ impl Record {
             Entry::Design(_) | Entry::Kit(_, _, false) => {
                 Record::Design(parse(DESIGN_INVALID, path, bytes))
             }
-            Entry::Strings(_) => Record::Strings(String::from_utf8(bytes.to_vec()).ok()),
+            Entry::Strings(_) | Entry::KitStrings(_) => {
+                Record::Strings(String::from_utf8(bytes.to_vec()).ok())
+            }
+            Entry::KitRecord => {
+                Record::Kit(serde_json::from_slice(bytes).map_err(|e| e.to_string()))
+            }
             Entry::Module(_) | Entry::Kit(_, _, true) => return None,
         })
     }

@@ -41,7 +41,7 @@ use crate::contract::{
     role_file_accepts, role_meta_accepts,
 };
 use crate::deck_records::{Record, RecordCache};
-use crate::kits::{self, KITS};
+use crate::kits::{self, KITS, KitFile};
 use crate::library::files::{ContractFile, DesignFile, FormFile};
 use crate::library::json_prop;
 use crate::plan::PatternIntent;
@@ -92,7 +92,26 @@ pub const DESIGN_INVALID: &str = "design-invalid";
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DeckComponents {
     components: BTreeMap<String, DeckComponent>,
+    kits: BTreeMap<String, DeckKit>,
     findings: Vec<Diagnostic>,
+}
+
+/// A kit whose copy the deck holds, as the copy's own files tell of it.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DeckKit {
+    /// The copy's record; `None` where it does not read, which
+    /// [`deck_findings`](kits::deck_findings) reports.
+    pub record: Option<KitFile>,
+    /// The Fluent source of each `strings/<locale>.ftl`, by locale.
+    pub strings: BTreeMap<String, String>,
+}
+
+impl DeckKit {
+    /// The design the kit gives a call of `component` it has none for that replaces the call's.
+    pub fn default_design(&self, component: &str) -> Option<&str> {
+        let defaults = &self.record.as_ref()?.defaults;
+        defaults.get(component).map(String::as_str)
+    }
 }
 
 /// One folder `components/<tag>/`.
@@ -356,10 +375,14 @@ pub(crate) enum Entry<'p> {
     Strings(&'p str),
     /// A design record or module of a kit's copy: the kit, the design, whether the module.
     Kit(&'p str, &'p str, bool),
+    /// The record of a kit's copy.
+    KitRecord,
+    /// The strings of a kit's copy in a language.
+    KitStrings(&'p str),
 }
 
-/// `components/<tag>/<rest>` split, for the files the format names, and a kit copy's design
-/// files by their component; `None` for any other path, a published version file
+/// `components/<tag>/<rest>` split, for the files the format names, a kit copy's design files
+/// by their component, and its record and strings by the kit; `None` for any other path, a published version file
 /// (`component.2.json`) among them, which a deck has none of.
 fn entry(path: &str) -> Option<(&str, Entry<'_>)> {
     if let Some(rest) = path.strip_prefix(KITS).and_then(|r| r.strip_prefix('/')) {
@@ -371,7 +394,9 @@ fn entry(path: &str) -> Option<(&str, Entry<'_>)> {
                 module,
                 ..
             } => Some((component, Entry::Kit(kit, design, module))),
-            _ => None,
+            kits::KitEntry::Record => Some((kit, Entry::KitRecord)),
+            kits::KitEntry::Strings(locale) => Some((kit, Entry::KitStrings(locale))),
+            kits::KitEntry::Master => None,
         };
     }
     let rest = path.strip_prefix(FOLDER)?.strip_prefix('/')?;
@@ -423,9 +448,10 @@ fn is_tag(tag: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-/// One file of a component folder with what its bytes parse to.
+/// One file of a component folder or a kit's copy with what its bytes parse to.
 struct Item<'p> {
     path: &'p str,
+    /// The component's tag; the kit's folder for a file of the kit itself.
     tag: &'p str,
     entry: Entry<'p>,
     id: AssetId,
@@ -529,8 +555,22 @@ impl DeckComponents {
             modules: BTreeMap<String, &'p str>,
             strings: BTreeMap<&'p str, Arc<Record>>,
         }
+        let mut out = DeckComponents::default();
         let mut folders: BTreeMap<&str, Folder<'_>> = BTreeMap::new();
         for item in items {
+            if let Entry::KitRecord | Entry::KitStrings(_) = item.entry {
+                let kit = out.kits.entry(item.tag.to_string()).or_default();
+                match (item.entry, item.record.as_deref()) {
+                    (Entry::KitRecord, Some(Record::Kit(Ok(record)))) => {
+                        kit.record = Some(record.clone());
+                    }
+                    (Entry::KitStrings(locale), Some(Record::Strings(Some(text)))) => {
+                        kit.strings.insert(locale.to_string(), text.clone());
+                    }
+                    _ => {}
+                }
+                continue;
+            }
             let folder = folders.entry(item.tag).or_default();
             match (item.entry, item.record) {
                 (Entry::Contract, Some(r)) => folder.contract = Some((item.path, item.id, r)),
@@ -567,7 +607,6 @@ impl DeckComponents {
                     .retain(|id, _| kits::split_design(id).is_none());
             }
         }
-        let mut out = DeckComponents::default();
         for (tag, folder) in folders {
             if folder.contract.is_none() && folder.designs.is_empty() && folder.modules.is_empty() {
                 continue;
@@ -680,6 +719,16 @@ impl DeckComponents {
     /// The folder of `tag`.
     pub fn get(&self, tag: &str) -> Option<&DeckComponent> {
         self.components.get(tag)
+    }
+
+    /// The kits whose copies the deck holds, by the name of their folders.
+    pub fn kits(&self) -> impl Iterator<Item = (&str, &DeckKit)> {
+        self.kits.iter().map(|(name, kit)| (name.as_str(), kit))
+    }
+
+    /// The deck's copy of the kit `name`.
+    pub fn kit(&self, name: &str) -> Option<&DeckKit> {
+        self.kits.get(name)
     }
 
     /// The deck's own component `tag`: one with a contract of its own.

@@ -423,7 +423,7 @@ packages/library/
   에이전트가 읽는 영어 문장을 두고 `ALL`을 내보낸다. 진단의 `actual`은 그 식별자이고 `expected`는 문장이 담는 값이다. 화면을 만드는 쪽은
   식별자로 자기 언어의 문장을 고른다.
 - **화면 문구는 라이브러리 패키지와 같은 규칙이다.** 키는 `kit`(속성 `.description`), `design-<컴포넌트>-<디자인>`(속성
-  `.description`)이다. 다루는 언어에 없는 UI 언어는 원본 언어로 표시하고, `typeslides kit check`가 빠진 메시지마다 `library-text-missing`
+  `.description`)이다. 덱에 복사한 키트의 문구도 `kits/<키트>/strings/`에서 같은 규칙으로 찾는다. 다루는 언어에 없는 UI 언어는 원본 언어로 표시하고, `typeslides kit check`가 빠진 메시지마다 `library-text-missing`
   경고를 낸다.
 - **덱은 적용한 키트를 복사해 쓴다.** 키트를 적용하는 편집은 그 키트의 고정한 버전 파일을 덱의 `kits/<키트>/`에 키트 폴더 형식
   그대로, 버전을 뗀 이름으로 복사하고, `deck.tsx`가 `kits/<키트>/master.tsx`를 가져오게 하며, `.typeslides/config.json`의 `kits`에 이름과

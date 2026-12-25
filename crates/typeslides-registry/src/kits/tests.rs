@@ -2,6 +2,7 @@ use std::path::Path;
 
 use super::*;
 use crate::PRESENTATION_COMPONENTS;
+use crate::contract::DeckComponents;
 
 /// The files of the kit folder `testing/kits/harbor`, by path from it.
 fn harbor() -> BTreeMap<String, Vec<u8>> {
@@ -394,4 +395,34 @@ fn a_build_parses_a_copys_record_once_per_identity() {
     assert_eq!(cache.parsed(), 2);
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].actual.as_deref(), Some("version-mismatch"));
+}
+
+#[test]
+fn a_decks_records_hold_what_its_kit_copies_say_of_themselves() {
+    let cache = RecordCache::default();
+    let mut files = deck_with_copy("harbor", Some("{ \"kits\": { \"harbor\": 1 } }"));
+    let of = |files: &BTreeMap<String, Vec<u8>>| {
+        DeckComponents::of_files_in(Registry::shared(), files, &cache)
+    };
+    let components = of(&files);
+    let kits: Vec<&str> = components.kits().map(|(name, _)| name).collect();
+    assert_eq!(kits, ["harbor"]);
+    let harbor = components.kit("harbor").expect("the copy");
+    let record = harbor.record.as_ref().expect("its record");
+    assert_eq!((record.name.as_str(), record.version), ("harbor", 1));
+    for (component, design) in &record.defaults {
+        assert_eq!(harbor.default_design(component), Some(design.as_str()));
+    }
+    assert_eq!(harbor.default_design("NoSuchComponent"), None);
+    assert_eq!(
+        harbor.strings.keys().collect::<Vec<_>>(),
+        record.locales.iter().collect::<Vec<_>>()
+    );
+
+    // A copy whose record does not read stays, with its strings: the deck's findings say why.
+    files.insert(format!("{KITS}/harbor/{KIT_FILE}"), b"{".to_vec());
+    let components = of(&files);
+    let harbor = components.kit("harbor").expect("the copy");
+    assert!(harbor.record.is_none() && !harbor.strings.is_empty());
+    assert_eq!(components.findings(), []);
 }
