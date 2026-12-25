@@ -105,6 +105,14 @@ pub(super) struct Unread {
 impl Unread {
     /// Counts one more of `left` on `part`, or on the presentation for a kind that concerns it.
     pub fn add(&mut self, part: &str, left: Left) {
+        self.add_n(part, left, 1);
+    }
+
+    /// Counts `n` more of `left`, as [`add`](Unread::add) counts one.
+    pub fn add_n(&mut self, part: &str, left: Left, n: usize) {
+        if n == 0 {
+            return;
+        }
         let part = if left.of_presentation() {
             PRESENTATION
         } else {
@@ -114,7 +122,7 @@ impl Unread {
             self.counts.insert(part.to_string(), BTreeMap::new());
         }
         if let Some(kinds) = self.counts.get_mut(part) {
-            *kinds.entry(left).or_default() += 1;
+            *kinds.entry(left).or_default() += n;
         }
     }
 
@@ -599,9 +607,8 @@ impl Walk<'_> {
             0x0382 | 0x038D => Leave(Left::ScreenTip),
             // The wrapping, the regroup number and the border colours a word processor uses.
             0x0383..=0x038C | 0x038F..=0x0396 | 0x039B..=0x039E | 0x03AA => Pass,
-            0x039F => when(value & 1 != 0, Left::Table),
-            // The height of the rows of a table, named with it.
-            0x03A0 => Pass,
+            // A table and the least heights of its rows: the writer counts a table it cannot write.
+            0x039F | 0x03A0 => Pass,
             0x03A9 => Leave(Left::NewerCopy),
             0x0540..=0x063F => Leave(Left::SideLine),
             0x0700..=0x073F => Leave(Left::Ink),

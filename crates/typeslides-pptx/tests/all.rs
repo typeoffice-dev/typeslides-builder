@@ -10,6 +10,7 @@ mod typecore;
 mod assemble;
 mod binary;
 mod binary_limits;
+mod binary_tables;
 mod chart_parts;
 mod chart_ranges;
 mod chart_workbook;

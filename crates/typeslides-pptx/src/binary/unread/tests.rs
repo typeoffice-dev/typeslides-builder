@@ -164,7 +164,7 @@ fn a_presentation_read_whole_says_nothing() {
 }
 
 #[test]
-fn a_slide_s_tables_objects_and_comments_are_counted_on_it() {
+fn a_slide_s_objects_and_comments_are_counted_on_it() {
     let embedded = container(0x0FCC, &[atom(0x0FC3, &words(&[1, 0, 3, 0, 9, 0]))]);
     let movie = container(
         0x1006,
@@ -172,13 +172,8 @@ fn a_slide_s_tables_objects_and_comments_are_counted_on_it() {
     );
     let document = [container(kind::EX_OBJ_LIST, &[embedded, movie])];
     let shows = |id| container(kind::CLIENT_DATA, &[atom(0x0BC1, &words(&[id]))]);
-    let table = container(
-        kind::SPGR_CONTAINER,
-        &[shape(&[(0x039F, 1)], &[]), shape(&[], &[])],
-    );
     let slide = [
         drawing(&[
-            table,
             shape(&[], &[shows(3)]),
             shape(&[], &[shows(4)]),
             shape(&[(0x023F, 0x0002_0002)], &[]),
@@ -191,8 +186,8 @@ fn a_slide_s_tables_objects_and_comments_are_counted_on_it() {
     assert_eq!(
         told(&document, &slide),
         on_slide(
-            "1 table (read as a group of shapes); 1 movie (its picture is read); 1 embedded \
-             object (its picture is read); 2 comments; 1 shape shadow"
+            "1 movie (its picture is read); 1 embedded object (its picture is read); 2 comments; 1 \
+             shape shadow"
         )
     );
 }

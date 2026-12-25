@@ -16,6 +16,7 @@ mod limit_tests;
 mod preset;
 mod record;
 mod sheet;
+mod table;
 mod text;
 mod unread;
 mod xml;
@@ -398,11 +399,13 @@ pub(crate) fn convert(
             slide_number: None,
             cap: stop.0,
             exceeded: Cell::new(false),
+            groups_of_tables: Cell::new(0),
         };
         let mut shapes = String::new();
         let mut ids = shape_numbers(&m.sheet.shapes);
         write_shapes(&mut shapes, &m.sheet.shapes, &cx, &mut rels, &mut ids);
         refuse_past_cap(&cx, &name, stop)?;
+        unread.add_n(&name, Left::Table, cx.groups_of_tables.take());
         let background = background_xml(m.sheet.background.as_ref(), &cx, &mut rels)
             .unwrap_or_else(|| {
                 "<p:bg><p:bgRef idx=\"1001\"><a:schemeClr val=\"bg1\"/></p:bgRef></p:bg>".into()
@@ -457,6 +460,7 @@ pub(crate) fn convert(
                 ),
             }
             refuse_past_cap(&cx, &name, stop)?;
+            unread.add_n(&name, Left::Table, cx.groups_of_tables.take());
             let xml = format!(
                 "{DECL}<p:sldLayout {NS} type=\"{}\" preserve=\"1\"><p:cSld name=\"{}\"><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{lshapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>",
                 layout.kind, layout.name
@@ -507,12 +511,18 @@ pub(crate) fn convert(
             slide_number: None,
             cap: stop.0,
             exceeded: Cell::new(false),
+            groups_of_tables: Cell::new(0),
         };
         let mut shapes = String::new();
         if let Some(n) = &notes_master {
             let mut ids = shape_numbers(&n.shapes);
             write_shapes(&mut shapes, &n.shapes, &cx, &mut rels, &mut ids);
             refuse_past_cap(&cx, "ppt/notesMasters/notesMaster1.xml", stop)?;
+            unread.add_n(
+                "ppt/notesMasters/notesMaster1.xml",
+                Left::Table,
+                cx.groups_of_tables.take(),
+            );
         }
         let notes_style = masters[0]
             .styles
@@ -589,6 +599,7 @@ pub(crate) fn convert(
             slide_number: Some(i + 1),
             cap: stop.0,
             exceeded: Cell::new(false),
+            groups_of_tables: Cell::new(0),
         };
         let mut rels = Rels::default();
         rels.add(
@@ -600,6 +611,7 @@ pub(crate) fn convert(
         let mut ids = shape_numbers(&slide.shapes);
         write_shapes(&mut shapes, &slide.shapes, &cx, &mut rels, &mut ids);
         refuse_past_cap(&cx, &name, stop)?;
+        unread.add_n(&name, Left::Table, cx.groups_of_tables.take());
         let title_slide = *layout_index == 0 && omit_title_place;
         if let Some(hf) = slide
             .headers_footers
@@ -647,6 +659,7 @@ pub(crate) fn convert(
             let mut ids = shape_numbers(&nsheet.shapes);
             write_shapes(&mut nshapes, &nsheet.shapes, &cx, &mut nrels, &mut ids);
             refuse_past_cap(&cx, &name, stop)?;
+            unread.add_n(&name, Left::Table, cx.groups_of_tables.take());
             let xml = format!(
                 "{DECL}<p:notes {NS}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{nshapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>"
             );
@@ -688,6 +701,7 @@ pub(crate) fn convert(
         slide_number: None,
         cap: usize::MAX,
         exceeded: Cell::new(false),
+        groups_of_tables: Cell::new(0),
     };
     let default_style = masters[0]
         .styles

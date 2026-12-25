@@ -160,6 +160,7 @@ pub(crate) mod prop {
     pub const LINE_BOOLEANS: u16 = 0x01FF;
     pub const NAME: u16 = 0x0380;
     pub const DESCRIPTION: u16 = 0x0381;
+    pub const TABLE: u16 = 0x039F;
     pub const GROUP_BOOLEANS: u16 = 0x03BF;
 }
 

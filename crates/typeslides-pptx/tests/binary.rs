@@ -145,7 +145,7 @@ fn each_deck_converts_to_the_slides_texts_shapes_and_pictures_powerpoint_convert
 }
 
 /// Part `name` of the package `zip`, empty when it has none.
-fn part(zip: &[u8], name: &str) -> String {
+pub(crate) fn part(zip: &[u8], name: &str) -> String {
     let mut z = zip::ZipArchive::new(Cursor::new(zip)).unwrap();
     let mut s = String::new();
     if let Ok(mut f) = z.by_name(name) {
@@ -155,7 +155,7 @@ fn part(zip: &[u8], name: &str) -> String {
 }
 
 /// Our conversion of `name`.ppt and PowerPoint's.
-fn conversions(name: &str) -> (Vec<u8>, Vec<u8>) {
+pub(crate) fn conversions(name: &str) -> (Vec<u8>, Vec<u8>) {
     let ours = unlock(&deck(&format!("{name}.ppt")), &Unlocking::default())
         .unwrap_or_else(|e| panic!("{name}: {e}"))
         .zip
