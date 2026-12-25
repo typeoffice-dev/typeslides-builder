@@ -696,7 +696,7 @@ registry는 디자인마다 적합성 검사를 생성하고, 빌드 시험(`car
   태그의 호출이면 그 태그를 담은 키가 있을 수 있는 변형 파일을 더한다. `design_offers`는 `config.json`만 읽고 아무것도 그리지 않는다.
   `component_swap_sources`는 호출의 태그를 바꾸므로 변형 파일을 늘 읽고, 대상이 덱의 컴포넌트면 그 `component.json`과
   `components/index.ts`를 더한다. 지금 디자인이 덱의 트리 디자인이면 호출에 쓴 children과 디자인이 그린 요소를 구분하려고 그
-  디자인의 모듈도 읽는다. `component_offers`는 `config.json`과 이 모듈만 읽고 아무것도 그리지 않는다.
+  디자인의 모듈과 그 모듈이 가져오는 덱의 모듈도 읽는다. `component_offers`는 `config.json`과 이 모듈들만 읽고 아무것도 그리지 않는다.
 - **덱의 디자인도 같은 바꾸기와 표시되지 않는 내용 질의를 받는다.** `swap_design_edits`와 `hidden_content`는 `blocks_in`처럼 덱의
   문서 컴포넌트(`DeckComponents`)를 받는다. 덱 컴포넌트의 호출과 덱 디자인으로 그리는 라이브러리 호출을 덱의 디자인 레코드로 읽고,
   덱 디자인으로 바꿀 때도 같은 규칙으로 표시되지 않는 내용과 지울 디자인 설정을 돌려준다. 덱 디자인에는 버전이 없으므로 고정 편집이 없다.

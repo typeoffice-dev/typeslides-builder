@@ -220,7 +220,6 @@ pub(crate) fn reads_of(
         });
         own || kit_copy
     };
-    let mut out = Files::new();
     let folder = format!("{FOLDER}/");
     let kits = format!("{KITS}/");
     let mut pending: Vec<String> = files
@@ -232,6 +231,12 @@ pub(crate) fn reads_of(
     if let Drawn::Tree { module } = drawn {
         pending.push((*module).to_string());
     }
+    with_imports(files, pending)
+}
+
+/// The files at `pending` and every module of the document those import, at any depth.
+pub(crate) fn with_imports(files: &dyn DocumentFiles, mut pending: Vec<String>) -> Files {
+    let mut out = Files::new();
     while let Some(path) = pending.pop() {
         if out.contains_key(&path) {
             continue;
