@@ -1,4 +1,4 @@
-//! Moving a deck to a newer version of a team component (`docs/design/component-model.md`,
+//! Moving a deck to a newer version of an item of a team library (`docs/design/component-model.md`,
 //! versions): the deck's copy written over with the files of the version, its pins moved with
 //! them, and every call carried across what the versions changed, as a library component's are
 //! ([`upgrade_edits`](crate::upgrade_edits)).
@@ -6,22 +6,23 @@
 //! The folder of the team library is the caller's to know and to read; nothing here asks for a
 //! file outside the two it is given.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use schemars::JsonSchema;
 use serde::Serialize;
 use typecore_doc::Files;
 use typecore_lang::QueryError;
 use typecore_registry::{Child, Node, Prop, SourceEdit};
+use typeslides_registry::Registry;
 use typeslides_registry::contract::FOLDER;
 use typeslides_registry::contract::files::{ChangesFile, ContractFile, DesignFile};
 use typeslides_registry::pins::{self, Pin, Pins};
 
-use super::{json, team_components, team_copy_edits};
+use super::{designs_at, json, team_components, team_copy_edits};
 use crate::ast::config_json::pins_of;
 use crate::upgrade::{ComponentUpgrade, DesignUpgrade, Steps};
 
-/// A version a team component moves across.
+/// A version an item of a team library moves across.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct TeamStep {
     /// The design whose version it is; none for the contract's.
@@ -32,9 +33,11 @@ pub struct TeamStep {
     pub changes: ChangesFile,
 }
 
-/// What moving a team component to a newer version comes to.
+/// What moving an item of a team library to a newer version comes to.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct TeamUpgrade {
+    /// The version of the item the deck moves to.
+    pub version: u32,
     /// The versions it moves between, the rewrites of its calls and the places left to the
     /// author. The pins move with the deck's copy ([`copy`](Self::copy)), not with these edits.
     pub upgrade: ComponentUpgrade,
@@ -44,106 +47,142 @@ pub struct TeamUpgrade {
     pub copy: Vec<SourceEdit>,
 }
 
-/// The version of its contract the deck whose pins are `pins` takes `component` at from the team
-/// library `library`; none for a component from elsewhere.
-fn taken_at(pins: &Pins, component: &str, library: &str) -> Option<u32> {
-    match pins.get(&pins::contract_key(component))? {
+/// The version the deck whose pins are `pins` takes `item` at from the team library `library`;
+/// none for one from elsewhere.
+fn taken_at(pins: &Pins, item: &str, library: &str) -> Option<u32> {
+    match pins.get(item)? {
         Pin::Team { team, version } if team == library => Some(*version),
         _ => None,
     }
 }
 
-/// Every call of the document component `component` in `node`'s tree, in tree order.
-fn calls<'t>(node: &'t Node, component: &str, out: &mut Vec<&'t Node>) {
-    if node.component == component {
+/// Whether `node` is a call of `component`, the library's or the deck's own; of one drawn with
+/// `design` where one is given.
+fn is_call(node: &Node, component: &str, design: Option<&str>) -> bool {
+    let library = Registry::shared().contract_of_tag(&node.component);
+    let named = library.map_or(node.component.as_str(), |contract| contract.id);
+    named == component && design.is_none_or(|design| design_of(node) == Some(design))
+}
+
+/// The design `node` names.
+fn design_of(node: &Node) -> Option<&str> {
+    match node.props.get("design")? {
+        Prop::String(design) => Some(design),
+        _ => None,
+    }
+}
+
+/// Every node of `node`'s tree `takes` takes, in tree order.
+fn nodes<'t>(node: &'t Node, takes: &impl Fn(&Node) -> bool, out: &mut Vec<&'t Node>) {
+    if takes(node) {
         out.push(node);
     }
     for child in &node.children {
         if let Child::Node(child) = child {
-            calls(child, component, out);
+            nodes(child, takes, out);
         }
     }
 }
 
-/// The components `tree` calls that the deck whose files are `deck` takes from the team library
-/// `library`, whose files are `team`, and that the folder has a newer version of: of the
-/// contract, or of a design the deck's version of the contract can take. In the order of their
-/// first calls.
-pub fn updatable_team_components(
+/// The items `tree` calls that the deck whose files are `deck` takes from the team library
+/// `library`, whose files are `team`, and that the folder has a newer version of: of a
+/// component's contract or of a design its version in the deck can take, or of a design the team
+/// made for a library component. In the order of their names, each as its pin names it.
+pub fn updatable_team_items(
     deck: &Files,
     tree: &Node,
     library: &str,
     team: &Files,
 ) -> Result<Vec<String>, QueryError> {
     let pins = pins_of(deck);
-    let mut behind = BTreeSet::new();
+    let called = |component: &str, design: Option<&str>| {
+        let mut calls = Vec::new();
+        nodes(
+            tree,
+            &|node: &Node| is_call(node, component, design),
+            &mut calls,
+        );
+        !calls.is_empty()
+    };
+    let mut behind = Vec::new();
     for listed in team_components(team)? {
-        let component = listed.component;
-        let Some(newest) = listed.versions.last() else {
+        let component = listed.component.as_str();
+        let from = taken_at(&pins, component, library);
+        let takes = match from {
+            Some(from) => from.max(listed.versions.last().copied().unwrap_or(from)),
+            None => pins.contract(component),
+        };
+        let designs = designs_at(team, component, takes)?;
+        let Some(from) = from else {
+            for (design, newest) in &designs {
+                let item = pins::design_key(component, design);
+                let at = taken_at(&pins, &item, library);
+                if at.is_some_and(|at| at < *newest) && called(component, Some(design)) {
+                    behind.push(item);
+                }
+            }
             continue;
         };
-        let Some(from) = taken_at(&pins, &component, library) else {
-            continue;
-        };
-        let designs = super::designs_at(team, &component, from.max(*newest))?;
         let moves = |(design, version): (&String, &u32)| {
-            let pinned = pins.get(&pins::design_key(&component, design));
+            let pinned = pins.get(&pins::design_key(component, design));
             pinned.is_none_or(|pin| pin.version() < *version)
         };
-        if *newest > from || designs.iter().any(moves) {
-            behind.insert(component);
+        if (takes > from || designs.iter().any(moves)) && called(component, None) {
+            behind.push(component.to_string());
         }
     }
-    let mut out = Vec::new();
-    called(tree, &mut behind, &mut out);
-    Ok(out)
+    Ok(behind)
 }
 
-/// Moves each component of `behind` that `node` or a node under it calls into `out`.
-fn called(node: &Node, behind: &mut BTreeSet<String>, out: &mut Vec<String>) {
-    out.extend(behind.take(&node.component));
-    for child in &node.children {
-        if let Child::Node(child) = child {
-            called(child, behind, out);
-        }
-    }
-}
-
-/// The edits that move `component`, which the deck whose files are `deck` and evaluated tree
-/// `tree` takes from the team library `library`, to version `to` of its contract (the newest the
-/// folder has when none), with the newest version of each design that takes it. `team` holds the
-/// folder's files.
+/// The edits that move `item`, which the deck whose files are `deck` and evaluated tree `tree`
+/// takes from the team library `library`, to version `to` (the newest the folder has when none):
+/// a component to that version of its contract, with the newest version of each design that takes
+/// it, and a design the team made for a library component to that version of its own. `team`
+/// holds the folder's files.
 pub fn team_upgrade_edits(
     deck: &Files,
     tree: &Node,
     library: &str,
     team: &Files,
-    component: &str,
+    item: &str,
     to: Option<u32>,
 ) -> Result<TeamUpgrade, QueryError> {
     let pins = pins_of(deck);
-    let from = taken_at(&pins, component, library).ok_or_else(|| {
-        QueryError::edit(format!(
-            "the deck takes no component {component} from {library}"
-        ))
-    })?;
-    let listed = team_components(team)?;
-    let versions = listed.into_iter().find(|c| c.component == component);
-    let newest = versions.and_then(|c| c.versions.last().copied());
+    let (component, design) = match item.split_once('/') {
+        Some((component, design)) => (component, Some(design)),
+        None => (item, None),
+    };
+    let from = taken_at(&pins, item, library)
+        .ok_or_else(|| QueryError::edit(format!("the deck takes no {item} from {library}")))?;
+    let newest = match design {
+        Some(design) => designs_at(team, component, pins.contract(component))?.remove(design),
+        None => {
+            let mut listed = team_components(team)?.into_iter();
+            let listed = listed.find(|c| c.component == component);
+            listed.and_then(|c| c.versions.last().copied())
+        }
+    };
     let newest = newest.ok_or_else(|| {
-        QueryError::edit(format!("{library} has published no version of {component}"))
+        QueryError::edit(format!(
+            "{library} has published no version of {item} the deck can take"
+        ))
     })?;
     let target = to.unwrap_or_else(|| newest.max(from));
     if target < from || target > newest {
         return Err(QueryError::edit(format!(
-            "{library} has versions 1 to {newest} of {component}, and the deck pins {from}: it cannot move to {target}"
+            "{library} has versions 1 to {newest} of {item}, and the deck pins {from}: it cannot move to {target}"
         )));
     }
-    let copy = team_copy_edits(deck, library, team, component, target)?;
+    let copy = team_copy_edits(deck, library, team, item, target)?;
+    // A design moves alone: its component stays at the version the deck builds with.
+    let contract = match design {
+        Some(_) => (pins.contract(component), pins.contract(component)),
+        None => (from, target),
+    };
     let mut upgrade = ComponentUpgrade {
         component: component.to_string(),
-        from,
-        to: target,
+        from: contract.0,
+        to: contract.1,
         designs: Vec::new(),
         edits: Vec::new(),
         manual: Vec::new(),
@@ -151,7 +190,7 @@ pub fn team_upgrade_edits(
     };
     let folder = format!("{FOLDER}/{component}");
     let mut passed = Steps::default();
-    for version in from + 1..=target {
+    for version in contract.0 + 1..=contract.1 {
         let record: ContractFile = json(team, &format!("{folder}/component.{version}.json"))?;
         if let Some(changes) = record.changes {
             passed.contract.push((version, changes));
@@ -181,15 +220,20 @@ pub fn team_upgrade_edits(
         }
         passed.designs.insert(design.clone(), between);
     }
-    let copied: ContractFile = json(deck, &format!("{folder}/component.json"))?;
+    let first: Option<ContractFile> = match design {
+        Some(_) => None,
+        None => Some(json(deck, &format!("{folder}/component.json"))?),
+    };
+    let first = first.map_or_else(String::new, |copied| copied.default_design);
     let mut called = Vec::new();
-    calls(tree, component, &mut called);
+    nodes(
+        tree,
+        &|node: &Node| is_call(node, component, design),
+        &mut called,
+    );
     let drawn: Vec<(&Node, &str)> = called
         .into_iter()
-        .map(|node| match node.props.get("design") {
-            Some(Prop::String(design)) => (node, design.as_str()),
-            _ => (node, copied.default_design.as_str()),
-        })
+        .map(|node| (node, design_of(node).unwrap_or(&first)))
         .collect();
     passed.carry(deck, tree, &drawn, &mut upgrade);
     let steps = steps_of(passed);
@@ -204,6 +248,7 @@ pub fn team_upgrade_edits(
             .push(format!("{key}@{}: {summary}", step.version));
     }
     Ok(TeamUpgrade {
+        version: target,
         upgrade,
         steps,
         copy: copy.edits,

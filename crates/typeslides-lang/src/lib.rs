@@ -183,9 +183,9 @@ pub use suggest::{
     restructure_suggestions,
 };
 pub use team::{
-    DeckComponentCard, DeckDesignCard, TeamComponent, TeamCopy, TeamRaise, TeamStep, TeamUpgrade,
-    deck_component_cards, team_components, team_copy_edits, team_raise_edits, team_upgrade_edits,
-    updatable_team_components,
+    DeckComponentCard, DeckDesignCard, RaiseBlocked, TeamComponent, TeamCopy, TeamRaise, TeamStep,
+    TeamUpgrade, deck_component_cards, team_components, team_copy_edits, team_raise_blocked,
+    team_raise_edits, team_upgrade_edits, updatable_team_items,
 };
 pub use upgrade::{
     ComponentUpgrade, DesignUpgrade, ManualSite, updatable_components, upgrade_edits,

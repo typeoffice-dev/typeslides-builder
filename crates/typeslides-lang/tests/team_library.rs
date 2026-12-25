@@ -10,8 +10,8 @@ use typecore_lang::edited;
 use typecore_registry::{Child, Node, SourceEdit};
 use typeslides_doc::{CONFIG, ENTRY, build, evaluate, read_folder};
 use typeslides_lang::{
-    SLIDES_LANG, blocks_in, deck_component_cards, team_components, team_copy_edits,
-    team_raise_edits, team_upgrade_edits, updatable_team_components,
+    RaiseBlocked, SLIDES_LANG, blocks_in, deck_component_cards, team_components, team_copy_edits,
+    team_raise_blocked, team_raise_edits, team_upgrade_edits, updatable_team_items,
 };
 use typeslides_registry::Registry;
 use typeslides_registry::contract::DeckComponents;
@@ -159,7 +159,7 @@ fn raising_a_version_publishes_what_the_deck_changed() {
     // The same files publish nothing new.
     let same = team_raise_edits(&deck, "acme", &team, "Badge", "No change.").unwrap();
     assert!(same.team.is_empty(), "{:?}", same.team);
-    assert_eq!((same.version, same.designs["basic"]), (1, 1));
+    assert_eq!((same.version, same.designs["basic"]), (Some(1), 1));
     // A design edited in the deck becomes its version 2; the contract stays at 1.
     let edited = text(&deck, "components/Badge/designs/basic.tsx").replace("ellipse", "rect");
     deck.insert(
@@ -167,7 +167,7 @@ fn raising_a_version_publishes_what_the_deck_changed() {
         edited.clone().into_bytes(),
     );
     let raised = team_raise_edits(&deck, "acme", &team, "Badge", "Square corners.").unwrap();
-    assert_eq!((raised.version, raised.designs["basic"]), (1, 2));
+    assert_eq!((raised.version, raised.designs["basic"]), (Some(1), 2));
     let mut team = team.clone();
     apply(&mut team, &raised.team);
     assert_eq!(text(&team, "components/Badge/designs/basic.2.tsx"), edited);
@@ -276,7 +276,7 @@ fn a_newer_version_of_the_team_folder_is_told_for_the_components_the_deck_takes_
     apply(&mut deck, &copy.edits);
     let tree = evaluate(&deck, ENTRY).unwrap().root;
     let told = |deck: &Files, library: &str, team: &Files| {
-        updatable_team_components(deck, &tree, library, team).unwrap()
+        updatable_team_items(deck, &tree, library, team).unwrap()
     };
     assert!(told(&deck, "acme", &team()).is_empty());
     assert_eq!(told(&deck, "acme", &raised(team())), ["Badge"]);
@@ -340,7 +340,7 @@ fn a_team_component_moves_with_its_copy_its_pins_and_its_calls() {
     build(&deck, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
     // The deck stands at the newest version now.
     let tree = evaluate(&deck, ENTRY).unwrap().root;
-    let left = updatable_team_components(&deck, &tree, "acme", &team).unwrap();
+    let left = updatable_team_items(&deck, &tree, "acme", &team).unwrap();
     assert!(left.is_empty(), "{left:?}");
 }
 
@@ -355,6 +355,127 @@ fn a_component_of_another_library_and_a_version_the_folder_lacks_are_refused() {
             .expect_err("refused")
             .to_string()
     };
-    assert!(asked("other", None).contains("takes no component Badge"));
+    assert!(asked("other", None).contains("takes no Badge"));
     assert!(asked("acme", Some(2)).contains("versions 1 to 1"));
+}
+
+#[test]
+fn a_name_the_deck_s_copy_has_no_more_is_told_with_the_version_raised() {
+    let mut deck = deck();
+    let team = team();
+    let copy = team_copy_edits(&deck, "acme", &team, "Badge", 1).unwrap();
+    apply(&mut deck, &copy.edits);
+    let contract = CONTRACT_V1.replace("\"name\": \"label\"", "\"name\": \"text\"");
+    deck.insert(
+        "components/Badge/component.json".into(),
+        contract.into_bytes(),
+    );
+    let raised = team_raise_edits(&deck, "acme", &team, "Badge", "A text.").unwrap();
+    assert_eq!(raised.version, Some(2));
+    let mut team = team.clone();
+    apply(&mut team, &raised.team);
+    let record: serde_json::Value =
+        serde_json::from_str(&text(&team, "components/Badge/component.2.json")).unwrap();
+    assert_eq!(record["changes"]["removed"], serde_json::json!(["label"]));
+}
+
+#[test]
+fn a_deck_publishes_over_no_newer_version_and_no_other_component_of_the_name() {
+    let mut deck = deck();
+    let copy = team_copy_edits(&deck, "acme", &team(), "Badge", 1).unwrap();
+    apply(&mut deck, &copy.edits);
+    let blocked = |deck: &Files, library: &str, team: &Files| {
+        team_raise_blocked(deck, library, team, "Badge").unwrap()
+    };
+    assert_eq!(blocked(&deck, "acme", &team()), None);
+    let newer = raised(team());
+    assert_eq!(blocked(&deck, "acme", &newer), Some(RaiseBlocked::Behind));
+    let refused = team_raise_edits(&deck, "acme", &newer, "Badge", "Mine.");
+    assert!(refused.expect_err("refused").to_string().contains("newer"));
+    // Another library may publish a component of the name; an empty one takes it.
+    assert_eq!(blocked(&deck, "other", &team()), Some(RaiseBlocked::Taken));
+    assert_eq!(blocked(&deck, "other", &Files::new()), None);
+}
+
+const BOXED: &str = "components/KpiTile/designs/boxed.tsx";
+
+/// The quarterly deck with a design `boxed` of the library's `KpiTile`, and a call of it.
+fn with_design() -> Files {
+    let mut files = deck();
+    let slide = text(&files, "slides/extra.tsx")
+        .replace(
+            "import { Badge } from \"../components\";",
+            "import { KpiTile } from \"@typeslides/library\";",
+        )
+        .replace("<Badge key=\"b\"", "<KpiTile key=\"b\" design=\"boxed\"")
+        .replace("label=\"New\"", "label=\"Revenue\" value=\"$41M\"");
+    let record = r#"{ "component": "KpiTile", "id": "boxed", "version": 1, "label": "상자", "form": { "tree": "boxed.tsx" }, "requiresContract": 1 }
+"#;
+    let module = r#"import { P, R, Shape } from "@typeslides/components";
+
+export default function Boxed({ label, value, frame }) {
+  return (
+    <Shape geometry="rect" frame={frame}>
+      <P><R>{label}</R></P>
+      <P><R>{value}</R></P>
+    </Shape>
+  );
+}
+"#;
+    for (path, text) in [
+        ("slides/extra.tsx", slide.as_str()),
+        ("components/KpiTile/designs/boxed.json", record),
+        (BOXED, module),
+    ] {
+        files.insert(path.into(), text.as_bytes().to_vec());
+    }
+    files
+}
+
+#[test]
+fn a_design_the_deck_made_for_a_library_component_is_published_and_moved_alone() {
+    let mut first = with_design();
+    let item = "KpiTile/boxed";
+    let mut team = Files::new();
+    let raised = team_raise_edits(&first, "acme", &team, item, "Boxed.").unwrap();
+    assert_eq!((raised.version, raised.designs["boxed"]), (None, 1));
+    apply(&mut team, &raised.team);
+    apply(&mut first, &raised.deck);
+    let config: serde_json::Value = serde_json::from_str(&text(&first, CONFIG)).unwrap();
+    let pinned = serde_json::json!({ "team": "acme", "version": 1 });
+    assert_eq!(config["library"], serde_json::json!({ item: pinned }));
+
+    // Another deck takes it, and the first raises its next version.
+    let mut second = with_design();
+    second.remove("components/KpiTile/designs/boxed.json");
+    second.remove(BOXED);
+    let copy = team_copy_edits(&second, "acme", &team, item, 1).unwrap();
+    apply(&mut second, &copy.edits);
+    assert_eq!(text(&second, BOXED), text(&first, BOXED));
+    let tree = evaluate(&second, ENTRY).unwrap().root;
+    assert!(
+        updatable_team_items(&second, &tree, "acme", &team)
+            .unwrap()
+            .is_empty()
+    );
+    let rounded = text(&first, BOXED).replace("\"rect\"", "\"roundRect\"");
+    first.insert(BOXED.into(), rounded.clone().into_bytes());
+    let next = team_raise_edits(&first, "acme", &team, item, "Round corners.").unwrap();
+    apply(&mut team, &next.team);
+    let behind = updatable_team_items(&second, &tree, "acme", &team).unwrap();
+    assert_eq!(behind, [item]);
+    let moved = team_upgrade_edits(&second, &tree, "acme", &team, item, None).unwrap();
+    assert_eq!(
+        (moved.upgrade.from, moved.upgrade.to),
+        (1, 1),
+        "the library's"
+    );
+    assert_eq!(moved.version, 2);
+    assert_eq!(moved.upgrade.changes, ["KpiTile/boxed@2: Round corners."]);
+    assert!(moved.upgrade.edits.is_empty() && moved.upgrade.manual.is_empty());
+    apply(&mut second, &moved.copy);
+    assert_eq!(text(&second, BOXED), rounded);
+    build(&second, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    // A library component itself is no team's to publish.
+    assert!(team_raise_edits(&first, "acme", &team, "KpiTile", "Mine.").is_err());
 }
