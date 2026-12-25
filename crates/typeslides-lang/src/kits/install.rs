@@ -71,6 +71,8 @@ impl KitCheck {
 pub struct InstalledKit {
     pub kit: Kit,
     pub check: KitCheck,
+    /// How many slide layouts its master draws; none for a kit whose master does not draw.
+    pub layouts: usize,
 }
 
 impl InstalledKit {
@@ -293,6 +295,7 @@ pub fn install_kit(
     findings.extend(kit.version_findings());
     findings.extend(import_findings(&kit));
     let mut designs = Vec::new();
+    let mut layouts = 0;
     let named = kit
         .record
         .as_ref()
@@ -306,6 +309,13 @@ pub fn install_kit(
             (Vec::new(), None)
         };
         findings.extend(found);
+        layouts = tree
+            .as_ref()
+            .and_then(|tree| kit_master(tree, name))
+            .map_or(0, |master| {
+                let children = presentation_children(master);
+                children.filter(|n| n.component == "Layout").count()
+            });
         let refused: BTreeSet<(&str, &str)> = findings
             .iter()
             .filter_map(|f| Some((f.value("component")?, f.value("design")?)))
@@ -347,5 +357,9 @@ pub fn install_kit(
         findings,
         designs,
     };
-    InstalledKit { kit, check }
+    InstalledKit {
+        kit,
+        check,
+        layouts,
+    }
 }
