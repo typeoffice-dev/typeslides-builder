@@ -69,10 +69,27 @@ fn the_measured_curves_and_the_fitted_models_report_as_measured() {
         r#"<p:comb/>"#,
         r#"<p:blinds/>"#,
         r#"<p:checker/>"#,
+        r#"<p:newsflash/>"#,
     ] {
         assert!(!black_then_white(body).2.approximated(), "{body}");
     }
-    assert!(black_then_white(r#"<p:newsflash/>"#).2.approximated());
+}
+
+#[test]
+fn a_newsflash_grows_and_turns_the_incoming_slide_at_one_speed() {
+    let flash = r#"<p:newsflash/>"#;
+    // Half way it is half its size about the centre, turned by 3.5 radians (200.5 degrees), and
+    // an eighth of the outgoing slide shows through it.
+    let half = shares(flash, 500, &[(0.5, 0.5), (0.03, 0.5), (0.5, 0.05)]);
+    assert!((half[0] - 0.875).abs() < 0.02, "{half:?}");
+    assert!(half[1] < 0.02 && half[2] < 0.02, "{half:?}");
+    // Its long side leans down to the right: the point near its end there is covered, the
+    // mirrored one is not.
+    let sides = shares(flash, 500, &[(0.72, 0.64), (0.72, 0.36)]);
+    assert!(sides[0] > 0.8 && sides[1] < 0.02, "{sides:?}");
+    // Past nine tenths nothing of the outgoing slide shows through.
+    let late = shares(flash, 950, &[(0.5, 0.5)]);
+    assert!(late[0] > 0.99, "{late:?}");
 }
 
 #[test]
