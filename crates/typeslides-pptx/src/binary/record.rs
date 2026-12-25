@@ -195,6 +195,7 @@ pub(crate) mod kind {
     pub const USER_EDIT_ATOM: u16 = 0x0FF5;
     pub const PERSIST_DIRECTORY_ATOM: u16 = 0x1772;
     pub const ANIMATION_INFO: u16 = 0x1014;
+    pub const ANIMATION_INFO_ATOM: u16 = 0x0FF1;
     pub const INTERACTIVE_INFO: u16 = 0x0FF2;
     pub const INTERACTIVE_INFO_ATOM: u16 = 0x0FF3;
     pub const TEXT_INTERACTIVE_INFO_ATOM: u16 = 0x0FDF;

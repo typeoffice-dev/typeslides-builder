@@ -538,7 +538,7 @@ fn older_look(s: &Shape, cx: &Context<'_>, rels: &mut Rels) -> String {
     format!("{geometry}{fill}{line}{shadow}")
 }
 
-fn is_connector(s: &Shape) -> bool {
+pub(crate) fn is_connector(s: &Shape) -> bool {
     (32..=40).contains(&s.shape_type) || s.shape_type == 20
 }
 

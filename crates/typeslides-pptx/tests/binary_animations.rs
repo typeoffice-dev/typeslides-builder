@@ -53,21 +53,48 @@ fn difference(ours: &str, theirs: &str) -> Option<String> {
     ))
 }
 
+/// Compares the timeline of each of the `slides` pages of the deck `name` with PowerPoint's, of which
+/// `idle` is left aside, and gives how many pages have one.
+fn compare(name: &str, slides: usize, idle: impl Fn(String) -> String) -> usize {
+    let (ours, theirs) = conversions(name);
+    let mut animated = 0;
+    for slide in 1..=slides {
+        let page = format!("ppt/slides/slide{slide}.xml");
+        let (ours, theirs) = (part(&ours, &page), part(&theirs, &page));
+        assert!(!theirs.is_empty(), "{name}: {page}");
+        let (ours, theirs) = (timeline(&ours), idle(timeline(&theirs)));
+        animated += usize::from(!theirs.is_empty());
+        if let Some(difference) = difference(&ours, &theirs) {
+            panic!("{name}: {page}\n{difference}");
+        }
+    }
+    animated
+}
+
 #[test]
 fn every_page_has_the_timeline_powerpoint_gives_it() {
     for (name, slides) in [("emphases", 29), ("targets", 10), ("builds", 42)] {
-        let (ours, theirs) = conversions(name);
-        let mut animated = 0;
-        for slide in 1..=slides {
-            let page = format!("ppt/slides/slide{slide}.xml");
-            let (ours, theirs) = (part(&ours, &page), part(&theirs, &page));
-            assert!(!theirs.is_empty(), "{name}: {page}");
-            let (ours, theirs) = (timeline(&ours), timeline(&theirs));
-            animated += usize::from(!theirs.is_empty());
-            if let Some(difference) = difference(&ours, &theirs) {
-                panic!("{name}: {page}\n{difference}");
-            }
-        }
+        let animated = compare(name, slides, |timeline| timeline);
         assert!(animated > 2, "{name}: {animated} pages with a timeline");
+    }
+}
+
+/// The timeline without the animation of no attribute that PowerPoint gives a random effect.
+fn without_idle(timeline: String) -> String {
+    let Some((before, rest)) = timeline.split_once("<p:anim to=\"\"") else {
+        return timeline;
+    };
+    let (_, after) = rest.split_once("</p:anim>").expect("its end");
+    format!("{before}{after}")
+}
+
+#[test]
+fn the_animations_of_versions_before_2002_become_the_timeline_powerpoint_makes_of_them() {
+    for (name, animated) in [
+        ("older-effects", 51),
+        ("older-moves", 49),
+        ("older-texts", 49),
+    ] {
+        assert_eq!(compare(name, 52, without_idle), animated, "{name}");
     }
 }

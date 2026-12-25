@@ -133,7 +133,7 @@ impl Copies {
         whole.flip_h = group.flip_h != stated.flip_h.unwrap_or(false);
         whole.flip_v = group.flip_v != stated.flip_v.unwrap_or(false);
         whole.hidden = group.hidden;
-        whole.animated |= group.animated;
+        whole.animation = group.animation.or(whole.animation);
         whole.placeholder = group.placeholder.or(whole.placeholder);
         whole.follows = group.follows.or(whole.follows);
         whole.click = group.click.clone().or(whole.click);

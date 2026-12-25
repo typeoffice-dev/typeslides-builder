@@ -10,15 +10,17 @@ python3 -I make_decks.py base.pptx <dir> \
     <TypeCORE>/testing/schemas/ecma-376-geometries/presetShapeDefinitions.xml \
     ../../decks/quarterly/media/<film>.mp4 ../../decks/quarterly/media/<song>.mp3
 # PowerPoint opens each deck and saves it as a PowerPoint 97-2003 presentation (.ppt).
+python3 -I older_animations.py <dir>/<entrances>.ppt <dir>
 python3 -I clean.py --without-copies <dir>/*.ppt
 ./run.sh ~/Library/Containers/com.microsoft.Powerpoint/Data/tmp/<work-dir> <dir>/*.ppt
 python3 -I clean.py <work-dir>/*.pptx
 ```
 
-`make_decks.py` writes the decks; `run.sh` has PowerPoint open each binary presentation and save it as a
-PPTX and as a PDF. `clean.py` takes the name of the person who saved a file out of it, and with
-`--without-copies` also the copies PowerPoint 2007 and later put beside the shapes they save in the older
-format, which they would read in place of the shapes.
+`make_decks.py` writes the decks, and `older_animations.py` those animated the way versions before
+PowerPoint 2002 animate them, from one of entrance effects. `run.sh` has PowerPoint open each binary
+presentation and save it as a PPTX and as a PDF. `clean.py` takes the name of the person who saved a
+file out of it, and with `--without-copies` also the copies PowerPoint 2007 and later put beside the
+shapes they save in the older format, which they would read in place of the shapes.
 
 ## What PowerPoint 16.114 makes of a table
 
@@ -56,6 +58,25 @@ From the deck `old-looks`, saved without the copies.
 | Colours | The space and the direction from their properties, whatever the flags beside them say. A value `#ed7d31 [5]` is the scheme colour 5, also at a key point |
 | Motion by, from and to | In percent of the slide |
 | Transition | Written when its speed is not fast, also without an effect |
+
+## What it makes of the animations of versions before 2002
+
+A shape states one effect for itself (`AnimationInfoAtom`, [MS-PPT] 2.8.2). PowerPoint reads it where
+the page has no timeline; `older_animations.py` makes the decks that state each effect in every
+direction and every way to start, to build and to end.
+
+| Part | Rule |
+| --- | --- |
+| Animated | A shape whose order is not negative and whose build is neither 0 nor 0xFE, in the order it states |
+| Effect | The preset, its kind and what it does by effect and direction: `binary/older_timing/effects.rs`. One without a counterpart (cuts, covers, uncovers, fades) becomes preset 0, which only shows the shape |
+| Time | 500 ms; crawls and swivels 5 s, spirals 1 s, flashes 75 ms, 500 ms or 1 s |
+| Effect that only shows the shape | Shows it 1 ms before its time ends |
+| By words or letters | 300 ms for each word and 75 ms for each letter, also on the shape's ground, which has neither; one after the other (`p:tmPct` 100000, for preset 1 `p:tmAbs`) |
+| Start | By a click, or the stated time after the one before it has ended |
+| Build 2 to 6 | A paragraph at a time to that level, those below it with the one above them; first the shape itself where the shape appears too, else only its paragraphs |
+| After the effect | 1 the colour the atom states with the next click, 2 hidden with the next click, 3 hidden as the effect ends |
+| Reversed | `rev` on the build, the paragraphs from the last to the first |
+| Random effect | Preset 24, with an animation of no attribute, which is not kept |
 
 ## What it makes of placeholders
 

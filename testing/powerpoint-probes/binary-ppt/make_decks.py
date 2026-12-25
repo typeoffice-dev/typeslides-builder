@@ -623,6 +623,111 @@ def shadowed(base):
     return deck
 
 
+def grounds(base):
+    """The same words in shadow on shapes of many greys and colours, in a dark, a black and a light colour, and in the
+    colour of the shape itself: which grounds count as dark for the colour of the shadow."""
+    deck = Deck(base)
+    greys = [f"{v:02X}" * 3 for v in (0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x58, 0x60, 0x68, 0x70, 0x78, 0x7F, 0x80, 0x81, 0x88, 0x90, 0x98, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0, 0xFF)]
+    colours = ["FF0000", "00FF00", "0000FF", "FFFF00", "00FFFF", "FF00FF", "800000", "008000", "000080", "808000", "008080", "800080", "FF8000", "80FF00", "0080FF", "FF8080", "80FF80", "8080FF", "C00000", "00C000", "0000C0", "C0C000", "00C0C0", "C000C0"]
+    shade = '<a:effectLst><a:outerShdw dist="38100" dir="2700000" algn="tl"><a:srgbClr val="123456"/></a:outerShdw></a:effectLst>'
+    for heading, colour in (("Dark words", lambda c: "202020"), ("Black words", lambda c: "000000"), ("Light words", lambda c: "F0F0F0"), ("Words of the ground", lambda c: c)):
+        deck.slide(title(heading) + "".join(
+            f'<p:sp><p:nvSpPr><p:cNvPr id="{3 + n}" name="{c}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(300_000 + n % 8 * 1_450_000, 1_300_000 + n // 8 * 800_000, 1_300_000, 600_000)}'
+            f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>{rgb(c)}<a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1400">{rgb(colour(c))}{shade}</a:rPr><a:t>{c}</a:t></a:r></a:p></p:txBody></p:sp>'
+            for n, c in enumerate(greys + colours)
+        ))
+    return deck
+
+
+def entrances(effects, builds="", media=""):
+    """The timing of a page on which `effects` follow one another: the shape, how its effect starts (`click`, `after` or
+    `with`), what goes under it, and what it does in place of a wipe from the left."""
+    ids = iter(range(3, 10_000))
+    steps = []
+    for spid, start, under, act in effects:
+        step, group, effect, first, second = (next(ids) for _ in range(5))
+        at = f'<p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl>'
+        does = act or (
+            f'<p:set><p:cBhvr><p:cTn id="{first}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>{at}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr>'
+            f'<p:to><p:strVal val="visible"/></p:to></p:set><p:animEffect transition="in" filter="wipe(left)"><p:cBhvr><p:cTn id="{second}" dur="500"/>{at}</p:cBhvr></p:animEffect>'
+        )
+        preset = 'presetID="22" presetClass="entr" presetSubtype="8"' if not act else 'presetID="1" presetClass="mediacall" presetSubtype="0"'
+        under = f"<p:subTnLst>{under.format(id=effect, at=at)}</p:subTnLst>" if under else ""
+        node = (
+            f'<p:par><p:cTn id="{effect}" {preset} fill="hold" nodeType="{start}Effect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{does.format(id=first, at=at)}</p:childTnLst>{under}</p:cTn></p:par>'
+        )
+        steps.append(
+            f'<p:par><p:cTn id="{step}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/>'
+            + ('<p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond>' if start == "after" else "")
+            + f'</p:stCondLst><p:childTnLst><p:par><p:cTn id="{group}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{node}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>'
+        )
+    turn = lambda name, event: f'<p:{name}><p:cond evt="{event}" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:{name}>'
+    return (
+        '<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>'
+        + "".join(steps)
+        + f'</p:childTnLst></p:cTn>{turn("prevCondLst", "onPrev")}{turn("nextCondLst", "onNext")}</p:seq>{media}</p:childTnLst></p:cTn></p:par></p:tnLst>{builds}</p:timing>'
+    )
+
+
+def kinds(base):
+    """An entrance on shapes of every kind, on texts of several levels, with sounds and with what follows the effect: what
+    each states for versions before PowerPoint 2002."""
+    deck = Deck(base)
+    deck.part("ppt/media/tone1.wav", tone(440)); deck.defaults["wav"] = "audio/x-wav"
+    deck.part("ppt/media/dot1.png", png(64, 36, (31, 78, 121))); deck.defaults["png"] = "image/png"
+    links = [("rId2", "audio", "../media/tone1.wav"), ("rId3", "image", "../media/dot1.png")]
+    box = lambda n: (400_000 + n % 5 * 2_250_000, 1_600_000 + n // 5 * 1_500_000, 2_000_000, 1_100_000)
+    words = lambda i, name, n, fill, lines: (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{i}" name="{name}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(*box(n))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>{fill}</p:spPr><p:txBody><a:bodyPr/><a:lstStyle/>'
+        + "".join(f'<a:p><a:pPr lvl="{level}"/>' + (f'<a:r><a:rPr lang="en-US" sz="1200"/><a:t>{text}</a:t></a:r>' if text else "") + "</a:p>" for text, level in lines)
+        + "</p:txBody></p:sp>"
+    )
+    empty = f'<p:sp><p:nvSpPr><p:cNvPr id="5" name="No words"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(*box(2))}<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>{rgb("70AD47")}</p:spPr></p:sp>'
+    picture = f'<p:pic><p:nvPicPr><p:cNvPr id="6" name="Picture"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId3"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>{xfrm(*box(3))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
+    x, y, w, h = box(4)
+    group = f'<p:grpSp><p:nvGrpSpPr><p:cNvPr id="7" name="Group"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/><a:chOff x="{x}" y="{y}"/><a:chExt cx="{w}" cy="{h}"/></a:xfrm></p:grpSpPr>{shape(8, "Left", (x, y, w // 3, h), "L")}{shape(9, "Right", (x + w // 2, y, w // 2, h), "R")}</p:grpSp>'
+    x, y, w, h = box(5)
+    connector = f'<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="10" name="Connector"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr>{xfrm(x, y, w, h)}<a:prstGeom prst="straightConnector1"><a:avLst/></a:prstGeom><a:ln w="25400">{rgb("C00000")}</a:ln></p:spPr></p:cxnSp>'
+    cells = table([1_000_000, 1_000_000], [(400_000, [cell("a"), cell("b")]), (400_000, [cell("c"), cell("d")])])
+    lines = [("One", 0), ("under one", 1), ("deeper", 2), ("Two", 0), ("", 0), ("under two", 1), ("Three", 0)]
+    every = title("Kinds") + words(3, "Words", 0, "", [("Two words", 0)]) + shape(4, "Filled", box(1), "Filled") + empty + picture + group + connector + frame(11, "Table", box(6), TABLE, cells)
+    order = [2, 3, 4, 5, 6, 7, 10, 11]
+    deck.slide(every, links, entrances([(i, "click", "", "") for i in order]))
+    deck.slide(every, links, entrances([(i, "after" if n % 2 else "click", "", "") for n, i in enumerate(order)]))
+    for name in ("one", "two", "three", "in reverse", "by itself", "with its ground"):
+        both = words(3, "Plain", 0, "", lines) + words(4, "Ground", 2, rgb("DDEBF7"), lines)
+        deck.slide(title(f"Levels {name}") + both, links, entrances([(3, "click", "", ""), (4, "click", "", "")]))
+    begins = '<p:cTn display="0" masterRel="sameClick"><p:stCondLst><p:cond evt="begin" delay="0"><p:tn val="{id}"/></p:cond></p:stCondLst>'
+    sound = f'<p:audio><p:cMediaNode>{begins}<p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:sndTgt r:embed="rId2" name="tone1.wav"/></p:tgtEl></p:cMediaNode></p:audio>'
+    dims = lambda colour: '<p:animClr clrSpc="rgb" dir="cw"><p:cBhvr override="childStyle"><p:cTn dur="1" fill="hold" display="0" masterRel="nextClick" afterEffect="1"/>{at}<p:attrNameLst><p:attrName>ppt_c</p:attrName></p:attrNameLst></p:cBhvr><p:to>' + colour + "</p:to></p:animClr>"
+    after = [sound, dims('<a:schemeClr val="accent2"/>'), dims('<a:srgbClr val="7F7F7F"/>') + sound, ""]
+    deck.slide(title("Under") + "".join(shape(3 + n, f"Under {n}", box(n), f"Under {n}") for n in range(4)), links, entrances([(3 + n, "click", under, "") for n, under in enumerate(after)]))
+    return deck
+
+
+def played(base):
+    """A sound that plays at a click, by itself and with others: what its picture states for versions before PowerPoint
+    2002."""
+    deck = Deck(base)
+    deck.part("ppt/media/tone1.wav", tone(440, 2)); deck.defaults["wav"] = "audio/x-wav"
+    deck.part("ppt/media/dot1.png", png(64, 36, (31, 78, 121))); deck.defaults["png"] = "image/png"
+    links = [("rId2", "audio", "../media/tone1.wav"), ("rId3", "image", "../media/dot1.png")]
+    icon = lambda i, x: (
+        f'<p:pic><p:nvPicPr><p:cNvPr id="{i}" name="Sound {i}"><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><a:wavAudioFile r:embed="rId2" name="tone1.wav"/></p:nvPr></p:nvPicPr>'
+        f'<p:blipFill><a:blip r:embed="rId3"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>{xfrm(x, 2_000_000, 1_600_000, 900_000)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
+    )
+    node = lambda spid, more="", own="": f'<p:audio><p:cMediaNode vol="80000"{more}><p:cTn id="{900 + spid}"{own} fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cMediaNode></p:audio>'
+    plays = '<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{id}" dur="2000" fill="hold"/>{at}</p:cBhvr></p:cmd>'
+    for heading, start, more, own in (
+        ("At a click", "click", "", ""), ("By itself", "after", "", ""), ("Hidden while it is not playing", "after", ' showWhenStopped="0"', ""),
+        ("Again and again", "after", "", ' repeatCount="indefinite"'), ("Over three slides", "after", ' numSld="3"', ""),
+    ):
+        both = icon(3, 900_000) + shape(4, "Box", (4_000_000, 2_000_000, 2_000_000, 900_000), "Box")
+        deck.slide(title(heading) + both, links, entrances([(3, start, "", plays), (4, "click", "", "")], media=node(3, more, own)))
+    deck.slide(title("Only there") + icon(3, 900_000), links, entrances([(3, "click", "", "")], media=node(3)))
+    return deck
+
+
 def adjustments(base, presets):
     """Every preset with adjustments, wide and tall: as it stands, and with one value after another at two others.
     The name of a shape states the preset, the box and the values."""
@@ -671,6 +776,9 @@ def main():
     newer(base).write(out / "old-newer.pptx")
     looks(base).write(out / "old-looks.pptx")
     shadowed(base).write(out / "old-shadowed.pptx")
+    grounds(base).write(out / "old-grounds.pptx")
+    kinds(base).write(out / "old-kinds.pptx")
+    played(base).write(out / "old-played.pptx")
     if len(sys.argv) > 3:
         adjustments(base, sys.argv[3]).write(out / "old-adjust.pptx")
     if len(sys.argv) == 6:

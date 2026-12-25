@@ -27,6 +27,7 @@ objects and shows; those of transitions and animations state their effects as th
 | `transitions.ppt` | every slide transition in every direction, with a sound, by a click and after a time |
 | `builds.ppt` | texts that appear a paragraph at a time, by every level, in reverse and with their shape |
 | `emphases.ppt` | the emphasis effects |
+| `older-effects.ppt`, `older-moves.ppt`, `older-texts.ppt` | pages without a timeline whose shapes state their animation the way versions before PowerPoint 2002 do: every effect in every direction, every way to start, to build a text and to end (`older_animations.py` of the probe) |
 | `targets.ppt` | effects on a shape, its background, its text and a range of it, on a group and a picture; sounds of effects |
 | `objects.ppt` | embedded objects shown by their picture and as an icon, and a linked one |
 | `shows.ppt` | comments of two authors, custom shows, a kiosk show of some slides, a hidden slide, actions on a click and on the pointer |
