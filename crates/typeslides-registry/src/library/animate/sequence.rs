@@ -3,6 +3,7 @@
 
 use super::super::{num, obj, text};
 use super::nodes::delay_cond;
+use super::trigger::Trigger;
 use typecore_registry::node::Prop;
 
 /// The number of the main sequence's time node: the root is the first, its first child the
@@ -71,18 +72,8 @@ pub(super) fn main_sequence(steps: Vec<Prop>) -> Prop {
     ])
 }
 
-/// The sequence a click on the shape `key` plays.
-pub(crate) fn triggered_sequence(key: &str, steps: Vec<Prop>) -> Prop {
-    let click = || {
-        obj([(
-            "cond",
-            obj([
-                ("evt", text("onClick")),
-                ("delay", num(0.0)),
-                ("tgtEl", obj([("spTgt", obj([("spid", text(key))]))])),
-            ]),
-        )])
-    };
+/// The sequence `trigger` plays.
+pub(crate) fn triggered_sequence(trigger: &Trigger, steps: Vec<Prop>) -> Prop {
     obj([
         ("concurrent", Prop::Bool(true)),
         ("nextAc", text("seek")),
@@ -93,7 +84,7 @@ pub(crate) fn triggered_sequence(key: &str, steps: Vec<Prop>) -> Prop {
                 ("fill", text("hold")),
                 ("evtFilter", text("cancelBubble")),
                 ("nodeType", text("interactiveSeq")),
-                ("stCondLst", click()),
+                ("stCondLst", trigger.conds()),
                 (
                     "endSync",
                     obj([
@@ -105,6 +96,6 @@ pub(crate) fn triggered_sequence(key: &str, steps: Vec<Prop>) -> Prop {
                 ("childTnLst", obj([("par", Prop::List(steps))])),
             ]),
         ),
-        ("nextCondLst", click()),
+        ("nextCondLst", trigger.conds()),
     ])
 }

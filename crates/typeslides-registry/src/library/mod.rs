@@ -69,6 +69,7 @@ mod versions;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use animate::Trigger;
 pub(crate) use animate::sequence::{hold, triggered_sequence};
 pub use animate::{EffectPreset, effect_presets};
 pub(crate) use animate::{

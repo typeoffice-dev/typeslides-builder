@@ -1152,7 +1152,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -13759,7 +13759,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -13870,7 +13870,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -14090,7 +14090,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -14604,7 +14604,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -14715,7 +14715,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -14887,7 +14887,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -17220,7 +17220,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -19039,10 +19039,10 @@
         },
         {
           "deckValues": "shapeKey",
-          "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+          "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         }
       ],
       "source": "declared"
@@ -20398,7 +20398,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -22582,7 +22582,7 @@
           "when": "a change of slide"
         }
       ],
-      "use": "One step of a slide's Animate: a shape moves to another place, on a click or after the step before."
+      "use": "A shape moves to another place as one step of a slide's Animate."
     },
     "name": "MotionPath",
     "props": {
@@ -22603,7 +22603,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -37172,7 +37172,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -37290,7 +37290,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -43725,7 +43725,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -45090,7 +45090,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",
@@ -45289,7 +45289,7 @@
         {
           "group": "advanced",
           "name": "trigger",
-          "type": "string"
+          "type": "string | { media: string; bookmark: string }"
         },
         {
           "description": "How long one pass lasts.",

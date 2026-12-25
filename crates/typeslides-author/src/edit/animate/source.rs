@@ -34,17 +34,15 @@ pub struct EffectSource {
 }
 
 impl EffectSource {
-    /// The key of the shape whose click starts it, `None` in the slide's own order.
-    pub fn trigger(&self) -> Option<&str> {
-        match self.props.get("trigger") {
-            Some(Some(EffectValue::Text(key))) => Some(key),
-            _ => None,
-        }
+    /// What starts it as written, the key of a shape that is clicked or a bookmark of a media;
+    /// `None` in the slide's own order and where it is computed.
+    pub fn trigger(&self) -> Option<&EffectValue> {
+        self.props.get("trigger")?.as_ref()
     }
 }
 
 /// The child of `Animate` that holds an imported effect no effect component writes: its
-/// order, its start and the shape that triggers it may change, nothing else of it.
+/// order, its start and its trigger may change, nothing else of it.
 pub const KEPT: &str = "Kept";
 
 /// The `Animate` element of a slide and its effects in the order written.

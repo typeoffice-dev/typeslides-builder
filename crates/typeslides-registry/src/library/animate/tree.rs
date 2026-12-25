@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use super::super::{num, obj, text};
 use super::effect::{Entry, Start};
 use super::sequence::{hold, main_sequence, on_click, triggered_sequence, with_slide};
+use super::trigger::Trigger;
 use super::{length, nodes};
 use typecore_registry::node::Prop;
 use typeslides_model::plays::whole;
@@ -82,21 +83,21 @@ impl Step {
 }
 
 /// The time node list (`p:tnLst`) that plays `entries` in their order: the main sequence, then
-/// one for each shape whose click starts effects, in the order the shapes come first.
+/// one for each trigger of effects, in the order the triggers come first.
 pub(super) fn time_nodes(entries: impl IntoIterator<Item = Entry>) -> Prop {
     let mut main = Sequence::default();
-    let mut triggered: Vec<(String, Sequence)> = Vec::new();
+    let mut triggered: Vec<(Trigger, Sequence)> = Vec::new();
     for entry in entries {
-        let Some(shape) = entry.trigger.clone() else {
+        let Some(trigger) = entry.trigger.clone() else {
             main.add(entry);
             continue;
         };
-        match triggered.iter_mut().find(|(key, _)| *key == shape) {
+        match triggered.iter_mut().find(|(of, _)| *of == trigger) {
             Some((_, sequence)) => sequence.add(entry),
             None => {
                 let mut sequence = Sequence::default();
                 sequence.add(entry);
-                triggered.push((shape, sequence));
+                triggered.push((trigger, sequence));
             }
         }
     }
@@ -111,9 +112,9 @@ pub(super) fn time_nodes(entries: impl IntoIterator<Item = Entry>) -> Prop {
         });
         sequences.push(main_sequence(steps.collect()));
     }
-    for (shape, sequence) in triggered {
-        // The click that starts the sequence plays its first step; the next ones wait for
-        // clicks of their own.
+    for (trigger, sequence) in triggered {
+        // What starts the sequence plays its first step; the next ones wait for clicks of
+        // their own.
         let steps = sequence.steps.into_iter().enumerate().map(|(i, step)| {
             let conds = match i {
                 0 => nodes::delay_cond(num(0.0)),
@@ -121,7 +122,7 @@ pub(super) fn time_nodes(entries: impl IntoIterator<Item = Entry>) -> Prop {
             };
             step.node(conds)
         });
-        sequences.push(triggered_sequence(&shape, steps.collect()));
+        sequences.push(triggered_sequence(&trigger, steps.collect()));
     }
     let mut root = obj([(
         "cTn",

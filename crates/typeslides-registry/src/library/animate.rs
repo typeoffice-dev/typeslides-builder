@@ -3,7 +3,7 @@
 //! `testing/powerpoint-probes/effect-options`). An effect starts on a click, with the previous
 //! effect or after it; a first effect that starts with or after the previous one starts with
 //! the slide. An effect that names a `trigger` plays in the sequence a click on that shape
-//! starts, and the effect before it is the one before it there. An effect with a `build` plays
+//! or that bookmark of a media starts, and the effect before it is the one before it there. An effect with a `build` plays
 //! its target's text part by part. The registry adds what depends on the shapes the effects
 //! target ([`crate::builds`]): the parts a text is played by, the build list and each effect's
 //! build group. A `Kept` child holds an imported effect no component writes: its time node as
@@ -32,6 +32,7 @@ pub(super) mod sequence;
 #[cfg(test)]
 mod tests;
 mod tree;
+mod trigger;
 
 pub(crate) use divide::{ParagraphText, ShapeText, TOGETHER, divided, started, target};
 pub(super) use effect::is_effect;
@@ -39,6 +40,7 @@ pub(crate) use listed::Listed;
 pub(crate) use nodes::number_nodes;
 pub use presets::{EffectPreset, effect_presets};
 pub(crate) use read::effects_of;
+pub(crate) use trigger::Trigger;
 
 /// The prop of a timing whose effects wait for the text of the shapes they play on: the
 /// effects as the call states them, which [`divided`] writes the timing from. It is taken off

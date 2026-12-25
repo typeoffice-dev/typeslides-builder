@@ -1287,7 +1287,7 @@ pub(crate) const RECORDS: &[Record] = &[
     animated(
         "MotionPath",
         "The target moves along a path.",
-        "One step of a slide's Animate: a shape moves to another place, on a click or after the step before.",
+        "A shape moves to another place as one step of a slide's Animate.",
         MOTION_PATH_PROPS,
     ),
     Record {

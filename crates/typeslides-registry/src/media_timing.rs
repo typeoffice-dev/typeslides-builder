@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
 
 use crate::Registry;
-use crate::library::{hold, number_nodes, triggered_sequence};
+use crate::library::{Trigger, hold, number_nodes, triggered_sequence};
 use typecore_registry::diagnostic::{Code, Diagnostic, Problem};
 use typecore_registry::node::{Child, Node, Prop, object};
 
@@ -148,7 +148,10 @@ fn interactive(m: &Media, duration: Option<i64>) -> Prop {
         ]),
     )]);
     let step = hold(at_once(), vec![hold(at_once(), vec![effect])]);
-    object([("seq", triggered_sequence(&m.key, vec![step]))])
+    object([(
+        "seq",
+        triggered_sequence(&Trigger::Click(m.key.clone()), vec![step]),
+    )])
 }
 
 /// The media node that holds `m`'s volume and keeps its picture shown.

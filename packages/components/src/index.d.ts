@@ -71,8 +71,8 @@ export declare const Appear: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -282,8 +282,8 @@ export declare const Fade: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -351,8 +351,8 @@ export declare const FadeOut: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -429,8 +429,8 @@ export declare const FillColor: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -493,8 +493,8 @@ export declare const FloatIn: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -562,8 +562,8 @@ export declare const FlyIn: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -636,8 +636,8 @@ export declare const FontColor: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -798,8 +798,8 @@ export declare const GrowShrink: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -898,8 +898,8 @@ export declare const LineColor: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -966,7 +966,7 @@ export declare const Master: S.Component<Omit<S.SlideMasterProps, "cSld" | "clrM
 /**
  * The target moves along a path.
  *
- * Use when: One step of a slide's Animate: a shape moves to another place, on a click or after the step before.
+ * Use when: A shape moves to another place as one step of a slide's Animate.
  * Instead: `SlideTransition` for a change of slide.
  */
 export declare const MotionPath: S.Component<{
@@ -977,8 +977,8 @@ export declare const MotionPath: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -1457,8 +1457,8 @@ export declare const Spin: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -1531,8 +1531,8 @@ export declare const Split: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -1738,8 +1738,8 @@ export declare const Transparency: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -1833,8 +1833,8 @@ export declare const Wipe: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.
@@ -1907,8 +1907,8 @@ export declare const Zoom: S.Component<{
    * Default: `"onClick"`.
    */
   start?: S.EffectStart;
-  /** The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own. */
-  trigger?: string;
+  /** What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own. */
+  trigger?: string | { media: string; bookmark: string };
   /**
    * How long one pass lasts.
    * Unit: seconds. Range: at least 0.

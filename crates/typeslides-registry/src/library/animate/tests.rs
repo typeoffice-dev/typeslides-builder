@@ -305,6 +305,58 @@ fn the_effects_of_a_trigger_play_in_a_sequence_a_click_on_its_shape_starts() {
     assert_eq!(ids, (1..=ids.len() as u32).collect::<Vec<_>>());
 }
 
+/// The trigger that is the bookmark `name` of the media `media`.
+fn bookmark(media: &str, name: &str) -> Prop {
+    object([("media", media.into()), ("bookmark", name.into())])
+}
+
+#[test]
+fn the_effects_of_a_bookmark_play_in_a_sequence_the_bookmark_starts() {
+    let call = animate(vec![
+        effect("Zoom", &[("trigger", bookmark("button", "Here"))]),
+        effect("Fade", &[("trigger", "button".into())]),
+        effect(
+            "Wipe",
+            &[
+                ("trigger", bookmark("button", "Here")),
+                ("start", "withPrevious".into()),
+            ],
+        ),
+    ]);
+    let xml = timing_xml(&call);
+    let sequences: Vec<&str> = xml.split("<p:seq ").skip(1).collect();
+    assert_eq!(sequences.len(), 2, "{xml}");
+    let presets = |xml| quoted(xml, "presetID=\"");
+    assert_eq!(presets(sequences[0]), ["23", "22"]);
+    assert_eq!(presets(sequences[1]), ["10"]);
+    let button = quoted(&slide_xml(&call), "<p:cNvPr id=\"")[2].to_string();
+    let reached = format!(
+        r#"<p:cond evt="onMediaBookmark" delay="0"><p:tgtEl><p14:bmkTgt spid="{button}" bmkName="Here"/></p:tgtEl></p:cond>"#
+    );
+    assert_eq!(
+        sequences[0].matches(&reached).count(),
+        2,
+        "{}",
+        sequences[0]
+    );
+}
+
+#[test]
+fn a_trigger_that_is_half_a_bookmark_is_refused() {
+    for trigger in [
+        object([("media", "button".into())]),
+        object([("media", "button".into()), ("bookmark", "".into())]),
+        object([
+            ("media", "button".into()),
+            ("bookmark", "Here".into()),
+            ("at", n(1.0)),
+        ]),
+    ] {
+        let message = refused(&[("trigger", trigger)]);
+        assert!(message.contains("bookmark"), "{message}");
+    }
+}
+
 /// As the import prints a timing: every field that may repeat as a list.
 fn printed(value: &Prop, key: &str) -> Prop {
     match value {
@@ -376,6 +428,8 @@ fn every_prop_reads_back_from_the_timing_it_writes() {
             ],
         ),
         effect("Appear", &[("trigger", "other".into())]),
+        effect("Fade", &[("trigger", bookmark("other", "Here"))]),
+        effect("Zoom", &[("trigger", bookmark("other", "There"))]),
     ]);
     assert_eq!(read_back(&call), call);
 }

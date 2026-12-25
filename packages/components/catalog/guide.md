@@ -142,7 +142,7 @@
 
 `+item` and `+container`: the layout props an element placed by a `Box` and a `Box` take.
 
-`+effect`: { target: string; start?: EffectStart; duration?: number; delay?: number; repeat?: number | "untilNextClick" | "untilSlideEnd"; trigger?: string; autoReverse?: boolean; rewind?: boolean; accel?: Percent; decel?: Percent; speed?: Percent }.
+`+effect`: { target: string; start?: EffectStart; duration?: number; delay?: number; repeat?: number | "untilNextClick" | "untilSlideEnd"; trigger?: string | { media: string; bookmark: string }; autoReverse?: boolean; rewind?: boolean; accel?: Percent; decel?: Percent; speed?: Percent }.
 
 `+build`: { build?: "object" | "paragraph" | "word" | "letter"; gap?: number | Percent }.
 

@@ -9,7 +9,7 @@ use common::plan_deck::{PLAN, quarterly};
 use typecore_doc::Files;
 use typeslides_author::edit::{AnimateSource, animate_source, sequence};
 use typeslides_doc::{DeckModel, ENTRY, build};
-use typeslides_model::effects::{EffectRow, slide_rows};
+use typeslides_model::effects::{EffectRow, Trigger, slide_rows};
 
 /// Shapes with text of their own, one with a fill, and a picture that plays a sound.
 const SHAPES: &str = r#"
@@ -109,6 +109,40 @@ fn every_effect_of_the_timing_names_the_child_that_writes_it() {
     assert_eq!(sequence(&animate.effects, 5), [1, 5]);
     assert_eq!(sequence(&animate.effects, 3), [3]);
     assert!(sequence(&animate.effects, 7).is_empty());
+}
+
+#[test]
+fn effects_of_a_bookmark_are_written_by_the_children_that_name_it() {
+    let (animate, rows) = effects(&deck(
+        r#"      <Animate>
+        <Fade target="note" trigger={{ media: "tone", bookmark: "Here" }} />
+        <Zoom target="list" trigger="tone" />
+        <Spin target="note" />
+        <Wipe target="button" trigger={{ media: "tone", bookmark: "Here" }} start="withPrevious" />
+        <Appear target="button" trigger={{ media: "tone", bookmark: "There" }} />
+      </Animate>"#,
+    ));
+    let child = |component: &str, place: usize| Some((component.to_string(), place));
+    // The picture's own click plays its sound after them.
+    let expected = [
+        child("Spin", 2),
+        child("Fade", 0),
+        child("Wipe", 3),
+        child("Zoom", 1),
+        child("Appear", 4),
+    ];
+    let writers = written(&animate, &rows).expect("the timing holds what the children write");
+    assert_eq!(writers[..5], expected, "{rows:#?}");
+    assert_eq!(sequence(&animate.effects, 3), [0, 3]);
+    let mark = |name: &str| {
+        let media = rows[3].trigger.as_ref().map(Trigger::spid);
+        media.map(|spid| Trigger::Bookmark {
+            spid: spid.into(),
+            name: name.into(),
+        })
+    };
+    assert_eq!(rows[1].trigger, mark("Here"));
+    assert_eq!(rows[4].trigger, mark("There"));
 }
 
 #[test]

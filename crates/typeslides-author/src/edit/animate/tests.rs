@@ -77,7 +77,7 @@ fn every_prop_an_effect_writes_is_read_with_its_literal() {
         ]
     );
     assert_eq!(a.effects[0].trigger(), None);
-    assert_eq!(a.effects[1].trigger(), Some("a"));
+    assert_eq!(a.effects[1].trigger(), Some(&text("a")));
 }
 
 #[test]

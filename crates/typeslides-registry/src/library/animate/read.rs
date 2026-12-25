@@ -11,6 +11,7 @@ use super::own::Own;
 use super::parts::Parts;
 use super::play::Play;
 use super::presets::PRESETS;
+use super::trigger::Trigger;
 use typecore_registry::node::{Node, Prop};
 
 /// Answers the text of the shape of a key, `None` for a shape that takes none.
@@ -20,12 +21,12 @@ pub(crate) type Texts<'t> = dyn FnMut(&str) -> Option<ShapeText> + 't;
 struct Played<'p> {
     ctn: &'p Prop,
     start: Start,
-    /// The shape whose click starts the sequence, `None` in the main one.
-    trigger: Option<String>,
+    /// What starts the sequence, `None` in the main one.
+    trigger: Option<Trigger>,
 }
 
 /// The effects that write `timing` (a slide's `p:timing` as props), read back from its
-/// sequences: the main one, then each one a click on a shape plays. The effects on the parts of
+/// sequences: the main one, then each one a trigger plays. The effects on the parts of
 /// one shape's text are read as the one effect that plays by them where it writes them all.
 /// `None` when the timing has a form `Animate` does not write; a reading is only a candidate,
 /// which the expansion proves.
@@ -59,10 +60,7 @@ pub(crate) fn effects_of(timing: &Prop, texts: &mut Texts<'_>) -> Option<Vec<Nod
 fn played_by(ctn: &Prop) -> Option<Vec<Played<'_>>> {
     let trigger = match at(ctn, &["nodeType"])? {
         Prop::String(s) if s == "mainSeq" => None,
-        Prop::String(s) if s == "interactiveSeq" => {
-            let pressed = ["stCondLst", "cond", "tgtEl", "spTgt", "spid"];
-            Some(js::string(at(ctn, &pressed)?))
-        }
+        Prop::String(s) if s == "interactiveSeq" => Some(Trigger::of_sequence(ctn)?),
         _ => return None,
     };
     let mut out = Vec::new();
@@ -106,8 +104,8 @@ fn placed(mut call: Node, effect: &Played<'_>) -> Node {
         call.props
             .insert("start".to_string(), text(effect.start.name()));
     }
-    if let Some(shape) = &effect.trigger {
-        call.props.insert("trigger".to_string(), text(shape));
+    if let Some(trigger) = &effect.trigger {
+        call.props.insert("trigger".to_string(), trigger.prop());
     }
     call
 }

@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use typeslides_model::effects::{EffectGroup, EffectRow, EffectStep};
+use typeslides_model::effects::{EffectGroup, EffectRow, EffectStep, Trigger};
 use typeslides_model::plays::whole;
 
 use crate::LONGEST_MS;
@@ -144,8 +144,8 @@ pub struct GroupClips {
 pub struct StepClips {
     /// Where the show plays it: the clicks of the master and the layout come before the slide's.
     pub place: CallPlace,
-    /// The `p:cNvPr` id of the shape whose click starts its sequence, none in the main one.
-    pub trigger: Option<String>,
+    /// What starts its sequence, none in the main one.
+    pub trigger: Option<Trigger>,
     /// Which click of the slide's own sequence it is: 0 for what starts with the slide.
     pub number: u32,
     /// How long after the end of the step before it it starts by itself, in ms; none for one that

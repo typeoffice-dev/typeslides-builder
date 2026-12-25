@@ -233,6 +233,6 @@ mod tests {
         let mut edited = source.clone();
         edited.replace_range(patches[0].range.clone(), &patches[0].text);
         let animate = animate_source(FILE, &edited, &slide()).unwrap().unwrap();
-        assert_eq!(animate.effects[0].trigger(), Some("a \"b\""), "{edited}");
+        assert_eq!(animate.effects[0].trigger(), Some(&value), "{edited}");
     }
 }

@@ -47,10 +47,10 @@ impl AnimateSource {
         if self.effects.iter().any(computed) {
             return None;
         }
-        let mut sequences: Vec<(Option<&str>, Vec<usize>)> = vec![(None, Vec::new())];
+        let mut sequences: Vec<(Option<&EffectValue>, Vec<usize>)> = vec![(None, Vec::new())];
         for (place, effect) in self.effects.iter().enumerate() {
             let trigger = effect.trigger();
-            match sequences.iter_mut().find(|(shape, _)| *shape == trigger) {
+            match sequences.iter_mut().find(|(of, _)| *of == trigger) {
                 Some((_, places)) => places.push(place),
                 None => sequences.push((trigger, vec![place])),
             }
@@ -65,7 +65,7 @@ impl AnimateSource {
 }
 
 /// The places among `effects` of the ones that play in the same sequence as the one at
-/// `place`, in the order they play: the slide's own, or the one a click on one shape starts.
+/// `place`, in the order they play: the slide's own, or the one of its trigger.
 pub fn sequence(effects: &[EffectSource], place: usize) -> Vec<usize> {
     let Some(effect) = effects.get(place) else {
         return Vec::new();
@@ -80,7 +80,7 @@ pub fn sequence(effects: &[EffectSource], place: usize) -> Vec<usize> {
 }
 
 /// Whether the effect written as `effect` is one the timing holds as `row`: of its class and
-/// preset, in the slide's own sequence or in one a shape starts.
+/// preset, in the slide's own sequence or in a triggered one.
 fn writes(effect: &EffectSource, row: &EffectRow) -> bool {
     if effect.trigger().is_some() != row.trigger.is_some() {
         return false;

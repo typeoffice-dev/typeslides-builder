@@ -1,7 +1,7 @@
 //! A slide's animation effects as the Animation Pane lists them (`docs/design/viewer.md`
 //! 「애니메이션 표시」): one row per effect of the main sequence, in sequence order, with the
 //! click step it belongs to, how it starts, its class and the shape it targets. The effects a
-//! click on a shape starts are rows of their own ([`triggered_rows`]), and the effects on the
+//! [`Trigger`] starts are rows of their own ([`triggered_rows`]), and the effects on the
 //! parts of one shape's text say which part each plays on. [`main_steps`] and [`trigger_steps`]
 //! answer the same rows by the click step and the start group they stand in.
 //!
@@ -64,6 +64,25 @@ pub enum TextPart {
     Paragraphs(i64, i64),
 }
 
+/// What starts a sequence of effects that is not the slide's own.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Trigger {
+    /// A click on the shape with this `p:cNvPr` id (`p:spTgt@spid`).
+    Click(String),
+    /// The media of the shape `spid` reaching its bookmark `name` (`p14:bmkTgt`).
+    Bookmark { spid: String, name: String },
+}
+
+impl Trigger {
+    /// The `p:cNvPr` id of the shape that is clicked or whose media plays.
+    #[must_use]
+    pub fn spid(&self) -> &str {
+        match self {
+            Trigger::Click(spid) | Trigger::Bookmark { spid, .. } => spid,
+        }
+    }
+}
+
 /// One effect of a sequence of the slide.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EffectRow {
@@ -73,11 +92,11 @@ pub struct EffectRow {
     pub part: Option<TextPart>,
     /// Its build group (`grpId`), which the effects on the parts of one text share.
     pub group: Option<i64>,
-    /// The `p:cNvPr` id of the shape whose click starts its sequence, none in the main one.
-    pub trigger: Option<String>,
+    /// What starts its sequence, none in the main one.
+    pub trigger: Option<Trigger>,
     /// The click step: 0 for an effect that starts with the slide, 1 for the first click, and
-    /// so on; effects started with or after a click effect carry its step. A sequence a shape
-    /// starts counts the clicks on the shape.
+    /// so on; effects started with or after a click effect carry its step. A triggered sequence
+    /// counts what triggers it.
     pub step: u32,
     pub start: EffectStart,
     pub class: EffectClass,
@@ -103,8 +122,8 @@ impl EffectRow {
 /// What one click of a sequence plays, or the slide's start.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EffectStep {
-    /// The `p:cNvPr` id of the shape whose click starts its sequence, none in the main one.
-    pub trigger: Option<String>,
+    /// What starts its sequence, none in the main one.
+    pub trigger: Option<Trigger>,
     /// Which click of the sequence it is, as [`EffectRow::step`] counts them.
     pub number: u32,
     /// The id of its time node.
@@ -209,15 +228,23 @@ fn starts_with_slide(child: &p::TimeNodeListChoiceChoice, main: Option<i64>) -> 
     })
 }
 
-/// The shape whose click starts the sequence `ctn`.
-fn trigger_of(ctn: &p::TLCommonTimeNodeData) -> Option<String> {
+/// What starts the sequence `ctn`: the first of its start conditions that names a shape or a
+/// bookmark.
+fn trigger_of(ctn: &p::TLCommonTimeNodeData) -> Option<Trigger> {
+    use p::TLTimeTargetElementChoiceChoice as T;
     let conds = ctn.st_cond_lst.as_deref()?;
     conds.cond.iter().find_map(|cond| {
         let p::TLTimeConditionChoiceChoice::TgtEl(target) = cond.choice.as_ref()? else {
             return None;
         };
-        match target.choice.as_ref()? {
-            p::TLTimeTargetElementChoiceChoice::SpTgt(sp) => sp.spid.clone(),
+        match (cond.evt.as_ref(), target.choice.as_ref()?) {
+            (Some(p::TLTriggerEvent::OnMediaBookmark), T::BmkTgt(mark)) => {
+                Some(Trigger::Bookmark {
+                    spid: mark.spid?.to_string(),
+                    name: mark.bmk_name.clone()?,
+                })
+            }
+            (_, T::SpTgt(sp)) => sp.spid.clone().map(Trigger::Click),
             _ => None,
         }
     })
@@ -263,8 +290,8 @@ pub fn main_steps(timing: &p::SlideTiming) -> Vec<EffectStep> {
     steps
 }
 
-/// The click steps of the sequences a click on a shape starts, sequence after sequence in the order
-/// of the file: the click that starts a sequence plays its first step.
+/// The steps of the triggered sequences, sequence after sequence in the order of the file: what
+/// starts a sequence plays its first step.
 #[must_use]
 pub fn trigger_steps(timing: &p::SlideTiming) -> Vec<EffectStep> {
     let mut steps = Vec::new();
@@ -277,7 +304,7 @@ pub fn trigger_steps(timing: &p::SlideTiming) -> Vec<EffectStep> {
             if let p::TimeNodeListChoiceChoice::Par(click) = click {
                 steps.push(step_of(
                     click.c_tn.as_deref(),
-                    trigger.as_deref(),
+                    trigger.as_ref(),
                     number,
                     true,
                 ));
@@ -295,22 +322,22 @@ fn rows_of(steps: Vec<EffectStep>) -> Vec<EffectRow> {
         .collect()
 }
 
-/// The effects of the main sequence of `timing`, in order. The sequences a shape starts are not
-/// listed: they start on the shape's own event, not in the order of the slide
+/// The effects of the main sequence of `timing`, in order. The triggered sequences are not
+/// listed: they start on an event of their own, not in the order of the slide
 /// ([`triggered_rows`]).
 #[must_use]
 pub fn effect_rows(timing: &p::SlideTiming) -> Vec<EffectRow> {
     rows_of(main_steps(timing))
 }
 
-/// The effects a click on a shape starts, sequence after sequence in the order of the file.
+/// The effects a trigger starts, sequence after sequence in the order of the file.
 #[must_use]
 pub fn triggered_rows(timing: &p::SlideTiming) -> Vec<EffectRow> {
     rows_of(trigger_steps(timing))
 }
 
 /// Every effect of a slide's timing: the main sequence's ([`effect_rows`]), then the ones a
-/// click on a shape starts ([`triggered_rows`]).
+/// trigger starts ([`triggered_rows`]).
 #[must_use]
 pub fn slide_rows(timing: &p::SlideTiming) -> Vec<EffectRow> {
     let mut rows = effect_rows(timing);
@@ -336,12 +363,12 @@ pub fn target_shape<'a>(tree: &'a p::GroupShape, spid: &str) -> Option<&'a p::Sh
 /// starts it.
 fn step_of(
     ctn: Option<&p::TLCommonTimeNodeData>,
-    trigger: Option<&str>,
+    trigger: Option<&Trigger>,
     number: u32,
     clicked: bool,
 ) -> EffectStep {
     let mut step = EffectStep {
-        trigger: trigger.map(str::to_owned),
+        trigger: trigger.cloned(),
         number,
         node: ctn.and_then(|c| c.id),
         groups: Vec::new(),
@@ -433,7 +460,7 @@ mod tests {
 
     use super::*;
 
-    const NS: &str = r#"xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main""#;
+    const NS: &str = r#"xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main""#;
 
     fn timing(steps: &str) -> p::SlideTiming {
         let xml = format!(
@@ -592,7 +619,14 @@ mod tests {
         let rows = triggered_rows(&timing);
         let got: Vec<_> = rows
             .iter()
-            .map(|r| (r.trigger.as_deref(), r.step, r.start, r.spid.as_str()))
+            .map(|r| {
+                (
+                    r.trigger.as_ref().map(Trigger::spid),
+                    r.step,
+                    r.start,
+                    r.spid.as_str(),
+                )
+            })
             .collect();
         assert_eq!(
             got,
@@ -603,6 +637,29 @@ mod tests {
                 (Some("6"), 1, EffectStart::Click, "7"),
             ]
         );
+    }
+
+    #[test]
+    fn the_effects_a_bookmark_starts_name_the_media_and_the_bookmark() {
+        let begun = |cond: &str| {
+            let steps = click(31, "0", &effect(32, "entr", "withEffect", 6));
+            let timing = timing(&format!(
+                r#"</p:childTnLst></p:cTn></p:seq><p:seq concurrent="1" nextAc="seek"><p:cTn id="30" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq"><p:stCondLst>{cond}</p:stCondLst><p:childTnLst>{steps}"#
+            ));
+            let rows = triggered_rows(&timing);
+            rows.into_iter().map(|row| row.trigger).collect::<Vec<_>>()
+        };
+        let mark = r#"<p14:bmkTgt spid="9" bmkName="Here"/>"#;
+        let on = |event: &str| {
+            format!(r#"<p:cond evt="{event}" delay="0"><p:tgtEl>{mark}</p:tgtEl></p:cond>"#)
+        };
+        let started = Trigger::Bookmark {
+            spid: "9".into(),
+            name: "Here".into(),
+        };
+        assert_eq!(begun(&on("onMediaBookmark")), [Some(started)]);
+        // A bookmark takes no other event.
+        assert!(begun(&on("onClick")).is_empty());
     }
 
     #[test]

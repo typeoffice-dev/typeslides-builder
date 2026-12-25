@@ -59,10 +59,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "BarChart": {
@@ -5478,10 +5478,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "FadeOut": {
@@ -5544,10 +5544,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "FillColor": {
@@ -5599,10 +5599,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "FloatIn": {
@@ -5665,10 +5665,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "FlyIn": {
@@ -5731,10 +5731,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "FontColor": {
@@ -5797,10 +5797,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "GeoDataEntityQuery": {
@@ -6834,10 +6834,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "LightRig": {
@@ -6910,10 +6910,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "MarkerStyle": {
@@ -6995,10 +6995,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "Narration": {
@@ -12655,10 +12655,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "Split": {
@@ -12721,10 +12721,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "SystemColor": {
@@ -12825,10 +12825,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "TriggerEventRecord": {
@@ -12905,10 +12905,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   },
   "Zoom": {
@@ -12971,10 +12971,10 @@
     },
     "trigger": {
       "deckValues": "shapeKey",
-      "description": "The key of the shape whose click starts the effect; the effects of one trigger play in a sequence of their own.",
+      "description": "What starts the effect: a click on the shape of this key, or a bookmark that the sound or the video of the shape `media` reaches; the effects of one trigger play in a sequence of their own.",
       "group": "advanced",
       "name": "trigger",
-      "type": "string"
+      "type": "string | { media: string; bookmark: string }"
     }
   }
 }

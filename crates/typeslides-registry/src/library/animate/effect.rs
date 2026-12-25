@@ -11,6 +11,7 @@ use super::parts::{Part, Parts};
 use super::play::Play;
 use super::presets::{FROM, PRESETS, Preset};
 use super::props::{given, milliseconds, only_declared, shape};
+use super::trigger::Trigger;
 use typecore_registry::node::{Node, Prop};
 
 /// The component that holds an imported effect no preset writes.
@@ -89,8 +90,8 @@ pub(super) struct ByParagraph {
 #[derive(Clone, PartialEq, Debug)]
 pub(super) struct Entry {
     pub start: Start,
-    /// The shape whose click starts its sequence, `None` for the main sequence.
-    pub trigger: Option<String>,
+    /// What starts its sequence, `None` for the main sequence.
+    pub trigger: Option<Trigger>,
     /// Its time node without its number, start and build group.
     pub ctn: BTreeMap<String, Prop>,
     /// The paragraphs it plays by, until they are effects of their own ([`super::divide`]).
@@ -121,7 +122,7 @@ impl Entry {
         only_declared(n)?;
         Ok(Entry {
             start: Start::of(n)?,
-            trigger: shape(n, "trigger")?,
+            trigger: Trigger::of(n)?,
             ..entry
         })
     }
@@ -149,8 +150,8 @@ impl Entry {
             (start.to_string(), text(self.start.name())),
             (effect.to_string(), Prop::Object(self.ctn.clone())),
         ]);
-        if let Some(shape) = &self.trigger {
-            out.insert(trigger.into(), text(shape));
+        if let Some(by) = &self.trigger {
+            out.insert(trigger.into(), by.prop());
         }
         if let Some(by) = self.paragraphs {
             // Paragraphs without a gap are said in a value of their own: a prop that is null is
@@ -172,8 +173,8 @@ impl Entry {
         Some(Entry {
             start: Start::named(down.get(start)?)?,
             trigger: match down.remove(trigger) {
-                Some(Prop::String(shape)) => Some(shape),
-                _ => None,
+                Some(by) => Some(Trigger::stated(&by)?),
+                None => None,
             },
             paragraphs: down.remove(gap).map(|gap| ByParagraph {
                 gap: match gap {
