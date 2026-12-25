@@ -379,8 +379,9 @@ fn a_call_is_offered_the_components_that_carry_it_with_what_each_leaves() {
 }
 
 /// The edits of a swap are those `typeslides edit` lowers over the whole deck, made from the
-/// module the call is written in, the config, the variant files whose keys name the call, and
-/// for a component of the deck its record and the module that exports its tag.
+/// module the call is written in, the config, the variant files whose keys name the call, for a
+/// component of the deck its record and the module that exports its tag, and for a call a
+/// design of the deck draws that design's module and what it imports.
 #[test]
 fn a_swap_reads_the_files_of_its_call_and_of_the_component_it_becomes() {
     let registry = Registry::shared();
@@ -397,6 +398,14 @@ fn a_swap_reads_the_files_of_its_call_and_of_the_component_it_becomes() {
     let steps = mapped("ProcessSteps");
     let library = varied(mapped_deck(steps, None), r#"ProcessSteps[\"steps\"]@width"#);
     let own = varied(deck_with_panel(), r#"Card[\"card\"]@note"#);
+    let drawing = "components/Card/designs/basic.tsx";
+    let own = replaced(own, drawing, "geometry=\"rect\"", "geometry={SHAPE}");
+    let shape = "import { SHAPE } from \"../shape\";\nimport {";
+    let mut own = replaced(own, drawing, "import {", shape);
+    own.insert(
+        "components/Card/shape.ts".into(),
+        b"export const SHAPE = \"rect\";\n".to_vec(),
+    );
     for (files, call, target, more, key) in [
         (
             library,
@@ -410,7 +419,8 @@ fn a_swap_reads_the_files_of_its_call_and_of_the_component_it_becomes() {
             ("Card", "card"),
             "Panel",
             &[
-                "components/Card/designs/basic.tsx",
+                drawing,
+                "components/Card/shape.ts",
                 "components/Panel/component.json",
                 "components/index.ts",
             ][..],

@@ -15,8 +15,8 @@ use typecore_registry::{Child, Node, Prop};
 use typeslides_doc::Diagnostic;
 use typeslides_registry::Registry;
 use typeslides_registry::contract::{
-    ComponentContract, ContractRef, DESIGN_PROP, DeckComponents, Facets, RoleKind, SampleRole,
-    SampleSpec, Subject, facets,
+    ComponentContract, ContractRef, DESIGN_PROP, DeckComponents, Drawn as DeckDrawn, Facets,
+    RoleKind, SampleRole, SampleSpec, Subject, facets,
 };
 use typeslides_registry::pins::{self, CONFIG, Pins};
 
@@ -25,7 +25,7 @@ use crate::component_swap::carried_call;
 use crate::deck_designs::{deck_drawn, evaluated};
 use crate::designs::{Callee, Drawn, callee, put_in, removed_between};
 use crate::frames::Fills;
-use crate::pattern_roles::reads_of;
+use crate::pattern_roles::{reads_of, with_imports};
 use crate::patterns::{as_drawn, authored_children, drawn, written_outside};
 use crate::previews::{SampleDeck, deck_picture};
 
@@ -341,26 +341,28 @@ fn reads_of_design(
 }
 
 /// The children the author of the call `callee` wrote in it, told apart from what its design
-/// drew among them.
+/// drew among them. For a tree design of the deck they are told by the modules it draws in, its
+/// own and those that imports, which are all this reads.
 pub(crate) fn authored(
     registry: &Registry,
     components: &DeckComponents,
     files: &dyn DocumentFiles,
     callee: &Callee<'_>,
 ) -> Result<Vec<Child>, QueryError> {
-    let drew = reads_of_design(
-        registry,
-        components,
-        files,
-        &callee.component,
-        &callee.current,
-    )?;
-    Ok(match drew {
-        None => authored_children(registry, callee.node),
-        Some(drew) => written_outside(callee.node, &|file| {
-            registry.design_module(file).is_some() || drew.contains_key(file)
-        }),
-    })
+    let Drawn::Deck { tag, id } = &callee.current else {
+        return Ok(authored_children(registry, callee.node));
+    };
+    let drawing = components
+        .drawing(registry, tag, id)
+        .unwrap_or_else(|| Err("the deck has no such design".to_string()))
+        .map_err(|e| QueryError::edit(format!("{} {id}: {e}", callee.component)))?;
+    let modules = match drawing.drawn {
+        DeckDrawn::Tree { module } => with_imports(files, vec![module.to_string()]),
+        DeckDrawn::Library { .. } => Files::new(),
+    };
+    Ok(written_outside(callee.node, &|file| {
+        registry.design_module(file).is_some() || modules.contains_key(file)
+    }))
 }
 
 /// The call at `element` of the deck as a swap to `design` of `component` leaves it, with the
