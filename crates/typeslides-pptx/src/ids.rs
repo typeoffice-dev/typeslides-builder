@@ -48,6 +48,11 @@ impl ShapeNumbers {
         self.fresh()
     }
 
+    /// Whether a shape of the drawing holds `number`.
+    pub(crate) fn holds(&self, number: u32) -> bool {
+        self.used.contains(&u64::from(number))
+    }
+
     /// The first number from where the last one stopped that no shape holds.
     pub(crate) fn fresh(&mut self) -> u32 {
         let mut n = u64::from(self.counter);

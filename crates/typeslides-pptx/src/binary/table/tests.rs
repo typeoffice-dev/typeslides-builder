@@ -1,6 +1,5 @@
 //! The grid the shapes of a table give.
 
-use super::super::escher::Props;
 use super::super::sheet::Shape;
 use super::{LINE, Side, Table};
 
@@ -10,18 +9,7 @@ fn shape(shape_type: u16, rect: [i64; 4]) -> Shape {
         spid: 1,
         shape_type,
         rect,
-        flip_h: false,
-        flip_v: false,
-        rotation: 0.0,
-        props: Props::default(),
-        own: Props::default(),
-        placeholder: None,
-        text: None,
-        hidden: false,
-        children: Vec::new(),
-        child_space: None,
-        click: None,
-        text_links: Vec::new(),
+        ..Shape::default()
     }
 }
 
