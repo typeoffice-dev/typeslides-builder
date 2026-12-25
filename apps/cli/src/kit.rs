@@ -11,8 +11,8 @@ use typecore_doc::Files;
 use typecore_registry::Diagnostic;
 use typeslides_doc::{ENTRY, build, evaluate};
 use typeslides_lang::{
-    EditRequest, InstalledKit, KitApplyPlan, KitCallChange, KitCheck, KitScope, KitTarget,
-    install_kit, kit_apply_edits, kit_apply_plan,
+    EditRequest, InstalledKit, KitAnswers, KitApplyPlan, KitCallChange, KitCheck, KitScope,
+    KitTarget, install_kit, kit_apply_edits, kit_apply_plan,
 };
 use typeslides_registry::Registry;
 use typeslides_registry::kits::KitFinding;
@@ -414,8 +414,15 @@ pub fn apply(args: &[String]) -> ExitCode {
         if args.has("--check") {
             return Ok(!changes(&plan));
         }
-        let edits = kit_apply_edits(registry, &files, &tree, target, &plan, &[])
-            .map_err(|e| e.to_string())?;
+        let edits = kit_apply_edits(
+            registry,
+            &files,
+            &tree,
+            target,
+            &plan,
+            &KitAnswers::default(),
+        )
+        .map_err(|e| e.to_string())?;
         if edits.is_empty() {
             return Ok(true);
         }

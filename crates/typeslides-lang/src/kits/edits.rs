@@ -5,6 +5,7 @@ use crate::ast::SLIDES_LANG;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use typecore_color::SchemeColorKey;
 use typecore_doc::Files;
 use typecore_font::AppFonts;
 use typecore_registry::Node;
@@ -13,6 +14,7 @@ use typeslides_registry::Registry;
 use typeslides_registry::contract::DeckComponents;
 use typeslides_registry::kits::{self, KITS, KitPins, design_id, master_export};
 
+use super::recolor::recolored;
 use super::{
     InstalledKit, KitApplyPlan, KitCallChange, KitScope, KitTarget, copied, diff, kit_apply_plan,
     kit_master, master_edits, named, placed, remove_import,
@@ -26,9 +28,21 @@ use typecore_lang::QueryError;
 use typecore_lang::ast::{AstEdit, Target, lower};
 use typecore_lang::edited;
 
+/// What is answered to the questions a plan leaves open.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct KitAnswers {
+    /// The treatment of each unpaired placeholder; the plan's first where none is named.
+    pub placeholders: Vec<LayoutChoice>,
+    /// The theme color the literal colors of the plan are written as; none leaves them as they
+    /// are.
+    pub colors: Option<SchemeColorKey>,
+}
+
 /// The source edits of `plan`: one patch that copies the kit, places its master and records
-/// its version, moves each slide (`choices` naming the treatment of an unpaired placeholder,
-/// the plan's first when none), swaps each call, and takes out the copies the plan removes.
+/// its version, moves each slide and swaps each call as `answers` says, writes the literal
+/// colors as the theme color answered, and takes out the copies the plan removes. A literal
+/// color the element's own source does not state (one a variable gives) stays as it is, as
+/// does one in a setting the swap takes out.
 /// A changed file is written whole, a new one created and a removed one deleted.
 pub fn kit_apply_edits(
     registry: &Registry,
@@ -36,7 +50,7 @@ pub fn kit_apply_edits(
     tree: &Node,
     target: KitTarget<'_>,
     plan: &KitApplyPlan,
-    choices: &[LayoutChoice],
+    answers: &KitAnswers,
 ) -> Result<Vec<SourceEdit>, QueryError> {
     let scratch = placed(files, tree, target)?;
     let scratch_deck = DeckComponents::of_files(registry, &scratch);
@@ -48,7 +62,7 @@ pub fn kit_apply_edits(
             to: slide.to.clone(),
             placeholders: slide.placeholders.clone(),
         };
-        ast.extend(layout_change_edits(tree, &change, choices)?);
+        ast.extend(layout_change_edits(tree, &change, &answers.placeholders)?);
     }
     let mut rekeys = Vec::new();
     // The aliases the swaps write out, by module: their imports go once no call names them.
@@ -100,6 +114,9 @@ pub fn kit_apply_edits(
     }
     let mut lowered = lower(&SLIDES_LANG, files, Some(tree), &ast)?;
     lowered.extend(rekeys);
+    if let Some(color) = answers.colors {
+        lowered.extend(recolored(files, tree, plan, color)?);
+    }
     if let (KitTarget::Kit(_), Some(name)) = (target, plan.kit.as_deref())
         && kit_master(tree, name).is_none()
     {
@@ -208,7 +225,7 @@ pub fn apply_kit(
     fonts: Option<&Arc<AppFonts>>,
     target: KitTarget<'_>,
     scope: &KitScope,
-    choices: &[LayoutChoice],
+    answers: &KitAnswers,
 ) -> Result<(KitApplyPlan, EditOutcome, Option<Files>), QueryError> {
     let registry = Registry::shared();
     let tree = evaluate(files, entry)
@@ -216,7 +233,7 @@ pub fn apply_kit(
         .root;
     let built = build(files, entry, fonts).map_err(|e| QueryError::edit(e.to_string()))?;
     let plan = kit_apply_plan(registry, files, &tree, &built, target, scope, fonts)?;
-    let edits = kit_apply_edits(registry, files, &tree, target, &plan, choices)?;
+    let edits = kit_apply_edits(registry, files, &tree, target, &plan, answers)?;
     let (outcome, kept) = apply_edit(files, entry, fonts, &EditRequest::source(edits), None)?;
     Ok((plan, outcome, kept))
 }

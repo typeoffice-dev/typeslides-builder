@@ -1,6 +1,7 @@
 {
   "$schema": "../../../packages/components/catalog/kit.schema.json",
   "name": "harbor",
+  "publisher": "SimpleCORE",
   "version": 1,
   "sourceLocale": "en",
   "locales": ["en", "ko"],

@@ -3,10 +3,12 @@
 //! slide and swaps every call, and the one patch that applies it, or no kit, builds through the
 //! memo exactly as a full build of the edited files does.
 
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
+use typecore_color::SchemeColorKey;
 use typecore_doc::Changed;
 use typecore_doc::Files;
 use typecore_font::AppFonts;
@@ -15,10 +17,11 @@ use typeslides_doc::{
     DeckModel, ENTRY, Memo, SlidesMemo, SlidesWork, SourceEdit, build, evaluate, read_folder,
 };
 use typeslides_lang::{
-    InstalledKit, KitCallChange, KitScope, KitTarget, install_kit, kit_apply_edits, kit_apply_plan,
-    kit_design_edits,
+    InstalledKit, KitAnswers, KitCallChange, KitScope, KitTarget, install_kit, kit_apply_edits,
+    kit_apply_plan, kit_cover, kit_design_edits,
 };
 use typeslides_registry::Registry;
+use typeslides_registry::contract::SampleSpec;
 use typeslides_registry::kits::KitReason;
 
 use crate::common;
@@ -284,8 +287,15 @@ fn applying_the_kit_and_then_no_kit_builds_through_the_memo_as_in_full() {
         plan.colors
     );
     assert!(plan.removes.is_empty());
-    let edits = kit_apply_edits(&registry, &files, &root, KitTarget::Kit(&kit), &plan, &[])
-        .expect("the edits");
+    let edits = kit_apply_edits(
+        &registry,
+        &files,
+        &root,
+        KitTarget::Kit(&kit),
+        &plan,
+        &KitAnswers::default(),
+    )
+    .expect("the edits");
     // One patch: the copy created, the entry module, the config and the slide modules written.
     assert!(
         edits
@@ -344,8 +354,15 @@ fn applying_the_kit_and_then_no_kit_builds_through_the_memo_as_in_full() {
     assert_eq!(call("kpi").to.as_deref(), Some("basic"));
     assert_eq!(call("head").to.as_deref(), Some("headline"));
     assert_eq!(call("steps").to.as_deref(), Some("chevron"));
-    let edits =
-        kit_apply_edits(&registry, &files, &root, KitTarget::None, &plan, &[]).expect("the edits");
+    let edits = kit_apply_edits(
+        &registry,
+        &files,
+        &root,
+        KitTarget::None,
+        &plan,
+        &KitAnswers::default(),
+    )
+    .expect("the edits");
     assert!(
         edits
             .iter()
@@ -520,8 +537,15 @@ fn a_kit_applied_to_one_master_keeps_the_slides_outside_it() {
         "{:#?}",
         plan.slides
     );
-    let edits = kit_apply_edits(&registry, &files, &root, KitTarget::Kit(&kit), &plan, &[])
-        .expect("the edits");
+    let edits = kit_apply_edits(
+        &registry,
+        &files,
+        &root,
+        KitTarget::Kit(&kit),
+        &plan,
+        &KitAnswers::default(),
+    )
+    .expect("the edits");
     let before = memo.work();
     // Incremental equals full (checked by the helper); the cover on the other master is reused.
     assert_eq!(
@@ -534,4 +558,78 @@ fn a_kit_applied_to_one_master_keeps_the_slides_outside_it() {
     );
     let cover = String::from_utf8_lossy(&files["slides/cover.tsx"]).to_string();
     assert!(cover.contains("layout=\"second-content\""), "{cover}");
+}
+
+/// The literal colors a plan lists are written as the theme color answered, in the same patch;
+/// without an answer they stay.
+#[test]
+fn literal_colors_become_the_theme_color_answered_in_the_same_patch() {
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let fonts = fonts();
+    let kit = installed(&harbor());
+    let files = deck();
+    let root = tree(&files);
+    let built = build(&files, ENTRY, Some(&fonts)).expect("the deck builds");
+    let target = KitTarget::Kit(&kit);
+    let plan = kit_apply_plan(
+        &registry,
+        &files,
+        &root,
+        &built,
+        target,
+        &KitScope::Deck,
+        Some(&fonts),
+    )
+    .expect("the plan");
+    let summary = |answers: &KitAnswers| {
+        let edits =
+            kit_apply_edits(&registry, &files, &root, target, &plan, answers).expect("the edits");
+        let after = applied(&files, &edits);
+        build(&after, ENTRY, Some(&fonts)).expect("the deck with the kit builds");
+        String::from_utf8(after[SUMMARY].clone()).expect("UTF-8")
+    };
+    assert!(summary(&KitAnswers::default()).contains("upColor=\"#1B5E20\""));
+    let recolored = summary(&KitAnswers {
+        colors: Some(SchemeColorKey::Accent1),
+        ..KitAnswers::default()
+    });
+    assert!(!recolored.contains("#1B5E20"), "{recolored}");
+    assert!(
+        recolored.contains("upColor={{ scheme: \"accent1\" }}"),
+        "{recolored}"
+    );
+}
+
+/// A kit is shown by its cover, a slide on its own master, and by the first block it draws.
+#[test]
+fn a_kit_is_shown_by_its_cover_and_by_a_block_in_its_look() {
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let kit = installed(&harbor());
+    let asked = RefCell::new(Vec::new());
+    let shown = kit_cover(
+        &registry,
+        &kit,
+        Some(&fonts()),
+        &|_, component, design| {
+            asked
+                .borrow_mut()
+                .push((component.to_owned(), design.to_owned()));
+            Ok(SampleSpec::default())
+        },
+        &mut |built| Arc::clone(&DeckModel::of(built).deck),
+    )
+    .expect("the kit draws");
+    let named = |component: &str, design: &str| (component.to_owned(), design.to_owned());
+    assert_eq!(
+        asked.into_inner(),
+        [
+            named("Cover", "harbor/plain"),
+            named("KpiTile", "harbor/tile")
+        ]
+    );
+    assert_eq!(shown.len(), 2);
+    for deck in &shown {
+        assert_eq!(deck.slides.len(), 1);
+        assert_eq!(deck.masters.len(), 1);
+    }
 }

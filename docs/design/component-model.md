@@ -372,7 +372,7 @@ packages/library/
 
 ```
 <키트>/
-  kit.json                         이름, 버전, 원본 언어, 다루는 언어, 필요한 계약의 최소 버전, 글꼴, 표지 슬라이드, 기본 디자인
+  kit.json                         이름, 만든 곳, 버전, 원본 언어, 다루는 언어, 필요한 계약의 최소 버전, 글꼴, 표지 슬라이드, 기본 디자인
   master.tsx                       <Master>와 그 <Theme>, <Layout>들을 그리는 마스터 컴포넌트
   components/<컴포넌트>/designs/<디자인>.json|tsx
   patterns/<패턴>/designs/<디자인>.json|tsx
@@ -381,7 +381,7 @@ packages/library/
 ```
 
 - **`kit.json`은 키트 레코드다.** `name`은 소문자, 숫자, 붙임표(`-`)로 쓰고 소문자로 시작한다(`harbor`). 덱의 복사본 폴더 이름과
-  디자인 이름의 앞부분이 이 이름이다. `version`은 1부터, `sourceLocale`과 `locales`는 원본 언어와 다루는 언어, `requires`는 키트가
+  디자인 이름의 앞부분이 이 이름이다. `publisher`는 갤러리와 설정이 표시하는 만든 곳이고 적지 않아도 된다. `version`은 1부터, `sourceLocale`과 `locales`는 원본 언어와 다루는 언어, `requires`는 키트가
   디자인을 둔 컴포넌트마다 필요한 계약의 최소 버전, `typefaces`는 글꼴, `cover`는 갤러리가 키트의 표지로 보이는 슬라이드 패턴과 그
   키트 디자인(`{ "component": "Cover", "design": "plain" }`), `defaults`는 컴포넌트마다 키트의 기본 디자인이다. 형식은
   `catalog/kit.schema.json`이고, 키트 디자인 레코드는 `catalog/kit-design.schema.json`이다. 라이브러리 패키지의
@@ -618,7 +618,7 @@ registry는 디자인마다 적합성 검사를 생성하고, 빌드 시험(`car
 | `hidden_content(built, element)` | 지금 디자인이 그리지 않는 역할 경로와 반복 항목, 그리고 그 내용을 그리는 디자인 목록 |
 | `layout_change_plan(built, slide, layout)` | 개체 틀마다 짝, 대응할 개체 틀마다 처리 후보 |
 | `kit_apply_plan(built, kit, scope)` | 슬라이드마다 슬라이드 레이아웃의 짝과 대응할 개체 틀, 호출마다 새 디자인, 키트에 디자인이 없는 호출, 새로 표시되지 않는 내용, 지워지는 디자인 설정, 따라오지 않는 리터럴 색. `scope`는 덱 전체이거나 마스터 하나다 |
-| `kit_apply_edits(built, plan, choices)` | 키트 파일 복사, 마스터 가져오기, `config.json`의 `kits`, 슬라이드마다 `layout_change_edits`, 호출마다 `swap_design_edits`, 쓰지 않게 된 복사본 지우기를 담은 원문 패치 하나. 바뀐 파일은 통째로, 새 파일은 만들기, 지우는 파일은 지우기 편집이다 |
+| `kit_apply_edits(built, plan, answers)` | 키트 파일 복사, 마스터 가져오기, `config.json`의 `kits`, 슬라이드마다 `layout_change_edits`, 호출마다 `swap_design_edits`, 쓰지 않게 된 복사본 지우기를 담은 원문 패치 하나. 바뀐 파일은 통째로, 새 파일은 만들기, 지우는 파일은 지우기 편집이다. `answers`는 짝 없는 개체 틀의 처리와, 계획의 리터럴 색을 바꿔 쓸 테마 색이다. 테마 색을 정하지 않으면 리터럴 색을 그대로 두고, 요소의 원문에 직접 적히지 않은 색(변수의 값)은 바꾸지 않는다 |
 | `kit_design_edits(built, kit, element, design)` | 키트 디자인 하나를 넣는 편집: 키트 복사, `kits`, 그 호출의 `swap_design_edits` |
 | `layout_change_edits(built, plan, choices)` | `layout` prop, 개체 틀의 `type` · `idx`, 남기는 개체 틀의 `frame`, 발표자 노트로 옮기는 글의 편집 |
 

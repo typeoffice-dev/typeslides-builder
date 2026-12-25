@@ -18,9 +18,11 @@
 //! and no call uses afterwards is taken out by the same patch, its master's call and import
 //! with it.
 
+mod cover;
 mod edits;
 mod install;
 mod plan;
+mod recolor;
 
 use crate::ast::SLIDES_LANG;
 use typecore_author::edit::{import_name, relative_specifier};
@@ -36,11 +38,12 @@ use typecore_lang::QueryError;
 use typecore_lang::ast::{AstEdit, Target, lower, source_edit, text};
 use typecore_lang::edited;
 
-pub use edits::{apply_kit, deck_kits, kit_apply_edits, kit_design_edits};
+pub use cover::kit_cover;
+pub use edits::{KitAnswers, apply_kit, deck_kits, kit_apply_edits, kit_design_edits};
 pub use install::{InstalledKit, KitCheck, KitDesignCheck, install_kit};
 pub use plan::{
     KitApplyPlan, KitCall, KitCallChange, KitScope, KitSlide, KitTarget, LiteralColor,
-    kit_apply_plan,
+    kit_apply_plan, kits_in_use,
 };
 
 /// The master component a deck's `tree` places from the copy of `kit`: the `Master` child of

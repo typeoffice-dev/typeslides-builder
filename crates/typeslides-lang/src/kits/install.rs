@@ -133,6 +133,43 @@ fn scratch_entry(name: &str) -> String {
     )
 }
 
+/// The files of a scratch deck that holds `kit`, called `name`, and its master alone, at the
+/// version `version`, each library component it designs pinned at the version it `requires`.
+fn scratch_files(kit: &Kit, name: &str, version: u32, requires: &BTreeMap<String, u32>) -> Files {
+    let mut scratch: Files = kit
+        .current()
+        .into_iter()
+        .map(|(p, b)| (format!("{KITS}/{name}/{p}"), b.to_vec()))
+        .collect();
+    scratch.insert(ENTRY.into(), scratch_entry(name).into_bytes());
+    let library: Vec<String> = requires
+        .iter()
+        .map(|(c, v)| format!("{}: {v}", serde_json::Value::String(c.clone())))
+        .collect();
+    scratch.insert(
+        CONFIG.into(),
+        format!(
+            "{{ \"kits\": {{ {}: {version} }}, \"library\": {{ {} }} }}\n",
+            serde_json::Value::String(name.to_owned()),
+            library.join(", ")
+        )
+        .into_bytes(),
+    );
+    scratch
+}
+
+/// The scratch deck of `kit`, which installs: its files; none for a kit whose record does not
+/// read.
+pub(super) fn scratch_deck(kit: &InstalledKit) -> Option<Files> {
+    let record = kit.kit.record.as_ref()?;
+    Some(scratch_files(
+        &kit.kit,
+        &record.name,
+        record.version,
+        &record.requires,
+    ))
+}
+
 /// `diagnostic` with its file written from the kit folder rather than the scratch deck's.
 fn from_kit(mut diagnostic: Diagnostic, name: &str) -> Diagnostic {
     let prefix = format!("{KITS}/{name}/");
@@ -262,25 +299,7 @@ pub fn install_kit(
         .filter(|r| kits::is_kit_name(&r.name))
         .map(|r| (r.name.clone(), r.version, r.requires.clone()));
     if let Some((name, version, requires)) = &named {
-        let mut scratch: Files = kit
-            .current()
-            .into_iter()
-            .map(|(p, b)| (format!("{KITS}/{name}/{p}"), b.to_vec()))
-            .collect();
-        scratch.insert(ENTRY.into(), scratch_entry(name).into_bytes());
-        let library: Vec<String> = requires
-            .iter()
-            .map(|(c, v)| format!("{}: {v}", serde_json::Value::String(c.clone())))
-            .collect();
-        scratch.insert(
-            CONFIG.into(),
-            format!(
-                "{{ \"kits\": {{ {}: {version} }}, \"library\": {{ {} }} }}\n",
-                serde_json::Value::String(name.clone()),
-                library.join(", ")
-            )
-            .into_bytes(),
-        );
+        let scratch = scratch_files(&kit, name, *version, requires);
         let (found, tree) = if kit.current().contains_key(MASTER) {
             master_findings(name, &kit, &scratch, fonts)
         } else {

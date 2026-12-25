@@ -4,7 +4,7 @@
 //!
 //! ```text
 //! <kit>/
-//!   kit.json                          name, version, locales, contract versions, typefaces, cover, defaults
+//!   kit.json                          name, publisher, version, locales, contract versions, typefaces, cover, defaults
 //!   master.tsx                        its default export a function component drawing one <Master>
 //!   components/<component>/designs/<design>.json|tsx
 //!   patterns/<pattern>/designs/<design>.json|tsx
@@ -55,6 +55,9 @@ pub struct KitFile {
     /// The kit's name: lowercase letters, digits and hyphens, a letter first. A deck's copy
     /// stands in `kits/<name>/` and its designs are named `"<name>/<design>"`.
     pub name: String,
+    /// Who made the kit, as a person reads it (「SimpleCORE」).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub publisher: Option<String>,
     /// The kit's version, from 1; the published files of it are `<file>.<version>.<ext>`.
     #[schemars(range(min = 1))]
     pub version: u32,

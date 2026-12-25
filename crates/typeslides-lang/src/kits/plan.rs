@@ -143,6 +143,22 @@ fn slides_of(built: &Built) -> Vec<SlideAt> {
         .collect()
 }
 
+/// The kits whose master the deck of `tree`, built as `built`, holds, each with how many of its
+/// slides stand on that master, the one with the most first.
+pub fn kits_in_use(tree: &Node, built: &Built) -> Vec<(String, usize)> {
+    let slides = slides_of(built);
+    let mut kits: Vec<(String, usize)> = presentation_children(tree)
+        .filter(|n| n.component == "Master")
+        .enumerate()
+        .filter_map(|(master, node)| {
+            let on = slides.iter().filter(|slide| slide.master == master);
+            Some((kit_of(node)?.to_owned(), on.count()))
+        })
+        .collect();
+    kits.sort_by(|a, b| b.1.cmp(&a.1));
+    kits
+}
+
 /// The placeholder set of layout `layout` of master `master`: each placeholder's type and
 /// index, sorted.
 fn placeholder_set(built: &Built, master: usize, layout: usize) -> Vec<(String, Option<i64>)> {
