@@ -12,14 +12,22 @@ at (36, 36) pt.
 ```
 
 `make_decks.py` writes the decks and `cases.json` (what each slide states) from the chart parts in
-`chart_parts.py`; `run.sh` checks them with `testing/ooxml-validate`, has PowerPoint draw the named
-decks through `testing/reference render` (`$REFERENCE` names a built binary to use instead of
-`cargo run`), one deck per lock hold, and `read.py` (PyMuPDF and Pillow) writes `readings.json`.
+`chart_parts.py`, for `sides`, `rows` and `rooms` in `turned_parts.py` and for `labels`, `pie-labels`
+and `axes` in `labelled_parts.py`; `run.sh` checks them with `testing/ooxml-validate`, has PowerPoint
+draw the named decks through `testing/reference render` (`$REFERENCE` names a built binary to use
+instead of `cargo run`), one deck per lock hold, and `read.py` (PyMuPDF and Pillow) writes
+`readings.json`.
 
 | Deck | What it states | What is read |
 | --- | --- | --- |
 | `view` | clustered 3D columns under the default view, rotX 0 to 30 and -20, rotY 0 to 340, rAngAx 0 with perspective 0, 30 and 100, depthPercent 30 and 300, hPercent 50 and 200, no `c:view3D` | picture, tick marks, solids |
 | `light` | clustered 3D columns of C80064 and 0064C8 (one with no green, one with no red, so what a face adds to every channel reads apart from the share of its colour it keeps) under every quarter of rotY, rotX -90 to 90, rAngAx 1 past 90 degrees and perspective 100 and 30; cylinders seen from the front and from behind; a pie of two halves at rotX 10 to 90 and perspective 0, 30 and 100 | picture, tick marks, solids |
+| `sides` | walls and floor filled, thin and 10 thick, standard columns, bars, an area, a line and a surface under rAngAx 0 from behind and from the left, standard columns and bars from below, filled walls under rAngAx 1 past 90 degrees, and columns whose category axis leans from 23 to 47 degrees on the page | picture, tick marks, solids |
+| `rows` | standard columns of 1 to 6 series over 1 to 8 categories, gapDepth 0 and 500, gapWidth 0 and 500, depthPercent 50, 200 and 1000, clustered columns of 1 and 4 series over 1 to 8 categories, under rAngAx 0 and four of them under rAngAx 1 | picture, tick marks, solids |
+| `rooms` | columns whose category axis leans 28 to 38 degrees on the page; names of 1 and 16 letters, at 18 pt, in Arial, at `c:lblOffset` 0 and 300, beside marks `none` and `cross`, and under perspective 60 and 120; long series names and five-digit values; axis titles under six turns; surfaces, areas and lines of other counts, `between` and `midCat`; hPercent 50 and 100 with rows; stacked columns and bars; walls 10 thick seen from 0, 90, 180 and 270 degrees; rotX 90 | picture, tick marks, names |
+| `labels` | value labels in boxes of their own on columns, bars, lines and areas under right-angle axes and from every side, stacked, in rows, on cylinders and cones, on negative values, at 18 pt, with every part a label can show, one moved by hand, and over an axis's maximum | picture, names, label boxes |
+| `pie-labels` | value and percent labels on a 3D pie at each `c:dLblPos`, at rotX 10, 30 and 75, turned, exploded, beside a legend, at 18 pt and moved with leader lines | picture, names, label boxes |
+| `axes` | the three axes of rows turned over, crossing at their maximum and at a value, their names `low`, `high` and `none`, each deleted; gridlines of every axis; minor tick marks; values from -40; a logarithmic axis; display units; skipped and turned names; a data table; a plot placed by hand; two levels of categories; a date axis | picture, tick marks, names |
 | `bars` | 3D columns clustered, stacked, percent stacked and standard (series axis), bars, gapDepth 0, 50 and 500, gapWidth 30, three series, each `c:shape` on the group and on one series | picture, tick marks, solids |
 | `walls` | floor, side wall and back wall filled and bordered, thickness 0 and 10, under rAngAx 0 and rotX -20; no walls stated; a floor alone 20 thick | picture, tick marks, solids |
 | `kinds` | line 3D, area 3D standard and stacked, pie 3D at rotX 30 and 75, an exploded slice, hPercent 50; surface 3D plain, wireframe and with band formats; the top-view surface (contour) plain, with band formats and wireframe | picture, tick marks, solids |
@@ -86,3 +94,36 @@ PowerPoint 16.114 for Mac, macOS 26.6, Korean interface, PNGs by pdftocairo at 9
   is as high as the plot and the eye stands 1.029 times the least distance that shows the whole solid
   away, beside its middle so that the solid stands evenly in the field. The tick marks of every
   turned column slide, of the surfaces and of the walls 10 thick lie within 0.3 pt of it.
+- **Walls and axes from every side** (`sides`, `rooms`, 2026-12-26): with the axes turned, the back
+  wall stands on the far side of the box and the side wall on the side away from the viewer: behind
+  the last row for rotY under 90 and from 270 on, before the first between them; on the left up to
+  180 degrees and on the right past it. The value axis runs up the box's left end of the categories,
+  its names on its left, and on its right for rotY 90 to 270. The categories' axis runs along the
+  floor's edge nearer the viewer and the series' along the end the side wall leaves open. Seen from
+  below, the floor's axes draw no line, no marks and no names and keep their rooms. Under right-angle
+  axes the side wall alone changes side, past 180 degrees.
+- **Names of a leaning axis** (`rooms`, 2026-12-26): the names of an axis along the floor stand under
+  it while it falls or climbs no more than 2/3 of its way across on the page, and beside it, on the
+  side away from the box, where it is steeper; in perspective the slope on the page decides alike.
+  With `A` the face's ascent and `L` its line at the size, a tick mark runs `A/3` straight down or
+  straight out. Under the axis a baseline stands `2/3 A + round(A) + w/2 x slope` lower, `w` the
+  name's width; beside it a name's near end stands `(A/3 + L/4) sin t + min(L/2, h) cot t` out, `t`
+  the axis's angle and `h` how far its upper end lies above the name's tick, its baseline
+  `round(A) - L/2` under the tick. `c:lblOffset` adds `L/4` for every 100, and the marks an axis
+  draws change neither. Names wider than their slot on the page break into lines between words.
+- **Room beside a turned box** (`rooms`, 2026-12-26): each side of the frame gives up the largest of
+  what the axes on it ask for: 6.5 pt, the widest value name and `A/3 + L/2` at the value axis; 11 pt
+  (6.5 for series), the widest name and `A/3 + L/4` at names beside their axis; 6.5 pt, the lines of
+  names and `2/3 A` at the foot under names under it; `5 + L/2` at the top, and at the foot where the
+  names stand beside. Under `midCat` the right side gives up half of the last name and 11 pt. An
+  axis's title takes 6 pt and its box beyond the names, and stands beside the middle of its axis on
+  the page, or under the axis's lowest point. Looked at from straight above, the value axis shrinks to
+  a point: its marks run down, its names stand on its left, and the foot gives up the widest of them.
+  Contours (`c:surfaceChart`, `kinds` slides 11 to 13) keep that axis's marks and room on the left.
+- **Height of the box** (`rows`, `rooms`, `view`, 2026-12-26): a box is as high for its width as the
+  plot, or `hPercent / 100` of its width where that is stated. With `n` series in rows and `k`
+  categories either is times `floor((n + k) / 2) / k`, and a row is as deep as a category is wide,
+  times `depthPercent / 100`, whatever the two gaps are. Right-angle axes change none of it: hPercent
+  100 drew boxes of 2 rows over 4 categories 0.75 of their width high under both. The percent is of the
+  value axis in the category axis: a box of horizontal bars is `hPercent / 100` of its height wide
+  (`axes` slides 73 to 76: 139.3 by 278.6 pt at 50 and 549.6 by 274.8 at 200).

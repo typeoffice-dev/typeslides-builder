@@ -5,10 +5,12 @@
   title being any run above the value axis's top label (`texts`);
 - `g0`, `g0-chartex`: per slide, as `flags`, and every filled path's colour and box (`fills`);
 - `dates`: per slide, the x in pt of every vertical stroke, by stroke colour (`verticals`);
-- `view`, `light`, `bars`, `walls`, `kinds`: per slide, the place in pt of the picture PowerPoint drew the
-  3D plot as, the vector tick marks drawn over it (each stroke a list of segments
-  `[x1, y1, x2, y2]` in pt), and the most frequent colours of the picture's opaque pixels counted
-  on a quarter-size copy (`solids`).
+- `view`, `light`, `sides`, `rows`, `rooms`, `bars`, `walls`, `kinds`, `pictures`, `labels`, `pie-labels`,
+  `axes`: per slide, the place in pt of the picture PowerPoint drew the 3D plot as, the vector tick
+  marks drawn over it (each stroke a list of segments `[x1, y1, x2, y2]` in pt), and the most
+  frequent colours of the picture's opaque pixels counted on a quarter-size copy (`solids`);
+- `rooms`, `labels`, `pie-labels`, `axes`: also every line of text (`names`: the text, where its
+  baseline starts and its box in pt, its size, and the degrees it is turned by).
 
 Usage: python3 -I read.py <decks dir> <render root> <readings.json>
 <render root> is what `testing/reference render` wrote: <deck>/slide-N.png and <deck>/deck.pdf.
@@ -18,6 +20,7 @@ A deck not drawn yet keeps the readings an earlier run wrote for it.
 import hashlib
 import io
 import json
+import math
 import os
 import sys
 from collections import Counter
@@ -27,7 +30,8 @@ from PIL import Image
 
 DECKS, ROOT, OUT = sys.argv[1:4]
 CASES = json.load(open(os.path.join(DECKS, "cases.json")))
-SOLID_DECKS = ("view", "light", "bars", "walls", "kinds", "pictures")
+NAMED_DECKS = ("rooms", "labels", "pie-labels", "axes")
+SOLID_DECKS = ("view", "light", "sides", "rows", "bars", "walls", "kinds", "pictures", *NAMED_DECKS)
 
 
 def alike(deck):
@@ -99,6 +103,24 @@ def solid(doc, page):
     return {"pictures": pictures, "ticks": ticks}
 
 
+def names(page):
+    out = []
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            text = "".join(s["text"] for s in line["spans"]).strip()
+            if text:
+                turn = round(math.degrees(math.atan2(line["dir"][1], line["dir"][0])))
+                span = line["spans"][0]
+                out.append([text, rounded(span["origin"]), rounded(line["bbox"]), round(span["size"], 1), turn])
+    return out
+
+
+def deck_lines(deck, entry):
+    """A deck's readings, a slide a line."""
+    slides = ",\n".join("  " + json.dumps(slide, sort_keys=True) for slide in entry["slides"])
+    return f' {json.dumps(deck)}: {{"alike": {json.dumps(entry["alike"])}, "slides": [\n{slides}\n ]}}'
+
+
 readings = json.load(open(OUT)) if os.path.exists(OUT) else {}
 for deck, cases in CASES.items():
     path = os.path.join(ROOT, deck, "deck.pdf")
@@ -117,7 +139,9 @@ for deck, cases in CASES.items():
             slide["verticals"] = verticals(page)
         elif deck in SOLID_DECKS:
             slide.update(solid(doc, page))
+            if deck in NAMED_DECKS:
+                slide["names"] = names(page)
         entry.setdefault("slides", []).append(slide)
     readings[deck] = entry
 with open(OUT, "w") as f:
-    json.dump(readings, f, indent=1, sort_keys=True)
+    f.write("{\n" + ",\n".join(deck_lines(d, readings[d]) for d in sorted(readings)) + "\n}\n")

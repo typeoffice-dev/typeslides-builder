@@ -18,6 +18,8 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
 import chart_parts  # noqa: E402
+import labelled_parts  # noqa: E402
+import turned_parts  # noqa: E402
 from probe_deck import LAYOUT_REL, Slide, deck_at, png, relationships, slide_xml, write_deck, xfrm  # noqa: E402
 
 # The fixture the decks are written over: a 720 x 405 pt slide, one empty layout, Calibri.
@@ -63,6 +65,12 @@ def chart_slides(parts, picture=False):
 DECKS = {
     "view": chart_parts.deck_view,
     "light": chart_parts.deck_light,
+    "sides": turned_parts.deck_sides,
+    "rows": turned_parts.deck_rows,
+    "rooms": turned_parts.deck_rooms,
+    "labels": labelled_parts.deck_labels,
+    "pie-labels": labelled_parts.deck_pie_labels,
+    "axes": labelled_parts.deck_axes,
     "bars": chart_parts.deck_bars,
     "walls": chart_parts.deck_walls,
     "kinds": chart_parts.deck_kinds,
