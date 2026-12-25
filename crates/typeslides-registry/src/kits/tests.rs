@@ -4,8 +4,11 @@ use super::*;
 use crate::PRESENTATION_COMPONENTS;
 use crate::contract::DeckComponents;
 
+/// The files of a kit, or of a deck that holds a copy of one, by path.
+type KitFiles = BTreeMap<String, Vec<u8>>;
+
 /// The files of the kit folder `testing/kits/harbor`, by path from it.
-fn harbor() -> BTreeMap<String, Vec<u8>> {
+fn harbor() -> KitFiles {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/kits/harbor");
     let mut out = BTreeMap::new();
     let mut stack = vec![root.clone()];
@@ -27,7 +30,7 @@ fn harbor() -> BTreeMap<String, Vec<u8>> {
     out
 }
 
-fn kit(files: &BTreeMap<String, Vec<u8>>) -> Kit {
+fn kit(files: &KitFiles) -> Kit {
     Kit::of_paths(files.iter().map(|(p, b)| (p.as_str(), b.as_slice())))
 }
 
@@ -37,10 +40,10 @@ fn reasons(found: &[KitFinding]) -> Vec<KitReason> {
 
 /// `files` with the JSON file at `path` changed by `change`.
 fn edited(
-    mut files: BTreeMap<String, Vec<u8>>,
+    mut files: KitFiles,
     path: &str,
     change: impl FnOnce(&mut serde_json::Value),
-) -> BTreeMap<String, Vec<u8>> {
+) -> KitFiles {
     let mut value: serde_json::Value =
         serde_json::from_slice(&files[path]).expect("the file is JSON");
     change(&mut value);
@@ -87,7 +90,7 @@ fn a_call_is_swapped_to_the_design_that_replaces_its_own_else_to_the_kit_default
 fn each_record_rule_a_kit_breaks_is_named_by_its_reason() {
     let registry = Registry::new(&PRESENTATION_COMPONENTS);
     let base = harbor();
-    let cases: Vec<(BTreeMap<String, Vec<u8>>, KitReason)> = vec![
+    let cases: Vec<(KitFiles, KitReason)> = vec![
         (
             edited(base.clone(), "components/KpiTile/designs/tile.json", |v| {
                 v["replaces"] = serde_json::json!(["headline"]);
@@ -300,7 +303,7 @@ fn names_and_published_files_read_as_the_format_writes_them() {
 #[test]
 fn a_kit_whose_names_do_not_hold_on_every_system_is_refused() {
     let registry = Registry::new(&PRESENTATION_COMPONENTS);
-    let found = |change: &dyn Fn(&mut BTreeMap<String, Vec<u8>>)| {
+    let found = |change: &dyn Fn(&mut KitFiles)| {
         let mut files = harbor();
         change(&mut files);
         kit(&files)
@@ -363,9 +366,9 @@ fn every_reason_has_its_own_identifier_and_fills_its_values() {
 }
 
 /// A deck's files: its config and a copy of the harbor kit at `kits/<folder>/`.
-fn deck_with_copy(folder: &str, config: Option<&str>) -> BTreeMap<String, Vec<u8>> {
+fn deck_with_copy(folder: &str, config: Option<&str>) -> KitFiles {
     let kit = kit(&harbor());
-    let mut files: BTreeMap<String, Vec<u8>> = kit
+    let mut files: KitFiles = kit
         .copy()
         .into_iter()
         .map(|(p, b)| (format!("{KITS}/{folder}/{p}"), b))
@@ -378,7 +381,7 @@ fn deck_with_copy(folder: &str, config: Option<&str>) -> BTreeMap<String, Vec<u8
 
 #[test]
 fn a_decks_copy_stands_in_its_name_at_the_version_its_config_pins() {
-    let found = |files: &BTreeMap<String, Vec<u8>>| -> Vec<(String, String)> {
+    let found = |files: &KitFiles| -> Vec<(String, String)> {
         deck_findings(files)
             .into_iter()
             .map(|d| {
@@ -431,7 +434,7 @@ fn the_kits_text_holds_every_message_in_every_language_it_states() {
     let ko = String::from_utf8(files["strings/ko.ftl"].clone()).expect("UTF-8");
     files.insert(
         "strings/ko.ftl".into(),
-        ko.replace("design-ProcessSteps-flow = 하버 흐름\n    .description = 단계를 한 줄의 둥근 상자로 보인다.\n", "")
+        ko.replace("design-ProcessSteps-flow = 항구 흐름\n    .description = 단계를 한 줄의 둥근 상자로 보인다.\n", "")
             .into_bytes(),
     );
     files.remove("strings/en.ftl");
@@ -483,9 +486,7 @@ fn a_build_parses_a_copys_record_once_per_identity() {
 fn a_decks_records_hold_what_its_kit_copies_say_of_themselves() {
     let cache = RecordCache::default();
     let mut files = deck_with_copy("harbor", Some("{ \"kits\": { \"harbor\": 1 } }"));
-    let of = |files: &BTreeMap<String, Vec<u8>>| {
-        DeckComponents::of_files_in(Registry::shared(), files, &cache)
-    };
+    let of = |files: &KitFiles| DeckComponents::of_files_in(Registry::shared(), files, &cache);
     let components = of(&files);
     let kits: Vec<&str> = components.kits().map(|(name, _)| name).collect();
     assert_eq!(kits, ["harbor"]);
