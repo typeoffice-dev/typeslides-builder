@@ -1,0 +1,46 @@
+{
+ "slides": [
+  {
+   "name": "start",
+   "background": "3080D0",
+   "steps": [],
+   "transition_ms": null
+  },
+  {
+   "name": "cut",
+   "background": "808030",
+   "steps": [],
+   "transition_ms": null,
+   "transition": "cut"
+  },
+  {
+   "name": "cut-through-black",
+   "background": "D03080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "cut(thruBlk=1)"
+  },
+  {
+   "name": "layouts-push",
+   "background": "303080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "push(dir=u)"
+  },
+  {
+   "name": "bare-over-layout",
+   "background": "30D0D0",
+   "steps": [],
+   "transition_ms": null
+  },
+  {
+   "name": "end",
+   "background": "80D030",
+   "steps": [],
+   "transition_ms": null
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

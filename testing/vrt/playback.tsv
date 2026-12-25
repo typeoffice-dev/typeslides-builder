@@ -372,6 +372,17 @@ playback-conditions	s4-k0-t523.png	0	0	still frame: the slide drawn within the m
 playback-conditions	s4-tr-t236.png	0	0	transition: the fade within the movie's compression error
 playback-conditions	s4-tr-t499.png	0	0	transition: the fade within the movie's compression error
 playback-conditions	s4-tr-t764.png	0	0	transition: the fade within the movie's compression error
+playback-cuts	s1-k0-t528.png	12	0	still frame: 12 scattered pixels where the movie's compression error passes 5 levels on this background
+playback-cuts	s2-k0-t842.png	36	0	still frame: 36 scattered pixels where the movie's compression error passes 5 levels on this background
+playback-cuts	s3-k0-t543.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-cuts	s3-tr-t519.png	0	0	cut through black: the second half of its length holds black, drawn the same
+playback-cuts	s3-tr-t751.png	0	0	cut through black: the second half of its length holds black, drawn the same
+playback-cuts	s4-k0-t555.png	6	0	still frame: 6 scattered pixels where the movie's compression error passes 5 levels on this background
+playback-cuts	s4-tr-t235.png	31268	29040	the layout's push up, quadratic in and out: the strong pixels are the edges and boxes under 20 ms of its motion from PowerPoint's
+playback-cuts	s4-tr-t500.png	74900	72000	the layout's push up, quadratic in and out: the strong pixels are the edges and boxes under 20 ms of its motion from PowerPoint's
+playback-cuts	s4-tr-t763.png	31287	31200	the layout's push up, quadratic in and out: the strong pixels are the edges and boxes under 20 ms of its motion from PowerPoint's
+playback-cuts	s5-k0-t512.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-cuts	s6-k0-t512.png	21	0	still frame: 21 scattered pixels where the movie's compression error passes 5 levels on this background
 playback-directions	s1-k0-t495.png	0	0	still frame before the step: the frame drawn within the movie's compression error
 playback-directions	s1-k1-t1567.png	0	0	RGB fill blue to yellow with dir="ccw", run from the end (yellow to blue): the frame drawn within the movie's compression error
 playback-directions	s1-k1-t247.png	2	0	RGB fill blue to yellow with dir="ccw", run from the end (yellow to blue): within the movie's compression error but for pixels a few levels past 5 where the frame is read a few ms off its time (no pixel past 64)
