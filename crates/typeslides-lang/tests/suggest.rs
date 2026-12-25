@@ -158,6 +158,35 @@ fn an_imported_slide_gives_each_kind_of_cleanup_item_with_edits_that_apply() {
 }
 
 #[test]
+fn an_item_applied_is_offered_no_more_though_the_slide_draws_the_same() {
+    let files = imported();
+    let (built_deck, tree) = built(run(&files, ENTRY, None)).expect("the import builds");
+    let mut cache = SuggestionCache::default();
+    let mut found = |files: &Files, built: &_, tree: &_| {
+        let src = BuildSources { files, built, tree };
+        cache.suggestions(&src, &SuggestOptions::default())
+    };
+    let items = found(&files, &built_deck, &tree);
+    let component = of(&items, SuggestionKind::Component);
+    let [form] = component.as_slice() else {
+        panic!("one form: {items:#?}")
+    };
+    let lowered = lower(&SLIDES_LANG, &files, Some(&tree), &form.edits).expect("it lowers");
+    let after = common::applied(&files, &lowered);
+    let (edited, edited_tree) = built(run(&after, ENTRY, None)).expect("the edited deck builds");
+    assert_eq!(
+        built_deck.parts.hash_at(0),
+        edited.parts.hash_at(0),
+        "the slide draws what it drew"
+    );
+    let items = found(&after, &edited, &edited_tree);
+    assert!(
+        of(&items, SuggestionKind::Component).is_empty(),
+        "{items:#?}"
+    );
+}
+
+#[test]
 fn an_authored_deck_has_no_cleanup_item() {
     let files = deck();
     let (built_deck, tree) = built(run(&files, ENTRY, None)).expect("the deck builds");

@@ -102,22 +102,41 @@ impl Default for SuggestOptions {
     }
 }
 
-/// The cleanup items of each slide, kept by the slide's key and build hash.
+/// The cleanup items of each slide, kept by the slide's key, with what they were found of.
 ///
-/// Bound: one list per slide of the last deck asked, released with the slide; one copy of the
-/// masters.
+/// Bound: one list per slide of the last deck asked, with a copy of the slide's module where it
+/// holds the import marker, released with the slide; one copy of the masters.
 #[derive(Default)]
 pub struct SuggestionCache {
     /// What every slide's items read besides the slide: the masters (their themes) and the
     /// tolerance.
     deck: Option<(Vec<Master>, i64)>,
-    slides: BTreeMap<String, (PartHash, Vec<Suggestion>)>,
+    slides: BTreeMap<String, SlideItems>,
     found: u64,
+}
+
+/// The items of one slide and what they were found of.
+struct SlideItems {
+    hash: PartHash,
+    /// Where the slide stands in the tree, which its items' edits name their elements by.
+    path: String,
+    /// The slide's module: an item that keeps what the slide draws changes its source alone. None
+    /// for one without the import marker, which has no item.
+    module: Option<Vec<u8>>,
+    items: Vec<Suggestion>,
+}
+
+impl SlideItems {
+    /// Whether they are the items of the slide with `hash` that stands at `path` and is written
+    /// in `module`.
+    fn are_of(&self, hash: PartHash, path: &str, module: Option<&[u8]>) -> bool {
+        self.hash == hash && self.path == path && self.module.as_deref() == module
+    }
 }
 
 impl SuggestionCache {
     /// The cleanup items of the deck `src`, every slide's in slide order, found again for a
-    /// slide whose build hash differs from the one kept.
+    /// slide whose build hash, place in the tree or module differs from the one kept.
     pub fn suggestions(
         &mut self,
         src: &BuildSources<'_>,
@@ -144,16 +163,28 @@ impl SuggestionCache {
             let Some(hash) = src.built.parts.hash_at(index) else {
                 continue;
             };
-            if let Some((kept, items)) = self.slides.get(&slide.key)
-                && *kept == hash
+            let node = slide_node(src, index);
+            let path = node.map(|node| node.path.to_string()).unwrap_or_default();
+            let module = node.and_then(|node| marked_module(src, node));
+            if let Some(kept) = self.slides.get(&slide.key)
+                && kept.are_of(hash, &path, module)
             {
-                out.extend(items.iter().cloned());
+                out.extend(kept.items.iter().cloned());
                 continue;
             }
-            let items = slide_suggestions(src, deck_model, index, tolerance);
+            let items = match (node, module) {
+                (Some(node), Some(_)) => slide_suggestions(src, deck_model, index, node, tolerance),
+                _ => Vec::new(),
+            };
             self.found += 1;
             out.extend(items.iter().cloned());
-            self.slides.insert(slide.key.clone(), (hash, items));
+            let kept = SlideItems {
+                hash,
+                path,
+                module: module.map(<[u8]>::to_vec),
+                items,
+            };
+            self.slides.insert(slide.key.clone(), kept);
         }
         out
     }
@@ -172,12 +203,13 @@ pub fn restructure_suggestions(
     SuggestionCache::default().suggestions(src, options)
 }
 
-/// Whether the module at `file` starts with the import marker.
-fn marked(src: &BuildSources<'_>, file: &str) -> bool {
-    src.files
-        .get(file)
-        .and_then(|b| std::str::from_utf8(b).ok())
-        .is_some_and(is_marked)
+/// The module `slide` is written in, where it starts with the import marker.
+fn marked_module<'s>(src: &BuildSources<'s>, slide: &Node) -> Option<&'s [u8]> {
+    let module = src.files.get(&*slide.source.as_ref()?.file)?;
+    // The marker is the first line: the rest is not read for it.
+    let line = module.split(|b| *b == b'\n').next()?;
+    let line = std::str::from_utf8(line).ok()?;
+    is_marked(line).then_some(module)
 }
 
 /// The shape-tree elements of `slide`: its entries and the members of its groups, in order.
@@ -199,22 +231,15 @@ fn elements(slide: &Node) -> Vec<&Node> {
     out
 }
 
-/// The cleanup items of the slide at `index`, none unless its module holds the marker.
+/// The cleanup items of the slide at `index`, which `slide` writes in a module that holds the
+/// marker.
 fn slide_suggestions(
     src: &BuildSources<'_>,
     deck_model: &DeckModel,
     index: usize,
+    slide: &Node,
     tolerance: i64,
 ) -> Vec<Suggestion> {
-    let Some(slide) = slide_node(src, index) else {
-        return Vec::new();
-    };
-    let Some(file) = slide.source.as_ref().map(|s| s.file.clone()) else {
-        return Vec::new();
-    };
-    if !marked(src, &file) {
-        return Vec::new();
-    }
     let registry = Registry::shared();
     let key = deck_model.deck.slides[index].key.clone();
     let elements = elements(slide);
