@@ -34,7 +34,7 @@ impl Reading<'_> {
         for r in self.rels(name).unwrap_or_default() {
             let kind = r.kind.as_str();
             if kind == rel::CHART_STYLE || kind == CHART_STYLE_2012 {
-                match self.root(&r.target) {
+                match self.copied(&r.target).ok().flatten() {
                     Some(Root::Drawing(DrawingRoot::ChartStyle(s))) => style = Some((**s).clone()),
                     _ => self
                         .dropped
@@ -43,7 +43,7 @@ impl Reading<'_> {
                 continue;
             }
             if kind == rel::CHART_COLOR_STYLE || kind == CHART_COLOR_STYLE_2012 {
-                match self.root(&r.target) {
+                match self.copied(&r.target).ok().flatten() {
                     Some(Root::Drawing(DrawingRoot::ChartColorStyle(c))) => {
                         colors = Some((**c).clone())
                     }

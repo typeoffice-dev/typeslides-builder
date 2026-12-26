@@ -111,9 +111,9 @@ pub(crate) fn relationship_ids(xml: &[u8], item: &str) -> Vec<String> {
 /// with what the package holds against what a package may hold, over every step of the repair.
 pub(crate) struct Added<'l> {
     limits: &'l ReadLimits,
-    /// The length of each part of the package, those written included; none of a name kept for a
+    /// What each part of the package counts, those written included; none of a name kept for a
     /// part to come.
-    held: HashMap<String, Option<u64>>,
+    held: HashMap<String, Option<Inflated>>,
     entries: u64,
     total: Inflated,
     parts: Vec<(String, Vec<u8>)>,
@@ -130,8 +130,9 @@ impl<'l> Added<'l> {
         let mut total = Inflated::default();
         let mut held = HashMap::with_capacity(raw.len());
         for (name, bytes) in raw {
-            total.add(name, bytes.len() as u64);
-            held.insert(name.clone(), Some(bytes.len() as u64));
+            let part = Inflated::of(name, bytes);
+            total.join(part);
+            held.insert(name.clone(), Some(part));
         }
         Added {
             limits,
@@ -145,26 +146,22 @@ impl<'l> Added<'l> {
         }
     }
 
-    /// Counts the part `name` of `length` bytes, in place of the one of its name; refuses it past
+    /// Counts the part `name`, which holds `bytes`, in place of the one of its name; refuses it past
     /// what the package may hold.
-    fn count(&mut self, name: &str, length: u64) -> Result<(), LimitExceeded> {
-        let refused = |(limit, bound)| LimitExceeded {
-            limit,
-            part: Some(name.to_string()),
-            bound,
-        };
-        let (mut others, new) = self.others(name);
+    fn count(&mut self, name: &str, bytes: &[u8]) -> Result<(), LimitExceeded> {
+        let (mut total, new) = self.others(name);
         let entries = self.entries + u64::from(new);
         if entries > self.limits.entries {
-            return Err(refused((Limit::Entries, self.limits.entries)));
+            return Err(LimitExceeded {
+                limit: Limit::Entries,
+                part: Some(name.to_string()),
+                bound: self.limits.entries,
+            });
         }
-        let (most, limit, bound) = bound_of(name, self.limits, &others);
-        if length > most {
-            return Err(refused((limit, bound)));
-        }
-        others.add(name, length);
-        (self.total, self.entries) = (others, entries);
-        self.held.insert(name.to_string(), Some(length));
+        let part = Inflated::of(name, bytes);
+        total.hold(name, part, self.limits)?;
+        (self.total, self.entries) = (total, entries);
+        self.held.insert(name.to_string(), Some(part));
         Ok(())
     }
 
@@ -173,7 +170,7 @@ impl<'l> Added<'l> {
         let mut others = self.total;
         let before = self.held.get(name).copied().flatten();
         if let Some(before) = before {
-            others.remove(name, before);
+            others.remove(before);
         }
         (others, before.is_none())
     }
@@ -185,7 +182,7 @@ impl<'l> Added<'l> {
 
     /// Writes the part `name`, which keeps its content type.
     pub fn edit(&mut self, name: &str, bytes: Vec<u8>) -> Result<(), LimitExceeded> {
-        self.count(name, bytes.len() as u64)?;
+        self.count(name, &bytes)?;
         match self.places.get(name) {
             Some(place) => self.parts[*place].1 = bytes,
             None => {
@@ -264,7 +261,7 @@ impl<'l> Added<'l> {
         if let Some((_, stated)) = raw.iter_mut().find(|(name, _)| name == CONTENT_TYPES)
             && let Ok(edited) = edit_content_types(stated, &gone, &[], types)
         {
-            self.count(CONTENT_TYPES, edited.len() as u64)?;
+            self.count(CONTENT_TYPES, &edited)?;
             *stated = edited;
         }
         Ok(())

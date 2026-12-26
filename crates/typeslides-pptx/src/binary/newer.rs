@@ -276,7 +276,7 @@ impl Copies {
     /// be.
     fn read_as_xml(&self, name: &str, bytes: &[u8]) -> Option<()> {
         let mut unpacked = self.unpacked.get();
-        let counted = unpacked.read_as_xml(name, bytes.len() as u64, self.held.limits());
+        let counted = unpacked.read_as_xml(name, bytes, self.held.limits());
         self.unpacked.set(unpacked);
         self.within(counted)
     }

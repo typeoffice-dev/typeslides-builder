@@ -21,7 +21,7 @@ use quick_xml::events::{BytesStart, Event};
 use typecore_ooxml::attribute_value;
 
 use crate::disassemble::{parse_rels, rels_name};
-use crate::merge::{CONTENT_TYPES, MergeError, edit_content_types, write_over};
+use crate::merge::{CONTENT_TYPES, FreeIds, MergeError, edit_content_types, relative, write_over};
 use crate::shown::{Written, slide_parts};
 use crate::{PptxError, signature};
 use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
@@ -183,8 +183,7 @@ pub fn set_slide_ink(
                 if !taken.insert(ink.clone()) {
                     return Err(InkError::Taken(ink.clone()));
                 }
-                let used: BTreeSet<String> = related.iter().map(|r| r.id.clone()).collect();
-                let id = free_id(&used);
+                let id = FreeIds::beside(&related).take("rId1");
                 let ids = shape_ids(&xml).map_err(|e| xml_error(&part, e))?;
                 let shape = if ids.contains(shape) {
                     next_free(&ids, 1, UNSIGNED_INT_MAX)
@@ -258,32 +257,6 @@ pub fn set_slide_ink(
     let bytes = write_over(package, limits, &rewritten, &added_parts, &removed)
         .map_err(InkError::Package)?;
     Ok(Written { bytes, warnings })
-}
-
-/// The first `rIdN` not in `used`.
-fn free_id(used: &BTreeSet<String>) -> String {
-    (1..)
-        .map(|n| format!("rId{n}"))
-        .find(|id| !used.contains(id))
-        .unwrap_or_default()
-}
-
-/// `target` relative to the folder of `from`.
-fn relative(from: &str, target: &str) -> String {
-    let from_dir: Vec<&str> = from
-        .rsplit_once('/')
-        .map_or(Vec::new(), |(d, _)| d.split('/').collect());
-    let to: Vec<&str> = target.split('/').collect();
-    let (to_dir, file) = to.split_at(to.len().saturating_sub(1));
-    let common = from_dir
-        .iter()
-        .zip(to_dir)
-        .take_while(|(a, b)| a == b)
-        .count();
-    let mut parts: Vec<&str> = vec![".."; from_dir.len() - common];
-    parts.extend(&to_dir[common..]);
-    parts.extend(file);
-    parts.join("/")
 }
 
 const NS_MC: &str = "http://schemas.openxmlformats.org/markup-compatibility/2006";
@@ -381,7 +354,7 @@ fn rfind(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 
 /// The value of the attribute of local name `local` of `e`, prefixed or not as `prefixed`.
 fn attr(e: &BytesStart<'_>, local: &str, prefixed: bool) -> Option<String> {
-    e.attributes().flatten().find_map(|a| {
+    e.attributes().with_checks(false).flatten().find_map(|a| {
         (a.key.local_name().as_ref() == local && a.key.prefix().is_some() == prefixed)
             .then(|| attribute_value(&a).ok().map(|v| v.into_owned()))
             .flatten()

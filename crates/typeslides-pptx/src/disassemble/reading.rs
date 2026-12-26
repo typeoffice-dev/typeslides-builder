@@ -1,7 +1,5 @@
 //! The reader over a package: relationships, parts and their roots.
 
-use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
 use typecore_package::DrawingRoot;
 
 use typecore_model::assets::AssetSource;
@@ -19,18 +17,37 @@ impl<'p> Reading<'p> {
     /// diagrams it reads in that order, as the deck builder does from the component tree,
     /// so the order of the relationships part, which the package writer does not keep,
     /// numbers nothing.
-    pub(super) fn rels(&self, part: &str) -> Result<Vec<RawRel>, DisassembleError> {
+    pub(super) fn rels(&mut self, part: &str) -> Result<Vec<RawRel>, DisassembleError> {
         let name = rels_name(part);
-        let Some(Content::Xml(bytes)) = self.parts.get(name.as_str()) else {
+        let Some(Content::Xml(bytes)) = self.parts.get(name.as_str()).copied() else {
             return Ok(Vec::new());
         };
-        let mut rels = parse_rels(part, bytes)?;
+        let again = !self.related.insert(part.to_string());
+        if again {
+            self.within(part)?;
+        }
         let xml = match self.parts.get(part) {
             Some(Content::Xml(b)) => String::from_utf8_lossy(b).into_owned(),
             Some(Content::Typed { root, .. }) => root.write(),
             _ => String::new(),
         };
-        in_reference_order(&xml, &mut rels);
+        if again {
+            self.count_again(part, bytes.len() + xml.len())?;
+        }
+        let mut rels = parse_rels(part, bytes)?;
+        // The folder of the part stands before each target the list holds.
+        let names: usize = rels.iter().map(RawRel::names).sum();
+        self.count(part, names.saturating_sub(bytes.len()))?;
+        if in_reference_order(&xml, &mut rels) > LOOKUP_STEPS {
+            return Err(DisassembleError::Relationships {
+                part: part.to_string(),
+                message: format!(
+                    "{} relationships are named so often that finding them takes more than \
+                     {LOOKUP_STEPS} steps",
+                    rels.len()
+                ),
+            });
+        }
         Ok(rels)
     }
 
@@ -38,6 +55,49 @@ impl<'p> Reading<'p> {
         match self.parts.get(name) {
             Some(Content::Typed { root, .. }) => Some(root),
             _ => None,
+        }
+    }
+
+    /// The root of the part `name`, to copy into the deck.
+    pub(super) fn copied(&mut self, name: &str) -> Result<Option<&'p Root>, DisassembleError> {
+        let root = self.root(name);
+        if let Some(root) = root
+            && !self.copied.insert(name.to_string())
+        {
+            self.within(name)?;
+            self.count_again(name, root.write().len())?;
+        }
+        Ok(root)
+    }
+
+    /// Counts `bytes` of the part `name` read again.
+    fn count_again(&mut self, name: &str, bytes: usize) -> Result<(), DisassembleError> {
+        self.count(name, bytes + AGAIN_LEAST)
+    }
+
+    /// Counts `bytes` the deck holds for the part `name` beyond what the package itself does.
+    fn count(&mut self, name: &str, bytes: usize) -> Result<(), DisassembleError> {
+        self.again = self.again.saturating_add(bytes);
+        self.within(name)
+    }
+
+    /// Whether the deck holds as much beyond the package as it may.
+    fn is_past(&self) -> bool {
+        self.again > AGAIN_BYTES
+    }
+
+    /// Refuses the package once what the deck holds beyond it, for `name` the last, is past its
+    /// bound.
+    pub(super) fn within(&self, name: &str) -> Result<(), DisassembleError> {
+        match self.is_past() {
+            true => Err(DisassembleError::Relationships {
+                part: name.to_string(),
+                message: format!(
+                    "relationships make the deck hold more than {AGAIN_BYTES} bytes beyond the \
+                     package"
+                ),
+            }),
+            false => Ok(()),
         }
     }
 
@@ -58,8 +118,13 @@ impl<'p> Reading<'p> {
 
     /// Puts the part `name` into the deck's files at `path`: a binary part left where the
     /// package lives unread, to be inflated when it is first loaded, any other part as its
-    /// bytes. False when the package lacks the part.
+    /// bytes. A file put there before is left as it is. False when the package lacks the part.
     pub(super) fn put_file(&mut self, path: String, name: &str) -> bool {
+        let file = (path, name.to_string());
+        if self.files.contains(&file) {
+            return true;
+        }
+        let path = file.0.clone();
         if let Some(deferred) = self.deferred
             && let Some(part) = deferred.get(name)
         {
@@ -68,11 +133,13 @@ impl<'p> Reading<'p> {
             self.deck
                 .assets
                 .insert_released(path, part.id, len, source, name.to_owned());
+            self.files.insert(file);
             return true;
         }
         match self.bytes(name) {
             Some(bytes) => {
                 self.deck.assets.insert(path, bytes);
+                self.files.insert(file);
                 true
             }
             None => false,
@@ -82,6 +149,9 @@ impl<'p> Reading<'p> {
     /// A file part as a deck path, its bytes taken into the deck.
     fn asset(&mut self, from: &str, name: &str) -> Option<RelTarget> {
         let path = deck_path(name);
+        if self.files.contains(&(path.clone(), name.to_string())) {
+            return Some(RelTarget::Asset(path));
+        }
         match self.put_file(path.clone(), name) {
             true => {
                 for r in self.rels(name).unwrap_or_default() {
@@ -221,6 +291,7 @@ impl<'p> Reading<'p> {
     /// variant's theme manager file. `false` when the part holds more than its list, which
     /// is then kept as read.
     pub(super) fn theme_variants(&mut self, name: &str) -> Result<bool, DisassembleError> {
+        let rels = self.rels(name)?;
         let Some(bytes) = self.bytes(name) else {
             return Ok(false);
         };
@@ -233,7 +304,6 @@ impl<'p> Reading<'p> {
         if manager.ext_lst.is_some() || manager.unknown != Unknown::default() {
             return Ok(false);
         }
-        let rels = self.rels(name)?;
         let own = rels.iter().filter_map(|r| self.own(name, r)).collect();
         self.deck.theme_variants = Some(*list);
         self.deck.theme_variant_rels = own;
@@ -246,46 +316,21 @@ impl<'p> Reading<'p> {
     pub(super) fn is_theme_variant(&self, r: &RawRel) -> bool {
         !r.external
             && r.kind == rel::OFFICE_DOCUMENT
-            && self.content_type(&r.target).as_deref() == Some(content_type::THEME_MANAGER)
-    }
-
-    /// The content type the package gives part `name`.
-    pub(super) fn content_type(&self, name: &str) -> Option<String> {
-        let Some(Content::Xml(types)) = self.parts.get("[Content_Types].xml") else {
-            return None;
-        };
-        let text = String::from_utf8_lossy(types);
-        let attr = |entry: &str, key: &str| {
-            entry
-                .split(&format!("{key}=\""))
-                .nth(1)
-                .and_then(|r| r.split('"').next())
-                .map(str::to_string)
-        };
-        let entries: Vec<&str> = text.split('<').collect();
-        let wanted = format!("/{name}");
-        entries
-            .iter()
-            .filter(|e| e.starts_with("Override "))
-            .find(|e| attr(e, "PartName").is_some_and(|p| p.eq_ignore_ascii_case(&wanted)))
-            .and_then(|e| attr(e, "ContentType"))
-            .or_else(|| {
-                let ext = name.rsplit_once('.')?.1.to_ascii_lowercase();
-                entries
-                    .iter()
-                    .filter(|e| e.starts_with("Default "))
-                    .find(|e| attr(e, "Extension").is_some_and(|x| x.eq_ignore_ascii_case(&ext)))
-                    .and_then(|e| attr(e, "ContentType"))
-            })
+            && self.types.of(&r.target) == Some(content_type::THEME_MANAGER)
     }
 
     /// Keeps a part the model does not know as a preserved part related from `from`, with
-    /// its own relationships. False when the part, or the part relating it, cannot be.
+    /// its own relationships. False when the part, or the part relating it, cannot be, and once
+    /// the deck holds as much beyond the package as it may: every relationship to one part is a
+    /// preserved part of its own, all but its file held anew.
     pub(super) fn preserve(&mut self, from: &str, r: &RawRel) -> bool {
+        if self.is_past() {
+            return false;
+        }
         let Some(key) = self.keys.get(from).cloned() else {
             return false;
         };
-        let Some(content_type) = self.content_type(&r.target) else {
+        let Some(content_type) = self.types.of(&r.target).map(str::to_string) else {
             return false;
         };
         if !self.holds(&r.target) {
@@ -310,20 +355,21 @@ impl<'p> Reading<'p> {
                 });
             }
         }
-        let count = self
-            .deck
-            .preserved_parts
-            .iter()
-            .filter(|p| p.from == key)
-            .count();
-        self.deck.preserved_parts.push(PreservedPart {
+        let count = self.preserved.entry(key.clone()).or_default();
+        *count += 1;
+        let id = format!("rIdX{count}");
+        let part = PreservedPart {
             from: key,
-            id: format!("rIdX{}", count + 1),
+            id,
             rel_type: r.kind.clone(),
             name: r.target.clone(),
             content_type,
             rels,
-        });
+        };
+        if self.count_again(&r.target, names_of(&part)).is_err() {
+            return false;
+        }
+        self.deck.preserved_parts.push(part);
         true
     }
 
@@ -374,18 +420,14 @@ impl<'p> Reading<'p> {
             let index = match self.diagrams.get(&data) {
                 Some(i) => *i,
                 None => {
-                    let roots = (
-                        self.root(&data),
-                        self.root(&layout),
-                        self.root(&style),
-                        self.root(&colors),
-                    );
-                    let (
+                    let roots =
+                        [&data, &layout, &style, &colors].map(|name| self.copied(name).ok()?);
+                    let [
                         Some(Root::Drawing(DrawingRoot::DiagramData(d))),
                         Some(Root::Drawing(DrawingRoot::DiagramLayoutDefinition(l))),
                         Some(Root::Drawing(DrawingRoot::DiagramStyle(s))),
                         Some(Root::Drawing(DrawingRoot::DiagramColors(c))),
-                    ) = roots
+                    ] = roots
                     else {
                         self.dropped.push(format!(
                             "{from}: a diagram whose parts the model does not type"
@@ -398,7 +440,7 @@ impl<'p> Reading<'p> {
                     let drawing = diagram_drawing::take_reference(&mut data_model)
                         .and_then(|id| by_id.get(id.as_str()).copied())
                         .filter(|r| r.kind == DIAGRAM_DRAWING)
-                        .and_then(|r| match self.root(&r.target) {
+                        .and_then(|r| match self.copied(&r.target).ok()? {
                             Some(Root::Drawing(DrawingRoot::DiagramPersistLayout(drawing))) => {
                                 Some((r.target.clone(), (**drawing).clone()))
                             }
@@ -466,7 +508,7 @@ impl<'p> Reading<'p> {
             .find(|r| r.kind == rel::THEME_OVERRIDE)?
             .target
             .clone();
-        match self.root(&target) {
+        match self.copied(&target).ok()? {
             Some(Root::Drawing(DrawingRoot::ThemeOverride(o))) => Some((**o).clone()),
             _ => {
                 self.dropped
@@ -506,7 +548,7 @@ impl<'p> Reading<'p> {
             .iter()
             .find(|r| r.kind == rel::THEME)
             .map(|r| r.target.clone());
-        let Some((name, theme)) = name.and_then(|n| match self.root(&n) {
+        let Some((name, theme)) = name.and_then(|n| match self.copied(&n).ok()? {
             Some(Root::Drawing(DrawingRoot::Theme(t))) => Some((n, (**t).clone())),
             _ => None,
         }) else {
@@ -518,9 +560,53 @@ impl<'p> Reading<'p> {
     }
 }
 
+/// The bytes of the names `part` holds: all it holds, for its file stands in the deck's files
+/// once.
+fn names_of(part: &PreservedPart) -> usize {
+    let PreservedPart {
+        from,
+        id,
+        rel_type,
+        name,
+        content_type,
+        rels,
+    } = part;
+    let own = from.len() + id.len() + rel_type.len() + name.len() + content_type.len();
+    let related = rels.iter().map(|rel| {
+        let PreservedRel {
+            id,
+            rel_type,
+            target,
+        } = rel;
+        let target = match target {
+            RelTarget::Asset(name) | RelTarget::External(name) | RelTarget::Internal(name) => {
+                name.len()
+            }
+            RelTarget::Chart(_)
+            | RelTarget::ExtendedChart(_)
+            | RelTarget::Workbook
+            | RelTarget::Diagram(_)
+            | RelTarget::Product(_) => 0,
+        };
+        id.len() + rel_type.len() + target
+    });
+    own + related.sum::<usize>()
+}
+
 /// The most bytes the part names one part's relationships lead to hold together: each is made of
 /// the folder of the part and the target written, so a long folder counts once for each.
 const TARGET_BYTES: usize = 16 << 20;
+
+/// The most bytes a deck holds beyond its package: the XML of the parts read into it again, a part
+/// once for each time after its first, the names each preserved part holds, and what the folder of
+/// a part adds to the targets of its relationships. As much as [`ReadLimits::total_xml_bytes`]
+/// allows the whole package, so a deck holds at most twice the XML of its package.
+///
+/// [`ReadLimits::total_xml_bytes`]: typecore_package::limits::ReadLimits::total_xml_bytes
+pub(super) const AGAIN_BYTES: usize = 32 << 20;
+
+/// What reading a part again counts beside its XML: the names and the lists it is held by.
+const AGAIN_LEAST: usize = 256;
 
 /// The relationships of `part`, read from its relationships part's bytes, with each internal
 /// target resolved to a part name.
@@ -631,16 +717,33 @@ pub(super) fn without_missing_targets(
     out
 }
 
+/// The most relationships passed over to find every one a part names, one after the other from
+/// the head of its list, as whatever draws or compares the part finds them: 32,768 pictures on
+/// one slide, each named once.
+const LOOKUP_STEPS: u64 = 1 << 29;
+
 /// Puts `rels` in the order `xml` first names them, those it does not name after them in
-/// their own order.
-fn in_reference_order(xml: &str, rels: &mut [RawRel]) {
-    // Where the XML first names each relationship, in one pass over it.
-    let mut first: HashMap<&str, usize> = HashMap::new();
+/// their own order. Returns the relationships passed over to find every one `xml` names from the
+/// head of the list.
+fn in_reference_order(xml: &str, rels: &mut [RawRel]) -> u64 {
+    // Where the XML first names each relationship and how often, in one pass over it.
+    let mut named: HashMap<&str, (usize, u64)> = HashMap::new();
     for a in references(xml) {
-        first.entry(a.value).or_insert(a.start);
+        named.entry(a.value).or_insert((a.start, 0)).1 += 1;
     }
     // A stable sort: the relationships the XML does not name keep the part's order.
-    rels.sort_by_key(|r| first.get(r.id.as_str()).copied().unwrap_or(usize::MAX));
+    rels.sort_by_key(|r| named.get(r.id.as_str()).map_or(usize::MAX, |(at, _)| *at));
+    let mut steps = 0_u64;
+    for (passed, rel) in (1_u64..).zip(rels.iter()) {
+        if let Some((_, times)) = named.remove(rel.id.as_str()) {
+            steps = steps.saturating_add(passed.saturating_mul(times));
+        }
+    }
+    // A name no relationship has is looked for through the whole list.
+    let whole = rels.len() as u64;
+    named.values().fold(steps, |steps, (_, times)| {
+        steps.saturating_add(whole.saturating_mul(*times))
+    })
 }
 
 /// An `r:` attribute of a start tag: where it starts (the white space before its name) and
@@ -765,6 +868,19 @@ mod tests {
         assert_eq!(read[0].target.len(), 4_002);
         let refused = parse_rels(&part, rels(5_000).as_bytes()).unwrap_err();
         assert!(refused.to_string().contains("bytes"), "{refused}");
+    }
+
+    #[test]
+    fn what_finding_a_part_s_relationships_takes_is_counted() {
+        let list = |n: usize| -> Vec<RawRel> { (0..n).map(|i| rel(&format!("rId{i}"))).collect() };
+        // Each named once: the first passes over one, the last over all of them.
+        assert_eq!(in_reference_order(&many(100), &mut list(100)), 5_050);
+        // One no relationship has passes over the whole list each time it is named.
+        let unknown = format!("<p:sld>{}</p:sld>", r#"<p:x r:id="none"/>"#.repeat(7));
+        assert_eq!(in_reference_order(&unknown, &mut list(100)), 700);
+        // 1,000 pictures of their own on a slide are far below the bound, 40,000 past it.
+        assert!(in_reference_order(&many(1_000), &mut list(1_000)) < LOOKUP_STEPS / 1_000);
+        assert!(in_reference_order(&many(40_000), &mut list(40_000)) > LOOKUP_STEPS);
     }
 
     /// Ordering and leaving out references read each part once: a part naming many

@@ -11,6 +11,6 @@ impl Reading<'_> {
     pub(super) fn is_ink(&self, r: &RawRel) -> bool {
         !r.external
             && r.kind == rel::CUSTOM_XML
-            && self.content_type(&r.target).as_deref() == Some(content_type::INKML)
+            && self.types.of(&r.target) == Some(content_type::INKML)
     }
 }

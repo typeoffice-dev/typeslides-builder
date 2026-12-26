@@ -15,7 +15,7 @@
 //! Only a slide whose XML names such a jump is written and read again, so a deck without one
 //! costs one search of each slide's text.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
@@ -27,11 +27,34 @@ use crate::Root;
 /// pointer.
 const LINKS: [&str; 3] = ["<a:hlinkClick ", "<a:hlinkHover ", "<a:hlinkMouseOver "];
 
-/// What a slide of the deck is known by: its key, `p:sldId@id` and `p14:creationId`.
+/// What the slides of the deck are known by: the keys in their order, and the first slide of each
+/// `p:sldId@id`, of each `p14:creationId` and of each pair of both.
+#[derive(Default)]
 struct Known {
-    key: String,
-    id: Option<i64>,
-    creation: Option<i64>,
+    keys: Vec<String>,
+    by_id: HashMap<i64, usize>,
+    by_creation: HashMap<i64, usize>,
+    by_both: HashMap<(i64, i64), usize>,
+}
+
+impl Known {
+    /// The slides given in their order, each as its key, its id and its creation id.
+    fn of(slides: impl Iterator<Item = (String, Option<i64>, Option<i64>)>) -> Self {
+        let mut known = Self::default();
+        for (at, (key, id, creation)) in slides.enumerate() {
+            known.keys.push(key);
+            if let Some(id) = id {
+                known.by_id.entry(id).or_insert(at);
+            }
+            if let Some(creation) = creation {
+                known.by_creation.entry(creation).or_insert(at);
+            }
+            if let (Some(id), Some(creation)) = (id, creation) {
+                known.by_both.entry((id, creation)).or_insert(at);
+            }
+        }
+        known
+    }
 }
 
 /// Turns every slide jump of `slides` that names its slide by number into a relationship, by
@@ -42,14 +65,14 @@ pub(super) fn resolve(
     ids: &BTreeMap<i64, String>,
     mut written: impl FnMut(&Slide, &str),
 ) {
-    let known: Vec<Known> = slides
-        .iter()
-        .map(|s| Known {
-            key: s.key.clone(),
-            id: ids.iter().find(|(_, k)| **k == s.key).map(|(id, _)| *id),
-            creation: creation_id(s),
-        })
-        .collect();
+    let mut id_of: HashMap<&str, i64> = HashMap::with_capacity(ids.len());
+    for (id, key) in ids {
+        id_of.entry(key).or_insert(*id);
+    }
+    let known = Known::of(slides.iter().map(|s| {
+        let id = id_of.get(s.key.as_str()).copied();
+        (s.key.clone(), id, creation_id(s))
+    }));
     for shared in slides.iter_mut() {
         let xml = Root::Slide(Box::new(shared.slide.clone())).write();
         written(shared, &xml);
@@ -84,7 +107,7 @@ fn creation_id(slide: &Slide) -> Option<i64> {
 
 /// `xml` with each numbered slide jump of a link ([`LINKS`]) made a relationship (added to `rels`)
 /// or `ppaction://noaction`; `None` when it holds none.
-fn rewrite(xml: &str, known: &[Known], rels: &mut Vec<Relationship>) -> Option<String> {
+fn rewrite(xml: &str, known: &Known, rels: &mut Vec<Relationship>) -> Option<String> {
     let mut ids = Ids::of(rels);
     let mut out = String::with_capacity(xml.len());
     let mut rest = xml;
@@ -115,7 +138,7 @@ fn rewrite(xml: &str, known: &[Known], rels: &mut Vec<Relationship>) -> Option<S
 /// The tag `tag` (from `<` to before its `>`) rewritten, when it is a slide jump by number.
 fn rewritten_tag(
     tag: &str,
-    known: &[Known],
+    known: &Known,
     rels: &mut Vec<Relationship>,
     ids: &mut Ids,
 ) -> Option<String> {
@@ -158,20 +181,18 @@ fn rewritten_tag(
 }
 
 /// The key of the slide a jump by `num`, `sid` and `cid` names, by PowerPoint's order.
-fn find(known: &[Known], num: Option<i64>, sid: Option<i64>, cid: Option<i64>) -> Option<&str> {
-    let at_num = || {
-        let n = usize::try_from(num?).ok()?.checked_sub(1)?;
-        known.get(n).map(|k| k.key.as_str())
+fn find(known: &Known, num: Option<i64>, sid: Option<i64>, cid: Option<i64>) -> Option<&str> {
+    let at_num = || usize::try_from(num?).ok()?.checked_sub(1);
+    let at = match sid {
+        None => at_num(),
+        Some(sid) => cid
+            .and_then(|cid| known.by_both.get(&(sid, cid)))
+            .or_else(|| known.by_creation.get(&cid?))
+            .or_else(|| known.by_id.get(&sid))
+            .copied()
+            .or_else(at_num),
     };
-    let Some(sid) = sid else {
-        return at_num();
-    };
-    let found = known
-        .iter()
-        .find(|k| k.id == Some(sid) && cid.is_some() && k.creation == cid)
-        .or_else(|| known.iter().find(|k| cid.is_some() && k.creation == cid))
-        .or_else(|| known.iter().find(|k| k.id == Some(sid)));
-    found.map(|k| k.key.as_str()).or_else(at_num)
+    known.keys.get(at?).map(String::as_str)
 }
 
 /// The value of the attribute `name` of `tag`, as written (escaped).
@@ -245,16 +266,11 @@ mod tests {
     use super::*;
     use typecore_model::relationship::RelKind;
 
-    fn known() -> Vec<Known> {
-        [(256, 11), (257, 12), (258, 13)]
-            .into_iter()
-            .enumerate()
-            .map(|(i, (id, creation))| Known {
-                key: format!("s{}", i + 1),
-                id: Some(id),
-                creation: Some(creation),
-            })
-            .collect()
+    fn known() -> Known {
+        let slides = [(256, 11), (257, 12), (258, 13)].into_iter().enumerate();
+        Known::of(
+            slides.map(|(i, (id, creation))| (format!("s{}", i + 1), Some(id), Some(creation))),
+        )
     }
 
     #[test]
