@@ -61,6 +61,15 @@ impl<'a> MasterPart<'a> {
         }
     }
 
+    /// What the theme part refers to: the pictures in its fill styles.
+    pub(super) fn theme_rels(self) -> &'a [Relationship] {
+        match self {
+            MasterPart::Slide(m) => &m.theme_rels,
+            MasterPart::Notes(m) => &m.theme_rels,
+            MasterPart::Handout(m) => &m.theme_rels,
+        }
+    }
+
     pub(super) fn rels(self) -> &'a [Relationship] {
         match self {
             MasterPart::Slide(m) => &m.rels,

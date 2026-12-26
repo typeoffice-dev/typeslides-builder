@@ -39,6 +39,10 @@ const DIAGRAM_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/diag
 /// The key of the word of a text placeholder.
 const BODY: &str = "name-placeholder-body";
 
+/// The keys of the words of a straight connector, without an arrow and with one.
+const STRAIGHT: &str = "name-connector-straight";
+const STRAIGHT_ARROW: &str = "name-connector-straight-arrow";
+
 /// The word of an element's kind, by its resource key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Word {
@@ -170,20 +174,45 @@ fn name_by(
 /// English, the words PowerPoint writes for elements other tools made; any other name is kept,
 /// the members of its groups read the same way.
 pub fn unname_defaults(tree: &mut p::GroupShape, language: Language) {
-    for child in &mut tree.choice {
-        if let Some(name) = DefaultName::of(child) {
-            let defaults = [name.text(language), name.text(Language::English)];
-            if let Some(nv) = c_nv_pr_mut(child)
-                && nv
-                    .name
-                    .as_deref()
-                    .is_some_and(|n| defaults.iter().any(|d| d == n))
-            {
-                nv.name = None;
+    unname_by(tree, &|default, name| {
+        [language, Language::English]
+            .iter()
+            .any(|language| default.text(*language) == name)
+    });
+}
+
+/// Takes out the names PowerPoint gave the elements of `tree`, which were copied out of a
+/// presentation, in whichever language it did: where they are pasted each is named by its number
+/// there. A straight connector keeps the name it was drawn with when its arrow ends change, so
+/// that either of its words is one PowerPoint gave (PowerPoint 16.114 renumbers 「직선 화살표 연결선
+/// 7」 of a connector without arrow ends).
+pub fn unname_copied(tree: &mut p::GroupShape) {
+    unname_by(tree, &|default, name| {
+        let words = match default.word {
+            Word::Kind(STRAIGHT | STRAIGHT_ARROW) => {
+                [Word::Kind(STRAIGHT), Word::Kind(STRAIGHT_ARROW)]
             }
+            word => [word; 2],
+        };
+        words
+            .map(|word| DefaultName { word, ..default })
+            .iter()
+            .any(|given| Language::ALL.iter().any(|l| given.text(*l) == name))
+    });
+}
+
+/// Takes out the name of every element of `tree` that `given` answers for its default name and
+/// the name it has.
+fn unname_by(tree: &mut p::GroupShape, given: &impl Fn(DefaultName, &str) -> bool) {
+    for child in &mut tree.choice {
+        if let Some(default) = DefaultName::of(child)
+            && let Some(nv) = c_nv_pr_mut(child)
+            && nv.name.as_deref().is_some_and(|name| given(default, name))
+        {
+            nv.name = None;
         }
         if let p::GroupShapeChoiceChoice::GrpSp(group) = child {
-            unname_defaults(group, language);
+            unname_by(group, given);
         }
     }
 }
@@ -352,8 +381,8 @@ fn straight(sp_pr: Option<&a::ShapeProperties>) -> Word {
             .is_some_and(|t| *t != a::LineEndType::None)
     };
     match ln.is_some_and(|ln| arrow(ln.head_end.as_deref()) || arrow(ln.tail_end.as_deref())) {
-        true => Word::Kind("name-connector-straight-arrow"),
-        false => Word::Kind("name-connector-straight"),
+        true => Word::Kind(STRAIGHT_ARROW),
+        false => Word::Kind(STRAIGHT),
     }
 }
 

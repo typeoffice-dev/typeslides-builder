@@ -19,6 +19,11 @@ impl<'a> Scope<'a> {
     /// when either lacked one (`testing/powerpoint-probes/placeholders`). A pair that is
     /// missing altogether was not measured, and keeps the master's text styles.
     pub fn shape_text(&self, shape: &'a p::Shape) -> TextChain<'a> {
+        self.chain(self.shape_text_stages(shape), Carrier::Shape)
+    }
+
+    /// The stages of [`Self::shape_text`], nearest first.
+    pub(super) fn shape_text_stages(&self, shape: &'a p::Shape) -> Vec<Stage<'a>> {
         let node = Placed::Shape(shape);
         let own = shape
             .tx_body
@@ -69,7 +74,7 @@ impl<'a> Scope<'a> {
         if styled {
             self.push_builtin_other(&mut stages, style);
         }
-        self.chain(stages, Carrier::Shape)
+        stages
     }
 
     /// The chain of a table cell's text body. A cell is not a placeholder: after its own

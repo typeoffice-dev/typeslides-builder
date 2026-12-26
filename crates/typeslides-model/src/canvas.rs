@@ -23,6 +23,10 @@ use typecore_ooxml::value::Emu;
 use crate::schema::{p, p14};
 use typecore_model::schema::{a, a14};
 
+mod written;
+
+pub use written::mirrored;
+
 /// The elements of the canvas group `g`, in order, as the presentation elements they mirror.
 pub fn elements(g: &a::GvmlGroupShape) -> Vec<p::GroupShapeChoiceChoice> {
     let mut out = Vec::with_capacity(g.choice.len());

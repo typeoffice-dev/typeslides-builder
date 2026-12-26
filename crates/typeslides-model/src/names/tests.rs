@@ -330,6 +330,35 @@ fn the_body_of_the_notes_master_is_named_by_the_notes() {
     );
 }
 
+/// A name PowerPoint gave leaves with the presentation it was given in, whichever language it is
+/// in; a connector drawn with an arrow keeps that word without its arrow, which a deck read whole
+/// keeps as written. A name somebody wrote stays.
+#[test]
+fn a_copied_element_leaves_the_name_it_was_given() {
+    let mut drawn = connector(6, "straightConnector1", false);
+    if let Some(nv) = c_nv_pr_mut(&mut drawn) {
+        nv.name = Some("직선 화살표 연결선 5".to_owned());
+    }
+    let mut tree = p::GroupShape {
+        choice: vec![
+            shape(4, Some("Rectangle 3"), preset("rect")),
+            shape(5, Some("직사각형 3"), preset("rect")),
+            drawn,
+        ],
+        ..Default::default()
+    };
+    let names = |tree: &p::GroupShape| -> Vec<Option<String>> {
+        let named = |c| c_nv_pr(c).and_then(|n| n.name.clone());
+        tree.choice.iter().map(named).collect()
+    };
+    let kept = |name: &str| Some(name.to_owned());
+    unname_defaults(&mut tree, Language::Korean);
+    let (rectangle, connector) = (kept("직사각형 3"), kept("직선 화살표 연결선 5"));
+    assert_eq!(names(&tree), [None, rectangle.clone(), connector]);
+    unname_copied(&mut tree);
+    assert_eq!(names(&tree), [None, rectangle, None]);
+}
+
 /// An element inserted into a tree takes a name of its own and moves no other element's name:
 /// a name depends only on the element it names.
 #[test]
