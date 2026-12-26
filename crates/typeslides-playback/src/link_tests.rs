@@ -52,7 +52,7 @@ fn written(frame: &Frame) -> (usize, usize) {
     let uri = b"/S /URI";
     (
         svg.matches("<a href=").count(),
-        pdf.windows(uri.len()).filter(|w| w == uri).count(),
+        pdf.pdf.windows(uri.len()).filter(|w| w == uri).count(),
     )
 }
 
