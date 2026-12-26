@@ -678,6 +678,22 @@ fn custom_shows(
         .collect()
 }
 
+/// The custom shows of `deck` in their order, each its name and the slides it lists, hidden ones
+/// with them: what a list to choose from names.
+#[must_use]
+pub fn named_custom_shows(deck: &Deck) -> Vec<(String, Vec<usize>)> {
+    let Some(list) = deck.presentation.cust_show_lst.as_deref() else {
+        return Vec::new();
+    };
+    list.cust_show
+        .iter()
+        .filter_map(|show| {
+            let (_, slides) = custom_show(deck, show.id)?;
+            Some((show.name.clone().unwrap_or_default(), slides))
+        })
+        .collect()
+}
+
 /// The custom show `id`, its `id` as a number and its slides, through the presentation's
 /// relationships.
 fn custom_show(deck: &Deck, id: Option<i64>) -> Option<(u32, Vec<usize>)> {
