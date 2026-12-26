@@ -76,5 +76,5 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
 ### Fixed
 
 - A slide with an effect on a paragraph, a word or a letter of a shape that has an outer shadow, a
-  perspective preset shadow or a reflection is drawn, and what the effect hides takes its shadow and
-  its reflection with it.
+  perspective preset shadow or a reflection is drawn. The shadow, the reflection and the glow of the
+  shape stand whole and in place while its parts come, go and move.
