@@ -1,16 +1,30 @@
 //! What an element of a morph draws, taken apart into what moves and what is mixed
 //! (`docs/design/playback.md`, 「모핑」).
 
-use typecore_draw::{Affine, Compose, EdgeMode, Group, Item, Paint, PathItem};
+use typecore_draw::{Affine, Compose, EdgeMode, Group, Item, Paint, Path, PathItem};
 
 use super::Found;
-use super::meeting::widened;
+use super::painting::widened;
 use super::picture::{self, Shown};
+
+/// An outline an element paints, and the map from its space to the slide.
+#[derive(Clone, Copy)]
+pub(super) struct Face<'a> {
+    pub path: &'a Path,
+    pub at: Affine,
+}
+
+/// An outline of an element and the one drawn in its place, both in the element's space: what an
+/// effect casts holds copies of the outline and follows it so.
+pub(super) struct Recast<'a> {
+    pub from: &'a Path,
+    pub into: Path,
+}
 
 /// One part of what an element's group draws, on the slide.
 pub(super) enum Part<'a> {
-    /// A path painted with solid colours.
-    Path(PathItem),
+    /// A path painted with solid colours, and its outline as the element draws it.
+    Path(PathItem, Face<'a>),
     /// A picture, alone or cut to an outline, with the item that draws it.
     Picture(Shown<'a>, (&'a Item, Affine)),
     /// Anything else, with the map from its space to the slide.
@@ -20,7 +34,7 @@ pub(super) enum Part<'a> {
 impl<'a> Part<'a> {
     pub fn path(&self) -> Option<&PathItem> {
         match self {
-            Part::Path(path) => Some(path),
+            Part::Path(path, _) => Some(path),
             Part::Picture(..) | Part::Other(..) => None,
         }
     }
@@ -28,7 +42,7 @@ impl<'a> Part<'a> {
     pub fn picture(&self) -> Option<&Shown<'a>> {
         match self {
             Part::Picture(shown, _) => Some(shown),
-            Part::Path(_) | Part::Other(..) => None,
+            Part::Path(..) | Part::Other(..) => None,
         }
     }
 
@@ -44,16 +58,24 @@ impl<'a> Part<'a> {
     pub fn is_text(&self) -> bool {
         match self {
             Part::Other(item, _) => is_lettered(item),
-            Part::Path(_) | Part::Picture(..) => false,
+            Part::Path(..) | Part::Picture(..) => false,
         }
     }
 
-    /// The part as an item on the slide.
-    pub fn item(&self) -> Item {
+    /// The part as an item on the slide, `casts` drawn in it.
+    fn item(&self, casts: &[Recast]) -> Item {
         match self {
-            Part::Path(p) => Item::Path(p.clone()),
+            Part::Path(p, face) => {
+                let mut p = p.clone();
+                if let Some(cast) = casts.iter().find(|c| c.from == face.path) {
+                    p.path = cast.into.transformed(face.at);
+                }
+                Item::Path(p)
+            }
             Part::Picture(_, (item, at)) | Part::Other(item, at) => {
-                let mut g = Group::new(vec![(*item).clone()]);
+                let mut item = (*item).clone();
+                recast(&mut item, casts);
+                let mut g = Group::new(vec![item]);
                 g.transform = *at;
                 Item::Group(g)
             }
@@ -95,7 +117,8 @@ fn is_lettered(item: &Item) -> bool {
 fn collect<'a>(items: &'a [Item], at: Affine, out: &mut Vec<Part<'a>>) {
     for item in items {
         match item {
-            Item::Path(p) if p.growth.is_none() && is_plain(p) => {
+            Item::Path(p) if is_plain(p) => {
+                let face = Face { path: &p.path, at };
                 let scale = {
                     let (sx, sy) = at.axis_scales();
                     libm::sqrt((sx * sy).abs())
@@ -107,7 +130,7 @@ fn collect<'a>(items: &'a [Item], at: Affine, out: &mut Vec<Part<'a>>) {
                 if let Some(s) = p.stroke.take() {
                     p.stroke = widened(&s, s.width() * scale, s.paint.clone());
                 }
-                out.push(Part::Path(p));
+                out.push(Part::Path(p, face));
             }
             // A text stays one part, its underlines and highlights with its letters.
             Item::Group(g) if plain(g) && !is_lettered(item) => {
@@ -121,17 +144,75 @@ fn collect<'a>(items: &'a [Item], at: Affine, out: &mut Vec<Part<'a>>) {
     }
 }
 
-/// Whether a path's paints are solid colours or none.
+/// The outlines of an element drawn as `parts`: those it draws as they are, else those in the filter
+/// over the whole of it, as a soft edge and an inner shadow are.
+pub(super) fn faces<'a>(parts: &[Part<'a>]) -> Vec<Face<'a>> {
+    let drawn: Vec<Face> = parts
+        .iter()
+        .filter_map(|part| match part {
+            Part::Path(_, face) => Some(*face),
+            Part::Picture(..) | Part::Other(..) => None,
+        })
+        .collect();
+    if !drawn.is_empty() {
+        return drawn;
+    }
+    let mut out = Vec::new();
+    // What the element casts lies under it.
+    let filtered = parts.iter().rev().find_map(|part| match part {
+        Part::Other(Item::Group(g), at) if g.filter.is_some() => Some((g, at)),
+        Part::Path(..) | Part::Picture(..) | Part::Other(..) => None,
+    });
+    if let Some((g, at)) = filtered {
+        bodies(&g.items, at.then(g.transform), &mut out);
+    }
+    out
+}
+
+fn bodies<'a>(items: &'a [Item], at: Affine, out: &mut Vec<Face<'a>>) {
+    for item in items {
+        match item {
+            Item::Path(p) if is_plain(p) => out.push(Face { path: &p.path, at }),
+            Item::Group(g) if plain(g) && !is_lettered(item) => {
+                bodies(&g.items, at.then(g.transform), out);
+            }
+            Item::Path(_) | Item::Group(_) | Item::Glyphs(_) | Item::Picture(_) | Item::Warp(_) => {
+            }
+        }
+    }
+}
+
+/// `item` with each outline of `casts` drawn in place of the element's own.
+fn recast(item: &mut Item, casts: &[Recast]) {
+    if casts.is_empty() {
+        return;
+    }
+    match item {
+        Item::Path(p) => {
+            if let Some(cast) = casts.iter().find(|c| *c.from == p.path) {
+                p.path = cast.into.clone();
+                p.frame = None;
+                p.growth = None;
+                p.edges = EdgeMode::Smooth;
+            }
+        }
+        Item::Group(g) => g.items.iter_mut().for_each(|item| recast(item, casts)),
+        Item::Glyphs(_) | Item::Picture(_) | Item::Warp(_) => {}
+    }
+}
+
+/// Whether a path is laid out in its box as it is and its paints are solid colours or none.
 fn is_plain(p: &PathItem) -> bool {
-    p.fill
-        .as_ref()
-        .is_none_or(|f| matches!(f.paint, Paint::Solid(_)))
+    p.growth.is_none()
+        && p.fill
+            .as_ref()
+            .is_none_or(|f| matches!(f.paint, Paint::Solid(_)))
         && p.stroke
             .as_ref()
             .is_none_or(|s| matches!(s.paint, Paint::Solid(_)))
 }
 
-/// `parts` as items on the slide.
-pub(super) fn items(parts: &[Part]) -> Vec<Item> {
-    parts.iter().map(Part::item).collect()
+/// `parts` as items on the slide, `casts` drawn in them.
+pub(super) fn items(parts: &[Part], casts: &[Recast]) -> Vec<Item> {
+    parts.iter().map(|part| part.item(casts)).collect()
 }

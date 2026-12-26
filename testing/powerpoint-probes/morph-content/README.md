@@ -11,6 +11,9 @@ python3 -I groups.py <work-dir>/groups.pptx
 python3 -I kinds.py <work-dir>/kinds.pptx
 python3 -I parts.py <work-dir>/parts.pptx
 python3 -I outlines.py <work-dir>/outlines.pptx [counts | contours]
+python3 -I mirrors.py <work-dir>/mirrors.pptx
+python3 -I lines.py <work-dir>/lines.pptx
+python3 -I casts.py <work-dir>/casts.pptx
 ../playback/run.sh <work-dir>/fills.pptx <work-dir>/fills.mp4
 ../playback/run.sh <work-dir>/pictures.pptx <work-dir>/pictures.mp4
 ```
@@ -52,7 +55,7 @@ PowerPoint 16.114 (build 16.114.26101123).
   cross-fade in their place.
 - One plain name on two kinds joins nothing: the elements go on to the later rules, a picture to the picture of its
   image and an ellipse to the ellipse of its colour.
-- Lines: a width and a dash cross-fade in place; a growing box keeps its line's width; a picture's line
+- Lines: a width and a dash cross-fade in place, and grow with a box that grows (「Lines」); a picture's line
   cross-fades and scales with the picture.
 - Text moves with its shape; the words of a line that is wrapped anew go to their places one by one (「Parts」).
 - Pictures: a crop moves evenly; a mirrored picture is squeezed through no width at all; a recolouring and an
@@ -70,8 +73,8 @@ what is drawn under and over an outline that changes. The deck is the VRT case `
 - Two sets of the same dashes around a box that grows cross-fade. The line of a mirrored picture is squeezed flat
   with the picture.
 - Where the outline itself changes (a red rectangle of 4 pt into a blue ellipse of 16 pt) one line is drawn, its
-  width and its colour between the two. Only on one outline in both boxes do two lines cross-fade, each at its
-  own width (「Kinds」).
+  width and its colour between the two. Only on one outline in both boxes do two lines cross-fade, and each at
+  its own width only while the box keeps its size (「Kinds」, 「Lines」).
 - A shape mirrored on one of the two slides turns over in space, half a turn about the middle line of its box,
   seen by a camera 1.5 slide heights in front of the slide's middle: mirrored left to right its right side comes
   nearer, mirrored top to bottom its lower side. Mirrored on the outgoing slide it turns back the way it came,
@@ -79,7 +82,9 @@ what is drawn under and over an outline that changes. The deck is the VRT case `
   the same way. Mirrored both ways it turns about the level line first and then
   about the upright one: the corners of the triangle `!!both` lie within a median of 1.5 units of 960 from that,
   within 9 from the next best order. It is turned in the plane, moved and stretched on top of that. Its shadow
-  turns with it, its text does not.
+  turns with it, its text does not. `mirrors.py` mirrors nine triangles on the outgoing slide or on both, each
+  way into another: with each slide's half turn about each line taken from 0 or 180 degrees to the other's, the
+  corners lie within a median of 1.9 to 3.0 units of 960, and 10 to 33 from every other order or way round.
 - A mirrored group is squeezed flat: its boxes stand at `1 - 2p` of their distance from the middle line, without
   perspective, as a mirrored picture does.
 
@@ -95,6 +100,31 @@ what is drawn under and over an outline that changes. The deck is the VRT case `
   one, its middle within 0.7 pt of the line.
 - A text only one of the two shapes holds keeps its place and its size; it fades out over the first third of the
   way or in over the last, as an element without a pair.
+
+### Lines
+
+`lines.py` asks how wide a line is while its box changes its size.
+
+- Around a closed outline the line keeps its share of the box, between the share on the one slide and on the
+  other, across the box for its upright edges and down it for the level ones: from 4 pt around 80 by 50 into
+  16 pt around 240 by 150 it lies within 0.25 pt of that, and the outer edge of a line of 8 pt around a box of 80
+  by 160 that becomes 320 by 80 within 0.3 pt.
+- In a box that changes its proportions the inner edge of the line is drawn twice, once as far in as the one line
+  carried into the box reaches and once as far as the other, the two cross-fading, and not alike on opposite
+  sides. The outer edge is one.
+- A line that comes or goes is a ring as wide as its share grows from nothing, and its colour goes from the fill's
+  to the line's.
+- Equal dashes on both slides are drawn twice in that ring, each grown with the box, and cross-fade.
+
+### Casts
+
+`casts.py` turns a rectangle into an ellipse under eight pairs of effects.
+
+- A glow, an outer shadow, a reflection, a soft edge and an inner shadow follow the outline between the two, and
+  what the two slides cast from it cross-fades, also where the two effects differ in colour or place. A glow only
+  one slide has fades in around that outline. The shadow of a line without a fill does the same.
+- At some corners the shadow and the reflection of either slide stand a little off that outline, and a second
+  lobe of the reflection shows below the first.
 
 ### Outlines
 

@@ -1,0 +1,147 @@
+//! How wide a morph draws a line while its box grows, and what an effect casts while its outline
+//! changes, by the rules measured on PowerPoint 16.114's movies (`testing/powerpoint-probes/morph-content`,
+//! `lines.py` and `casts.py`).
+
+use crate::morph_picture_tests::{BLACK, BLUE, WHITE, near};
+use crate::morph_tests::{at, morphed, shape};
+
+const RED: [u8; 3] = [255, 0, 0];
+
+/// The time of a morph of a second at which half the way is gone.
+const HALF: u32 = 333;
+
+/// A white box of `size` points about the slide's centre.
+fn centred((w, h): (i64, i64), prst: &str) -> String {
+    shape(
+        2,
+        "!!box",
+        (480 - w / 2, 270 - h / 2, w, h),
+        0,
+        prst,
+        "FFFFFF",
+    )
+}
+
+/// The box of [`centred`] with a red line `width` points wide, dashed as `dash` says.
+fn lined(size: (i64, i64), width: i64, dash: &str) -> String {
+    centred(size, "rect").replace(
+        "<a:ln><a:noFill/></a:ln>",
+        &format!(
+            r#"<a:ln w="{}"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill>{dash}<a:miter lim="800000"/></a:ln>"#,
+            width * 12_700
+        ),
+    )
+}
+
+/// The colours half way at places in points from the slide's centre.
+fn half_way(from: &str, into: &str, places: &[(f64, f64)]) -> Vec<[u8; 3]> {
+    let (pixels, w, approximated) = morphed(from, into, HALF);
+    assert_eq!(approximated, vec![]);
+    places
+        .iter()
+        .map(|(x, y)| at(&pixels, w, 480.0 + x, 270.0 + y))
+        .collect()
+}
+
+fn assert_near(found: &[[u8; 3]], expected: &[[u8; 3]]) {
+    assert!(
+        found.len() == expected.len() && found.iter().zip(expected).all(|(a, b)| near(*a, *b)),
+        "{found:?} for {expected:?}"
+    );
+}
+
+#[test]
+fn the_line_of_a_growing_box_keeps_its_share_of_the_box() {
+    // The box is 200 by 120 pt; its upright edges are 12.5 pt wide, its level ones 9 pt.
+    let found = half_way(
+        &lined((80, 160), 8, ""),
+        &lined((320, 80), 8, ""),
+        &[
+            (92.0, 0.0),
+            (95.0, 0.0),
+            (105.0, 0.0),
+            (108.0, 0.0),
+            (0.0, 54.0),
+            (0.0, 57.0),
+            (0.0, 63.0),
+            (0.0, 66.0),
+        ],
+    );
+    assert_near(&found, &[WHITE, RED, RED, BLACK, WHITE, RED, RED, BLACK]);
+}
+
+#[test]
+fn a_line_only_the_larger_box_has_comes_out_of_the_fill() {
+    // The box is 160 by 100 pt and its line half of a twentieth of that, 4 pt.
+    let found = half_way(
+        &centred((80, 50), "rect"),
+        &lined((240, 150), 12, ""),
+        &[(76.0, 0.0), (79.0, 0.0), (81.0, 0.0), (83.5, 0.0)],
+    );
+    let between = [255, 128, 128];
+    assert_near(&found, &[WHITE, between, between, BLACK]);
+}
+
+#[test]
+fn the_dashes_of_both_lines_grow_with_the_box_and_cross_over() {
+    // The outer half of the upper edge, from the box's left end on. The dashes of 32 pt and the gaps of
+    // 24 pt are twice as long on the outgoing side and two thirds as long on the incoming one.
+    let dash = r#"<a:prstDash val="dash"/>"#;
+    let y = -60.0 - 2.7;
+    let found = half_way(
+        &lined((120, 60), 8, dash),
+        &lined((360, 180), 8, dash),
+        &[10.0, 30.0, 70.0, 90.0].map(|s| (s - 120.0, y)),
+    );
+    assert_near(&found, &[RED, [128, 0, 0], BLACK, [128, 0, 0]]);
+}
+
+#[test]
+fn the_line_of_a_box_without_a_height_grows_from_width_to_width() {
+    let found = half_way(
+        &lined((200, 0), 8, ""),
+        &lined((200, 100), 8, ""),
+        &[(0.0, 20.0), (0.0, 22.0), (0.0, 28.0), (0.0, 30.0)],
+    );
+    assert_near(&found, &[WHITE, RED, RED, BLACK]);
+}
+
+/// The box of 160 by 120 pt with the effect `effect`.
+fn casting(prst: &str, effect: &str) -> String {
+    centred((160, 120), prst).replace(
+        "</p:spPr>",
+        &format!("<a:effectLst>{effect}</a:effectLst></p:spPr>"),
+    )
+}
+
+/// The place `share` of the way from the middle to the lower right corner of that box.
+fn corner(share: f64) -> (f64, f64) {
+    (80.0 * share, 60.0 * share)
+}
+
+#[test]
+fn a_shadow_follows_the_outline_between_a_rectangle_and_an_ellipse() {
+    let shadow = r#"<a:outerShdw blurRad="0" dist="2540000" dir="0" algn="ctr" rotWithShape="0"><a:srgbClr val="0000FF"/></a:outerShdw>"#;
+    let cast = |share| {
+        let (x, y) = corner(share);
+        (x + 200.0, y)
+    };
+    let found = half_way(
+        &casting("rect", shadow),
+        &casting("ellipse", shadow),
+        &[corner(0.78), corner(0.95), cast(0.78), cast(0.95)],
+    );
+    assert_near(&found, &[WHITE, BLACK, BLUE, BLACK]);
+}
+
+#[test]
+fn an_inner_shadow_lies_in_the_outline_between_a_rectangle_and_an_ellipse() {
+    let shadow =
+        r#"<a:innerShdw blurRad="0" dist="127000" dir="0"><a:srgbClr val="0000FF"/></a:innerShdw>"#;
+    let found = half_way(
+        &casting("rect", shadow),
+        &casting("ellipse", shadow),
+        &[(0.0, 0.0), corner(0.78), corner(0.95)],
+    );
+    assert_near(&found, &[WHITE, WHITE, BLACK]);
+}

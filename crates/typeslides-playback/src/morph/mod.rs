@@ -13,6 +13,7 @@ mod figure;
 mod look;
 mod meeting;
 pub(crate) mod outline;
+mod painting;
 pub(crate) mod pair;
 mod parts;
 mod picture;
