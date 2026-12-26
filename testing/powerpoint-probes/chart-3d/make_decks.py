@@ -74,6 +74,7 @@ DECKS = {
     "pie-fit": labelled_parts.deck_pie_fit,
     "pie-wide": labelled_parts.deck_pie_wide,
     "crowded": crowded_parts.deck_crowded,
+    "outside": crowded_parts.deck_outside,
     "axes": labelled_parts.deck_axes,
     "crossed": labelled_parts.deck_crossed,
     "bars": chart_parts.deck_bars,
