@@ -316,6 +316,12 @@ paths, slants and changes of three values.
   straight lines between. The decay starts at 1 a second and grows by `1 / (T + 1 / decay)` until what is left
   after the `T` seconds of the bounce is at most 0.00053: degrees, shares of the slide or factors of the size.
 - With these the turns of 100 degrees lie within 0.03 to 0.05 degrees of the frames.
+- A motion path goes at one speed by its own numbers, 0.01 of the slide's width as long as 0.01 of its height,
+  around bends and on curves as well. It bounces the way it ends, across and down each with the speed it
+  arrives at there: bent, slanted and closed curved paths lie 0.3 to 0.9 points from the frames in the mean.
+- A place given by three values bounces by the whole change from the first to the last, whatever the speed
+  of its last stretch (0.4 points; by the last stretch 4).
+- Width and height of a growth each bounce by their own change.
 
 ### Words
 
