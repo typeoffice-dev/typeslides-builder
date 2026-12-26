@@ -5,7 +5,7 @@
       "last_pts": 1089,
       "length_ms": 1000,
       "slide": 2,
-      "start_half_pts": 1143,
+      "start_half_pts": 1229,
       "step": null
     },
     {
@@ -13,7 +13,7 @@
       "last_pts": 2336,
       "length_ms": 1000,
       "slide": 3,
-      "start_half_pts": 3637,
+      "start_half_pts": 3714,
       "step": null
     },
     {
@@ -21,7 +21,7 @@
       "last_pts": 3623,
       "length_ms": 1000,
       "slide": 4,
-      "start_half_pts": 6152,
+      "start_half_pts": 6199,
       "step": null
     },
     {
@@ -29,7 +29,7 @@
       "last_pts": 4871,
       "length_ms": 1000,
       "slide": 5,
-      "start_half_pts": 8667,
+      "start_half_pts": 8694,
       "step": null
     },
     {
@@ -37,7 +37,7 @@
       "last_pts": 5900,
       "length_ms": 1000,
       "slide": 6,
-      "start_half_pts": 10923,
+      "start_half_pts": 11208,
       "step": null
     },
     {
@@ -45,7 +45,7 @@
       "last_pts": 7445,
       "length_ms": 1000,
       "slide": 7,
-      "start_half_pts": 13993,
+      "start_half_pts": 13696,
       "step": null
     },
     {
@@ -53,7 +53,7 @@
       "last_pts": 8712,
       "length_ms": 1000,
       "slide": 8,
-      "start_half_pts": 16309,
+      "start_half_pts": 16228,
       "step": null
     },
     {
@@ -61,7 +61,7 @@
       "last_pts": 9959,
       "length_ms": 1000,
       "slide": 9,
-      "start_half_pts": 18711,
+      "start_half_pts": 18705,
       "step": null
     },
     {
@@ -69,7 +69,7 @@
       "last_pts": 11108,
       "length_ms": 1000,
       "slide": 10,
-      "start_half_pts": 21101,
+      "start_half_pts": 21169,
       "step": null
     },
     {
@@ -77,17 +77,17 @@
       "last_pts": 12375,
       "length_ms": 1000,
       "slide": 11,
-      "start_half_pts": 23616,
+      "start_half_pts": 23663,
       "step": null
     }
   ],
-  "commit": "d20dfa4decc2346ce68695817697aabec138a5a6",
+  "commit": "d6efe5301acbf76410747b5fb5bbda25741856b5",
   "deck": {
-    "path": "deck.pptx",
+    "path": "testing/vrt/cases/playback-transitions/deck.pptx",
     "sha256": "cff8386f6efe50bdfb582bcde46468d49f6ba57869bc28a9ae0d876ee90a89f3"
   },
   "decode": "scale=in_color_matrix=bt709:in_range=tv",
-  "dirty": true,
+  "dirty": false,
   "export": "save as movie (testing/powerpoint-probes/playback/run.sh)",
   "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
   "frames": [
@@ -101,367 +101,349 @@
       "transition": false
     },
     {
-      "file": "s2-tr-t236.png",
+      "file": "s2-tr-t263.png",
       "moving": true,
-      "pts": 713,
+      "pts": 772,
       "slide": 2,
       "step": null,
-      "t": 236,
+      "t": 263,
       "transition": true
     },
     {
-      "file": "s2-tr-t499.png",
+      "file": "s2-tr-t494.png",
       "moving": true,
-      "pts": 871,
+      "pts": 911,
       "slide": 2,
       "step": null,
-      "t": 499,
+      "t": 494,
       "transition": true
     },
     {
-      "file": "s2-tr-t764.png",
+      "file": "s2-tr-t758.png",
       "moving": true,
-      "pts": 1030,
+      "pts": 1069,
       "slide": 2,
       "step": null,
-      "t": 764,
+      "t": 758,
       "transition": true
     },
     {
-      "file": "s2-k0-t589.png",
+      "file": "s2-k0-t518.png",
       "moving": false,
       "pts": 1525,
       "slide": 2,
       "step": 0,
-      "t": 589,
+      "t": 518,
       "transition": false
     },
     {
-      "file": "s3-tr-t236.png",
+      "file": "s3-tr-t238.png",
       "moving": true,
-      "pts": 1960,
+      "pts": 2000,
       "slide": 3,
       "step": null,
-      "t": 236,
+      "t": 238,
       "transition": true
     },
     {
-      "file": "s3-tr-t501.png",
+      "file": "s3-tr-t502.png",
       "moving": true,
-      "pts": 2119,
+      "pts": 2158,
       "slide": 3,
       "step": null,
-      "t": 501,
+      "t": 502,
       "transition": true
     },
     {
-      "file": "s3-tr-t764.png",
+      "file": "s3-tr-t733.png",
       "moving": true,
-      "pts": 2277,
+      "pts": 2297,
       "slide": 3,
       "step": null,
-      "t": 764,
+      "t": 733,
       "transition": true
     },
     {
-      "file": "s3-k0-t523.png",
+      "file": "s3-k0-t458.png",
       "moving": false,
       "pts": 2732,
       "slide": 3,
       "step": 0,
-      "t": 523,
+      "t": 458,
       "transition": false
     },
     {
-      "file": "s4-tr-t252.png",
+      "file": "s4-tr-t246.png",
       "moving": true,
-      "pts": 3227,
+      "pts": 3247,
       "slide": 4,
       "step": null,
-      "t": 252,
+      "t": 246,
       "transition": true
     },
     {
-      "file": "s4-tr-t483.png",
+      "file": "s4-tr-t511.png",
       "moving": true,
-      "pts": 3366,
+      "pts": 3406,
       "slide": 4,
-      "step": null,
-      "t": 483,
-      "transition": true
-    },
-    {
-      "file": "s4-tr-t747.png",
-      "moving": true,
-      "pts": 3524,
-      "slide": 4,
-      "step": null,
-      "t": 747,
-      "transition": true
-    },
-    {
-      "file": "s4-k0-t572.png",
-      "moving": false,
-      "pts": 4019,
-      "slide": 4,
-      "step": 0,
-      "t": 572,
-      "transition": false
-    },
-    {
-      "file": "s5-tr-t236.png",
-      "moving": true,
-      "pts": 4475,
-      "slide": 5,
-      "step": null,
-      "t": 236,
-      "transition": true
-    },
-    {
-      "file": "s5-tr-t499.png",
-      "moving": true,
-      "pts": 4633,
-      "slide": 5,
-      "step": null,
-      "t": 499,
-      "transition": true
-    },
-    {
-      "file": "s5-tr-t764.png",
-      "moving": true,
-      "pts": 4792,
-      "slide": 5,
-      "step": null,
-      "t": 764,
-      "transition": true
-    },
-    {
-      "file": "s5-k0-t523.png",
-      "moving": false,
-      "pts": 5247,
-      "slide": 5,
-      "step": 0,
-      "t": 523,
-      "transition": false
-    },
-    {
-      "file": "s6-tr-t269.png",
-      "moving": true,
-      "pts": 5623,
-      "slide": 6,
-      "step": null,
-      "t": 269,
-      "transition": true
-    },
-    {
-      "file": "s6-tr-t501.png",
-      "moving": true,
-      "pts": 5762,
-      "slide": 6,
-      "step": null,
-      "t": 501,
-      "transition": true
-    },
-    {
-      "file": "s6-tr-t731.png",
-      "moving": true,
-      "pts": 5900,
-      "slide": 6,
-      "step": null,
-      "t": 731,
-      "transition": true
-    },
-    {
-      "file": "s6-k0-t788.png",
-      "moving": false,
-      "pts": 6534,
-      "slide": 6,
-      "step": 0,
-      "t": 788,
-      "transition": false
-    },
-    {
-      "file": "s7-tr-t253.png",
-      "moving": true,
-      "pts": 7148,
-      "slide": 7,
-      "step": null,
-      "t": 253,
-      "transition": true
-    },
-    {
-      "file": "s7-tr-t516.png",
-      "moving": true,
-      "pts": 7306,
-      "slide": 7,
-      "step": null,
-      "t": 516,
-      "transition": true
-    },
-    {
-      "file": "s7-tr-t748.png",
-      "moving": true,
-      "pts": 7445,
-      "slide": 7,
-      "step": null,
-      "t": 748,
-      "transition": true
-    },
-    {
-      "file": "s7-k0-t374.png",
-      "moving": false,
-      "pts": 7821,
-      "slide": 7,
-      "step": 0,
-      "t": 374,
-      "transition": false
-    },
-    {
-      "file": "s8-tr-t236.png",
-      "moving": true,
-      "pts": 8296,
-      "slide": 8,
-      "step": null,
-      "t": 236,
-      "transition": true
-    },
-    {
-      "file": "s8-tr-t501.png",
-      "moving": true,
-      "pts": 8455,
-      "slide": 8,
-      "step": null,
-      "t": 501,
-      "transition": true
-    },
-    {
-      "file": "s8-tr-t764.png",
-      "moving": true,
-      "pts": 8613,
-      "slide": 8,
-      "step": null,
-      "t": 764,
-      "transition": true
-    },
-    {
-      "file": "s8-k0-t491.png",
-      "moving": false,
-      "pts": 9049,
-      "slide": 8,
-      "step": 0,
-      "t": 491,
-      "transition": false
-    },
-    {
-      "file": "s9-tr-t248.png",
-      "moving": true,
-      "pts": 9504,
-      "slide": 9,
-      "step": null,
-      "t": 248,
-      "transition": true
-    },
-    {
-      "file": "s9-tr-t511.png",
-      "moving": true,
-      "pts": 9662,
-      "slide": 9,
       "step": null,
       "t": 511,
       "transition": true
     },
     {
-      "file": "s9-tr-t743.png",
+      "file": "s4-tr-t741.png",
+      "moving": true,
+      "pts": 3544,
+      "slide": 4,
+      "step": null,
+      "t": 741,
+      "transition": true
+    },
+    {
+      "file": "s4-k0-t533.png",
+      "moving": false,
+      "pts": 4019,
+      "slide": 4,
+      "step": 0,
+      "t": 533,
+      "transition": false
+    },
+    {
+      "file": "s5-tr-t247.png",
+      "moving": true,
+      "pts": 4495,
+      "slide": 5,
+      "step": null,
+      "t": 247,
+      "transition": true
+    },
+    {
+      "file": "s5-tr-t510.png",
+      "moving": true,
+      "pts": 4653,
+      "slide": 5,
+      "step": null,
+      "t": 510,
+      "transition": true
+    },
+    {
+      "file": "s5-tr-t742.png",
+      "moving": true,
+      "pts": 4792,
+      "slide": 5,
+      "step": null,
+      "t": 742,
+      "transition": true
+    },
+    {
+      "file": "s5-k0-t500.png",
+      "moving": false,
+      "pts": 5247,
+      "slide": 5,
+      "step": 0,
+      "t": 500,
+      "transition": false
+    },
+    {
+      "file": "s6-tr-t263.png",
+      "moving": true,
+      "pts": 5762,
+      "slide": 6,
+      "step": null,
+      "t": 263,
+      "transition": true
+    },
+    {
+      "file": "s6-tr-t493.png",
+      "moving": true,
+      "pts": 5900,
+      "slide": 6,
+      "step": null,
+      "t": 493,
+      "transition": true
+    },
+    {
+      "file": "s6-k0-t550.png",
+      "moving": false,
+      "pts": 6534,
+      "slide": 6,
+      "step": 0,
+      "t": 550,
+      "transition": false
+    },
+    {
+      "file": "s7-tr-t500.png",
+      "moving": true,
+      "pts": 7148,
+      "slide": 7,
+      "step": null,
+      "t": 500,
+      "transition": true
+    },
+    {
+      "file": "s7-tr-t763.png",
+      "moving": true,
+      "pts": 7306,
+      "slide": 7,
+      "step": null,
+      "t": 763,
+      "transition": true
+    },
+    {
+      "file": "s7-k0-t622.png",
+      "moving": false,
+      "pts": 7821,
+      "slide": 7,
+      "step": 0,
+      "t": 622,
+      "transition": false
+    },
+    {
+      "file": "s8-tr-t238.png",
+      "moving": true,
+      "pts": 8257,
+      "slide": 8,
+      "step": null,
+      "t": 238,
+      "transition": true
+    },
+    {
+      "file": "s8-tr-t502.png",
+      "moving": true,
+      "pts": 8415,
+      "slide": 8,
+      "step": null,
+      "t": 502,
+      "transition": true
+    },
+    {
+      "file": "s8-tr-t765.png",
+      "moving": true,
+      "pts": 8573,
+      "slide": 8,
+      "step": null,
+      "t": 765,
+      "transition": true
+    },
+    {
+      "file": "s8-k0-t558.png",
+      "moving": false,
+      "pts": 9049,
+      "slide": 8,
+      "step": 0,
+      "t": 558,
+      "transition": false
+    },
+    {
+      "file": "s9-tr-t253.png",
+      "moving": true,
+      "pts": 9504,
+      "slide": 9,
+      "step": null,
+      "t": 253,
+      "transition": true
+    },
+    {
+      "file": "s9-tr-t484.png",
+      "moving": true,
+      "pts": 9643,
+      "slide": 9,
+      "step": null,
+      "t": 484,
+      "transition": true
+    },
+    {
+      "file": "s9-tr-t748.png",
       "moving": true,
       "pts": 9801,
       "slide": 9,
       "step": null,
-      "t": 743,
+      "t": 748,
       "transition": true
     },
     {
-      "file": "s9-k0-t534.png",
+      "file": "s9-k0-t539.png",
       "moving": false,
       "pts": 10276,
       "slide": 9,
       "step": 0,
-      "t": 534,
+      "t": 539,
       "transition": false
     },
     {
-      "file": "s10-tr-t236.png",
+      "file": "s10-tr-t246.png",
       "moving": true,
-      "pts": 10692,
+      "pts": 10732,
       "slide": 10,
       "step": null,
-      "t": 236,
+      "t": 246,
       "transition": true
     },
     {
-      "file": "s10-tr-t499.png",
+      "file": "s10-tr-t509.png",
       "moving": true,
-      "pts": 10850,
+      "pts": 10890,
       "slide": 10,
       "step": null,
-      "t": 499,
+      "t": 509,
       "transition": true
     },
     {
-      "file": "s10-tr-t764.png",
+      "file": "s10-tr-t741.png",
       "moving": true,
-      "pts": 11009,
+      "pts": 11029,
       "slide": 10,
       "step": null,
-      "t": 764,
+      "t": 741,
       "transition": true
     },
     {
-      "file": "s10-k0-t556.png",
+      "file": "s10-k0-t499.png",
       "moving": false,
       "pts": 11484,
       "slide": 10,
       "step": 0,
-      "t": 556,
+      "t": 499,
       "transition": false
     },
     {
-      "file": "s11-tr-t252.png",
+      "file": "s11-tr-t246.png",
       "moving": true,
-      "pts": 11959,
+      "pts": 11979,
       "slide": 11,
       "step": null,
-      "t": 252,
+      "t": 246,
       "transition": true
     },
     {
-      "file": "s11-tr-t483.png",
+      "file": "s11-tr-t509.png",
       "moving": true,
-      "pts": 12098,
+      "pts": 12137,
       "slide": 11,
       "step": null,
-      "t": 483,
+      "t": 509,
       "transition": true
     },
     {
-      "file": "s11-tr-t747.png",
+      "file": "s11-tr-t741.png",
       "moving": true,
-      "pts": 12256,
+      "pts": 12276,
       "slide": 11,
       "step": null,
-      "t": 747,
+      "t": 741,
       "transition": true
     },
     {
-      "file": "s11-k0-t538.png",
+      "file": "s11-k0-t499.png",
       "moving": false,
       "pts": 12731,
       "slide": 11,
       "step": 0,
-      "t": 538,
+      "t": 499,
       "transition": false
     }
   ],
-  "generated_at": "2026-10-21T10:00:07Z",
+  "generated_at": "2026-12-25T19:29:05Z",
   "inputs": [
     "crates",
     "packages",
@@ -478,7 +460,7 @@
   "movie": {
     "frames": 661,
     "height": 1080,
-    "sha256": "46829480931e0c24c2c079a040d22360d70794967d2598ad4310b9a440909061",
+    "sha256": "15bfe78e5ddbeeb1fc9e026d1d565ceff98fb791b554704cf7d03d98c077293f",
     "ticks_per_second": 600,
     "width": 1920
   },
@@ -489,6 +471,7 @@
   "reading": {
     "background": 40,
     "blip": 6,
+    "blip_frames": 12,
     "cell": 8,
     "detect": 4,
     "min_run": 4,

@@ -1,0 +1,112 @@
+{
+ "slides": [
+  {
+   "name": "lines-from",
+   "background": "3080D0",
+   "steps": [],
+   "transition_ms": null
+  },
+  {
+   "name": "lines",
+   "background": "808030",
+   "steps": [],
+   "transition_ms": 2000,
+   "length_ms": 2000
+  },
+  {
+   "name": "text-from",
+   "background": "D03080",
+   "steps": [],
+   "transition_ms": 0,
+   "transition": "cut"
+  },
+  {
+   "name": "text",
+   "background": "303080",
+   "steps": [],
+   "transition_ms": 2000,
+   "length_ms": 2000
+  },
+  {
+   "name": "kinds-from",
+   "background": "30D0D0",
+   "steps": [],
+   "transition_ms": 0,
+   "transition": "cut"
+  },
+  {
+   "name": "kinds",
+   "background": "80D030",
+   "steps": [],
+   "transition_ms": 2000,
+   "length_ms": 2000
+  },
+  {
+   "name": "pictures-from",
+   "background": "D08080",
+   "steps": [],
+   "transition_ms": 0,
+   "transition": "cut"
+  },
+  {
+   "name": "pictures",
+   "background": "308080",
+   "steps": [],
+   "transition_ms": 2000,
+   "length_ms": 2000
+  },
+  {
+   "name": "alone-from",
+   "background": "8030D0",
+   "steps": [],
+   "transition_ms": 0,
+   "transition": "cut"
+  },
+  {
+   "name": "alone",
+   "background": "D03030",
+   "steps": [],
+   "transition_ms": 2000,
+   "length_ms": 2000
+  },
+  {
+   "name": "plain-from",
+   "background": "D0D080",
+   "steps": [],
+   "transition_ms": 0,
+   "transition": "cut"
+  },
+  {
+   "name": "plain",
+   "background": "30D080",
+   "steps": [],
+   "transition_ms": 2000,
+   "length_ms": 2000
+  },
+  {
+   "name": "effects-from",
+   "background": "8080D0",
+   "steps": [],
+   "transition_ms": 0,
+   "transition": "cut"
+  },
+  {
+   "name": "effects",
+   "background": "D08030",
+   "steps": [],
+   "transition_ms": 2000,
+   "length_ms": 2000
+  },
+  {
+   "name": "end",
+   "background": "308030",
+   "steps": [],
+   "transition_ms": 1000,
+   "length_ms": 1000
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000,
+ "still": 3
+}

@@ -1,0 +1,329 @@
+{
+  "changes": [
+    {
+      "first_pts": 634,
+      "last_pts": 1802,
+      "length_ms": 2000,
+      "slide": 2,
+      "start_half_pts": 1236,
+      "step": null
+    },
+    {
+      "first_pts": 3069,
+      "last_pts": 3069,
+      "length_ms": 0,
+      "slide": 3,
+      "start_half_pts": 6118,
+      "step": null
+    },
+    {
+      "first_pts": 3703,
+      "last_pts": 4910,
+      "length_ms": 2000,
+      "slide": 4,
+      "start_half_pts": 7386,
+      "step": null
+    },
+    {
+      "first_pts": 6158,
+      "last_pts": 6158,
+      "length_ms": 0,
+      "slide": 5,
+      "start_half_pts": 12296,
+      "step": null
+    },
+    {
+      "first_pts": 6811,
+      "last_pts": 7960,
+      "length_ms": 2000,
+      "slide": 6,
+      "start_half_pts": 13571,
+      "step": null
+    },
+    {
+      "first_pts": 9247,
+      "last_pts": 9247,
+      "length_ms": 0,
+      "slide": 7,
+      "start_half_pts": 18474,
+      "step": null
+    },
+    {
+      "first_pts": 9880,
+      "last_pts": 11088,
+      "length_ms": 2000,
+      "slide": 8,
+      "start_half_pts": 19740,
+      "step": null
+    },
+    {
+      "first_pts": 12355,
+      "last_pts": 12870,
+      "length_ms": 1000,
+      "slide": 9,
+      "start_half_pts": 24624,
+      "step": null
+    }
+  ],
+  "commit": "84db318752603b0d7d55687861974920718c9177",
+  "deck": {
+    "path": "testing/vrt/cases/playback-morph-pictures/deck.pptx",
+    "sha256": "db3367e801b1c893c948b6f2eaf9ed78100bc160b41de248d0125f7aa8e11825"
+  },
+  "decode": "scale=in_color_matrix=bt709:in_range=tv",
+  "dirty": true,
+  "export": "save as movie (testing/powerpoint-probes/playback/run.sh)",
+  "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "frames": [
+    {
+      "file": "s1-k0-t495.png",
+      "moving": false,
+      "pts": 297,
+      "slide": 1,
+      "step": 0,
+      "t": 495,
+      "transition": false
+    },
+    {
+      "file": "s2-tr-t488.png",
+      "moving": true,
+      "pts": 911,
+      "slide": 2,
+      "step": null,
+      "t": 488,
+      "transition": true
+    },
+    {
+      "file": "s2-tr-t983.png",
+      "moving": true,
+      "pts": 1208,
+      "slide": 2,
+      "step": null,
+      "t": 983,
+      "transition": true
+    },
+    {
+      "file": "s2-tr-t1512.png",
+      "moving": true,
+      "pts": 1525,
+      "slide": 2,
+      "step": null,
+      "t": 1512,
+      "transition": true
+    },
+    {
+      "file": "s2-k0-t1028.png",
+      "moving": false,
+      "pts": 2435,
+      "slide": 2,
+      "step": 0,
+      "t": 1028,
+      "transition": false
+    },
+    {
+      "file": "s3-k0-t545.png",
+      "moving": false,
+      "pts": 3386,
+      "slide": 3,
+      "step": 0,
+      "t": 545,
+      "transition": false
+    },
+    {
+      "file": "s4-tr-t512.png",
+      "moving": true,
+      "pts": 4000,
+      "slide": 4,
+      "step": null,
+      "t": 512,
+      "transition": true
+    },
+    {
+      "file": "s4-tr-t1007.png",
+      "moving": true,
+      "pts": 4297,
+      "slide": 4,
+      "step": null,
+      "t": 1007,
+      "transition": true
+    },
+    {
+      "file": "s4-tr-t1502.png",
+      "moving": true,
+      "pts": 4594,
+      "slide": 4,
+      "step": null,
+      "t": 1502,
+      "transition": true
+    },
+    {
+      "file": "s4-k0-t1085.png",
+      "moving": false,
+      "pts": 5544,
+      "slide": 4,
+      "step": 0,
+      "t": 1085,
+      "transition": false
+    },
+    {
+      "file": "s5-k0-t545.png",
+      "moving": false,
+      "pts": 6475,
+      "slide": 5,
+      "step": 0,
+      "t": 545,
+      "transition": false
+    },
+    {
+      "file": "s6-tr-t504.png",
+      "moving": true,
+      "pts": 7088,
+      "slide": 6,
+      "step": null,
+      "t": 504,
+      "transition": true
+    },
+    {
+      "file": "s6-tr-t999.png",
+      "moving": true,
+      "pts": 7385,
+      "slide": 6,
+      "step": null,
+      "t": 999,
+      "transition": true
+    },
+    {
+      "file": "s6-tr-t1494.png",
+      "moving": true,
+      "pts": 7682,
+      "slide": 6,
+      "step": null,
+      "t": 1494,
+      "transition": true
+    },
+    {
+      "file": "s6-k0-t1046.png",
+      "moving": false,
+      "pts": 8613,
+      "slide": 6,
+      "step": 0,
+      "t": 1046,
+      "transition": false
+    },
+    {
+      "file": "s7-k0-t543.png",
+      "moving": false,
+      "pts": 9563,
+      "slide": 7,
+      "step": 0,
+      "t": 543,
+      "transition": false
+    },
+    {
+      "file": "s8-tr-t512.png",
+      "moving": true,
+      "pts": 10177,
+      "slide": 8,
+      "step": null,
+      "t": 512,
+      "transition": true
+    },
+    {
+      "file": "s8-tr-t1007.png",
+      "moving": true,
+      "pts": 10474,
+      "slide": 8,
+      "step": null,
+      "t": 1007,
+      "transition": true
+    },
+    {
+      "file": "s8-tr-t1502.png",
+      "moving": true,
+      "pts": 10771,
+      "slide": 8,
+      "step": null,
+      "t": 1502,
+      "transition": true
+    },
+    {
+      "file": "s8-k0-t1087.png",
+      "moving": false,
+      "pts": 11722,
+      "slide": 8,
+      "step": 0,
+      "t": 1087,
+      "transition": false
+    },
+    {
+      "file": "s9-tr-t237.png",
+      "moving": true,
+      "pts": 12454,
+      "slide": 9,
+      "step": null,
+      "t": 237,
+      "transition": true
+    },
+    {
+      "file": "s9-tr-t502.png",
+      "moving": true,
+      "pts": 12613,
+      "slide": 9,
+      "step": null,
+      "t": 502,
+      "transition": true
+    },
+    {
+      "file": "s9-tr-t765.png",
+      "moving": true,
+      "pts": 12771,
+      "slide": 9,
+      "step": null,
+      "t": 765,
+      "transition": true
+    },
+    {
+      "file": "s9-k0-t523.png",
+      "moving": false,
+      "pts": 13226,
+      "slide": 9,
+      "step": 0,
+      "t": 523,
+      "transition": false
+    }
+  ],
+  "generated_at": "2026-12-25T16:38:18Z",
+  "inputs": [
+    "crates",
+    "packages",
+    "testing/corpus/decks",
+    "testing/consistency/decks",
+    "testing/decks",
+    "testing/feature-deck",
+    "testing/roundtrip"
+  ],
+  "macos": {
+    "build": "25G83",
+    "version": "26.6.2"
+  },
+  "movie": {
+    "frames": 685,
+    "height": 1080,
+    "sha256": "aae7f6114c367a88eab3930a61084d8ce48123fd199deea669948ce88bfc0df6",
+    "ticks_per_second": 600,
+    "width": 1920
+  },
+  "powerpoint": {
+    "build": "16.114.26101123",
+    "version": "16.114"
+  },
+  "reading": {
+    "background": 40,
+    "blip": 6,
+    "blip_frames": 12,
+    "cell": 8,
+    "detect": 4,
+    "min_run": 4,
+    "still": 3
+  }
+}
