@@ -18,8 +18,8 @@ use typecore_draw::{
 use crate::noise;
 use crate::texture::{self, Generator, Orientation};
 
-/// The spokes a wheel takes when it states none it can be drawn with: `p:wheel@spokes`'s
-/// default in ECMA-376.
+/// The spokes a wheel transition takes when it states none it can be drawn with:
+/// `p:wheel@spokes`'s default in ECMA-376.
 pub(crate) const WHEEL_SPOKES: u32 = 4;
 
 /// A side of a box: where a wipe starts.
@@ -90,7 +90,8 @@ pub enum Shape {
 impl FilterSpec {
     /// The filter `text` draws, a list of filters separated by `;`: the first one there is
     /// (ECMA-376 Part 1, 19.5.3). `None` when there is none, and the shape then shows whole:
-    /// PowerPoint 16.114 drew nothing for a name it does not know, for a wipe that names no side
+    /// PowerPoint 16.114 drew nothing for a name it does not know, for a filter that has directions
+    /// and names none or one that is not its own, for a direction on a filter that has none
     /// (`testing/powerpoint-probes/time-dials`), and for `image`, which its Transparency emphasis
     /// writes beside the `style.opacity` set that does the fading
     /// (`testing/vrt/cases/playback-motion`).
@@ -99,8 +100,8 @@ impl FilterSpec {
         text.split(';').find_map(Self::parse)
     }
 
-    /// The one filter `text` names, in any case; `None` for a name ECMA-376 does not list and for
-    /// `image`.
+    /// The one filter `text` names, in any case; `None` for a name ECMA-376 does not list, for a
+    /// direction the filter does not have, stated or left out, and for `image`.
     fn parse(text: &str) -> Option<Self> {
         let text = text.trim().to_ascii_lowercase();
         let (name, arg) = match text.split_once('(') {
@@ -114,47 +115,53 @@ impl FilterSpec {
             "right" | "fromright" => Some(Side::Right),
             _ => None,
         };
-        let shape = |s: Shape| {
-            Some(Self::Shape {
-                shape: s,
-                inward: arg == "in",
-            })
+        // Which of the two directions a filter has `arg` names: whether it is `one`.
+        let either = |one: &str, other: &str| match arg {
+            a if a == one => Some(true),
+            a if a == other => Some(false),
+            _ => None,
         };
+        let shape = |shape: Shape| either("in", "out").map(|inward| Self::Shape { shape, inward });
         match name {
-            "fade" => Some(Self::Fade),
+            "fade" if arg.is_empty() => Some(Self::Fade),
             "wipe" => side(arg).map(Self::Wipe),
-            "barn" => Some(Self::Barn {
-                vertical: !arg.ends_with("horizontal"),
-                inward: !arg.starts_with("out"),
-            }),
+            "barn" => {
+                let (vertical, way) = match arg.strip_suffix("vertical") {
+                    Some(way) => (true, way),
+                    None => (false, arg.strip_suffix("horizontal")?),
+                };
+                let inward = match way {
+                    "in" => true,
+                    "out" => false,
+                    _ => return None,
+                };
+                Some(Self::Barn { vertical, inward })
+            }
             "box" => shape(Shape::Box),
             "circle" => shape(Shape::Circle),
             "diamond" => shape(Shape::Diamond),
             "plus" => shape(Shape::Plus),
-            "wedge" => Some(Self::Wedge),
-            // A count that is not a positive `xsd:unsignedInt` draws as `p:wheel@spokes`'s
-            // default in ECMA-376, 4; `fan` bounds what a valid one draws.
-            "wheel" => Some(Self::Wheel(
-                arg.parse::<u32>()
-                    .ok()
-                    .filter(|n| *n > 0)
-                    .unwrap_or(WHEEL_SPOKES),
-            )),
-            "strips" => Some(Self::Strips {
-                right: arg.ends_with("right"),
-                down: !arg.starts_with("up"),
-            }),
-            "blinds" => Some(Self::Blinds {
-                horizontal: arg != "vertical",
-            }),
-            "checkerboard" => Some(Self::Checkerboard {
-                across: arg != "down",
-            }),
-            "slide" => side(if arg.is_empty() { "frombottom" } else { arg }).map(Self::Slide),
-            "randombar" => Some(Self::RandomBar {
-                horizontal: arg != "vertical",
-            }),
-            "dissolve" => Some(Self::Dissolve),
+            "wedge" if arg.is_empty() => Some(Self::Wedge),
+            "wheel" => arg.parse::<u32>().ok().filter(|n| *n > 0).map(Self::Wheel),
+            "strips" => {
+                let (right, down) = match arg {
+                    "downleft" => (false, true),
+                    "downright" => (true, true),
+                    "upleft" => (false, false),
+                    "upright" => (true, false),
+                    _ => return None,
+                };
+                Some(Self::Strips { right, down })
+            }
+            "blinds" => {
+                either("horizontal", "vertical").map(|horizontal| Self::Blinds { horizontal })
+            }
+            "checkerboard" => either("across", "down").map(|across| Self::Checkerboard { across }),
+            "slide" => side(arg).map(Self::Slide),
+            "randombar" => {
+                either("horizontal", "vertical").map(|horizontal| Self::RandomBar { horizontal })
+            }
+            "dissolve" if arg.is_empty() => Some(Self::Dissolve),
             _ => None,
         }
     }
@@ -481,6 +488,65 @@ mod tests {
     }
 
     #[test]
+    fn a_filter_plays_only_with_a_direction_of_its_own() {
+        // Each drew its shape whole all the time in PowerPoint 16.114.
+        for whole in [
+            "barn",
+            "barn(vertical)",
+            "box",
+            "box(vertical)",
+            "circle",
+            "diamond",
+            "plus",
+            "strips",
+            "strips(left)",
+            "blinds",
+            "blinds(in)",
+            "checkerboard",
+            "slide",
+            "randombar",
+            "wheel",
+            "wheel(0)",
+            "wipe",
+            "wipe(in)",
+            "fade(in)",
+            "dissolve(in)",
+        ] {
+            assert_eq!(FilterSpec::first(whole), None, "{whole}");
+        }
+        assert_eq!(FilterSpec::first("wedge"), Some(FilterSpec::Wedge));
+    }
+
+    #[test]
+    fn every_filter_plays_in_the_directions_it_has() {
+        for (name, directions) in [
+            (
+                "barn",
+                &["inVertical", "inHorizontal", "outVertical", "outHorizontal"][..],
+            ),
+            ("blinds", &["horizontal", "vertical"]),
+            ("box", &["in", "out"]),
+            ("checkerboard", &["across", "down"]),
+            ("circle", &["in", "out"]),
+            ("diamond", &["in", "out"]),
+            ("plus", &["in", "out"]),
+            ("randombar", &["horizontal", "vertical"]),
+            ("slide", &["fromTop", "fromBottom", "fromLeft", "fromRight"]),
+            ("strips", &["downLeft", "downRight", "upLeft", "upRight"]),
+            ("wheel", &["1", "2", "3", "4", "8"]),
+            ("wipe", &["up", "down", "left", "right"]),
+        ] {
+            let read: Vec<FilterSpec> = directions
+                .iter()
+                .map(|way| FilterSpec::first(&format!("{name}({way})")).expect("plays"))
+                .collect();
+            for (i, one) in read.iter().enumerate() {
+                assert!(!read[..i].contains(one), "{name}: {one:?} twice");
+            }
+        }
+    }
+
+    #[test]
     fn the_filters_powerpoint_writes_read() {
         assert_eq!(FilterSpec::parse("fade"), Some(FilterSpec::Fade));
         assert_eq!(
@@ -664,12 +730,8 @@ mod tests {
         );
         assert_eq!(
             FilterSpec::parse("wheel(99999999999)"),
-            Some(FilterSpec::Wheel(WHEEL_SPOKES)),
-            "a count past xsd:unsignedInt takes the default"
-        );
-        assert_eq!(
-            FilterSpec::parse("wheel(0)"),
-            Some(FilterSpec::Wheel(WHEEL_SPOKES))
+            None,
+            "a count past xsd:unsignedInt is none"
         );
         let whole = Rect::new(0.0, 0.0, 1280.0, 720.0);
         let most = fan_spokes(whole, u32::MAX);
