@@ -589,6 +589,7 @@ impl Reader<'_> {
             fill: fill_of(ctn),
             cut,
             filter,
+            bounce: None,
         }
     }
 

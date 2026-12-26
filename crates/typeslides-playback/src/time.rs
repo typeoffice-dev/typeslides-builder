@@ -8,6 +8,8 @@
 use std::f64::consts::PI;
 use std::sync::Arc;
 
+use crate::bounce::Bounce;
+
 /// Whether a node's value outlasts its active time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fill {
@@ -73,6 +75,8 @@ pub struct Timing {
     pub cut: Option<f64>,
     /// The node's time filter (`tmFilter`), which bends each play's progress.
     pub filter: Option<TimeFilter>,
+    /// The bounce the node's first play ends with, after `simple`.
+    pub bounce: Option<Bounce>,
 }
 
 /// A time filter (`tmFilter`): points `(time, progress)` across one play, both 0 to 1, in
@@ -203,6 +207,24 @@ impl Shown {
     }
 }
 
+/// A node in the bounce its play ends with.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Bouncing {
+    bounce: Bounce,
+    /// How long ago the play came to its end.
+    ms: f64,
+    /// The share of the play a second takes where it comes to its end.
+    pace: f64,
+}
+
+impl Bouncing {
+    /// How far past its end what changes there by `slope` a whole play stands.
+    #[must_use]
+    pub fn past(&self, slope: f64) -> f64 {
+        self.bounce.past(slope * self.pace, self.ms)
+    }
+}
+
 /// Where a node's own clock stands: the time since its start, its repeats counted on.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Clock {
@@ -240,7 +262,24 @@ impl Timing {
             fill: Fill::Hold,
             cut: None,
             filter: None,
+            bounce: None,
         }
+    }
+
+    /// Ends the change of the play at its last `share`, over which it bounces (`p14:bounceEnd`).
+    /// Repeats, reversal, speed, acceleration and time filter drive what is left of the play, and
+    /// the bounce comes once, over the first of them (PowerPoint 16.114,
+    /// `testing/powerpoint-probes/time-dials`).
+    pub fn bounce_over(&mut self, share: f64) {
+        self.bounce = self.simple.and_then(|ms| Bounce::over(share, ms));
+        if let Some(bounce) = &self.bounce {
+            self.simple = Some(bounce.from);
+        }
+    }
+
+    /// When the bounce ends, in the parent's time: the speed does not change it.
+    fn bounced(&self) -> Option<f64> {
+        self.bounce.map(|bounce| self.begin + bounce.end())
     }
 
     /// The same time, `by` ms later.
@@ -300,6 +339,7 @@ impl Timing {
     #[must_use]
     pub fn end(&self) -> Option<f64> {
         let own = self.active().map(|a| self.begin + self.paced(a));
+        let own = own.map(|end| self.bounced().map_or(end, |bounced| bounced.max(end)));
         match (own, self.cut) {
             (Some(a), Some(c)) => Some(a.min(c)),
             (a, c) => a.or(c),
@@ -310,6 +350,7 @@ impl Timing {
     #[must_use]
     pub fn first_end(&self) -> f64 {
         let play = self.begin + self.paced(self.simple.unwrap_or(0.0));
+        let play = self.bounced().map_or(play, |bounced| bounced.max(play));
         self.end().map_or(play, |e| e.min(play))
     }
 
@@ -344,8 +385,10 @@ impl Timing {
             self.active().or(self.simple).unwrap_or(f64::INFINITY)
         };
         let ended = self.active().filter(|a| own >= *a);
+        // What a bounce still carries stays until the bounce ends.
+        let bounces = cut.is_none() && self.bounced().is_some_and(|end| at < end);
         match ended.or(cut.map(|_| own)) {
-            Some(_) if leaves => Clock::Gone,
+            Some(_) if leaves && !bounces => Clock::Gone,
             Some(own) => Clock::Stopped(own),
             None if at.is_infinite() => Clock::Stopped(own),
             None => Clock::Running(own),
@@ -369,6 +412,18 @@ impl Timing {
             Clock::Returned => self.returned().map_or(Phase::Gone, Phase::Held),
             Clock::Gone => Phase::Gone,
         }
+    }
+
+    /// The bounce at the time its container shows, for a node that has come to it.
+    fn bouncing(&self, shown: Shown) -> Option<Bouncing> {
+        let bounce = self.bounce?;
+        let at = self.cut.map_or(shown.at, |cut| cut.min(shown.at));
+        let ms = at - self.begin - bounce.from;
+        (ms > 0.0 && ms < bounce.length).then(|| Bouncing {
+            bounce,
+            ms,
+            pace: 1000.0 / bounce.from / (1.0 - self.accel.clamp(0.0, 1.0) / 2.0),
+        })
     }
 
     /// The progress a node played back to its start keeps: that of the end of a play for one that
@@ -655,14 +710,25 @@ impl Nested {
     /// The node's phase at `t`.
     #[must_use]
     pub fn phase(&self, t: f64) -> Phase {
+        match self.shown(t) {
+            Ok(shown) => self.own.phase_in(shown),
+            Err(phase) => phase,
+        }
+    }
+
+    /// The bounce the node is in at `t`.
+    #[must_use]
+    pub fn bouncing(&self, t: f64) -> Option<Bouncing> {
+        self.own.bouncing(self.shown(t).ok()?)
+    }
+
+    /// The time the node's container shows it at `t`, or the phase that leaves it in.
+    fn shown(&self, t: f64) -> Result<Shown, Phase> {
         let mut shown = Shown::passing(t);
         for container in &self.above {
-            match container.children(shown) {
-                Ok(inner) => shown = inner,
-                Err(phase) => return phase,
-            }
+            shown = container.children(shown)?;
         }
-        self.own.phase_in(shown)
+        Ok(shown)
     }
 }
 

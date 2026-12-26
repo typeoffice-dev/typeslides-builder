@@ -297,3 +297,106 @@ fn the_entrance_that_leans_back_stands_where_powerpoint_draws_it() {
         );
     }
 }
+
+/// A turn by `by` 60000ths of a degree whose time node states `time`, bouncing over the last
+/// `share` thousandths of a percent of it.
+fn bouncing_turn(share: u32, by: u32, time: &str) -> String {
+    format!(
+        r#"<p:animRot by="{by}" p14:bounceEnd="{share}"><p:cBhvr><p:cTn id="12" {time}/>{TARGET}<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>"#
+    )
+}
+
+#[test]
+fn a_change_that_bounces_ends_early_and_swings_past_its_end() {
+    let turn = bouncing_turn(50_000, 6_000_000, r#"dur="6000" fill="hold""#);
+    let tl = played("emph", HOLD, &turn);
+    assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
+    assert_eq!(tl.step_end(1), Some(6000));
+    let rot = |ms: u32| at(&tl, ms).rot;
+    // The dial of PowerPoint 16.114's movie stood at 102.25 degrees at 3169 ms and at 99.57 at 3630.
+    for (ms, angle) in [
+        (1500, 50.0),
+        (3000, 100.0),
+        (3169, 102.25),
+        (3630, 99.57),
+        (6000, 100.0),
+        (9000, 100.0),
+    ] {
+        assert!((rot(ms) - angle).abs() < 0.08, "{ms}: {}", rot(ms));
+    }
+}
+
+#[test]
+fn a_change_played_again_or_back_bounces_once() {
+    // Of 2000 ms the last 800 bounce: a second play starts at 1200 and ends at 2400, and the bounce
+    // of the first adds to it from 1200 to 2000 alone.
+    let again = r#"dur="2000" repeatCount="2000" fill="hold""#;
+    let tl = played("emph", HOLD, &bouncing_turn(40_000, 6_000_000, again));
+    assert_eq!(tl.step_end(1), Some(2400));
+    let rot = |tl: &SlideTimeline, ms: u32| at(tl, ms).rot;
+    let steady = |ms: u32| f64::from(ms % 1200) / 12.0;
+    let added = |ms: u32| rot(&tl, ms) - steady(ms);
+    assert!(added(1240) > 1.0, "{}", added(1240));
+    assert!(added(2100).abs() < 1e-9, "{}", added(2100));
+    assert!((rot(&tl, 2500) - 100.0).abs() < 1e-9);
+    // Played back it bounces on its way back.
+    let back = r#"dur="2000" autoRev="1" fill="hold""#;
+    let tl = played("emph", HOLD, &bouncing_turn(40_000, 6_000_000, back));
+    let added = |ms: u32| rot(&tl, ms) - (100.0 - f64::from(ms - 1200) / 12.0);
+    assert!(added(1240) > 1.0, "{}", added(1240));
+    assert!(added(2100).abs() < 1e-9, "{}", added(2100));
+}
+
+#[test]
+fn a_change_whose_values_go_bounces_to_its_end_first() {
+    let turn = bouncing_turn(50_000, 6_000_000, r#"dur="6000""#);
+    let tl = played("emph", HOLD, &turn);
+    assert!(at(&tl, 3169).rot > 102.0);
+    let gone = tl.state(&At::step(1, 6000));
+    assert!(gone.shapes.get("2").is_none_or(|s| s.rot == 0.0));
+}
+
+#[test]
+fn a_growth_a_path_and_a_place_bounce_too() {
+    let behaviour = |kind: &str, attrs: &str, name: &str, inner: &str| {
+        format!(
+            r#"<p:{kind} {attrs} p14:bounceEnd="50000"><p:cBhvr><p:cTn id="12" dur="6000" fill="hold"/>{TARGET}{name}</p:cBhvr>{inner}</p:{kind}>"#
+        )
+    };
+    let growth = behaviour("animScale", "", "", r#"<p:by x="300000" y="300000"/>"#);
+    let path = behaviour(
+        "animMotion",
+        r#"origin="layout" path="M 0 0 L 0.625 0 E" pathEditMode="relative""#,
+        "",
+        "",
+    );
+    let place = behaviour(
+        "anim",
+        r#"calcmode="lin" valueType="num""#,
+        "<p:attrNameLst><p:attrName>ppt_x</p:attrName></p:attrNameLst>",
+        r##"<p:tavLst><p:tav tm="0"><p:val><p:strVal val="#ppt_x"/></p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="#ppt_x+0.625"/></p:val></p:tav></p:tavLst>"##,
+    );
+    // The share of the change each stands past its end at its first turn, a little after the
+    // middle: a small change in its own unit swings on a slower spring than a turn of 100.
+    let past = |behaviour: &str, value: fn(&ShapeState) -> f64| {
+        let tl = played("emph", HOLD, behaviour);
+        assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
+        let (first, last) = (value(&at(&tl, 0)), value(&at(&tl, 6000)));
+        let most = (3000..6000)
+            .step_by(5)
+            .map(|ms| (value(&at(&tl, ms)) - last) / (last - first))
+            .fold(0.0, f64::max);
+        assert!((value(&at(&tl, 1500)) - (first + last) / 2.0).abs() < 1e-6);
+        most
+    };
+    let (grown, moved, placed) = (
+        past(&growth, |s| s.scale.0),
+        past(&path, |s| s.cx),
+        past(&place, |s| s.cx),
+    );
+    assert!((moved - placed).abs() < 1e-9, "{moved} {placed}");
+    assert!(
+        grown > 0.03 && moved > grown && moved < 0.05,
+        "{grown} {moved}"
+    );
+}

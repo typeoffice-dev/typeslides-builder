@@ -16,7 +16,7 @@ use crate::colour::{ColourSpace, ColourStep, colour};
 use crate::course::{Course, Run};
 use crate::filter::FilterSpec;
 use crate::formula::{Draws, Inputs};
-use crate::path::along;
+use crate::path::{along, leaving};
 use crate::targets::{Rest, Target};
 use crate::time::{NEXT_CLICK, Phase};
 use crate::timeline::{
@@ -410,6 +410,9 @@ pub(crate) fn state(
             progress,
         };
         let mut draws = Sequence::seeded(seed, &target.key, b.order);
+        // How far past its end the behaviour's bounce carries what comes there by `slope` a play.
+        let bouncing = b.time.bouncing(p.t);
+        let past = |slope: f64| bouncing.map_or(0.0, |bouncing| bouncing.past(slope));
         match &b.action {
             Action::Set { property, value } => {
                 apply(
@@ -449,14 +452,21 @@ pub(crate) fn state(
                 keys,
                 sum,
             } => {
-                let v = interpolate(
-                    keys,
-                    *calc,
-                    progress,
-                    &inputs,
-                    &mut draws,
-                    current(shape, *property, (sw, sh)),
-                );
+                let underlying = current(shape, *property, (sw, sh));
+                let mut at = |progress: f64| {
+                    interpolate(keys, *calc, progress, &inputs, &mut draws, underlying)
+                };
+                let mut v = at(progress);
+                if bouncing.is_some()
+                    && *calc != Calc::Discrete
+                    && let [.., before, last] = &keys[..]
+                    && last.at > before.at
+                    && let (Computed::Number(from), Computed::Number(to)) =
+                        (at(before.at), at(last.at))
+                    && let Computed::Number(v) = &mut v
+                {
+                    *v += past((to - from) / (last.at - before.at));
+                }
                 apply(shape, *property, v, *sum, (sw, sh));
             }
             // A filter that has ended stays where it ended: one stopped halfway shows half
@@ -485,23 +495,28 @@ pub(crate) fn state(
                     shape.cx += (at.x - start.x) * sw;
                     shape.cy += (at.y - start.y) * sh;
                 }
+                if bouncing.is_some() {
+                    let slope = leaving(path, sw, sh);
+                    shape.cx += past(slope.x) * sw;
+                    shape.cy += past(slope.y) * sh;
+                }
             }
             Action::Rotate { from, to, by } => {
-                let turn = match (from, to, by) {
-                    (_, _, Some(by)) if to.is_none() => by * progress,
-                    (Some(from), Some(to), _) => from + (to - from) * progress,
-                    (None, Some(to), _) => to * progress,
-                    _ => 0.0,
+                let (start, change) = match (from, to, by) {
+                    (_, _, Some(by)) if to.is_none() => (0.0, *by),
+                    (Some(from), Some(to), _) => (*from, to - from),
+                    (None, Some(to), _) => (0.0, *to),
+                    _ => (0.0, 0.0),
                 };
-                shape.rot += turn;
+                shape.rot += start + change * progress + past(change);
             }
             Action::Command(_) | Action::Nothing => {}
             Action::Scale { from, to, by } => {
                 let axis = |f: Option<f64>, t: Option<f64>, b: Option<f64>| match (f, t, b) {
-                    (_, _, Some(b)) if t.is_none() => 1.0 + (b - 1.0) * progress,
+                    (_, _, Some(b)) if t.is_none() => 1.0 + (b - 1.0) * progress + past(b - 1.0),
                     (f, Some(t), _) => {
                         let f = f.unwrap_or(1.0);
-                        f + (t - f) * progress
+                        f + (t - f) * progress + past(t - f)
                     }
                     _ => 1.0,
                 };

@@ -299,6 +299,24 @@ step starts with the slide and whose second a recorded click starts at 3000.
 - The sound of a layout's effect is heard in the movie of a slide of that layout, from the effect's start
   at 1000 to the sound's end (`layout-sound`).
 
+### Bounces
+
+`bounces.py` gives behaviours a bounce at their end (`p14:bounceEnd`): turns, growths, motion paths and
+places by 25 %, 50 %, 75 % and all of their length, repeated, reversed, sped up and accelerated;
+`spring` turns by 1000 degrees, by every tenth and over several lengths; `courses` bounces off bent
+paths, slants and changes of three values.
+
+- With a bounce of the share `b` the behaviour is over at `1 - b` of its length, and at 1 ms when `b` is all
+  of it. Repeats, a reversal, the speed and the accelerations act on that shorter play.
+- The bounce comes once, from `1 - b` of the stated length to its end in unscaled time, on top of whatever the
+  next plays do.
+- It is the swing of a damped spring let go at the end value with the speed the change arrives at: the change by
+  the shorter play, divided by `1 - accel / 2`; `decel` leaves that speed as it is.
+- The damping ratio is 0.474 at no bounce, 0.4213 at 25 %, 0.3779 at 50 %, 0.35 at 75 % and 0.2887 at 100 %, on
+  straight lines between. The decay starts at 1 a second and grows by `1 / (T + 1 / decay)` until what is left
+  after the `T` seconds of the bounce is at most 0.00053: degrees, shares of the slide or factors of the size.
+- With these the turns of 100 degrees lie within 0.03 to 0.05 degrees of the frames.
+
 ### Words
 
 `words.py`. A text of three words moves down word by word (`p:iterate`), 600 ms a word and 400 ms from
