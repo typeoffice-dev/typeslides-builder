@@ -200,13 +200,13 @@ fn survey(raw: &[(String, Vec<u8>)]) -> Survey {
             };
             if !parts.contains_key(rel.target.as_str()) {
                 if rel.kind.ends_with("/slideLayout")
-                    && types.of(&source).as_deref() == Some(content_type::SLIDE_MASTER)
+                    && types.of(&source) == Some(content_type::SLIDE_MASTER)
                 {
                     missing.push((source.clone(), rel.target.clone()));
                 }
                 continue;
             }
-            if types.of(&rel.target).as_deref() != Some(want) {
+            if types.of(&rel.target) != Some(*want) {
                 wrong.insert(rel.target.clone(), (*want).to_string());
             }
         }

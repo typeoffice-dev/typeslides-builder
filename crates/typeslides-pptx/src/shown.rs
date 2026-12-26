@@ -81,7 +81,7 @@ pub fn set_slides_hidden(
     for &index in slides {
         let part = parts.get(index).ok_or(ShownError::NoSlide(index))?;
         let xml = entries
-            .get(part)?
+            .xml(part)?
             .ok_or_else(|| ShownError::SlidePart(part.clone()))?;
         if let Some(xml) =
             with_show(&xml, hidden).ok_or_else(|| ShownError::SlidePart(part.clone()))?
@@ -122,7 +122,7 @@ pub(crate) fn slide_parts(entries: &mut Entries<'_>) -> Result<Vec<String>, Show
         .map(|r| r.target)
         .ok_or_else(|| bad("the package names no presentation part".to_string()))?;
     let xml = entries
-        .get(&presentation)?
+        .xml(&presentation)?
         .ok_or_else(|| bad(format!("{presentation} is missing")))?;
     let rels = entries
         .get(&rels_name(&presentation))?

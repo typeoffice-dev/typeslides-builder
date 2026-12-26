@@ -623,9 +623,9 @@ impl Builder<'_> {
             // The markup compatibility attributes and the declarations they need are
             // written from the `markupCompatibility` prop; the model keeps them unread.
             let compatibility = |a: &&typecore_ooxml::Attr| {
-                (a.uri == typecore_ooxml::MC
+                (*a.uri == *typecore_ooxml::MC
                     && typecore_ooxml::MC_PREFIX_LISTS.contains(&a.local.as_str()))
-                    || a.uri == typecore_ooxml::XMLNS
+                    || *a.uri == *typecore_ooxml::XMLNS
             };
             problems.extend(unknown.attrs.iter().filter(|a| !compatibility(a)).map(|a| {
                 Problem::new(

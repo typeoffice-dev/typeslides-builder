@@ -518,6 +518,10 @@ impl<'p> Reading<'p> {
     }
 }
 
+/// The most bytes the part names one part's relationships lead to hold together: each is made of
+/// the folder of the part and the target written, so a long folder counts once for each.
+const TARGET_BYTES: usize = 16 << 20;
+
 /// The relationships of `part`, read from its relationships part's bytes, with each internal
 /// target resolved to a part name.
 pub(crate) fn parse_rels(part: &str, bytes: &[u8]) -> Result<Vec<RawRel>, DisassembleError> {
@@ -528,6 +532,7 @@ pub(crate) fn parse_rels(part: &str, bytes: &[u8]) -> Result<Vec<RawRel>, Disass
     let mut reader = Reader::from_reader(bytes);
     let mut buf = Vec::new();
     let mut out = Vec::new();
+    let mut targets = 0;
     loop {
         match reader
             .read_event_into(&mut buf)
@@ -542,16 +547,23 @@ pub(crate) fn parse_rels(part: &str, bytes: &[u8]) -> Result<Vec<RawRel>, Disass
                 }
                 let field = |k: &str| get.get(k).cloned().unwrap_or_default();
                 let external = field("TargetMode") == "External";
-                let target = field("Target");
+                let raw = field("Target");
+                let target = if external {
+                    raw.clone()
+                } else {
+                    resolve(part, &raw)
+                };
+                targets += target.len();
+                if targets > TARGET_BYTES {
+                    return Err(error(format!(
+                        "the names its targets lead to hold more than {TARGET_BYTES} bytes"
+                    )));
+                }
                 out.push(RawRel {
                     id: field("Id"),
                     kind: field("Type"),
-                    target: if external {
-                        target.clone()
-                    } else {
-                        resolve(part, &target)
-                    },
-                    raw: target,
+                    target,
+                    raw,
                     external,
                 });
             }
@@ -737,6 +749,22 @@ mod tests {
             without_references(xml, &["rId1"]),
             r#"<p:sld x="rId1"><a:t> r:id="rId1" </a:t><p:t r:id='rId2'/><p:t/></p:sld>"#
         );
+    }
+
+    #[test]
+    fn the_names_the_relationships_of_a_part_lead_to_hold_a_bounded_number_of_bytes() {
+        let part = format!("{}/slide.xml", "f".repeat(4_000));
+        let rels = |n: usize| {
+            format!(
+                "<Relationships>{}</Relationships>",
+                r#"<Relationship Id="r" Target="a"/>"#.repeat(n)
+            )
+        };
+        let read = parse_rels(&part, rels(1_000).as_bytes()).unwrap();
+        assert_eq!(read.len(), 1_000);
+        assert_eq!(read[0].target.len(), 4_002);
+        let refused = parse_rels(&part, rels(5_000).as_bytes()).unwrap_err();
+        assert!(refused.to_string().contains("bytes"), "{refused}");
     }
 
     /// Ordering and leaving out references read each part once: a part naming many

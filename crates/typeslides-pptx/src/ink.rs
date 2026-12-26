@@ -144,7 +144,7 @@ pub fn set_slide_ink(
     let part = parts.get(slide).ok_or(InkError::NoSlide(slide))?.clone();
     let rels_part = rels_name(&part);
     let mut xml = entries
-        .get(&part)?
+        .xml(&part)?
         .ok_or_else(|| xml_error(&part, "the slide part is missing"))?;
     let mut rels = match entries.get(&rels_part)? {
         Some(bytes) => bytes,

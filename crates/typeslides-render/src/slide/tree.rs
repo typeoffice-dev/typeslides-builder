@@ -113,11 +113,11 @@ pub(crate) fn draw_children<'a>(
 fn kept_alternate(group: &p::GroupShape, index: usize) -> bool {
     let before = usize::from(group.nv_grp_sp_pr.is_some()) + usize::from(group.grp_sp_pr.is_some());
     let at = before + index;
-    group.unknown.alternates.iter().any(|alt| {
-        alt.chosen_fallback
-            && alt.at <= at
-            && at < alt.at + alt.count
-            && alt.branches.iter().any(Option::is_some)
+    // In the order read, none over another.
+    let alternates = &group.unknown.alternates;
+    let next = alternates.partition_point(|alt| alt.at + alt.count <= at);
+    alternates.get(next).is_some_and(|alt| {
+        alt.chosen_fallback && alt.at <= at && alt.branches.iter().any(Option::is_some)
     })
 }
 
@@ -233,6 +233,10 @@ fn record_boxed<'a>(
 }
 
 /// One element of a shape tree drawn, keyed `key`.
+///
+/// Drawing goes one level deeper for each group inside another, so what a level takes of the
+/// stack is a group's own: each other kind of element is drawn by a function that is never
+/// merged into this one, whose frame would then hold what drawing any of them needs.
 fn draw_element<'a>(
     r: &mut Renderer<'a>,
     walker: &Walker<'a>,
@@ -241,58 +245,100 @@ fn draw_element<'a>(
     child: &'a p::GroupShapeChoiceChoice,
     key: &str,
 ) -> Result<Option<Item>, RenderError> {
-    Ok(match child {
-        p::GroupShapeChoiceChoice::Sp(s) => shape::draw(
-            r,
-            part,
-            place,
-            &presentation::shape_view(s),
-            &|f| s.walk(f),
-            key,
-        )?,
-        p::GroupShapeChoiceChoice::CxnSp(c) => connector::draw(
-            r,
-            part,
-            place,
-            &presentation::connector_view(c),
-            &|f| c.walk(f),
-            key,
-        )?,
-        p::GroupShapeChoiceChoice::GrpSp(g) => draw_group(r, walker, part, place, g, key)?,
-        p::GroupShapeChoiceChoice::Pic(pic) => {
-            picture::draw(r, part, place, &presentation::picture_view(pic), key)?
-        }
-        p::GroupShapeChoiceChoice::GraphicFrame(f) => {
-            let view = presentation::frame_view(f);
-            match ole::draw(r, part, place, f, key)? {
-                Some(drawn) => drawn,
-                None => match table::table_of(f) {
-                    Some(t) => table::draw(r, walker, part, place, f, t, key)?,
-                    None => match chart::draw(r, part, place, &view, key)? {
-                        Some(drawn) => drawn,
-                        None => match chart::chartex::draw(r, part, place, &view, key)? {
-                            Some(drawn) => drawn,
-                            None => match diagram::draw(r, part, place, &view, key)? {
-                                Some(drawn) => drawn,
-                                None => match canvas::draw(r, walker, part, place, f, key)? {
-                                    Some(drawn) => drawn,
-                                    None => match model3d::draw(r, part, place, &view, key)? {
-                                        Some(drawn) => drawn,
-                                        None => unknown_frame(r, walker, part, place, f, key)?,
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
-            }
-        }
+    match child {
+        p::GroupShapeChoiceChoice::Sp(s) => draw_shape(r, part, place, s, key),
+        p::GroupShapeChoiceChoice::CxnSp(c) => draw_connector(r, part, place, c, key),
+        p::GroupShapeChoiceChoice::GrpSp(g) => draw_group(r, walker, part, place, g, key),
+        p::GroupShapeChoiceChoice::Pic(pic) => draw_picture(r, part, place, pic, key),
+        p::GroupShapeChoiceChoice::GraphicFrame(f) => draw_frame(r, walker, part, place, f, key),
         // Hidden ink draws nothing and so records no element to select.
-        p::GroupShapeChoiceChoice::ContentPart(_) if walker.hide_ink => None,
-        p::GroupShapeChoiceChoice::ContentPart(c) => ink::draw(r, walker, part, place, c, key)?,
+        p::GroupShapeChoiceChoice::ContentPart(_) if walker.hide_ink => Ok(None),
+        p::GroupShapeChoiceChoice::ContentPart(c) => draw_ink(r, walker, part, place, c, key),
         // PowerPoint draws nothing for a `p14:contentPart`.
-        p::GroupShapeChoiceChoice::ContentPart14(_) => None,
-    })
+        p::GroupShapeChoiceChoice::ContentPart14(_) => Ok(None),
+    }
+}
+
+#[inline(never)]
+fn draw_shape<'a>(
+    r: &mut Renderer<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    s: &'a p::Shape,
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    let view = presentation::shape_view(s);
+    shape::draw(r, part, place, &view, &|f| s.walk(f), key)
+}
+
+#[inline(never)]
+fn draw_connector<'a>(
+    r: &mut Renderer<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    c: &'a p::Connector,
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    let view = presentation::connector_view(c);
+    connector::draw(r, part, place, &view, &|f| c.walk(f), key)
+}
+
+#[inline(never)]
+fn draw_picture<'a>(
+    r: &mut Renderer<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    pic: &'a p::Picture,
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    picture::draw(r, part, place, &presentation::picture_view(pic), key)
+}
+
+#[inline(never)]
+fn draw_ink<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    c: &'a p::ContentPart,
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    ink::draw(r, walker, part, place, c, key)
+}
+
+/// A graphic frame: the first of what it can show that it does show.
+#[inline(never)]
+fn draw_frame<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    f: &'a p::GraphicalObjectFrame,
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    let view = presentation::frame_view(f);
+    if let Some(drawn) = ole::draw(r, part, place, f, key)? {
+        return Ok(drawn);
+    }
+    if let Some(t) = table::table_of(f) {
+        return table::draw(r, walker, part, place, f, t, key);
+    }
+    if let Some(drawn) = chart::draw(r, part, place, &view, key)? {
+        return Ok(drawn);
+    }
+    if let Some(drawn) = chart::chartex::draw(r, part, place, &view, key)? {
+        return Ok(drawn);
+    }
+    if let Some(drawn) = diagram::draw(r, part, place, &view, key)? {
+        return Ok(drawn);
+    }
+    if let Some(drawn) = canvas::draw(r, walker, part, place, f, key)? {
+        return Ok(drawn);
+    }
+    if let Some(drawn) = model3d::draw(r, part, place, &view, key)? {
+        return Ok(drawn);
+    }
+    unknown_frame(r, walker, part, place, f, key)
 }
 
 /// A graphic frame of content the renderer does not know: the picture the deck stores of
@@ -332,6 +378,7 @@ pub(crate) fn top_place<'a>(tree: &'a p::GroupShape) -> Place<'a> {
 }
 
 /// A `p:grpSp`: its children drawn in its child space, placed in its box.
+#[inline(never)]
 fn draw_group<'a>(
     r: &mut Renderer<'a>,
     walker: &Walker<'a>,
