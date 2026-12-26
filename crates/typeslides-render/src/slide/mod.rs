@@ -98,7 +98,7 @@ pub struct RenderOptions<'a> {
     /// Whether to record what edit mode draws over each element and hit tests it by
     /// ([`Rendered::elements`]): its turned and flipped frame, its outline, its adjust handles
     /// and connection sites. What an editor asks, and no backend needs. An element with a link
-    /// is recorded without being asked for: its link answers where it is painted.
+    /// is recorded without being asked for: its link answers on the element itself.
     pub edit_geometry: bool,
     /// The language of the text the renderer provides itself, such as a chart's display-unit
     /// label; the application's UI language. The same language draws the same pixels, and a

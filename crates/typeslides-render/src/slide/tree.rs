@@ -1,7 +1,7 @@
 //! A shape tree drawn element by element, groups entered.
 
 use typecore_draw::{Affine, Group, Item, NodeKey, Point};
-use typecore_model::element::{ElementKind, Locks};
+use typecore_model::element::{ElementKind, Locks, NonVisual};
 use typecore_model::resolve::Source;
 use typecore_model::schema::a;
 use typecore_ooxml::{Choice, Element};
@@ -128,7 +128,7 @@ fn is_linked(child: &p::GroupShapeChoiceChoice) -> bool {
 
 /// One element of a shape tree, keyed `key`; `None` for one that draws
 /// nothing. The geometry of an element with a link, and of what is drawn in it, is recorded
-/// whether or not edit geometry is asked for: a link answers where its element is painted
+/// whether or not edit geometry is asked for: a link answers on the element itself
 /// (`LinkArea::answers`).
 pub(crate) fn draw_child<'a>(
     r: &mut Renderer<'a>,
@@ -483,6 +483,11 @@ fn draw_group<'a>(
     let mut drawn = Group::new(children);
     drawn.transform = transform;
     drawn.key = Some(NodeKey::new(key)?);
+    let named = group
+        .nv_grp_sp_pr
+        .as_deref()
+        .and_then(|nv| nv.c_nv_pr.as_deref());
+    r.link_group(&mut drawn, &NonVisual::of(named), part);
     Ok(Some(Item::Group(drawn)))
 }
 

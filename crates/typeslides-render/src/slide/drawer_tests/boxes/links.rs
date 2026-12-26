@@ -1,4 +1,4 @@
-//! Where the links of a slide's elements answer: on what the elements paint.
+//! Where the links of a slide's elements answer: on the elements themselves.
 
 use typecore_draw::{Jump, Link};
 use typecore_render::boxes::edit::HitRule;
@@ -53,16 +53,21 @@ fn at(elements: &str, (x, y): (f64, f64)) -> Option<Link> {
         .and_then(|a| a.hover.clone())
 }
 
-/// A shape's link answers inside its outline, filled or not, and on its line: not in the corners of
-/// an ellipse's or a triangle's box, and beside a slanted line not at all. PowerPoint 16.114
-/// follows the links of the same shapes at the same places (measured in a show).
+/// A shape's link answers inside its outline, whether it paints there or not, and on its line as far
+/// as a line is reached: not in the corners of an ellipse's or a triangle's box, and beside a
+/// slanted line not at all. PowerPoint 16.114 follows the links of the same shapes at the same
+/// places (measured in a show).
 #[test]
-fn a_link_answers_where_its_element_is_painted() {
+fn a_link_answers_on_its_element() {
     let next = Some(Link::Internal(Jump::Next));
     let link = hover("nextslide");
     let grey = r#"<a:solidFill><a:srgbClr val="DDDDDD"/></a:solidFill>"#;
     let frame = (100, 100, 200, 100);
     let line = shape("line", frame, "", &link);
+    let stroke = r#"<a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln>"#;
+    let unseen = shape("rect", frame, "<a:noFill/>", &link).replace(stroke, "<a:noFill/></a:ln>");
+    let words = r#"</p:spPr><p:txBody><a:bodyPr anchor="t"/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1200"/><a:t>I</a:t></a:r></a:p></p:txBody>"#;
+    let text_box = unseen.replace("</p:spPr>", words);
     for (what, element, on, off) in [
         (
             "a hollow rectangle",
@@ -89,6 +94,24 @@ fn a_link_answers_where_its_element_is_painted() {
             (106.0, 106.0),
         ),
         ("a line", line, (200.0, 150.0), (270.0, 110.0)),
+        (
+            "a rectangle's edge from beside it",
+            shape("rect", frame, grey, &link),
+            (98.0, 150.0),
+            (96.0, 150.0),
+        ),
+        (
+            "a shape that paints nothing",
+            unseen,
+            (200.0, 150.0),
+            (200.0, 210.0),
+        ),
+        (
+            "a text box beside its words",
+            text_box,
+            (290.0, 190.0),
+            (290.0, 210.0),
+        ),
     ] {
         assert_eq!(at(&element, on), next, "{what}");
         assert_eq!(at(&element, off), None, "{what}: off it");
