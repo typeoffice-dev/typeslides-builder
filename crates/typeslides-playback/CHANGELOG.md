@@ -37,6 +37,8 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
   options; they left `TransitionKind::Fitted`.
 - `TransitionKind::Mosaic`: the transitions that change a slide piece by piece, the glitter, the vortex
   and the shred; they left `TransitionKind::Fitted`, whose `Cells` is now `Honeycomb` alone.
+- `TransitionKind::Ripple`: the ripple, from the slide's middle or to a corner; it left
+  `TransitionKind::Fitted`.
 - `has_motion` and `advances_after`: whether a slide has a transition or animations, and after how
   long it moves on by itself, read without the rest of the deck.
 - The bounce a behaviour ends with (`p14:bounceEnd`) is played.

@@ -32,6 +32,7 @@ use crate::masks::{cosine, cosine_stops, mask_along, span};
 use crate::mosaic::{self, Mosaic};
 use crate::noise;
 use crate::planes::{self, Planes};
+use crate::ripple::ripple;
 use crate::soft;
 use crate::targets::made_from;
 use crate::timeline::Unplayed;
@@ -128,6 +129,10 @@ pub enum TransitionKind {
     Planes(Planes),
     /// A `p14` transition that cuts the slides into pieces, by rule (`crate::mosaic`).
     Mosaic(Mosaic),
+    /// `p14:ripple`, from the slide's middle or, with `towards`, to that corner from the one across.
+    Ripple {
+        towards: Option<Toward>,
+    },
     /// A transition the playback does not draw yet (a `p15:prstTrans` preset it does not
     /// know), drawn as a fade.
     NotDrawn(&'static str),
@@ -286,14 +291,14 @@ impl Transition {
             p::SlideTransitionChoiceChoice::Honeycomb(_) => {
                 TransitionKind::Fitted(Fitted::Honeycomb)
             }
-            p::SlideTransitionChoiceChoice::Ripple(r) => TransitionKind::Fitted(Fitted::Ripple {
-                from: match &r.dir {
+            p::SlideTransitionChoiceChoice::Ripple(r) => TransitionKind::Ripple {
+                towards: match &r.dir {
                     Some(p14::RippleTransitionDir::TransitionCornerDirectionType(c)) => {
                         Some(corner(Some(c)))
                     }
                     _ => None,
                 },
-            }),
+            },
             p::SlideTransitionChoiceChoice::Doors(t) => TransitionKind::Planes(Planes::Doors {
                 level: t.dir != Some(p::Direction::Vert),
             }),
@@ -394,17 +399,6 @@ impl Transition {
     /// Whether the playback draws the transition other than as PowerPoint does.
     #[must_use]
     pub fn approximated(&self) -> bool {
-        // How a reveal goes through black is not measured.
-        if let TransitionKind::Planes(Planes::Reveal {
-            through_black: true,
-            ..
-        }) = self.kind
-        {
-            return true;
-        }
-        if let TransitionKind::Mosaic(kind) = self.kind {
-            return kind.approximated();
-        }
         !matches!(
             self.kind,
             TransitionKind::Fade { .. }
@@ -430,7 +424,9 @@ impl Transition {
                 | TransitionKind::Checker { .. }
                 | TransitionKind::Cut { .. }
                 | TransitionKind::Planes(_)
+                | TransitionKind::Mosaic(_)
                 | TransitionKind::Fitted(Fitted::Flash)
+                | TransitionKind::Ripple { .. }
         )
     }
 }
@@ -793,6 +789,7 @@ pub fn transition(
         TransitionKind::Fitted(model) => fitted::compose(model, &a_items, &b_items, bounds, u)?,
         TransitionKind::Planes(kind) => planes::compose(kind, &a_items, &b_items, bounds, u)?,
         TransitionKind::Mosaic(kind) => mosaic::compose(kind, a(), b(), bounds, u)?,
+        TransitionKind::Ripple { towards } => ripple(a(), b(), bounds, towards, u)?,
         TransitionKind::Comb { horizontal } => comb(&a_items, &b_items, bounds, horizontal, u)?,
         TransitionKind::Newsflash => {
             // B grows from nothing to its size at one speed, turned clockwise by 7 radians at

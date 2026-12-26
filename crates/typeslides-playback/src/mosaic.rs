@@ -2,10 +2,10 @@
 //! movies (`docs/design/playback.md`, 「조각으로 나누는 전환」;
 //! `testing/powerpoint-probes/transition-geometry`).
 //!
-//! - The glitter: diamonds half a turn about their upright middle lines, the outgoing slide on
-//!   their fronts and the incoming on their backs, in the light and before the camera of the
-//!   checker (`crate::flip`). They start one after another across the slide, each put off by the
-//!   next draw of the cells' random sequence.
+//! - The glitter: diamonds or hexagons half a turn about their upright middle lines, the outgoing
+//!   slide on their fronts and the incoming on their backs, in the light and before the camera of
+//!   the checker (`crate::flip`). They start one after another from the side `dir` names, each put
+//!   off by the next draw of the cells' random sequence.
 //! - The vortex, in `crate::vortex`, and the shred, in `crate::shred`.
 //!
 //! Lengths are in slide heights and angles in degrees, clockwise.
@@ -31,19 +31,6 @@ pub enum Mosaic {
     Shred { rectangles: bool, out: bool },
 }
 
-impl Mosaic {
-    /// Whether what is drawn is only near PowerPoint's: a glitter from another side than the left
-    /// or in hexagons is drawn by the rule of the diamonds from the left, and a vortex towards
-    /// another side by the rule of the one towards the right; every shred by that into strips going in.
-    pub(crate) fn approximated(self) -> bool {
-        match self {
-            Self::Glitter { from, hexagons } => hexagons || from != Toward::Left,
-            Self::Vortex { towards } => towards != Toward::Right,
-            Self::Shred { rectangles, out } => rectangles || out,
-        }
-    }
-}
-
 /// The slides `a` and `b` over `bounds` at progress `u` of `kind`.
 pub(crate) fn compose(
     kind: Mosaic,
@@ -53,73 +40,56 @@ pub(crate) fn compose(
     u: f64,
 ) -> Result<Vec<Item>, PlaybackError> {
     match kind {
-        Mosaic::Glitter { from, .. } => glitter(a, b, bounds, from, u),
+        Mosaic::Glitter { from, hexagons } => glitter(a, b, bounds, from, hexagons, u),
         Mosaic::Vortex { towards } => vortex(a, b, bounds, towards, u),
-        Mosaic::Shred { .. } => shred(a, b, bounds, u),
+        Mosaic::Shred { rectangles, out } => shred(a, b, bounds, rectangles, out, u),
     }
 }
 
 /// The diamonds of the glitter stand at every second point of a lattice of this many steps across
-/// and down the slide, those of its edges included.
+/// and down the slide.
 const DIAMONDS: (u32, u32) = (60, 30);
-/// The share of the transition at which the first diamond would start with a draw of 0.
+/// The steps from the first hexagon of a row to its last, and from the first row to the last; every
+/// second row stands half a step to the right.
+const HEXAGONS: (u32, u32) = (35, 32);
+/// The share of the transition at which the first piece would start with a draw of 0.
 const FIRST: f64 = -0.0078;
-/// How much later a diamond at the far side starts than one at the near side.
+/// How much later a piece at the far side starts than one at the near side.
 const SWEEP: f64 = 0.4569;
-/// The most a diamond's start is put off by its draw.
+/// The most a piece's start is put off by its draw.
 const CHANCE: f64 = 0.2014;
-/// How long a diamond takes for its half turn.
+/// How long a piece takes for its half turn.
 const TURN: f64 = 0.36;
 
-/// The glitter at progress `u`: black, the backs of the diamonds in the incoming slide, and the
-/// fronts in the outgoing one. Those that start at a side turn that side to the viewer.
+/// The glitter at progress `u`: black, the backs of the pieces in the incoming slide, and the
+/// fronts in the outgoing one. The pieces start in the order in which they lie from the side `from`.
 fn glitter(
     a: Group,
     b: Group,
     bounds: Rect,
     from: Toward,
+    hexagons: bool,
     u: f64,
 ) -> Result<Vec<Item>, PlaybackError> {
     let camera = camera(bounds);
-    let (columns, rows) = DIAMONDS;
-    let level = matches!(from, Toward::Up | Toward::Down);
-    let mirrored = matches!(from, Toward::Right | Toward::Down);
     let (mut fronts, mut backs) = (Vec::new(), Vec::new());
-    // The draws go to two rows at a time from the bottom, along both from the left: the lower
-    // row's diamonds stand at the even steps and the upper one's at the odd ones. A step past the
-    // slide's edge takes its draw too.
-    let mut draws = Draws::afresh();
-    for pair in 0..=rows / 2 {
-        for column in 0..columns + 2 {
-            let chance = draws.next();
-            let Some(row) = (rows - 2 * pair).checked_sub(column % 2) else {
-                continue;
-            };
-            if column > columns {
-                continue;
-            }
-            let share = if level {
-                f64::from(row) / f64::from(rows)
-            } else {
-                f64::from(column) / f64::from(columns)
-            };
-            let share = if mirrored { 1.0 - share } else { share };
-            let start = FIRST + SWEEP * share + CHANCE * chance;
-            let turned = ((u - start) / TURN).clamp(0.0, 1.0) * 180.0;
-            let cell = Diamond {
-                middle: Point::new(
-                    bounds.x + f64::from(column) / f64::from(columns) * bounds.width,
-                    bounds.y + f64::from(row) / f64::from(rows) * bounds.height,
-                ),
-                half: (
-                    bounds.width / f64::from(columns),
-                    bounds.height / f64::from(rows),
-                ),
-            };
-            let way = if mirrored { 1.0 } else { -1.0 };
-            for (side, lean) in [(&mut fronts, turned), (&mut backs, turned - 180.0)] {
-                cell.seen(&camera, bounds, level, way * lean, side);
-            }
+    let pieces = if hexagons {
+        hexagon_pieces()
+    } else {
+        diamond_pieces()
+    };
+    for (piece, chance) in pieces {
+        let (x, y) = piece.middle;
+        let share = match from {
+            Toward::Left | Toward::LeftUp | Toward::LeftDown => x,
+            Toward::Right | Toward::RightUp | Toward::RightDown => 1.0 - x,
+            Toward::Up => y,
+            Toward::Down => 1.0 - y,
+        };
+        let start = FIRST + SWEEP * share + CHANCE * chance;
+        let turned = ((u - start) / TURN).clamp(0.0, 1.0) * 180.0;
+        for (side, lean) in [(&mut fronts, turned), (&mut backs, turned - 180.0)] {
+            piece.seen(&camera, bounds, -lean, side);
         }
     }
     let mut items = vec![black(bounds)?];
@@ -132,38 +102,90 @@ fn glitter(
     Ok(items)
 }
 
-/// A diamond of the glitter, a corner up.
-struct Diamond {
-    middle: Point,
-    /// Half its width and half its height.
-    half: (f64, f64),
+/// The diamonds, each with its draw. The draws go to two rows at a time from the bottom, along both
+/// from the left: the lower row's diamonds stand at the even steps and the upper one's at the odd
+/// ones. A step past the slide's edge takes its draw too.
+fn diamond_pieces() -> Vec<(Piece, f64)> {
+    let (columns, rows) = DIAMONDS;
+    let mut draws = Draws::afresh();
+    let mut pieces = Vec::new();
+    for pair in 0..=rows / 2 {
+        for column in 0..columns + 2 {
+            let chance = draws.next();
+            let Some(row) = (rows - 2 * pair).checked_sub(column % 2) else {
+                continue;
+            };
+            if column > columns {
+                continue;
+            }
+            let (columns, rows) = (f64::from(columns), f64::from(rows));
+            pieces.push((
+                Piece {
+                    middle: (f64::from(column) / columns, f64::from(row) / rows),
+                    half: (1.0 / columns, 1.0 / rows),
+                    outline: &[(1.0, 0.0), (0.0, 1.0)],
+                },
+                chance,
+            ));
+        }
+    }
+    pieces
 }
 
-impl Diamond {
-    /// Adds the face leaning by `lean` degrees about the level or the upright middle line to
-    /// `side`, when it faces the camera: the triangles of it inside the slide.
-    fn seen(
-        &self,
-        camera: &Camera,
-        bounds: Rect,
-        level: bool,
-        lean: f64,
-        side: &mut Vec<WarpCell>,
-    ) {
-        let centre = Point3::new(self.middle.x, self.middle.y, 0.0);
-        let turn = |q: Point| Point3::new(q.x, q.y, 0.0).turned(level, centre, lean);
+/// The hexagons, each with its draw. The draws go to two rows at a time from the bottom, to the
+/// lower row and the upper one by turns, but for the hexagons on the right edge, which follow from
+/// the bottom up, and the topmost row, which comes last.
+fn hexagon_pieces() -> Vec<(Piece, f64)> {
+    let (columns, rows) = HEXAGONS;
+    let pairs = (0..rows / 2).map(|pair| rows - 2 * pair);
+    let places = pairs
+        .clone()
+        .flat_map(|low| (0..columns).flat_map(move |column| [(column, low), (column, low - 1)]))
+        .chain(pairs.map(|low| (columns, low)))
+        .chain((0..=columns).map(|column| (column, 0)));
+    let mut draws = Draws::afresh();
+    places
+        .map(|(column, row)| {
+            let across = f64::from(column) + 0.5 * f64::from(row % 2);
+            let (columns, rows) = (f64::from(columns), f64::from(rows));
+            let piece = Piece {
+                middle: (across / columns, f64::from(row) / rows),
+                half: (0.5 / columns, 2.0 / 3.0 / rows),
+                outline: &[(1.0, 0.0), (1.0, 0.5), (0.0, 1.0)],
+            };
+            (piece, draws.next())
+        })
+        .collect()
+}
+
+/// A piece of the glitter, a corner up, in shares of the slide.
+struct Piece {
+    middle: (f64, f64),
+    /// Half its width and half its height.
+    half: (f64, f64),
+    /// A quarter of its outline, from the side to the corner, in halves of its size.
+    outline: &'static [(f64, f64)],
+}
+
+impl Piece {
+    /// Adds the face leaning by `lean` degrees about its upright middle line to `side`, when it
+    /// faces the camera: the triangles of it inside the slide.
+    fn seen(&self, camera: &Camera, bounds: Rect, lean: f64, side: &mut Vec<WarpCell>) {
         let at = |x: f64, y: f64| {
             Point::new(
-                self.middle.x + x * self.half.0,
-                self.middle.y + y * self.half.1,
+                bounds.x + (self.middle.0 + x * self.half.0) * bounds.width,
+                bounds.y + (self.middle.1 + y * self.half.1) * bounds.height,
             )
         };
+        let middle = at(0.0, 0.0);
+        let centre = Point3::new(middle.x, middle.y, 0.0);
+        let turn = |q: Point| Point3::new(q.x, q.y, 0.0).turned(false, centre, lean);
         let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
         if !camera.sees_front(&corners.map(|(x, y)| turn(at(x, y)))) {
             return;
         }
         let shade = darkening(lean.to_radians());
-        // A quarter lies in the slide or out of it: the lattice's lines run along its edges.
+        // A quarter lies in the slide or out of it: the edges run through middles and sides.
         let edge = 1e-6 * bounds.height;
         for (x, y) in corners {
             let (across, down) = (at(x, 0.0), at(0.0, y));
@@ -174,15 +196,18 @@ impl Diamond {
             {
                 continue;
             }
-            let from = [self.middle, across, down];
-            let [Some(p), Some(q), Some(r)] = from.map(|q| camera.project(turn(q))) else {
-                continue;
-            };
-            side.push(WarpCell {
-                from,
-                to: [p, q, r],
-                shade,
-            });
+            for pair in self.outline.windows(2) {
+                let &[p, q] = pair else { continue };
+                let from = [middle, at(x * p.0, y * p.1), at(x * q.0, y * q.1)];
+                let [Some(p), Some(q), Some(r)] = from.map(|q| camera.project(turn(q))) else {
+                    continue;
+                };
+                side.push(WarpCell {
+                    from,
+                    to: [p, q, r],
+                    shade,
+                });
+            }
         }
     }
 }

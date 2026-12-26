@@ -355,6 +355,39 @@ fn a_reveal_shows_the_content_from_its_leading_side_over_the_second_half() {
 }
 
 #[test]
+fn a_reveal_through_black_fades_the_whole_slide_and_moves_its_content() {
+    // White backgrounds: the point x is (u - 0.11 x) / 0.443 into its half cosine at u while A
+    // goes, and (1 - u - 0.11 x) / 0.443 while B comes. The backgrounds stay in their places.
+    let whole = r#"<p14:reveal thruBlk="1" dir="l"/>"#;
+    let (black, white, t) = black_then_white(whole);
+    let across = [(0.02, 0.5), (0.5, 0.5), (0.98, 0.5)];
+    near(
+        &whites(&(white.clone(), black.clone(), t), 250, &across),
+        &[0.4073, 0.5934, 0.7666],
+    );
+    near(
+        &whites(&(black, white, t), 750, &across),
+        &[0.4073, 0.5934, 0.7666],
+    );
+    // The box's left edge, at 0.25 at rest, stands 0.015 slide heights to the right and is
+    // 1.0204 times as far from the middle.
+    let reveal = boxed(whole);
+    near(
+        &whites(&reveal, 750, &[(0.25, 0.5), (0.258, 0.5)]),
+        &[0.0, 0.4996],
+    );
+    // The other way it is the mirror.
+    near(
+        &whites(
+            &black_then_white(r#"<p14:reveal thruBlk="1" dir="r"/>"#),
+            750,
+            &[(0.98, 0.5), (0.02, 0.5)],
+        ),
+        &[0.4073, 0.7666],
+    );
+}
+
+#[test]
 fn a_flip_turns_one_card_over_and_darkens_it() {
     let flip = black_then_white(r#"<p14:flip dir="r"/>"#);
     assert!(!flip.2.approximated());

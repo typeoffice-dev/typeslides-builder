@@ -80,29 +80,76 @@ fn the_glitters_diamonds_turn_over_from_the_left_by_the_cells_draws() {
 }
 
 #[test]
-fn a_glitter_from_another_side_or_in_hexagons_is_reported() {
-    for (body, approximated) in [
-        ("<p14:glitter/>", false),
-        (r#"<p14:glitter pattern="diamond" dir="l"/>"#, false),
-        (r#"<p14:glitter pattern="hexagon"/>"#, true),
-        (r#"<p14:glitter dir="u"/>"#, true),
+fn a_glitter_starts_at_every_side_and_turns_about_upright_lines() {
+    let lattice = |points: [(f64, f64); 4]| points.map(|(a, b)| (a / 60.0, b / 30.0));
+    // The light on the turned faces of the movie's frames, in the middles of the diamonds.
+    for (dir, points, light) in [
+        (
+            "r",
+            [(49.0, 3.0), (29.0, 9.0), (44.0, 12.0), (54.0, 18.0)],
+            [0.808, 0.537, 0.831, 0.996],
+        ),
+        (
+            "u",
+            [(29.0, 3.0), (54.0, 6.0), (19.0, 9.0), (49.0, 9.0)],
+            [0.996, 0.867, 0.922, 0.992],
+        ),
+        (
+            "d",
+            [(14.0, 18.0), (24.0, 24.0), (34.0, 24.0), (9.0, 27.0)],
+            [0.992, 0.722, 0.992, 0.996],
+        ),
     ] {
-        assert_eq!(
-            black_then_white(body).2.approximated(),
-            approximated,
-            "{body}"
-        );
+        let body = format!(r#"<p14:glitter dir="{dir}"/>"#);
+        near(&whites(&body, false, 471, &lattice(points)), &light);
+        assert!(!black_then_white(&body).2.approximated(), "{body}");
     }
-    // From the right, the right side has turned over first.
+}
+
+#[test]
+fn a_glitters_hexagons_turn_over_by_the_cells_draws() {
+    // The hexagon's place along its row and the row; every second row stands half a step in.
+    let middles = |cells: &[(u32, u32)]| -> Vec<(f64, f64)> {
+        cells
+            .iter()
+            .map(|&(along, row)| {
+                let across = f64::from(along) + 0.5 * f64::from(row % 2);
+                (across / 35.0, f64::from(row) / 32.0)
+            })
+            .collect()
+    };
+    let to_the_right = r#"<p14:glitter pattern="hexagon"/>"#;
     near(
         &whites(
-            r#"<p14:glitter dir="r"/>"#,
+            to_the_right,
             false,
-            450,
-            &[(1.0 / 60.0, 1.0 / 30.0), (59.0 / 60.0, 1.0 / 30.0)],
+            420,
+            &middles(&[(5, 20), (12, 10), (8, 20), (17, 8)]),
         ),
-        &[0.0, 1.0],
+        &[0.775, 0.951, 0.0, 0.0],
     );
+    near(
+        &whites(
+            to_the_right,
+            true,
+            420,
+            &middles(&[(8, 20), (14, 15), (15, 4), (12, 10)]),
+        ),
+        &[0.544, 0.999, 0.495, 0.0],
+    );
+    let downwards = r#"<p14:glitter pattern="hexagon" dir="u"/>"#;
+    near(
+        &whites(
+            downwards,
+            false,
+            630,
+            &middles(&[(12, 10), (14, 15), (10, 21), (20, 25)]),
+        ),
+        &[1.0, 0.664, 0.867, 0.0],
+    );
+    for body in [to_the_right, downwards] {
+        assert!(!black_then_white(body).2.approximated(), "{body}");
+    }
 }
 
 #[test]
@@ -161,18 +208,52 @@ fn the_vortexs_cells_swing_away_and_into_place_about_upright_lines() {
 }
 
 #[test]
-fn a_vortex_towards_another_side_is_reported() {
-    for (body, approximated) in [
-        (r#"<p14:vortex dir="r"/>"#, false),
-        ("<p14:vortex/>", true),
-        (r#"<p14:vortex dir="l"/>"#, true),
-        (r#"<p14:vortex dir="d"/>"#, true),
+fn a_vortex_runs_to_every_side() {
+    // Places of the movie's frames where a cell shows, then places where black does.
+    for (dir, leaving, ms, points, light) in [
+        (
+            "l",
+            true,
+            347,
+            [
+                (0.335, 0.684),
+                (0.147, 0.129),
+                (0.254, 0.906),
+                (0.66, 0.695),
+            ],
+            [0.992, 0.992],
+        ),
+        (
+            "u",
+            true,
+            347,
+            [
+                (0.879, 0.251),
+                (0.71, 0.206),
+                (0.197, 0.929),
+                (0.766, 0.851),
+            ],
+            [0.992, 0.996],
+        ),
+        (
+            "d",
+            false,
+            618,
+            [
+                (0.654, 0.895),
+                (0.091, 0.64),
+                (0.904, 0.106),
+                (0.279, 0.551),
+            ],
+            [0.984, 0.984],
+        ),
     ] {
-        assert_eq!(
-            black_then_white(body).2.approximated(),
-            approximated,
-            "{body}"
+        let body = format!(r#"<p14:vortex dir="{dir}"/>"#);
+        near(
+            &whites(&body, leaving, ms, &points),
+            &[light[0], light[1], 0.0, 0.0],
         );
+        assert!(!black_then_white(&body).2.approximated(), "{body}");
     }
 }
 
@@ -270,17 +351,79 @@ fn the_shreds_strips_draw_apart_before_a_camera_going_aside_and_fly_off() {
 }
 
 #[test]
-fn a_shred_other_than_into_strips_going_in_is_reported() {
-    for (body, approximated) in [
-        ("<p14:shred/>", false),
-        (r#"<p14:shred pattern="strip" dir="in"/>"#, false),
-        (r#"<p14:shred pattern="rectangle"/>"#, true),
-        (r#"<p14:shred dir="out"/>"#, true),
+fn a_shred_going_out_brings_the_strips_in_before_a_camera_to_the_right() {
+    let out = r#"<p14:shred pattern="strip" dir="out"/>"#;
+    near(
+        &whites(
+            out,
+            false,
+            750,
+            &[
+                (0.4992, 0.2356),
+                (0.7914, 0.8449),
+                (0.6299, 0.9042),
+                (0.4216, 0.7014),
+                (0.0753, 0.9208),
+                (0.9076, 0.5819),
+            ],
+        ),
+        &[1.0, 1.0, 1.0, 0.0, 0.0, 0.0],
+    );
+    assert!(!black_then_white(out).2.approximated());
+}
+
+#[test]
+fn a_shred_into_rectangles_draws_them_apart_by_the_cells_draws() {
+    let into = r#"<p14:shred pattern="rectangle"/>"#;
+    let out = r#"<p14:shred pattern="rectangle" dir="out"/>"#;
+    // Places of the movies' frames where a rectangle shows, then places where black does.
+    for (body, leaving, ms, points) in [
+        (
+            into,
+            true,
+            300,
+            [
+                (0.1576, 0.5699),
+                (0.0935, 0.1968),
+                (0.3617, 0.3875),
+                (0.6997, 0.3153),
+            ],
+        ),
+        (
+            into,
+            false,
+            750,
+            [
+                (0.5773, 0.7014),
+                (0.4732, 0.3134),
+                (0.2643, 0.7245),
+                (0.6174, 0.8542),
+            ],
+        ),
+        (
+            out,
+            true,
+            450,
+            [
+                (0.5935, 0.4431),
+                (0.7773, 0.4338),
+                (0.8518, 0.5042),
+                (0.4315, 0.6023),
+            ],
+        ),
+        (
+            out,
+            false,
+            750,
+            [
+                (0.5659, 0.2903),
+                (0.2383, 0.5458),
+                (0.1023, 0.6782),
+                (0.2607, 0.7977),
+            ],
+        ),
     ] {
-        assert_eq!(
-            black_then_white(body).2.approximated(),
-            approximated,
-            "{body}"
-        );
+        near(&whites(body, leaving, ms, &points), &[1.0, 1.0, 0.0, 0.0]);
+        assert!(!black_then_white(body).2.approximated(), "{body}");
     }
 }

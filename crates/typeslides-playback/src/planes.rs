@@ -56,6 +56,9 @@ const INSIDE_PUSH: (f64, f64) = (0.522, 0.386);
 /// how far aside and towards the camera a slide goes over the whole length, in slide heights.
 const FADING: f64 = 0.4;
 const FADING_ACROSS: f64 = 0.1;
+/// The same of the reveal through black, whose fades end past the middle, where the slides change.
+const BLACK_FADING: f64 = 0.443;
+const BLACK_FADING_ACROSS: f64 = 0.11;
 const REVEAL_ASIDE: f64 = 0.06;
 const REVEAL_NEARER: f64 = 0.12;
 
@@ -211,7 +214,7 @@ pub(crate) fn compose(
             Planes::Reveal {
                 through_black: true,
                 ..
-            } => scene.revealed(vec![black(bounds)?], &a.whole(), &b.whole(), u),
+            } => scene.revealed_from_black(a, b, u),
             Planes::Reveal { .. } => {
                 scene.with_backgrounds(a, b, u, |behind, a, b| scene.revealed(behind, a, b, u))
             }
@@ -476,27 +479,60 @@ impl Scene {
         b: &[Item],
         u: f64,
     ) -> Result<Vec<Item>, PlaybackError> {
-        let r = self.bounds;
-        let leaving = u < 0.5;
-        let (items, way) = if leaving { (a, u) } else { (b, 1.0 - u) };
-        let aside = REVEAL_ASIDE * r.height * way * if leaving { -1.0 } else { 1.0 };
-        let near = self.camera.distance / (self.camera.distance - REVEAL_NEARER * r.height * way);
-        let place = scaled_about(r, near).then(Affine::translate(aside, 0.0));
-        let mut shown = Group::new(vec![layer(items.to_vec(), place, 1.0)?]);
         // The ramp runs over FADING / FADING_ACROSS widths, whole on its left side.
-        let (from, to, width) = span(r, Toward::Right);
         let ramp = FADING / FADING_ACROSS;
-        let left = if leaving {
+        let left = if u < 0.5 {
             1.0 - u / FADING_ACROSS
         } else {
             (u - 0.5) / FADING_ACROSS - ramp
         };
-        let mut points = Vec::new();
-        cosine_stops(&mut points, left * width, 1.0, (left + ramp) * width, 0.0);
-        shown.mask = Some(Box::new(mask_along(r, from, to, &points)));
+        let content = self.passing(if u < 0.5 { a } else { b }, u)?;
         let mut out = behind;
-        out.push(Item::Group(shown));
+        out.push(self.ramped(vec![content], (left, 1.0), (left + ramp, 0.0)));
         Ok(out)
+    }
+
+    /// A fading out to black over the first half, its leading side first, then B fading in from it,
+    /// that side last. The content moves as in the reveal; the background stays in its place.
+    fn revealed_from_black(
+        &self,
+        a: &Parts,
+        b: &Parts,
+        u: f64,
+    ) -> Result<Vec<Item>, PlaybackError> {
+        let (slide, way) = if u < 0.5 { (a, u) } else { (b, 1.0 - u) };
+        let shown = vec![
+            layer(slide.background.clone(), Affine::IDENTITY, 1.0)?,
+            self.passing(&slide.content, u)?,
+        ];
+        let gone = (way - BLACK_FADING) / BLACK_FADING_ACROSS;
+        let whole = way / BLACK_FADING_ACROSS;
+        Ok(vec![
+            black(self.bounds)?,
+            self.ramped(shown, (gone, 0.0), (whole, 1.0)),
+        ])
+    }
+
+    /// The content of the slide shown at `u` in a reveal: A going aside and nearer over the first
+    /// half, B coming the same way to its place over the second.
+    fn passing(&self, content: &[Item], u: f64) -> Result<Item, PlaybackError> {
+        let r = self.bounds;
+        let (way, side) = if u < 0.5 { (u, -1.0) } else { (1.0 - u, 1.0) };
+        let near = self.camera.distance / (self.camera.distance - REVEAL_NEARER * r.height * way);
+        let aside = side * REVEAL_ASIDE * r.height * way;
+        let place = scaled_about(r, near).then(Affine::translate(aside, 0.0));
+        layer(content.to_vec(), place, 1.0)
+    }
+
+    /// `items` faded along half a wave of the cosine between two places across the slide, each a
+    /// share of its width from the left and the opacity there.
+    fn ramped(&self, items: Vec<Item>, (x0, a0): (f64, f64), (x1, a1): (f64, f64)) -> Item {
+        let (from, to, width) = span(self.bounds, Toward::Right);
+        let mut points = Vec::new();
+        cosine_stops(&mut points, x0 * width, a0, x1 * width, a1);
+        let mut shown = Group::new(items);
+        shown.mask = Some(Box::new(mask_along(self.bounds, from, to, &points)));
+        Item::Group(shown)
     }
 
     /// Where a point of the belt's plane stands: `belt` leans about the slide's upright middle
