@@ -54,7 +54,6 @@ pub enum Fitted {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
     Wind,
-    Prestige,
     Fracture,
     Crush,
     Origami,
@@ -110,8 +109,8 @@ pub(crate) fn preset(name: &str, inv_x: bool, inv_y: bool) -> Option<Fitted> {
         "pageCurlSingle" => return sheet(Sheet::PageCurlSingle),
         "airplane" => return sheet(Sheet::Airplane),
         "curtains" => return sheet(Sheet::Curtains),
+        "prestige" => return sheet(Sheet::Prestige),
         "wind" => Preset::Wind,
-        "prestige" => Preset::Prestige,
         "fracture" => Preset::Fracture,
         "crush" => Preset::Crush,
         "origami" => Preset::Origami,
@@ -130,10 +129,6 @@ fn preset_model(p: Preset) -> LeaveModel {
         // 0.037
         Preset::Wind => leave([
             0.3197, 1.0521, 0.9707, -0.9099, 1.0016, -22.0, -60.8, 1.3443, 1.8707, 0.5776,
-        ]),
-        // 0.022
-        Preset::Prestige => leave([
-            0.3599, 1.0167, 0.0144, 0.3242, 0.3104, 14.69, 128.73, -1.5709, 5.3319, 0.5941,
         ]),
         // 0.048
         Preset::Fracture => leave([

@@ -19,11 +19,13 @@ mod airplane;
 mod curl;
 mod curtains;
 mod page;
+mod pulled;
 
 use self::airplane::airplane_cells;
 use self::curl::{DRAPE_SEEN, drape, peel};
 use self::curtains::{CURTAIN_STEPS, curtain, curtain_light};
 use self::page::{SLIDING, page, slide_off};
+use self::pulled::{PULLED_STEPS, pulled, pulled_light};
 
 /// A preset drawn as a sheet, as `prst` names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,6 +45,8 @@ pub enum Sheet {
     Airplane,
     /// The outgoing slide parts in the middle and its halves are drawn aside.
     Curtains,
+    /// The outgoing slide is pulled up at its middle, its sides folding down.
+    Prestige,
 }
 
 /// How far before the slide the camera stands, in slide heights.
@@ -238,6 +242,12 @@ pub(crate) fn draw(
                 let facets = stage.facets(&across, &steps(down), curtain(aspect, right, u));
                 cells.extend(facets.iter().map(|f| f.cell(curtain_light(right, u, f))));
             }
+            (b, stage.laid(Group::new(a.to_vec()), cells)?)
+        }
+        Sheet::Prestige => {
+            let (across, down) = PULLED_STEPS;
+            let facets = stage.facets(&steps(across), &steps(down), pulled(aspect, u));
+            let cells = facets.iter().map(|f| f.cell(pulled_light(u))).collect();
             (b, stage.laid(Group::new(a.to_vec()), cells)?)
         }
         Sheet::PageCurlDouble => return page(&stage, a, b, u),
