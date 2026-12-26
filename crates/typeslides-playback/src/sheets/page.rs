@@ -9,7 +9,7 @@ use crate::error::PlaybackError;
 use crate::flip::unkeyed;
 use crate::solid::Point3;
 
-use super::{Spot, Stage, light, steps};
+use super::{LIGHT_EDGE_ON, Spot, Stage, light, steps};
 
 /// How far the sheet of `pageCurlSingle` goes to the left, in slide widths, and its course.
 const SLIDE_OFF_WAY: f64 = 1.315;
@@ -121,7 +121,7 @@ pub(super) fn page(
         let cells = run
             .iter()
             .map(|f| {
-                let mut cell = f.cell(light(f.lean.abs()));
+                let mut cell = f.cell(light(LIGHT_EDGE_ON, f.lean.abs()));
                 if !front {
                     cell.from = cell.from.map(|p| Point::new(2.0 * middle - p.x, p.y));
                 }

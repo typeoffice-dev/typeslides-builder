@@ -1,7 +1,5 @@
-//! The sheets that bend along an arc: the one that unrolls over the outgoing slide and the one peeled off
-//! from a corner.
-
-use std::f64::consts::PI;
+//! The sheets that curl: the one that unrolls over the outgoing slide along an arc and the one peeled off
+//! from a corner by a bend that sets in softly.
 
 use crate::ease::Ease;
 use crate::solid::Point3;
@@ -22,37 +20,47 @@ pub(super) struct Curl {
     turn: f64,
 }
 
-impl Curl {
-    /// How far the place `(s, t)` of the slide lies from its middle along the curl's direction and
-    /// across it.
-    fn along(&self, aspect: f64, s: f64, t: f64) -> (f64, f64) {
-        let (sin, cos) = libm::sincos(self.direction.to_radians());
-        let (x, y) = ((s - 0.5) * aspect, t - 0.5);
-        (x * cos + y * sin, y * cos - x * sin)
-    }
+/// How far the place `(s, t)` of the slide lies from its middle along `direction`, in degrees clockwise
+/// from the right, and across it.
+fn along(direction: f64, aspect: f64, s: f64, t: f64) -> (f64, f64) {
+    let (sin, cos) = libm::sincos(direction.to_radians());
+    let (x, y) = ((s - 0.5) * aspect, t - 0.5);
+    (x * cos + y * sin, y * cos - x * sin)
+}
 
+/// Where a point stands that is `far` along `direction`, `side` across it and `up` from the slide.
+fn standing(direction: f64, far: f64, side: f64, up: f64) -> Point3 {
+    let (sin, cos) = libm::sincos(direction.to_radians());
+    Point3::new(far * cos - side * sin, far * sin + side * cos, up)
+}
+
+/// Puts what lies farther along the sheet, which a curl lays over the rest, later.
+fn sort(direction: f64, aspect: f64, facets: &mut [Facet]) {
+    let far = |f: &Facet| along(direction, aspect, f.on.0, f.on.1).0;
+    facets.sort_by(|p, q| far(p).total_cmp(&far(q)));
+}
+
+impl Curl {
     pub(super) fn spot(&self, aspect: f64, s: f64, t: f64) -> Spot {
-        let (sin, cos) = libm::sincos(self.direction.to_radians());
-        let (d, side) = self.along(aspect, s, t);
+        let (d, side) = along(self.direction, aspect, s, t);
         let past = (d - self.flat).max(0.0);
         let bent = (past / self.radius).min(self.turn.to_radians());
         let straight = past - self.radius * bent;
         let (up, level) = libm::sincos(bent);
-        let e = d.min(self.flat) + self.radius * up + straight * level;
+        let far = d.min(self.flat) + self.radius * up + straight * level;
         Spot {
             on: (s, t),
-            at: Point3::new(
-                e * cos - side * sin,
-                e * sin + side * cos,
+            at: standing(
+                self.direction,
+                far,
+                side,
                 self.radius * (1.0 - level) + straight * up,
             ),
         }
     }
 
-    /// Puts what lies farther along the sheet, which the arc lays over the rest, later.
     pub(super) fn sort(&self, aspect: f64, facets: &mut [Facet]) {
-        let along = |f: &Facet| self.along(aspect, f.on.0, f.on.1).0;
-        facets.sort_by(|p, q| along(p).total_cmp(&along(q)));
+        sort(self.direction, aspect, facets);
     }
 }
 
@@ -91,32 +99,96 @@ pub(super) fn drape(u: f64) -> Curl {
     }
 }
 
-/// The way the sheet is peeled, clockwise from the right, and how far its arc turns it, in degrees.
-const PEEL_DIRECTION: f64 = 44.0;
-const PEEL_TURN: f64 = 164.0;
-/// The line where the sheet leaves the flat goes from the lower right corner to the upper left past the
-/// other one: how far, in shares of the way from the slide's middle to a corner, and its course.
-const PEEL_WAY: f64 = 2.2;
+/// The way the sheet is peeled at the start, clockwise from the right, and how that turns a length, in
+/// degrees.
+const PEEL_DIRECTION: f64 = 38.0;
+const PEEL_DIRECTION_TURNS: f64 = 8.0;
+/// The line where the sheet leaves the flat goes from the lower right corner past the upper left one: how
+/// far, in shares of the corner's distance from the middle, and its course.
+const PEEL_WAY: f64 = 2.5;
 const PEEL: Ease = Ease {
-    over: (0.049, 0.951),
-    bend: [0.413, 0.085, 1.0, 1.0],
+    over: (0.011, 1.102),
+    bend: [0.313, 0.161, 0.919, 1.0],
 };
-/// The radius of the arc at its ends and what it gains halfway, between the two times it does.
-const PEEL_RADIUS: f64 = 0.043;
-const PEEL_WIDENING: f64 = 0.192;
-const PEEL_WIDER: (f64, f64) = (0.393, 0.791);
+/// The length over which the sheet bends, in slide heights: how it grows a length and its least.
+const PEEL_BEND_GROWS: f64 = 1.24;
+const PEEL_BEND_LEAST: f64 = 0.05;
+/// How far the bend turns the sheet at the start and how much less a length, in degrees.
+const PEEL_TURN: f64 = 187.0;
+const PEEL_TURN_LESS: f64 = 50.0;
+/// How softly the bend sets in and ends, as the `x1` and `x2` of a CSS timing curve: each at the start and
+/// how much less a length. Late in the peel most of the bend stands at its beginning.
+const PEEL_SOFT: [(f64, f64); 2] = [(0.975, 1.557), (3.12, 3.78)];
+/// The steps in which the bend is added up.
+const PEEL_BEND_STEPS: usize = 64;
 
-pub(super) fn peel(aspect: f64, u: f64) -> Curl {
-    let (sin, cos) = libm::sincos(PEEL_DIRECTION.to_radians());
-    let corner = (aspect * cos + sin) / 2.0;
-    let (from, to) = PEEL_WIDER;
-    let wider = libm::sin(PI * ((u - from) / (to - from)).clamp(0.0, 1.0));
-    let gained = PEEL_WIDENING * wider;
-    Curl {
-        direction: PEEL_DIRECTION,
-        // The arc widens towards the flat part.
-        flat: corner * (1.0 - PEEL_WAY * PEEL.at(u)) - gained,
-        radius: PEEL_RADIUS + gained,
-        turn: PEEL_TURN,
+/// A sheet flat up to a line, bent towards the viewer over a length past it and straight beyond.
+#[derive(Clone, Debug)]
+pub(super) struct Peel {
+    direction: f64,
+    /// How far from the slide's middle that way the flat part ends, in slide heights.
+    flat: f64,
+    /// Over which length the sheet bends, in slide heights, and by which angle in the end, in radians.
+    length: f64,
+    turn: f64,
+    /// How far on and up the sheet has come at every even step of the bend, in shares of its length.
+    bend: Vec<(f64, f64)>,
+}
+
+/// The outgoing slide on its way off from the corner.
+pub(super) fn peel(aspect: f64, u: f64) -> Peel {
+    let direction = PEEL_DIRECTION + PEEL_DIRECTION_TURNS * u;
+    let corner = along(direction, aspect, 1.0, 1.0).0;
+    let turn = (PEEL_TURN - PEEL_TURN_LESS * u).to_radians();
+    let [x1, x2] = PEEL_SOFT.map(|(start, less)| (start - less * u).clamp(0.0, 1.0));
+    let ease = Ease {
+        over: (0.0, 1.0),
+        bend: [x1, 0.0, x2, 1.0],
+    };
+    let step = 1.0 / PEEL_BEND_STEPS as f64;
+    let (mut on, mut up) = (0.0, 0.0);
+    let mut bend = vec![(on, up)];
+    for i in 0..PEEL_BEND_STEPS {
+        let (sin, cos) = libm::sincos(turn * ease.at((i as f64 + 0.5) * step));
+        on += cos * step;
+        up += sin * step;
+        bend.push((on, up));
+    }
+    Peel {
+        direction,
+        flat: corner * (1.0 - PEEL_WAY * PEEL.at(u)),
+        length: (PEEL_BEND_GROWS * u).max(PEEL_BEND_LEAST),
+        turn,
+        bend,
+    }
+}
+
+impl Peel {
+    /// How far on and up the sheet has come `past` the line.
+    fn bent(&self, past: f64) -> (f64, f64) {
+        let at = (past / self.length).min(1.0) * PEEL_BEND_STEPS as f64;
+        // The step the point stands in, the last one for the end of the bend.
+        let step = (at as usize).min(PEEL_BEND_STEPS - 1);
+        let (from, to) = (self.bend[step], self.bend[step + 1]);
+        let share = at - step as f64;
+        let straight = (past - self.length).max(0.0);
+        let (sin, cos) = libm::sincos(self.turn);
+        (
+            self.length * (from.0 + (to.0 - from.0) * share) + straight * cos,
+            self.length * (from.1 + (to.1 - from.1) * share) + straight * sin,
+        )
+    }
+
+    pub(super) fn spot(&self, aspect: f64, s: f64, t: f64) -> Spot {
+        let (d, side) = along(self.direction, aspect, s, t);
+        let (on, up) = self.bent((d - self.flat).max(0.0));
+        Spot {
+            on: (s, t),
+            at: standing(self.direction, d.min(self.flat) + on, side, up),
+        }
+    }
+
+    pub(super) fn sort(&self, aspect: f64, facets: &mut [Facet]) {
+        sort(self.direction, aspect, facets);
     }
 }

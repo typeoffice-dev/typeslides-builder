@@ -87,24 +87,31 @@ fn a_sheet_shows_only_the_incoming_slide_at_the_end() {
     }
 }
 
+/// How far two places of a sheet stand from each other.
+fn apart(p: Spot, q: Spot) -> f64 {
+    p.at.minus(q.at).length()
+}
+
+/// Two points close together at `(s, t)` keep their distance along the bend of `spot` and across it.
+fn assert_unstretched(aspect: f64, (s, t): (f64, f64), spot: impl Fn(f64, f64) -> Spot) {
+    let near = 1e-5;
+    for (ds, dt) in [(near, 0.0), (0.0, near)] {
+        let rest = libm::hypot(ds * aspect, dt);
+        let now = apart(spot(s, t), spot(s + ds, t + dt));
+        assert!((now / rest - 1.0).abs() < 1e-3, "{now} {rest} at {s} {t}");
+    }
+}
+
 #[test]
 fn a_sheet_bends_without_stretching() {
-    let apart = |p: Spot, q: Spot| p.at.minus(q.at).length();
     for aspect in [16.0 / 9.0, 4.0 / 3.0] {
         for i in 0..=20 {
             let u = f64::from(i) / 20.0;
-            let curls = [peel(aspect, u), drape(u)];
+            let (peel, drape) = (peel(aspect, u), drape(u));
             let plane = airplane(aspect, u);
             for (s, t) in [(0.2, 0.3), (0.5, 0.5), (0.7, 0.9)] {
-                // Two points close together keep their distance along the bend and across it.
-                let near = 1e-5;
-                for curl in &curls {
-                    for (ds, dt) in [(near, 0.0), (0.0, near)] {
-                        let rest = libm::hypot(ds * aspect, dt);
-                        let now = apart(curl.spot(aspect, s, t), curl.spot(aspect, s + ds, t + dt));
-                        assert!((now / rest - 1.0).abs() < 1e-3, "{curl:?} {now} {rest}");
-                    }
-                }
+                assert_unstretched(aspect, (s, t), |s, t| peel.spot(aspect, s, t));
+                assert_unstretched(aspect, (s, t), |s, t| drape.spot(aspect, s, t));
                 // A fold keeps every point of a wing as far from its corner as it is on the slide.
                 for below in [false, true] {
                     let wing = wing(aspect, below, u);

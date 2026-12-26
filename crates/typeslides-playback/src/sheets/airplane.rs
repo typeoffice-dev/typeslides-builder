@@ -7,7 +7,7 @@ use typecore_draw::{Point, WarpCell};
 use crate::ease::Ease;
 use crate::solid::Point3;
 
-use super::{Spot, Stage, light, steps};
+use super::{LIGHT_EDGE_ON, Spot, Stage, light, steps};
 
 /// The airplane: the cuts from the middle of the upper edge to the lower one, and the folds of the
 /// keel between them, both by how far from the middle they reach the lower edge, in slide widths.
@@ -107,7 +107,10 @@ pub(super) fn airplane_cells(stage: &Stage, u: f64) -> Vec<WarpCell> {
         .collect();
     let mut facets = stage.facets(&across, &steps(8), airplane(stage.aspect(), u));
     facets.sort_by(|p, q| p.near.total_cmp(&q.near));
-    let mut cells: Vec<WarpCell> = facets.iter().map(|f| f.cell(light(f.lean.abs()))).collect();
+    let mut cells: Vec<WarpCell> = facets
+        .iter()
+        .map(|f| f.cell(light(LIGHT_EDGE_ON, f.lean.abs())))
+        .collect();
     let (r, gone) = (stage.bounds, aside(u) * stage.bounds.width);
     let at = |s: f64, t: f64| Point::new(r.x + s * r.width, r.y + t * r.height);
     for (edge, way) in [(0.0, -1.0), (1.0, 1.0)] {

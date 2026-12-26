@@ -68,13 +68,14 @@ pub enum Sheet {
 /// How far before the slide the camera stands, in slide heights.
 const CAMERA: f64 = 1.5;
 
-/// The light on a sheet seen edge on, and what is added to it as its face turns to the viewer.
+/// The light on a sheet seen edge on, and that on a slide that is peeled or drawn off.
 const LIGHT_EDGE_ON: f64 = 0.6;
-const LIGHT_FACING: f64 = 0.4;
+const LIGHT_DRAWN_OFF: f64 = 0.5;
 
-/// The light left on a sheet whose front leans from the viewer by the angle of cosine `lean`.
-fn light(lean: f64) -> f64 {
-    LIGHT_EDGE_ON + LIGHT_FACING * lean
+/// The light left on a sheet whose front leans from the viewer by the angle of cosine `lean`, `edge_on` of
+/// it when it is seen edge on.
+fn light(edge_on: f64, lean: f64) -> f64 {
+    edge_on + (1.0 - edge_on) * lean
 }
 
 /// A point of a sheet: its place on the slide, in shares of its width and height, and where it
@@ -216,14 +217,20 @@ pub(crate) fn draw(
 ) -> Result<Vec<Item>, PlaybackError> {
     let stage = Stage::new(bounds);
     let aspect = stage.aspect();
-    let lit = |facets: Vec<Facet>| -> Vec<WarpCell> {
-        facets.iter().map(|f| f.cell(light(f.lean.abs()))).collect()
+    let lit = |edge_on: f64, facets: Vec<Facet>| -> Vec<WarpCell> {
+        facets
+            .iter()
+            .map(|f| f.cell(light(edge_on, f.lean.abs())))
+            .collect()
     };
     let (under, sheet) = match sheet {
         Sheet::FallOver => {
             let facets = stage.facets(&steps(24), &steps(16), topple(aspect, u));
             // Its back stays in the dark.
-            let cells = facets.iter().map(|f| f.cell(light(f.lean))).collect();
+            let cells = facets
+                .iter()
+                .map(|f| f.cell(light(LIGHT_EDGE_ON, f.lean)))
+                .collect();
             (b, stage.laid(Group::new(a.to_vec()), cells)?)
         }
         Sheet::Drape => {
@@ -233,17 +240,26 @@ pub(crate) fn draw(
             let curl = drape(u);
             let mut facets = stage.facets(&steps(32), &steps(48), |s, t| curl.spot(aspect, s, t));
             curl.sort(aspect, &mut facets);
-            (a, stage.laid(Group::new(b.to_vec()), lit(facets))?)
+            (
+                a,
+                stage.laid(Group::new(b.to_vec()), lit(LIGHT_EDGE_ON, facets))?,
+            )
         }
         Sheet::PeelOff => {
             let curl = peel(aspect, u);
             let mut facets = stage.facets(&steps(48), &steps(27), |s, t| curl.spot(aspect, s, t));
             curl.sort(aspect, &mut facets);
-            (b, stage.laid(Group::new(a.to_vec()), lit(facets))?)
+            (
+                b,
+                stage.laid(Group::new(a.to_vec()), lit(LIGHT_DRAWN_OFF, facets))?,
+            )
         }
         Sheet::PageCurlSingle => {
             let facets = stage.facets(&steps(SLIDING), &steps(2), slide_off(aspect, u));
-            (b, stage.laid(Group::new(a.to_vec()), lit(facets))?)
+            (
+                b,
+                stage.laid(Group::new(a.to_vec()), lit(LIGHT_DRAWN_OFF, facets))?,
+            )
         }
         Sheet::Airplane => {
             let cells = airplane_cells(&stage, u);
