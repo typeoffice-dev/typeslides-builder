@@ -905,9 +905,9 @@ playback-p14	s12-tr-t259.png	13070	7538	PowerPoint 16.114's rule (playback.md, �
 playback-p14	s12-tr-t491.png	99118	92956	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents on a leaning belt; strong pixels on the boxes' edges in motion
 playback-p14	s12-tr-t754.png	14169	6132	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents on a leaning belt; strong pixels on the boxes' edges in motion
 playback-p14	s13-k0-t558.png	22	0	still frame: 22 scattered pixels where the movie's compression error passes 5 levels on this background
-playback-p14	s13-tr-t238.png	1760414	60480	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
-playback-p14	s13-tr-t502.png	1749600	43200	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
-playback-p14	s13-tr-t733.png	1736640	17280	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
+playback-p14	s13-tr-t238.png	64814	60480	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
+playback-p14	s13-tr-t502.png	43212	42484	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
+playback-p14	s13-tr-t733.png	17328	17280	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
 playback-p14	s14-k0-t549.png	258	0	still frame: 258 scattered pixels where the movie's compression error passes 5 levels on this background
 playback-p14	s14-tr-t263.png	35101	14471	PowerPoint 16.114's rule (playback.md, 「조각으로 나누는 전환」); diamonds turning over by the cells' random sequence; strong pixels on the edges of the diamonds
 playback-p14	s14-tr-t494.png	337022	48786	PowerPoint 16.114's rule (playback.md, 「조각으로 나누는 전환」); diamonds turning over by the cells' random sequence; strong pixels on the edges of the diamonds
@@ -957,9 +957,9 @@ playback-p14	s6-tr-t255.png	1294868	1135527	p14 transition honeycomb: drawn by a
 playback-p14	s6-tr-t485.png	159933	158016	p14 transition honeycomb: drawn by a model fitted by least squares to PowerPoint 16.114's movie (mean error 0.141), reported as measured only; PowerPoint turns and scales the slides behind hexagons, which the model only fades through black in cells
 playback-p14	s6-tr-t750.png	1340249	1131160	p14 transition honeycomb: drawn by a model fitted by least squares to PowerPoint 16.114's movie (mean error 0.141), reported as measured only; PowerPoint turns and scales the slides behind hexagons, which the model only fades through black in cells
 playback-p14	s7-k0-t546.png	4	0	still frame: the slide drawn within the movie's compression error
-playback-p14	s7-tr-t259.png	127168	51206	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
+playback-p14	s7-tr-t259.png	58127	50789	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-p14	s7-tr-t491.png	56833	49423	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
-playback-p14	s7-tr-t754.png	100424	48151	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
+playback-p14	s7-tr-t754.png	56188	47761	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-p14	s8-k0-t492.png	0	0	still frame: the slide drawn within the movie's compression error
 playback-p14	s8-tr-t238.png	39230	20467	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); halves turning about their outer edges, the incoming slide coming from behind; strong pixels on edges in motion
 playback-p14	s8-tr-t502.png	100512	57827	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); halves turning about their outer edges, the incoming slide coming from behind; strong pixels on edges in motion
@@ -970,21 +970,21 @@ playback-p14	s9-tr-t494.png	72043	55622	PowerPoint 16.114's rule (playback.md, �
 playback-p14	s9-tr-t758.png	1	0	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); halves of the content turning about their outer edges, the backgrounds cross-fading; strong pixels on edges in motion
 playback-p14-options	s1-k0-t528.png	12	0	still frame: 12 scattered pixels where the movie's compression error passes 5 levels on this background
 playback-p14-options	s10-k0-t548.png	194	0	still frame: 194 scattered pixels where the movie's compression error passes 5 levels on this background
-playback-p14-options	s10-tr-t259.png	298791	46614	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
+playback-p14-options	s10-tr-t259.png	54777	46380	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-p14-options	s10-tr-t491.png	51253	43980	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
-playback-p14-options	s10-tr-t754.png	263913	43296	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
+playback-p14-options	s10-tr-t754.png	55088	43128	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-p14-options	s11-k0-t548.png	12	0	still frame: 12 scattered pixels where the movie's compression error passes 5 levels on this background
 playback-p14-options	s11-tr-t261.png	25419	18968	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-p14-options	s11-tr-t491.png	35764	29036	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
-playback-p14-options	s11-tr-t756.png	32496	16807	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
+playback-p14-options	s11-tr-t756.png	25563	16287	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-p14-options	s12-k0-t546.png	1	0	still frame: the slide drawn within the movie's compression error
-playback-p14-options	s12-tr-t259.png	411449	49669	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
+playback-p14-options	s12-tr-t259.png	55961	49219	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-p14-options	s12-tr-t491.png	36036	31282	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
-playback-p14-options	s12-tr-t754.png	330651	81062	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
+playback-p14-options	s12-tr-t754.png	89957	80428	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-p14-options	s13-k0-t548.png	4	0	still frame: the slide drawn within the movie's compression error
 playback-p14-options	s13-tr-t261.png	23623	18432	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-p14-options	s13-tr-t491.png	35904	26851	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
-playback-p14-options	s13-tr-t756.png	75794	20892	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
+playback-p14-options	s13-tr-t756.png	26649	19879	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-p14-options	s14-k0-t485.png	16	0	still frame: 16 scattered pixels where the movie's compression error passes 5 levels on this background
 playback-p14-options	s14-tr-t263.png	28145	10837	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); halves turning about their outer edges, the incoming slide coming from behind; strong pixels on edges in motion
 playback-p14-options	s14-tr-t495.png	86387	76865	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); halves turning about their outer edges, the incoming slide coming from behind; strong pixels on edges in motion
@@ -1006,9 +1006,9 @@ playback-p14-options	s18-tr-t261.png	9793	4159	PowerPoint 16.114's rule (playbac
 playback-p14-options	s18-tr-t491.png	123423	93174	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents on a leaning belt; strong pixels on the boxes' edges in motion
 playback-p14-options	s18-tr-t756.png	11797	6742	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents on a leaning belt; strong pixels on the boxes' edges in motion
 playback-p14-options	s19-k0-t574.png	34	0	still frame: 34 scattered pixels where the movie's compression error passes 5 levels on this background
-playback-p14-options	s19-tr-t254.png	1760456	63360	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
-playback-p14-options	s19-tr-t486.png	1752480	48960	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
-playback-p14-options	s19-tr-t749.png	1735208	14400	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
+playback-p14-options	s19-tr-t254.png	64190	63360	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
+playback-p14-options	s19-tr-t486.png	48960	48960	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
+playback-p14-options	s19-tr-t749.png	14408	14400	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); the contents pushed on, the backgrounds cross-fading; strong pixels on the boxes' edges in motion
 playback-p14-options	s2-k0-t795.png	89	0	still frame: 89 scattered pixels where the movie's compression error passes 5 levels on this background
 playback-p14-options	s2-tr-t243.png	1118194	777852	PowerPoint 16.114's rule (playback.md, 「조각으로 나누는 전환」); 128 by 100 cells turning about lines of their own by the cells' random sequence; strong pixels on the edges of the cells
 playback-p14-options	s2-tr-t508.png	840238	341678	PowerPoint 16.114's rule (playback.md, 「조각으로 나누는 전환」); 128 by 100 cells turning about lines of their own by the cells' random sequence; strong pixels on the edges of the cells
@@ -1062,9 +1062,9 @@ playback-p14-options	s8-tr-t238.png	167756	5247	PowerPoint 16.114's rule (playba
 playback-p14-options	s8-tr-t501.png	429855	9773	PowerPoint 16.114's rule (playback.md, 「물결」); rings of waves over one sheet with both slides, the incoming one spreading; strong pixels on the boxes' edges moved by the waves
 playback-p14-options	s8-tr-t766.png	386065	6002	PowerPoint 16.114's rule (playback.md, 「물결」); rings of waves over one sheet with both slides, the incoming one spreading; strong pixels on the boxes' edges moved by the waves
 playback-p14-options	s9-k0-t541.png	48	0	still frame: 48 scattered pixels where the movie's compression error passes 5 levels on this background
-playback-p14-options	s9-tr-t254.png	156032	59287	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
+playback-p14-options	s9-tr-t254.png	68580	59252	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-p14-options	s9-tr-t486.png	96868	86685	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
-playback-p14-options	s9-tr-t749.png	96536	58121	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
+playback-p14-options	s9-tr-t749.png	64941	57918	PowerPoint 16.114's rule (playback.md, 「면에 놓는 전환」); five faces turning by 72 degrees; strong pixels on edges in motion
 playback-presets	s1-k0-t528.png	12	0	still frame: 12 scattered pixels where the movie's compression error passes 5 levels on this background
 playback-presets	s10-k0-t540.png	12	0	still frame: 12 scattered pixels where the movie's compression error passes 5 levels on this background
 playback-presets	s10-tr-t252.png	904608	306981	p15:prstTrans preset pageCurlDouble: drawn by a model fitted by least squares to PowerPoint 16.114's movie (mean error 0.030), reported as measured only; the difference is the motion the model does not follow
