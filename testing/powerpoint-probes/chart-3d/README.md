@@ -13,7 +13,7 @@ at (36, 36) pt.
 
 `make_decks.py` writes the decks and `cases.json` (what each slide states) from the chart parts in
 `chart_parts.py`, for `sides`, `rows` and `rooms` in `turned_parts.py` and for `labels`, `pie-labels`,
-`pie-fit`, `axes` and `crossed` in `labelled_parts.py`; `run.sh` checks them with `testing/ooxml-validate`, has PowerPoint
+`pie-fit`, `pie-wide`, `axes` and `crossed` in `labelled_parts.py`; `run.sh` checks them with `testing/ooxml-validate`, has PowerPoint
 draw the named decks through `testing/reference render` (`$REFERENCE` names a built binary to use
 instead of `cargo run`), one deck per lock hold, and `read.py` (PyMuPDF and Pillow) writes
 `readings.json`.
@@ -28,6 +28,7 @@ instead of `cargo run`), one deck per lock hold, and `read.py` (PyMuPDF and Pill
 | `labels` | value labels in boxes of their own on columns, bars, lines and areas under right-angle axes and from every side, stacked, in rows, on cylinders and cones, on negative values, at 18 pt, with every part a label can show, one moved by hand, and over an axis's maximum | picture, names, label boxes |
 | `pie-labels` | value and percent labels on a 3D pie at each `c:dLblPos`, at rotX 10, 30 and 75, turned, exploded, beside a legend, at 18 pt and moved with leader lines | picture, names, label boxes |
 | `pie-fit` | the labels of a 3D pie at `bestFit` seen from straight above and at 30 degrees without perspective, in one and two lines, at 18 pt, of long names and over six slices, and the same at `outEnd` | picture, names, label boxes |
+| `pie-wide` | the labels of a 3D pie at `bestFit` on slices of half the disc and more, on slices of 1 to 3 percent, and at rotX 15 and 60 | picture, names, label boxes |
 | `axes` | the three axes of rows turned over, crossing at their maximum and at a value, their names `low`, `high` and `none`, each deleted; gridlines of every axis; minor tick marks; values from -40; a logarithmic axis; display units; skipped and turned names; a data table; a plot placed by hand; two levels of categories; a date axis | picture, tick marks, names |
 | `crossed` | the value axis crossing at the third category, the category and the series axis at 20 and at the maximum, of columns in rows and of bars; the value axis turned over from every side and from below, with names `low` and `high`, titles, 18 pt names and walls 10 thick, of columns, areas, lines and a surface | picture, tick marks, names |
 | `bars` | 3D columns clustered, stacked, percent stacked and standard (series axis), bars, gapDepth 0, 50 and 500, gapWidth 30, three series, each `c:shape` on the group and on one series | picture, tick marks, solids |
