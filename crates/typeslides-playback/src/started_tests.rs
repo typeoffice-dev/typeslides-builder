@@ -1,7 +1,9 @@
 //! How much of a slide's timing is read again when containers inside one another each start anew with
 //! what comes on it.
 
-use crate::stage_tests::{NOW, Running, Tree, WITH_SLIDE, on, running};
+use crate::paragraph_tests::text_box;
+use crate::stage_tests::{NOW, Running, Tree, WITH_SLIDE, dials, on, running};
+use crate::tests::deck;
 
 const TOO_OFTEN: &str = "effects started more often than a slide plays them";
 
@@ -113,4 +115,61 @@ fn a_node_started_again_by_many_clicks_plays_from_the_last() {
     show.wait(500);
     assert_eq!(show.angles([2]), [25.0]);
     assert_eq!(reported(&show), [""; 0]);
+}
+
+/// A turn of the characters from `st` to before `end` of the shape 9.
+fn turned_letters(id: u32, st: usize, end: usize) -> String {
+    format!(
+        r#"<p:animRot by="60000"><p:cBhvr><p:cTn id="{id}" dur="1000" fill="hold"/><p:tgtEl><p:spTgt spid="9"><p:txEl><p:charRg st="{st}" end="{end}"/></p:txEl></p:spTgt></p:tgtEl><p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>"#
+    )
+}
+
+/// A show of the dials with a text of `letters` letters, the shape 9, beside them.
+fn beside_a_text(letters: usize, steps: &str, beside: &str) -> Running {
+    let text = text_box(9, &["a".repeat(letters).as_str()]);
+    let slide = dials(steps, beside).replacen("</p:spTree>", &(text + "</p:spTree>"), 1);
+    Running::on(&deck(&[slide]))
+}
+
+/// A range past the end of its text plays nothing, and a start that finds it again does not go
+/// through the text again.
+#[test]
+fn a_range_that_covers_no_letter_is_looked_for_once() {
+    let tree = Tree::default();
+    let start = NOW.to_owned() + &on("onClick", 7, 0);
+    let held = (0..15).fold(turned_letters(9000, 100_000, 100_010), |held, _| {
+        tree.node("par", &start, "", "", &held)
+    });
+    let step = tree.step(WITH_SLIDE, &tree.turn(3, 1000, "", ""));
+    let mut show = beside_a_text(100_000, &step, &held);
+    show.press(7);
+    show.wait(500);
+    assert_eq!(reported(&show), [TOO_OFTEN]);
+    assert_eq!(show.angles([3]), [25.0]);
+    let place = show.place();
+    let read = show.timeline.timing.at(place.course.as_ref());
+    assert!(read.units.is_empty(), "{:?}", read.units.keys());
+}
+
+/// 300 ranges of a text of 100000 letters go through it 300 times, past the work of one reading; as
+/// many of a text of 1000 letters are far within it.
+#[test]
+fn the_ranges_of_a_long_text_count_the_text_each() {
+    let looked = "more character ranges of long texts than the playback looks for";
+    for (letters, too_many) in [(1000, false), (100_000, true)] {
+        let tree = Tree::default();
+        let turns: String = (0..300)
+            .map(|k| turned_letters(9000 + k, k as usize, k as usize + 1))
+            .collect();
+        let step = tree.step(WITH_SLIDE, &tree.node("par", NOW, "", "", &turns));
+        let show = beside_a_text(letters, &step, "");
+        let reported = reported(&show);
+        // Nothing starts again here, so nothing else is reported.
+        let expected = if too_many { vec![looked] } else { Vec::new() };
+        assert_eq!(reported, expected, "{letters} letters");
+        let place = show.place();
+        let read = show.timeline.timing.at(place.course.as_ref());
+        assert_eq!(read.units.len() == 300, !too_many, "{letters} letters");
+        assert!(read.units.len() > 100, "{}", read.units.len());
+    }
 }

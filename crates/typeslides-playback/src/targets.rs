@@ -348,6 +348,14 @@ pub(crate) struct ShapeText {
     pub paragraphs: Vec<ParagraphUnits>,
 }
 
+impl ShapeText {
+    /// How much there is to go through for its letters: one for each, and one for each paragraph.
+    pub fn length(&self) -> usize {
+        let letters = |p: &ParagraphUnits| p.letters.len() + 1;
+        self.paragraphs.iter().map(letters).sum()
+    }
+}
+
 /// One paragraph's units.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct ParagraphUnits {

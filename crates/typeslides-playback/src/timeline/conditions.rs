@@ -337,6 +337,7 @@ impl Reader<'_> {
                     // The first is there once for the condition; each one more takes work.
                     let left = MAX_AGAIN.saturating_sub(self.work);
                     let came = self.came(&what, parent, times, left.saturating_add(1));
+                    self.cut |= came.len() > left;
                     self.spend(came.len());
                     asks.extend(came.into_iter().map(|came| Ask {
                         came,

@@ -55,6 +55,7 @@ impl Reader<'_> {
         if !self.spent() {
             self.spend(START + stated(node));
         }
+        self.cut |= self.spent();
         !self.spent()
     }
 }

@@ -7,10 +7,9 @@ use typecore_model::schema::a;
 use typecore_ooxml::value::{Angle, AnimateValueTime, Percent};
 use typeslides_model::schema::p;
 
-use super::iterate::MAX_COPIES;
 use super::reader::{Context, Reader};
-use super::work::{Copies, weight};
-use super::{Action, Behaviour, Calc, Key, Pair, Property, TextRange, UnitTarget, Value};
+use super::work::weight;
+use super::{Action, Behaviour, Calc, Key, Pair, Property, TextRange, Value};
 use crate::clock::MediaCall;
 use crate::colour::{ColourBy, ColourSpace};
 use crate::ends::{self, NodeTime, NodeTimes};
@@ -146,26 +145,8 @@ impl Reader<'_> {
                                 // The id comes from the range's bounds, so a range named again
                                 // is the same target and its letters are counted once.
                                 let id = format!("{spid}#c{first}-{end}");
-                                if !self.units.contains_key(&id) {
-                                    let count = self.letters_count(&spid, chars.clone())?;
-                                    // Each letter is a target of its own: a range counts against
-                                    // the budget iterated effects copy into.
-                                    if self.copies.saturating_add(count) > MAX_COPIES {
-                                        self.unplayed(
-                                            Some(&spid),
-                                            "a character range over more letters than the playback draws apart",
-                                        );
-                                        return None;
-                                    }
-                                    self.copies += count;
-                                    let units = self.letters_in(&spid, chars)?;
-                                    let target = UnitTarget {
-                                        shape: spid,
-                                        units,
-                                        by_line,
-                                        named: Copies::default(),
-                                    };
-                                    self.units.insert(id.clone(), target);
+                                if !self.divides(&id, &spid, chars, by_line) {
+                                    return None;
                                 }
                                 id
                             }

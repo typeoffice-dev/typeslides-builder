@@ -146,6 +146,9 @@ pub(super) struct Reader<'t> {
     named_targets: usize,
     pub(super) ranges: BTreeMap<String, TextRange>,
     pub(super) units: BTreeMap<String, UnitTarget>,
+    /// The character ranges that play nothing, by the id they would have in `units`, and what is
+    /// reported of each: nothing of one that covers no letter.
+    pub(super) no_units: BTreeMap<String, Option<&'static str>>,
     pub(super) graphics: BTreeMap<String, GraphicTarget>,
     pub(super) unplayed: Vec<Unplayed>,
     /// The containers of the step being read.
@@ -187,6 +190,8 @@ pub(super) struct Reader<'t> {
     /// The work done again so far, none of it given back; past
     /// [`MAX_AGAIN`](super::again::MAX_AGAIN) nothing starts again.
     pub(super) work: usize,
+    /// Whether a node did not start again for it.
+    pub(super) cut: bool,
     /// What of it the readings before this one did.
     before: usize,
 
@@ -235,6 +240,7 @@ impl<'t> Reader<'t> {
             named_targets: 0,
             ranges: BTreeMap::new(),
             units: BTreeMap::new(),
+            no_units: BTreeMap::new(),
             graphics: BTreeMap::new(),
             unplayed: Vec::new(),
             read: Vec::new(),
@@ -257,6 +263,7 @@ impl<'t> Reader<'t> {
             names_read: Names::ToRead,
             again: false,
             work: 0,
+            cut: false,
             before: before.work,
             standing: before.standing,
             found: Standing::default(),
@@ -286,7 +293,7 @@ impl<'t> Reader<'t> {
 
     /// Ends the reading: what the next one starts from, and this reader's own findings.
     pub(super) fn found(&mut self) -> Found {
-        if self.spent() {
+        if self.cut {
             self.unplayed(None, "effects started more often than a slide plays them");
         }
         let standing = std::mem::take(&mut self.found);
@@ -842,6 +849,7 @@ impl Reader<'_> {
                 self.spend(nodes.len() / LOOKED);
             }
             if (again || asked_again) && self.spent() {
+                self.cut = true;
                 continue;
             }
             let open = lasts.is_none_or(|until| ask.came < until)

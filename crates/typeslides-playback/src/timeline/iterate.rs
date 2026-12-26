@@ -8,7 +8,7 @@ use typecore_text::units::TextUnit;
 use typeslides_model::plays::pass_in_turns;
 use typeslides_model::schema::p;
 
-use super::again::{CHARS, COPY, LOOKED, MAX_AGAIN};
+use super::again::{CHARS, COPY, MAX_AGAIN};
 use super::reader::Reader;
 use super::work::{Copies, weight};
 use super::{Behaviour, UnitTarget};
@@ -25,6 +25,13 @@ const MAX_ITERATED_UNITS: usize = 2048;
 /// 2048 letters with one behaviour, or fewer with more behaviours each. The behaviours on the lines
 /// of its character ranges, each counted once a line, stay within it as well.
 pub(crate) const MAX_COPIES: usize = 32_768;
+
+/// What is reported of an iterate past what a slide copies.
+const TOO_MANY_UNITS: &str =
+    "p:iterate over more units than the playback copies an effect for, played as one";
+
+/// Letters of one paragraph that follow one another: the paragraph, the unit and which of them.
+type LetterRun = (usize, TextUnit, Range<usize>);
 
 /// How long the words or the letters an effect plays over take together, in ms.
 #[derive(Clone, Copy, Debug)]
@@ -103,7 +110,7 @@ impl Reader<'_> {
             Some(range) => (range.shape.clone(), Some(range.first..=range.last)),
             None => (target.clone(), None),
         };
-        let Some(text) = self.text_of(&shape) else {
+        let Some(listed) = self.text_of(&shape).map(|text| text.paragraphs.len()) else {
             self.unplayed(
                 Some(&shape),
                 "p:iterate on a shape without text, played as one effect",
@@ -113,15 +120,20 @@ impl Reader<'_> {
         };
         // Each word takes a turn, and so does each break between two paragraphs; each letter
         // but white space takes one (PowerPoint 16.114, `testing/vrt/cases/playback-units`).
-        let looked = text.paragraphs.len() / LOOKED;
-        let counts: Vec<(usize, usize)> = text
-            .paragraphs
+        self.spend(listed / CHARS);
+        if self.spent() {
+            self.unplayed(Some(&shape), TOO_MANY_UNITS);
+            out.extend(inner);
+            return once;
+        }
+        let paragraphs_of = self.text_of(&shape).map(|text| &text.paragraphs[..]);
+        let counts: Vec<(usize, usize)> = paragraphs_of
+            .unwrap_or_default()
             .iter()
             .enumerate()
             .filter(|(p, _)| paragraphs.as_ref().is_none_or(|r| r.contains(p)))
             .map(|(p, units)| (p, units.count(unit)))
             .collect();
-        self.spend_again(looked + counts.len() / CHARS);
         let units: usize = counts.iter().map(|(_, count)| count).sum();
         // Without a letter there is nothing to take turns: the effect plays on the shape as one
         // (PowerPoint 16.114, `testing/vrt/cases/playback-exits`).
@@ -142,10 +154,7 @@ impl Reader<'_> {
             || self.copies.saturating_add(copies) > MAX_COPIES
             || work > MAX_AGAIN
         {
-            self.unplayed(
-                Some(&shape),
-                "p:iterate over more units than the playback copies an effect for, played as one",
-            );
+            self.unplayed(Some(&shape), TOO_MANY_UNITS);
             out.extend(inner);
             return once;
         }
@@ -224,31 +233,81 @@ impl Reader<'_> {
         self.texts.get(spid)?.as_ref()
     }
 
-    /// How many letters [`Self::letters_in`] lists for `spid` and `chars`, counted without
-    /// listing them; `None` where it answers `None`.
-    pub(super) fn letters_count(&mut self, spid: &str, chars: Range<usize>) -> Option<usize> {
-        let text = self.text_of(spid)?;
-        let mut count = 0usize;
-        let mut start = 0;
-        for units in &text.paragraphs {
-            count += units
-                .letters
-                .iter()
-                .filter(|l| start + l.start < chars.end && chars.start < start + l.end)
-                .count();
-            start += units.chars + 1;
+    /// Whether the characters `chars` of the shape `spid` play as the target `id`, which holds their
+    /// letters from then on, a line of them a piece of its own for `by_line`. What a range came to is
+    /// kept, so one that starts again is not looked for again.
+    pub(super) fn divides(
+        &mut self,
+        id: &str,
+        spid: &str,
+        chars: Range<usize>,
+        by_line: bool,
+    ) -> bool {
+        if self.units.contains_key(id) {
+            return true;
         }
-        (count > 0).then_some(count)
+        let nothing = match self.no_units.get(id) {
+            Some(nothing) => *nothing,
+            None => match self.letters_apart(spid, chars) {
+                Ok(units) => {
+                    let target = UnitTarget {
+                        shape: spid.to_owned(),
+                        units,
+                        by_line,
+                        named: Copies::default(),
+                    };
+                    self.units.insert(id.to_owned(), target);
+                    return true;
+                }
+                Err(nothing) => {
+                    self.no_units.insert(id.to_owned(), nothing);
+                    nothing
+                }
+            },
+        };
+        if let Some(what) = nothing {
+            self.unplayed(Some(spid), what);
+        }
+        false
+    }
+
+    /// The letters [`Self::letters_in`] lists for a range nothing is known of yet; else what is
+    /// reported of it. Each letter is a target of its own: a range counts against the budget
+    /// iterated effects copy into, and going through the text for it against the work of the
+    /// reading, which many ranges of one long text multiply.
+    fn letters_apart(
+        &mut self,
+        spid: &str,
+        chars: Range<usize>,
+    ) -> Result<Vec<LetterRun>, Option<&'static str>> {
+        if !self.spent() {
+            let Some(length) = self.text_of(spid).map(ShapeText::length) else {
+                return Err(None);
+            };
+            self.spend(length / CHARS);
+        }
+        if self.spent() {
+            return Err(Some(
+                "more character ranges of long texts than the playback looks for",
+            ));
+        }
+        let Some(units) = self.letters_in(spid, chars) else {
+            return Err(None);
+        };
+        let count: usize = units.iter().map(|(_, _, run)| run.len()).sum();
+        if self.copies.saturating_add(count) > MAX_COPIES {
+            return Err(Some(
+                "a character range over more letters than the playback draws apart",
+            ));
+        }
+        self.copies += count;
+        Ok(units)
     }
 
     /// The letters of the shape `spid`'s text with a character in `chars`, the characters
     /// counted through its paragraphs with each paragraph's end one more; `None` for a shape
     /// without text or a range covering no letter.
-    pub(super) fn letters_in(
-        &mut self,
-        spid: &str,
-        chars: Range<usize>,
-    ) -> Option<Vec<(usize, TextUnit, Range<usize>)>> {
+    fn letters_in(&mut self, spid: &str, chars: Range<usize>) -> Option<Vec<LetterRun>> {
         let text = self.text_of(spid)?;
         let mut out = Vec::new();
         let mut start = 0;
