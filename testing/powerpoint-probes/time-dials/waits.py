@@ -35,14 +35,15 @@ def inner(tree, steps, onward="", attrs='concurrent="1" nextAc="seek"', back="")
     )
 
 
-def waiting(name, events, onward="", steady=True, after=True, **rest):
+def waiting(name, events, onward="", beside=6000, **rest):
     """A slide whose first step holds a sequence of three turns, A, B and D, the last two waiting for
-    a click, beside a steady turn of C where `steady`, and whose second step turns E."""
+    a click, beside a turn of C of `beside` ms, and whose second step turns E. The sequence stands
+    inside the effect of C: PowerPoint opens a tree only if each node on the level of the effects has a
+    behaviour among its own children ([MS-OI29500], the note on `tnLst`)."""
     tree = Tree()
     steps = [turned(tree, A), turned(tree, B, start=WAITS), turned(tree, D, start=WAITS)]
-    beside = [tree.effect(tree.turn(C, 300, 6000))] if steady else []
-    group = tree.group([inner(tree, steps, onward, **rest), *beside])
-    clicks = [tree.click([group], auto=True)] + ([tree.click([tree.group([turned(tree, E)])])] if after else [])
+    group = tree.group([tree.effect(tree.turn(C, 300, beside) + inner(tree, steps, onward, **rest))])
+    clicks = [tree.click([group], auto=True), tree.click([tree.group([turned(tree, E)])])]
     return Case(name, tree.timing(tree.main(clicks)), events=events, dials=(A, B, C, D, E))
 
 
@@ -67,7 +68,7 @@ def command(tree, kind, text, spid):
 def cases():
     clicked = [("onNext", 2000, A), ("onNext", 3500, A)]
     yield waiting("seq-next", clicked, NEXT)
-    yield waiting("seq-both", clicked, NEXT, back=PREV, steady=False)
+    yield waiting("seq-both", clicked, NEXT, back=PREV, beside=500)
     yield waiting("seq-shape", [("onClick", 2000, FIRST), ("onClick", 3500, FIRST)], on_shape("onClick", FIRST))
     yield waiting("seq-none", clicked)
     # Without a recorded click the export plans the steps itself.
