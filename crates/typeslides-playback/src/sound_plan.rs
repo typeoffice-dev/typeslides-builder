@@ -57,7 +57,8 @@ impl PlannedSound {
     /// The sounds of slide `index` of `deck` that start by the time of its steps, in timing order.
     /// A recorded narration is no sound of the slide's, and one that starts on a click on its
     /// picture has no time of its own.
-    fn of(deck: &Deck, index: usize) -> Vec<Self> {
+    #[must_use]
+    pub fn of(deck: &Deck, index: usize) -> Vec<Self> {
         let mut sounds = SlideSound::read(deck, index).media;
         sounds.retain(|_, object| object.kind == MediaKind::Audio && !object.narration);
         if sounds.is_empty() {

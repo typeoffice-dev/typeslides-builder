@@ -13,8 +13,9 @@ use crate::stage_tests::Running;
 use crate::tests::{deck, effect, slide_xml};
 use crate::{
     At, CallPlace, Cues, EffectSound, Fired, Heard, LONGEST_MS, MediaCall, MediaClock, MediaCue,
-    MediaEnds, MediaEvent, MediaKind, MediaObject, MediaSource, PlayerCommand, PlayerId, ShowPlan,
-    SlideSound, SlideTimeline, SoundPlan, TimedCall, TransitionSound, TriggerEvent, narration_end,
+    MediaEnds, MediaEvent, MediaKind, MediaObject, MediaSource, PlannedSound, PlayerCommand,
+    PlayerId, ShowPlan, SlideSound, SlideTimeline, SoundPlan, TimedCall, TransitionSound,
+    TriggerEvent, narration_end,
 };
 
 /// A video picture `spid` whose media is `rIdM` and whose poster is `rIdP`, with `media`
@@ -1281,6 +1282,10 @@ fn the_sounds_that_start_by_a_step_are_planned_with_their_times() {
     assert_eq!((sound.length, sound.part()), (Some(10_000.0), Some(7000.0)));
     assert_eq!(sound.lasts(), None, "it repeats");
     assert!(plan.slide(1).is_empty() && plan.slide(9).is_empty());
+    // One slide is read alone as the plan reads it.
+    for slide in [0, 1, 9] {
+        assert_eq!(PlannedSound::of(&d, slide), plan.slide(slide));
+    }
 }
 
 #[test]
