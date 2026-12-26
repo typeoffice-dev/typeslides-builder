@@ -8,19 +8,19 @@ use super::text::{Fonts, all, render_in};
 use crate::slide::Rendered;
 use crate::units::PX_PER_PT;
 
-const EMU_PER_PT: f64 = 12700.0;
-const RECT: &str = r#"<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>"#;
-const BLACK: &str = r#"<a:solidFill><a:srgbClr val="000000"/></a:solidFill>"#;
-const EFFECT: &str = r#"<a:effectLst><a:reflection stA="80000" endPos="100000" dir="5400000" sy="-100000" algn="bl" rotWithShape="0"/></a:effectLst>"#;
+pub(super) const EMU_PER_PT: f64 = 12700.0;
+pub(super) const RECT: &str = r#"<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>"#;
+pub(super) const BLACK: &str = r#"<a:solidFill><a:srgbClr val="000000"/></a:solidFill>"#;
+pub(super) const EFFECT: &str = r#"<a:effectLst><a:reflection stA="80000" endPos="100000" dir="5400000" sy="-100000" algn="bl" rotWithShape="0"/></a:effectLst>"#;
 
 /// A path of the whole width of its shape's box, from `top` to `foot` hundredths of its height.
-fn band(top: u32, foot: u32) -> String {
+pub(super) fn band(top: u32, foot: u32) -> String {
     format!(
         r#"<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="100" h="100"><a:moveTo><a:pt x="0" y="{top}"/></a:moveTo><a:lnTo><a:pt x="100" y="{top}"/></a:lnTo><a:lnTo><a:pt x="100" y="{foot}"/></a:lnTo><a:lnTo><a:pt x="0" y="{foot}"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>"#
     )
 }
 
-fn outline(points: f64) -> String {
+pub(super) fn outline(points: f64) -> String {
     format!(
         r#"<a:ln w="{:.0}">{BLACK}<a:miter lim="800000"/></a:ln>"#,
         points * EMU_PER_PT
@@ -29,7 +29,7 @@ fn outline(points: f64) -> String {
 
 /// A shape whose box is `of`, turned by `turn` degrees, `inner` stating its geometry, fill, line
 /// and effects.
-fn shape(of: [f64; 4], turn: i64, inner: &str, text: &str) -> String {
+pub(super) fn shape(of: [f64; 4], turn: i64, inner: &str, text: &str) -> String {
     let [x, y, w, h] = of.map(|v| (v * EMU_PER_PT).round() as i64);
     let turn = turn * 60_000;
     format!(
@@ -38,7 +38,7 @@ fn shape(of: [f64; 4], turn: i64, inner: &str, text: &str) -> String {
 }
 
 /// A text body without insets of a line for each of `sizes`, in points.
-fn words(anchor: &str, sizes: &[u32]) -> String {
+pub(super) fn words(anchor: &str, sizes: &[u32]) -> String {
     let lines: String = sizes
         .iter()
         .map(|size| {
@@ -53,36 +53,40 @@ fn words(anchor: &str, sizes: &[u32]) -> String {
     )
 }
 
-/// Where the fade of the only reflection of `drawn` begins and ends down the slide, in points.
-fn fade(drawn: &Rendered) -> (f64, f64) {
-    let masks: Vec<_> = all(drawn)
-        .into_iter()
-        .filter_map(|(at, item)| match item {
-            Item::Group(group) => Some((at.then(group.transform), group.mask.as_deref()?)),
-            _ => None,
-        })
-        .collect();
-    let [(at, mask)] = masks.as_slice() else {
-        panic!("one reflection, not {}", masks.len());
-    };
-    let [Item::Group(laid)] = mask.items.as_slice() else {
-        panic!("the fade laid on the copy");
-    };
-    let [Item::Path(path)] = laid.items.as_slice() else {
-        panic!("one fade");
-    };
-    let Some(Paint::Linear(fade)) = path.fill.as_ref().map(|fill| &fill.paint) else {
-        panic!("a straight fade");
-    };
-    let on_page = |p: Point| at.then(laid.transform).apply(p).y / PX_PER_PT;
-    (on_page(fade.start), on_page(fade.end))
+/// Where the fades of the reflections of `drawn` begin and end down the slide, in points, in the
+/// order they are drawn.
+pub(super) fn fades(drawn: &Rendered) -> Vec<(f64, f64)> {
+    let mut out = Vec::new();
+    for (at, item) in all(drawn) {
+        let Item::Group(group) = item else { continue };
+        let Some(mask) = group.mask.as_deref() else {
+            continue;
+        };
+        let [Item::Group(laid)] = mask.items.as_slice() else {
+            panic!("the fade laid on the copy");
+        };
+        let [Item::Path(path)] = laid.items.as_slice() else {
+            panic!("one fade");
+        };
+        let Some(Paint::Linear(fade)) = path.fill.as_ref().map(|fill| &fill.paint) else {
+            panic!("a straight fade");
+        };
+        let at = at.then(group.transform).then(laid.transform);
+        let on_page = |p: Point| at.apply(p).y / PX_PER_PT;
+        out.push((on_page(fade.start), on_page(fade.end)));
+    }
+    out
 }
 
-fn assert_fades(drawn: &Rendered, (from, to): (f64, f64), what: &str) {
-    let (first, last) = fade(drawn);
+pub(super) fn assert_fades(drawn: &Rendered, expected: &[(f64, f64)], what: &str) {
+    let ours = fades(drawn);
     assert!(
-        (first - from).abs() < 0.3 && (last - to).abs() < 0.3,
-        "{what}: {first:.2} to {last:.2}, not {from} to {to}"
+        ours.len() == expected.len()
+            && ours
+                .iter()
+                .zip(expected)
+                .all(|(a, b)| (a.0 - b.0).abs() < 0.3 && (a.1 - b.1).abs() < 0.3),
+        "{what}: {ours:.2?}, not {expected:?}"
     );
 }
 
@@ -176,7 +180,7 @@ fn a_reflection_fades_across_the_outline_and_the_words() {
     for (what, of, inner, text, expected) in cases {
         assert_fades(
             &render_in(shape(of, 0, inner, &text), &fonts),
-            expected,
+            &[expected],
             what,
         );
     }
@@ -190,7 +194,7 @@ fn the_reflection_of_a_turned_shape_fades_down_the_page() {
     let inner = format!("{RECT}{away}");
     let of = [240.0, 40.0, 240.0, 80.0];
     let drawn = render_in(shape(of, 90, &inner, &words("t", &[40])), &Fonts::new());
-    assert_fades(&drawn, (240.0, 504.0), "words turned by a quarter");
+    assert_fades(&drawn, &[(240.0, 504.0)], "words turned by a quarter");
 }
 
 /// `@algn` names a point of the path, not of the shape's box, and the fade begins at the end of
@@ -209,7 +213,7 @@ fn a_reflection_is_laid_about_a_point_of_the_path() {
         let of = [60.0, 30.0, 600.0, 100.0];
         assert_fades(
             &render_in(shape(of, 0, &inner, ""), &Fonts::new()),
-            expected,
+            &[expected],
             point,
         );
     }
@@ -223,11 +227,11 @@ fn the_reflections_of_a_picture_and_of_a_line_count_their_lines() {
         outline(12.0)
     );
     let drawn = render_in(connector, &Fonts::new());
-    assert_fades(&drawn, (186.0, 348.0), "a line of 12 pt");
+    assert_fades(&drawn, &[(186.0, 348.0)], "a line of 12 pt");
     let framed = format!("{RECT}{}{EFFECT}", outline(24.0));
     let picture = pic_xml((80, 40, 800, 200), BLIP, STRETCH, &framed);
     let drawn = render(&fixture(picture, plain_png()));
-    assert_fades(&drawn, (204.0, 402.0), "a picture with a line of 24 pt");
+    assert_fades(&drawn, &[(204.0, 402.0)], "a picture with a line of 24 pt");
 }
 
 /// A shadow turned over stands under the foot of the path and of its line as a reflection does.

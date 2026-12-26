@@ -14,6 +14,7 @@ use super::{GroupScene, Place, Renderer, SlidePart};
 use crate::grayscale::{self, ColourMode, Shown};
 use crate::{canvas, ink, ole, table};
 use typecore_render::boxes::edit::Record;
+use typecore_render::effects::group::{GroupPlace, is_cast_together};
 use typecore_render::error::RenderError;
 use typecore_render::geometry::Geometry;
 use typecore_render::three_d::spec::scene_spec;
@@ -397,6 +398,7 @@ pub(crate) fn top_place<'a>(tree: &'a p::GroupShape) -> Place<'a> {
         ancestors: vec![presentation::group_view(tree)],
         stroke_scale: 1.0,
         scene: None,
+        grouped: false,
     }
 }
 
@@ -444,8 +446,9 @@ fn draw_group<'a>(
     } else {
         place.stroke_scale
     };
+    let view = presentation::group_view(group);
     let mut ancestors = Vec::with_capacity(place.ancestors.len() + 1);
-    ancestors.push(presentation::group_view(group));
+    ancestors.push(view);
     ancestors.extend(place.ancestors.iter().copied());
     let to_page = place.to_page.then(transform);
     let scene = match group
@@ -470,7 +473,9 @@ fn draw_group<'a>(
         ancestors,
         stroke_scale,
         scene,
+        grouped: is_cast_together(&view, place),
     };
+    let effects = r.enter_group(part, &view)?;
     let children = draw_children(
         r,
         walker,
@@ -480,7 +485,20 @@ fn draw_group<'a>(
         &format!("{key}."),
         false,
     )?;
-    let mut drawn = Group::new(children);
+    let items = match effects {
+        Some(effects) => r.leave_group(
+            effects,
+            GroupPlace {
+                frame: &frame,
+                inner,
+                to_page: place.to_page,
+            },
+            key,
+            children,
+        )?,
+        None => children,
+    };
+    let mut drawn = Group::new(items);
     drawn.transform = transform;
     drawn.key = Some(NodeKey::new(key)?);
     let named = group
@@ -503,6 +521,7 @@ pub(crate) fn draw_controls<'a>(
         ancestors: Vec::new(),
         stroke_scale: 1.0,
         scene: None,
+        grouped: false,
     };
     let mut items = Vec::new();
     for (index, control) in controls.control.iter().enumerate() {

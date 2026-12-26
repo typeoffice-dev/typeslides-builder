@@ -85,6 +85,7 @@ impl<'a> FrameContent<'a> for Walker<'a> {
             ancestors: vec![presentation::group_view(&shapes.tree)],
             stroke_scale: place.stroke_scale,
             scene: None,
+            grouped: false,
         };
         draw_children(
             r,

@@ -104,6 +104,7 @@ pub(crate) fn draw<'a>(
         ancestors: place.ancestors.clone(),
         stroke_scale: place.stroke_scale,
         scene: None,
+        grouped: place.grouped,
     };
     // Cells meet each other and the table's edge, so an axis-aligned table
     // draws its fills with crisp edges: antialiased, a fractional zoom

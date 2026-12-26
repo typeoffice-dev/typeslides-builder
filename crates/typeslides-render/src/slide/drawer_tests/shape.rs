@@ -241,8 +241,8 @@ fn slide_floods(f: &Fixture) -> Vec<String> {
     out
 }
 
-/// PowerPoint 16.114 for Mac drew a group's red outer shadow beside its shape's own blue
-/// one, and the red one alone under the group's other shape
+/// PowerPoint 16.114 for Mac drew a group's red outer shadow, cast from both of its shapes,
+/// beside the own blue one of a shape, and the red one alone under the other
 /// (`testing/powerpoint-probes/unprobed-rows`, `effects` slide 14).
 #[test]
 fn a_shape_takes_its_groups_effects_and_its_own() {
@@ -274,7 +274,7 @@ fn a_shape_takes_its_groups_effects_and_its_own() {
     });
     assert_eq!(
         floods.iter().filter(|c| *c == "FF0000").count(),
-        2,
+        1,
         "{floods:?}"
     );
     assert_eq!(

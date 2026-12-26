@@ -152,6 +152,7 @@ impl<'a> Cell<'_, 'a> {
             ancestors: self.table_place.ancestors.clone(),
             stroke_scale: self.table_place.stroke_scale,
             scene: None,
+            grouped: self.table_place.grouped,
         };
         let drawn = body_items(
             r,

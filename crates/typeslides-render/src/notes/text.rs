@@ -373,6 +373,7 @@ pub(crate) fn text_box<'p>(
         ancestors: Vec::new(),
         stroke_scale: 1.0,
         scene: None,
+        grouped: false,
     };
     let mut notes = Vec::new();
     let drawn = body_items(
