@@ -10,7 +10,7 @@ still frames, so the reference tool finds each step and transition as one run of
 Usage: python3 -I make_deck.py <out.pptx> [--filters | --shapes | --shapes-b | --shaped | --p14 |
 --p14-options | --presets | --presets-mirrored | --random | --builds | --measures | --morph | --morph-pictures |
 --show | --triggers | --pointer | --opening | --colours | --units | --iterated | --directions |
---conditions | --motion | --trees | --graphics | --diagrams <authored.pptx> | --chartex | --layouts | --timings | --cuts]; also writes
+--conditions | --motion | --trees | --copies | --graphics | --diagrams <authored.pptx> | --chartex | --layouts | --timings | --cuts]; also writes
 <out without .pptx>.json, the slides with their backgrounds, the length of each click step, the
 transition into each slide and its length, which `testing/reference playback` reads. `--filters` writes the playback-filters deck instead: the
 dissolve and random bars filters entering and leaving large and small boxes, the slides joined by
@@ -42,7 +42,8 @@ build decks, `--layouts` the layout and master timing deck. `--timings` writes t
 playback-timings deck: click steps PowerPoint replays at the times a slide's TIMING tag records,
 each slide's `recorded_ms` and its own `length_ms` (its `advTm`) in the JSON. `--cuts` writes the
 playback-cuts deck: a cut, a cut through black, and slides over a layout that states a transition,
-without one of their own and with one that names none.
+without one of their own and with one that names none. `--copies` writes the playback-copies deck: lists
+built by paragraph in shapes whose shadow or reflection draws the words a second time.
 """
 
 import json
@@ -633,6 +634,37 @@ def build_slides():
         out.append((name, rgb, steps, TRANSITION_MS if body else None, xml))
     # The movie ends soon after the last slide's last step: a still slide after it keeps that
     # step's end in the movie.
+    rgb = background(len(out))
+    out.append(("end", rgb, [], TRANSITION_MS, slide("", rgb, transition([], "<p:fade/>", FILTER_GAP_MS))))
+    return out
+
+
+SHADOW = (
+    '<a:outerShdw blurRad="0" dist="190500" dir="2700000" algn="tl" rotWithShape="0">'
+    '<a:srgbClr val="C00000"/></a:outerShdw>'
+)
+REFLECTION = (
+    '<a:reflection stA="80000" endA="0" endPos="100000" dir="5400000" sy="-100000" algn="bl" rotWithShape="0"/>'
+)
+# (name, box fill, effect, box, clicks): two paragraphs, one a click, in a shape its effect draws again.
+COPIES = [
+    ("shadow-of-words", None, SHADOW, TEXT_BOX, [click((fade, (2, i, i))) for i in range(2)]),
+    ("shadow-of-shape", "7F7F7F", SHADOW, TEXT_BOX, [click((fade, (2, i, i))) for i in range(2)]),
+    ("reflection", None, REFLECTION, (120, 60, 720, 210),
+     [click((fly_in("left"), (2, 0, 0))), click((fly_in("bottom"), (2, 1, 1)))]),
+]
+
+
+def copy_slides():
+    out = []
+    for name, fill, effect, box, clicks in COPIES:
+        rgb = background(len(out))
+        tree = text_box(2, box, WORDS[:2], ink(rgb), "l", fill).replace(
+            "</p:spPr>", f"<a:effectLst>{effect}</a:effectLst></p:spPr>")
+        steps = [step_ms(c) for c in clicks]
+        body = "<p:fade/>" if out else ""
+        xml = slide(tree, rgb, transition(steps, body, FILTER_GAP_MS), timing(clicks))
+        out.append((name, rgb, steps, TRANSITION_MS if body else None, xml))
     rgb = background(len(out))
     out.append(("end", rgb, [], TRANSITION_MS, slide("", rgb, transition([], "<p:fade/>", FILTER_GAP_MS))))
     return out
@@ -2470,6 +2502,7 @@ def main(path, mode=None, authored=None):
             "--conditions": condition_slides,
             "--motion": motion_slides,
             "--trees": tree_slides,
+            "--copies": copy_slides,
         }.get(mode, slides)()
     if len({case[1] for case in cases}) != len(cases):
         raise SystemExit("two slides share a background")
