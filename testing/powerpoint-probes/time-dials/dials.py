@@ -78,6 +78,11 @@ class Tree:
     """The time nodes of one slide, numbered as they are made: 1 is the root and 2 the main
     sequence."""
 
+    # Whether the deck is for a slide show (../slideshow/record.py), which replays nothing recorded:
+    # the clock then starts with the slide, in a group beside the main sequence, and the slides hold
+    # no event list.
+    shown = False
+
     def __init__(self):
         self.last = 2
 
@@ -149,8 +154,10 @@ class Tree:
         shown by hand), then the `media` nodes."""
         clock = ""
         if clocked:
-            effect = self.effect(self.turn(CLOCK, CLOCK_TURN, CLOCK_MS), node_type="clickEffect")
-            clock = self.trigger(CLOCK, [self.group([effect])])
+            effect = self.effect(self.turn(CLOCK, CLOCK_TURN, CLOCK_MS), str(CLOCK_AT) if self.shown else "0", node_type="clickEffect")
+            clock = self.group([effect])
+            if not self.shown:
+                clock = self.trigger(CLOCK, [clock])
         return (
             '<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>'
             f"{''.join(sequences)}{clock}{media}</p:childTnLst></p:cTn></p:par></p:tnLst>{builds}</p:timing>"
@@ -248,7 +255,8 @@ def moving_on(case):
 def slide_part(case, rgb):
     shapes = "".join(dial(spid, case.turned.get(spid, 0)) for spid in (*case.dials, CLOCK))
     shapes += "".join(box(spid, f"button {spid}", rect, solid("303030")) for spid, rect in BUTTONS.items())
-    events = "" if case.events is None else event_list([("onClick", CLOCK_AT, CLOCK), *case.events])
+    recorded = case.events is not None and not Tree.shown
+    events = event_list([("onClick", CLOCK_AT, CLOCK), *case.events]) if recorded else ""
     listed = f"<p:extLst>{events}</p:extLst>" if events else ""
     return (
         "<?xml version='1.0' encoding='UTF-8' standalone='yes'?>\n"
