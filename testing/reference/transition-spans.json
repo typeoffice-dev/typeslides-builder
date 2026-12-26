@@ -31,6 +31,10 @@
   0.015,
   1
  ],
+ "conveyor(dir=r)": [
+  0.015,
+  1
+ ],
  "cover(dir=l)": [
   0.146,
   0.988
@@ -59,6 +63,10 @@
   0.031,
   0.988
  ],
+ "doors(dir=horz)": [
+  0.015,
+  0.708
+ ],
  "doors(dir=vert)": [
   0.032,
   0.708
@@ -75,9 +83,17 @@
   0.015,
   1
  ],
+ "ferris(dir=r)": [
+  0.014,
+  1
+ ],
  "flash": [
   0.015,
   0.89
+ ],
+ "flip(dir=l)": [
+  0.015,
+  0.988
  ],
  "flip(dir=r)": [
   0.015,
@@ -87,13 +103,37 @@
   0.015,
   0.989
  ],
+ "flythrough(dir=out,hasBounce=1)": [
+  0.015,
+  1
+ ],
  "gallery(dir=l)": [
+  0.015,
+  1
+ ],
+ "gallery(dir=r)": [
   0.015,
   1
  ],
  "glitter(dir=l,pattern=diamond)": [
   0.015,
   0.939
+ ],
+ "glitter(dir=l,pattern=hexagon)": [
+  0.015,
+  0.972
+ ],
+ "glitter(dir=r,pattern=diamond)": [
+  0.031,
+  1
+ ],
+ "glitter(dir=u,pattern=diamond)": [
+  0.015,
+  0.988
+ ],
+ "glitter(dir=u,pattern=hexagon)": [
+  0.015,
+  0.988
  ],
  "honeycomb": [
   0.015,
@@ -107,12 +147,36 @@
   0.015,
   0.988
  ],
+ "pan(dir=l)": [
+  0.015,
+  0.988
+ ],
  "plus": [
   0.048,
   0.956
  ],
  "prism(dir=l)": [
   0.014,
+  1
+ ],
+ "prism(dir=l,isContent=1)": [
+  0.014,
+  1
+ ],
+ "prism(dir=l,isInverted=1)": [
+  0.014,
+  1
+ ],
+ "prism(dir=r)": [
+  0.015,
+  0.988
+ ],
+ "prism(dir=u)": [
+  0.015,
+  1
+ ],
+ "prism(dir=u,isContent=1,isInverted=1)": [
+  0.015,
   1
  ],
  "prstTrans(invX=1,invY=1,prst=airplane)": [
@@ -247,6 +311,14 @@
   0.015,
   1
  ],
+ "ripple(dir=ld)": [
+  0.001,
+  1
+ ],
+ "ripple(dir=ru)": [
+  0.001,
+  1
+ ],
  "shred(dir=in,pattern=strip)": [
   0.015,
   1
@@ -271,7 +343,19 @@
   0.081,
   0.955
  ],
+ "switch(dir=l)": [
+  0.002,
+  1
+ ],
  "switch(dir=r)": [
+  0.015,
+  1
+ ],
+ "vortex(dir=d)": [
+  0.015,
+  1
+ ],
+ "vortex(dir=l)": [
   0.015,
   1
  ],
@@ -279,9 +363,17 @@
   0.015,
   1
  ],
+ "vortex(dir=u)": [
+  0.015,
+  1
+ ],
  "warp(dir=in)": [
   0.015,
   0.989
+ ],
+ "warp(dir=out)": [
+  0.015,
+  0.988
  ],
  "wedge": [
   0.048,
@@ -305,6 +397,10 @@
  ],
  "wheelReverse(spokes=1)": [
   0.016,
+  0.988
+ ],
+ "window(dir=horz)": [
+  0.015,
   0.988
  ],
  "window(dir=vert)": [

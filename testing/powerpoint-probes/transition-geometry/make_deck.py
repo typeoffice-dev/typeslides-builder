@@ -7,18 +7,21 @@ A point `(u, v)` of a slide, 0 to 1 across and down, is drawn `(0.8 u, 1, 0.8 v)
 number and `(0.8 u, 0.8 v, 1)` on those of even number: the greater of green and blue names the slide,
 its value the brightness, and the other two over it the point.
 
-Usage: python3 -I make_deck.py <out.pptx> <background|content|options|content-options|narrow|inverted|inverted-tall|classic> [<ms>]
+Usage: python3 -I make_deck.py <out.pptx> <background|content|options|content-options|narrow|presets-narrow|presets-mirrored|inverted|inverted-tall|classic> [<ms> [<part> <parts>]]
 - `background`: every p14 transition, the p15 presets and newsflash with their default options over
   slides whose background is the picture, a fade before the first and after every fourth;
 - `content`: the same over slides of a flat background with the picture as their one shape;
 - `options`, `content-options`: the transitions' other options, over either kind of slide;
 - `narrow`: the p14 transitions of `content` on slides of 4:3, which tell what is measured in slide
   widths from what is measured in heights;
+- `presets-narrow`, `presets-mirrored`: the p15 presets on slides of 4:3; and those `options` leaves out,
+  turned over top to bottom and both ways, over the slides of `content`;
 - `inverted`, `inverted-tall`: the prism seen from inside on slides of 4:3 and 3:4, which tell how far
   back it is pushed by the size of its faces, and the reveal to the right and through black;
 - `classic`: the transitions of ECMA-376 with a course of their own, over the slides of `background`.
-Each transition lasts `ms` (4000 unless given) and its slide rests 500 ms. Beside the deck a JSON file
-names each slide and its transition.
+Each transition lasts `ms` (4000 unless given) and its slide rests 500 ms. With `part` (from 1) and `parts`
+the deck holds that share of them, for a movie that is over sooner. Beside the deck a JSON file names
+each slide and its transition.
 """
 
 import json
@@ -46,7 +49,7 @@ NS = (
 SIZE = (1920, 1080)
 # The slide's width and height in pt, and those of the modes on other slides.
 WIDE, NARROW, TALL = (960, 540), (720, 540), (540, 720)
-SIZES = {"narrow": NARROW, "inverted": NARROW, "inverted-tall": TALL}
+SIZES = {"narrow": NARROW, "presets-narrow": NARROW, "inverted": NARROW, "inverted-tall": TALL}
 REST_MS = 500
 PRESETS = (
     "fallOver", "drape", "curtains", "wind", "prestige", "fracture", "crush", "peelOff", "pageCurlDouble",
@@ -100,7 +103,6 @@ def options():
     out += [(f"glitter-hexagon-{d}", f'<p14:glitter dir="{d}" pattern="hexagon"/>') for d in "lu"]
     out += [("warp-out", '<p14:warp dir="out"/>'), ("flythrough-out", '<p14:flythrough dir="out"/>')]
     out += [(f"flythrough-bounce-{d}", f'<p14:flythrough dir="{d}" hasBounce="1"/>') for d in ("in", "out")]
-    out += [(f"{name}-plain", f"<p14:{name}/>") for name in ("switch", "flip", "ferris", "gallery", "conveyor")]
     out += [("shred-strip-out", '<p14:shred pattern="strip" dir="out"/>')]
     out += [(f"shred-rectangle-{d}", f'<p14:shred pattern="rectangle" dir="{d}"/>') for d in ("in", "out")]
     out += [("reveal-r", '<p14:reveal thruBlk="0" dir="r"/>')]
@@ -108,6 +110,14 @@ def options():
     out += [(f"{name}-invX", f'<p15:prstTrans prst="{name}" invX="1"/>') for name in PRESETS]
     out += [(f"{name}-invY", f'<p15:prstTrans prst="{name}" invY="1"/>') for name in ("fallOver", "drape", "wind", "airplane")]
     return out
+
+
+def mirrored():
+    """The presets with the values of `invY` that `options` leaves out, alone and with `invX`."""
+    done = [name for name, _ in options()]
+    ways = (("invY", 'invY="1"'), ("both", 'invX="1" invY="1"'))
+    kinds = [(f"{name}-{way}", f'<p15:prstTrans prst="{name}" {attrs}/>') for name in PRESETS for way, attrs in ways]
+    return [k for k in kinds if k[0] not in done]
 
 
 def picture(even):
@@ -172,7 +182,7 @@ def sized(size):
     return {name: text.encode()}
 
 
-def main(path, mode, ms=4000):
+def main(path, mode, ms=4000, part=1, parts=1):
     cases = [("start", "")]
     kinds = options() if mode.endswith("options") else CLASSIC if mode == "classic" else DEFAULTS
     size = SIZES.get(mode, WIDE)
@@ -180,8 +190,14 @@ def main(path, mode, ms=4000):
         kinds = [k for k in kinds if "<p14:" in k[1]]
     if mode == "content-options":
         kinds = [k for k in kinds if k[0].split("-")[0] in ("prism", "window", "ferris", "conveyor", "pan", "flythrough")]
+    if mode == "presets-narrow":
+        kinds = [k for k in kinds if "<p15:" in k[1]]
+    if mode == "presets-mirrored":
+        kinds = mirrored()
     if mode.startswith("inverted"):
         kinds = [k for k in options() if k[0].startswith(("prism-inverted", "reveal-r", "reveal-black-l"))]
+    share = -(-len(kinds) // parts)
+    kinds = kinds[(part - 1) * share:part * share]
     for i, case in enumerate(kinds):
         if i % 4 == 0:
             cases.append((f"fade-{i // 4}", "<p:fade/>"))
@@ -192,7 +208,7 @@ def main(path, mode, ms=4000):
     for number, (_, body) in enumerate(cases, 1):
         media = "even.png" if number % 2 == 0 else "odd.png"
         rels = relationships(("rId1", LAYOUT_REL, "../slideLayouts/slideLayout1.xml"), ("rId2", IMAGE_REL, f"../media/{media}"))
-        slides.append(Slide(slide(number, body, ms, mode.startswith("content") or mode in SIZES, size), rels, {media: pictures[media]}))
+        slides.append(Slide(slide(number, body, ms, mode.startswith(("content", "presets")) or mode in SIZES, size), rels, {media: pictures[media]}))
     write_deck(BASE, path, slides, replace=sized(size))
     with open(os.path.splitext(path)[0] + ".json", "w", encoding="utf-8") as f:
         json.dump([{"name": name, "transition_ms": ms if body else 0, "rest_ms": REST_MS} for name, body in cases], f, indent=1)
@@ -200,4 +216,4 @@ def main(path, mode, ms=4000):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], *(int(a) for a in sys.argv[3:4]))
+    main(sys.argv[1], sys.argv[2], *(int(a) for a in sys.argv[3:6]))

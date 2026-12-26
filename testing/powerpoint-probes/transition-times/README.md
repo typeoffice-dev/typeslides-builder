@@ -9,14 +9,17 @@ python3 -I make_deck.py <work-dir>/times-spans.pptx spans
 python3 -I read.py <work-dir>/times-spans.mp4 <work-dir>/times-spans.json --spans ../../reference/transition-spans.json
 ```
 
+The same with `options` for `spans` adds the other options of the PowerPoint 2010 transitions to the file.
+
 `<work-dir>` is a folder PowerPoint opens files of (`../playback/README.md`). `make_deck.py` writes slides
 of two dials of `../time-dials`, one turned by the slide's first step and one by a recorded click, with a
 transition between each two: the dials of the slide before stop where it starts, those of the slide after
-start where it ends. `spans` holds each transition of the playback VRT's decks once, 2 s long; `lengths`
-fades, wipes and pushes of 500 to 1700 ms between slides of 700 to 1300 ms, whose times are no whole
-number of frames. `read.py` prints each transition's start and end by the dials, and the shares of its
-stated length at which the frame first leaves the slide before and last differs from the slide after, seen
-as the reference tool sees a frame (thumbnails of 8 by 8 pixel means, past 4 levels).
+start where it ends. `spans` holds each transition of the playback VRT's decks once, 2 s long, and
+`options` those of the deck of the options (`playback-p14-options`); `lengths` fades, wipes and pushes of
+500 to 1700 ms between slides of 700 to 1300 ms, whose times are no whole number of frames. `read.py`
+prints each transition's start and end by the dials, and the shares of its stated length at which the
+frame first leaves the slide before and last differs from the slide after, seen as the reference tool sees
+a frame (thumbnails of 8 by 8 pixel means, past 4 levels).
 
 ## Results
 
