@@ -7,8 +7,8 @@ use typecore_color::{ResolvedColor, Rgb};
 use crate::colour::{ColourSpace, ColourStep};
 use crate::filter::{FilterSpec, Side};
 use crate::state::{ActiveFilter, ShapeState};
-use crate::tests::{deck, effect, rect, show_to, slide_xml, timing, two_boxes};
-use crate::{At, SlideTimeline};
+use crate::tests::{deck, effect, holds, rect, rest, show_to, slide_xml, timing, two_boxes};
+use crate::{At, SlideTimeline, play};
 
 const TARGET: &str = r#"<p:tgtEl><p:spTgt spid="2"/></p:tgtEl>"#;
 
@@ -841,4 +841,22 @@ fn a_growth_a_path_and_a_place_bounce_too() {
         grown > 0.03 && moved > grown && moved < 0.05,
         "{grown} {moved}"
     );
+}
+
+#[test]
+fn an_element_whose_place_or_size_is_past_every_number_is_left_out_alone() {
+    // A finite share of the slide whose length in px is not finite.
+    for property in ["ppt_x", "ppt_y", "ppt_w", "ppt_h"] {
+        let set = format!(
+            r#"<p:set><p:cBhvr><p:cTn id="12" dur="1"{HOLD}/>{TARGET}<p:attrNameLst><p:attrName>{property}</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="1e307"/></p:to></p:set>"#
+        );
+        let effect = effect(10, 9, "emph", "clickEffect", &set);
+        let d = deck(&[two_boxes("", &timing(&[vec![effect]]))]);
+        let tl = SlideTimeline::read(&d, 0).expect("reads");
+        let drawn = play(&rest(&d, 0), &tl, &At::step(1, 500)).expect("the slide is drawn");
+        let key = |spid: &str| &tl.targets()[spid].key;
+        let left_out: Vec<&String> = drawn.skipped.iter().map(|s| &s.key).collect();
+        assert_eq!(left_out, [key("2")], "{property}");
+        assert!(!holds(&drawn.frame.list, key("2")), "{property}");
+    }
 }

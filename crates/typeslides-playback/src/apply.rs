@@ -7,8 +7,8 @@
 use std::collections::BTreeMap;
 
 use typecore_draw::{
-    Affine, DisplayList, Filter, Group, ImageData, Input, Item, Mask, MaskKind, Opacity, Picture,
-    Primitive, Rect, Stroke, Transfer,
+    Affine, DisplayList, DrawError, Filter, Group, ImageData, Input, Item, Mask, MaskKind, Opacity,
+    Picture, Primitive, Rect, Stroke, Transfer,
 };
 use typecore_render::renderer::copied_key;
 
@@ -154,6 +154,11 @@ fn wrapped(
     }
     let mut g = Group::new(vec![item]);
     g.transform = to_local.then(placed(w.state, rest)).then(at);
+    if !g.transform.is_finite() {
+        return Err(PlaybackError::Draw(DrawError::NotFinite(
+            "an element's place or size",
+        )));
+    }
     g.opacity = Opacity::new(opacity.clamp(0.0, 1.0)).map_err(PlaybackError::Draw)?;
     Ok(Some(Item::Group(g)))
 }
