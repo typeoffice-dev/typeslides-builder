@@ -299,6 +299,9 @@ fn run_against_print(
     let mut tolerances = match fs::read_to_string(&path) {
         Ok(text) => print::read_tolerances(&text, record)?,
         Err(e) if e.kind() == ErrorKind::NotFound && record => BTreeMap::new(),
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            return Err("--against print needs recorded prints: `testing/reference print` writes them under powerpoint-print/ and `--record` writes print.tsv".into());
+        }
         Err(e) => return Err(format!("{}: {e}", path.display()).into()),
     };
     let references = manifest.join("powerpoint-print");

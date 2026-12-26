@@ -145,10 +145,11 @@ A tolerance is the count measured on the slide, never below its noise.
 ## Notes pages and handouts
 
 `--against print` compares every page PowerPoint printed under `powerpoint-print/` (or the deck
-folders named) with ours. The references are `testing/reference print --repo-root testing`'s
-output, one folder per deck at its path under `testing/` without `.pptx` and one folder per output
-below it (`notes`, `handouts-N`): `page-N.png`, `reference.json` and `fonts.txt`. Each page is drawn
-in the faces PowerPoint printed with, found as for the slides (「The faces」):
+folders named) with ours. It needs recorded prints and refuses to run without `print.tsv`. The
+references are `testing/reference print --repo-root testing`'s output, one folder per deck at its
+path under `testing/` without `.pptx` and one folder per output below it (`notes`, `handouts-N`):
+`page-N.png`, `reference.json` and `fonts.txt`. Each page is drawn in the faces PowerPoint printed
+with, found as for the slides (「The faces」):
 
 - a notes page is drawn by `typecore-raster` onto the paper PowerPoint printed on, scaled,
   keeping its proportions, into the paper less 18 pt on every edge and centred
