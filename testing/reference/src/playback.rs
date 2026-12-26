@@ -122,6 +122,9 @@ pub struct PlannedSlide {
     /// How long the slide stays after its transition (`length_ms`), in ms, when its `advTm` is
     /// not its steps and their gaps: a slide whose clicks a `TIMING` tag records at its own times.
     pub length_ms: Option<u32>,
+    /// When each step starts (`starts`), in ms into a slide that comes in at once, where what a step
+    /// shows does not tell: one that rests on its way, or ends before its time.
+    pub starts: Option<Vec<u32>>,
 }
 
 /// The plan `text` holds.
@@ -156,9 +159,26 @@ pub fn read_plan(text: &str) -> Result<Vec<PlannedSlide>, String> {
                     .and_then(|v| u32::try_from(v).ok()),
                 transition: s["transition"].as_str().map(str::to_owned),
                 length_ms: s["length_ms"].as_u64().and_then(|v| u32::try_from(v).ok()),
+                starts: planned_starts(s)?,
             })
         })
         .collect()
+}
+
+/// When the steps of the plan's slide `s` start, one for each of them.
+fn planned_starts(s: &Value) -> Result<Option<Vec<u32>>, String> {
+    let Some(starts) = s["starts"].as_array() else {
+        return Ok(None);
+    };
+    let starts: Option<Vec<u32>> = starts
+        .iter()
+        .map(|v| v.as_u64().and_then(|v| u32::try_from(v).ok()))
+        .collect();
+    let steps = s["steps"].as_array().map_or(0, Vec::len);
+    match starts {
+        Some(starts) if starts.len() == steps && s["transition_ms"].is_null() => Ok(Some(starts)),
+        _ => Err("plan: a start for each step of a slide without a transition".into()),
+    }
 }
 
 /// The gap the plan's slides hold around each click step (`gap_ms`), in ms: each slide stays
@@ -385,6 +405,91 @@ fn start_of(before: i64, after: i64, length: i64, span: Option<[f64; 2]>) -> i64
     }
 }
 
+/// `ms` in half ticks.
+fn half_ticks(frames: &Frames, ms: u32) -> i64 {
+    i64::from(ms) * 2 * i64::try_from(frames.ticks_per_second).unwrap_or(i64::MAX) / 1000
+}
+
+/// Half way between the frame `f` and the one before it, in half ticks: when what `f` is the first
+/// to show began.
+fn half_before(frames: &Frames, f: usize) -> i64 {
+    match f.checked_sub(1) {
+        Some(before) => frames.pts[before] + frames.pts[f],
+        None => 3 * frames.pts[f] - frames.pts.get(1).copied().unwrap_or(frames.pts[f]),
+    }
+}
+
+/// When each slide of `plan` that states its steps' starts comes in, in half ticks: at the first of
+/// the frames before its first still state (of `runs`) that show it.
+fn slide_starts(
+    frames: &Frames,
+    plan: &[PlannedSlide],
+    runs: &[(usize, usize)],
+) -> BTreeMap<usize, i64> {
+    let shown = |f: usize| slide_of(plan, frames.corner[f]);
+    let mut starts = BTreeMap::new();
+    for &(a, b) in runs {
+        let Some(slide) = shown(a.midpoint(b)) else {
+            continue;
+        };
+        if plan[slide - 1].starts.is_some() {
+            starts.entry(slide).or_insert_with(|| {
+                let first = (0..a).rev().take_while(|&f| shown(f) == Some(slide)).last();
+                half_before(frames, first.unwrap_or(a))
+            });
+        }
+    }
+    starts
+}
+
+/// `runs` without the still states a step whose start is planned rests in on its way.
+fn without_rests(
+    frames: &Frames,
+    plan: &[PlannedSlide],
+    slides: &BTreeMap<usize, i64>,
+    mut runs: Vec<(usize, usize)>,
+) -> Vec<(usize, usize)> {
+    runs.retain(|&(a, b)| {
+        !slides.iter().any(|(&slide, &comes)| {
+            let planned = &plan[slide - 1];
+            let starts = planned.starts.iter().flatten();
+            starts.zip(&planned.steps).any(|(&start, &length)| {
+                let from = comes + half_ticks(frames, start);
+                let to = from + half_ticks(frames, length);
+                2 * frames.pts[a] >= from && 2 * frames.pts[b] <= to
+            })
+        })
+    });
+    runs
+}
+
+/// Starts the steps whose starts are planned there, all as much later as the movie plays them: the
+/// middle one of how much later each seems to start by what it shows.
+fn start_as_planned(
+    frames: &Frames,
+    plan: &[PlannedSlide],
+    slides: &BTreeMap<usize, i64>,
+    changes: &mut [Change],
+) {
+    let planned = |c: &Change| {
+        let start = plan[c.slide - 1].starts.as_ref()?.get(c.step? - 1)?;
+        Some(slides.get(&c.slide)? + half_ticks(frames, *start))
+    };
+    let mut later: Vec<i64> = changes
+        .iter()
+        .filter_map(|c| Some(c.start - planned(c)?))
+        .collect();
+    later.sort_unstable();
+    let Some(&later) = later.get(later.len() / 2) else {
+        return;
+    };
+    for change in changes {
+        if let Some(start) = planned(change) {
+            change.start = start + later;
+        }
+    }
+}
+
 /// [`read_timeline`] with frames within `still` of the one before taken as still and the
 /// transitions placed by `spans`.
 pub fn read_timeline_within(
@@ -393,7 +498,9 @@ pub fn read_timeline_within(
     still: u8,
     spans: &Spans,
 ) -> Result<Timeline, String> {
-    let merged = plan_stills(frames, plan, still);
+    let runs = plan_stills(frames, plan, still);
+    let slides = slide_starts(frames, plan, &runs);
+    let merged = without_rests(frames, plan, &slides, runs);
     // The plan's changes in order.
     let mut expected = Vec::new();
     for (s, slide) in plan.iter().enumerate() {
@@ -472,12 +579,12 @@ pub fn read_timeline_within(
             .or_else(|| (first..after.first).rev().find(shows))
             .unwrap_or(first);
         // In half ticks: the midpoints between frames are whole numbers.
-        let half_before = frames.pts[first - 1] + frames.pts[first];
+        let half_before = half_before(frames, first);
         let half_after = match frames.pts.get(last + 1) {
             Some(next) => frames.pts[last] + next,
             None => 2 * frames.pts[last],
         };
-        let planned = i64::from(length) * 2 * ticks / 1000;
+        let planned = half_ticks(frames, length);
         // A cut shows at once, whatever its name.
         let span = match (step, &plan[slide - 1].transition) {
             (None, Some(name)) if length > 0 => Some(spans.of(name)?),
@@ -492,6 +599,7 @@ pub fn read_timeline_within(
             start: start_of(half_before, half_after, planned, span),
         });
     }
+    start_as_planned(frames, plan, &slides, &mut changes);
     Ok(Timeline { changes, stills })
 }
 
