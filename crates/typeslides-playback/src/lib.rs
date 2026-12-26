@@ -126,6 +126,8 @@ mod online_tests;
 #[cfg(test)]
 mod paragraph_tests;
 #[cfg(test)]
+mod piece_tests;
+#[cfg(test)]
 mod placeholder_tests;
 #[cfg(test)]
 mod planes_tests;
@@ -196,8 +198,8 @@ pub use state::{ActiveFilter, At, ShapeState, SlideState, Style, TriggerAt};
 pub use summary::SlideSummary;
 pub use targets::{DrawnParts, Rest, Target};
 use time::NEVER;
-use timeline::MAX_COPIES;
 pub use timeline::Unplayed;
+use timeline::{Copies, Timeline};
 use transition::Transition;
 pub use transition::{
     MorphOption, TransitionKind, random_choices, random_pick, stated_duration, transition,
@@ -604,19 +606,21 @@ impl SlideTimeline {
     /// the slide at rest, draws in groups of their own.
     #[must_use]
     pub fn state_in(&self, rest: &Frame, at: &At) -> SlideState {
-        let (targets, missing) = self.targets_in(rest.parts());
-        self.state_over(&targets, missing, at)
+        let timeline = self.timing.at(at.course.as_ref());
+        let (targets, missing) = self.targets_in(&timeline, rest.parts());
+        self.state_over(&timeline, &targets, missing, at)
     }
 
-    /// The state at `at` of `targets`, with `missing` reported among what is approximated.
+    /// The state at `at` of `targets`, which `timeline` names, with `missing` reported among what is
+    /// approximated.
     fn state_over(
         &self,
+        timeline: &Timeline,
         targets: &BTreeMap<String, Target>,
         missing: Vec<Unplayed>,
         at: &At,
     ) -> SlideState {
-        let timeline = self.timing.at(at.course.as_ref());
-        let mut state = state::state(&timeline, targets, self.size, self.seed, at);
+        let mut state = state::state(timeline, targets, self.size, self.seed, at);
         if !missing.is_empty() {
             state.approximated.extend(missing);
             state.approximated.sort();
@@ -626,12 +630,13 @@ impl SlideTimeline {
     }
 
     /// The shapes the slide's effects target and the ranges of their paragraphs its drawing at
-    /// rest holds as `parts`, and a report of each range it does not draw apart.
-    fn targets_in(
-        &self,
+    /// rest holds as `parts`, and a report of each range it does not draw apart. `timeline` is the
+    /// one the position is played from: what plays on the lines of a range is counted in it.
+    fn targets_in<'s>(
+        &'s self,
+        timeline: &Timeline,
         parts: DrawnParts<'_>,
-    ) -> (Cow<'_, BTreeMap<String, Target>>, Vec<Unplayed>) {
-        let timeline = &self.timing.timeline;
+    ) -> (Cow<'s, BTreeMap<String, Target>>, Vec<Unplayed>) {
         if timeline.ranges.is_empty() && timeline.units.is_empty() && timeline.graphics.is_empty() {
             return (Cow::Borrowed(&self.targets), Vec::new());
         }
@@ -639,25 +644,25 @@ impl SlideTimeline {
         let mut missing = Vec::new();
         let boxes = targets::BoxIndex::of(parts.text);
         // What the behaviours of the slide play on, line by line.
-        let mut played = 0_usize;
+        let mut played = Copies::default();
         for (id, unit) in &timeline.units {
             let shape = self.targets.get(&unit.shape);
             let mut found = shape
                 .map(|shape| targets::unit_targets(unit, shape, &boxes))
                 .unwrap_or_default();
             if let (Some(shape), 2..) = (shape, found.len()) {
-                let more = played.saturating_add(found.len().saturating_mul(unit.named));
-                if more > MAX_COPIES {
-                    found = targets::unit_target(unit, shape, &boxes)
-                        .into_iter()
-                        .collect();
-                    missing.push(Unplayed {
-                        target: Some(unit.shape.clone()),
-                        what: "a character range over more lines than its effects play apart, \
-                               played as one piece",
-                    });
-                } else {
-                    played = more;
+                match played.on_each(unit.named, found.len()) {
+                    Some(more) => played = more,
+                    None => {
+                        found = targets::unit_target(unit, shape, &boxes)
+                            .into_iter()
+                            .collect();
+                        missing.push(Unplayed {
+                            target: Some(unit.shape.clone()),
+                            what: "a character range over more lines than its effects play apart, \
+                                   played as one piece",
+                        });
+                    }
                 }
             }
             if found.is_empty() {
@@ -819,21 +824,16 @@ fn played(
     at: &At,
     redraw: Option<&dyn Redraw>,
 ) -> Result<Played, PlaybackError> {
-    let (targets, missing) = timeline.targets_in(rest.parts());
-    let mut state = timeline.state_over(&targets, missing, at);
+    let course = timeline.timing.at(at.course.as_ref());
+    let (targets, missing) = timeline.targets_in(&course, rest.parts());
+    let mut state = timeline.state_over(&course, &targets, missing, at);
     let mut skipped = Vec::new();
     let mut faces = rest.faces.clone();
     let styled = state.shapes.values().any(|s| !s.style.is_rest());
     let restyled = match redraw {
         Some(redraw) if styled => {
-            let (list, skipped_redraw) = redraw::redrawn(
-                &rest.list,
-                &mut faces,
-                &timeline.timing.timeline,
-                &targets,
-                &state,
-                redraw,
-            )?;
+            let (list, skipped_redraw) =
+                redraw::redrawn(&rest.list, &mut faces, &course, &targets, &state, redraw)?;
             skipped.extend(skipped_redraw);
             list
         }

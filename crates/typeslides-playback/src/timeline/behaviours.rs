@@ -9,6 +9,7 @@ use typeslides_model::schema::p;
 
 use super::iterate::MAX_COPIES;
 use super::reader::{Context, Reader};
+use super::work::Copies;
 use super::{Action, Behaviour, Calc, Key, Pair, Property, TextRange, UnitTarget, Value};
 use crate::clock::MediaCall;
 use crate::colour::{ColourBy, ColourSpace};
@@ -143,9 +144,7 @@ impl Reader<'_> {
                                 // The id comes from the range's bounds, so a range named again
                                 // is the same target and its letters are counted once.
                                 let id = format!("{spid}#c{first}-{end}");
-                                if let Some(known) = self.units.get_mut(&id) {
-                                    known.named += 1;
-                                } else {
+                                if !self.units.contains_key(&id) {
                                     let count = self.letters_count(&spid, chars.clone())?;
                                     // Each letter is a target of its own: a range counts against
                                     // the budget iterated effects copy into.
@@ -162,7 +161,7 @@ impl Reader<'_> {
                                         shape: spid,
                                         units,
                                         by_line,
-                                        named: 1,
+                                        named: Copies::default(),
                                     };
                                     self.units.insert(id.clone(), target);
                                 }

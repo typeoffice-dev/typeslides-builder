@@ -14,6 +14,7 @@ mod iterate;
 mod reader;
 mod spans;
 mod starts;
+mod work;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
@@ -35,9 +36,11 @@ use crate::input::TriggerEvent;
 use crate::targets::ShapeText;
 use crate::time::Nested;
 use conditions::Standing;
+#[cfg(test)]
 pub(crate) use iterate::MAX_COPIES;
 use reader::{Found, Reader, children, hidden_when_stopped};
 pub(crate) use spans::Span;
+pub(crate) use work::Copies;
 
 /// Something of a slide's timing the playback reads and does not play.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -340,8 +343,8 @@ pub(crate) struct UnitTarget {
     pub units: Vec<(usize, TextUnit, Range<usize>)>,
     /// Whether each line of them plays about its own middle; else all of them about one.
     pub by_line: bool,
-    /// How many behaviours name them: each plays on every line.
-    pub named: usize,
+    /// The behaviours that name them where they play by line: each plays on every line.
+    pub named: Copies,
 }
 
 impl UnitTarget {
@@ -409,6 +412,28 @@ pub(crate) struct Timeline {
 
 impl Timeline {
     /// Every step, click of a trigger sequence and what plays beside them.
+    fn each_step(&self) -> impl Iterator<Item = &Step> {
+        self.steps
+            .iter()
+            .chain(self.triggers.iter().flat_map(|t| &t.clicks))
+            .chain(std::iter::once(&self.beside))
+    }
+
+    /// `units` with the behaviours of the steps that name those that play line by line.
+    fn named(&self, mut units: BTreeMap<String, UnitTarget>) -> BTreeMap<String, UnitTarget> {
+        if units.values().any(|unit| unit.by_line) {
+            for behaviour in self.each_step().flat_map(|step| &step.behaviours) {
+                if let Some(unit) = units.get_mut(&behaviour.target)
+                    && unit.by_line
+                {
+                    unit.named = unit.named.more(behaviour);
+                }
+            }
+        }
+        units
+    }
+
+    /// Every step, click of a trigger sequence and what plays beside them.
     fn each_step_mut(&mut self) -> impl Iterator<Item = &mut Step> {
         self.steps
             .iter_mut()
@@ -418,10 +443,7 @@ impl Timeline {
 
     /// The effect sounds the slide plays, as [`Level::sound`] names them.
     pub(crate) fn sounds(&self) -> impl Iterator<Item = &str> {
-        self.steps
-            .iter()
-            .chain(self.triggers.iter().flat_map(|t| &t.clicks))
-            .chain(std::iter::once(&self.beside))
+        self.each_step()
             .flat_map(|step| &step.behaviours)
             .filter(|b| b.action == Action::Command(MediaCall::Sound))
             .map(|b| b.target.as_str())
@@ -513,7 +535,7 @@ pub(crate) fn read(
         out.awaits = reader.awaits;
         out.linked = reader.linked;
         out.ranges = reader.ranges;
-        out.units = reader.units;
+        out.units = out.named(reader.units);
         out.graphics = reader.graphics;
         out.spans = reader.spans;
         out.texts = found

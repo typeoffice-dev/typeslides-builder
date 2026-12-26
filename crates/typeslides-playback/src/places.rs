@@ -44,8 +44,9 @@ impl SlideTimeline {
     /// comes to rest.
     #[must_use]
     pub fn places(&self, parts: DrawnParts<'_>, at: &At) -> Places {
-        let (targets, missing) = self.targets_in(parts);
-        let state = self.state_over(&targets, missing, at);
+        let timeline = self.timing.at(at.course.as_ref());
+        let (targets, missing) = self.targets_in(&timeline, parts);
+        let state = self.state_over(&timeline, &targets, missing, at);
         let mut places = Places::default();
         for (id, shape) in &state.shapes {
             let Some(target) = targets.get(id) else {
