@@ -93,7 +93,8 @@ pub struct TimedCall {
     pub spid: String,
     pub call: MediaCall,
     /// The file's length, in ms: the `dur` of a play command (`playFrom`), which PowerPoint
-    /// writes as the file's length; `None` for another command.
+    /// writes as the file's length; `None` for one of 1 ms, which PowerPoint for Mac writes for a
+    /// recording whatever its length, and for another command.
     pub length: Option<f64>,
 }
 
