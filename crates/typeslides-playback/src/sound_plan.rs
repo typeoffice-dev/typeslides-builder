@@ -40,6 +40,18 @@ impl PlannedSound {
         Some((self.part()? * self.object.plays? - self.into).max(0.0))
     }
 
+    /// Where in its file it stands `played` ms after its start and its gain there, 0 to 1; `None`
+    /// once it has played out.
+    #[must_use]
+    pub fn heard(&self, played: f64) -> Option<(f64, f64)> {
+        if self.lasts().is_some_and(|lasts| played >= lasts) {
+            return None;
+        }
+        let part = self.part();
+        let at = self.object.in_part(self.into + played, part);
+        Some((self.object.trim.0 + at, self.object.gain_at(at, part)))
+    }
+
     /// The sounds of slide `index` of `deck` that start by the time of its steps, in timing order.
     /// A recorded narration is no sound of the slide's, and one that starts on a click on its
     /// picture has no time of its own.

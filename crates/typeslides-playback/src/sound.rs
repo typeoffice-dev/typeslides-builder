@@ -98,6 +98,38 @@ pub struct MediaObject {
     pub ends: MediaEnds,
 }
 
+impl MediaObject {
+    /// The point of the part the trim leaves, `part` ms long, once `played` ms of its plays have
+    /// passed: the part's end once they are over.
+    pub(crate) fn in_part(&self, played: f64, part: Option<f64>) -> f64 {
+        match part.filter(|part| *part > 0.0) {
+            Some(part) if self.plays.is_some_and(|plays| played >= part * plays) => part,
+            Some(part) => played % part,
+            None => played,
+        }
+    }
+
+    /// The gain `at` ms into that part: the volume times the fades over it
+    /// (docs/design/playback.md, 「소리」 「재생」).
+    pub(crate) fn gain_at(&self, at: f64, part: Option<f64>) -> f64 {
+        if self.mute {
+            return 0.0;
+        }
+        let (fade_in, fade_out) = self.fade;
+        let mut gain = self.volume;
+        if fade_in > 0.0 && at < fade_in {
+            gain *= at / fade_in;
+        }
+        if let Some(part) = part
+            && fade_out > 0.0
+            && at > part - fade_out
+        {
+            gain *= ((part - at) / fade_out).max(0.0);
+        }
+        gain.clamp(0.0, 1.0)
+    }
+}
+
 /// The events of the slide that end a media node (the conditions of its `p:endCondLst` on
 /// `p:sldTgt`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

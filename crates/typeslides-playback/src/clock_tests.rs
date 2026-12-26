@@ -1280,6 +1280,30 @@ fn the_sounds_that_start_by_a_step_are_planned_with_their_times() {
 }
 
 #[test]
+fn a_planned_sound_stands_in_its_file_where_the_clock_plays_it() {
+    let mut sound = SoundPlan::new(&sounding_deck()).slide(0)[0].clone();
+    sound.object.trim = (1000.0, 2000.0);
+    sound.object.fade = (1000.0, 2000.0);
+    sound.object.volume = 0.8;
+    // The part is 7 s: it fades in for one and out for two, and starts over.
+    assert_eq!(sound.heard(0.0), Some((1000.0, 0.0)));
+    assert_eq!(sound.heard(500.0), Some((1500.0, 0.4)));
+    assert_eq!(sound.heard(3000.0), Some((4000.0, 0.8)));
+    assert_eq!(sound.heard(6000.0), Some((7000.0, 0.4)));
+    assert_eq!(sound.heard(7500.0), Some((1500.0, 0.4)));
+    // Played once, it is heard until its part is over.
+    sound.object.plays = Some(1.0);
+    sound.into = 3000.0;
+    assert_eq!(sound.heard(0.0), Some((4000.0, 0.8)));
+    assert_eq!(sound.heard(4000.0), None);
+    sound.object.mute = true;
+    assert_eq!(sound.heard(0.0), Some((4000.0, 0.0)));
+    // A file whose length nobody stated goes on.
+    sound.length = None;
+    assert_eq!(sound.heard(60_000.0), Some((64_000.0, 0.0)));
+}
+
+#[test]
 fn an_edit_reads_the_sounds_of_the_slides_it_changed() {
     let mut d = sounding_deck();
     let mut plan = SoundPlan::new(&d);

@@ -315,42 +315,16 @@ impl Playing {
 
     /// The point in the span at `now`.
     fn in_span(&self, now: u64) -> f64 {
-        let played = self.played(now);
-        match self.span() {
-            Some(span) if span > 0.0 => {
-                if self.over(now) {
-                    span
-                } else {
-                    played % span
-                }
-            }
-            _ => played,
-        }
+        self.object.in_part(self.played(now), self.span())
     }
 
     fn file_at(&self, now: u64) -> f64 {
         self.object.trim.0 + self.in_span(now)
     }
 
-    /// The gain at `now`: the volume times the fades over the span (docs/design/playback.md,
-    /// 「소리」 「재생」).
+    /// The gain at `now`.
     fn gain(&self, now: u64) -> f64 {
-        if self.object.mute {
-            return 0.0;
-        }
-        let at = self.in_span(now);
-        let (fade_in, fade_out) = self.object.fade;
-        let mut gain = self.object.volume;
-        if fade_in > 0.0 && at < fade_in {
-            gain *= at / fade_in;
-        }
-        if let Some(span) = self.span()
-            && fade_out > 0.0
-            && at > span - fade_out
-        {
-            gain *= ((span - at) / fade_out).max(0.0);
-        }
-        gain.clamp(0.0, 1.0)
+        self.object.gain_at(self.in_span(now), self.span())
     }
 
     fn fading(&self, now: u64) -> bool {
