@@ -93,7 +93,7 @@ fn listed(child: &p::GroupShapeChoiceChoice) -> Option<(OutlineRow, &p::Shape)> 
 
 /// The elements of `tree` the outline lists, each with its place in it: the title first, then
 /// the bodies in the tree's order.
-fn places(tree: &p::GroupShape) -> Vec<(usize, OutlineRow, &p::Shape)> {
+pub(crate) fn places(tree: &p::GroupShape) -> Vec<(usize, OutlineRow, &p::Shape)> {
     let mut out: Vec<(usize, OutlineRow, &p::Shape)> = tree
         .choice
         .iter()
@@ -106,7 +106,7 @@ fn places(tree: &p::GroupShape) -> Vec<(usize, OutlineRow, &p::Shape)> {
 }
 
 /// The shape tree of the slide at `index`.
-fn tree_of(deck: &Deck, index: usize) -> Option<&p::GroupShape> {
+pub(crate) fn tree_of(deck: &Deck, index: usize) -> Option<&p::GroupShape> {
     let slide = &deck.slides.get(index)?.slide;
     slide.c_sld.as_deref()?.sp_tree.as_deref()
 }

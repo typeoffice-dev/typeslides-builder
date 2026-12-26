@@ -49,11 +49,13 @@ mod ink;
 pub(crate) mod notes;
 mod ole;
 mod outline_view;
+pub mod print;
 mod slide;
 mod table;
 #[cfg(test)]
 #[path = "../../typeslides-model/tests/typecore/mod.rs"]
 mod typecore_dir;
+mod units;
 
 #[cfg(test)]
 mod test_support;
