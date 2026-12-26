@@ -7,8 +7,8 @@ use typeslides_model::deck::Deck;
 use typeslides_model::read_part;
 use typeslides_render::{letter_key, paragraph_key, word_key};
 
-use crate::paragraph_tests::{fade_paragraph, paragraphs, text_box};
-use crate::tests::{deck, effect, holds, slide_xml, timing};
+use crate::paragraph_tests::{self, fade_paragraph, paragraphs, text_box};
+use crate::tests::{deck, effect, holds, raster, slide_xml, timing};
 use crate::unit_tests::{fade_by, rest};
 use crate::{At, SlideTimeline, play};
 
@@ -172,6 +172,44 @@ fn a_paragraph_moves_in_its_reflection_as_it_moves_in_the_shape() {
     );
     // The reflection turns the shape over, so the same change in it is a move up on the slide.
     assert_eq!(change(&list, &copy_key(&own, 1)), moved);
+}
+
+/// The pixels of the only slide of `d` drawn whole, its text in no groups for playback.
+fn whole(d: &Deck) -> Vec<u8> {
+    let frame = paragraph_tests::rest(d, 0, false);
+    let r = typecore_raster::render(&frame.list, &frame.faces, 1.0).expect("rasters");
+    r.premultiplied().to_vec()
+}
+
+#[test]
+fn a_list_by_paragraph_draws_the_words_that_have_come_and_their_shadows_alone() {
+    let shadow = format!(r#"<a:outerShdw dist="127000" dir="0">{BLACK}</a:outerShdw>"#);
+    let list = |lines: &[&str], effects: &str| {
+        text_box(2, lines).replace(
+            "</p:spPr>",
+            &format!("<a:effectLst>{effects}</a:effectLst></p:spPr>"),
+        )
+    };
+    for effects in [shadow.as_str(), REFLECTION] {
+        let clicks = [
+            vec![fade_paragraph(10, 2, 0)],
+            vec![fade_paragraph(20, 2, 1)],
+        ];
+        let d = slide(&list(&["Alpha", "Bravo"], effects), &clicks);
+        let tl = SlideTimeline::read(&d, 0).expect("reads");
+        let frame = rest(&d, 0, &tl);
+        let pixels = |step| raster(&play(&frame, &tl, &At::step(step, 1000)).expect("plays")).0;
+        assert!(
+            pixels(0) == whole(&slide("", &[])),
+            "no word and no shadow before the first click"
+        );
+        assert!(pixels(2) == whole(&d), "the slide at rest after the last");
+        // A reflection fades over the whole text's height, the lines still to come included.
+        if effects == shadow {
+            let first = whole(&slide(&list(&["Alpha", ""], effects), &[]));
+            assert!(pixels(1) == first, "the first line and its shadow alone");
+        }
+    }
 }
 
 #[test]
