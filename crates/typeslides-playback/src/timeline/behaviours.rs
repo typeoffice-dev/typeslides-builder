@@ -134,17 +134,17 @@ impl Reader<'_> {
                                     self.unplayed(Some(&spid), "a character range out of bounds");
                                     return None;
                                 };
+                                // `end` is not in the range, and one that ends before it starts
+                                // names the whole text as one piece; one that covers no letter
+                                // plays nothing (PowerPoint 16.114,
+                                // `testing/powerpoint-probes/time-dials`).
+                                let by_line = first <= end;
+                                let chars = if by_line { first..end } else { 0..usize::MAX };
                                 // The id comes from the range's bounds, so a range named again
                                 // is the same target and its letters are counted once.
                                 let id = format!("{spid}#c{first}-{end}");
                                 if !self.units.contains_key(&id) {
-                                    let Some(count) = self.letters_count(&spid, first..end) else {
-                                        self.unplayed(
-                                            Some(&spid),
-                                            "a character range out of bounds",
-                                        );
-                                        return None;
-                                    };
+                                    let count = self.letters_count(&spid, chars.clone())?;
                                     // Each letter is a target of its own: a range counts against
                                     // the budget iterated effects copy into.
                                     if self.copies.saturating_add(count) > MAX_COPIES {
@@ -155,9 +155,13 @@ impl Reader<'_> {
                                         return None;
                                     }
                                     self.copies += count;
-                                    let units = self.letters_in(&spid, first..end)?;
-                                    self.units
-                                        .insert(id.clone(), UnitTarget { shape: spid, units });
+                                    let units = self.letters_in(&spid, chars)?;
+                                    let target = UnitTarget {
+                                        shape: spid,
+                                        units,
+                                        by_line,
+                                    };
+                                    self.units.insert(id.clone(), target);
                                 }
                                 id
                             }

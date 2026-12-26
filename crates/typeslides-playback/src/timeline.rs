@@ -336,6 +336,8 @@ pub(crate) struct UnitTarget {
     /// Runs of units, each `(paragraph, unit, indices)`: a range of the paragraph's units of
     /// that kind, so a character range over many letters is held in one run per paragraph.
     pub units: Vec<(usize, TextUnit, Range<usize>)>,
+    /// Whether each line of them plays about its own middle; else all of them about one.
+    pub by_line: bool,
 }
 
 impl UnitTarget {

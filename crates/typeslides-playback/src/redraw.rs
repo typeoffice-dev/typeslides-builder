@@ -22,7 +22,7 @@ use crate::Frame;
 use crate::colour::{ColourStep, colour};
 use crate::error::{PlaybackError, Skipped};
 use crate::state::{SlideState, Style};
-use crate::targets::Target;
+use crate::targets::{Target, is_piece};
 use crate::timeline::{TextRange, Timeline, UnitTarget};
 use typecore_render::merge::{absorb, replaced};
 
@@ -110,7 +110,8 @@ pub(crate) fn redrawn(
     let mut skipped = Vec::new();
     let mut elements: BTreeMap<String, Styled<'_>> = BTreeMap::new();
     for (id, shape) in &state.shapes {
-        if shape.style.is_rest() || !shape.visible {
+        // The first piece of a range over several lines stands for all of its letters.
+        if shape.style.is_rest() || !shape.visible || is_piece(id) {
             continue;
         }
         let Some(target) = targets.get(id) else {
