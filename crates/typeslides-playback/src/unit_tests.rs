@@ -291,6 +291,24 @@ fn a_break_between_paragraphs_takes_a_word_turn_and_white_space_no_letter_turn()
 }
 
 #[test]
+fn an_iterate_over_a_text_without_letters_plays_once() {
+    for unit in ["wd", "lt"] {
+        for text in [&[""][..], &["", ""][..]] {
+            let iterate = format!(r#"<p:iterate type="{unit}"><p:tmPct val="50000"/></p:iterate>"#);
+            let d = slide(text, &fade_by(10, 2, 600, &iterate));
+            let tl = SlideTimeline::read(&d, 0).expect("reads");
+            assert_eq!(tl.step_end(1), Some(600), "{unit} over {text:?}");
+            assert_eq!(
+                tl.clips().steps[1].clips().count(),
+                1,
+                "{unit} over {text:?}"
+            );
+            assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
+        }
+    }
+}
+
+#[test]
 fn an_iterate_over_too_many_units_plays_once_and_is_reported() {
     let letters = "a".repeat(2100);
     let d = slide(
