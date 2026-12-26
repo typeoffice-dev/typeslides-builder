@@ -350,6 +350,15 @@ fn each_shape_in(value: &mut Prop, each: &mut dyn FnMut(&mut String)) {
             for (name, v) in entries.iter_mut() {
                 match v {
                     Prop::String(shape) if name == "spid" => each(shape),
+                    // The shape of a bookmark (`p14:bmkTgt`) reads as a number, the others as a text.
+                    Prop::Number(number) if name == "spid" => {
+                        let stated = number.to_string();
+                        let mut shape = stated.clone();
+                        each(&mut shape);
+                        if shape != stated {
+                            *v = Prop::String(shape);
+                        }
+                    }
                     other => each_shape_in(other, each),
                 }
             }

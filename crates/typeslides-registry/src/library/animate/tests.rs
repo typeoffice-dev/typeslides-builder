@@ -47,16 +47,21 @@ fn shapes() -> Vec<Child> {
     .collect()
 }
 
-/// The picture of a sound with the bookmarks `names`, a second apart.
-fn sound(key: &str, names: &[&str]) -> Child {
+/// A sound with the bookmarks `names`, a second apart.
+fn sound_call(key: &str, names: &[&str]) -> Node {
     let frame = ["x", "y", "width", "height"].map(|side| (side, "1cm".into()));
     let marks = names.iter().enumerate();
     let marks = marks.map(|(i, name)| object([("name", (*name).into()), ("at", n(i as f64))]));
-    let call = Node::new("Sound")
+    Node::new("Sound")
         .keyed(key)
         .prop("src", "media/tone.mp3".into())
         .prop("frame", object(frame))
-        .prop("bookmarks", Prop::List(marks.collect()));
+        .prop("bookmarks", Prop::List(marks.collect()))
+}
+
+/// The picture of such a sound.
+fn sound(key: &str, names: &[&str]) -> Child {
+    let call = sound_call(key, names);
     let sound = Sound::read(&call).unwrap_or_else(|(prop, why)| panic!("{prop} {why}"));
     let picture = sound.picture(&registry(), &call, key, None);
     Child::from(picture.expect("a picture"))
@@ -367,6 +372,21 @@ fn the_effects_of_a_bookmark_play_in_a_sequence_the_bookmark_starts() {
         "{}",
         sequences[0]
     );
+}
+
+#[test]
+fn a_bookmark_names_its_sound_beside_the_nodes_that_play_it() {
+    let mut shapes = shapes();
+    shapes.push(Child::from(sound_call("tone", &["Here"])));
+    let call = animate(vec![effect(
+        "Zoom",
+        &[("trigger", bookmark("tone", "Here"))],
+    )]);
+    let slide = written(&shapes, &call, None).unwrap_or_else(|f| panic!("{f:?}"));
+    let tone = quoted(&slide, "<p:cNvPr id=\"")[4];
+    assert_eq!(slide.matches("<p:cMediaNode ").count(), 1, "{slide}");
+    let named = quoted(&slide, "<p14:bmkTgt spid=\"");
+    assert_eq!(named, [tone, tone], "{slide}");
 }
 
 /// PowerPoint repairs a slide whose timing names a bookmark its media does not have.
