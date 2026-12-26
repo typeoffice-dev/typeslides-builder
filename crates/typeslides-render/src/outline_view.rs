@@ -1,6 +1,6 @@
 //! A slide as the outline view lists it (PowerPoint 16.114, measured): the words of its title
-//! placeholder, then the paragraphs of its body and subtitle placeholders in the order of its
-//! shape tree, one under the other in a column as wide as the pane. Every word is set in the
+//! placeholder, then the paragraphs of its body and subtitle placeholders in the order of their
+//! indices, one under the other in a column as wide as the pane. Every word is set in the
 //! pane's faces, at the pane's one size and in the pane's one colour, a title's bold and every
 //! other regular; a run's italic stays. A paragraph keeps its bullet or its number, and the pane
 //! indents it by its level alone: a bullet stands where the words of a paragraph without one
@@ -89,6 +89,13 @@ impl OutlineRow {
             _ => None,
         }
     }
+
+    /// What the placeholders of a slide the outline lists are sorted by, whatever their order in
+    /// the shape tree: the title first, then the bodies by their index `idx`.
+    #[must_use]
+    pub fn order(self, idx: Option<i64>) -> (bool, i64) {
+        (self != OutlineRow::Title, idx.unwrap_or_default())
+    }
 }
 
 /// What the outline lists of `child`, or nothing.
@@ -101,8 +108,8 @@ fn listed(child: &p::GroupShapeChoiceChoice) -> Option<(OutlineRow, &p::Shape)> 
     (row == OutlineRow::Title || shape.tx_body.is_some()).then_some((row, shape))
 }
 
-/// The elements of `tree` the outline lists, each with its place in it: the title first, then
-/// the bodies in the tree's order.
+/// The elements of `tree` the outline lists, each with its place in it, in the outline's order
+/// ([`OutlineRow::order`]).
 pub(crate) fn places(tree: &p::GroupShape) -> Vec<(usize, OutlineRow, &p::Shape)> {
     let mut out: Vec<(usize, OutlineRow, &p::Shape)> = tree
         .choice
@@ -110,8 +117,10 @@ pub(crate) fn places(tree: &p::GroupShape) -> Vec<(usize, OutlineRow, &p::Shape)
         .enumerate()
         .filter_map(|(i, c)| listed(c).map(|(row, shape)| (i, row, shape)))
         .collect();
-    // A stable sort keeps the bodies in the tree's order behind the title.
-    out.sort_by_key(|(_, row, _)| *row != OutlineRow::Title);
+    out.sort_by_key(|(_, row, shape)| {
+        let ph = Placed::Shape(shape).placeholder();
+        row.order(ph.and_then(|ph| ph.idx))
+    });
     out
 }
 
