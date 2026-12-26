@@ -92,6 +92,8 @@ mod condition_tests;
 #[cfg(test)]
 mod container_tests;
 #[cfg(test)]
+mod copies_tests;
+#[cfg(test)]
 mod follow_tests;
 #[cfg(test)]
 mod graphic_tests;

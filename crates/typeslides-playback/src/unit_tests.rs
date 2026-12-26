@@ -19,7 +19,7 @@ use crate::timeline::UnitTarget;
 use crate::{At, Frame, SlideTimeline, play};
 
 /// The slide at `index` drawn at rest as its timeline asks, with the app font set.
-fn rest(deck: &Deck, index: usize, timeline: &SlideTimeline) -> Frame {
+pub(crate) fn rest(deck: &Deck, index: usize, timeline: &SlideTimeline) -> Frame {
     with_fonts(|text| {
         let options = timeline.drawing(&RenderOptions {
             text: Some(text),
@@ -31,7 +31,7 @@ fn rest(deck: &Deck, index: usize, timeline: &SlideTimeline) -> Frame {
 
 /// A fade entrance of shape `spid` lasting `dur`, played over its text by `iterate` (a whole
 /// `p:iterate`), as PowerPoint writes 「페이드」 set to play by word or by letter.
-fn fade_by(id: u32, spid: u32, dur: u32, iterate: &str) -> String {
+pub(crate) fn fade_by(id: u32, spid: u32, dur: u32, iterate: &str) -> String {
     let target = format!(r#"<p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl>"#);
     format!(
         r#"<p:par><p:cTn id="{id}" presetID="10" presetClass="entr" presetSubtype="0" fill="hold" grpId="0" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst>{iterate}<p:childTnLst><p:set><p:cBhvr><p:cTn id="{}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>{target}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set><p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="{}" dur="{dur}"/>{target}</p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par>"#,
