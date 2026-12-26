@@ -17,6 +17,7 @@ use crate::solid::{Camera, Point3};
 
 mod airplane;
 mod blown;
+mod broken;
 mod crumpled;
 mod curl;
 mod curtains;
@@ -25,6 +26,7 @@ mod pulled;
 
 use self::airplane::airplane_cells;
 use self::blown::{BLOWN_STEPS, blown, blown_light};
+use self::broken::broken;
 use self::crumpled::{CRUMPLE_STEPS, crumpled, crumpled_light};
 use self::curl::{DRAPE_SEEN, drape, peel};
 use self::curtains::{CURTAIN_STEPS, curtain, curtain_light};
@@ -55,6 +57,8 @@ pub enum Sheet {
     Wind,
     /// The outgoing slide is crumpled into a ball that falls.
     Crush,
+    /// The outgoing slide is broken into pieces that fly apart and fall.
+    Fracture,
 }
 
 /// How far before the slide the camera stands, in slide heights.
@@ -271,6 +275,10 @@ pub(crate) fn draw(
                 .iter()
                 .map(|f| f.cell(crumpled_light(u, f)))
                 .collect();
+            (b, stage.laid(Group::new(a.to_vec()), cells)?)
+        }
+        Sheet::Fracture => {
+            let cells = broken(&stage, u);
             (b, stage.laid(Group::new(a.to_vec()), cells)?)
         }
         Sheet::PageCurlDouble => return page(&stage, a, b, u),

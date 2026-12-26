@@ -3,6 +3,7 @@
 use typecore_draw::{Item, Point, Rect, WarpCell};
 
 use super::airplane::airplane;
+use super::broken::pieces;
 use super::curl::{drape, peel};
 use super::curtains::curtain;
 use super::page::{PAGE_STEPS, page_places};
@@ -12,7 +13,7 @@ const SLIDES: [Rect; 2] = [
     Rect::new(0.0, 0.0, 960.0, 540.0),
     Rect::new(0.0, 0.0, 720.0, 540.0),
 ];
-const SHEETS: [Sheet; 10] = [
+const SHEETS: [Sheet; 11] = [
     Sheet::FallOver,
     Sheet::Drape,
     Sheet::PeelOff,
@@ -23,6 +24,7 @@ const SHEETS: [Sheet; 10] = [
     Sheet::Prestige,
     Sheet::Wind,
     Sheet::Crush,
+    Sheet::Fracture,
 ];
 
 /// The cells of every warp drawn at `u`.
@@ -169,5 +171,21 @@ fn a_curtain_follows_from_the_top_and_swings_past() {
         assert!(bottom < top - 0.05, "and swings past: {top} {bottom}");
         let (top, bottom) = edge(right, 0.67);
         assert!(bottom > top + 0.05, "and back: {top} {bottom}");
+    }
+}
+
+#[test]
+fn the_pieces_of_a_broken_slide_make_up_the_slide() {
+    for aspect in [16.0 / 9.0, 4.0 / 3.0] {
+        let area: f64 = pieces(aspect)
+            .iter()
+            .flat_map(|(shape, _)| {
+                shape
+                    .windows(2)
+                    .skip(1)
+                    .map(|pair| twice_area([shape[0], pair[0], pair[1]]) / 2.0)
+            })
+            .sum();
+        assert!((area - aspect).abs() < 1e-9, "{area} of {aspect}");
     }
 }
