@@ -13,6 +13,7 @@
 #   typeslides_ppt_refuse_if_blocked <deck>... || exit 3   # BLOCKED: a dialog up, or the deck open
 #   typeslides_ppt_watch <deck>...        # decks (by file name) closed on every way out
 #   typeslides_ppt_osascript <seconds> <out file> <osascript arguments...>   # 124 when stopped
+#   typeslides_ppt_tool <tool.swift> <out> || exit 1   # an input tool built with events.swift
 #   typeslides_ppt_close_left || exit 4   # closes and watches the decks now
 #
 # typeslides_ppt_lock also installs the exit path: on any exit (an error, a signal, the end) it waits for
@@ -46,6 +47,11 @@ _typeslides_ppt_with_decks() {
     done < "$TYPESLIDES_PPT_STATE/decks"
   fi
   _typeslides_ppt "$@" ${decks[@]+"${decks[@]}"}
+}
+
+# Builds the input tool $1 into $2 together with events.swift, unless it is newer than both.
+typeslides_ppt_tool() {
+  _typeslides_ppt tool "$1" "$2"
 }
 
 # Whether this process runs under a holder of the lock.

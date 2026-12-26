@@ -124,14 +124,10 @@ class Probe:
         left, top, scale = self.rect()
         x, y = left + x_pt * scale, top + y_pt * scale
         for dx in (-6, 0):
-            subprocess.run(
-                ["osascript", "-l", "JavaScript", "-e",
-                 'ObjC.import("CoreGraphics"); function run(argv) { $.CGEventPost(0, '
-                 "$.CGEventCreateMouseEvent(null, 5, {x: parseFloat(argv[0]), y: parseFloat(argv[1])}, 0)); }",
-                 str(x + dx), str(y)], check=True, timeout=20)
+            powerpoint.post([self.mouse, "move", x + dx, y], timeout=20)
             time.sleep(0.4)
         time.sleep(0.8)
-        subprocess.run([self.mouse, "click", str(x), str(y)], check=True)
+        powerpoint.post([self.mouse, "click", x, y])
         time.sleep(3.0)
 
     def press(self, deck, case):
@@ -328,7 +324,11 @@ def main():
 
 if __name__ == "__main__":
     powerpoint.hold_lock()
-    with powerpoint.Session() as session:
-        for deck in DECKS:
-            session.watch(deck)
-        main()
+
+    def reading():
+        with powerpoint.Session() as session:
+            for deck in DECKS:
+                session.watch(deck)
+            main()
+
+    powerpoint.undisturbed(reading)

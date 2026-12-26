@@ -1,31 +1,19 @@
 // Synthesized input for slide-show measurements.
 // inp key <code> [cmd|shift|opt|ctrl ...] | inp move x y | inp click x y | inp rclick x y
-// inp drag x1 y1 x2 y2 [steps] | inp poly x1 y1 x2 y2 ... (pressed polyline) | inp type <digits>
+// inp poly x1 y1 x2 y2 ... (pressed polyline) | inp polys <moves> <us apart> x1 y1 x2 y2 ...
+// inp type <digits> | inp front (posts nothing: whether an event would be posted)
+// Every event is posted through ../lib/events.swift: exit code 3 where PowerPoint is not in front or
+// does not own the topmost window at the point.
 import CoreGraphics
 import Foundation
-import AppKit
-// Refuse to post anything unless PowerPoint is the frontmost application.
-func ensureFront() {
-  let id = "com.microsoft.Powerpoint"
-  for _ in 0..<20 {
-    if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == id { return }
-    NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.activate()
-    usleep(150_000)
-  }
-  FileHandle.standardError.write("PowerPoint is not frontmost\n".data(using: .utf8)!)
-  exit(3)
-}
+
 let src = CGEventSource(stateID: .hidSystemState)
 var a = CommandLine.arguments; a.removeFirst()
-if a[0] != "front" { ensureFront() } else { ensureFront(); exit(0) }
-func post(_ e: CGEvent?) { e?.post(tap: .cghidEventTap) }
-func mouse(_ t: CGEventType, _ p: CGPoint, _ b: CGMouseButton = .left) { post(CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: b)) }
-func key(_ c: CGKeyCode, _ f: CGEventFlags) {
-  let d = CGEvent(keyboardEventSource: src, virtualKey: c, keyDown: true); d?.flags = f; post(d); usleep(50_000)
-  let u = CGEvent(keyboardEventSource: src, virtualKey: c, keyDown: false); u?.flags = f; post(u); usleep(80_000)
-}
+func mouse(_ t: CGEventType, _ p: CGPoint) { Events.pointer(t, p, source: src) }
+func key(_ c: CGKeyCode, _ f: CGEventFlags) { Events.key(c, flags: f, source: src); usleep(80_000) }
 let digits: [Character: CGKeyCode] = ["0":29,"1":18,"2":19,"3":20,"4":21,"5":23,"6":22,"7":26,"8":28,"9":25]
-switch a[0] {
+switch a.first ?? "" {
+case "front": Events.ask()
 case "key":
   var f = CGEventFlags()
   for m in a.dropFirst(2) { switch m { case "cmd": f.insert(.maskCommand); case "shift": f.insert(.maskShift); case "opt": f.insert(.maskAlternate); case "ctrl": f.insert(.maskControl); default: break } }
@@ -39,7 +27,7 @@ case "click", "rclick":
   let p = CGPoint(x: Double(a[1])!, y: Double(a[2])!)
   mouse(.mouseMoved, p); usleep(300_000)
   if a[0] == "click" { mouse(.leftMouseDown, p); usleep(80_000); mouse(.leftMouseUp, p) }
-  else { mouse(.rightMouseDown, p, .right); usleep(80_000); mouse(.rightMouseUp, p, .right) }
+  else { mouse(.rightMouseDown, p); usleep(80_000); mouse(.rightMouseUp, p) }
 case "poly", "polys":
   var rest = Array(a.dropFirst()); var n = 30; var us: useconds_t = 12_000
   if a[0] == "polys" { n = Int(rest[0])!; us = useconds_t(rest[1])!; rest.removeFirst(2) }

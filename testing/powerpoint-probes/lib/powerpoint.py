@@ -19,21 +19,27 @@ Shell scripts source `powerpoint.sh`, which calls this file's command line:
     python3 -I powerpoint.py close [--closed-log FILE] [--quiet S] DECK...   # exits 4 when stuck
     python3 -I powerpoint.py wait-pending [--output FILE] [--limit S] DECK...
     python3 -I powerpoint.py escape | screen
+    python3 -I powerpoint.py tool SOURCE OUT         # an input tool built with events.swift
     python3 -I powerpoint.py keep-awake              # until it is ended or somebody is at the machine
 
 A DECK is a presentation's file name (`case.pptx`); it also names PowerPoint's repaired copy,
-titled `<deck>  -  복구됨`. PowerPoint's pid is looked up whenever it is needed and never kept,
+titled `<deck>  -  복구됨`. A tool that posts pointer or key events is built by `tool`, run by
+`post()` and posts nothing while PowerPoint is not in front (events.swift); a reading ended by that is
+read again (`undisturbed()`). PowerPoint's pid is looked up whenever it is needed and never kept,
 since PowerPoint is relaunched now and then. Nothing here sends PowerPoint an AppleEvent while it
 is not running: an AppleEvent launches it in front of the person's work.
 """
 
 import argparse
 import fcntl
+import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -253,6 +259,52 @@ def screen_windows() -> str:
         return ""
     r = subprocess.run([str(SCREEN)], capture_output=True, text=True, check=False)
     return r.stdout.strip()
+
+
+class Disturbed(Exception):
+    """A tool posted nothing more because PowerPoint was not in front, or not on top at the point
+    (events.swift): what is being read has been disturbed and is read again, never carried on."""
+
+
+def tool(source: str, out: str) -> str:
+    """The input tool `source` built into `out` together with events.swift, unless `out` is newer
+    than both; answers `out`."""
+    parts = [Path(source), Path(__file__).resolve().parent / "events.swift"]
+    if os.path.exists(out) and all(os.path.getmtime(out) > part.stat().st_mtime for part in parts):
+        return out
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with tempfile.TemporaryDirectory() as work:
+        # Statements outside a function are taken only from a file of this name.
+        entry = os.path.join(work, "main.swift")
+        shutil.copy(source, entry)
+        subprocess.run(["swiftc", "-O", "-o", os.path.abspath(out), entry, str(parts[1])], check=True)
+    return out
+
+
+def post(command: list[str], timeout: float = 60) -> str:
+    """Runs an input tool and answers what it printed; raises Disturbed where it refused to post."""
+    r = subprocess.run([str(word) for word in command], capture_output=True, text=True, timeout=timeout, check=False)
+    if r.returncode == 3:
+        raise Disturbed(r.stderr.strip())
+    if r.returncode != 0:
+        raise RuntimeError(f"{' '.join(map(str, command[1:]))}: {r.stderr.strip()}")
+    return r.stdout
+
+
+def undisturbed(reading, times: int = 3, rest: float = 20, within: float = 600):
+    """Runs `reading`, which leaves nothing open on its way out, from its start again when it was
+    disturbed: `times` times at most, and not once `within` s have passed since the first start.
+    Answers what it answered."""
+    begun = time.monotonic()
+    for left in reversed(range(times)):
+        try:
+            return reading()
+        except Disturbed as error:
+            again = left > 0 and time.monotonic() - begun < within
+            print(json.dumps({"disturbed": str(error), "read_again": again}, ensure_ascii=False), flush=True)
+            if not again:
+                raise
+        time.sleep(rest)
 
 
 def launch() -> bool:
@@ -560,6 +612,9 @@ def main(argv: list[str]) -> int:
     sub.add_parser("escape")
     sub.add_parser("screen")
     sub.add_parser("keep-awake")
+    p = sub.add_parser("tool")
+    p.add_argument("source")
+    p.add_argument("out")
     p = sub.add_parser("blocked")
     p.add_argument("decks", nargs="*")
     p = sub.add_parser("dialog")
@@ -589,6 +644,12 @@ def main(argv: list[str]) -> int:
         shown = screen_windows()
         if shown:
             print(shown)
+        return 0
+    if args.command == "tool":
+        try:
+            tool(args.source, args.out)
+        except subprocess.CalledProcessError as error:
+            return error.returncode or 1
         return 0
     if args.command == "keep-awake":
         keep_awake()

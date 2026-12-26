@@ -66,35 +66,38 @@ def shot(tag):
 
 if __name__ == "__main__":
     powerpoint.hold_lock()
-    with powerpoint.Session() as s:
-        s.watch(DECK)
-        powerpoint.launch()
-        s.refuse_if_blocked(DECK)
-        now = powerpoint.presentations()
-        if now and now != ['missing value']:
-            raise SystemExit(f"presentations open: {now}")
-        try:
-            ppt("open POSIX file (item 1 of argv)", f"{JOB}/{DECK}")
-            time.sleep(4)
-            ppt("activate")
-            time.sleep(2)
-            for st in STEPS:
-                if st[0] == "dump":
-                    open(f"{OUT}/{st[1]}.ax.txt", "w").write(osa(DUMP, timeout=180))
-                elif st[0] == "press":
-                    print("press", st[1], osa(PRESS, st[1], timeout=120)); time.sleep(1.5)
-                elif st[0] == "click":
-                    subprocess.run([os.environ["ANIM_INPUT"], "click", str(st[1]), str(st[2])], check=True, timeout=60); time.sleep(1.5)
-                elif st[0] == "rclick":
-                    subprocess.run([os.environ["ANIM_INPUT"], "rclick", str(st[1]), str(st[2])], check=True, timeout=60); time.sleep(1.5)
-                elif st[0] == "key":
-                    subprocess.run([os.environ["ANIM_INPUT"], "key", str(st[1]), *st[2:]], check=True, timeout=60); time.sleep(1)
-                elif st[0] == "shot":
-                    shot(st[1])
-                elif st[0] == "wait":
-                    time.sleep(st[1])
-        finally:
-            try: ppt("close presentation (item 1 of argv) saving no", DECK)
-            except Exception as e: print("close", e)
-            try: osa('tell application "System Events" to set visible of process "Microsoft PowerPoint" to false')
-            except Exception: pass
+    def reading():
+        with powerpoint.Session() as s:
+            s.watch(DECK)
+            powerpoint.launch()
+            s.refuse_if_blocked(DECK)
+            now = powerpoint.presentations()
+            if now and now != ['missing value']:
+                raise SystemExit(f"presentations open: {now}")
+            try:
+                ppt("open POSIX file (item 1 of argv)", f"{JOB}/{DECK}")
+                time.sleep(4)
+                ppt("activate")
+                time.sleep(2)
+                for st in STEPS:
+                    if st[0] == "dump":
+                        open(f"{OUT}/{st[1]}.ax.txt", "w").write(osa(DUMP, timeout=180))
+                    elif st[0] == "press":
+                        print("press", st[1], osa(PRESS, st[1], timeout=120)); time.sleep(1.5)
+                    elif st[0] == "click":
+                        powerpoint.post([os.environ["ANIM_INPUT"], "click", st[1], st[2]]); time.sleep(1.5)
+                    elif st[0] == "rclick":
+                        powerpoint.post([os.environ["ANIM_INPUT"], "rclick", st[1], st[2]]); time.sleep(1.5)
+                    elif st[0] == "key":
+                        powerpoint.post([os.environ["ANIM_INPUT"], "key", *st[1:]]); time.sleep(1)
+                    elif st[0] == "shot":
+                        shot(st[1])
+                    elif st[0] == "wait":
+                        time.sleep(st[1])
+            finally:
+                try: ppt("close presentation (item 1 of argv) saving no", DECK)
+                except Exception as e: print("close", e)
+                try: osa('tell application "System Events" to set visible of process "Microsoft PowerPoint" to false')
+                except Exception: pass
+
+    powerpoint.undisturbed(reading)

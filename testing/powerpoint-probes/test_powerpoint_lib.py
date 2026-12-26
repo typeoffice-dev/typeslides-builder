@@ -87,6 +87,45 @@ class Lock(unittest.TestCase):
         self.assertTrue(session.close())
 
 
+class Disturbed(unittest.TestCase):
+    def refusing(self, folder, times):
+        """A tool that refuses its first `times` runs as events.swift does and then answers."""
+        tool = os.path.join(folder, "tool")
+        with open(tool, "w") as f:
+            f.write(f"""#!/bin/bash
+n=$(cat "$0.runs" 2>/dev/null || echo 0); echo $((n + 1)) > "$0.runs"
+[ "$n" -ge {times} ] || {{ echo "not posted: Finder is in front" >&2; exit 3; }}
+echo "$n $*"
+""")
+        os.chmod(tool, 0o755)
+        return tool
+
+    def test_a_refused_event_ends_the_reading_which_is_read_again(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tool, carried_on = self.refusing(folder, 1), []
+
+            def reading():
+                answer = powerpoint.post([tool, "click", 1.5, 2])
+                carried_on.append(answer)
+                return answer
+
+            self.assertEqual(powerpoint.undisturbed(reading, rest=0), "1 click 1.5 2\n")
+            self.assertEqual(len(carried_on), 1)
+
+    def test_a_reading_disturbed_each_time_or_for_too_long_ends(self):
+        for times, within, runs in ((3, 600, 3), (3, 0, 1)):
+            with tempfile.TemporaryDirectory() as folder:
+                tool = self.refusing(folder, 9)
+                with self.assertRaises(powerpoint.Disturbed):
+                    powerpoint.undisturbed(lambda: powerpoint.post([tool]), times=times, rest=0, within=within)
+                with open(tool + ".runs") as f:
+                    self.assertEqual(int(f.read()), runs)
+
+    def test_another_failure_of_a_tool_is_no_disturbance(self):
+        with self.assertRaises(RuntimeError):
+            powerpoint.post(["/usr/bin/false"])
+
+
 class Shell(unittest.TestCase):
     @NEEDS_LOCKF
     def test_a_shell_script_reruns_itself_under_the_lock_once(self):

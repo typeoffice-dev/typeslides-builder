@@ -13,7 +13,7 @@ out="$(mkdir -p "${2:?out dir}" && cd "$2" && pwd)"
 repo="$(cd "$here/../../.." && pwd)"
 
 python3 -I "$here/make_deck.py" "$job/ink-probe.pptx" || exit 2
-swiftc -O -o "$job/input" "$here/input.swift" || exit 2
+python3 -I "$here/../lib/powerpoint.py" tool "$here/input.swift" "$job/input" || exit 2
 (cd "$repo" && cargo run -q -p typeslides-doc --example keep_ink -- \
   "$job/ink-probe.pptx" "$job/typeslides-written.pptx" 0) || exit 2
 

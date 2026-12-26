@@ -9,9 +9,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/../lib/powerpoint.sh"
 typeslides_ppt_lock "$@"
 mouse="$here/../../../target/probes/mouse"
-if [ ! -x "$mouse" ]; then
-  mkdir -p "$(dirname "$mouse")" && swiftc -O -o "$mouse" "$here/../shape-editing/mouse.swift" || exit 1
-fi
+python3 -I "$here/../lib/powerpoint.py" tool "$here/../shape-editing/mouse.swift" "$mouse" || exit 1
 python3 -I "$here/make_deck.py" "$dir" || exit 1
 # The lock is held until no prompt is left up (../lib/powerpoint.sh, which also closes the deck on
 # every way out): a prompt PowerPoint draws inside a window and does not list to accessibility

@@ -11,7 +11,7 @@ python3 -I probe.py ~/Library/Containers/com.microsoft.Powerpoint/Data/tmp/types
 PowerPoint lock at zoom 100, and per case and round puts the rectangle back at left 100 pt, selects
 it, waits a second, presses → `count` times `gap` ms apart (key down, 20 ms, key up) and reads the
 rectangle's left (`readings.json`: the move of each round with the one-minute load average). The
-presses are posted by `keys.swift`, or by a key tool already allowed to post input, named last;
+presses are posted by `keys.swift`, or by a copy of it built before, named last;
 macOS lets only a tool it allows post keys, and holds a new one's first press.
 
 With a series counted press by press, press `n` moving `min(10, (n + 2) / 3)` points, six presses in

@@ -1,4 +1,4 @@
-"""Fails when a script under testing/ drives PowerPoint without the shared lock helper.
+"""Fails when a script under testing/ drives PowerPoint without the shared helpers.
 
 Every shell script that drives PowerPoint sources `lib/powerpoint.sh` and takes the lock through
 `typeslides_ppt_lock` or `typeslides_ppt_locked`; every Python script imports `lib/powerpoint.py` and takes it
@@ -10,8 +10,10 @@ through `hold_lock()`, `locked()` or `run_locked()`; Rust code runs its PowerPoi
 - posts events to a process with CGEventPostToPid.
 
 AppleScript and Swift sources are run by such a script, not on their own, so they are not
-checked themselves; a script that only calls another checked script (or testing/reference)
-needs nothing.
+checked for the lock. A script or a Swift source that posts events to whatever stands in front
+(`CGEventPost`, `CGEvent.post(tap:)`, cliclick, System Events' `key code` and `keystroke`) fails wherever
+it is not lib/events.swift, which asks for PowerPoint before each event. A script that only calls
+another checked script (or testing/reference) needs nothing.
 
     python3 -I check_lock.py [<repository root>]
 
@@ -43,6 +45,7 @@ SOURCES_SH = re.compile(r"^\s*(?:\.|source)\s+[\"']?\S*lib/powerpoint\.sh", re.M
 LOCKS_SH = re.compile(r"\btypeslides_ppt_lock(?:ed)?\b")
 IMPORTS_PY = re.compile(r"^\s*(?:import\s+powerpoint\b|from\s+powerpoint\s+import\b)", re.MULTILINE)
 LOCKS_PY = re.compile(r"\b(?:hold_lock|locked|run_locked)\(")
+POSTS = re.compile(r"CGEventPost\(|\.post\(tap:|[\"']cliclick[\"']|\bcliclick |to key code\b|\bkeystroke [\"{]")
 LOCKS_RS = re.compile(r"\"lockf\"")
 
 
@@ -58,6 +61,7 @@ class Tree:
     def __init__(self, root: Path):
         self.root = root
         self.files: list[Path] = []
+        self.swift: list[Path] = []
         self.scripts: dict[str, list[Path]] = {}
         base = root / "testing"
         for path in sorted(base.rglob("*")):
@@ -66,7 +70,9 @@ class Tree:
                 continue
             if not path.is_file():
                 continue
-            if path.suffix in SUFFIXES:
+            if path.suffix == ".swift":
+                self.swift.append(rel)
+            elif path.suffix in SUFFIXES:
                 self.files.append(rel)
             elif path.suffix in (".applescript", ".scpt"):
                 self.scripts.setdefault(path.name, []).append(path)
@@ -139,6 +145,12 @@ def offenders(root: Path = ROOT) -> list[str]:
                 ".rs": "run it under lockf on the PowerPoint lock",
             }[rel.suffix]
             out.append(f"{rel}: {why}; {need}")
+    for rel in tree.files + tree.swift:
+        if rel in EXEMPT or rel == HELPER / "events.swift":
+            continue
+        body = code((root / rel).read_text(errors="replace"), "." + ("rs" if rel.suffix == ".swift" else rel.suffix[1:]))
+        if POSTS.search(body):
+            out.append(f"{rel}: posts events to whatever stands in front; post them through testing/powerpoint-probes/lib/events.swift")
     return out
 
 
@@ -148,7 +160,7 @@ def main(argv: list[str]) -> int:
     for line in found:
         print(line)
     if found:
-        print(f"{len(found)} script(s) drive PowerPoint without the PowerPoint lock helper", file=sys.stderr)
+        print(f"{len(found)} script(s) drive PowerPoint without the shared helpers", file=sys.stderr)
         return 1
     return 0
 

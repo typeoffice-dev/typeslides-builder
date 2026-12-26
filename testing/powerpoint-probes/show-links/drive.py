@@ -101,7 +101,7 @@ class Show:
 
     def click_pt(self, x_pt, y_pt):
         left, top, scale = self.rect
-        subprocess.run([self.mouse, "click", str(left + x_pt * scale), str(top + y_pt * scale)], check=True)
+        powerpoint.post([self.mouse, "click", left + x_pt * scale, top + y_pt * scale])
         time.sleep(2.5)
 
     def previous(self):
@@ -214,6 +214,10 @@ def main():
 
 if __name__ == "__main__":
     powerpoint.hold_lock()
-    with powerpoint.Session() as session:
-        session.watch(DECK)
-        main()
+
+    def reading():
+        with powerpoint.Session() as session:
+            session.watch(DECK)
+            main()
+
+    powerpoint.undisturbed(reading)

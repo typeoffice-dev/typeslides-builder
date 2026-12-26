@@ -10,7 +10,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 job="$(cd "${1:?job dir}" && pwd)"
 out="$(mkdir -p "${2:?out dir}" && cd "$2" && pwd)"
 python3 -I "$here/make_deck.py" "$job/pm.pptx" || exit 2
-swiftc -O -o "$job/input" "$here/../ink-keep/input.swift" || exit 2
+python3 -I "$here/../lib/powerpoint.py" tool "$here/../ink-keep/input.swift" "$job/input" || exit 2
 PRESENTER_JOB="$job" PRESENTER_INPUT="$job/input" PRESENTER_DISPLAY="${4:?display binary}" \
   lockf -t 1700 /tmp/typeoffice-e2e-desktop.lock \
   lockf -t 600 /tmp/typeoffice-powerpoint.lock python3 -I "$here/probe.py" "$out" "${3:?steps}"

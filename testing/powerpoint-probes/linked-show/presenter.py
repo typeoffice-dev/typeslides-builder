@@ -69,11 +69,7 @@ def main(job, shots, inp):
         time.sleep(3.0)
 
     def move(x, y):
-        subprocess.run(
-            ["osascript", "-l", "JavaScript", "-e",
-             'ObjC.import("CoreGraphics"); function run(argv) { $.CGEventPost(0, '
-             "$.CGEventCreateMouseEvent(null, 5, {x: parseFloat(argv[0]), y: parseFloat(argv[1])}, 0)); }",
-             str(x), str(y)], check=True, timeout=20)
+        powerpoint.post([inp, "move", x, y], timeout=20)
         time.sleep(0.4)
 
     frames = screens()
@@ -100,7 +96,7 @@ def main(job, shots, inp):
     move(x - 6, y)
     move(x, y)
     time.sleep(0.8)
-    subprocess.run([inp, "click", str(x), str(y)], check=True, timeout=60)
+    powerpoint.post([inp, "click", x, y])
     time.sleep(3.0)
     emit("pressed-file")
     key(53)
@@ -117,22 +113,25 @@ if __name__ == "__main__":
     try:
         vd.stdout.readline()
         time.sleep(2)
-        with powerpoint.Session() as session:
-            for deck in DECKS:
-                session.watch(deck)
-            powerpoint.launch()
-            session.refuse_if_blocked(*DECKS)
-            try:
-                main(job, shots, inp)
-            finally:
-                for _ in range(3):
-                    try:
-                        if int(ppt("return count of slide show windows")) == 0:
+        def reading():
+            with powerpoint.Session() as session:
+                for deck in DECKS:
+                    session.watch(deck)
+                powerpoint.launch()
+                session.refuse_if_blocked(*DECKS)
+                try:
+                    main(job, shots, inp)
+                finally:
+                    for _ in range(3):
+                        try:
+                            if int(ppt("return count of slide show windows")) == 0:
+                                break
+                            ppt("exit slide show (slide show view of slide show window 1)")
+                        except (RuntimeError, ValueError):
                             break
-                        ppt("exit slide show (slide show view of slide show window 1)")
-                    except (RuntimeError, ValueError):
-                        break
-                    time.sleep(1)
+                        time.sleep(1)
+
+        powerpoint.undisturbed(reading)
     finally:
         vd.stdin.close()
         try:

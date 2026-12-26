@@ -108,7 +108,7 @@ def main(deck, out):
         return 6
     os.makedirs(out, exist_ok=True)
     clicker = os.path.join(out, "click-tool")
-    subprocess.run(["swiftc", "-O", "-o", clicker, os.path.join(PROBES, "slideshow", "click.swift")], check=True)
+    powerpoint.tool(os.path.join(PROBES, "slideshow", "click.swift"), clicker)
     job = os.path.expanduser(f"~/Library/Containers/com.microsoft.Powerpoint/Data/tmp/typeslides-powerpoint/show-events-{os.getpid()}")
     os.makedirs(job, exist_ok=True)
     name = f"rec-{os.getpid()}.pptx"
@@ -194,7 +194,7 @@ def main(deck, out):
             tx, ty = at(TRIGGER)
             sx, sy = at(SOUND)
             guard()
-            subprocess.run([clicker, "--move", str(tx), str(ty)], check=True, timeout=30)
+            powerpoint.post([clicker, "--move", tx, ty], timeout=30)
             mine[0] = time.monotonic()
             hs = {r[1] for r in helps()}
             cam = subprocess.run(["defaults", "read", "com.microsoft.Powerpoint", "RecordSlideShowVideoDeviceActive"],
@@ -207,15 +207,15 @@ def main(deck, out):
 
             def key_right(label):
                 guard()
-                osa('tell application "System Events" to key code 124')
+                powerpoint.post([clicker, "--key", 124], timeout=30)
                 mine[0] = time.monotonic()
                 note(label)
 
             def click_at(x, y, label):
                 guard()
-                subprocess.run([clicker, "--move", str(x), str(y)], check=True, timeout=30)
+                powerpoint.post([clicker, "--move", x, y], timeout=30)
                 mine[0] = time.monotonic()
-                subprocess.run([clicker, "--press", str(x), str(y)], check=True, timeout=30)
+                powerpoint.post([clicker, "--press", x, y], timeout=30)
                 mine[0] = time.monotonic()
                 note(label)
 
@@ -231,7 +231,7 @@ def main(deck, out):
             # The pointer moves for 4.5 s before each press, so the sound's clicks are spaced by it.
             click_at(sx, sy, "sound click 1 (play)")
             time.sleep(1.5)
-            subprocess.run([clicker, "--press", str(sx), str(sy)], check=True, timeout=30)
+            powerpoint.post([clicker, "--press", sx, sy], timeout=30)
             mine[0] = time.monotonic()
             note("sound click 2 (pause)")
             time.sleep(2.0)

@@ -6,8 +6,8 @@ Writes `nudge.pptx` into <job dir> (one 120 x 60 pt rectangle at (100, 100) pt o
 slide), opens it under the PowerPoint lock, sets the view's zoom to 100 and, for each case of
 `CASES` and each round, puts the rectangle back at left 100 pt, selects it, waits a second so no
 series runs on, presses → `count` times `gap` ms apart (`keys`, built from keys.swift, with
-PowerPoint brought forward for the burst; a key tool already allowed to post input may be named
-instead, taking `keys <code> <count> <gap ms>`) and reads the rectangle's left. PowerPoint is hidden
+PowerPoint brought forward for the burst; a copy of it built before, which is already allowed to post
+input, may be named) and reads the rectangle's left. PowerPoint is hidden
 again and the deck closed on every way out; the lock is released only once PowerPoint shows no
 dialog, modal state or window on screen. Writes <out dir>/readings.json: per case the moves read in
 each round, with the load average at the time.
@@ -62,10 +62,10 @@ def main():
     rounds = int(sys.argv[3]) if len(sys.argv) > 3 else 3
     os.makedirs(out, exist_ok=True)
     if len(sys.argv) > 4:
-        press = [sys.argv[4], "keys"]
+        press = [sys.argv[4]]
     else:
         keys = os.path.join(out, "keys")
-        subprocess.run(["swiftc", "-O", "-o", keys, os.path.join(HERE, "keys.swift")], check=True)
+        powerpoint.tool(os.path.join(HERE, "keys.swift"), keys)
         press = [keys]
     tree = ('<p:sp><p:nvSpPr><p:cNvPr id="2" name="A"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
             f'<p:spPr>{xfrm(100, 100, 120, 60)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
@@ -90,7 +90,7 @@ def main():
                     ppt(f'select shape 1 of slide 1 of presentation "{DECK}"')
                     time.sleep(1)
                     load = os.getloadavg()[0]
-                    subprocess.run([*press, str(RIGHT), str(count), str(gap)], check=True, timeout=60)
+                    powerpoint.post([*press, RIGHT, count, gap])
                     time.sleep(1)
                     moved = round(left() - 100, 3)
                     readings[name].append({"moved": moved, "load": round(load, 2)})
@@ -112,4 +112,4 @@ def main():
         json.dump(readings, f, indent=1)
 
 
-main()
+powerpoint.undisturbed(main)
