@@ -7,7 +7,7 @@
 //! A pattern call writes its `design` always, so a contract version whose default design
 //! changes never changes how the slide looks.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::{ptr, slice};
 
 use schemars::JsonSchema;
@@ -31,6 +31,7 @@ use crate::frames::FRAME;
 use crate::pattern_fit::place;
 use crate::pattern_sources::{PatternSources, PatternView, RoleView};
 use crate::previews::{SampleDeck, deck_picture};
+use crate::shape_names::{keys_in, without_shapes};
 use typecore_lang::QueryError;
 use typecore_lang::ast::ops::param_range;
 use typecore_lang::ast::{AstEdit, ParamValue, Target, node_at, text};
@@ -191,6 +192,8 @@ pub(crate) fn fill_with(
     let mut children = Vec::new();
     let mut notes = Vec::new();
     let mut removed: Vec<&str> = Vec::new();
+    // The keys of the elements that stand in the pattern's call as they are.
+    let mut carried: BTreeSet<&str> = BTreeSet::new();
     for unit in units {
         let node = node_at(tree, &unit.element).ok_or_else(|| QueryError::NoElement {
             element: unit.element.clone(),
@@ -249,6 +252,7 @@ pub(crate) fn fill_with(
                             QueryError::edit(format!("no element starts at {}", unit.element))
                         })?;
                     children.push(as_an_item(module, &ranges));
+                    carried.extend(keys_in(node));
                 } else {
                     let whole_table = meta.kind == RoleKind::Table && unit.path.is_empty();
                     let v = if whole_table {
@@ -396,7 +400,15 @@ pub(crate) fn fill_with(
         })
     };
     let outermost: Vec<&str> = removed.iter().copied().filter(|e| !inside(e)).collect();
-    for element in outermost {
+    let taken_out = |node: &Node| outermost.contains(&node.path.to_string().as_str());
+    let mut gone: BTreeSet<&str> = outermost
+        .iter()
+        .filter_map(|element| node_at(tree, element))
+        .flat_map(keys_in)
+        .collect();
+    gone.retain(|key| !carried.contains(key));
+    edits.extend(without_shapes(slide_node, &gone, &taken_out));
+    for element in &outermost {
         edits.push(AstEdit::Remove {
             target: at(element),
         });

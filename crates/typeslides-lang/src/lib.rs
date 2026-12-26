@@ -60,6 +60,7 @@ mod query_error;
 mod restore;
 mod returned;
 mod schemas;
+mod shape_names;
 mod slides_batch;
 mod slides_check;
 mod slides_fix;

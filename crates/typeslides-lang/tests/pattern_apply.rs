@@ -14,8 +14,8 @@ use typecore_doc::{Built, Files};
 use typecore_lang::ast::lower;
 use typeslides_doc::{DeckModel, ENTRY, read_folder};
 use typeslides_lang::{
-    FillRequest, UnitChoice, UnitKind, UnitTo, built, describe_deck, pattern_candidates,
-    pattern_fill, patterns_by_name, run, slide_content_units,
+    FillRequest, PatternCandidate, UnitChoice, UnitKind, UnitTo, built, describe_deck,
+    pattern_candidates, pattern_fill, patterns_by_name, run, slide_content_units,
 };
 use typeslides_registry::Registry;
 use typeslides_registry::contract::{Level, RoleKind, SampleSpec};
@@ -224,6 +224,87 @@ fn an_element_goes_into_a_pattern_without_its_place_on_the_slide() {
             built(run(&after, ENTRY, None)).unwrap_or_else(|e| panic!("{id}: {e:?}\n{text}"));
         }
     }
+}
+
+/// What names an element that a pattern draws anew leaves the slide with it, so that the slide
+/// builds: its effects, the click on it that starts another one, the hold of a connector.
+#[test]
+fn nothing_of_the_slide_names_an_element_a_pattern_took_the_words_of() {
+    let mut files = quarterly();
+    let module = "slides/motion.tsx";
+    let source = String::from_utf8(files[module].clone()).expect("UTF-8");
+    let held = r#"<Kept effect={{ cTn: { presetClass: "entr", presetId: 3, presetSubtype: 10, fill: "hold", stCondLst: { cond: { delay: 0 } }, childTnLst: { set: { cBhvr: { cTn: { dur: 1, fill: "hold" }, tgtEl: { spTgt: { spid: "KEY" } }, attrNameLst: { attrName: ["style.visibility"] } }, to: { strVal: { val: "visible" } } } } } }} />"#;
+    let added = [
+        ("  Animate,\n", "  Animate,\n  Connector,\n".to_string()),
+        (
+            "      <Animate>\n",
+            r#"      <Connector key="line" frame={{ x: "9cm", y: "6cm", width: "1cm", height: "0cm" }} geometry="straightConnector1" from={{ shape: "title", site: 3 }} to={{ shape: "box", site: 1 }} />
+      <Animate>
+"#
+            .to_string(),
+        ),
+        (
+            "      </Animate>\n",
+            format!(
+                "        <Zoom target=\"box\" trigger=\"title\" />\n        {}\n        {}\n      </Animate>\n",
+                held.replace("KEY", "title"),
+                held.replace("KEY", "box")
+            ),
+        ),
+    ];
+    let source = added.iter().fold(source, |source, (from, to)| {
+        assert_eq!(source.matches(from).count(), 1, "{source}");
+        source.replace(from, to)
+    });
+    // An effect kept as imported stands in an imported module.
+    let source = format!(
+        "// typecore: imported\nimport {{ Kept }} from \"@typeslides/components/preserved\";\n{source}"
+    );
+    files.insert(module.into(), source.into_bytes());
+    let (deck, tree) = built(run(&files, ENTRY, None)).expect("the deck builds");
+    let slide = path_of(&tree, "Slide", "motion");
+    let registry = Registry::shared();
+    let context = describe_deck(&deck, &tree, &files, None);
+    let named = patterns_by_name(registry, &files, &deck, &tree, &context, &slide);
+    let named = named.expect("the patterns of the slide");
+    let title = |candidate: &PatternCandidate| {
+        let mut roles = candidate.mapping.iter().map(|u| &u.to);
+        roles.any(|to| matches!(to, UnitTo::Role { role } if role == "title"))
+    };
+    let mut filled = 0;
+    for candidate in named.iter().filter(|c| c.layout.is_some() && title(c)) {
+        let id = format!("{} drawn by {}", candidate.pattern, candidate.design);
+        let request = FillRequest {
+            slide: slide.clone(),
+            pattern: candidate.pattern.clone(),
+            design: Some(candidate.design.clone()),
+            units: candidate.mapping.clone(),
+        };
+        let fill = pattern_fill(
+            registry,
+            &files,
+            &deck,
+            &tree,
+            &request,
+            &SampleSpec::default(),
+        );
+        let fill = fill.unwrap_or_else(|e| panic!("{id}: {e}"));
+        let edits = lower(&SLIDES_LANG, &files, Some(&tree), &fill.edits).expect("they lower");
+        let after = common::applied(&files, &edits);
+        let text = String::from_utf8(after[module].clone()).expect("UTF-8");
+        assert!(!text.contains(r#""title""#), "{id}: {text}");
+        assert!(text.contains(r#"spid: "box""#), "{id}: {text}");
+        // The slide's own zoom of the box, and the one the title's click started.
+        let zooms = text.matches(r#"<Zoom target="box" />"#).count();
+        assert_eq!(zooms, 2, "{id}: {text}");
+        assert!(
+            text.contains(r#"geometry="straightConnector1" to={{ shape: "box", site: 1 }}"#),
+            "{id}: {text}"
+        );
+        built(run(&after, ENTRY, None)).unwrap_or_else(|e| panic!("{id}: {e:?}\n{text}"));
+        filled += 1;
+    }
+    assert!(filled > 0, "patterns take the slide's title");
 }
 
 #[test]
