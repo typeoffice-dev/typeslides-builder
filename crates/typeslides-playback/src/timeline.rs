@@ -202,13 +202,14 @@ pub(crate) enum Action {
     /// slide fractions from where it stands, or (`from_slide`, `origin="parent"`) its centre
     /// placed on the path's points measured from the slide's top left.
     Motion { path: Vec<Pair>, from_slide: bool },
-    /// `p:animRot`: a turn from `from` to `to`, in degrees; `by` when only that is stated.
+    /// `p:animRot`: a turn from `from` to `to` or, without `to`, on by `by`, in degrees.
     Rotate {
         from: Option<f64>,
         to: Option<f64>,
         by: Option<f64>,
     },
-    /// `p:animScale`: a stretch, each axis a factor.
+    /// `p:animScale`: a stretch from `from` to `to` or, without `to`, to `by` times where it
+    /// starts, each axis a factor.
     Scale {
         from: Option<Pair>,
         to: Option<Pair>,

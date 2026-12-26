@@ -235,6 +235,80 @@ fn the_ends_of_a_change_are_formulas_only_in_brackets() {
     }
 }
 
+#[test]
+fn a_change_that_states_its_start_and_how_far_it_goes_sets_out_from_that_start() {
+    let time = r#"<p:cTn id="12" dur="4000" fill="hold"/>"#;
+    let animated = |name: &str, values: &str| {
+        let tl = played(
+            "emph",
+            HOLD,
+            &format!(
+                r#"<p:anim calcmode="lin" valueType="num" {values}><p:cBhvr>{time}{TARGET}<p:attrNameLst><p:attrName>{name}</p:attrName></p:attrNameLst></p:cBhvr></p:anim>"#
+            ),
+        );
+        assert!(tl.unplayed().is_empty(), "{values}: {:?}", tl.unplayed());
+        tl
+    };
+    // From 20 degrees by 90: 20 at the start, 110 at the end, steadily.
+    let spun = played(
+        "emph",
+        HOLD,
+        &format!(
+            r#"<p:animRot by="5400000" from="1200000"><p:cBhvr>{time}{TARGET}</p:cBhvr></p:animRot>"#
+        ),
+    );
+    for tl in [spun, animated("style.rotation", r#"from="20" by="90""#)] {
+        for (ms, turn) in [(0, 20.0), (2000, 65.0), (4000, 110.0), (9000, 110.0)] {
+            assert!(
+                (at(&tl, ms).rot - turn).abs() < 1e-9,
+                "{ms}: {}",
+                at(&tl, ms).rot
+            );
+        }
+    }
+    // From half its size by one and a half: three quarters of it at the end.
+    let grown = played(
+        "emph",
+        HOLD,
+        &format!(
+            r#"<p:animScale><p:cBhvr>{time}{TARGET}</p:cBhvr><p:by x="150000" y="150000"/><p:from x="50000" y="50000"/></p:animScale>"#
+        ),
+    );
+    for (ms, size) in [(0, 0.5), (2000, 0.625), (4000, 0.75)] {
+        let (x, y) = at(&grown, ms).scale;
+        assert!(
+            (x - size).abs() < 1e-9 && (y - size).abs() < 1e-9,
+            "{ms}: {x} {y}"
+        );
+    }
+    // The same through formulas: from the box's place on by half its width.
+    let moved = animated("ppt_x", r##"from="(#ppt_x)" by="(#ppt_w/2)""##);
+    let (rest, w) = (at(&moved, 0).cx, at(&moved, 0).w);
+    assert!((at(&moved, 4000).cx - rest - w / 2.0).abs() < 1e-9);
+}
+
+#[test]
+fn a_change_played_again_starts_over_whatever_it_says_of_building_on_its_last_play() {
+    let turn = |accumulate: &str| {
+        played(
+            "emph",
+            HOLD,
+            &format!(
+                r#"<p:animRot by="3600000"><p:cBhvr{accumulate}><p:cTn id="12" dur="2000" repeatCount="2000" fill="hold"/>{TARGET}</p:cBhvr></p:animRot>"#
+            ),
+        )
+    };
+    for tl in [turn(""), turn(r#" accumulate="always""#)] {
+        for (ms, angle) in [(1000, 30.0), (3000, 30.0), (4000, 60.0)] {
+            assert!(
+                (at(&tl, ms).rot - angle).abs() < 1e-9,
+                "{ms}: {}",
+                at(&tl, ms).rot
+            );
+        }
+    }
+}
+
 /// The entrance numbered 34 as PowerPoint writes it: the shape comes from the left for 600 ms, then
 /// overshoots, leaning back and pressed together, and returns over 400 ms.
 #[test]
