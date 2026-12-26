@@ -1,6 +1,7 @@
 //! The outlines a morph meets, piece by piece.
 
 use super::*;
+use crate::morph::figure::figures;
 
 /// A regular polygon of `corners` from the left end of its circle on, clockwise.
 fn polygon(corners: usize) -> Path {

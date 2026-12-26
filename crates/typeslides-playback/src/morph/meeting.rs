@@ -182,25 +182,22 @@ pub(super) fn paired(
     // line too, which is drawn at both widths rather than at one between them.
     let pictured = pa.iter().chain(&pb).any(Part::is_picture);
     if pictured
-        && let Some(mut out) = pictures_between((&pa, a_rest), (&pb, b_rest), list, q, budget)?
+        && let Some(moved) = pictures_between((&pa, a_rest), (&pb, b_rest), list, q, budget)?
     {
-        let others = |parts: &[Part]| items(parts, |p| !p.is_picture());
-        out.extend(mixed(others(&pa), others(&pb), boxes, q)?);
-        return Ok((out, None));
+        return Ok((layered(&pa, &pb, Part::is_picture, moved, boxes, q)?, None));
     }
     let paths = |parts: &[Part]| parts.iter().filter(|p| p.is_path()).count();
     // A geometry of several paths is no outline that moves: PowerPoint 16.114 mixes a can into a
     // can of another lid, and a can into a cube.
     if pictured || several || paths(&pa) != paths(&pb) {
-        let all = |parts: &[Part]| items(parts, |_| true);
-        let out = mixed(all(&pa), all(&pb), boxes, q)?;
+        let out = mixed(items(&pa), items(&pb), boxes, q)?;
         let what = "a morph between two outlines drawn in parts of different numbers, crossed over";
         return Ok((
             out.into_iter().collect(),
             (!pictured && !several).then_some(what),
         ));
     }
-    let mut out = Vec::new();
+    let mut moved = Vec::new();
     let mut rough = None;
     for (x, y) in pa
         .iter()
@@ -219,7 +216,7 @@ pub(super) fn paired(
                          fitted size",
                     );
                 }
-                out.push(met_between(x, y, met, boxes.now, q)?);
+                moved.push(met_between(x, y, &met, boxes.now, q)?);
             }
             Err(unmet) => {
                 if unmet == Unmet::TooMany {
@@ -229,18 +226,35 @@ pub(super) fn paired(
                     );
                 }
                 let (x, y) = (Item::Path(x.clone()), Item::Path(y.clone()));
-                out.extend(mixed(vec![x], vec![y], boxes, q)?);
+                moved.extend(mixed(vec![x], vec![y], boxes, q)?);
             }
         }
     }
-    let others = |parts: &[Part]| items(parts, |p| !p.is_path());
-    out.extend(mixed(others(&pa), others(&pb), boxes, q)?);
-    Ok((out, rough))
+    Ok((layered(&pa, &pb, Part::is_path, moved, boxes, q)?, rough))
 }
 
-/// The parts `wanted` picks, as items on the slide.
-fn items(parts: &[Part], wanted: impl Fn(&Part) -> bool) -> Vec<Item> {
-    parts.iter().filter(|p| wanted(p)).map(Part::item).collect()
+/// `parts` as items on the slide.
+fn items(parts: &[Part]) -> Vec<Item> {
+    parts.iter().map(Part::item).collect()
+}
+
+/// `moved`, one for each part of `a` and of `b` that `moves` picks, with what the two draw under,
+/// between and over those parts mixed there: a shadow stays under its outline, a text over it.
+fn layered<'a>(
+    a: &[Part<'a>],
+    b: &[Part<'a>],
+    moves: fn(&Part<'a>) -> bool,
+    moved: Vec<Item>,
+    boxes: Boxes,
+    q: f64,
+) -> Result<Vec<Item>, PlaybackError> {
+    let mut out = Vec::new();
+    let mut moved = moved.into_iter();
+    for (below_a, below_b) in a.split(moves).zip(b.split(moves)) {
+        out.extend(mixed(items(below_a), items(below_b), boxes, q)?);
+        out.extend(moved.next());
+    }
+    Ok(out)
 }
 
 /// The pictures of a pair moved from `a`'s to `b`'s, one by one in drawing order; `None` when they
@@ -298,34 +312,46 @@ pub(super) fn added(a: Group, mut b: Group) -> Item {
 }
 
 /// `met` painted between `x`'s and `y`'s fills and strokes at `q`, `now` its box's place. Where one
-/// of the two has less of the outline, both drawings of it are mixed.
+/// of the two has less of the outline, both drawings of it are mixed. On an outline that stays, lines
+/// of two kinds are mixed too, each at its own width.
 fn met_between(
     x: &PathItem,
     y: &PathItem,
-    met: Met,
+    met: &Met,
     now: Affine,
     q: f64,
 ) -> Result<Item, PlaybackError> {
-    let whole = path_between(x, y, met.path.transformed(now), q)?;
-    let Some(less) = met.less else {
+    let path = met.path.transformed(now);
+    if met.still && !one_line(x.stroke.as_ref(), y.stroke.as_ref()) {
+        let drawn = |item: &PathItem| {
+            Group::new(vec![Item::Path(PathItem {
+                path: path.clone(),
+                ..item.clone()
+            })])
+        };
+        return Ok(added(faded(drawn(x), 1.0 - q)?, faded(drawn(y), q)?));
+    }
+    let whole = path_between(x, y, path, q);
+    let Some(less) = &met.less else {
         return Ok(Item::Path(whole));
     };
-    let part = match less.part {
+    let part = match &less.part {
         outline::Part::Outline(path) => {
-            vec![Item::Path(path_between(x, y, path.transformed(now), q)?)]
+            vec![Item::Path(path_between(x, y, path.transformed(now), q))]
         }
         outline::Part::Line(_) if whole.stroke.is_none() => return Ok(Item::Path(whole)),
         outline::Part::Line(path) => {
-            let mut line = path_between(x, y, path.transformed(now), q)?;
+            let mut line = path_between(x, y, path.transformed(now), q);
             line.fill = None;
             let mut inside = whole.clone();
             inside.stroke = None;
-            let (inside, line) = (Item::Path(inside), Item::Path(line));
+            // Two lines without a fill have no inside to paint.
+            let mut paths = vec![inside, line];
+            paths.retain(|p| p.fill.is_some() || p.stroke.is_some());
             if whole.stroke_first {
-                vec![line, inside]
-            } else {
-                vec![inside, line]
+                paths.reverse();
             }
+            paths.into_iter().map(Item::Path).collect()
         }
     };
     let (part, whole) = (Group::new(part), Group::new(vec![Item::Path(whole)]));
@@ -337,8 +363,22 @@ fn met_between(
     Ok(added(faded(a, 1.0 - q)?, faded(b, q)?))
 }
 
+/// Whether two lines differ in their colour at most.
+fn one_line(a: Option<&Stroke>, b: Option<&Stroke>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => {
+            (a.width() - b.width()).abs() < 1e-6 * a.width()
+                && a.dash == b.dash
+                && a.cap == b.cap
+                && a.join == b.join
+        }
+        (Some(_), None) | (None, Some(_)) => false,
+    }
+}
+
 /// The path `path` painted between `x`'s and `y`'s fills and strokes at `q`.
-fn path_between(x: &PathItem, y: &PathItem, path: Path, q: f64) -> Result<PathItem, PlaybackError> {
+fn path_between(x: &PathItem, y: &PathItem, path: Path, q: f64) -> PathItem {
     let fill = match (&x.fill, &y.fill) {
         (None, None) => None,
         (a, b) => Some(Fill {
@@ -370,7 +410,7 @@ fn path_between(x: &PathItem, y: &PathItem, path: Path, q: f64) -> Result<PathIt
                 .and_then(|s| widened(s, width, paint))
         }
     };
-    Ok(PathItem {
+    PathItem {
         path,
         fill,
         stroke,
@@ -378,7 +418,7 @@ fn path_between(x: &PathItem, y: &PathItem, path: Path, q: f64) -> Result<PathIt
         edges: EdgeMode::Smooth,
         frame: None,
         growth: None,
-    })
+    }
 }
 
 /// A paint's colour, a missing paint being the transparent colour.

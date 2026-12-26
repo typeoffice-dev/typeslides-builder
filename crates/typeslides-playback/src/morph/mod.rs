@@ -9,6 +9,7 @@
 //! moves with the crop of its image ([`picture`]); text and everything else an element draws is
 //! mixed from the one and the other inside that box ([`meeting`]).
 
+mod figure;
 mod meeting;
 pub(crate) mod outline;
 pub(crate) mod pair;

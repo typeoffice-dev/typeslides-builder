@@ -120,6 +120,8 @@ mod link_tests;
 #[cfg(test)]
 mod model3d_tests;
 #[cfg(test)]
+mod morph_paint_tests;
+#[cfg(test)]
 mod morph_picture_tests;
 #[cfg(test)]
 mod morph_tests;

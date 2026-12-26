@@ -15,19 +15,19 @@ use crate::tests::raster;
 use crate::transition::MorphOption;
 use crate::{Frame, Rest};
 
-const RED: [u8; 3] = [255, 0, 0];
-const BLUE: [u8; 3] = [0, 0, 255];
-const WHITE: [u8; 3] = [255, 255, 255];
-const BLACK: [u8; 3] = [0, 0, 0];
+pub(crate) const RED: [u8; 3] = [255, 0, 0];
+pub(crate) const BLUE: [u8; 3] = [0, 0, 255];
+pub(crate) const WHITE: [u8; 3] = [255, 255, 255];
+pub(crate) const BLACK: [u8; 3] = [0, 0, 0];
 
 /// The time a morph is half way at, as a share of its length.
-const HALF: f64 = 1.0 / 3.0;
+pub(crate) const HALF: f64 = 1.0 / 3.0;
 
-fn solid([r, g, b]: [u8; 3]) -> Paint {
+pub(crate) fn solid([r, g, b]: [u8; 3]) -> Paint {
     Paint::Solid(ResolvedColor::new(Rgb { r, g, b }, 1.0))
 }
 
-fn filled(rect: Rect, rgb: [u8; 3]) -> Item {
+pub(crate) fn filled(rect: Rect, rgb: [u8; 3]) -> Item {
     Item::Path(PathItem::filled(
         Path::rect(rect).expect("a rectangle"),
         Fill {
@@ -38,7 +38,7 @@ fn filled(rect: Rect, rgb: [u8; 3]) -> Item {
 }
 
 /// An image 100 px wide and 10 high, `left` over its left half and `right` over its right half.
-fn halves(left: [u8; 3], right: [u8; 3]) -> ImageData {
+pub(crate) fn halves(left: [u8; 3], right: [u8; 3]) -> ImageData {
     let mut bytes = Vec::new();
     for i in 0..1000 {
         let [r, g, b] = if i % 100 < 50 { left } else { right };
@@ -68,7 +68,7 @@ fn element(name: &str, kind: Kind, rect: Rect) -> Element {
 }
 
 /// A slide of 400 by 100 px on `ground` whose one element draws `items` made with the slide's list.
-fn slide(ground: [u8; 3], items: impl FnOnce(&mut DisplayList) -> Vec<Item>) -> Frame {
+pub(crate) fn slide(ground: [u8; 3], items: impl FnOnce(&mut DisplayList) -> Vec<Item>) -> Frame {
     let mut list = DisplayList::new(400.0, 100.0).expect("a page");
     let mut group = Group::new(items(&mut list));
     group.key = Some(NodeKey::new("slide/0").expect("a key"));
@@ -84,14 +84,19 @@ fn slide(ground: [u8; 3], items: impl FnOnce(&mut DisplayList) -> Vec<Item>) -> 
     }
 }
 
-fn picture(list: &mut DisplayList, image: ImageData, dest: Rect, source: Option<Rect>) -> Item {
+pub(crate) fn picture(
+    list: &mut DisplayList,
+    image: ImageData,
+    dest: Rect,
+    source: Option<Rect>,
+) -> Item {
     let id = list.add_image(image).expect("an image");
     Item::Picture(Picture::new(id, dest, source).expect("a picture"))
 }
 
 /// The pixels along the row `y` of the morph of `a` into `b` at `u`, the elements resting in the
 /// two boxes.
-fn row(a: (&Frame, Rect), b: (&Frame, Rect), u: f64, y: usize) -> Vec<[u8; 3]> {
+pub(crate) fn row(a: (&Frame, Rect), b: (&Frame, Rect), u: f64, y: usize) -> Vec<[u8; 3]> {
     let (from, into) = (
         element("!!p", Kind::Picture, a.1),
         element("!!p", Kind::Picture, b.1),
@@ -108,7 +113,7 @@ fn row(a: (&Frame, Rect), b: (&Frame, Rect), u: f64, y: usize) -> Vec<[u8; 3]> {
         .collect()
 }
 
-fn near(found: [u8; 3], expected: [u8; 3]) -> bool {
+pub(crate) fn near(found: [u8; 3], expected: [u8; 3]) -> bool {
     found.iter().zip(expected).all(|(a, b)| a.abs_diff(b) <= 2)
 }
 

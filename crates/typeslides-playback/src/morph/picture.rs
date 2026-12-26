@@ -127,6 +127,7 @@ pub(super) fn between(
                     ..
                 }),
             path,
+            ..
         }) => path,
         Ok(_) | Err(_) => return Ok(None),
     };
