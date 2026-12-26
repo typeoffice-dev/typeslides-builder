@@ -154,10 +154,10 @@ fn close(a: f64, b: f64) -> bool {
     (a - b).abs() < 0.01
 }
 
-/// The title comes first wherever the tree holds it, then the bodies in the tree's order, keyed
-/// as the slide keys them; a text box and the date are not listed.
+/// The title comes first wherever the tree holds it, then the bodies, keyed as the slide keys
+/// them; a text box and the date are not listed.
 #[test]
-fn a_slide_lists_its_title_then_its_bodies_in_the_order_of_the_tree() {
+fn a_slide_lists_its_title_then_its_bodies() {
     let deck = listed();
     assert_eq!(
         outline_rows(&deck, 0),
@@ -174,6 +174,21 @@ fn a_slide_lists_its_title_then_its_bodies_in_the_order_of_the_tree() {
     let text = SlideText::new(&page.list, &page.text);
     assert!(text.search("A text box").is_empty() && text.search("Today").is_empty());
     assert!(outline_rows(&deck, 1).is_empty(), "no such slide");
+}
+
+/// The bodies of a comparison slide are listed by their indices, whatever the tree's order.
+#[test]
+fn the_bodies_are_listed_in_the_order_of_their_indices() {
+    let body = |id: u32| placeholder(id, "body", 100, &para(NO_BULLET, "", &format!("Body {id}")));
+    let title = placeholder(9, "title", 20, &para(">", "", "The title"));
+    let deck = deck_of(&[body(3), body(1), title, body(4), body(2)].concat());
+    let places: Vec<usize> = outline_rows(&deck, 0).iter().map(|row| row.0).collect();
+    assert_eq!(places, [2, 1, 4, 0, 3]);
+    let keys = keys(&drawn(&deck, &outline()));
+    assert_eq!(
+        keys,
+        ["slide/2", "slide/1", "slide/4", "slide/0", "slide/3"]
+    );
 }
 
 /// The words of every placeholder are at the pane's size and only the title's are bold,
