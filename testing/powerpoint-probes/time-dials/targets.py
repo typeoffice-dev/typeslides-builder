@@ -3,9 +3,10 @@ background (`p:bg`) beside its text, behaviours that state where they end or how
 where they start, behaviours that share a property or build on their last play, and filters named
 without the direction ECMA-376 lists with them. With `shadows`, the deck of backgrounds of shapes that
 cast a shadow or have no background to show, and of paragraphs of shapes with a shadow or a reflection;
-with `lit`, the deck of the same aims at shapes with a glow, soft edges or an inner shadow.
+with `lit`, the deck of the same aims at shapes with a glow, soft edges or an inner shadow; with
+`names`, the deck of further spellings of the filters' names.
 
-Usage: python3 -I targets.py <out.pptx> [shadows | lit]
+Usage: python3 -I targets.py <out.pptx> [shadows | lit | names]
 """
 
 import os
@@ -307,13 +308,22 @@ def accumulated():
     )
 
 
-def filter_names():
-    """Filters named without a direction, and with one they have not."""
-    names = (
-        ("barn", "box", "circle", "diamond", "plus", "strips", "blinds"),
-        ("checkerboard", "slide", "randombar", "wheel", "wedge", "fade(in)", "dissolve(in)"),
-        ("wipe(in)", "barn(vertical)", "box(vertical)", "blinds(in)", "wheel(6)", "wheel(0)", "strips(left)"),
-    )
+# Filters named without a direction, and with one they have not.
+NAMES = (
+    ("barn", "box", "circle", "diamond", "plus", "strips", "blinds"),
+    ("checkerboard", "slide", "randombar", "wheel", "wedge", "fade(in)", "dissolve(in)"),
+    ("wipe(in)", "barn(vertical)", "box(vertical)", "blinds(in)", "wheel(6)", "wheel(0)", "strips(left)"),
+)
+# Names in other cases and with blanks, and the directions of one filter on another.
+SPELLINGS = (
+    ("WIPE(Left)", "Barn(invertical)", "wipe( left )", "wipe (left)", "wipe(left", "wedge()", "fade "),
+    ("wipe(fromLeft)", "slide(left)", "slide(up)", "slide(fromLeft)", "strips(leftDown)", "strips(downLeft)", "wheel(04)"),
+    ("checkerboard(horizontal)", "randombar(across)", "blinds(across)", "barn(in)", "diamond(out)", "wheel(3)", "wheel(-4)"),
+)
+
+
+def filter_names(names):
+    """The filters of each row of `names` on the dials of a slide."""
     for number, row in enumerate(names):
         tree = Tree()
         dials = (A, B, C, D, E, F, G)
@@ -327,5 +337,7 @@ if __name__ == "__main__":
         write([*shadows(), *parts_of_copies()], sys.argv[1])
     elif sys.argv[2:] == ["lit"]:
         write(list(lit()), sys.argv[1])
+    elif sys.argv[2:] == ["names"]:
+        write(list(filter_names(SPELLINGS)), sys.argv[1])
     else:
-        write([*backgrounds(), *unstated_starts(), *stated_by(), *accumulated(), *filter_names()], sys.argv[1])
+        write([*backgrounds(), *unstated_starts(), *stated_by(), *accumulated(), *filter_names(NAMES)], sys.argv[1])

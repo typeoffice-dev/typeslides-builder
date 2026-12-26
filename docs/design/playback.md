@@ -734,9 +734,10 @@ PowerPoint 16.114는 `p:animEffect`의 필터 대부분을 무늬로 그린다. 
   `testing/powerpoint-probes/slide-filter-exit`).
 - `filter`에는 필터를 `;`로 이어 여러 개 쓸 수 있고, 왼쪽부터 처음 지원하는 필터 하나를 쓴다. 지원하는 필터가 없으면 도형을
   필터 없이 그린다. `transition`을 쓰지 않은 효과는 `in`이다.
-- 방향이 있는 필터는 자기 방향을 쓴 때만 재생한다. `barn`, `box`처럼 방향을 쓰지 않은 것, `box(vertical)`, `strips(left)`처럼 그
-  필터에 없는 방향을 쓴 것, `wheel`과 `wheel(0)`, `fade(in)`과 `dissolve(in)`처럼 방향이 없는 필터에 방향을 쓴 것은 지원하지 않는
-  필터다. 위 표에 없는 이름과 `image`도 같다. PowerPoint 16.114는 이런 필터를 쓴 도형을 처음부터 끝까지 다 보인다(쇼를 녹화해
+- 방향이 있는 필터는 자기 방향을 쓴 때만 재생한다. `barn`, `box`처럼 방향을 쓰지 않은 것, `box(vertical)`, `strips(left)`,
+  `wipe(fromLeft)`, `slide(left)`처럼 그 필터에 없는 방향을 쓴 것, `wheel`과 `wheel(0)`, `fade(in)`과 `dissolve(in)`처럼 방향이 없는
+  필터에 방향을 쓴 것은 지원하지 않는 필터다. 대문자와 소문자는 구분하지 않는다. `fade `, `wipe (left)`, `wipe( left )`처럼 빈칸을
+  넣은 것, `wipe(left`처럼 괄호를 닫지 않은 것, `wheel(04)`와 `wheel(-4)`처럼 1에서 9까지의 숫자로 시작하지 않는 수를 쓴 것도 지원하지 않는다. 위 표에 없는 이름과 `image`도 같다. PowerPoint 16.114는 이런 필터를 쓴 도형을 처음부터 끝까지 다 보인다(쇼를 녹화해
   측정, `testing/powerpoint-probes/time-dials`).
 - `prLst`는 보이는 모습을 바꾸지 않는다. `fade`, `wipe`, `dissolve`에 `opacity`를 0.5와 0으로 쓴 효과와 쓰지 않은 효과가
   같았다. 「투명」 효과의 불투명도는 `image` 필터와 함께 쓰는 `p:set`이 바꾼다.

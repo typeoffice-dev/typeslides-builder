@@ -204,7 +204,11 @@ with the slide.
   `blinds`, `blinds(in)`, `checkerboard`, `slide`, `randombar`, `wheel`, `wheel(0)`, `wipe(in)`,
   `fade(in)` and `dissolve(in)` leave their dials whole all the time, while `wedge`, which has none,
   plays (`filter-names`, by `targets.py`, a show recorded). A wipe without a direction, and an unknown filter
-  alone, change nothing.
+  alone, change nothing. The names are read as they stand: `fade ` and `wipe( left )` with blanks,
+  `wipe (left)`, `wipe(left`, `wheel(04)` and `wheel(-4)` play nothing, `wedge()` plays. Each filter
+  takes only its own words for a direction: `slide(fromLeft)`, `strips(downLeft)` and `diamond(out)`
+  play, `slide(left)`, `slide(up)`, `wipe(fromLeft)`, `strips(leftDown)`, `checkerboard(horizontal)`,
+  `randombar(across)`, `blinds(across)` and `barn(in)` do not (`targets.py names`).
 - An `animEffect` without `transition` enters, and so does one with `transition="none"`.
 - `syncBehavior`, `display` and `nodePh` on an effect, its behaviour or its group change nothing, and
   neither does `evtFilter` in a movie.

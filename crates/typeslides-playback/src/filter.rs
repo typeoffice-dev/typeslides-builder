@@ -91,7 +91,8 @@ impl FilterSpec {
     /// The filter `text` draws, a list of filters separated by `;`: the first one there is
     /// (ECMA-376 Part 1, 19.5.3). `None` when there is none, and the shape then shows whole:
     /// PowerPoint 16.114 drew nothing for a name it does not know, for a filter that has directions
-    /// and names none or one that is not its own, for a direction on a filter that has none
+    /// and names none or one that is not its own, for a direction on a filter that has none, for a
+    /// blank in the name or around the direction and for a bracket left open
     /// (`testing/powerpoint-probes/time-dials`), and for `image`, which its Transparency emphasis
     /// writes beside the `style.opacity` set that does the fading
     /// (`testing/vrt/cases/playback-motion`).
@@ -100,20 +101,13 @@ impl FilterSpec {
         text.split(';').find_map(Self::parse)
     }
 
-    /// The one filter `text` names, in any case; `None` for a name ECMA-376 does not list, for a
-    /// direction the filter does not have, stated or left out, and for `image`.
+    /// The one filter `text` names, in any case and as ECMA-376 writes it; `None` for a name it does
+    /// not list, for a direction the filter does not have, stated or left out, and for `image`.
     fn parse(text: &str) -> Option<Self> {
-        let text = text.trim().to_ascii_lowercase();
+        let text = text.to_ascii_lowercase();
         let (name, arg) = match text.split_once('(') {
-            Some((name, rest)) => (name.trim(), rest.trim_end_matches(')').trim()),
+            Some((name, rest)) => (name, rest.strip_suffix(')')?),
             None => (text.as_str(), ""),
-        };
-        let side = |a: &str| match a {
-            "up" | "fromtop" => Some(Side::Top),
-            "down" | "frombottom" => Some(Side::Bottom),
-            "left" | "fromleft" => Some(Side::Left),
-            "right" | "fromright" => Some(Side::Right),
-            _ => None,
         };
         // Which of the two directions a filter has `arg` names: whether it is `one`.
         let either = |one: &str, other: &str| match arg {
@@ -124,7 +118,13 @@ impl FilterSpec {
         let shape = |shape: Shape| either("in", "out").map(|inward| Self::Shape { shape, inward });
         match name {
             "fade" if arg.is_empty() => Some(Self::Fade),
-            "wipe" => side(arg).map(Self::Wipe),
+            "wipe" => Some(Self::Wipe(match arg {
+                "up" => Side::Top,
+                "down" => Side::Bottom,
+                "left" => Side::Left,
+                "right" => Side::Right,
+                _ => return None,
+            })),
             "barn" => {
                 let (vertical, way) = match arg.strip_suffix("vertical") {
                     Some(way) => (true, way),
@@ -142,7 +142,9 @@ impl FilterSpec {
             "diamond" => shape(Shape::Diamond),
             "plus" => shape(Shape::Plus),
             "wedge" if arg.is_empty() => Some(Self::Wedge),
-            "wheel" => arg.parse::<u32>().ok().filter(|n| *n > 0).map(Self::Wheel),
+            "wheel" if arg.starts_with(|first: char| matches!(first, '1'..='9')) => {
+                arg.parse().ok().map(Self::Wheel)
+            }
             "strips" => {
                 let (right, down) = match arg {
                     "downleft" => (false, true),
@@ -157,7 +159,13 @@ impl FilterSpec {
                 either("horizontal", "vertical").map(|horizontal| Self::Blinds { horizontal })
             }
             "checkerboard" => either("across", "down").map(|across| Self::Checkerboard { across }),
-            "slide" => side(arg).map(Self::Slide),
+            "slide" => Some(Self::Slide(match arg {
+                "fromtop" => Side::Top,
+                "frombottom" => Side::Bottom,
+                "fromleft" => Side::Left,
+                "fromright" => Side::Right,
+                _ => return None,
+            })),
             "randombar" => {
                 either("horizontal", "vertical").map(|horizontal| Self::RandomBar { horizontal })
             }
@@ -470,7 +478,7 @@ mod tests {
 
     #[test]
     fn a_list_of_filters_draws_the_first_there_is() {
-        assert_eq!(FilterSpec::first("image; fade"), Some(FilterSpec::Fade));
+        assert_eq!(FilterSpec::first("image;fade"), Some(FilterSpec::Fade));
         assert_eq!(
             FilterSpec::first("pixelate;wipe(up);fade"),
             Some(FilterSpec::Wipe(Side::Top))
@@ -583,6 +591,33 @@ mod tests {
             FilterSpec::parse("slide(fromLeft)"),
             Some(FilterSpec::Slide(Side::Left))
         );
+        assert_eq!(
+            FilterSpec::parse("WIPE(Left)"),
+            Some(FilterSpec::Wipe(Side::Left))
+        );
+        assert_eq!(FilterSpec::parse("wedge()"), Some(FilterSpec::Wedge));
+    }
+
+    #[test]
+    fn a_filter_written_another_way_is_none() {
+        for text in [
+            "fade ",
+            "wipe (left)",
+            "wipe( left )",
+            "wipe(left",
+            "wipe(fromLeft)",
+            "slide(left)",
+            "slide(up)",
+            "strips(leftDown)",
+            "wheel(04)",
+            "wheel(-4)",
+            "checkerboard(horizontal)",
+            "randombar(across)",
+            "blinds(across)",
+            "barn(in)",
+        ] {
+            assert_eq!(FilterSpec::parse(text), None, "{text:?}");
+        }
     }
 
     /// The alpha a textured reveal shows at `(x, y)` of the box, as a fraction of its size:
