@@ -1,14 +1,13 @@
 //! The filters of `p:animEffect` (`fade`, `wipe(up)`, `barn(inVertical)`, `box(in)`, ...):
 //! which part of a shape's box shows at a progress, as a group's opacity, alpha mask or shift.
 //!
-//! PowerPoint 16.114 draws every shaped filter through a texture of its graphics library
-//! stretched over the box (`crate::texture`, the dissolve and random bars ones in
-//! `crate::noise`): a texel of value `v` shows `(v - 1 + p (1 + w)) / w` clamped at progress `p`,
-//! `w` the feather 0.143, and the direction the filter names turns, mirrors, flips or inverts
-//! the texture. A leaving filter plays backwards, a shaped one through its texture inverted, so
-//! its edge moves the way the entrance's does. `slide` moves the
-//! shape in through its box widened by the feather. Each rule was measured on its movie
-//! (`testing/vrt/cases/playback-filters`, `playback-shapes`).
+//! PowerPoint 16.114 draws every shaped filter through a texture stretched over the box
+//! (`crate::texture`, the dissolve and random bars ones in `crate::noise`): a texel of value `v`
+//! shows `(v - 1 + p (1 + w)) / w` clamped at progress `p`, `w` the feather 0.143, and the
+//! direction the filter names turns, mirrors, flips or inverts the texture. A leaving filter plays
+//! backwards, a shaped one through its texture inverted, so its edge moves the way the entrance's
+//! does. `slide` moves the shape in through its box widened by the feather. Each rule was measured
+//! on its movie (`testing/vrt/cases/playback-filters`, `playback-shapes`).
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
@@ -197,10 +196,9 @@ impl FilterSpec {
         }
     }
 
-    /// The texture PowerPoint's graphics library reveals the box through for the filter, and
-    /// how the filter's direction turns it (`crate::texture`); `None` for the filters drawn
-    /// otherwise. The directions are PowerPoint 16.114's, measured on its movie
-    /// (`testing/vrt/cases/playback-shapes`).
+    /// The texture PowerPoint reveals the box through for the filter, and how the filter's
+    /// direction turns it (`crate::texture`); `None` for the filters drawn otherwise. The
+    /// directions are PowerPoint 16.114's, measured on its movie (`testing/vrt/cases/playback-shapes`).
     fn texture(self) -> Option<(Generator, Orientation)> {
         let plain = Orientation::default();
         Some(match self {
@@ -273,9 +271,9 @@ impl FilterSpec {
     }
 }
 
-/// Whether PowerPoint draws `wheel(n)`: its graphics library makes textures for 1, 2, 3, 4
-/// and 8 spokes only, and PowerPoint 16.114 shows a shape entering by any other count whole
-/// from the effect's start (`testing/vrt/cases/playback-shapes`, 6 and 16 spokes).
+/// Whether PowerPoint draws `wheel(n)`: PowerPoint 16.114 draws 1, 2, 3, 4 and 8 spokes only and
+/// shows a shape entering by any other count whole from the effect's start
+/// (`testing/vrt/cases/playback-shapes`, 6 and 16 spokes).
 fn wheel_drawn(n: u32) -> bool {
     texture::WHEELS.contains(&n)
 }

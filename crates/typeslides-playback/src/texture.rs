@@ -1,8 +1,8 @@
 //! The textures PowerPoint 16.114 reveals a shape through for the shaped filters of
-//! `p:animEffect` (`docs/design/playback.md`, 「효과 필터」): read from its graphics library's
-//! texture generators, one per shape, each a grid of byte values that the effect stretches over
-//! the shape's box and thresholds with the progress, as the dissolve filter's texture
-//! (`crate::noise`). A high value shows first.
+//! `p:animEffect` (`docs/design/playback.md`, 「효과 필터」): one per shape, each a grid of byte
+//! values that the effect stretches over the shape's box and thresholds with the progress, as
+//! the dissolve filter's texture (`crate::noise`). A high value shows first. They are checked
+//! on its movies (`testing/vrt/cases/playback-shapes`, `playback-shapes-b`).
 //!
 //! - `box`, `circle`, `diamond`, `plus`: 256 by 256, the top left quadrant computed and mirrored
 //!   across both centre lines; the value falls from the box's edge or corners to its centre.
@@ -41,7 +41,7 @@ pub(crate) enum Generator {
     Split,
 }
 
-/// The wheels PowerPoint's graphics library makes a texture for.
+/// The spokes of the wheels PowerPoint draws.
 pub(crate) const WHEELS: [u32; 5] = [1, 2, 3, 4, 8];
 
 /// The slats of the blinds texture and the cells across and down the checkerboard's.
@@ -148,14 +148,12 @@ impl Texture {
     }
 }
 
-/// `255 - x` for a value already in `0..=255` once its low byte is kept, as the generators
-/// write `~x & 0xff`.
+/// `255 - x` of the low byte of `x`.
 fn complement(x: i32) -> u8 {
-    // The mask keeps the low byte.
     (!x & 0xff) as u8
 }
 
-/// The generator's texture as PowerPoint's graphics library fills it.
+/// The texture of `g`.
 fn generate(g: Generator) -> Texture {
     match g {
         Generator::Box => Texture::mirrored_both(256, |c, r| complement(c.min(r) * 255 / 127)),
@@ -169,7 +167,7 @@ fn generate(g: Generator) -> Texture {
             Texture::mirrored_both(256, |c, r| {
                 let (dx, dy) = (c as f32 - 127.5, r as f32 - 127.5);
                 let f = (1.0 - libm::sqrtf(dx * dx + dy * dy) * k) * 255.0;
-                // Rounded half away from zero, as the generator adds a signed half and truncates.
+                // Rounded half away from zero.
                 let rounded = if f >= 0.0 { f + 0.5 } else { f - 0.5 };
                 complement(rounded as i32)
             })
