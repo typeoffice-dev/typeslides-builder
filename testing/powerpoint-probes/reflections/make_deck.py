@@ -1,4 +1,5 @@
-"""Writes reflections.pptx, reflected-text.pptx, reflected-effects.pptx and cases.json into <out-dir>:
+"""Writes reflections.pptx, reflected-text.pptx, reflected-effects.pptx, grouped-effects.pptx,
+reflections-away.pptx and cases.json into <out-dir>:
 what a reflection is turned over about and what its fade is laid over.
 
 One element a slide, black on white, on a 720 x 405 pt slide. The fade of a reflection runs from
@@ -420,6 +421,53 @@ def group_cases():
     return out
 
 
+def away_cases():
+    """Reflections at a distance, in every direction, and what a run's effects do to its lines and highlight."""
+    out = []
+    box = (260, 150, 200, 60)
+
+    def one(name, effects="", after="", rot=0, line=NO_LINE, fill=BLACK, text="", **given):
+        stated, xml = reflection(**{"dist": 80 * E, **given})
+        out.append((name, shape(box=box, fill=fill, line=line, effects=effects + xml + after, text=text, rot=rot), {"box": box, "reflection": stated}))
+
+    one("40 pt down", dist=40 * E)
+    one("80 pt down")
+    for along in (0, 45, 180, 270):
+        one(f"80 pt along {along}", dir=along * 60000)
+    one("40 pt along 270", dist=40 * E, dir=270 * 60000)
+    for along in (90, 0, 180):
+        one(f"80 pt along {along}, fade along 0", dir=along * 60000, fadeDir=0)
+    one("80 pt down, fade along 270", fadeDir=270 * 60000)
+    one("80 pt down, half as high", sy=-50000)
+    one("80 pt down, half as high, algn tl", sy=-50000, algn="tl")
+    one("80 pt down, not turned over", sy=100000)
+    one("80 pt along 0, not turned over, fade along 0", sy=100000, dir=0, fadeDir=0)
+    one("80 pt down, half as wide", sx=50000, algn="b")
+    one("80 pt down, from 20 to 70", stA=90000, stPos=20000, endA=30000, endPos=70000)
+    for turns in (0, 1):
+        one(f"80 pt down, turned by 20, rotWithShape {turns}", rot=20, rotWithShape=turns)
+    one("80 pt down, blur of 10 pt", blurRad=10 * E)
+    one("80 pt down, words", fill=NONE, text=body([WORDS[:3]], 40, "ctr"))
+    one("80 pt down, outline of 24 pt", line=outline(24))
+    one("80 pt down, glow of 10 pt", effects=f'<a:glow rad="{10 * E}"><a:srgbClr val="000000"/></a:glow>')
+    for algn in ("tl", "ctr"):
+        one(f"80 pt down, algn {algn}", algn=algn)
+
+    def own(name, effects="", stated="", highlight=""):
+        made = body([[run(WORDS, 60, effects, stated=stated)]], 60, "t")
+        if highlight:
+            made = made.replace("<a:latin", f'<a:highlight><a:srgbClr val="{highlight}"/></a:highlight><a:latin', 1)
+        out.append((name, shape(box=BOX, text=made), {"box": BOX, "reflection": {}, "size": 60}))
+
+    cast = f'<a:outerShdw blurRad="0" dist="{10 * E}" dir="5400000" rotWithShape="0"><a:srgbClr val="FF0000"/></a:outerShdw>'
+    glow = f'<a:glow rad="{10 * E}"><a:srgbClr val="00C000"/></a:glow>'
+    for name, effects in (("", ""), (", a shadow", cast), (", a glow", glow), (", a reflection 8 pt away", reflection(dist=8 * E)[1])):
+        own(f"a run underlined{name}", effects, ' u="sng"')
+        own(f"a run highlighted{name}", effects, highlight="FFC000")
+    own("a run struck through, a reflection", reflection()[1], ' strike="sngStrike"')
+    return out
+
+
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
@@ -427,7 +475,7 @@ def main():
     plain = relationships(layout)
     pictured = relationships(layout, ("rId2", IMAGE_REL, "../media/black.png"))
     black = {"black.png": png(8, 2, lambda x, y: (0, 0, 0))}
-    decks = {"reflections": cases(), "reflected-text": text_cases(), "reflected-effects": effect_cases(), "grouped-effects": group_cases()}
+    decks = {"reflections": cases(), "reflected-text": text_cases(), "reflected-effects": effect_cases(), "grouped-effects": group_cases(), "reflections-away": away_cases()}
     for deck, made in decks.items():
         slides = [
             Slide(slide_xml(tree), pictured, black) if "r:embed" in tree else Slide(slide_xml(tree), plain)

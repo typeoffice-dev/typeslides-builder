@@ -43,7 +43,8 @@ What PowerPoint 16.114 draws, for a box `T` to `B` down the slide:
   shape the outline alone casts it.
 - A group is one element: its shadow, its glow, its soft edges and its reflection are drawn from all
   of its children together and lie under all of them, and a copy is laid about the bounds of the
-  children with their lines, those that paint nothing among them, and of what a turned child covers.
+  children with their lines, those that paint nothing among them, of the lines of their words and of
+  what a turned child covers.
   `rotWithShape` goes by the turn of the group. An inner shadow of a group draws nothing.
 - A child's own glow is part of what the group's shadow is cast from, its own shadow and reflection
   are not. A group in a group draws its effects over those of the group around it.
