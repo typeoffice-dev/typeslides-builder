@@ -1,26 +1,29 @@
 //! The `p14` transitions of PowerPoint 2010 and the `p15:prstTrans` presets of PowerPoint 2013
 //! (`docs/design/playback.md`, 「맞춘 전환」), drawn by models fitted by least squares to
-//! PowerPoint 16.114's movie export (`testing/vrt/cases/playback-p14`, `playback-presets`).
+//! PowerPoint 16.114's movie export (`testing/vrt/cases/playback-p14`, `playback-presets`,
+//! `playback-presets-mirrored`).
 //!
 //! Each model moves, turns, scales, fades and cuts the two slides, or their content apart from
 //! their backgrounds, with a few numbers fitted to the movie's frames; the three-dimensional ones
 //! lay the slides on planes through warps (`crate::solid`). The numbers are measured only, so
-//! every one of them but the flash is reported as approximated, and a direction or option other than
-//! the one measured is drawn by mirroring the measured motion. A slide's background is the run of
-//! items before its first keyed group: what `typeslides-render` draws for `p:bg`.
+//! every one of them but the flash is reported as approximated. The other direction of the ferris and
+//! the presets' `invX` and `invY` mirror the motion and leave the slides the right way round. A
+//! slide's background is the run of items before its first keyed group: what `typeslides-render`
+//! draws for `p:bg`.
 
 use std::collections::BTreeMap;
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
     Affine, EdgeMode, Fill, FillRule, Filter, FilterSpace, Group, Input, Item, Mask, MaskKind,
-    Paint, Path, PathBuilder, PathEl, PathItem, Point, Primitive, Rect, Transfer,
+    Paint, Path, PathEl, PathItem, Point, Primitive, Rect, Transfer,
 };
 
 use crate::ease::Ease;
 use crate::error::PlaybackError;
 use crate::flip::Draws;
 use crate::layers::{Parts, Plane, black, flat, laid, layer, mirrored};
+use crate::sheets::{self, Sheet};
 use crate::solid::{Camera, Point3};
 use typecore_render::merge::prefixed;
 
@@ -40,30 +43,31 @@ pub enum Fitted {
         inv_x: bool,
         inv_y: bool,
     },
-    /// `p15:prstTrans prst="curtains"`, which is its own mirror both ways.
+    /// A preset in which a slide moves as a sheet of paper, mirrored the same way.
+    Sheet {
+        sheet: Sheet,
+        inv_x: bool,
+        inv_y: bool,
+    },
+    /// `p15:prstTrans prst="curtains"`: the model is its own mirror both ways, so `invX` and `invY`
+    /// change nothing in it.
     Curtains,
 }
 
-/// The `p15:prstTrans` presets in which the outgoing slide leaves.
+/// The `p15:prstTrans` presets in which the outgoing slide leaves by a fitted model.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
-    FallOver,
-    Drape,
     Wind,
     Prestige,
     Fracture,
     Crush,
-    PeelOff,
-    PageCurlDouble,
-    PageCurlSingle,
-    Airplane,
     Origami,
 }
 
 /// A preset in which A leaves over B: on a cosine over `[s0, s1]` A moves by `(dx, dy)` slide
 /// sizes, scales to `scale`, turns by `rz` degrees and tilts by `rx` degrees about the
 /// horizontal line at `ay` of its height, seen from `camera` slide heights; it fades out from
-/// `fade` to the end; with `cut`, a half-plane at `cut_angle` degrees sweeps across it.
+/// `fade` to the end.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct LeaveModel {
     s0: f64,
@@ -76,11 +80,9 @@ struct LeaveModel {
     ay: f64,
     camera: f64,
     fade: f64,
-    cut_angle: f64,
-    cut: bool,
 }
 
-const fn leave(p: [f64; 11], cut: bool) -> LeaveModel {
+const fn leave(p: [f64; 10]) -> LeaveModel {
     LeaveModel {
         s0: p[0],
         s1: p[1],
@@ -92,24 +94,29 @@ const fn leave(p: [f64; 11], cut: bool) -> LeaveModel {
         ay: p[7],
         camera: p[8],
         fade: p[9],
-        cut_angle: p[10],
-        cut,
     }
 }
 
 /// The preset `prst` names, mirrored by `invX` and `invY`.
 pub(crate) fn preset(name: &str, inv_x: bool, inv_y: bool) -> Option<Fitted> {
+    let sheet = |sheet| {
+        Some(Fitted::Sheet {
+            sheet,
+            inv_x,
+            inv_y,
+        })
+    };
     let preset = match name {
-        "fallOver" => Preset::FallOver,
-        "drape" => Preset::Drape,
+        "fallOver" => return sheet(Sheet::FallOver),
+        "drape" => return sheet(Sheet::Drape),
+        "peelOff" => return sheet(Sheet::PeelOff),
+        "pageCurlDouble" => return sheet(Sheet::PageCurlDouble),
+        "pageCurlSingle" => return sheet(Sheet::PageCurlSingle),
+        "airplane" => return sheet(Sheet::Airplane),
         "wind" => Preset::Wind,
         "prestige" => Preset::Prestige,
         "fracture" => Preset::Fracture,
         "crush" => Preset::Crush,
-        "peelOff" => Preset::PeelOff,
-        "pageCurlDouble" => Preset::PageCurlDouble,
-        "pageCurlSingle" => Preset::PageCurlSingle,
-        "airplane" => Preset::Airplane,
         "origami" => Preset::Origami,
         "curtains" => return Some(Fitted::Curtains),
         _ => return None,
@@ -124,87 +131,26 @@ pub(crate) fn preset(name: &str, inv_x: bool, inv_y: bool) -> Option<Fitted> {
 /// A preset's fitted numbers (mean channel error over the movie's frames in the comment).
 fn preset_model(p: Preset) -> LeaveModel {
     match p {
-        // 0.033
-        Preset::FallOver => leave(
-            [
-                0.2971, 1.4974, 0.0216, 0.1344, 0.271, -12.07, -71.36, 2.1636, 12.46, 0.7239, 0.0,
-            ],
-            false,
-        ),
-        // 0.024
-        Preset::Drape => leave(
-            [
-                0.1435, 0.4381, 0.0, 0.0, 1.0282, 0.0, 43.51, 0.8146, 6.985, 1.0299, 92.84,
-            ],
-            true,
-        ),
         // 0.037
-        Preset::Wind => leave(
-            [
-                0.3197, 1.0521, 0.9707, -0.9099, 1.0016, -22.0, -60.8, 1.3443, 1.8707, 0.5776, 0.0,
-            ],
-            false,
-        ),
+        Preset::Wind => leave([
+            0.3197, 1.0521, 0.9707, -0.9099, 1.0016, -22.0, -60.8, 1.3443, 1.8707, 0.5776,
+        ]),
         // 0.022
-        Preset::Prestige => leave(
-            [
-                0.3599, 1.0167, 0.0144, 0.3242, 0.3104, 14.69, 128.73, -1.5709, 5.3319, 0.5941, 0.0,
-            ],
-            false,
-        ),
+        Preset::Prestige => leave([
+            0.3599, 1.0167, 0.0144, 0.3242, 0.3104, 14.69, 128.73, -1.5709, 5.3319, 0.5941,
+        ]),
         // 0.048
-        Preset::Fracture => leave(
-            [
-                0.1149, 1.3721, -0.0091, 1.5985, 1.1041, 0.781, -14.04, 0.0698, 1.2493, 0.5885, 0.0,
-            ],
-            false,
-        ),
+        Preset::Fracture => leave([
+            0.1149, 1.3721, -0.0091, 1.5985, 1.1041, 0.781, -14.04, 0.0698, 1.2493, 0.5885,
+        ]),
         // 0.035
-        Preset::Crush => leave(
-            [
-                0.0276, 0.7231, -0.0141, 0.043, 0.1103, -11.44, 22.06, 0.8178, 4.5469, 0.6096, 0.0,
-            ],
-            false,
-        ),
-        // 0.022
-        Preset::PeelOff => leave(
-            [
-                0.1768, 1.0663, 0.0034, 0.0108, 1.0194, 0.5998, -6.49, 0.1236, 4.1578, 1.1504,
-                205.47,
-            ],
-            true,
-        ),
-        // 0.030
-        Preset::PageCurlDouble => leave(
-            [
-                0.2273, 0.7927, 0.0317, 0.0928, 1.1868, 1.917, -25.87, -0.5419, 6.2751, 0.9014,
-                179.98,
-            ],
-            true,
-        ),
-        // 0.035
-        Preset::PageCurlSingle => leave(
-            [
-                0.232, 1.41, -0.8604, -0.1161, 1.1958, 1.566, -29.01, 2.4905, 2.7009, 1.0778,
-                183.73,
-            ],
-            true,
-        ),
-        // 0.060
-        Preset::Airplane => leave(
-            [
-                0.1774, 0.2577, 3.052, -6.4896, 0.1861, -74.38, 225.21, 3.5199, 12.83, 0.5564, 0.0,
-            ],
-            false,
-        ),
+        Preset::Crush => leave([
+            0.0276, 0.7231, -0.0141, 0.043, 0.1103, -11.44, 22.06, 0.8178, 4.5469, 0.6096,
+        ]),
         // 0.037
-        Preset::Origami => leave(
-            [
-                0.0487, 0.3309, 0.2254, -2.0654, 0.577_25, 475.07, 69.94, 9.3541, 1.2411, 0.296,
-                0.0,
-            ],
-            false,
-        ),
+        Preset::Origami => leave([
+            0.0487, 0.3309, 0.2254, -2.0654, 0.577_25, 475.07, 69.94, 9.3541, 1.2411, 0.296,
+        ]),
     }
 }
 
@@ -261,7 +207,7 @@ pub(crate) fn compose(
     u: f64,
 ) -> Result<Vec<Item>, PlaybackError> {
     let (mirror_x, mirror_y) = match model {
-        Fitted::Leave { inv_x, inv_y, .. } => (inv_x, inv_y),
+        Fitted::Leave { inv_x, inv_y, .. } | Fitted::Sheet { inv_x, inv_y, .. } => (inv_x, inv_y),
         Fitted::Ferris { mirror } => (mirror, false),
         _ => (false, false),
     };
@@ -329,6 +275,7 @@ fn draw(
         }
         Fitted::Honeycomb => honeycomb(a, b, bounds, u)?,
         Fitted::Leave { preset, .. } => leave_over(preset_model(preset), a, b, bounds, u)?,
+        Fitted::Sheet { sheet, .. } => sheets::draw(sheet, a, b, bounds, u)?,
         Fitted::Curtains => {
             // A parts at its centre line, each half gathered to its outer edge on a cosine over
             // [-0.06, 1.0], uncovering B (mean error 0.076).
@@ -470,47 +417,12 @@ fn leave_over(
         Point3::new(cx + lx * cz - ly * sz, cy + lx * sz + ly * cz, 0.0)
             .turned_about_x(anchor, m.rx * e)
     });
-    let mut source = a.to_vec();
-    if m.cut {
-        // The part of A the cut has not reached, in A's own space: a half-plane along the
-        // direction `cut_angle`, past `e` of the slide's extent that way.
-        let (ny, nx) = libm::sincos(m.cut_angle.to_radians());
-        let extent = (nx.abs() + ny.abs()) / 2.0;
-        // Points whose place q in the slide's normalised space has n · q > d are kept.
-        let d = (e - 0.5) * 2.0 * extent;
-        let (ox, oy) = (bounds.x + w / 2.0, bounds.y + h / 2.0);
-        let far = 4.0 * (w + h);
-        // In the slide's normalised space the line is n · (x/w - 1/2, y/h - 1/2) = d; take
-        // its point closest to the centre and a direction along it.
-        let base = Point::new(ox + d * nx * w, oy + d * ny * h);
-        let along = Point::new(-ny * w, nx * h);
-        let len = libm::hypot(along.x, along.y).max(1e-9);
-        let (ax, ay) = (along.x / len * far, along.y / len * far);
-        let (kx, ky) = (nx * w, ny * h);
-        let klen = libm::hypot(kx, ky).max(1e-9);
-        let (kx, ky) = (kx / klen * far, ky / klen * far);
-        let mut pb = PathBuilder::new();
-        pb.move_to(base.x - ax, base.y - ay)
-            .line_to(base.x + ax, base.y + ay)
-            .line_to(base.x + ax + kx, base.y + ay + ky)
-            .line_to(base.x - ax + kx, base.y - ay + ky)
-            .close();
-        let mut g = Group::new(source);
-        g.clip = Some(typecore_draw::Clip {
-            path: pb.finish()?,
-            rule: FillRule::NonZero,
-            edges: EdgeMode::Smooth,
-        });
-        source = vec![Item::Group(g)];
-    }
     let opacity = if m.fade < 1.0 {
         1.0 - lin(u, m.fade, 1.0)
     } else {
         1.0
     };
     let mut out = vec![Item::Group(Group::new(b.to_vec()))];
-    out.extend(plane(
-        &source, bounds, bounds, corners, m.camera, 0.0, opacity,
-    )?);
+    out.extend(plane(a, bounds, bounds, corners, m.camera, 0.0, opacity)?);
     Ok(out)
 }
