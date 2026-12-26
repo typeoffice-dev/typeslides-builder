@@ -53,7 +53,6 @@ pub enum Fitted {
 /// The `p15:prstTrans` presets in which the outgoing slide leaves by a fitted model.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
-    Wind,
     Fracture,
     Crush,
     Origami,
@@ -110,7 +109,7 @@ pub(crate) fn preset(name: &str, inv_x: bool, inv_y: bool) -> Option<Fitted> {
         "airplane" => return sheet(Sheet::Airplane),
         "curtains" => return sheet(Sheet::Curtains),
         "prestige" => return sheet(Sheet::Prestige),
-        "wind" => Preset::Wind,
+        "wind" => return sheet(Sheet::Wind),
         "fracture" => Preset::Fracture,
         "crush" => Preset::Crush,
         "origami" => Preset::Origami,
@@ -126,10 +125,6 @@ pub(crate) fn preset(name: &str, inv_x: bool, inv_y: bool) -> Option<Fitted> {
 /// A preset's fitted numbers (mean channel error over the movie's frames in the comment).
 fn preset_model(p: Preset) -> LeaveModel {
     match p {
-        // 0.037
-        Preset::Wind => leave([
-            0.3197, 1.0521, 0.9707, -0.9099, 1.0016, -22.0, -60.8, 1.3443, 1.8707, 0.5776,
-        ]),
         // 0.048
         Preset::Fracture => leave([
             0.1149, 1.3721, -0.0091, 1.5985, 1.1041, 0.781, -14.04, 0.0698, 1.2493, 0.5885,

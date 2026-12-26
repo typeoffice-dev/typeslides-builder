@@ -16,12 +16,14 @@ use crate::error::PlaybackError;
 use crate::solid::{Camera, Point3};
 
 mod airplane;
+mod blown;
 mod curl;
 mod curtains;
 mod page;
 mod pulled;
 
 use self::airplane::airplane_cells;
+use self::blown::{BLOWN_STEPS, blown, blown_light};
 use self::curl::{DRAPE_SEEN, drape, peel};
 use self::curtains::{CURTAIN_STEPS, curtain, curtain_light};
 use self::page::{SLIDING, page, slide_off};
@@ -47,6 +49,8 @@ pub enum Sheet {
     Curtains,
     /// The outgoing slide is pulled up at its middle, its sides folding down.
     Prestige,
+    /// The outgoing slide is blown away to the right and up.
+    Wind,
 }
 
 /// How far before the slide the camera stands, in slide heights.
@@ -248,6 +252,12 @@ pub(crate) fn draw(
             let (across, down) = PULLED_STEPS;
             let facets = stage.facets(&steps(across), &steps(down), pulled(aspect, u));
             let cells = facets.iter().map(|f| f.cell(pulled_light(u))).collect();
+            (b, stage.laid(Group::new(a.to_vec()), cells)?)
+        }
+        Sheet::Wind => {
+            let (across, down) = BLOWN_STEPS;
+            let facets = stage.facets(&steps(across), &steps(down), blown(aspect, u));
+            let cells = facets.iter().map(|f| f.cell(blown_light(u))).collect();
             (b, stage.laid(Group::new(a.to_vec()), cells)?)
         }
         Sheet::PageCurlDouble => return page(&stage, a, b, u),
