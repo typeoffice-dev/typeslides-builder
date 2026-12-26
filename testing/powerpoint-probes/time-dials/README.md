@@ -323,6 +323,19 @@ paths, slants and changes of three values.
   of its last stretch (0.4 points; by the last stretch 4).
 - Width and height of a growth each bounce by their own change.
 
+### Ranges of characters
+
+`letters.py` aims turns, growths, moves, fades and colours at `p:charRg` ranges of a text; `pieces`
+reads what a range turns about over wrapped lines and two sizes and what two effects at one time do
+to letters both cover; `turns` plays ranges one after another.
+
+- The range takes the character `st` and stops before `end`; the end of a paragraph counts as one.
+- Every line the range touches, one a wrap makes as well, is a piece of its own. It turns and grows
+  about the middle of its letters' advances, 0.2 em above the line's baseline, em being the largest size
+  on the line; letters of two sizes on one line are one piece.
+- A range whose `end` comes before its `st` plays on the whole text as one piece, over two lines too. Equal
+  ends and a range that starts past the text do nothing; one that runs over its end stops at the last letter.
+
 ### Words
 
 `words.py`. A text of three words moves down word by word (`p:iterate`), 600 ms a word and 400 ms from
