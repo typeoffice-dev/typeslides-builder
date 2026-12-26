@@ -350,6 +350,7 @@ fn a_scan_finds_every_value_outside_its_type_in_a_part() {
         <cx::ChartSpace as Bound>::binding(),
         Some(&schema::PRESENTATION_EXTENSIONS),
         &PRESENTATION_FACETS,
+        usize::MAX,
     );
     let got: Vec<(&str, &str, &str)> = found
         .iter()

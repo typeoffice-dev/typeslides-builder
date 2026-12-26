@@ -17,6 +17,12 @@ fn workbook() -> Vec<u8> {
     .unwrap()
 }
 
+/// What the formulas of `chart_xml` name outside the spreadsheet `xlsx`, read within `limits`.
+fn outside(chart_xml: &str, elements: &[&str], xlsx: &[u8], limits: &ReadLimits) -> Vec<String> {
+    let sheets = used_ranges(xlsx, limits, &mut 0);
+    super::outside(chart_xml, elements, &sheets, LISTED)
+}
+
 fn chart(formulas: &[&str]) -> String {
     let refs: String = formulas
         .iter()
@@ -53,6 +59,18 @@ fn a_missing_sheet_or_a_range_past_the_cells_is_named() {
             "Data!$B$2:$B$9: it lies outside the cells of sheet \"Data\" (A1:C4)".to_owned(),
         ]
     );
+}
+
+#[test]
+fn a_check_lists_no_more_than_the_formulas_it_is_asked_for() {
+    let sheets = used_ranges(&workbook(), &ReadLimits::default(), &mut 0);
+    let formulas = chart(&["Other!$A$1", "Data!$A$1", "Other!$A$2", "Other!$A$3"]);
+    let listed = |most| super::outside(&formulas, CHART_FORMULA, &sheets, most);
+    assert_eq!(
+        [listed(0).len(), listed(2).len(), listed(9).len()],
+        [0, 2, 3]
+    );
+    assert!(listed(2)[1].starts_with("Other!$A$2"));
 }
 
 #[test]
@@ -369,6 +387,55 @@ fn a_sheet_part_two_sheets_name_is_inflated_once() {
         outside(&formulas, CHART_FORMULA, &xlsx, &one_sheet()),
         Vec::<String>::new()
     );
+}
+
+#[test]
+fn a_workbook_many_charts_name_is_read_once() {
+    let limits = ReadLimits::default();
+    let mut workbooks = Workbooks::new(&limits);
+    let mut loads = 0;
+    for _ in 0..3 {
+        let sheets = workbooks.sheets("book.xlsx", || {
+            loads += 1;
+            Some(workbook())
+        });
+        assert!(matches!(sheets, Some(Ok(sheets)) if sheets.contains_key("Data")));
+        // Neither is one there are no bytes of asked for again.
+        assert!(
+            workbooks
+                .sheets("none.xlsx", || {
+                    loads += 10;
+                    None::<Vec<u8>>
+                })
+                .is_none()
+        );
+    }
+    assert_eq!(loads, 11);
+}
+
+#[test]
+fn the_workbooks_of_a_deck_are_read_for_a_bounded_number_of_bytes_together() {
+    let limits = ReadLimits {
+        xml_part_bytes: 700 << 10,
+        ..ReadLimits::default()
+    };
+    let mut workbooks = Workbooks {
+        bound: 1 << 20,
+        ..Workbooks::new(&limits)
+    };
+    let mut read = |name: &str, xlsx: Vec<u8>| match workbooks.sheets(name, || Some(xlsx)) {
+        Some(Ok(_)) => "read".to_owned(),
+        Some(Err(reason)) => reason.clone(),
+        None => "none".to_owned(),
+    };
+    let padded = || padded_workbook("sheet1.xml", "sheet1.xml", 600 << 10);
+    assert_eq!(read("a", padded()), "read");
+    // One refused for its size counts as much as the largest part may hold.
+    let refused = read("b", padded_workbook("sheet1.xml", "sheet1.xml", 800 << 10));
+    assert!(refused.contains("716800 bytes"), "{refused}");
+    let past = read("c", workbook());
+    assert!(past.contains("1048576 bytes of XML together"), "{past}");
+    assert_eq!(read("a", padded()), "read", "one read before stays read");
 }
 
 #[test]

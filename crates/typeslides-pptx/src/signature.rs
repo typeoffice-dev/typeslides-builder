@@ -12,7 +12,7 @@
 //! package keeps its signatures when that holds and drops them otherwise, as PowerPoint removes
 //! the signatures of a presentation whose signed content changed.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Cursor;
 
 use quick_xml::events::{BytesStart, Event};
@@ -24,7 +24,7 @@ use typecore_ooxml::attribute_value;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 
-use crate::disassemble::{RawRel, parse_rels, rels_name};
+use crate::disassemble::{parse_rels, rels_name};
 use typecore_package::limits::{Entries, UnzipError};
 
 /// The relationship types of the signature origin and of a signature.
@@ -38,7 +38,12 @@ const RELATIONSHIP_TRANSFORM: &str =
 const RELATIONSHIPS_NS: &str = "http://schemas.openxmlformats.org/package/2006/relationships";
 
 /// The relationships a relationship transform selects: identifiers and types.
-type Selection = (Vec<String>, Vec<String>);
+type Selection = (BTreeSet<String>, BTreeSet<String>);
+
+/// The most bytes of relationships parts the relationship transforms of a package's signatures
+/// read together. A signature transforms each part once, so a package of a few signatures reads
+/// them a few times over; a signature past it is held by nothing.
+const TRANSFORMED_BYTES: usize = 64 << 20;
 
 /// One part a signature signs.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,7 +58,7 @@ pub(crate) struct SignedPart {
 }
 
 /// A digest method.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Method {
     Sha1,
     Sha256,
@@ -84,6 +89,7 @@ impl Method {
 
 fn attribute(e: &BytesStart<'_>, name: &str) -> Option<String> {
     e.attributes()
+        .with_checks(false)
         .flatten()
         .find(|a| a.key.local_name().as_ref() == name)
         .and_then(|a| attribute_value(&a).ok().map(|v| v.into_owned()))
@@ -125,7 +131,7 @@ pub(crate) fn signed_parts(xml: &[u8]) -> Option<Vec<SignedPart>> {
                             attribute(e, "Algorithm").as_deref() == Some(RELATIONSHIP_TRANSFORM);
                         if transform_relationships && let Some((_, _, selection)) = current.as_mut()
                         {
-                            selection.get_or_insert_with(|| (Vec::new(), Vec::new()));
+                            selection.get_or_insert_with(Selection::default);
                         }
                         if empty {
                             transform_relationships = false;
@@ -135,14 +141,14 @@ pub(crate) fn signed_parts(xml: &[u8]) -> Option<Vec<SignedPart>> {
                         if let (Some((_, _, Some((ids, _)))), Some(id)) =
                             (current.as_mut(), attribute(e, "SourceId"))
                         {
-                            ids.push(id);
+                            ids.insert(id);
                         }
                     }
                     "RelationshipsGroupReference" if transform_relationships => {
                         if let (Some((_, _, Some((_, types)))), Some(ty)) =
                             (current.as_mut(), attribute(e, "SourceType"))
                         {
-                            types.push(ty);
+                            types.insert(ty);
                         }
                     }
                     "DigestMethod" => {
@@ -188,25 +194,54 @@ pub(crate) fn signed_parts(xml: &[u8]) -> Option<Vec<SignedPart>> {
     is_signature.then_some(out)
 }
 
-/// Whether `bytes`, the part's bytes now, still have the digest `signed` states.
-pub(crate) fn holds(signed: &SignedPart, bytes: &[u8]) -> bool {
-    if signed.digest.is_empty() {
-        return false;
+/// The parts of a package as its signatures are held against them. A part's digest is made once
+/// however many references name it.
+pub(crate) struct Signed<'p> {
+    parts: &'p BTreeMap<String, Vec<u8>>,
+    digests: HashMap<(&'p str, Method), Vec<u8>>,
+    /// The bytes of relationships parts transformed so far.
+    transformed: usize,
+}
+
+impl<'p> Signed<'p> {
+    pub(crate) fn of(parts: &'p BTreeMap<String, Vec<u8>>) -> Self {
+        Signed {
+            parts,
+            digests: HashMap::new(),
+            transformed: 0,
+        }
     }
-    let data = match &signed.selection {
-        Some((ids, types)) => match relationship_transform(bytes, ids, types) {
-            Some(d) => d,
-            None => return false,
-        },
-        None => bytes.to_vec(),
-    };
-    signed.method.digest(&data) == signed.digest
+
+    /// Whether the part `signed` names, as it is now, still has the digest `signed` states.
+    pub(crate) fn holds(&mut self, signed: &SignedPart) -> bool {
+        let Some((name, bytes)) = self.parts.get_key_value(&signed.part) else {
+            return false;
+        };
+        if signed.digest.is_empty() {
+            return false;
+        }
+        let Some((ids, types)) = &signed.selection else {
+            let digest = self
+                .digests
+                .entry((name, signed.method))
+                .or_insert_with(|| signed.method.digest(bytes));
+            return *digest == signed.digest;
+        };
+        self.transformed = self.transformed.saturating_add(bytes.len());
+        self.transformed <= TRANSFORMED_BYTES
+            && relationship_transform(bytes, ids, types)
+                .is_some_and(|data| signed.method.digest(&data) == signed.digest)
+    }
 }
 
 /// The relationship transform (ECMA-376 Part 2, 13.2.4.24) of a relationships part, in
 /// canonical XML: the relationships with one of `ids` or one of `types`, sorted by identifier,
 /// each with its target mode stated.
-fn relationship_transform(bytes: &[u8], ids: &[String], types: &[String]) -> Option<Vec<u8>> {
+fn relationship_transform(
+    bytes: &[u8],
+    ids: &BTreeSet<String>,
+    types: &BTreeSet<String>,
+) -> Option<Vec<u8>> {
     let mut reader = Reader::from_reader(bytes);
     let mut selected: BTreeMap<String, (String, String, String)> = BTreeMap::new();
     loop {
@@ -256,15 +291,13 @@ fn canonical(value: &str) -> String {
     out
 }
 
-/// The signatures of the package `parts` (name to bytes) that the parts no longer hold are taken
-/// out: each such signature part, and, when no signature is left, the signature origin, its
-/// relationships part and the package's relationship to it; the content types part loses their
-/// overrides. Gives a warning for each signature taken out, naming the parts that changed.
 /// The edit of a package the writer is about to write over `entries`, its signatures kept or
 /// dropped: `rewritten`, `added` and `removed` are what the edit writes, adds and takes out
-/// among the package's parts (`names`), and become what writing them leaves of each signature,
-/// a broken one dropped with its origin, relationships and content types. Returns a warning for
-/// each signature dropped.
+/// among the package's parts (`names`), and become what writing them leaves of each signature.
+/// A signature the parts no longer hold is taken out and, when no signature is left, the
+/// signature origin, its relationships part and the package's relationship to it; the content
+/// types part loses their overrides. Returns a warning for each signature taken out, naming the
+/// parts that changed.
 pub(crate) fn keep_or_drop(
     entries: &mut Entries<'_>,
     names: &[String],
@@ -288,103 +321,132 @@ pub(crate) fn keep_or_drop(
         }
     }
     parts.extend(rewritten.iter().map(|(k, v)| (k.clone(), v.clone())));
-    let before = parts.clone();
-    let warnings = drop_broken(&mut parts);
-    for (name, bytes) in &before {
-        match parts.get(name) {
-            None => {
-                rewritten.remove(name);
-                if added.remove(name) {
-                    continue;
-                }
+    let broken = Broken::of(&parts);
+    rewritten.extend(broken.edited(&parts));
+    for name in &broken.removed {
+        if parts.contains_key(name) {
+            rewritten.remove(name);
+            if !added.remove(name) {
                 removed.insert(name.clone());
             }
-            Some(now) if now != bytes => {
-                rewritten.insert(name.clone(), now.clone());
-            }
-            Some(_) => {}
         }
     }
-    Ok(warnings)
+    Ok(broken.warnings)
 }
 
-pub(crate) fn drop_broken(parts: &mut BTreeMap<String, Vec<u8>>) -> Vec<String> {
-    let Some(root) = parts.get("_rels/.rels") else {
-        return Vec::new();
-    };
-    let Ok(root_rels) = parse_rels("", root) else {
-        return Vec::new();
-    };
-    let mut warnings = Vec::new();
-    let mut removed: Vec<String> = Vec::new();
-    let mut root_dropped: Vec<String> = Vec::new();
-    for origin in root_rels.iter().filter(|r| r.kind == ORIGIN && !r.external) {
-        let origin_rels_name = rels_name(&origin.target);
-        let signatures: Vec<RawRel> = parts
-            .get(&origin_rels_name)
-            .and_then(|b| parse_rels(&origin.target, b).ok())
+/// The signatures of a package that its parts no longer hold.
+#[derive(Default)]
+struct Broken {
+    warnings: Vec<String>,
+    /// Whether each signature part read is held.
+    judged: HashMap<String, bool>,
+    /// The parts to take out: the signatures, and the origins left without one, each with its
+    /// relationships part.
+    removed: BTreeSet<String>,
+    /// The relationships to take out, by the relationships part they stand in.
+    unrelated: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl Broken {
+    fn of(parts: &BTreeMap<String, Vec<u8>>) -> Self {
+        let mut broken = Broken::default();
+        let root = "_rels/.rels";
+        let Some(related) = parts.get(root).and_then(|b| parse_rels("", b).ok()) else {
+            return broken;
+        };
+        let mut package = Signed::of(parts);
+        // Whether each origin keeps a signature: two relationships may lead to one.
+        let mut origins: HashMap<&str, bool> = HashMap::new();
+        for origin in related.iter().filter(|r| r.kind == ORIGIN && !r.external) {
+            let kept = *origins
+                .entry(&origin.target)
+                .or_insert_with(|| broken.origin_keeps(&origin.target, &mut package));
+            if !kept {
+                let unrelated = broken.unrelated.entry(root.to_string()).or_default();
+                unrelated.insert(origin.id.clone());
+            }
+        }
+        broken
+    }
+
+    /// Judges the signatures of the origin part `origin`; whether it keeps one.
+    fn origin_keeps(&mut self, origin: &str, package: &mut Signed<'_>) -> bool {
+        let rels_part = rels_name(origin);
+        let related = package
+            .parts
+            .get(&rels_part)
+            .and_then(|b| parse_rels(origin, b).ok())
             .unwrap_or_default();
-        let mut kept = 0;
-        let mut broken_ids = Vec::new();
-        for s in signatures
+        let mut kept = false;
+        let mut unrelated = BTreeSet::new();
+        for s in related
             .iter()
             .filter(|s| s.kind == SIGNATURE && !s.external)
         {
-            let changed: Vec<String> = match parts.get(&s.target).and_then(|b| signed_parts(b)) {
-                Some(signed) => signed
-                    .iter()
-                    .filter(|p| !parts.get(&p.part).is_some_and(|b| holds(p, b)))
-                    .map(|p| p.part.clone())
-                    .collect(),
-                None => vec![s.target.clone()],
-            };
-            if changed.is_empty() {
-                kept += 1;
-                continue;
+            match self.signature_holds(&s.target, package) {
+                true => kept = true,
+                false => {
+                    unrelated.insert(s.id.clone());
+                }
             }
-            warnings.push(format!(
-                "the package: its digital signature ({}) is not written, since parts it signs \
+        }
+        if !kept {
+            self.removed.extend([origin.to_string(), rels_part]);
+        } else if !unrelated.is_empty() {
+            self.unrelated.insert(rels_part, unrelated);
+        }
+        kept
+    }
+
+    /// Whether the package still holds the signature part `name`, which is read once.
+    fn signature_holds(&mut self, name: &str, package: &mut Signed<'_>) -> bool {
+        if let Some(held) = self.judged.get(name) {
+            return *held;
+        }
+        let changed: Vec<String> = match package.parts.get(name).and_then(|b| signed_parts(b)) {
+            Some(signed) => signed
+                .into_iter()
+                .filter(|p| !package.holds(p))
+                .map(|p| p.part)
+                .collect(),
+            None => vec![name.to_string()],
+        };
+        let held = changed.is_empty();
+        if !held {
+            self.warnings.push(format!(
+                "the package: its digital signature ({name}) is not written, since parts it signs \
                  changed ({})",
-                s.target,
                 changed.join(", ")
             ));
-            removed.push(s.target.clone());
-            removed.push(rels_name(&s.target));
-            broken_ids.push(s.id.clone());
+            self.removed.extend([name.to_string(), rels_name(name)]);
         }
-        if kept == 0 {
-            removed.push(origin.target.clone());
-            removed.push(origin_rels_name);
-            root_dropped.push(origin.id.clone());
-        } else if !broken_ids.is_empty()
-            && let Some(bytes) = parts.get(&rels_name(&origin.target))
+        self.judged.insert(name.to_string(), held);
+        held
+    }
+
+    /// The parts of `parts` that stay and lose what names a part taken out.
+    fn edited(&self, parts: &BTreeMap<String, Vec<u8>>) -> Vec<(String, Vec<u8>)> {
+        let mut edited = Vec::new();
+        for (name, ids) in &self.unrelated {
+            if let Some(bytes) = parts.get(name).filter(|_| !self.removed.contains(name)) {
+                let left = without_elements(bytes, "Relationship", "Id", ids);
+                edited.push((name.clone(), left));
+            }
+        }
+        let types = "[Content_Types].xml";
+        if !self.removed.is_empty()
+            && let Some(bytes) = parts.get(types)
         {
-            let edited = without_elements(bytes, "Relationship", "Id", &broken_ids);
-            parts.insert(rels_name(&origin.target), edited);
+            let names = self.removed.iter().map(|n| format!("/{n}")).collect();
+            let left = without_elements(bytes, "Override", "PartName", &names);
+            edited.push((types.to_string(), left));
         }
+        edited
     }
-    if removed.is_empty() {
-        return warnings;
-    }
-    for name in &removed {
-        parts.remove(name);
-    }
-    if !root_dropped.is_empty()
-        && let Some(bytes) = parts.get("_rels/.rels")
-    {
-        let edited = without_elements(bytes, "Relationship", "Id", &root_dropped);
-        parts.insert("_rels/.rels".into(), edited);
-    }
-    if let Some(bytes) = parts.get("[Content_Types].xml") {
-        let names: Vec<String> = removed.iter().map(|n| format!("/{n}")).collect();
-        let edited = without_elements(bytes, "Override", "PartName", &names);
-        parts.insert("[Content_Types].xml".into(), edited);
-    }
-    warnings
 }
 
 /// `xml` without the elements named `local` whose attribute `key` is one of `values`.
-fn without_elements(xml: &[u8], local: &str, key: &str, values: &[String]) -> Vec<u8> {
+fn without_elements(xml: &[u8], local: &str, key: &str, values: &BTreeSet<String>) -> Vec<u8> {
     let mut reader = Reader::from_reader(xml);
     let mut writer = Writer::new(Cursor::new(Vec::with_capacity(xml.len())));
     let mut skipping = 0usize;

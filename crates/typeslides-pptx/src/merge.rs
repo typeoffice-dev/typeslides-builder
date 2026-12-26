@@ -18,7 +18,7 @@
 //! out. A part whose relationships change while its own bytes do not cannot be written in
 //! place without renumbering what it names, and is refused.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::fmt;
 use std::io::{Cursor, Write};
 use typecore_package::Parts;
@@ -150,12 +150,11 @@ impl Base {
     fn rels_of(&self, part: &str) -> Result<Vec<RawRel>, MergeError> {
         let mut found = from_map(&self.rels, part)?;
         if let Some(order) = self.order.get(part) {
-            found.sort_by_key(|r| {
-                order
-                    .iter()
-                    .position(|id| *id == r.id)
-                    .unwrap_or(usize::MAX)
-            });
+            let mut at: HashMap<&str, usize> = HashMap::with_capacity(order.len());
+            for (i, id) in order.iter().enumerate() {
+                at.entry(id).or_insert(i);
+            }
+            found.sort_by_key(|r| at.get(r.id.as_str()).copied().unwrap_or(usize::MAX));
         }
         Ok(found)
     }
@@ -221,6 +220,7 @@ pub fn merge_parts(
         return Err(MergeError::Strict);
     }
     let original_names = entry_names(original, limits)?;
+    let in_package: HashSet<&str> = original_names.iter().map(String::as_str).collect();
 
     // Base part → original part, and edited part → base part.
     let to_original = {
@@ -247,7 +247,7 @@ pub fn merge_parts(
     };
     let reached = reachable(edited_parts)?;
 
-    let mut taken: BTreeSet<String> = original_names.iter().cloned().collect();
+    let mut names = FreeNames::beside(&original_names);
     // Edited part → its name in the original package, and whether its bytes are new.
     let mut placed: BTreeMap<String, (String, bool)> = BTreeMap::new();
     let mut added: BTreeSet<String> = BTreeSet::new();
@@ -271,8 +271,7 @@ pub fn merge_parts(
             // A part the writer writes that the original package lacks, left as it lacks it.
             None if unchanged => {}
             None => {
-                let o = free_name(name, &taken);
-                taken.insert(o.clone());
+                let o = names.take(name);
                 added.insert(o.clone());
                 rewritten.insert(o.clone(), bytes.clone());
                 placed.insert(name.clone(), (o, true));
@@ -282,17 +281,18 @@ pub fn merge_parts(
 
     // Original parts the edited deck no longer reaches.
     let kept: BTreeSet<&String> = placed.values().map(|(o, _)| o).collect();
+    let reached_in_base: HashSet<&String> = to_base.values().collect();
     let mut removed: BTreeSet<String> = to_original
         .iter()
         .filter(|(b, o)| {
-            !kept.contains(o) && !to_base.values().any(|v| v == *b) && original_names.contains(*o)
+            !kept.contains(o) && !reached_in_base.contains(b) && in_package.contains(o.as_str())
         })
         .map(|(_, o)| o.clone())
         .collect();
     let removed_rels: Vec<String> = removed
         .iter()
         .map(|o| rels_name(o))
-        .filter(|r| original_names.contains(r))
+        .filter(|r| in_package.contains(r.as_str()))
         .collect();
     removed.extend(removed_rels);
 
@@ -349,6 +349,7 @@ pub fn merge_parts(
             None => entries.get(&original_part)?,
         };
         let mut all: Vec<RawRel> = Vec::new();
+        let mut lost: HashSet<&str> = HashSet::new();
         for (i, o) in original_rels.iter().enumerate() {
             if taken_original[i] {
                 all.push(o.clone());
@@ -357,18 +358,19 @@ pub fn merge_parts(
             let gone = !o.external
                 && (removed.contains(&o.target) || (part_new && kept.contains(&o.target)));
             if gone {
-                // A part kept as stored must not name the relationship it loses.
-                if !part_new && source_bytes.as_deref().is_some_and(|b| names_id(b, &o.id)) {
-                    let part = if original_part.is_empty() {
-                        "_rels/.rels".to_string()
-                    } else {
-                        original_part.clone()
-                    };
-                    return Err(MergeError::Relationships(part));
-                }
+                lost.insert(&o.id);
                 continue;
             }
             all.push(o.clone());
+        }
+        // A part kept as stored must not name a relationship it loses.
+        if !part_new && source_bytes.as_deref().is_some_and(|b| names_any(b, &lost)) {
+            let part = if original_part.is_empty() {
+                "_rels/.rels".to_string()
+            } else {
+                original_part.clone()
+            };
+            return Err(MergeError::Relationships(part));
         }
         all.extend(fresh);
         if part_new
@@ -383,7 +385,7 @@ pub fn merge_parts(
         if all.is_empty() && original_rels.is_empty() {
             continue;
         }
-        if !original_names.contains(&original_rels_name) {
+        if !in_package.contains(original_rels_name.as_str()) {
             added.insert(original_rels_name.clone());
         }
         rewritten.insert(original_rels_name, write_rels(&all));
@@ -404,6 +406,7 @@ pub fn merge_parts(
         let edited_types = ContentTypes::read(edited_types)?;
         let mut wanted: Vec<(String, String)> = Vec::new();
         let mut defaults: Vec<(String, String)> = Vec::new();
+        let mut added_defaults: HashMap<String, &str> = HashMap::new();
         let original_parsed = ContentTypes::read(&original_types)?;
         for (e, (o, _)) in &placed {
             if !added.contains(o) {
@@ -416,11 +419,12 @@ pub fn merge_parts(
             match original_parsed.defaults.get(&ext) {
                 Some(d) if *d == ct => {}
                 None if edited_types.defaults.get(&ext).is_some_and(|d| *d == ct)
-                    && !defaults.iter().any(|(x, _)| *x == ext) =>
+                    && !added_defaults.contains_key(&ext) =>
                 {
+                    added_defaults.insert(ext.clone(), ct);
                     defaults.push((ext, ct.to_string()));
                 }
-                None if defaults.iter().any(|(x, c)| *x == ext && *c == ct) => {}
+                None if added_defaults.get(&ext) == Some(&ct) => {}
                 _ => wanted.push((format!("/{o}"), ct.to_string())),
             }
         }
@@ -529,23 +533,39 @@ fn ordered_from_map(
     ))
 }
 
+/// The bytes between each quotation mark of `xml` and the next one, with the place of the first
+/// of the two: every attribute value is one of them. Together they are as long as `xml`.
+fn between_quotes(xml: &[u8]) -> impl Iterator<Item = (usize, &[u8])> {
+    let mut opened = None;
+    let marks = xml.iter().enumerate().filter(|(_, b)| **b == b'"');
+    marks.filter_map(move |(at, _)| {
+        let from = opened.replace(at)?;
+        Some((from, &xml[from + 1..at]))
+    })
+}
+
 /// `rels` in the order `source` first names each by its identifier, those it does not name
 /// after, in their own order. Two writers number relationships each their own way, but name
 /// them where the part refers to them: a presentation's slides in its slide list, a slide's
 /// pictures in shape order.
-fn in_reference_order(mut rels: Vec<RawRel>, source: Option<&[u8]>) -> Vec<RawRel> {
+fn in_reference_order(rels: Vec<RawRel>, source: Option<&[u8]>) -> Vec<RawRel> {
     let Some(source) = source else {
         return rels;
     };
-    let at = |id: &str| {
-        let quoted = format!("\"{id}\"");
-        source
-            .windows(quoted.len())
-            .position(|w| w == quoted.as_bytes())
-            .unwrap_or(usize::MAX)
-    };
-    rels.sort_by_cached_key(|r| at(&r.id));
-    rels
+    let mut first: HashMap<&[u8], Option<usize>> =
+        rels.iter().map(|r| (r.id.as_bytes(), None)).collect();
+    for (at, value) in between_quotes(source) {
+        if let Some(first) = first.get_mut(value) {
+            first.get_or_insert(at);
+        }
+    }
+    let places: Vec<usize> = rels
+        .iter()
+        .map(|r| first[r.id.as_bytes()].unwrap_or(usize::MAX))
+        .collect();
+    let mut placed: Vec<(usize, RawRel)> = places.into_iter().zip(rels).collect();
+    placed.sort_by_key(|(at, _)| *at);
+    placed.into_iter().map(|(_, r)| r).collect()
 }
 
 type RelsOf<'a> = dyn FnMut(&str) -> Result<Vec<RawRel>, MergeError> + 'a;
@@ -554,26 +574,25 @@ type RelsOf<'a> = dyn FnMut(&str) -> Result<Vec<RawRel>, MergeError> + 'a;
 /// the root in step.
 fn pair(a: &mut RelsOf<'_>, b: &mut RelsOf<'_>) -> Result<BTreeMap<String, String>, MergeError> {
     let mut map = BTreeMap::new();
+    let mut matched_of_b: HashSet<String> = HashSet::new();
     let mut queue = VecDeque::from([(String::new(), String::new())]);
     while let Some((pa, pb)) = queue.pop_front() {
         let ra: Vec<RawRel> = a(&pa)?.into_iter().filter(|r| !r.external).collect();
         let rb: Vec<RawRel> = b(&pb)?.into_iter().filter(|r| !r.external).collect();
-        let mut used = vec![false; rb.len()];
-        let matched: Vec<Option<usize>> = ra
-            .iter()
-            .map(|r| {
-                let at = rb
-                    .iter()
-                    .enumerate()
-                    .position(|(j, s)| !used[j] && s.kind == r.kind)?;
-                used[at] = true;
-                Some(at)
-            })
-            .collect();
-        for (r, m) in ra.iter().zip(matched) {
-            let Some(j) = m else { continue };
-            let (ta, tb) = (&r.target, &rb[j].target);
-            if !map.contains_key(ta) && !map.values().any(|v| v == tb) {
+        // The relationships of each type pair in their order.
+        let mut of_kind: HashMap<&str, VecDeque<&RawRel>> = HashMap::new();
+        for r in &rb {
+            of_kind.entry(&r.kind).or_default().push_back(r);
+        }
+        for r in &ra {
+            let Some(s) = of_kind
+                .get_mut(r.kind.as_str())
+                .and_then(VecDeque::pop_front)
+            else {
+                continue;
+            };
+            let (ta, tb) = (&r.target, &s.target);
+            if !map.contains_key(ta) && matched_of_b.insert(tb.clone()) {
                 map.insert(ta.clone(), tb.clone());
                 queue.push_back((ta.clone(), tb.clone()));
             }
@@ -597,24 +616,19 @@ struct Matched {
 /// relationship of the same type to the same part, whose identifier it takes; one the original
 /// lacks keeps its own identifier when free, else takes a free one.
 fn match_rels(written: &[&RawRel], original: &[RawRel]) -> Matched {
-    let mut used: BTreeSet<String> = original.iter().map(|r| r.id.clone()).collect();
+    let mut ids = FreeIds::beside(original);
+    // The original's relationships not taken yet, by what they lead to, in their order.
+    let mut waiting: HashMap<Lead<'_>, VecDeque<usize>> = HashMap::new();
+    for (i, o) in original.iter().enumerate() {
+        waiting.entry(lead(o)).or_default().push_back(i);
+    }
     let mut out = Matched {
         renames: Vec::new(),
         fresh: Vec::new(),
         taken: vec![false; original.len()],
     };
     for m in written {
-        let same = original.iter().enumerate().position(|(i, o)| {
-            !out.taken[i]
-                && o.kind == m.kind
-                && o.external == m.external
-                && if m.external {
-                    o.raw == m.raw
-                } else {
-                    o.target == m.target
-                }
-        });
-        match same {
+        match waiting.get_mut(&lead(m)).and_then(VecDeque::pop_front) {
             Some(i) => {
                 out.taken[i] = true;
                 if original[i].id != m.id {
@@ -622,12 +636,7 @@ fn match_rels(written: &[&RawRel], original: &[RawRel]) -> Matched {
                 }
             }
             None => {
-                let id = if used.contains(&m.id) {
-                    free_id(&used)
-                } else {
-                    m.id.clone()
-                };
-                used.insert(id.clone());
+                let id = ids.take(&m.id);
                 if id != m.id {
                     out.renames.push((m.id.clone(), id.clone()));
                 }
@@ -722,69 +731,117 @@ pub fn rewrite_differences(
     Ok(differing.into_iter().collect())
 }
 
-/// A relationship identifier `used` does not hold.
-fn free_id(used: &BTreeSet<String>) -> String {
-    (1..)
-        .map(|n| format!("rId{n}"))
-        .find(|id| !used.contains(id))
-        .unwrap_or_default()
+/// What a relationship leads to: its type, whether it leads out of the package, and the part or
+/// the address.
+type Lead<'a> = (&'a str, bool, &'a str);
+
+fn lead(r: &RawRel) -> Lead<'_> {
+    let to = match r.external {
+        true => &r.raw,
+        false => &r.target,
+    };
+    (&r.kind, r.external, to)
 }
 
-/// Whether an attribute of `xml` has the value `id`.
-fn names_id(xml: &[u8], id: &str) -> bool {
-    let quoted = format!("=\"{id}\"");
-    xml.windows(quoted.len()).any(|w| w == quoted.as_bytes())
+/// The identifiers of a part's relationships, and the next number to try for a new one.
+pub(crate) struct FreeIds {
+    used: HashSet<String>,
+    next: usize,
+}
+
+impl FreeIds {
+    /// Those beside `rels`.
+    pub(crate) fn beside(rels: &[RawRel]) -> Self {
+        FreeIds {
+            used: rels.iter().map(|r| r.id.clone()).collect(),
+            next: 1,
+        }
+    }
+
+    /// `wanted` when no relationship has it, else the first free `rId<n>`; taken.
+    pub(crate) fn take(&mut self, wanted: &str) -> String {
+        let mut id = wanted.to_string();
+        while !self.used.insert(id.clone()) {
+            id = format!("rId{}", self.next);
+            self.next += 1;
+        }
+        id
+    }
+}
+
+/// Whether an attribute of `xml` has one of `ids` as its value.
+fn names_any(xml: &[u8], ids: &HashSet<&str>) -> bool {
+    !ids.is_empty()
+        && between_quotes(xml).any(|(at, value)| {
+            at.checked_sub(1).is_some_and(|before| xml[before] == b'=')
+                && std::str::from_utf8(value).is_ok_and(|value| ids.contains(value))
+        })
 }
 
 /// `xml` with each attribute value that is the first identifier of a pair written as the
 /// second, every pair at once.
 pub(crate) fn rename_ids(xml: &[u8], renames: &[(String, String)]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(xml.len());
-    let mut i = 0;
-    'outer: while i < xml.len() {
-        if xml[i] == b'=' && xml.get(i + 1) == Some(&b'"') {
-            for (from, to) in renames {
-                let quoted = format!("=\"{from}\"");
-                if xml[i..].starts_with(quoted.as_bytes()) {
-                    out.extend_from_slice(format!("=\"{to}\"").as_bytes());
-                    i += quoted.len();
-                    continue 'outer;
-                }
-            }
-        }
-        out.push(xml[i]);
-        i += 1;
+    let mut new: HashMap<&[u8], &str> = HashMap::with_capacity(renames.len());
+    for (from, to) in renames {
+        new.entry(from.as_bytes()).or_insert(to);
     }
+    let mut out = Vec::with_capacity(xml.len());
+    let mut copied = 0;
+    for (at, value) in between_quotes(xml) {
+        // A value renamed ends at its closing mark, which opens no other.
+        let opens = at > copied && xml[at - 1] == b'=';
+        if let Some(to) = opens.then(|| new.get(value)).flatten() {
+            out.extend_from_slice(&xml[copied..=at]);
+            out.extend_from_slice(to.as_bytes());
+            copied = at + 1 + value.len();
+        }
+    }
+    out.extend_from_slice(&xml[copied..]);
     out
 }
 
-/// A name for the new part `name` that `taken` does not hold, part names compared without
-/// case as packages compare them (ECMA-376 Part 2, 6.2.2.3): its own, or its stem with the
-/// next free number.
-fn free_name(name: &str, taken: &BTreeSet<String>) -> String {
-    let lower: BTreeSet<String> = taken.iter().map(|t| t.to_ascii_lowercase()).collect();
-    let free = |candidate: &str| !lower.contains(&candidate.to_ascii_lowercase());
-    if free(name) {
-        return name.to_string();
+/// The names of a package's parts, compared without case as packages compare them (ECMA-376
+/// Part 2, 6.2.2.3), and the next number to try for each series of names.
+struct FreeNames {
+    /// The names taken, in lower case.
+    taken: HashSet<String>,
+    next: HashMap<String, usize>,
+}
+
+impl FreeNames {
+    /// Those beside `names`.
+    fn beside(names: &[String]) -> Self {
+        FreeNames {
+            taken: names.iter().map(|n| n.to_ascii_lowercase()).collect(),
+            next: HashMap::new(),
+        }
     }
-    let (dir, file) = name.rsplit_once('/').map_or(("", name), |(d, f)| (d, f));
-    let (stem, ext) = file.rsplit_once('.').unwrap_or((file, ""));
-    let stem = stem.trim_end_matches(|c: char| c.is_ascii_digit());
-    (1..)
-        .map(|n| {
-            let file = if ext.is_empty() {
-                format!("{stem}{n}")
-            } else {
-                format!("{stem}{n}.{ext}")
-            };
-            if dir.is_empty() {
-                file
-            } else {
-                format!("{dir}/{file}")
+
+    /// A name for the new part `name`: its own when free, or its stem with the next free number;
+    /// taken.
+    fn take(&mut self, name: &str) -> String {
+        if self.taken.insert(name.to_ascii_lowercase()) {
+            return name.to_string();
+        }
+        let (dir, file) = match name.rfind('/') {
+            Some(at) => name.split_at(at + 1),
+            None => ("", name),
+        };
+        let (stem, extension) = match file.rfind('.') {
+            Some(at) => file.split_at(at),
+            None => (file, ""),
+        };
+        let stem = stem.trim_end_matches(|c: char| c.is_ascii_digit());
+        let series = format!("{dir}{stem}{extension}").to_ascii_lowercase();
+        let next = self.next.entry(series).or_insert(1);
+        loop {
+            let name = format!("{dir}{stem}{next}{extension}");
+            *next += 1;
+            if self.taken.insert(name.to_ascii_lowercase()) {
+                return name;
             }
-        })
-        .find(|c| free(c))
-        .unwrap_or_else(|| name.to_string())
+        }
+    }
 }
 
 /// `target` relative to the folder of `from`.
@@ -807,21 +864,10 @@ pub(crate) fn relative(from: &str, target: &str) -> String {
 
 /// Whether two relationship lists name the same relationships, in any order.
 fn same_rels(a: &[RawRel], b: &[RawRel]) -> bool {
-    let key = |r: &RawRel| {
-        (
-            r.id.clone(),
-            r.kind.clone(),
-            if r.external {
-                r.raw.clone()
-            } else {
-                r.target.clone()
-            },
-            r.external,
-        )
-    };
-    let a: BTreeSet<_> = a.iter().map(key).collect();
-    let b: BTreeSet<_> = b.iter().map(key).collect();
-    a == b
+    fn named(rels: &[RawRel]) -> HashSet<(&str, Lead<'_>)> {
+        rels.iter().map(|r| (r.id.as_str(), lead(r))).collect()
+    }
+    named(a) == named(b)
 }
 
 fn escape(s: &str) -> String {
@@ -1048,20 +1094,71 @@ mod tests {
 
     #[test]
     fn free_names_number_past_taken() {
-        let taken: BTreeSet<String> = ["ppt/media/media1.m4a", "ppt/media/media2.m4a"]
-            .into_iter()
-            .map(str::to_string)
+        let taken = ["ppt/media/media1.m4a", "ppt/media/media2.m4a"].map(str::to_string);
+        let mut names = FreeNames::beside(&taken);
+        for free in ["media3", "media4"] {
+            let name = names.take("ppt/media/media1.m4a");
+            assert_eq!(name, format!("ppt/media/{free}.m4a"));
+        }
+        assert_eq!(names.take("ppt/tags/tag1.xml"), "ppt/tags/tag1.xml");
+        assert_eq!(names.take("tag1"), "tag1");
+        assert_eq!(names.take("tag1"), "tag2");
+        let mut names = FreeNames::beside(&["ppt/media/image3.PNG".to_string()]);
+        assert_eq!(names.take("ppt/media/image3.png"), "ppt/media/image1.png");
+    }
+
+    fn rel(id: &str, target: &str) -> RawRel {
+        RawRel {
+            id: id.to_string(),
+            kind: "kind".to_string(),
+            target: target.to_string(),
+            raw: target.to_string(),
+            external: false,
+        }
+    }
+
+    #[test]
+    fn identifiers_are_renamed_all_at_once_and_only_as_values() {
+        let renames = [("a", "b"), ("b", "a"), ("a", "c")];
+        let renames = renames.map(|(from, to)| (from.to_string(), to.to_string()));
+        let xml = br#"<x r:id="a" n = "a" t="a b"><y r:id="b"/>"a"<z i=""/></x>"#;
+        assert_eq!(
+            String::from_utf8(rename_ids(xml, &renames)).unwrap(),
+            r#"<x r:id="b" n = "a" t="a b"><y r:id="a"/>"a"<z i=""/></x>"#
+        );
+        assert!(names_any(xml, &HashSet::from(["b"])));
+        assert!(!names_any(xml, &HashSet::from(["a b c", "x"])));
+    }
+
+    #[test]
+    fn relationships_stand_in_the_order_the_part_names_them() {
+        let rels = ["rId1", "rId2", "rId3", "rId4"].map(|id| rel(id, id));
+        let xml = br#"<x a="rId3"><y b="rId2" c="rId3"/></x>"#;
+        let ordered = in_reference_order(rels.to_vec(), Some(xml));
+        let ids: Vec<&str> = ordered.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(ids, ["rId3", "rId2", "rId1", "rId4"]);
+    }
+
+    #[test]
+    fn a_relationship_takes_the_first_of_the_originals_to_the_same_part() {
+        let original = [rel("rId1", "a"), rel("rId2", "b"), rel("rId3", "a")];
+        let written = [
+            rel("x", "a"),
+            rel("y", "a"),
+            rel("rId2", "a"),
+            rel("z", "c"),
+        ];
+        let written: Vec<&RawRel> = written.iter().collect();
+        let matched = match_rels(&written, &original);
+        assert_eq!(matched.taken, [true, false, true]);
+        let pairs: Vec<(&str, &str)> = matched
+            .renames
+            .iter()
+            .map(|(from, to)| (from.as_str(), to.as_str()))
             .collect();
-        assert_eq!(
-            free_name("ppt/media/media1.m4a", &taken),
-            "ppt/media/media3.m4a"
-        );
-        assert_eq!(free_name("ppt/tags/tag1.xml", &taken), "ppt/tags/tag1.xml");
-        let upper: BTreeSet<String> = ["ppt/media/image3.PNG".to_string()].into();
-        assert_eq!(
-            free_name("ppt/media/image3.png", &upper),
-            "ppt/media/image1.png"
-        );
+        assert_eq!(pairs, [("x", "rId1"), ("y", "rId3"), ("rId2", "rId4")]);
+        let fresh: Vec<&str> = matched.fresh.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(fresh, ["rId4", "z"]);
     }
 
     #[test]

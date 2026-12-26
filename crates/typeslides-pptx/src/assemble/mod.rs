@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::Arc;
 
-use typecore_model::assets::AssetError;
+use typecore_model::assets::{AssetError, AssetId};
 use typecore_model::geometry::refused_adjust_lists;
 use typecore_model::ids::guid;
 use typecore_model::language::Language;

@@ -33,26 +33,81 @@ const EXTENDED_CHART_FORMULA: &[&str] = &["cx:f", "cx:nf"];
 /// no cells.
 type Used = Option<((u32, u32), (u32, u32))>;
 
+/// The sheets of a workbook by name, or why it cannot be read.
+type Sheets = Result<BTreeMap<String, Used>, String>;
+
+/// The most formulas, and the most values outside their types, a check of a deck lists.
+pub(crate) const LISTED: usize = 10_000;
+
+/// The most bytes of XML the workbooks of one deck's charts are read for together: eight times
+/// what [`ReadLimits::total_xml_bytes`] allows one of them.
+const WORKBOOKS_XML_BYTES: u64 = 256 << 20;
+
+/// The workbooks the charts of one deck name, each read once however many charts name it.
+struct Workbooks<'l> {
+    /// The limits each is read within.
+    limits: &'l ReadLimits,
+    /// The most bytes of XML they are read for together.
+    bound: u64,
+    /// The bytes of XML read so far.
+    inflated: u64,
+    /// What each read gave; `None` for one whose bytes there are none of.
+    read: BTreeMap<String, Option<Sheets>>,
+}
+
+impl<'l> Workbooks<'l> {
+    fn new(limits: &'l ReadLimits) -> Self {
+        Self {
+            limits,
+            bound: WORKBOOKS_XML_BYTES,
+            inflated: 0,
+            read: BTreeMap::new(),
+        }
+    }
+
+    /// The sheets of the workbook `name`, whose bytes `load` gives the first time it is asked
+    /// for; `None` when there are none.
+    fn sheets<B: AsRef<[u8]>>(
+        &mut self,
+        name: &str,
+        load: impl FnOnce() -> Option<B>,
+    ) -> Option<&Sheets> {
+        if !self.read.contains_key(name) {
+            let sheets = if self.inflated > self.bound {
+                Some(Err(format!(
+                    "the workbooks of the deck's charts hold more than {} bytes of XML together",
+                    self.bound
+                )))
+            } else {
+                load().map(|b| used_ranges(b.as_ref(), self.limits, &mut self.inflated))
+            };
+            self.read.insert(name.to_owned(), sheets);
+        }
+        self.read.get(name)?.as_ref()
+    }
+}
+
 /// What the deck's imported charts name outside the workbooks kept with them, one finding
-/// per formula, under the chart part's name. Each workbook is read within `limits`.
+/// per formula, the first [`LISTED`], under the chart part's name. Each workbook is read within `limits`.
 pub(super) fn findings(deck: &Deck, chart_names: &[String], limits: &ReadLimits) -> Vec<Finding> {
+    let mut workbooks = Workbooks::new(limits);
     let mut out = Vec::new();
     for (chart, part) in deck.charts.iter().zip(chart_names) {
-        let file;
-        let workbook = match &chart.workbook {
-            Some(Workbook::Package(bytes)) => Some(bytes.as_slice()),
+        let sheets = match &chart.workbook {
+            Some(Workbook::Package(bytes)) => workbooks.sheets(part, || Some(bytes)),
             Some(Workbook::Cells(_)) => None,
-            None => {
-                file = chart.rels.iter().find_map(|r| match (&r.kind, &r.target) {
-                    (RelKind::Package, RelTarget::Asset(path)) => deck.assets.load(path).ok(),
+            None => chart
+                .rels
+                .iter()
+                .find_map(|r| match (&r.kind, &r.target) {
+                    (RelKind::Package, RelTarget::Asset(path)) => Some(path),
                     _ => None,
-                });
-                file.as_deref()
-            }
+                })
+                .and_then(|path| workbooks.sheets(path, || deck.assets.load(path).ok())),
         };
-        let Some(workbook) = workbook else { continue };
+        let Some(sheets) = sheets else { continue };
         let xml = typecore_ooxml::write_fragment(&chart.chart, "c:chartSpace");
-        for message in outside(&xml, CHART_FORMULA, workbook, limits) {
+        for message in outside(&xml, CHART_FORMULA, sheets, LISTED - out.len()) {
             out.push(Finding {
                 part: part.clone(),
                 message,
@@ -63,8 +118,8 @@ pub(super) fn findings(deck: &Deck, chart_names: &[String], limits: &ReadLimits)
 }
 
 /// What the chart parts and extended chart parts of a package as read name outside the
-/// workbook each relates as its embedded package, one finding per formula, under the part's
-/// name. Each workbook is read within `limits`.
+/// workbook each relates as its embedded package, one finding per formula, the first
+/// [`LISTED`], under the part's name. Each workbook is read within `limits`.
 #[cfg(test)]
 pub(crate) fn package_findings(package: &Package, limits: &ReadLimits) -> Vec<Finding> {
     package_findings_with(package, limits, &|_| None)
@@ -82,6 +137,7 @@ pub(crate) fn package_findings_with(
         .iter()
         .map(|p| (p.name.as_str(), &p.content))
         .collect();
+    let mut workbooks = Workbooks::new(limits);
     let mut out = Vec::new();
     for part in &package.parts {
         let Content::Typed { root, .. } = &part.content else {
@@ -96,17 +152,20 @@ pub(crate) fn package_findings_with(
             Some(Content::Xml(bytes) | Content::Binary(bytes)) => relationships(bytes),
             _ => continue,
         };
-        let workbook = rels.iter().find_map(|(_, ty, target)| {
-            ty.ends_with("/package")
-                .then(|| crate::disassemble::resolve(&part.name, target))
-                .and_then(|name| match content.get(name.as_str()) {
-                    Some(Content::Binary(bytes)) => Some(Cow::Borrowed(bytes.as_slice())),
-                    Some(_) => None,
-                    None => binary(&name).map(Cow::Owned),
-                })
-        });
-        let Some(workbook) = workbook else { continue };
-        for message in outside(&root.write(), element, &workbook, limits) {
+        let load = |name: &str| match content.get(name) {
+            Some(Content::Binary(bytes)) => Some(Cow::Borrowed(bytes.as_slice())),
+            Some(_) => None,
+            None => binary(name).map(Cow::Owned),
+        };
+        let named = rels
+            .iter()
+            .filter(|(_, ty, _)| ty.ends_with("/package"))
+            .map(|(_, _, target)| crate::disassemble::resolve(&part.name, target))
+            .find(|name| workbooks.sheets(name, || load(name)).is_some());
+        let Some(sheets) = named.and_then(|name| workbooks.read.get(&name)?.as_ref()) else {
+            continue;
+        };
+        for message in outside(&root.write(), element, sheets, LISTED - out.len()) {
             out.push(Finding {
                 part: part.name.clone(),
                 message,
@@ -117,14 +176,12 @@ pub(crate) fn package_findings_with(
 }
 
 /// What the formulas of the chart `chart_xml`, the text of its `elements`, name outside the
-/// spreadsheet `xlsx`, one line per formula. The spreadsheet is read within `limits`.
-pub(super) fn outside(
-    chart_xml: &str,
-    elements: &[&str],
-    xlsx: &[u8],
-    limits: &ReadLimits,
-) -> Vec<String> {
-    let sheets = match used_ranges(xlsx, limits) {
+/// `sheets` of its workbook, one line per formula, at most `most` of them.
+fn outside(chart_xml: &str, elements: &[&str], sheets: &Sheets, most: usize) -> Vec<String> {
+    if most == 0 {
+        return Vec::new();
+    }
+    let sheets = match sheets {
         Ok(s) => s,
         Err(e) => return vec![format!("its workbook cannot be read: {e}")],
     };
@@ -134,6 +191,9 @@ pub(super) fn outside(
     };
     let mut out = Vec::new();
     for formula in formulas {
+        if out.len() == most {
+            break;
+        }
         // A defined name or a constant is not a range this check reads.
         let Some(areas) = formula_areas(&formula) else {
             continue;
@@ -210,9 +270,24 @@ fn formulas(chart_xml: &str, elements: &[&str]) -> Result<Vec<String>, String> {
 
 /// The sheets of a spreadsheet by name, each with the cells it holds: its `dimension`, or
 /// the corners of its cells when it states none. Every part read counts against `limits`
-/// together, and a sheet part several sheets name is read once.
-fn used_ranges(xlsx: &[u8], limits: &ReadLimits) -> Result<BTreeMap<String, Used>, String> {
+/// together, and a sheet part several sheets name is read once. The bytes of XML it was read for
+/// are added to `inflated`: a part that cannot be read as the most bytes one part may hold.
+fn used_ranges(xlsx: &[u8], limits: &ReadLimits, inflated: &mut u64) -> Sheets {
     let mut entries = Entries::open(xlsx, limits).map_err(|e| e.to_string())?;
+    let sheets = sheets_of(&mut entries);
+    let unread = if sheets.is_err() {
+        limits.xml_part_bytes
+    } else {
+        0
+    };
+    *inflated = inflated
+        .saturating_add(entries.xml_bytes())
+        .saturating_add(unread);
+    sheets
+}
+
+/// [`used_ranges`] of the opened spreadsheet `entries`.
+fn sheets_of(entries: &mut Entries<'_>) -> Sheets {
     let mut entry = |name: &str| -> Result<Option<Vec<u8>>, String> {
         entries.xml(name).map_err(|e| e.to_string())
     };
@@ -276,6 +351,7 @@ fn relationships(xml: &[u8]) -> Vec<(String, String, String)> {
             Ok(Event::Start(e) | Event::Empty(e)) if e.local_name().as_ref() == "Relationship" => {
                 let attr = |key: &str| {
                     e.attributes()
+                        .with_checks(false)
                         .flatten()
                         .find(|a| a.key.as_ref() == key)
                         .map(|a| a.value.into_owned())
@@ -304,7 +380,7 @@ fn sheet_list(book: &[u8]) -> Result<Vec<(String, String)>, String> {
             {
                 let mut name = None;
                 let mut id = None;
-                for a in e.attributes().flatten() {
+                for a in e.attributes().with_checks(false).flatten() {
                     let value = attribute_value(&a).map_err(|e| e.to_string())?.into_owned();
                     match a.key.local_name().as_ref() {
                         "name" => name = Some(value),
@@ -344,6 +420,7 @@ fn used_range(sheet: &[u8]) -> Result<Used, String> {
                 };
                 let value = e
                     .attributes()
+                    .with_checks(false)
                     .flatten()
                     .find(|a| a.key.as_ref() == key)
                     .map(|a| a.value.into_owned());

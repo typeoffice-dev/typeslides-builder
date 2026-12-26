@@ -15,6 +15,16 @@ pub(super) fn asset(deck: &Deck, path: &str, part: &str) -> Result<Arc<[u8]>, As
     })
 }
 
+/// The identity of what `path` holds, which the part `part` names.
+pub(super) fn content(deck: &Deck, path: &str, part: &str) -> Result<AssetId, AssembleError> {
+    deck.assets
+        .id(path)
+        .ok_or_else(|| AssembleError::DanglingTarget {
+            part: part.to_string(),
+            target: path.to_string(),
+        })
+}
+
 impl<'d> Assembly<'d> {
     /// Writes the parts in a fixed order and returns the package.
     pub(super) fn write(self, limits: &ReadLimits) -> Result<Package, AssembleError> {
@@ -170,9 +180,11 @@ impl<'d> Assembly<'d> {
                 b.rels(&names, &item.item, rels, &[], None)?;
             }
         }
+        let mut written: BTreeSet<String> = b.parts.iter().map(|p| p.name.clone()).collect();
         for kept in &deck.preserved_parts {
             let bytes = asset(deck, &kept.name, &kept.from)?;
             b.binary_typed(kept.name.clone(), bytes.to_vec(), &kept.content_type);
+            written.insert(kept.name.clone());
             let mut rels = Relationships::default();
             for r in &kept.rels {
                 let (target, external) = match &r.target {
@@ -181,7 +193,7 @@ impl<'d> Assembly<'d> {
                         None => {
                             // A file only the preserved part refers to keeps its own name.
                             let name = format!("ppt/{path}");
-                            if !b.parts.iter().any(|p| p.name == name) {
+                            if written.insert(name.clone()) {
                                 let bytes = asset(deck, path, &kept.name)?;
                                 b.binary(name.clone(), bytes.to_vec())?;
                             }

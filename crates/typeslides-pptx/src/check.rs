@@ -9,7 +9,8 @@ use typecore_ooxml::TypeBinding;
 use typeslides_model::facets::PRESENTATION_FACETS;
 use typeslides_model::schema::PRESENTATION_EXTENSIONS;
 
-use crate::{Content, Deferred, Package, assemble::chart_ranges};
+use crate::assemble::chart_ranges::{self, LISTED};
+use crate::{Content, Deferred, Package};
 use typecore_package::{Finding, ReadLimits};
 
 /// A value outside its simple type in one part.
@@ -20,7 +21,7 @@ pub struct PartScan {
     pub scanned: Scanned,
 }
 
-/// What [`check`] found.
+/// What [`check`] found, the first [`LISTED`] of each.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Checked {
     /// Values outside their simple types, part by part in package order.
@@ -64,14 +65,21 @@ fn checked(
         let Some(binding) = binding(root.ct()) else {
             continue;
         };
+        // A part past the bound is not read at all.
+        let left = LISTED.saturating_sub(facets.len());
+        if left == 0 {
+            break;
+        }
         facets.extend(
             scan(
                 &root.write(),
                 binding,
                 Some(&PRESENTATION_EXTENSIONS),
                 &PRESENTATION_FACETS,
+                left,
             )
             .into_iter()
+            .take(left)
             .map(|scanned| PartScan {
                 part: part.name.clone(),
                 scanned,
