@@ -48,7 +48,7 @@ pub fn unlinked_slide_jumps(xml: &str) -> Vec<UnlinkedJump> {
         };
         let mut action = None;
         let mut r_id = None;
-        for a in e.attributes().flatten() {
+        for a in e.attributes().with_checks(false).flatten() {
             let value = || attribute_value(&a).ok().map(|v| v.into_owned());
             if a.key.as_ref() == "action" {
                 action = value();

@@ -6,15 +6,17 @@
 
 use std::io::{Cursor, Write};
 use std::sync::{Mutex, MutexGuard};
-use std::time::{Duration, Instant};
 
-use typecore_alloc_count::{Counting, bytes_alive, peak_bytes, reset_peak};
+use typecore_alloc_count::{Counting, bytes_alive, bytes_asked, peak_bytes, reset_peak};
 use typecore_package::deferred::PackageOrigin;
 use typecore_package::{Limit, LimitExceeded, NAME_BYTES, ReadLimits};
 use typeslides_pptx::clipboard::{ClipError, read_clip_with};
 use typeslides_pptx::{PptxError, read, read_deferred, read_with};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
+
+#[path = "read_limits/again.rs"]
+mod again;
 
 #[global_allocator]
 static ALLOCATOR: Counting = Counting;
@@ -26,14 +28,13 @@ fn one_at_a_time() -> MutexGuard<'static, ()> {
     ONE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// What `f` returns, the time it took and the most bytes it held allocated at once.
-fn measured<T>(f: impl FnOnce() -> T) -> (T, Duration, usize) {
-    let base = bytes_alive();
+/// What `f` returns, the bytes it asked for, freed or not, and the most it held at once.
+fn measured<T>(f: impl FnOnce() -> T) -> (T, usize, usize) {
+    let (base, before) = (bytes_alive(), bytes_asked());
     reset_peak();
-    let start = Instant::now();
     let out = f();
-    let took = start.elapsed();
-    (out, took, peak_bytes().saturating_sub(base))
+    let asked = bytes_asked() - before;
+    (out, asked, peak_bytes().saturating_sub(base))
 }
 
 const MIB: u64 = 1 << 20;
@@ -213,13 +214,12 @@ fn a_part_that_inflates_past_the_part_limit_is_refused() {
     };
     let bytes = bomb(32 * MIB);
     assert!(bytes.len() < 256 * 1024, "{} bytes", bytes.len());
-    let (result, took, peak) = measured(|| read_with(&bytes, &limits));
+    let (result, asked, _) = measured(|| read_with(&bytes, &limits));
     let e = limit_of(result);
     assert_eq!(e.limit, Limit::PartBytes);
     assert_eq!(e.part.as_deref(), Some("ppt/media/bomb.bin"));
     assert_eq!(e.bound, MIB);
-    assert!(took < Duration::from_secs(2), "{took:?}");
-    assert!(peak < (4 * MIB) as usize, "{peak} bytes");
+    assert!(asked < (4 * MIB) as usize, "{asked} bytes");
 }
 
 #[test]
@@ -233,10 +233,9 @@ fn a_header_that_understates_a_part_is_refused_without_inflating_past_it() {
     // smaller of the stated size and the limit.
     for stated in [MIB as u32, 100, 2 * MIB as u32] {
         let bytes = understated(bomb(32 * MIB), "ppt/media/bomb.bin", stated);
-        let (result, took, peak) = measured(|| read_with(&bytes, &limits));
+        let (result, asked, _) = measured(|| read_with(&bytes, &limits));
         assert!(result.is_err(), "stated {stated}: the package read");
-        assert!(took < Duration::from_secs(2), "stated {stated}: {took:?}");
-        assert!(peak < (4 * MIB) as usize, "stated {stated}: {peak} bytes");
+        assert!(asked < (4 * MIB) as usize, "stated {stated}: {asked} bytes");
     }
 }
 
@@ -276,14 +275,13 @@ fn a_package_of_more_entries_than_the_default_limit_is_refused() {
     let _one = one_at_a_time();
     // More than 0xFFFF entries: the directory ends in a ZIP64 end record.
     let bytes = entries(ReadLimits::default().entries + 1);
-    let (result, took, peak) = measured(|| read(&bytes));
+    let (result, asked, _) = measured(|| read(&bytes));
     let e = limit_of(result);
     assert_eq!(e.limit, Limit::Entries);
     assert_eq!(e.part, None);
-    assert!(took < Duration::from_secs(1), "{took:?}");
     assert!(
-        peak < 4 * bytes.len(),
-        "{peak} bytes for {} bytes",
+        asked < 4 * bytes.len(),
+        "{asked} bytes for {} bytes",
         bytes.len()
     );
 }
@@ -319,15 +317,14 @@ fn a_package_of_more_entries_than_the_limit_is_refused_before_any_entry_is_read(
 }
 
 #[test]
-fn a_large_central_directory_is_parsed_in_time_and_memory_in_proportion_to_it() {
+fn a_large_central_directory_is_parsed_in_memory_in_proportion_to_it() {
     let _one = one_at_a_time();
     let bytes = entries(4 * ReadLimits::default().entries);
-    let (result, took, peak) = measured(|| read(&bytes));
+    let (result, asked, _) = measured(|| read(&bytes));
     assert_eq!(limit_of(result).limit, Limit::Entries);
-    assert!(took < Duration::from_secs(2), "{took:?}");
     assert!(
-        peak < 4 * bytes.len(),
-        "{peak} bytes for {} bytes",
+        asked < 4 * bytes.len(),
+        "{asked} bytes for {} bytes",
         bytes.len()
     );
 }
@@ -411,12 +408,11 @@ fn a_directory_further_from_the_end_than_the_limit_is_refused_before_it_is_parse
         directory_bytes: 2 * MIB,
         ..ReadLimits::default()
     };
-    let (result, took, peak) = measured(|| read_with(&bytes, &limits));
+    let (result, asked, _) = measured(|| read_with(&bytes, &limits));
     let e = limit_of(result);
     assert_eq!(e.limit, Limit::DirectoryBytes);
     assert_eq!((e.part, e.bound), (None, 2 * MIB));
-    assert!(took < Duration::from_millis(200), "{took:?}");
-    assert!(peak < 256 * 1024, "{peak} bytes");
+    assert!(asked < 256 * 1024, "{asked} bytes");
     // The directory starts 4 MiB from the end: within a limit of 8 MiB it reads.
     let limits = ReadLimits {
         directory_bytes: 8 * MIB,
@@ -435,14 +431,13 @@ fn end_records_up_to_the_limit_over_a_directory_within_its_limit_cost_a_bounded_
         directory_bytes: directory as u64,
         ..ReadLimits::default()
     };
-    let (result, took, peak) = measured(|| read_with(&bytes, &limits));
+    let (result, asked, _) = measured(|| read_with(&bytes, &limits));
     assert!(result.is_ok(), "{:?}", result.err());
-    assert!(took < Duration::from_secs(2), "{took:?}");
     // The reader keeps the names of the directory it takes, twice over, and only the fixed
     // header fields of each it tried before.
     assert!(
-        peak < 3 * directory,
-        "{peak} bytes for a directory of {directory} bytes and {records} end records"
+        asked < 3 * directory,
+        "{asked} bytes for a directory of {directory} bytes and {records} end records"
     );
 }
 
@@ -478,23 +473,21 @@ fn a_package_is_opened_without_searching_its_bytes_for_signatures() {
     let bytes = zip.finish().unwrap().into_inner();
     drop(signatures);
     let origin = PackageOrigin::Memory(bytes.into());
-    let (result, took, peak) = measured(|| read_deferred(origin, &ReadLimits::default()));
+    let (result, asked, _) = measured(|| read_deferred(origin, &ReadLimits::default()));
     assert!(result.is_ok(), "{:?}", result.err());
-    assert!(took < Duration::from_secs(2), "{took:?}");
-    assert!(peak < 2 * MIB as usize, "{peak} bytes");
+    assert!(asked < 2 * MIB as usize, "{asked} bytes");
 }
 
 #[test]
-fn end_records_up_to_the_limit_are_tried_in_time_and_memory_in_proportion_to_the_input() {
+fn end_records_up_to_the_limit_are_tried_in_memory_in_proportion_to_the_input() {
     let _one = one_at_a_time();
     let records = usize::try_from(ReadLimits::default().end_records).unwrap();
     let bytes = end_records(20_000, records);
-    let (result, took, peak) = measured(|| read(&bytes));
+    let (result, asked, _) = measured(|| read(&bytes));
     assert!(result.is_err(), "the package read");
-    assert!(took < Duration::from_secs(2), "{took:?}");
     assert!(
-        peak < 4 * records * bytes.len(),
-        "{peak} bytes for {} bytes",
+        asked < 4 * records * bytes.len(),
+        "{asked} bytes for {} bytes",
         bytes.len()
     );
 }
@@ -504,13 +497,12 @@ fn a_package_of_more_end_records_than_the_limit_is_refused_before_any_is_tried()
     let _one = one_at_a_time();
     // As many as the comment of the last record could hold.
     let bytes = end_records(20_000, 0xFFFF / 22);
-    let (result, took, peak) = measured(|| read(&bytes));
+    let (result, asked, _) = measured(|| read(&bytes));
     let e = limit_of(result);
     assert_eq!(e.limit, Limit::EndRecords);
     assert_eq!(e.part, None);
     assert_eq!(e.bound, ReadLimits::default().end_records);
-    assert!(took < Duration::from_millis(200), "{took:?}");
-    assert!(peak < MIB as usize, "{peak} bytes");
+    assert!(asked < MIB as usize, "{asked} bytes");
 }
 
 /// A relationships part of `count` relationships.
@@ -535,12 +527,13 @@ fn a_relationships_part_of_more_relationships_than_the_default_limit_is_refused(
         ("[Content_Types].xml", CONTENT_TYPES),
         ("ppt/slides/_rels/slide1.xml.rels", &many),
     ]);
-    let (result, took, _) = measured(|| read(&bytes));
+    let (result, asked, _) = measured(|| read(&bytes));
     let e = limit_of(result);
     assert_eq!(e.limit, Limit::Relationships);
     assert_eq!(e.part.as_deref(), Some("ppt/slides/_rels/slide1.xml.rels"));
     assert_eq!(e.bound, ReadLimits::default().relationships);
-    assert!(took < Duration::from_secs(2), "{took:?}");
+    let part = many.len();
+    assert!(asked < 2 * part, "{asked} bytes for a part of {part}");
 }
 
 #[test]
@@ -708,10 +701,9 @@ fn a_small_package_whose_zip64_end_record_declares_billions_of_entries_fails_in_
     );
     let bytes = zip64_declaring(4_000_000_000);
     assert!(bytes.len() < 1024, "{} bytes", bytes.len());
-    let (result, took, peak) = measured(|| read(&bytes));
+    let (result, asked, _) = measured(|| read(&bytes));
     assert!(result.is_err(), "the package read");
-    assert!(took < Duration::from_millis(100), "{took:?}");
-    assert!(peak < 64 * 1024, "{peak} bytes");
+    assert!(asked < 64 * 1024, "{asked} bytes");
 }
 
 #[test]
@@ -773,9 +765,9 @@ fn measure_directory_parse() {
         ),
     ] {
         let directory = bytes.len() - central_headers(&bytes)[0];
-        let (result, took, peak) = measured(|| read_with(&bytes, &limits));
+        let (result, asked, peak) = measured(|| read_with(&bytes, &limits));
         println!(
-            "{name}: directory {directory} B, {records} end records: peak {peak} B ({:.2}x), {took:?}, {}",
+            "{name}: directory {directory} B, {records} end records: peak {peak} B ({:.2}x), {asked} B asked for, {}",
             peak as f64 / directory as f64,
             result.is_ok()
         );

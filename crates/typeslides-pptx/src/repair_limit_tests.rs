@@ -4,10 +4,11 @@
 use std::fmt::Write as _;
 
 use typecore_alloc_count::{bytes_asked, measuring, peak_bytes, reset_peak};
-use typecore_package::Unlocking;
 use typecore_package::limits::{Limit, LimitExceeded, ReadLimits, unzip};
+use typecore_package::{ELEMENT_BYTES, Unlocking, xml_weight};
 
 use crate::repair::repair;
+use crate::repair_held::Added;
 use crate::repair_text::RepairLanguage;
 use crate::{PptxError, read_unlocked, repair_zip, zip_parts};
 
@@ -149,9 +150,9 @@ impl Deck {
     }
 }
 
-/// How many bytes the parts hold.
-fn size(parts: &[(String, Vec<u8>)]) -> u64 {
-    parts.iter().map(|(_, bytes)| bytes.len() as u64).sum()
+/// What the parts count toward the XML limits.
+fn weight(parts: &[(String, Vec<u8>)]) -> u64 {
+    parts.iter().map(|(_, bytes)| xml_weight(bytes)).sum()
 }
 
 /// What repairing the parts `raw` tells it did.
@@ -262,7 +263,7 @@ fn the_layouts_made_again_count_with_what_the_package_holds() {
     }
     let parts = deck.parts();
     let within = |more: u64| ReadLimits {
-        total_xml_bytes: size(&parts) + more,
+        total_xml_bytes: weight(&parts) + more,
         ..ReadLimits::default()
     };
     assert_eq!(
@@ -271,6 +272,24 @@ fn the_layouts_made_again_count_with_what_the_package_holds() {
     );
     let done = repaired(parts.clone(), &within(MIB as u64)).expect("sixty layouts");
     assert!(done.len() > 60, "{}", done.len());
+}
+
+/// A part written counts by its elements as one read does, in place of the one of its name.
+#[test]
+fn what_a_repair_writes_counts_by_its_elements() {
+    let short = |elements: usize| "<a/>".repeat(elements).into_bytes();
+    let raw = [("ppt/a.xml".to_string(), short(100))];
+    let limits = ReadLimits {
+        total_xml_bytes: 300 * ELEMENT_BYTES,
+        ..ReadLimits::default()
+    };
+    let mut added = Added::new(&raw, &limits);
+    for elements in [150, 200] {
+        let edited = added.edit("ppt/b.xml", short(elements));
+        assert_eq!(edited, Ok(()), "{elements}");
+    }
+    let past = added.edit("ppt/c.xml", short(1)).map_err(|e| e.limit);
+    assert_eq!(past, Err(Limit::TotalXmlBytes));
 }
 
 #[test]

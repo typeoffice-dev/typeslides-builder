@@ -19,24 +19,41 @@ pub fn disassemble_deferred(deferred: &Deferred) -> Result<Disassembled, Disasse
     disassemble_from(&deferred.package, Some(&deferred.parts))
 }
 
+/// The part each relationship of `rels` leads to, by its identifier; the first of two with one
+/// identifier.
+fn targets_by_id(rels: &[RawRel]) -> HashMap<&str, &str> {
+    let mut targets = HashMap::with_capacity(rels.len());
+    for r in rels {
+        targets.entry(r.id.as_str()).or_insert(r.target.as_str());
+    }
+    targets
+}
+
 fn disassemble_from(
     package: &Package,
     deferred: Option<&Arc<DeferredParts>>,
 ) -> Result<Disassembled, DisassembleError> {
     let deferred_part = |name: &str| deferred.is_some_and(|d| d.get(name).is_some());
     let unbroken = reading::without_missing_targets(package, &deferred_part);
+    let parts: BTreeMap<&str, &Content> = package
+        .parts
+        .iter()
+        .map(|p| {
+            let content = unbroken.get(&p.name).unwrap_or(&p.content);
+            (p.name.as_str(), content)
+        })
+        .collect();
     let mut reading = Reading {
         deferred,
-        parts: package
-            .parts
-            .iter()
-            .map(|p| {
-                let content = unbroken.get(&p.name).unwrap_or(&p.content);
-                (p.name.as_str(), content)
-            })
-            .collect(),
+        types: types::PartTypes::of_part(parts.get("[Content_Types].xml").copied()),
+        parts,
         deck: Deck::default(),
-        dropped: Vec::new(),
+        dropped: dropped::Dropped::default(),
+        files: HashSet::new(),
+        copied: HashSet::new(),
+        related: HashSet::new(),
+        again: 0,
+        preserved: HashMap::new(),
         slides: BTreeMap::new(),
         charts: BTreeMap::new(),
         extended_charts: BTreeMap::new(),
@@ -107,17 +124,18 @@ fn disassemble_from(
     };
     let mut presentation = (**presentation).clone();
     if let Some(kind) = reading
-        .content_type(&presentation_name)
-        .and_then(|ct| PackageKind::of_content_type(&ct))
+        .types
+        .of(&presentation_name)
+        .and_then(PackageKind::of_content_type)
     {
         reading.deck.package_kind = kind;
     }
     reading.deck.strict = package.strict;
     let presentation_rels = reading.rels(&presentation_name)?;
+    let targets = targets_by_id(&presentation_rels);
     let target_of = |id: &Option<String>| {
-        id.as_ref()
-            .and_then(|id| presentation_rels.iter().find(|r| &r.id == id))
-            .map(|r| r.target.clone())
+        let target = targets.get(id.as_deref()?)?;
+        Some((*target).to_string())
     };
 
     // Slides first, so links to them resolve wherever they are.
@@ -157,7 +175,7 @@ fn disassemble_from(
                 entry.r_id
             )));
         };
-        let Some(Root::SlideMaster(master)) = reading.root(&name) else {
+        let Some(Root::SlideMaster(master)) = reading.copied(&name)? else {
             return Err(DisassembleError::MissingPart(name));
         };
         let mut master = (**master).clone();
@@ -168,19 +186,20 @@ fn disassemble_from(
             .map(|l| l.sld_layout_id)
             .unwrap_or_default();
         let mut layouts = Vec::new();
+        let targets = targets_by_id(&rels);
         for le in &layout_entries {
             let Some(layout_name) = le
                 .r_id
-                .as_ref()
-                .and_then(|id| rels.iter().find(|r| &r.id == id))
-                .map(|r| r.target.clone())
+                .as_deref()
+                .and_then(|id| targets.get(id))
+                .map(|target| (*target).to_string())
             else {
                 return Err(DisassembleError::MissingPart(format!(
                     "layout {:?}",
                     le.r_id
                 )));
             };
-            let Some(Root::SlideLayout(layout)) = reading.root(&layout_name) else {
+            let Some(Root::SlideLayout(layout)) = reading.copied(&layout_name)? else {
                 return Err(DisassembleError::MissingPart(layout_name));
             };
             let layout = (**layout).clone();
@@ -269,7 +288,7 @@ fn disassemble_from(
 
     // Slides with their layouts, notes and comments.
     for (name, key) in slide_parts {
-        let Some(Root::Slide(slide)) = reading.root(&name) else {
+        let Some(Root::Slide(slide)) = reading.copied(&name)? else {
             return Err(DisassembleError::MissingPart(name));
         };
         let mut slide = (**slide).clone();
@@ -293,7 +312,7 @@ fn disassemble_from(
         for r in &rels {
             match r.kind.as_str() {
                 k if k == rel::NOTES_SLIDE => {
-                    if let Some(Root::NotesSlide(n)) = reading.root(&r.target) {
+                    if let Some(Root::NotesSlide(n)) = reading.copied(&r.target)? {
                         let n = (**n).clone();
                         let notes_rels = reading.rels(&r.target)?;
                         reading
@@ -311,12 +330,12 @@ fn disassemble_from(
                     }
                 }
                 k if k == rel::COMMENTS => {
-                    if let Some(Root::PowerPointComment(list)) = reading.root(&r.target) {
+                    if let Some(Root::PowerPointComment(list)) = reading.copied(&r.target)? {
                         comments = list.cm.clone();
                     }
                 }
                 k if k == rel::LEGACY_COMMENTS => {
-                    if let Some(Root::SlideComments(list)) = reading.root(&r.target) {
+                    if let Some(Root::SlideComments(list)) = reading.copied(&r.target)? {
                         legacy_comments = list.cm.clone();
                     }
                 }
@@ -381,6 +400,16 @@ fn disassemble_from(
 
     // The presentation's own relationships, and the comment authors.
     let mut own = Vec::new();
+    // The slides custom shows name, by the relationship they name each through, and the
+    // identifier each relationship takes.
+    let shown: HashSet<String> = presentation
+        .cust_show_lst
+        .iter()
+        .flat_map(|l| l.cust_show.iter())
+        .flat_map(|show| show.sld_lst.iter().flat_map(|l| l.sld.iter()))
+        .filter_map(|entry| entry.r_id.clone())
+        .collect();
+    let mut show_ids: HashMap<&str, String> = HashMap::new();
     for r in &presentation_rels {
         match r.kind.as_str() {
             // The first master's theme, related again by the package writer.
@@ -391,35 +420,32 @@ fn disassemble_from(
                 rel::THEME,
             ]
             .contains(&k) => {}
-            k if k == rel::CUSTOM_XML && !r.external => match reading.bytes(&r.target) {
-                Some(bytes) => {
-                    reading.deck.assets.insert(r.target.clone(), bytes);
-                    let mut properties = None;
-                    for p in reading.rels(&r.target)? {
-                        match (
-                            p.kind == rel::CUSTOM_XML_PROPERTIES,
-                            reading.bytes(&p.target),
-                        ) {
-                            (true, Some(bytes)) => {
-                                reading.deck.assets.insert(p.target.clone(), bytes);
-                                properties = Some(p.target.clone());
+            k if k == rel::CUSTOM_XML && !r.external => {
+                match reading.put_file(r.target.clone(), &r.target) {
+                    true => {
+                        let mut properties = None;
+                        for p in reading.rels(&r.target)? {
+                            match p.kind == rel::CUSTOM_XML_PROPERTIES
+                                && reading.put_file(p.target.clone(), &p.target)
+                            {
+                                true => properties = Some(p.target.clone()),
+                                false => reading.dropped.push(format!(
+                                    "{}: a relationship of type {} to {}",
+                                    r.target, p.kind, p.target
+                                )),
                             }
-                            _ => reading.dropped.push(format!(
-                                "{}: a relationship of type {} to {}",
-                                r.target, p.kind, p.target
-                            )),
                         }
+                        reading.deck.custom_xml.push(CustomXmlItem {
+                            item: r.target.clone(),
+                            properties,
+                        });
                     }
-                    reading.deck.custom_xml.push(CustomXmlItem {
-                        item: r.target.clone(),
-                        properties,
-                    });
+                    false => reading.dropped.push(format!(
+                        "the presentation: custom XML {}, which the package lacks",
+                        r.target
+                    )),
                 }
-                None => reading.dropped.push(format!(
-                    "the presentation: custom XML {}, which the package lacks",
-                    r.target
-                )),
-            },
+            }
             k if k == rel::PRESENTATION_PROPERTIES => {
                 if let Some(Root::PresentationProperties(props)) = reading.root(&r.target) {
                     reading.deck.presentation_properties = Some((**props).clone());
@@ -444,22 +470,11 @@ fn disassemble_from(
                 let Some(key) = reading.slides.get(&r.target).cloned() else {
                     continue;
                 };
-                let mut named = false;
-                for show in presentation
-                    .cust_show_lst
-                    .iter_mut()
-                    .flat_map(|l| l.cust_show.iter_mut())
-                {
-                    for entry in show.sld_lst.iter_mut().flat_map(|l| l.sld.iter_mut()) {
-                        if entry.r_id.as_deref() == Some(r.id.as_str()) {
-                            entry.r_id = Some(format!("rIdC{}", own.len() + 1));
-                            named = true;
-                        }
-                    }
-                }
-                if named {
+                if shown.contains(&r.id) && !show_ids.contains_key(r.id.as_str()) {
+                    let id = format!("rIdC{}", own.len() + 1);
+                    show_ids.insert(&r.id, id.clone());
                     own.push(Relationship {
-                        id: format!("rIdC{}", own.len() + 1),
+                        id,
                         kind: SLIDE_RELATIONSHIP,
                         target: RelTarget::Product(ProductTarget::Unit(key)),
                     });
@@ -497,6 +512,18 @@ fn disassemble_from(
             }
         }
     }
+    for show in presentation
+        .cust_show_lst
+        .iter_mut()
+        .flat_map(|l| l.cust_show.iter_mut())
+    {
+        for entry in show.sld_lst.iter_mut().flat_map(|l| l.sld.iter_mut()) {
+            if let Some(id) = entry.r_id.as_deref().and_then(|id| show_ids.get(id)) {
+                entry.r_id = Some(id.clone());
+            }
+        }
+    }
+    reading.within(&presentation_name)?;
     own.sort_by(|a, b| a.id.cmp(&b.id));
     reading.deck.presentation = presentation;
     reading.deck.presentation_rels = own;
@@ -506,7 +533,7 @@ fn disassemble_from(
         .collect();
     Ok(Disassembled {
         deck: reading.deck,
-        dropped: reading.dropped,
+        dropped: reading.dropped.into_lines(),
         warnings,
         slide_ids,
     })

@@ -10,7 +10,7 @@
 //! model has no place for (revision information, legacy drawings)
 //! is listed, never dropped silently.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::error::Error;
 use std::fmt;
 use std::sync::Arc;
@@ -33,7 +33,9 @@ use crate::{Content, Deferred, Package, Root};
 use typecore_package::deferred::DeferredParts;
 
 mod deck_reader;
+mod dropped;
 mod reading;
+mod types;
 
 pub(crate) use reading::parse_rels;
 
@@ -101,6 +103,20 @@ pub(crate) struct RawRel {
     pub(crate) external: bool,
 }
 
+impl RawRel {
+    /// The bytes of the names it holds.
+    fn names(&self) -> usize {
+        let Self {
+            id,
+            kind,
+            target,
+            raw,
+            external: _,
+        } = self;
+        id.len() + kind.len() + target.len() + raw.len()
+    }
+}
+
 pub(crate) fn rels_name(part: &str) -> String {
     match part.rsplit_once('/') {
         Some((dir, file)) => format!("{dir}/_rels/{file}.rels"),
@@ -139,12 +155,31 @@ fn deck_path(name: &str) -> String {
     name.strip_prefix("ppt/").unwrap_or(name).to_string()
 }
 
+/// The package being read into a deck, and what was read of it.
+///
+/// Many relationships may lead to one part. What the deck holds once (a file, a chart, a
+/// diagram, a tag list) is read at the first of them. What the deck holds for each (the notes of
+/// a slide, the theme of a master) is a copy for each, and the copies after the first are
+/// bounded together by [`reading::AGAIN_BYTES`], with what the names of parts take beyond the
+/// package's own bytes.
 struct Reading<'p> {
     parts: BTreeMap<&'p str, &'p Content>,
+    /// The content types of the package's parts.
+    types: types::PartTypes<'p>,
     /// The binary parts left in the package, for a package read with them left there.
     deferred: Option<&'p Arc<DeferredParts>>,
     deck: Deck,
-    dropped: Vec<String>,
+    dropped: dropped::Dropped,
+    /// The files put into the deck, each by its path there and its part's name.
+    files: HashSet<(String, String)>,
+    /// The parts whose root was copied into the deck, and those whose relationships were read.
+    copied: HashSet<String>,
+    related: HashSet<String>,
+    /// The bytes the deck holds beyond the package's own: parts copied, or whose relationships
+    /// were read, after the first time, and names held anew.
+    again: usize,
+    /// How many preserved parts each part of the deck's structure keeps, by its identity.
+    preserved: HashMap<String, usize>,
     /// Slide part names → keys.
     slides: BTreeMap<String, String>,
     /// Chart, diagram (by data part) and tag part names → index.

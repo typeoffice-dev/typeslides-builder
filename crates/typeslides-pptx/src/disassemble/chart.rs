@@ -32,7 +32,7 @@ impl Reading<'_> {
         for r in self.rels(name).unwrap_or_default() {
             let kind = r.kind.as_str();
             if kind == rel::CHART_STYLE || kind == CHART_STYLE_2012 {
-                match self.root(&r.target) {
+                match self.copied(&r.target).ok().flatten() {
                     Some(Root::Drawing(DrawingRoot::ChartStyle(s))) => {
                         chart.style = Some((**s).clone())
                     }
@@ -43,7 +43,7 @@ impl Reading<'_> {
                 continue;
             }
             if kind == rel::CHART_COLOR_STYLE || kind == CHART_COLOR_STYLE_2012 {
-                match self.root(&r.target) {
+                match self.copied(&r.target).ok().flatten() {
                     Some(Root::Drawing(DrawingRoot::ChartColorStyle(c))) => {
                         chart.colors = Some((**c).clone())
                     }
@@ -54,7 +54,7 @@ impl Reading<'_> {
                 continue;
             }
             if kind == rel::THEME_OVERRIDE {
-                match self.root(&r.target) {
+                match self.copied(&r.target).ok().flatten() {
                     Some(Root::Drawing(DrawingRoot::ThemeOverride(o))) => {
                         chart.theme_override = Some((**o).clone())
                     }
@@ -95,7 +95,8 @@ impl Reading<'_> {
     /// The user shapes part `target` of chart `name` with its own relationships, or
     /// `None` (listed) when it is not a typed chart drawing.
     fn chart_drawing(&mut self, name: &str, target: &str) -> Option<ChartDrawing> {
-        let Some(Root::Drawing(DrawingRoot::ChartDrawing(drawing))) = self.root(target) else {
+        let copied = self.copied(target).ok().flatten();
+        let Some(Root::Drawing(DrawingRoot::ChartDrawing(drawing))) = copied else {
             self.dropped
                 .push(format!("{name}: {target}: no typed chart drawing"));
             return None;
