@@ -10,7 +10,7 @@
 pub(crate) mod page;
 mod pane;
 mod split;
-mod text;
+pub(crate) mod text;
 mod view;
 
 pub use page::{notes_size, render_notes_page};

@@ -4,10 +4,9 @@
 //! (`testing/powerpoint-probes/axis-edges`).
 
 use typecore_draw::{EdgeMode, FillRule, Item, Path, PathEl, Point, Rect};
-use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 
 use super::*;
-use crate::test_support::{Fixture, four_colour_png, rect_shape};
+use crate::test_support::{Fixture, rect_shape, with_picture};
 
 fn render(f: &Fixture) -> Rendered {
     render_slide(&f.deck(), 0, &RenderOptions::default()).expect("a slide")
@@ -222,19 +221,6 @@ fn a_connector_line_is_anchored() {
     let arrow = connector("straightConnector1", (40, 0), 0)
         .replace("</a:ln>", r#"<a:tailEnd type="triangle"/></a:ln>"#);
     assert_eq!(stroke_edges(arrow)[0], EdgeMode::Anchored);
-}
-
-fn with_picture(slide: String) -> Fixture {
-    Fixture {
-        slide,
-        assets: vec![("media/four.png".into(), four_colour_png())],
-        slide_rels: vec![Relationship {
-            id: "rIdP".into(),
-            kind: RelKind::Image,
-            target: RelTarget::Asset("media/four.png".into()),
-        }],
-        ..Fixture::default()
-    }
 }
 
 #[test]

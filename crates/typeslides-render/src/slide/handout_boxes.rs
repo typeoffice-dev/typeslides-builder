@@ -36,6 +36,19 @@ impl HandoutSlides {
         HandoutSlides::Nine,
         HandoutSlides::Outline,
     ];
+
+    /// How many slides one page holds; `None` for the outline, which counts no slides.
+    #[must_use]
+    pub fn a_page(self) -> Option<usize> {
+        match self {
+            HandoutSlides::Two => Some(2),
+            HandoutSlides::Three => Some(3),
+            HandoutSlides::Four => Some(4),
+            HandoutSlides::Six => Some(6),
+            HandoutSlides::Nine => Some(9),
+            HandoutSlides::Outline => None,
+        }
+    }
 }
 
 /// A box in shares of the page: where it starts and how much it takes, across and down.
@@ -104,6 +117,15 @@ fn shares(slides: HandoutSlides, upright: bool) -> Vec<Share> {
     }
 }
 
+/// The shares of the lines beside three slides, which stand where a page of six has the slides
+/// after them.
+fn beside(upright: bool) -> Vec<Share> {
+    match upright {
+        true => (0..3).map(|row| share((1, 2), (row, 3))).collect(),
+        false => (0..3).map(|at| share((at, 3), (1, 2))).collect(),
+    }
+}
+
 /// The box of the outline on a page that stands upright or lies wide.
 fn outline(upright: bool) -> Share {
     let (x, width) = match upright {
@@ -118,38 +140,57 @@ fn outline(upright: bool) -> Share {
     }
 }
 
+/// `share` of a page of `page`.
+fn on_page(share: Share, page: (f64, f64)) -> Rect {
+    Rect::new(
+        share.x * page.0,
+        share.y * page.1,
+        share.width * page.0,
+        share.height * page.1,
+    )
+}
+
+/// The box of a slide of `slide` standing whole in `share` of a page of `page`, centred.
+fn standing(share: Share, page: (f64, f64), slide: (f64, f64)) -> Rect {
+    let cell = on_page(share, page);
+    if slide.0 <= 0.0 || slide.1 <= 0.0 {
+        return cell;
+    }
+    let scale = (cell.width / slide.0).min(cell.height / slide.1);
+    let (width, height) = (slide.0 * scale, slide.1 * scale);
+    Rect::new(
+        cell.x + (cell.width - width) / 2.0,
+        cell.y + (cell.height - height) / 2.0,
+        width,
+        height,
+    )
+}
+
+/// Whether a page of `page` stands upright.
+fn is_upright(page: (f64, f64)) -> bool {
+    page.1 >= page.0
+}
+
 /// The boxes of `slides` on a page of `page` for slides of `slide`, each width and height in one
 /// unit, which the boxes are in.
 fn boxes(page: (f64, f64), slide: (f64, f64), slides: HandoutSlides) -> Vec<Rect> {
-    let (width, height) = page;
-    let upright = height >= width;
-    let on_page = |s: Share| {
-        Rect::new(
-            s.x * width,
-            s.y * height,
-            s.width * width,
-            s.height * height,
-        )
-    };
+    let upright = is_upright(page);
     if slides == HandoutSlides::Outline {
-        return vec![on_page(outline(upright))];
+        return vec![on_page(outline(upright), page)];
     }
     shares(slides, upright)
         .into_iter()
-        .map(|share| {
-            let cell = on_page(share);
-            if slide.0 <= 0.0 || slide.1 <= 0.0 {
-                return cell;
-            }
-            let scale = (cell.width / slide.0).min(cell.height / slide.1);
-            let (width, height) = (slide.0 * scale, slide.1 * scale);
-            Rect::new(
-                cell.x + (cell.width - width) / 2.0,
-                cell.y + (cell.height - height) / 2.0,
-                width,
-                height,
-            )
-        })
+        .map(|share| standing(share, page, slide))
+        .collect()
+}
+
+/// The boxes of the lines beside the slides of a page of three, in the order of the slides,
+/// each as large as its slide, in the px of the page ([`notes_size`]).
+pub(crate) fn handout_line_boxes(deck: &Deck) -> Vec<Rect> {
+    let page = notes_size(deck);
+    beside(is_upright(page))
+        .into_iter()
+        .map(|share| standing(share, page, slide_size(deck)))
         .collect()
 }
 

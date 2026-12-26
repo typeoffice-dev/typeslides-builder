@@ -51,6 +51,7 @@ use crate::frame_shapes::FrameShapes;
 use crate::ink;
 use crate::slide::walker::Walker;
 use crate::slide::{Place, Renderer, SlidePart};
+use crate::units::PX_PER_PT;
 use typecore_render::error::RenderError;
 use typecore_render::frame_content::frame_group;
 use typecore_render::resources::DrawingResources;
@@ -73,9 +74,6 @@ const PAD_LEFT: f64 = 0.62;
 const PAD_RIGHT: f64 = 0.58;
 const PAD_TOP: f64 = 0.31;
 const PAD_BOTTOM: f64 = 0.56;
-
-/// Pixels per point.
-const PX_PER_PT: f64 = 96.0 / 72.0;
 
 /// A line's height over its size, below its baseline and above, taken for the share under it.
 const LINE_RATIO: f64 = 1.2;

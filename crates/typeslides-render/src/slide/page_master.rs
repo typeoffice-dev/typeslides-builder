@@ -37,6 +37,17 @@ use crate::frame_shapes::FrameDrawings;
 use crate::notes::notes_size;
 use crate::notes::page::{frames_of, notes_master, picture_in};
 
+/// The handout master `deck`'s handouts are drawn under: its own, or PowerPoint's default one
+/// for a deck with none.
+pub(crate) fn handout_master(deck: &Deck) -> Result<Cow<'_, HandoutMaster>, RenderError> {
+    match &deck.handout_master {
+        Some(master) => Ok(Cow::Borrowed(master)),
+        None => default_handout_master_of(deck)
+            .map(Cow::Owned)
+            .map_err(|e| RenderError::Product(ProductError::new("the default handout master", e))),
+    }
+}
+
 /// The page master a view shows: the deck's own, or PowerPoint's default one for a deck that
 /// writes none, as PowerPoint shows it.
 enum Held<'a> {
@@ -48,14 +59,7 @@ impl<'a> Held<'a> {
     fn of(deck: &'a Deck, page: PageMaster) -> Result<Self, RenderError> {
         match page {
             PageMaster::Notes => notes_master(deck).map(Held::Notes),
-            PageMaster::Handout => match &deck.handout_master {
-                Some(master) => Ok(Held::Handout(Cow::Borrowed(master))),
-                None => default_handout_master_of(deck)
-                    .map(|master| Held::Handout(Cow::Owned(master)))
-                    .map_err(|e| {
-                        RenderError::Product(ProductError::new("the default handout master", e))
-                    }),
-            },
+            PageMaster::Handout => handout_master(deck).map(Held::Handout),
         }
     }
 

@@ -443,15 +443,7 @@ pub(crate) fn picture_in<'a>(
             r.text_units,
             r.graphic_parts,
         ) = records;
-        let mut drawn = drawn?;
-        unkeyed(&mut drawn);
-        let mut picture = Group::new(drawn);
-        picture.transform = Affine::translate(at.x, at.y).then(Affine::scale(at.w / sw, at.h / sh));
-        picture.clip = Some(Clip {
-            path: Path::rect(Rect::new(0.0, 0.0, sw, sh))?,
-            rule: FillRule::NonZero,
-            edges: EdgeMode::Smooth,
-        });
+        let mut picture = pictured_at(drawn?, (sw, sh), Rect::new(at.x, at.y, at.w, at.h))?;
         picture.key = Some(NodeKey::new(format!("{key}/slide"))?);
         out.push(Item::Group(picture));
     }
@@ -467,6 +459,25 @@ pub(crate) fn picture_in<'a>(
         r.record_painted(key);
     }
     Ok(out)
+}
+
+/// The page of `size` that `items` draw, stretched over `at` and cut to the page, none of its
+/// groups keyed: a picture of it on another page.
+pub(crate) fn pictured_at(
+    mut items: Vec<Item>,
+    (width, height): (f64, f64),
+    at: Rect,
+) -> Result<Group, RenderError> {
+    unkeyed(&mut items);
+    let mut picture = Group::new(items);
+    picture.transform =
+        Affine::translate(at.x, at.y).then(Affine::scale(at.width / width, at.height / height));
+    picture.clip = Some(Clip {
+        path: Path::rect(Rect::new(0.0, 0.0, width, height))?,
+        rule: FillRule::NonZero,
+        edges: EdgeMode::Smooth,
+    });
+    Ok(picture)
 }
 
 /// `items` with no group keyed, at any depth.

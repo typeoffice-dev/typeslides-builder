@@ -27,6 +27,7 @@ pub(crate) mod walker;
 
 pub use element::{render_composing, render_element};
 pub use fields::slide_number;
+pub(crate) use handout_boxes::handout_line_boxes;
 pub use handout_boxes::{HandoutSlides, handout_slide_boxes};
 pub use insert_marks::{InsertButton, InsertSizes, insert_buttons};
 pub use layout_icons::{InsertGlyph, insert_glyph};
@@ -41,6 +42,7 @@ pub use typecore_render::element_style::{
 };
 
 pub(crate) use background::draw as draw_background;
+pub(crate) use page_master::handout_master;
 pub(crate) use tree::{draw_child, draw_tree, is_hidden, top_place};
 
 use std::mem;

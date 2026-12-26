@@ -38,11 +38,9 @@ use crate::resolve_failure;
 use crate::slide::deck_renderer;
 use crate::slide::fields::slide_fields;
 use crate::slide::{Place, RenderOptions, Rendered, Renderer, TextAt};
+use crate::units::PX_PER_PT;
 use typecore_render::error::RenderError;
 use typecore_render::text::{BodyInput, TextState, body_items, measuring};
-
-/// px per pt at 96 dpi.
-const PX_PER_PT: f64 = 96.0 / 72.0;
 
 /// The grey the slide's number and the rule under it are drawn in: legible,
 /// and plainly not part of the note.
@@ -209,7 +207,7 @@ impl NotesTextOptions {
 
 /// A body of `paragraphs` with no insets, wrapped at its box and held at the
 /// top.
-fn body(paragraphs: Vec<Paragraph>) -> TextBody {
+pub(crate) fn body(paragraphs: Vec<Paragraph>) -> TextBody {
     TextBody {
         paragraphs,
         body_properties: BodyProperties {
@@ -361,7 +359,7 @@ pub fn render_notes_text(
 
 /// `body` painted with `paints`, drawn in a box `(x, y, w, h)` pt, as one
 /// group keyed `key`; nothing where it draws nothing.
-fn text_box<'p>(
+pub(crate) fn text_box<'p>(
     r: &mut Renderer<'_>,
     scope: &Scope<'p>,
     (body, paints): (TextBody, Vec<ParagraphPaint<'p>>),

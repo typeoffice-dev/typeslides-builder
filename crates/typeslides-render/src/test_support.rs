@@ -1,7 +1,7 @@
 //! Model values written as XML for the renderer's tests.
 
 use typecore_draw::{Item, Picture};
-use typecore_model::relationship::Relationship;
+use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::a;
 use typecore_ooxml::Element;
 pub(crate) use typecore_render::test_support::{CLR_SCHEME, encoded_png, pixels_of, png};
@@ -124,6 +124,20 @@ impl Fixture {
             assets: self.assets.iter().cloned().collect(),
             ..Deck::default()
         }
+    }
+}
+
+/// The deck whose slide holds `slide`, with the picture [`four_colour_png`] draws under `rIdP`.
+pub(crate) fn with_picture(slide: String) -> Fixture {
+    Fixture {
+        slide,
+        assets: vec![("media/four.png".into(), four_colour_png())],
+        slide_rels: vec![Relationship {
+            id: "rIdP".into(),
+            kind: RelKind::Image,
+            target: RelTarget::Asset("media/four.png".into()),
+        }],
+        ..Fixture::default()
     }
 }
 
