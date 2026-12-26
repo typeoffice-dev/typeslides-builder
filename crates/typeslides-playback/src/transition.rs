@@ -16,8 +16,8 @@ use std::collections::BTreeMap;
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
-    Affine, DisplayList, EdgeMode, Fill, FillRule, GradientStop, Group, Item, LinearGradient, Mask,
-    MaskKind, Opacity, Paint, Path, PathEl, PathItem, Point, Rect, Spread, Stops,
+    Affine, DisplayList, EdgeMode, Fill, FillRule, Group, Item, Mask, MaskKind, Opacity, Paint,
+    Path, PathEl, PathItem, Rect,
 };
 use typecore_model::relationship::Relationship;
 use typeslides_model::deck::{Deck, Slide};
@@ -28,10 +28,15 @@ use crate::error::PlaybackError;
 use crate::filter::Reveal;
 use crate::fitted::{self, Fitted};
 use crate::flip;
+use crate::layers::{black, layer};
+use crate::masks::{cosine, cosine_stops, mask_along, span};
+use crate::mosaic::{self, Mosaic};
 use crate::noise;
+use crate::planes::{self, Planes};
 use crate::soft;
 use crate::targets::made_from;
 use crate::timeline::Unplayed;
+use crate::travel;
 use crate::{Frame, Played};
 use typecore_render::merge::{absorb, prefixed};
 
@@ -120,6 +125,10 @@ pub enum TransitionKind {
     /// A `p14` transition or a `p15:prstTrans` preset, drawn by a model fitted to PowerPoint's
     /// frames (`crate::fitted`).
     Fitted(Fitted),
+    /// A `p14` transition that lays the slides on planes before a camera (`crate::planes`).
+    Planes(Planes),
+    /// A `p14` transition that cuts the slides into pieces, by rule (`crate::mosaic`).
+    Mosaic(Mosaic),
     /// A transition the playback does not draw yet (a `p15:prstTrans` preset it does not
     /// know), drawn as a fade.
     NotDrawn(&'static str),
@@ -264,17 +273,19 @@ impl Transition {
                     TransitionKind::Fitted,
                 ),
             p::SlideTransitionChoiceChoice::Flash(_) => TransitionKind::Fitted(Fitted::Flash),
-            p::SlideTransitionChoiceChoice::Vortex(_) => {
-                TransitionKind::Fitted(Fitted::Cells(fitted::CellKind::Vortex))
-            }
-            p::SlideTransitionChoiceChoice::Shred(_) => {
-                TransitionKind::Fitted(Fitted::Cells(fitted::CellKind::Shred))
-            }
-            p::SlideTransitionChoiceChoice::Glitter(_) => {
-                TransitionKind::Fitted(Fitted::Cells(fitted::CellKind::Glitter))
-            }
+            p::SlideTransitionChoiceChoice::Vortex(t) => TransitionKind::Mosaic(Mosaic::Vortex {
+                towards: side(t.dir.as_ref()),
+            }),
+            p::SlideTransitionChoiceChoice::Shred(t) => TransitionKind::Mosaic(Mosaic::Shred {
+                rectangles: t.pattern == Some(p14::TransitionShredPattern::Rectangle),
+                out: t.dir == Some(p::TransitionInOutDirectionType::Out),
+            }),
+            p::SlideTransitionChoiceChoice::Glitter(t) => TransitionKind::Mosaic(Mosaic::Glitter {
+                from: side(t.dir.as_ref()),
+                hexagons: t.pattern == Some(p14::TransitionPattern::Hexagon),
+            }),
             p::SlideTransitionChoiceChoice::Honeycomb(_) => {
-                TransitionKind::Fitted(Fitted::Cells(fitted::CellKind::Honeycomb))
+                TransitionKind::Fitted(Fitted::Honeycomb)
             }
             p::SlideTransitionChoiceChoice::Ripple(r) => TransitionKind::Fitted(Fitted::Ripple {
                 from: match &r.dir {
@@ -284,53 +295,50 @@ impl Transition {
                     _ => None,
                 },
             }),
-            p::SlideTransitionChoiceChoice::Doors(_) => TransitionKind::Fitted(Fitted::Doors),
-            p::SlideTransitionChoiceChoice::Window(_) => TransitionKind::Fitted(Fitted::Window),
-            p::SlideTransitionChoiceChoice::Switch(t) => TransitionKind::Fitted(Fitted::Switch {
+            p::SlideTransitionChoiceChoice::Doors(t) => TransitionKind::Planes(Planes::Doors {
+                level: t.dir != Some(p::Direction::Vert),
+            }),
+            p::SlideTransitionChoiceChoice::Window(t) => TransitionKind::Planes(Planes::Window {
+                level: t.dir != Some(p::Direction::Vert),
+            }),
+            p::SlideTransitionChoiceChoice::Switch(t) => TransitionKind::Planes(Planes::Switch {
                 mirror: t.dir == Some(p14::TransitionLeftRightDirectionType::L),
             }),
-            p::SlideTransitionChoiceChoice::Flip(t) => TransitionKind::Fitted(Fitted::Flip {
+            p::SlideTransitionChoiceChoice::Flip(t) => TransitionKind::Planes(Planes::Flip {
                 mirror: t.dir == Some(p14::TransitionLeftRightDirectionType::L),
             }),
             p::SlideTransitionChoiceChoice::Ferris(t) => TransitionKind::Fitted(Fitted::Ferris {
                 mirror: t.dir == Some(p14::TransitionLeftRightDirectionType::R),
             }),
-            p::SlideTransitionChoiceChoice::Gallery(t) => TransitionKind::Fitted(Fitted::Gallery {
+            p::SlideTransitionChoiceChoice::Gallery(t) => TransitionKind::Planes(Planes::Gallery {
                 mirror: t.dir == Some(p14::TransitionLeftRightDirectionType::R),
             }),
             p::SlideTransitionChoiceChoice::Conveyor(t) => {
-                TransitionKind::Fitted(Fitted::Conveyor {
+                TransitionKind::Planes(Planes::Conveyor {
                     mirror: t.dir == Some(p14::TransitionLeftRightDirectionType::R),
                 })
             }
-            p::SlideTransitionChoiceChoice::Prism(t) => TransitionKind::Fitted(Fitted::Prism {
-                mirror: t.dir == Some(p::TransitionSideDirectionType::R),
+            p::SlideTransitionChoiceChoice::Prism(t) => TransitionKind::Planes(Planes::Prism {
+                toward: side(t.dir.as_ref()),
+                content: t.is_content.unwrap_or(false),
+                inside: t.is_inverted.unwrap_or(false),
             }),
-            p::SlideTransitionChoiceChoice::Reveal(t) => TransitionKind::Fitted(Fitted::Reveal {
+            p::SlideTransitionChoiceChoice::Reveal(t) => TransitionKind::Planes(Planes::Reveal {
                 mirror: t.dir == Some(p14::TransitionLeftRightDirectionType::R),
                 through_black: t.thru_blk.unwrap_or(false),
             }),
             p::SlideTransitionChoiceChoice::Flythrough(t) => {
-                TransitionKind::Fitted(Fitted::Flythrough {
+                TransitionKind::Planes(Planes::Flythrough {
                     inward: t.dir != Some(p::TransitionInOutDirectionType::Out),
+                    bounce: t.has_bounce.unwrap_or(false),
                 })
             }
-            p::SlideTransitionChoiceChoice::Warp(t) => TransitionKind::Fitted(Fitted::Warp {
+            p::SlideTransitionChoiceChoice::Warp(t) => TransitionKind::Planes(Planes::Warp {
                 inward: t.dir != Some(p::TransitionInOutDirectionType::Out),
             }),
-            p::SlideTransitionChoiceChoice::Pan(t) => {
-                let dir = t.dir.as_ref();
-                TransitionKind::Fitted(Fitted::Pan {
-                    axis_x: matches!(
-                        dir,
-                        Some(p::TransitionSideDirectionType::L | p::TransitionSideDirectionType::R)
-                    ),
-                    forward: matches!(
-                        dir,
-                        Some(p::TransitionSideDirectionType::D | p::TransitionSideDirectionType::R)
-                    ) || dir.is_none(),
-                })
-            }
+            p::SlideTransitionChoiceChoice::Pan(t) => TransitionKind::Planes(Planes::Pan {
+                toward: side(t.dir.as_ref()),
+            }),
             p::SlideTransitionChoiceChoice::Morph(m) => TransitionKind::Morph(match m.option {
                 Some(p159::TransitionMorphOption::ByWord) => MorphOption::ByWord,
                 Some(p159::TransitionMorphOption::ByChar) => MorphOption::ByChar,
@@ -387,6 +395,17 @@ impl Transition {
     /// Whether the playback draws the transition other than as PowerPoint does.
     #[must_use]
     pub fn approximated(&self) -> bool {
+        // How a reveal goes through black is not measured.
+        if let TransitionKind::Planes(Planes::Reveal {
+            through_black: true,
+            ..
+        }) = self.kind
+        {
+            return true;
+        }
+        if let TransitionKind::Mosaic(kind) = self.kind {
+            return kind.approximated();
+        }
         !matches!(
             self.kind,
             TransitionKind::Fade { .. }
@@ -411,6 +430,8 @@ impl Transition {
                 | TransitionKind::Blinds { .. }
                 | TransitionKind::Checker { .. }
                 | TransitionKind::Cut { .. }
+                | TransitionKind::Planes(_)
+                | TransitionKind::Fitted(Fitted::Flash)
         )
     }
 }
@@ -594,11 +615,6 @@ fn eight(dir: Option<&p::TransitionEightDirectionType>) -> Toward {
 /// What the outgoing slide's keys are prefixed with in a transition's list.
 pub const FROM: &str = "from/";
 
-/// The cosine ease PowerPoint's fade follows.
-fn cosine(u: f64) -> f64 {
-    (1.0 - libm::cos(std::f64::consts::PI * u)) / 2.0
-}
-
 /// The quadratic ease in and out PowerPoint's push follows.
 fn quadratic(u: f64) -> f64 {
     if u < 0.5 {
@@ -607,36 +623,6 @@ fn quadratic(u: f64) -> f64 {
         let v = 1.0 - u;
         1.0 - 2.0 * v * v
     }
-}
-
-/// The curve PowerPoint 16.114's pull towards a side follows: slow to leave, fast through the
-/// middle, the CSS timing curve `cubic-bezier(0.72, -0.05, 0.39, 1)` (fitted to the movie's
-/// pull within 6 px of 1920). PowerPoint draws no shadow along the moving slide's edge: the
-/// edge is one pixel of the two slides blended (`testing/vrt/cases/playback-transitions`). A
-/// pull towards a corner and every cover take curves of their own (the corner pull's fit and
-/// [`cover_curve`]).
-fn slide_in(u: f64) -> f64 {
-    cubic_bezier(0.72, -0.05, 0.39, 1.0, u)
-}
-
-/// The CSS timing curve through `(x1, y1)` and `(x2, y2)` at `x`: its parameter found by
-/// bisection, which gives the same value on every target.
-fn cubic_bezier(x1: f64, y1: f64, x2: f64, y2: f64, x: f64) -> f64 {
-    let x = x.clamp(0.0, 1.0);
-    let at = |p1: f64, p2: f64, s: f64| {
-        let r = 1.0 - s;
-        3.0 * r * r * s * p1 + 3.0 * r * s * s * p2 + s * s * s
-    };
-    let (mut lo, mut hi) = (0.0_f64, 1.0_f64);
-    for _ in 0..48 {
-        let mid = (lo + hi) / 2.0;
-        if at(x1, x2, mid) < x {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    at(y1, y2, (lo + hi) / 2.0)
 }
 
 /// `from` and `into` composed `t` ms into `transition`.
@@ -687,7 +673,7 @@ pub fn transition(
                 TransitionKind::NotDrawn(_) => {
                     "a transition the playback does not draw yet, drawn as a fade"
                 }
-                TransitionKind::Fitted(_) => {
+                TransitionKind::Fitted(_) | TransitionKind::Mosaic(_) => {
                     "a transition drawn by a model fitted to PowerPoint's frames, measured only"
                 }
                 _ => "a transition drawn with hard edges and fixed patterns",
@@ -740,24 +726,15 @@ pub fn transition(
         }
         TransitionKind::Cover(d) => {
             let (dx, dy) = d.step();
-            let q = cover_curve(dx != 0.0 && dy != 0.0, u);
-            vec![
-                Item::Group(a()),
-                Item::Group(moved(b(), -dx * w * (1.0 - q), -dy * h * (1.0 - q))),
-            ]
+            let (qx, qy) = travel::cover(dx != 0.0 && dy != 0.0, u);
+            let card = moved(b(), -dx * w * (1.0 - qx), -dy * h * (1.0 - qy));
+            vec![Item::Group(a()), Item::Group(lit(card, bounds)?)]
         }
         TransitionKind::Pull(d) => {
             let (dx, dy) = d.step();
-            let q = if dx != 0.0 && dy != 0.0 {
-                // Towards a corner: fitted to PowerPoint 16.114's movie (mean error 0.006).
-                cubic_bezier(0.7821, -0.0739, 0.0829, 1.1215, passed(u, 0.1863, 0.9103))
-            } else {
-                slide_in(u)
-            };
-            vec![
-                Item::Group(b()),
-                Item::Group(moved(a(), dx * w * q, dy * h * q)),
-            ]
+            let (qx, qy) = travel::pull(dx != 0.0 && dy != 0.0, u);
+            let card = moved(a(), dx * w * qx, dy * h * qy);
+            vec![Item::Group(b()), Item::Group(lit(card, bounds)?)]
         }
         TransitionKind::Wipe(d) => {
             let mut g = b();
@@ -769,17 +746,19 @@ pub fn transition(
         }
         TransitionKind::Zoom { inward } => {
             // Neither slide is scaled: one is seen through a window about the centre, the
-            // outgoing slide's shrinking (`dir="in"`) or the incoming slide's growing.
-            let open = zoom_window(u);
-            let (under, over, size) = if inward {
-                (b(), a(), 1.0 - open)
+            // outgoing slide's closing over the first half of the length (`dir="in"`) or the
+            // incoming slide's opening over the second.
+            let (under, over, open) = if inward {
+                (b(), a(), 1.0 - 2.0 * u)
             } else {
-                (a(), b(), open)
+                (a(), b(), 2.0 * u - 1.0)
             };
-            vec![
-                Item::Group(under),
-                Item::Group(windowed(over, bounds, size)),
-            ]
+            let mut items = vec![Item::Group(under)];
+            if open > 0.0 {
+                let size = open * (1.0 + ZOOM_EDGE);
+                items.push(Item::Group(windowed(over, bounds, size)));
+            }
+            items
         }
         TransitionKind::Circle => masked(a(), b(), soft::circle(bounds, u)),
         TransitionKind::Diamond => masked(a(), b(), soft::diamond(bounds, u)),
@@ -813,6 +792,8 @@ pub fn transition(
             vec![Item::Group(a()), Item::Group(g)]
         }
         TransitionKind::Fitted(model) => fitted::compose(model, &a_items, &b_items, bounds, u)?,
+        TransitionKind::Planes(kind) => planes::compose(kind, &a_items, &b_items, bounds, u)?,
+        TransitionKind::Mosaic(kind) => mosaic::compose(kind, a(), b(), bounds, u)?,
         TransitionKind::Comb { horizontal } => comb(&a_items, &b_items, bounds, horizontal, u)?,
         TransitionKind::Newsflash => {
             // B grows from nothing to its size at one speed, turned clockwise by 7 radians at
@@ -923,114 +904,24 @@ fn moved(mut g: Group, dx: f64, dy: f64) -> Group {
     g
 }
 
-pub(crate) fn black(bounds: Rect) -> Result<Item, PlaybackError> {
-    Ok(Item::Path(PathItem::filled(
-        Path::rect(bounds)?,
-        Fill {
-            paint: Paint::Solid(ResolvedColor::opaque(Rgb::new(0, 0, 0))),
-            rule: FillRule::NonZero,
-        },
-    )))
-}
+/// The share of its light the slide keeps that a cover or a pull moves over the other, from the first
+/// moment to the last. PowerPoint 16.114's differs by up to 0.015 along the slide while it goes fast.
+const MOVING_LIGHT: f64 = 0.98;
 
-/// Alpha stops following a cosine from `a0` at offset `o0` to `a1` at `o1`, in eight pieces.
-fn cosine_stops(stops: &mut Vec<(f64, f64)>, o0: f64, a0: f64, o1: f64, a1: f64) {
-    for i in 0..=8 {
-        let s = f64::from(i) / 8.0;
-        stops.push((o0 + (o1 - o0) * s, a0 + (a1 - a0) * cosine(s)));
-    }
+/// `g`, a slide of `bounds`, in [`MOVING_LIGHT`].
+fn lit(mut g: Group, bounds: Rect) -> Result<Group, PlaybackError> {
+    let dark = layer(vec![black(bounds)?], Affine::IDENTITY, 1.0 - MOVING_LIGHT)?;
+    g.items.push(dark);
+    Ok(g)
 }
-
-/// An alpha mask over `bounds` along the line `from` to `to`, by `points` (positions along
-/// the line from `from`, in its units, and alphas, in order).
-fn mask_along(bounds: Rect, from: Point, to: Point, points: &[(f64, f64)]) -> Mask {
-    let length = libm::hypot(to.x - from.x, to.y - from.y);
-    let alpha_at = |x: f64| -> f64 {
-        let Some(first) = points.first() else {
-            return 0.0;
-        };
-        if x <= first.0 {
-            return first.1;
-        }
-        for w in points.windows(2) {
-            if x <= w[1].0 {
-                let span = w[1].0 - w[0].0;
-                return if span > 0.0 {
-                    w[0].1 + (w[1].1 - w[0].1) * (x - w[0].0) / span
-                } else {
-                    w[1].1
-                };
-            }
-        }
-        points[points.len() - 1].1
-    };
-    let stop = |offset: f64, alpha: f64| GradientStop {
-        offset,
-        color: ResolvedColor::new(Rgb::new(255, 255, 255), alpha.clamp(0.0, 1.0)),
-    };
-    let mut out = vec![stop(0.0, alpha_at(0.0))];
-    for &(x, a) in points {
-        if x > 0.0 && x < length {
-            out.push(stop(x / length, a));
-        }
-    }
-    out.push(stop(1.0, alpha_at(length)));
-    let items = match (Stops::new(out), Path::rect(bounds)) {
-        (Ok(stops), Ok(path)) if length > 0.0 => vec![Item::Path(PathItem::filled(
-            path,
-            Fill {
-                paint: Paint::Linear(Box::new(LinearGradient {
-                    start: from,
-                    end: to,
-                    stops,
-                    spread: Spread::Pad,
-                    transform: Affine::IDENTITY,
-                })),
-                rule: FillRule::NonZero,
-            },
-        ))],
-        _ => Vec::new(),
-    };
-    Mask {
-        kind: MaskKind::Alpha,
-        items,
-    }
-}
-
-/// The start and end of the slide's extent along a move towards `d`.
-fn span(bounds: Rect, d: Toward) -> (Point, Point, f64) {
-    let (x0, y0, x1, y1) = (bounds.x, bounds.y, bounds.right(), bounds.bottom());
-    match d {
-        Toward::Right | Toward::RightUp | Toward::RightDown => {
-            (Point::new(x0, y0), Point::new(x1, y0), bounds.width)
-        }
-        Toward::Left | Toward::LeftUp | Toward::LeftDown => {
-            (Point::new(x1, y0), Point::new(x0, y0), bounds.width)
-        }
-        Toward::Down => (Point::new(x0, y0), Point::new(x0, y1), bounds.height),
-        Toward::Up => (Point::new(x0, y1), Point::new(x0, y0), bounds.height),
-    }
-}
-
-/// When PowerPoint 16.114's zoom window moves, as shares of the transition: its edge's middle
-/// runs at a steady rate from the slide's sides at [`ZOOM_FROM`] to the centre at [`ZOOM_TO`]
-/// (or back, opening), and the slides hold still before and after
-/// (`testing/vrt/cases/playback-transitions`, both directions within a frame).
-const ZOOM_FROM: f64 = 0.256;
-const ZOOM_TO: f64 = 0.737;
 
 /// The zoom window's edge is soft over this share of the slide's width across and of its
 /// height down, the alpha rising linearly across it, the edge in its middle (the movie's 10 to
-/// 90 per cent rise is 42 px of 1920 across and 24 of 1080 down).
+/// 90 per cent rise is 42 px of 1920 across and 24 of 1080 down). PowerPoint 16.114's window is
+/// open until its soft edge has left the slide and closed when its size is 0, and runs between
+/// the two at a steady rate (`testing/vrt/cases/playback-transitions`, both directions within
+/// 0.006 of the size).
 const ZOOM_EDGE: f64 = 0.0275;
-
-/// How far open the zoom window is at `u`: its size over the slide's, `ZOOM_FROM` and `ZOOM_TO`
-/// marking where its edge's middle meets the centre and the slide's sides. It runs on at the
-/// same rate until its soft edge has left the slide, from `-ZOOM_EDGE` to `1 + ZOOM_EDGE`, so
-/// it starts and ends showing one slide whole.
-fn zoom_window(u: f64) -> f64 {
-    ((u - ZOOM_FROM) / (ZOOM_TO - ZOOM_FROM)).clamp(-ZOOM_EDGE, 1.0 + ZOOM_EDGE)
-}
 
 /// `g` seen through a window about the centre of `bounds`, `size` of the slide's size, its
 /// edge soft over [`ZOOM_EDGE`] of each side: one mask across and one down, multiplied.
@@ -1094,13 +985,9 @@ fn soft_wipe(bounds: Rect, d: Toward, u: f64) -> Mask {
     mask_along(bounds, from, to, &points)
 }
 
-/// The comb, fitted to PowerPoint 16.114's movie (`testing/vrt/cases/playback-shaped`): the
-/// slide in 7 bands across (horizontal) or 10 down, each band pushing A out and B in, the
-/// bands alternating in direction. Across, the bands start one after another from the bottom,
-/// `0.046 + 0.048 r` for the band `r` from the bottom, each taking 0.61 of the transition on
-/// cubic-bezier(0.55, 0.0, 1.0, 0.92) (mean error 0.025); down, all start at 0.27 and take
-/// 0.45 on cubic-bezier(0.55, 0.03, 1.0, 0.96) (mean error 0.018). Every band draws its own
-/// copies of the two slides, their keys prefixed with the band's.
+/// The comb: the slide in bands across (`horizontal`) or down, each pushing A out and B in as
+/// [`travel::comb`] says, the bands alternating in direction. Every band draws its own copies of
+/// the two slides, their keys prefixed with the band's.
 fn comb(
     a: &[Item],
     b: &[Item],
@@ -1108,20 +995,13 @@ fn comb(
     horizontal: bool,
     u: f64,
 ) -> Result<Vec<Item>, PlaybackError> {
-    let count: u32 = if horizontal { 7 } else { 10 };
+    let count = travel::comb_bands(horizontal);
     let mut items = Vec::new();
     for k in 0..count {
         let n = f64::from(count);
         let i = f64::from(k);
         let (band, q, sign) = if horizontal {
-            let r = n - 1.0 - i;
-            let q = cubic_bezier(
-                0.5516,
-                -0.004,
-                0.9993,
-                0.9176,
-                (u - 0.0464 - 0.0477 * r) / 0.6072,
-            );
+            let q = travel::comb(true, count - 1 - k, u);
             let band = Rect::new(
                 bounds.x,
                 bounds.y + i * bounds.height / n,
@@ -1130,7 +1010,7 @@ fn comb(
             );
             (band, q, if k % 2 == 0 { 1.0 } else { -1.0 })
         } else {
-            let q = cubic_bezier(0.5528, 0.0297, 0.9989, 0.9634, (u - 0.2704) / 0.4477);
+            let q = travel::comb(false, k, u);
             let band = Rect::new(
                 bounds.x + i * bounds.width / n,
                 bounds.y,
@@ -1166,39 +1046,14 @@ fn comb(
     Ok(items)
 }
 
-/// The share of `[a, b]` that `u` has passed, clamped.
-fn passed(u: f64, a: f64, b: f64) -> f64 {
-    ((u - a) / (b - a)).clamp(0.0, 1.0)
-}
-
-/// The curve PowerPoint 16.114's cover follows, fitted to its movie
-/// (`testing/vrt/cases/playback-transitions` and `playback-shaped`): from a side
-/// cubic-bezier(0.71, 0.21, 0.17, 1.05) over [0, 0.97] (mean error 0.012 left, 0.009 up),
-/// towards a corner cubic-bezier(0.54, 0.35, 0.12, 1.04) over [-0.09, 1.02] (mean error 0.011).
-fn cover_curve(corner: bool, u: f64) -> f64 {
-    if corner {
-        cubic_bezier(0.5434, 0.3464, 0.1172, 1.0411, passed(u, -0.089, 1.0189))
-    } else {
-        cubic_bezier(0.7055, 0.2109, 0.1696, 1.0506, passed(u, -0.002, 0.966))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn the_curves_run_from_zero_to_one() {
-        for f in [cosine, quadratic, slide_in] {
+        for f in [cosine, quadratic] {
             assert!(f(0.0).abs() < 1e-9 && (f(1.0) - 1.0).abs() < 1e-9);
         }
-        assert!(
-            (cubic_bezier(0.0, 0.0, 1.0, 1.0, 0.3) - 0.3).abs() < 1e-9,
-            "the straight curve"
-        );
-        assert!(
-            slide_in(0.25) < 0.1 && slide_in(0.75) > 0.85,
-            "slow to leave, fast through the middle"
-        );
     }
 }

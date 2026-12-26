@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
+use typecore_model::geometry::preset;
 use typecore_model::relationship::RelTarget;
 use typecore_model::schema::a;
 use typecore_ooxml::Value;
@@ -22,6 +23,8 @@ pub(crate) struct Element {
     pub kind: Kind,
     /// A shape's geometry: its preset's name, or `custom`; `None` for other elements.
     pub geometry: Option<String>,
+    /// How many paths that geometry has; 1 for an element without one.
+    pub paths: usize,
     /// The text of its body, paragraphs joined by a line feed; empty for none.
     pub text: String,
     /// A picture's image: the deck path of the file its `a:blip@r:embed` names.
@@ -63,10 +66,12 @@ pub(crate) fn elements(
         .enumerate()
         .filter_map(|(i, child)| {
             let mut geometry = None;
+            let mut paths = 1;
             let mut image = None;
             let (c_nv_pr, kind, text) = match child {
                 p::GroupShapeChoiceChoice::Sp(s) => {
                     geometry = Some(geometry_of(s.sp_pr.as_deref()));
+                    paths = paths_of(s.sp_pr.as_deref());
                     (
                         s.nv_sp_pr.as_deref().and_then(|n| n.c_nv_pr.as_deref()),
                         Kind::Shape,
@@ -117,6 +122,7 @@ pub(crate) fn elements(
                 name: c_nv_pr.name.clone().unwrap_or_default(),
                 kind,
                 geometry,
+                paths,
                 text,
                 image,
                 rest: target.rest,
@@ -135,6 +141,21 @@ fn geometry_of(sp_pr: Option<&a::ShapeProperties>) -> String {
             .map_or_else(|| "rect".to_owned(), Value::format),
         Some(a::ShapePropertiesChoiceChoice::CustGeom(_)) => "custom".to_owned(),
         None => "rect".to_owned(),
+    }
+}
+
+/// How many paths a shape's geometry has (`a:pathLst`), 1 for a geometry that states none.
+fn paths_of(sp_pr: Option<&a::ShapeProperties>) -> usize {
+    match sp_pr.and_then(|s| s.choice.as_ref()) {
+        Some(a::ShapePropertiesChoiceChoice::PrstGeom(g)) => g
+            .prst
+            .as_ref()
+            .and_then(|name| preset(&name.format()))
+            .map_or(1, |def| def.paths(1.0, 1.0, &BTreeMap::new()).len()),
+        Some(a::ShapePropertiesChoiceChoice::CustGeom(g)) => {
+            g.path_lst.as_deref().map_or(1, |list| list.path.len())
+        }
+        None => 1,
     }
 }
 
@@ -161,14 +182,17 @@ fn text_of(body: Option<&a::TextBody>) -> String {
 }
 
 /// The prefix of a name that pairs an element with the element of the other slide of the same
-/// name, whatever else differs.
+/// name (rule 1).
 const MORPH_NAME: &str = "!!";
 
 /// The pairs of `from` and `into` by index, in the order of `into`, and the elements of each
 /// left unpaired, measured on PowerPoint 16.114's movies (`playback-morph`). Each rule pairs
 /// what the earlier ones left:
-/// 1. the same name beginning with `!!`, whatever else differs;
-/// 2. the same name;
+/// 1. the same name beginning with `!!`, whatever else differs: a shape or a connector with either
+///    of the two, a picture, a group and a graphic frame each with its own kind only. An element of
+///    such a name that finds none fades where it is, whatever stands on the other slide
+///    (`playback-morph-kinds`);
+/// 2. the same name, by the same kinds;
 /// 3. the same kind and geometry and the same text, not empty; two pictures of the same image
 ///    file (PowerPoint 16.114's movie: a red and a blue picture that swap places cross over);
 /// 4. the same kind and geometry: the pair of the closest colour first (`colours`, each
@@ -186,25 +210,27 @@ pub(crate) fn pairs(
     // Rules 1 to 3 look each incoming element up by its key among the outgoing elements not yet
     // paired, first in drawing order: work in the elements' count and the log of it.
     let keys: [Key; 3] = [
-        |e| e.name.starts_with(MORPH_NAME).then(|| e.name.clone()),
-        |e| (!e.name.is_empty()).then(|| e.name.clone()),
+        |e| held(e).then(|| named(e)),
+        |e| (!e.name.is_empty()).then(|| named(e)),
         |e| match &e.image {
             Some(image) => Some(format!("{:?}\u{0}image\u{0}{image}", e.kind)),
             None => (!e.text.is_empty())
                 .then(|| format!("{:?}\u{0}{:?}\u{0}{}", e.kind, e.geometry, e.text)),
         },
     ];
-    for key in keys {
+    for (rule, key) in keys.into_iter().enumerate() {
+        let open = |e: &Element| rule == 0 || !held(e);
         let mut waiting: BTreeMap<String, VecDeque<usize>> = BTreeMap::new();
         for (i, a) in from.iter().enumerate() {
             if !taken_from[i]
+                && open(a)
                 && let Some(k) = key(a)
             {
                 waiting.entry(k).or_default().push_back(i);
             }
         }
         for (j, b) in into.iter().enumerate() {
-            if into_pair[j].is_some() {
+            if into_pair[j].is_some() || !open(b) {
                 continue;
             }
             if let Some(i) = key(b)
@@ -216,9 +242,11 @@ pub(crate) fn pairs(
             }
         }
     }
-    let left_from: Vec<usize> = (0..from.len()).filter(|&i| !taken_from[i]).collect();
+    let left_from: Vec<usize> = (0..from.len())
+        .filter(|&i| !taken_from[i] && !held(&from[i]))
+        .collect();
     let left_into: Vec<usize> = (0..into.len())
-        .filter(|&j| into_pair[j].is_none())
+        .filter(|&j| into_pair[j].is_none() && !held(&into[j]))
         .collect();
     // Rule 4 weighs every pair of the elements left: past MOST_BY_PLACE on either slide they
     // stay unpaired and fade, and the morph reports it.
@@ -271,6 +299,21 @@ pub(crate) fn pairs(
             .collect(),
         capped,
     }
+}
+
+/// Whether the element's name begins with `!!`: rule 1 alone pairs it.
+fn held(e: &Element) -> bool {
+    e.name.starts_with(MORPH_NAME)
+}
+
+/// The key of an element's name: a shape and a connector share theirs, an element of any other kind
+/// shares its own with that kind only.
+fn named(e: &Element) -> String {
+    let kind = match &e.kind {
+        Kind::Connector => &Kind::Shape,
+        kind => kind,
+    };
+    format!("{kind:?}\u{0}{}", e.name)
 }
 
 /// The most elements left on either slide after rules 1 to 3 that rule 4 pairs by colour and

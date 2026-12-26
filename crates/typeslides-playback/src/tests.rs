@@ -895,7 +895,12 @@ pub(crate) fn share_of_b(pixels: &[u8], width: u32, x: f64, y: f64) -> f64 {
 
 /// A black slide followed by a white one the transition `body` brings in over a second.
 pub(crate) fn black_then_white(body: &str) -> (Frame, Frame, Transition) {
-    let d = deck(&[
+    black_then_white_across(1.0, body)
+}
+
+/// The same on slides `share` as wide.
+pub(crate) fn black_then_white_across(share: f64, body: &str) -> (Frame, Frame, Transition) {
+    let mut d = deck(&[
         slide_xml("", "000000", "", ""),
         slide_xml(
             "",
@@ -904,6 +909,9 @@ pub(crate) fn black_then_white(body: &str) -> (Frame, Frame, Transition) {
             "",
         ),
     ]);
+    let size = d.presentation.sld_sz.as_mut().expect("a slide size");
+    let width = size.cx.as_mut().expect("a width");
+    width.0 = (width.0 as f64 * share).round() as i64;
     let t = Transition::of(d.slides[1].slide.transition.as_deref(), &d.slides[1].key)
         .expect("a transition");
     (rest(&d, 0), rest(&d, 1), t)

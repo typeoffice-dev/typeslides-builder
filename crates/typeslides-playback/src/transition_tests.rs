@@ -30,33 +30,30 @@ fn shares(body: &str, ms: u32, points: &[(f64, f64)]) -> Vec<f64> {
 fn a_zoom_in_closes_a_window_on_the_outgoing_slide_unscaled() {
     let zoom = r#"<p:zoom dir="in"/>"#;
     assert!(!black_then_white(zoom).2.approximated());
-    // Before a quarter of the way the window still covers the slide, its edge past the corner.
-    let early = shares(zoom, 200, &[(0.1, 0.5), (0.001, 0.001)]);
-    assert!(early.iter().all(|s| *s < 0.02), "{early:?}");
-    // Half way the window is half the slide's size about the centre: the outgoing slide at
+    // At a quarter the window is half the slide's size about the centre: the outgoing slide at
     // the centre, the incoming one a tenth of the way in from the side and from the top.
-    let half = shares(zoom, 500, &[(0.5, 0.5), (0.1, 0.5), (0.5, 0.1)]);
+    let quarter = shares(zoom, 250, &[(0.5, 0.5), (0.1, 0.5), (0.5, 0.1)]);
     assert!(
-        half[0] < 0.02 && half[1] > 0.98 && half[2] > 0.98,
-        "{half:?}"
+        quarter[0] < 0.02 && quarter[1] > 0.98 && quarter[2] > 0.98,
+        "{quarter:?}"
     );
-    // Past three quarters the window has closed.
-    let late = shares(zoom, 800, &[(0.5, 0.5)]);
+    // It closes by the middle, and the incoming slide holds.
+    let late = shares(zoom, 520, &[(0.5, 0.5)]);
     assert!(late[0] > 0.98, "{late:?}");
 }
 
 #[test]
-fn a_zoom_out_opens_a_window_on_the_incoming_slide() {
+fn a_zoom_out_opens_a_window_on_the_incoming_slide_over_the_second_half() {
     let zoom = r#"<p:zoom dir="out"/>"#;
-    let early = shares(zoom, 200, &[(0.5, 0.5)]);
+    let early = shares(zoom, 490, &[(0.5, 0.5)]);
     assert!(early[0] < 0.02, "{early:?}");
-    let half = shares(zoom, 500, &[(0.5, 0.5), (0.1, 0.5)]);
-    assert!(half[0] > 0.98 && half[1] < 0.02, "{half:?}");
-    let late = shares(zoom, 800, &[(0.001, 0.001)]);
+    let late = shares(zoom, 750, &[(0.5, 0.5), (0.1, 0.5), (0.5, 0.1)]);
     assert!(
-        late[0] > 0.98,
-        "the window has opened past the corners: {late:?}"
+        late[0] > 0.98 && late[1] < 0.02 && late[2] < 0.02,
+        "{late:?}"
     );
+    let end = shares(zoom, 999, &[(0.001, 0.001)]);
+    assert!(end[0] > 0.9, "open past the corners: {end:?}");
 }
 
 #[test]
@@ -107,6 +104,20 @@ fn a_show_that_comes_from_no_slide_fades_its_first_slide_in_from_black() {
         );
     }
 }
+
+#[test]
+fn a_slide_moving_over_the_other_is_drawn_in_less_light() {
+    // The white slide covers three quarters of the black one at 0.6 of the length.
+    let cover = shares(r#"<p:cover dir="l"/>"#, 600, &[(0.9, 0.5), (0.1, 0.5)]);
+    assert!(
+        (cover[0] - 0.98).abs() < 0.006 && cover[1] < 0.01,
+        "{cover:?}"
+    );
+    // Uncovered, the white slide has all of its light.
+    let pull = shares(r#"<p:pull dir="l"/>"#, 600, &[(0.9, 0.5)]);
+    assert!(pull[0] > 0.995, "{pull:?}");
+}
+
 /// The slide's width over its height in the test deck.
 fn aspect() -> f64 {
     let (a, _, _) = black_then_white("<p:circle/>");
@@ -381,4 +392,19 @@ fn a_slide_without_a_transition_comes_in_by_its_layouts_or_its_masters() {
     );
     assert_eq!(summary.advance_after, None);
     assert!(summary.advance_on_click);
+}
+
+#[test]
+fn a_flash_whites_out_and_its_light_goes_back_over_the_incoming_slide() {
+    let flash = "<p14:flash/>";
+    assert!(!black_then_white(flash).2.approximated());
+    // Black shows the added light alone, (0.05 - 0.0133) / 0.186, while it comes.
+    let coming = shares(flash, 50, &[(0.5, 0.5)]);
+    assert!((coming[0] - 0.1973).abs() < 0.02, "{coming:?}");
+    // From 0.108 to 0.148 all is white, over the black slide too.
+    let white = shares(flash, 130, &[(0.5, 0.5)]);
+    assert!(white[0] > 0.99, "{white:?}");
+    // The black slide still stands at a fifth, under 0.93 of the light.
+    let going = shares(flash, 200, &[(0.5, 0.5)]);
+    assert!((going[0] - 0.9302).abs() < 0.02, "{going:?}");
 }
