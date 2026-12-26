@@ -13,12 +13,14 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import drive  # noqa: E402
+import powerpoint  # noqa: E402
 
-drive.DECK = "sidcid.pptx"
+DECK = "sidcid.pptx"
 
 
 def main():
     job, mouse = sys.argv[1], sys.argv[2]
+    drive.DECK = DECK
     boxes = json.load(open(os.path.join(job, "buttons.json")))["sidcid"]
     drive.ppt(f'open POSIX file "{os.path.join(job, drive.DECK)}"')
     for _ in range(60):
@@ -60,4 +62,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    powerpoint.undisturbed(main)

@@ -90,8 +90,23 @@ def dialogs(deck):
     return [n for n in out.splitlines() if n.strip() and not n.startswith(os.path.splitext(deck)[0])]
 
 
-def key(code):
-    osa(f'tell application "System Events" to key code {code}')
+def end_show():
+    """Ends the slide show that runs, if one does, without an event."""
+    if int(ppt("return count of slide show windows")):
+        ppt("exit slide show (slide show view of slide show window 1)")
+
+
+def fill_display():
+    """PowerPoint in front with its window over the whole main display, so a pointer moved before the
+    show starts stands on PowerPoint wherever the slide will be."""
+    ppt("activate")
+    w, h = screen_points()
+    osa(
+        'tell application "System Events" to tell process "Microsoft PowerPoint"\n'
+        "set visible to true\nset frontmost to true\nset position of front window to {0, 0}\n"
+        f"set size of front window to {{{w:.0f}, {h:.0f}}}\nend tell"
+    )
+    time.sleep(1)
 
 
 def uptime():
@@ -102,8 +117,7 @@ def uptime():
 def posted(tool, *args):
     """Runs click.swift with `args` and returns when its first event was posted, in seconds of
     CLOCK_UPTIME_RAW."""
-    out = subprocess.run([tool, *args], check=True, timeout=30, capture_output=True, text=True).stdout
-    return int(out.split()[0]) / 1e9
+    return int(powerpoint.post([tool, *args], timeout=30).split()[0]) / 1e9
 
 
 def grab(tool, path):
@@ -198,7 +212,7 @@ def main():
     name = os.path.basename(deck_path)
     clicker = os.path.join(out, "click-tool")
     grabber = os.path.join(out, "grab-tool")
-    subprocess.run(["swiftc", "-O", "-o", clicker, os.path.join(HERE, "click.swift")], check=True)
+    powerpoint.tool(os.path.join(HERE, "click.swift"), clicker)
     subprocess.run(["swiftc", "-O", "-o", grabber, os.path.join(HERE, "grab.swift")], check=True)
     if dialogs(name):
         raise Stop(f"a dialog is up before the run: {dialogs(name)}")
@@ -222,7 +236,7 @@ def main():
                 shows.append(play_script(name, number, planned, out, (clicker, grabber), frames))
     finally:
         try:
-            key(KEY_ESC)
+            end_show()
             time.sleep(1)
         except RuntimeError:
             pass
@@ -276,7 +290,8 @@ def play_script(name, number, planned, out, tools, frames):
     target = clicks[0] if clicks else [SLIDE_PT[0] - 40, 20, 0, 0]
     px = (sw - SLIDE_PT[0] * fit) / 2 + (target[0] + target[2] / 2) * fit
     py = (sh - SLIDE_PT[1] * fit) / 2 + (target[1] + target[3] / 2) * fit
-    subprocess.run([clicker, "--move", str(px), str(py)], check=True, timeout=30)
+    fill_display()
+    powerpoint.post([clicker, "--move", px, py], timeout=30)
     settings = "slide show settings of presentation (item 1 of argv)"
     ppt(
         f"set range type of {settings} to slide show range\n"
@@ -343,10 +358,14 @@ def play_script(name, number, planned, out, tools, frames):
 
 if __name__ == "__main__":
     powerpoint.hold_lock()
-    try:
+
+    def reading():
         with powerpoint.Session() as session:
             session.watch(sys.argv[1])
             main()
+
+    try:
+        powerpoint.undisturbed(reading)
     except Stop as e:
         print(json.dumps({"stopped": str(e)}))
         sys.exit(1)

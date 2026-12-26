@@ -8,7 +8,7 @@ under the PowerPoint lock, which it takes for the whole burst unless its caller 
 `--dry` opens and closes each deck and runs every AppleScript read without activating PowerPoint
 or posting any click or key, so the scripting can be checked while the person works.
 
-Clicks go through cliclick, keys through System Events key codes, pictures through
+Clicks and keys go through ../shape-editing/mouse.swift, pictures through
 `screencapture -l <window id>`. Slide inches map to screen points through the two magenta
 markers every deck carries (make_decks.MARKERS), found in a capture of the document window.
 """
@@ -171,6 +171,7 @@ class Run:
         self.screen = os.path.join(shot_dir, "ppt-windows")
         subprocess.run(["swiftc", "-O", "-o", self.screen, os.path.join(HERE, "ppt-windows.swift")],
                        check=True, capture_output=True)
+        self.mouse = powerpoint.tool(os.path.join(HERE, "..", "shape-editing", "mouse.swift"), os.path.join(shot_dir, "mouse"))
         self.decks = []
         self.session = powerpoint.Session()
 
@@ -227,24 +228,19 @@ class Run:
     def click(self, xy):
         if self.dry:
             return
-        subprocess.run(["cliclick", f"c:{round(xy[0])},{round(xy[1])}"], check=True)
+        powerpoint.post([self.mouse, "click", *xy])
         time.sleep(0.8)
 
     def drag(self, a, b, steps=12):
         if self.dry:
             return
-        args = [f"dd:{round(a[0])},{round(a[1])}"]
-        for i in range(1, steps + 1):
-            t = i / steps
-            args.append(f"dm:{round(a[0] + (b[0] - a[0]) * t)},{round(a[1] + (b[1] - a[1]) * t)}")
-        args.append(f"du:{round(b[0])},{round(b[1])}")
-        subprocess.run(["cliclick", "-w", "40", *args], check=True)
+        powerpoint.post([self.mouse, "drag", *a, *b, steps])
         time.sleep(0.8)
 
     def key(self, code):
         if self.dry:
             return
-        osa(f'tell application "System Events" to key code {code}')
+        powerpoint.post([self.mouse, "key", code])
         time.sleep(0.5)
 
     def deselect(self, m, deck):
@@ -433,9 +429,13 @@ def main():
     dry = "--dry" in sys.argv
     only = [int(a) for a in sys.argv[3:] if a.isdigit()]
     os.makedirs(shot_dir, exist_ok=True)
-    run = Run(deck_dir, shot_dir, dry)
-    with run.session:
-        drive(run, dry, only)
+
+    def reading():
+        run = Run(deck_dir, shot_dir, dry)
+        with run.session:
+            drive(run, dry, only)
+
+    powerpoint.undisturbed(reading)
 
 
 def drive(run, dry, only):

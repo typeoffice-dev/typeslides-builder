@@ -127,17 +127,20 @@ def reading(run):
 def main():
     powerpoint.hold_lock()
     write_deck(os.path.join(WORK, "hit.pptx"))
-    run = drive.Run(WORK, os.path.join(WORK, "shots"), TOOLS)
     os.makedirs(os.path.join(WORK, "shots"), exist_ok=True)
     drive.TOOLS = TOOLS
-    result = {}
-    with run.session:
-        try:
-            result = reading(run)
-        finally:
-            for deck in list(run.decks):
-                run.close(deck)
-            run.hide()
+
+    def once():
+        run = drive.Run(WORK, os.path.join(WORK, "shots"), TOOLS)
+        with run.session:
+            try:
+                return reading(run)
+            finally:
+                for deck in list(run.decks):
+                    run.close(deck)
+                run.hide()
+
+    result = powerpoint.undisturbed(once)
     json.dump(result, open(os.path.join(HERE, "hit-readings.json"), "w"), indent=1)
     open(os.path.join(HERE, "hit-readings.json"), "a").write("\n")
     print(json.dumps(result, indent=1))

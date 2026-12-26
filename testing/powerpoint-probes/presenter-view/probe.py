@@ -24,7 +24,7 @@ def ppt(body, *args):
     return osa('on run argv\ntell application "Microsoft PowerPoint"\nwith timeout of 40 seconds\n' + body + "\nend timeout\nend tell\nend run", *args)
 
 def inp(*a):
-    subprocess.run([INP, *[str(x) for x in a]], check=True, timeout=60)
+    powerpoint.post([INP, *a])
 
 def screens():
     out = osa('use framework "AppKit"\nset r to ""\nrepeat with s in current application\'s NSScreen\'s screens()\nset f to s\'s frame()\nset r to r & (item 1 of item 1 of f) & "," & (item 2 of item 1 of f) & "," & (item 1 of item 2 of f) & "," & (item 2 of item 2 of f) & ";"\nend repeat\nreturn r')
@@ -65,19 +65,23 @@ if __name__ == "__main__":
     try:
         vd.stdout.readline()
         time.sleep(2)
-        with powerpoint.Session() as s:
-            s.watch(DECK)
-            powerpoint.launch()
-            s.refuse_if_blocked(DECK)
-            open_now = powerpoint.presentations()
-            if open_now and open_now != ['missing value']:
-                raise SystemExit(f"presentations open: {open_now}")
-            main()
+        def reading():
+            with powerpoint.Session() as s:
+                s.watch(DECK)
+                powerpoint.launch()
+                s.refuse_if_blocked(DECK)
+                open_now = powerpoint.presentations()
+                if open_now and open_now != ['missing value']:
+                    raise SystemExit(f"presentations open: {open_now}")
+                main()
+
+        powerpoint.undisturbed(reading)
     finally:
         try:
-            inp("key", 53)
-        except Exception:
-            pass
+            if int(ppt("return count of slide show windows")):
+                ppt("exit slide show (slide show view of slide show window 1)")
+        except (RuntimeError, ValueError, subprocess.TimeoutExpired) as e:
+            print("end show", e)
         time.sleep(1)
         try:
             ppt("close presentation (item 1 of argv) saving no", DECK)

@@ -137,6 +137,10 @@ def main():
 
 if __name__ == "__main__":
     powerpoint.hold_lock()
-    with powerpoint.Session() as session:
-        session.watch(DECK)
-        main()
+
+    def reading():
+        with powerpoint.Session() as session:
+            session.watch(DECK)
+            main()
+
+    powerpoint.undisturbed(reading)

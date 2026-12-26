@@ -11,9 +11,7 @@ job="$(mkdir -p "${1:?job dir}" && cd "$1" && pwd)"
 shots="$(mkdir -p "${2:?shots dir}" && cd "$2" && pwd)"
 python3 -I "$here/make_decks.py" "$job" || exit 2
 mouse="$here/../../../target/probes/mouse"
-if [ ! -x "$mouse" ]; then
-  mkdir -p "$(dirname "$mouse")" && swiftc -O -o "$mouse" "$here/../shape-editing/mouse.swift" || exit 2
-fi
+python3 -I "$here/../lib/powerpoint.py" tool "$here/../shape-editing/mouse.swift" "$mouse" || exit 2
 lockf -t 1700 /tmp/typeoffice-e2e-desktop.lock \
   lockf -t 1700 /tmp/typeoffice-powerpoint.lock python3 -I "$here/presenter.py" "$job" "$shots" "$mouse" "${3:?display binary}"
 exit $?

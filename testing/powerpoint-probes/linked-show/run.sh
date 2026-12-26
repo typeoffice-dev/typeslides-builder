@@ -14,9 +14,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/../lib/powerpoint.sh"
 typeslides_ppt_lock "$dir" "$shots" "$@"
 mouse="$here/../../../target/probes/mouse"
-if [ ! -x "$mouse" ]; then
-  mkdir -p "$(dirname "$mouse")" && swiftc -O -o "$mouse" "$here/../shape-editing/mouse.swift" || exit 1
-fi
+python3 -I "$here/../lib/powerpoint.py" tool "$here/../shape-editing/mouse.swift" "$mouse" || exit 1
 python3 -I "$here/make_decks.py" "$dir" || exit 1
 typeslides_ppt_launch
 typeslides_ppt_refuse_if_blocked links.pptx timed.pptx timed-still.pptx timed-control.pptx media.pptx other.pptx other2.pptx other.ppsx third.pptx locked.pptx broken.pptx || exit 3

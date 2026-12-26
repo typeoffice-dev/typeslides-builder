@@ -5,7 +5,7 @@ under the PowerPoint lock, which it takes for the whole burst unless its caller 
 
     python3 -I drive.py <deck dir> <shot dir> <tools dir> <reading...>
 
-<tools dir> holds `mouse` (mouse.swift) and `ppt-windows` (../screen-readings/ppt-windows.swift),
+<tools dir> holds `mouse` (mouse.swift, built by ../lib/powerpoint.py) and `ppt-windows` (../screen-readings/ppt-windows.swift),
 compiled. Readings: explore, merge, points, freeform, warp, crop. Every reading opens its deck,
 brings PowerPoint to the front, acts through mouse events and the ribbon's accessibility elements,
 saves a copy of the deck where it changed it, and closes the deck without saving; at the end
@@ -245,14 +245,14 @@ class Run:
         return self.capture(m.win[0], os.path.join(self.shot_dir, f"{tag}.png"))
 
     def mouse(self, *args):
-        subprocess.run([os.path.join(self.tools, "mouse"), *[str(round(a, 2)) if isinstance(a, float) else str(a) for a in args]], check=True)
+        powerpoint.post([os.path.join(self.tools, "mouse"), *[round(a, 2) if isinstance(a, float) else a for a in args]])
         time.sleep(0.7)
 
     def click(self, xy, shift=False):
         self.mouse("click", xy[0], xy[1], *(["shift"] if shift else []))
 
-    def key(self, code):
-        osa(f'tell application "System Events" to key code {code}')
+    def key(self, code, *held):
+        powerpoint.post([os.path.join(self.tools, "mouse"), "key", code, *held])
         time.sleep(0.5)
 
     def escape(self):
@@ -688,18 +688,32 @@ def main():
         drive(run, wanted)
 
 
+def read(run, name):
+    """The reading `name`, from its start again when it was disturbed."""
+
+    def once():
+        try:
+            READINGS[name](run)
+        except powerpoint.Disturbed:
+            for deck in list(run.decks):
+                run.close(deck)
+            raise
+
+    powerpoint.undisturbed(once)
+
+
 def drive(run, wanted):
     t0 = time.time()
     try:
         for name in wanted:
             try:
-                READINGS[name](run)
+                read(run, name)
             except (Stop, RuntimeError, subprocess.SubprocessError) as e:
                 print(json.dumps({"item": name, "error": str(e)}, ensure_ascii=False), flush=True)
                 try:
                     run.escape()
                     run.escape()
-                except (RuntimeError, subprocess.SubprocessError):
+                except (powerpoint.Disturbed, RuntimeError, subprocess.SubprocessError):
                     pass
                 for deck in list(run.decks):
                     try:

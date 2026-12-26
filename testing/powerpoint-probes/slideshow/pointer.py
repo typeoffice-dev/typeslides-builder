@@ -20,10 +20,12 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 
 from PIL import Image  # noqa: E402
 
 import drive  # noqa: E402
+import powerpoint  # noqa: E402
 
 SLIDE_PT = drive.SLIDE_PT
 # make_deck.POINTER_SOURCES and POINTER_TURNED.
@@ -51,7 +53,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     name = os.path.basename(deck_path)
     clicker = os.path.join(out, "click-tool")
-    subprocess.run(["swiftc", "-O", "-o", clicker, os.path.join(HERE, "click.swift")], check=True)
+    powerpoint.tool(os.path.join(HERE, "click.swift"), clicker)
     if others(name):
         raise drive.Stop(f"a dialog is up before the run: {others(name)}")
     opened = False
@@ -76,8 +78,9 @@ def main():
 
         def pointer(mode, point):
             x, y = screen(*point)
-            subprocess.run([clicker, mode, str(x), str(y)], check=True, timeout=30)
+            powerpoint.post([clicker, mode, x, y], timeout=30)
 
+        drive.fill_display()
         pointer("--move", REST_POINT)
         drive.ppt("activate\nrun slide show slide show settings of presentation (item 1 of argv)", name)
         time.sleep(drive.SETTLE_S + 1)
@@ -139,7 +142,7 @@ def main():
         read("double click on the onDblClick shape")
     finally:
         try:
-            drive.key(drive.KEY_ESC)
+            drive.end_show()
             time.sleep(1)
         except RuntimeError:
             pass
@@ -165,7 +168,7 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        powerpoint.undisturbed(main)
     except drive.Stop as e:
         print(json.dumps({"stopped": str(e)}))
         sys.exit(1)

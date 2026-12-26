@@ -89,9 +89,7 @@ def shot(tag, out):
 
 
 def inp(*args):
-    r = subprocess.run([INP, *[str(a) for a in args]], capture_output=True, text=True, timeout=60)
-    if r.returncode != 0:
-        raise RuntimeError(f"inp {args}: {r.stderr.strip()}")
+    powerpoint.post([INP, *args])
 
 
 def press_button(label):
@@ -252,10 +250,13 @@ if __name__ == "__main__":
     powerpoint.hold_lock()
     out_dir = sys.argv[3]
     try:
-        with powerpoint.Session() as session:
-            session.watch(sys.argv[2])
-            session.watch(os.path.splitext(sys.argv[2])[0] + "-saved.pptx")
-            main()
+        def reading():
+            with powerpoint.Session() as session:
+                session.watch(sys.argv[2])
+                session.watch(os.path.splitext(sys.argv[2])[0] + "-saved.pptx")
+                main()
+
+        powerpoint.undisturbed(reading)
     finally:
         try:
             osa('tell application "System Events" to set visible of process "Microsoft PowerPoint" to false')

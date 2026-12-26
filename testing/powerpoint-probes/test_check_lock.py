@@ -66,6 +66,13 @@ class Check(unittest.TestCase):
         self.write("b/run.sh", "osascript -l JavaScript -e '$.CGEventPostToPid(pid, e)' \"$pid\"\n")
         self.assertEqual(self.found(), ["a/run.sh", "b/run.sh"])
 
+    def test_events_are_posted_by_the_shared_source_alone(self):
+        self.write("a/click.swift", "event.post(tap: .cghidEventTap)\n")
+        self.write("b/click.swift", "// event.post(tap:) is events.swift's\nEvents.pointer(.mouseMoved, p)\n")
+        self.write("lib/events.swift", "event.post(tap: .cghidEventTap)\n")
+        self.write("c/drive.py", "osa('tell application \"System Events\" to key code 53')\n")
+        self.assertEqual(self.found(), ["c/drive.py", "a/click.swift"])
+
     def test_comments_and_readers_do_not_drive_it(self):
         self.write("a/run.sh", "# osascript tells Microsoft PowerPoint through ../reference\ncargo run\n")
         self.write("a/read.py", 'FONTS = "/Applications/Microsoft PowerPoint.app/Contents/Resources/DFonts"\n')

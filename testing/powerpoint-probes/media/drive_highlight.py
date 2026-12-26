@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 sys.path.insert(0, os.path.join(HERE, "..", "slideshow"))
 
 import powerpoint  # noqa: E402
-from drive import KEY_ESC, SLIDE_PT, Stop, capture, in_srgb, key, osa, ppt, screen_points, slide_box  # noqa: E402
+from drive import KEY_ESC, SLIDE_PT, Stop, capture, end_show, fill_display, in_srgb, osa, ppt, screen_points, slide_box  # noqa: E402
 
 # How far a pixel may move from its colour at rest and still count as unchanged, in levels.
 CHANGED = 6
@@ -60,7 +60,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     name = os.path.basename(deck_path)
     clicker = os.path.join(out, "click-tool")
-    subprocess.run(["swiftc", "-O", "-o", clicker, os.path.join(HERE, "..", "slideshow", "click.swift")], check=True)
+    powerpoint.tool(os.path.join(HERE, "..", "slideshow", "click.swift"), clicker)
     sw, sh = screen_points()
     fit = min(sw / SLIDE_PT[0], sh / SLIDE_PT[1])
     px = (sw - SLIDE_PT[0] * fit) / 2 + (box[0] + box[2] / 2) * fit
@@ -78,7 +78,8 @@ def main():
             raise Stop("the deck did not open")
         time.sleep(2)
         for number, case in enumerate(cases["highlight_slides"], start=1):
-            subprocess.run([clicker, "--move", str(px), str(py)], check=True, timeout=30)
+            fill_display()
+            powerpoint.post([clicker, "--move", px, py], timeout=30)
             settings = "slide show settings of presentation (item 1 of argv)"
             ppt(
                 f"set range type of {settings} to slide show range\n"
@@ -91,7 +92,7 @@ def main():
             pictures = {}
             for step in ("rest", "held", "after"):
                 if step == "held":
-                    subprocess.run([clicker, "--down", str(px), str(py)], check=True, timeout=30)
+                    powerpoint.post([clicker, "--down", px, py], timeout=30)
                     time.sleep(0.6)
                 raw = os.path.join(out, f"slide{number}-{step}-raw.png")
                 capture(raw)
@@ -101,7 +102,7 @@ def main():
                 picture.save(os.path.join(out, f"slide{number}-{step}.png"))
                 pictures[step] = picture
                 if step == "held":
-                    subprocess.run([clicker, "--up", str(px), str(py)], check=True, timeout=30)
+                    powerpoint.post([clicker, "--up", px, py], timeout=30)
                     time.sleep(1.0)
             rest = pictures["rest"]
             report["slides"].append({
@@ -109,11 +110,11 @@ def main():
                 **case,
                 **{step: box_stats(p, box, None if step == "rest" else rest) for step, p in pictures.items()},
             })
-            key(KEY_ESC)
+            powerpoint.post([clicker, "--key", KEY_ESC], timeout=30)
             time.sleep(1.5)
     finally:
         try:
-            key(KEY_ESC)
+            end_show()
             time.sleep(1)
         except RuntimeError:
             pass
@@ -139,11 +140,15 @@ def main():
 
 if __name__ == "__main__":
     powerpoint.hold_lock()
-    try:
+
+    def reading():
         with powerpoint.Session() as session:
             session.watch(sys.argv[1])
             session.refuse_if_blocked(sys.argv[1])
             main()
+
+    try:
+        powerpoint.undisturbed(reading)
     except Stop as e:
         print(json.dumps({"stopped": str(e)}))
         sys.exit(1)

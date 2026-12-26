@@ -64,7 +64,7 @@ these readings drive it on screen, with the person's consent for the foreground 
 under the PowerPoint lock for each burst:
 
 ```bash
-swiftc -O -o <tools>/mouse mouse.swift
+python3 -I ../lib/powerpoint.py tool mouse.swift <tools>/mouse
 swiftc -O -o <tools>/ax ax.swift
 swiftc -O -o <tools>/ppt-windows ../screen-readings/ppt-windows.swift
 python3 -I make_screen_decks.py <job>/fg
