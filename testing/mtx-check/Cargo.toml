@@ -9,7 +9,7 @@ description = "Decodes the MicroType Express faces embedded in decks on disk and
 [workspace]
 
 [dependencies]
-typecore-font = { git = "https://github.com/typeoffice-dev/typecore", rev = "405878f36e2fd81f78082ea6877b1da4fa2d2dfe" }
+typecore-font = { git = "https://github.com/typeoffice-dev/typecore", rev = "16619300a43e2b76b613667f1625875ef2e204af" }
 ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
 # Deflate through flate2 on miniz_oxide, as the builder workspace writes packages.
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
@@ -17,7 +17,7 @@ flate2 = { version = "1.1", default-features = false, features = ["rust_backend"
 
 # The same patched ttf-parser the builder workspace builds.
 [patch.crates-io]
-ttf-parser = { git = "https://github.com/typeoffice-dev/typecore", rev = "405878f36e2fd81f78082ea6877b1da4fa2d2dfe" }
+ttf-parser = { git = "https://github.com/typeoffice-dev/typecore", rev = "16619300a43e2b76b613667f1625875ef2e204af" }
 
 [lints.rust]
 unsafe_code = "forbid"
