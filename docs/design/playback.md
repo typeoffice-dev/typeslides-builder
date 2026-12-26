@@ -1865,7 +1865,7 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 | `a:dgm` | 2차 | PowerPoint 16.114와 같이 SmartArt를 쉬는 상태로 그리고 보고한다(「차트와 다이어그램의 빌드」) |
 | `p:bldGraphic`, `p:bldOleChart`, `p:bldDgm`, `a:bldChart`, `a:bldDgm` | 2차 | 애니메이션 창이 효과를 묶는 표지이므로 그리는 모습을 정하지 않는다 |
 | `p:oleChartEl` | 2차 | 개체 전체에 재생한다. PowerPoint 16.114는 포함된 차트의 계열, 항목, 요소를 가리키는 효과를 개체 전체에 요소마다 한 번씩 재생했다(`testing/powerpoint-probes/embedded-parts`) |
-| `p:subSp` | 2차 | 그리지 않고 보고한다 |
+| `p:subSp` | 2차 | PowerPoint 16.114와 같이 옛 다이어그램을 쉬는 상태로 그리고 보고한다. 다이어그램의 노드를 가리키는 효과는 PowerPoint의 슬라이드 쇼에서도 재생되지 않았다(`testing/powerpoint-probes/embedded-parts`) |
 | `onMouseOver`, `onMouseOut`, `onDblClick` | 3차 | 그린다. 트리거 시퀀스는 그 입력이 오면 쇼 계획이 시작한다(`ShowPlan::fire`). 시간 노드의 조건으로 쓴 것은 「슬라이드에서 일어난 일」을 따른다. PowerPoint 16.114의 슬라이드 쇼는 프로그램이 보낸 포인터 이동과 두 번 클릭으로는 이 시퀀스를 시작하지 않았다(`testing/powerpoint-probes/slideshow/pointer.py`). 같은 방식으로 보낸 이동 뒤의 클릭도 트리거가 아니라 쇼의 클릭으로 처리되므로, 이 결과는 PowerPoint의 규칙이 아니라 입력 방식의 한계로 본다 |
 | `onMediaBookmark`, `p14:bmkTgt`, 미디어 노드의 `begin` · `end` | 3차 | 그린다. 미디어 시계가 책갈피와 미디어의 시작 · 끝을 입력으로 보내면 쇼 계획이 그 입력을 기다리는 시퀀스를 시작하고 시간 노드를 시작하거나 끝낸다(「시퀀스와 단계」, 「슬라이드에서 일어난 일」) |
 | `onStopAudio` | 3차 | 슬라이드를 대상으로 쓴 것은 「이전 소리 중지」 효과에서 일어난다(「슬라이드에서 일어난 일」). 소리 도형을 대상으로 쓴 것은 PowerPoint 16.114와 같이 일어나지 않는다 |

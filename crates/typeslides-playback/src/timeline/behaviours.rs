@@ -203,8 +203,14 @@ impl Reader<'_> {
                             }
                         }
                     }
+                    // PowerPoint 16.114 shows a legacy diagram from the slide's start and plays none
+                    // of the effects on its nodes (`testing/powerpoint-probes/embedded-parts`).
                     Some(p::TLShapeTargetElementChoiceChoice::SubSp(_)) => {
-                        self.unplayed(Some(&spid), "a part of an embedded object (p:subSp)");
+                        self.unplayed(
+                            Some(&spid),
+                            "a node of a legacy diagram (p:subSp), drawn as the diagram at rest as \
+                             PowerPoint 16.114 plays it",
+                        );
                         return None;
                     }
                     // PowerPoint 16.114 plays an effect on a series, a category or an element of

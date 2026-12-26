@@ -30,3 +30,6 @@ PowerPoint 16.114 (build 16.114.26101123).
   a movie shows the chart twice; only the frame's fades.
 - PowerPoint makes no movie of the decks with a legacy diagram: the export neither writes a frame nor
   ends.
+- In its slide show, a recording of the screen, an effect on a legacy diagram fades the diagram in on its
+  click. With effects on the nodes instead, the diagram stands from the slide's start and nothing plays,
+  not on the node PowerPoint draws either.
