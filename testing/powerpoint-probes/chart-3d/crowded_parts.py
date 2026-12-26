@@ -51,3 +51,31 @@ def deck_crowded():
     cases += [(f"doughnut {'/'.join(map(str, v))}, percent and category{what}, turned {t}", round_plot("doughnut", v, stated, t))
               for v in (two, thin) for what, stated in (("", both), (", leader lines", lines)) for t in (0, 60)]
     return cases
+
+
+def without(*points):
+    """`c:dLbl`s that take the labels of `points` away."""
+    return "".join(f'<c:dLbl><c:idx val="{i}"/><c:delete val="1"/></c:dLbl>' for i in points)
+
+
+def deck_outside():
+    """One label alone outside a narrow slice at every side of a flat pie and of a 3D pie seen from above, then two and three
+    beside one another; the labels of the other slices are deleted."""
+    lone, one = [1, 99], without(1)
+    both, name = labels("Percent", "CatName", one=one), labels("CatName", one=one)
+    value, large = labels("Val", one=one), labels("Val", look=text_look(18), one=one)
+    fine, coarse = range(0, 91, 6), range(0, 91, 15)
+    cases = [(f"lone 1/99, percent and category, turned {t}", round_plot("pie", lone, both, t)) for t in (*fine, *range(120, 360, 30))]
+    cases += [(f"lone 1/99, a long name, turned {t}", round_plot("pie", lone, name, t, names=LONG[:2])) for t in (*fine, *range(135, 360, 45))]
+    cases += [(f"lone 1/99, value, turned {t}", round_plot("pie", lone, value, t)) for t in coarse]
+    cases += [(f"lone 1/99, value, 18 pt, turned {t}", round_plot("pie", lone, large, t)) for t in coarse]
+    cases += [(f"lone 5/95, a long name, turned {t}", round_plot("pie", [5, 95], name, t, names=LONG[:2])) for t in (0, 20, 40, 60)]
+    cases += [(f"3D lone 1/99, {what}, rotX 90 rotY {t}", round_plot("pie3D", lone, stated, t, 90, names=names))
+              for what, stated, names in (("percent and category", both, None), ("a long name", name, LONG[:2])) for t in coarse]
+    for v in ([1, 1, 98], [2, 2, 96], [3, 3, 94], [1, 1, 1, 97]):
+        gone = without(len(v) - 1)
+        cases += [(f"some {'/'.join(map(str, v))}, {what}, turned {t}",
+                   round_plot("pie", v, labels(*shown, one=gone), t, names=names and names[:len(v)]))
+                  for what, shown, names in (("percent and category", ("Percent", "CatName"), None), ("a long name", ("CatName",), LONG))
+                  for t in (0, 30, 60, 90)]
+    return cases
