@@ -48,10 +48,14 @@ PowerPoint then held was saved and read back:
 | `shape-effect-without-preset` | an effect `p:par` stating no preset | keeps the timing |
 | `shape-excl-beside-main` | a normal click; a `p:excl` beside the main sequence | keeps the timing |
 | `shape-par-holds-effect` | a `p:par` holding the effect inside the group | asks to repair the deck (the prompt was seen; the repaired copy was not read back) |
-| `shape-par-in-effect` | a `p:par` inside the effect | repairs the deck and drops `p:timing` |
-| `shape-seq-in-effect` | a `p:seq` inside the effect | repairs the deck and drops `p:timing` |
-| `shape-excl-in-effect` | a `p:excl` inside the effect | repairs the deck and drops `p:timing` |
+| `shape-par-in-effect` | a `p:par` alone inside the effect | repairs the deck and drops `p:timing` |
+| `shape-seq-in-effect` | a `p:seq` alone inside the effect | repairs the deck and drops `p:timing` |
+| `shape-excl-in-effect` | a `p:excl` alone inside the effect | repairs the deck and drops `p:timing` |
 | `shape-excl-holds-effect` | a `p:excl` holding the effect | repairs the deck and drops `p:timing` |
+
+Each that is repaired has a node in an effect's place, the fifth level from the root, that is no behaviour and has
+none among its children, which [MS-OI29500] 2.1.1181 c rules out. An effect holding a behaviour and a `p:seq` opens
+as written (`../time-dials`, `waits.py`).
 
 `p:endSync` and `p:endCondLst` on an effect's `p:par`, and `p:endCondLst` and `tmFilter` on a
 behaviour, are kept. `typeslides_model::timing::repaired_by_powerpoint` states the rule; the deck

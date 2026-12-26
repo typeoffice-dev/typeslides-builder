@@ -1,13 +1,15 @@
 //! The shape of a timing tree PowerPoint keeps when it opens a deck (`docs/design/playback.md`,
 //! 「타이밍 트리에서 단계로」).
 //!
-//! PowerPoint 16.114 reads a sequence (`mainSeq`, `interactiveSeq`) as clicks, each click's
-//! start groups and each group's effects, and an effect as its behaviours. A sequence holding a
-//! deeper tree (a `p:par` holding effects inside a group, a `p:par` inside an effect) or a
-//! `p:seq` or `p:excl` anywhere below the sequence makes it ask to repair the deck, and the
-//! repair drops the slide's whole `p:timing` (`testing/powerpoint-probes/timing-tree`: decks
-//! saved by PowerPoint after the repair hold no `p:timing`). A `p:excl` beside the sequences, an
-//! effect `p:par` stating no preset, and an effect straight in a click are kept.
+//! A sequence (`mainSeq`, `interactiveSeq`) holds clicks, a click start groups and a group effects.
+//! A node on the level of the effects is a behaviour or has one among its own children
+//! ([MS-OI29500] 2.1.1181 c, the fifth level from the root). PowerPoint 16.114 asks to repair a deck
+//! where a container there holds containers alone (a `p:par` or `p:excl` holding the effect, an effect
+//! holding nothing but a `p:par`, `p:seq` or `p:excl`), and the repair drops the slide's whole
+//! `p:timing` (`testing/powerpoint-probes/timing-tree`: decks saved by PowerPoint after the repair hold
+//! no `p:timing`). It keeps an effect with a behaviour and a `p:seq` beside it
+//! (`testing/powerpoint-probes/time-dials`), an effect `p:par` stating no preset, an effect straight in
+//! a click and a `p:excl` beside the sequences.
 
 use std::collections::{HashMap, HashSet};
 use std::iter;
@@ -28,10 +30,11 @@ pub fn repaired_by_powerpoint(timing: &p::SlideTiming) -> Option<&'static str> {
         };
         for node in children(root.c_tn.as_deref()) {
             if let p::TimeNodeListChoiceChoice::Seq(seq) = node {
-                for click in children(seq.c_tn.as_deref()) {
-                    if let Some(why) = within(click, 0) {
-                        return Some(why);
-                    }
+                let clicks = children(seq.c_tn.as_deref()).iter();
+                let groups = clicks.flat_map(|click| children(container(click)));
+                let mut effects = groups.flat_map(|group| children(container(group)));
+                if effects.any(holds_containers_alone) {
+                    return Some("a node in the place of an effect with no behaviour of its own");
                 }
             }
         }
@@ -39,9 +42,25 @@ pub fn repaired_by_powerpoint(timing: &p::SlideTiming) -> Option<&'static str> {
     None
 }
 
-/// The most `p:par` levels a sequence's child may nest above a behaviour: the click, its start
-/// group and the effect.
-const DEEPEST: usize = 3;
+/// Whether `node` holds containers and no behaviour beside them.
+fn holds_containers_alone(node: &p::TimeNodeListChoiceChoice) -> bool {
+    use p::TimeNodeListChoiceChoice as N;
+    let held = children(container(node));
+    let behaves = |node: &N| {
+        matches!(
+            node,
+            N::Set(_)
+                | N::Anim(_)
+                | N::AnimClr(_)
+                | N::AnimEffect(_)
+                | N::AnimMotion(_)
+                | N::AnimRot(_)
+                | N::AnimScale(_)
+                | N::Cmd(_)
+        )
+    };
+    held.iter().any(|node| container(node).is_some()) && !held.iter().any(behaves)
+}
 
 /// The bookmark the command `cmd` of a media object names (`playFromBookmark(name)`).
 #[must_use]
@@ -68,18 +87,10 @@ pub fn lost_bookmark(slide: &p::Slide) -> Option<String> {
         .collect();
     let mut asked = Vec::new();
     while let Some(node) = nodes.pop() {
-        use p::TimeNodeListChoiceChoice as N;
-        let ctn = match node {
-            N::Par(par) => par.c_tn.as_deref(),
-            N::Seq(seq) => seq.c_tn.as_deref(),
-            N::Excl(excl) => excl.c_tn.as_deref(),
-            N::Cmd(cmd) => {
-                asked.extend(asked_bookmark(cmd));
-                None
-            }
-            _ => None,
-        };
-        nodes.extend(children(ctn));
+        if let p::TimeNodeListChoiceChoice::Cmd(cmd) = node {
+            asked.extend(asked_bookmark(cmd));
+        }
+        nodes.extend(children(container(node)));
     }
     if asked.is_empty() {
         return None;
@@ -148,18 +159,13 @@ fn children(ctn: Option<&p::TLCommonTimeNodeData>) -> &[p::TimeNodeListChoiceCho
         .map_or(&[][..], |l| &l.choice[..])
 }
 
-/// Why `node`, `depth` `p:par` levels below a sequence, makes PowerPoint repair the slide.
-fn within(node: &p::TimeNodeListChoiceChoice, depth: usize) -> Option<&'static str> {
+/// The time node of a `p:par`, `p:seq` or `p:excl`.
+fn container(node: &p::TimeNodeListChoiceChoice) -> Option<&p::TLCommonTimeNodeData> {
     use p::TimeNodeListChoiceChoice as N;
     match node {
-        N::Seq(_) => Some("a p:seq inside a sequence's click"),
-        N::Excl(_) => Some("a p:excl inside a sequence's click"),
-        N::Par(_) if depth >= DEEPEST => {
-            Some("a p:par nested deeper than a click, its start group and its effect")
-        }
-        N::Par(par) => children(par.c_tn.as_deref())
-            .iter()
-            .find_map(|child| within(child, depth + 1)),
+        N::Par(par) => par.c_tn.as_deref(),
+        N::Seq(seq) => seq.c_tn.as_deref(),
+        N::Excl(excl) => excl.c_tn.as_deref(),
         _ => None,
     }
 }
@@ -273,7 +279,16 @@ mod tests {
     }
 
     #[test]
-    fn powerpoint_repairs_a_deeper_tree_and_seq_or_excl_in_a_click() {
+    fn powerpoint_keeps_a_container_beside_an_effects_own_behaviour() {
+        for kind in ["seq", "par", "excl"] {
+            let held = format!("{TURN}{}", holder(kind, 6, &par(7, &par(8, TURN))));
+            let effect = par(4, &par(5, &held));
+            assert_eq!(repaired_by_powerpoint(&timing(&effect, "")), None, "{kind}");
+        }
+    }
+
+    #[test]
+    fn powerpoint_repairs_a_node_in_an_effects_place_that_holds_containers_alone() {
         let deeper = par(4, &par(5, &par(6, TURN)));
         assert!(repaired_by_powerpoint(&timing(&deeper, "")).is_some());
         let holding = par(4, &par(5, &par(6, &par(7, TURN))));
