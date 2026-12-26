@@ -1,0 +1,181 @@
+{
+ "slides": [
+  {
+   "name": "start",
+   "background": "3080D0",
+   "steps": [],
+   "transition_ms": null
+  },
+  {
+   "name": "vortex-l",
+   "background": "808030",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "vortex(dir=l)"
+  },
+  {
+   "name": "vortex-u",
+   "background": "D03080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "vortex(dir=u)"
+  },
+  {
+   "name": "vortex-d",
+   "background": "303080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "vortex(dir=d)"
+  },
+  {
+   "name": "switch-l",
+   "background": "30D0D0",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "switch(dir=l)"
+  },
+  {
+   "name": "flip-l",
+   "background": "80D030",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "flip(dir=l)"
+  },
+  {
+   "name": "ripple-ld",
+   "background": "D08080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "ripple(dir=ld)"
+  },
+  {
+   "name": "ripple-ru",
+   "background": "308080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "ripple(dir=ru)"
+  },
+  {
+   "name": "prism-r",
+   "background": "8030D0",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prism(dir=r)"
+  },
+  {
+   "name": "prism-u",
+   "background": "D03030",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prism(dir=u)"
+  },
+  {
+   "name": "prism-content-l",
+   "background": "D0D080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prism(dir=l,isContent=1)"
+  },
+  {
+   "name": "prism-inverted-l",
+   "background": "30D080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prism(dir=l,isInverted=1)"
+  },
+  {
+   "name": "prism-both-u",
+   "background": "8080D0",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prism(dir=u,isContent=1,isInverted=1)"
+  },
+  {
+   "name": "doors-horz",
+   "background": "D08030",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "doors(dir=horz)"
+  },
+  {
+   "name": "window-horz",
+   "background": "308030",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "window(dir=horz)"
+  },
+  {
+   "name": "ferris-r",
+   "background": "803080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "ferris(dir=r)"
+  },
+  {
+   "name": "gallery-r",
+   "background": "80D0D0",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "gallery(dir=r)"
+  },
+  {
+   "name": "conveyor-r",
+   "background": "D0D030",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "conveyor(dir=r)"
+  },
+  {
+   "name": "pan-l",
+   "background": "30D030",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "pan(dir=l)"
+  },
+  {
+   "name": "glitter-r",
+   "background": "808080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "glitter(dir=r,pattern=diamond)"
+  },
+  {
+   "name": "glitter-u",
+   "background": "D030D0",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "glitter(dir=u,pattern=diamond)"
+  },
+  {
+   "name": "glitter-hexagon-l",
+   "background": "3030D0",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "glitter(dir=l,pattern=hexagon)"
+  },
+  {
+   "name": "glitter-hexagon-u",
+   "background": "803030",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "glitter(dir=u,pattern=hexagon)"
+  },
+  {
+   "name": "warp-out",
+   "background": "80D080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "warp(dir=out)"
+  },
+  {
+   "name": "flythrough-bounce-out",
+   "background": "D080D0",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "flythrough(dir=out,hasBounce=1)"
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}
