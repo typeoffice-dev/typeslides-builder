@@ -7,9 +7,9 @@
 //! layout and no text; its notes are lost with it. A master without its part is made again as the
 //! default master with the default theme and without its slide layouts, and so is one that names no
 //! theme; a missing notes master is made again as the default one, and the notes stay. A slide
-//! whose slide layout no master lists (its relationship or the part is lost, or the slide layout
-//! was one of a master made again) keeps its content on a new, empty slide layout of the first
-//! master ([`repair_layers`](crate::repair_layers)). A part cut off halfway counts as missing.
+//! whose notes have no part keeps its content without notes. A slide whose slide layout no master
+//! lists (its relationship or the part is lost, or the slide layout was one of a master made again)
+//! keeps its content on a new, empty slide layout of the first master ([`repair_layers`](crate::repair_layers)). A part cut off halfway counts as missing.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -32,6 +32,9 @@ use crate::repair_layers::{SLIDE_MASTER, THEME, free_part};
 use crate::repair_parts::{GROUP, NAMESPACES};
 use crate::repair_text::{RepairLanguage, RepairText};
 
+/// The end of the type of a relationship from a slide to its notes.
+const NOTES: &str = "/notesSlide";
+
 /// What a presentation lists and its package lacks.
 #[derive(Debug, Default)]
 pub(crate) struct Missing {
@@ -43,6 +46,8 @@ pub(crate) struct Missing {
     pub bare: Vec<String>,
     /// The notes master without a part.
     pub notes_master: Option<String>,
+    /// The slides whose notes have no part, each with that part.
+    pub notes: Vec<(String, String)>,
     /// The slides that follow no slide layout a master lists, each with the master whose new
     /// slide layout they follow.
     pub strays: Vec<(String, String)>,
@@ -70,6 +75,10 @@ impl Missing {
             .notes_master
             .iter()
             .map(|master| format!("the notes master {master} is missing"));
+        let lost_notes = self
+            .notes
+            .iter()
+            .map(|(slide, notes)| format!("the notes {notes} of the slide {slide} are missing"));
         let strays = self
             .strays
             .iter()
@@ -80,6 +89,7 @@ impl Missing {
             .map(|(what, id)| format!("the {what} {id} the presentation lists has no part"));
         (slides.chain(masters).chain(bare))
             .chain(notes)
+            .chain(lost_notes)
             .chain(strays)
             .chain(unnamed)
     }
@@ -339,6 +349,10 @@ pub(crate) fn survey(raw: &[(String, Vec<u8>)]) -> Missing {
             missing.slides.push(slide);
             continue;
         }
+        let notes = parts.target(&slide, NOTES);
+        if let Some(notes) = notes.filter(|notes| !parts.holds(notes)) {
+            missing.notes.push((slide.clone(), notes));
+        }
         let layout = parts.target(&slide, "/slideLayout");
         if layout.is_some_and(|l| laid.contains(&l)) {
             continue;
@@ -350,6 +364,25 @@ pub(crate) fn survey(raw: &[(String, Vec<u8>)]) -> Missing {
         }
     }
     missing
+}
+
+/// Takes from each slide of `lost` the relationship to its notes, whose part the package lacks: the
+/// slide stays without notes. Returns what was done.
+pub(crate) fn notes(raw: &mut [(String, Vec<u8>)], lost: &[(String, String)]) -> Vec<String> {
+    let mut done = Vec::new();
+    for (slide, notes) in lost {
+        let name = rels_name(slide);
+        let Some((_, bytes)) = raw.iter_mut().find(|(part, _)| *part == name) else {
+            continue;
+        };
+        let Ok(mut rels) = parse_rels(slide, bytes) else {
+            continue;
+        };
+        rels.retain(|rel| rel.external || !rel.kind.ends_with(NOTES) || rel.target != *notes);
+        *bytes = write_rels(&rels);
+        done.push(format!("the slide {slide} kept without its notes {notes}"));
+    }
+    done
 }
 
 /// Parts a repair adds, bounded by what a package may hold.
