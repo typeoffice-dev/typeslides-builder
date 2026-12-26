@@ -48,7 +48,11 @@ build, transition and morph the playback draws.
 ## Recorded hashes
 
 `recorded/macos-arm64.json` is a release build with Rust 1.99.1 and the fetched app font set, made
-at the commit that last changed it; macOS on Apple silicon and on Intel x86_64 give the same hashes. A change to the pipeline's output regenerates it in the same commit.
+at the commit that last changed it; macOS on Apple silicon and on Intel x86_64 give the same hashes.
+
+A change to the pipeline's output states each deck and stage whose hash it moves, and the file is
+recorded anew from a native and a wasm run of the changes together. A hash that differs from the file
+and that no change states is a fault, and so is a stated move that does not show.
 
 A recorded hash moves only when what a stage produces moves, never with the workspace version.
 `render-pdf` is the one stage whose output names the version: the PDF's `/Producer` string. Its
