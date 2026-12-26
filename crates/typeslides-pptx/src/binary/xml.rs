@@ -7,7 +7,7 @@ use std::fmt::Write;
 use super::Placeholder;
 use super::body::{text_body, wordart_body};
 use super::escher::{Color, prop};
-use super::font::Font;
+use super::font::Fonts;
 use super::language::Language;
 use super::links::{Hyperlinks, link_xml};
 use super::look::{fill_xml, geometry_xml, line_xml, recolored, shadow_xml};
@@ -171,7 +171,7 @@ pub(crate) const REL_IMAGE: &str =
 /// What writing a sheet's shapes needs from the document.
 pub(crate) struct Context<'a> {
     pub colors: Colors<'a>,
-    pub fonts: &'a [Font],
+    pub fonts: &'a Fonts,
     /// The part name of each picture of the blip store, by one-based index.
     pub pictures: &'a [Option<String>],
     /// Hyperlink targets by `ExHyperlink` identifier, sorted by it: the address and the location.

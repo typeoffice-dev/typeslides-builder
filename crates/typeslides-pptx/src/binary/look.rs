@@ -9,19 +9,15 @@ use shade::shade_xml;
 pub(crate) use shadow::shadow_xml;
 
 use super::escher::{Color, Props, prop};
-use super::preset::{preset, takes_first_adjust};
+use super::preset::adjust::adjustments;
+use super::preset::preset;
 use super::sheet::Shape;
 use super::xml::{Context, REL_IMAGE, Rels, opacity as share, relative};
 
 pub(crate) fn geometry_xml(s: &Shape) -> String {
     if let Some(name) = preset(s.shape_type) {
-        let av = match s.props.get(prop::ADJUST_FIRST) {
-            Some(v) if takes_first_adjust(name) => format!(
-                "<a:gd name=\"adj\" fmla=\"val {}\"/>",
-                i64::from(v as i32) * 100_000 / 21_600
-            ),
-            _ => String::new(),
-        };
+        let [_, _, width, height] = s.rect;
+        let av = adjustments(s.shape_type, &s.props, width as f64, height as f64);
         return format!("<a:prstGeom prst=\"{name}\"><a:avLst>{av}</a:avLst></a:prstGeom>");
     }
     custom_geometry(&s.props)

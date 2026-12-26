@@ -264,7 +264,7 @@ pub(crate) fn para_props(p: &Para, level: u16, cx: &Context<'_>, tag: &str, char
         match (
             number,
             p.bullet_has_font,
-            p.bullet_font.and_then(|f| cx.fonts.get(f as usize)),
+            p.bullet_font.and_then(|f| cx.fonts.own(f)),
         ) {
             (Some(_), _, _) | (None, Some(false), _) => inner.push_str("<a:buFontTx/>"),
             (None, _, Some(f)) => {
@@ -350,13 +350,23 @@ pub(crate) fn char_props(c: &Chars, cx: &Context<'_>) -> (String, String) {
     if c.shadow == Some(true) {
         inner.push_str("<a:effectLst><a:outerShdw blurRad=\"38100\" dist=\"38100\" dir=\"2700000\" algn=\"tl\"><a:srgbClr val=\"000000\"><a:alpha val=\"43137\"/></a:srgbClr></a:outerShdw></a:effectLst>");
     }
-    let face = |i: Option<u16>| i.and_then(|i| cx.fonts.get(i as usize));
+    let own = |font: Option<u16>| font.and_then(|f| cx.fonts.own(f));
+    let further = |font: Option<u16>| font.and_then(|f| cx.fonts.further(f));
+    // The one older font stands for both scripts: its character set says for which of them.
+    let (east_asian, complex) = match c.further {
+        Some(fonts) => (further(fonts.east_asian), further(fonts.complex)),
+        None => match own(c.east_asian_font) {
+            Some(font) if !font.is_east_asian() => (None, Some(font)),
+            font => (font, None),
+        },
+    };
     for (font, tag) in [
-        (c.font, "latin"),
-        (c.east_asian_font, "ea"),
-        (c.symbol_font, "sym"),
+        (own(c.font), "latin"),
+        (east_asian, "ea"),
+        (complex, "cs"),
+        (own(c.symbol_font), "sym"),
     ] {
-        if let Some(font) = face(font) {
+        if let Some(font) = font {
             inner.push_str(&font.element(tag));
         }
     }

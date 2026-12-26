@@ -32,6 +32,15 @@ NS = (
 CT = "application/vnd.openxmlformats-officedocument."
 
 
+# ECMA-376 `ST_TextAutonumberScheme`.
+KINDS_OF_NUMBERS = (
+    "alphaLcParenBoth alphaUcParenBoth alphaLcParenR alphaUcParenR alphaLcPeriod alphaUcPeriod arabicParenBoth arabicParenR arabicPeriod arabicPlain "
+    "romanLcParenBoth romanUcParenBoth romanLcParenR romanUcParenR romanLcPeriod romanUcPeriod circleNumDbPlain circleNumWdBlackPlain circleNumWdWhitePlain "
+    "arabicDbPeriod arabicDbPlain ea1ChsPeriod ea1ChsPlain ea1ChtPeriod ea1ChtPlain ea1JpnChsDbPeriod ea1JpnKorPlain ea1JpnKorPeriod arabic1Minus arabic2Minus "
+    "hebrew2Minus thaiAlphaPeriod thaiAlphaParenR thaiAlphaParenBoth thaiNumPeriod thaiNumParenR thaiNumParenBoth hindiAlphaPeriod hindiNumPeriod hindiNumParenR hindiAlpha1Period"
+).split()
+
+
 def tone(hz, seconds=0.25, rate=8000):
     """A WAVE file of one tone."""
     out = io.BytesIO()
@@ -639,6 +648,58 @@ def grounds(base):
     return deck
 
 
+def bullets(base):
+    """Numbers, pictures as bullets and fonts of further scripts, stated by the master for the levels of its texts, by
+    the paragraphs of a placeholder and by those of a text box."""
+    deck = Deck(base)
+    deck.layout = "../slideLayouts/slideLayout1.xml"
+    deck.part("ppt/media/image1.png", checks(24, 24))
+    deck.part("ppt/media/image2.png", png(16, 16, (0, 160, 80)))
+    deck.defaults = {"png": "image/png"}
+    pictures = [("rId21", "image", "../media/image1.png"), ("rId22", "image", "../media/image2.png")]
+    picture = lambda n: f'<a:buBlip><a:blip r:embed="rId2{n}"/></a:buBlip>'
+    dot = '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>'
+    number = lambda kind, first="": f'<a:buFont typeface="+mj-lt"/><a:buAutoNum type="{kind}"{first}/>'
+    fonts = '<a:latin typeface="+mn-lt"/><a:ea typeface="Batang"/><a:cs typeface="Tahoma"/>'
+    marks = [dot, number("arabicPeriod"), picture(1), number("romanUcPeriod", ' startAt="3"'), dot]
+    levels = "".join(
+        f'<a:lvl{i}pPr marL="{342900 * i}" indent="-342900">{mark}<a:defRPr sz="{2000 - 100 * i}">{fonts if i < 3 else ""}</a:defRPr></a:lvl{i}pPr>'
+        for i, mark in enumerate(marks, 1)
+    )
+    name = "ppt/slideMasters/slideMaster1.xml"
+    master = deck.parts[name].decode("utf8").replace('<a:latin typeface="+mj-lt"/>', '<a:latin typeface="+mj-lt"/><a:ea typeface="Gulim"/><a:cs typeface="Arial"/>')
+    deck.parts[name] = master.replace("</p:titleStyle>", f"</p:titleStyle><p:bodyStyle>{levels}</p:bodyStyle>").encode("utf8")
+    name = "ppt/slideMasters/_rels/slideMaster1.xml.rels"
+    more = re.search(r"<Relationships[^>]*>(.*)</Relationships>", rels(pictures), re.S)[1]
+    deck.parts[name] = deck.parts[name].decode("utf8").replace("</Relationships>", more + "</Relationships>").encode("utf8")
+
+    def paragraph(text, level=0, mark="", props="", margins=' marL="342900" indent="-342900"'):
+        return f'<a:p><a:pPr lvl="{level}"{margins if mark else ""}>{mark}</a:pPr><a:r><a:rPr lang="en-US">{props}</a:rPr><a:t>{text}</a:t></a:r></a:p>'
+
+    held = lambda body: f'<p:sp><p:nvSpPr><p:cNvPr id="4" name="Content 3"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>{body}</p:txBody></p:sp>'
+    box = lambda i, place, body: (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{i}" name="Box {i}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(*place)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>'
+        f'<p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>{body}</p:txBody></p:sp>'
+    )
+    of_master = "".join(paragraph(f"Level {i + 1}, {word}", i) for i in range(5) for word in ("one", "two"))
+    further = '<a:latin typeface="Georgia"/><a:ea typeface="Batang"/><a:cs typeface="Tahoma"/>'
+    own = "".join([
+        paragraph("Letters from the third", 0, number("alphaLcParenR", ' startAt="3"')), paragraph("The next letter", 0, number("alphaLcParenR", ' startAt="3"')),
+        paragraph("A picture", 0, picture(1)), paragraph("Another picture", 0, picture(2)), paragraph("The mark of the master"),
+        paragraph("Roman numbers", 0, number("romanLcParenBoth")), paragraph("Numbers in circles", 0, number("circleNumDbPlain", ' startAt="9"'), further),
+        paragraph("A number of the master", 1), paragraph("Not numbered", 1, "<a:buNone/>"), paragraph("A character", 1, dot), paragraph("Numbered again", 1),
+    ])
+    deck.slide(title("Marks of the master") + held(of_master), pictures)
+    deck.slide(title("Marks of their own") + held(own), pictures)
+    deck.slide(title("Marks in a box") + box(4, (457_200, 1_602_000, 9_000_000, 4_500_000), own), pictures)
+    columns = [KINDS_OF_NUMBERS[at : at + 14] for at in range(0, len(KINDS_OF_NUMBERS), 14)]
+    deck.slide(title("Kinds of numbers") + "".join(
+        box(4 + i, (300_000 + 3_900_000 * i, 1_300_000, 3_800_000, 5_000_000), "".join(paragraph(kind, 0, number(kind)) for kind in column))
+        for i, column in enumerate(columns)
+    ))
+    return deck
+
+
 def entrances(effects, builds="", media=""):
     """The timing of a page on which `effects` follow one another: the shape, how its effect starts (`click`, `after` or
     `with`), what goes under it, and what it does in place of a wipe from the left."""
@@ -777,6 +838,7 @@ def main():
     looks(base).write(out / "old-looks.pptx")
     shadowed(base).write(out / "old-shadowed.pptx")
     grounds(base).write(out / "old-grounds.pptx")
+    bullets(base).write(out / "old-bullets.pptx")
     kinds(base).write(out / "old-kinds.pptx")
     played(base).write(out / "old-played.pptx")
     if len(sys.argv) > 3:

@@ -6,10 +6,11 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use super::escher::{Props, ShapeRecord, prop};
+use super::further::add_further;
 use super::links::{Interactive, TextLinks};
 use super::older_timing::Animation;
 use super::record::{Record, kind};
-use super::text::{Text, read_auto_numbers, read_texts};
+use super::text::{Text, read_texts};
 use super::transition::Transition;
 
 /// EMU per master unit: a master unit is 1/576 inch.
@@ -410,34 +411,8 @@ fn read_shape(
             text = read_texts(tb.children()).into_iter().next().map(Arc::new);
         }
     }
-    // The automatic numbering the PowerPoint 2000 tag of the shape's client data states: each
-    // paragraph run takes the entry its first character's run names.
-    if let (Some(t), Some(data)) = (text.as_mut(), &s.client_data) {
-        let numbers = program_tag(data, "___PPT9")
-            .and_then(|r| r.held().find(|r| r.kind == kind::STYLE_TEXT_PROP_9_ATOM))
-            .map(|r| read_auto_numbers(r.data))
-            .unwrap_or_default();
-        // The text is shared with the outline: the shape numbers a copy of its own, the one
-        // case a shared text is copied.
-        if !numbers.is_empty() {
-            let t = Arc::make_mut(t);
-            let mut start = 0usize;
-            let mut char_runs = t.runs.iter().scan(0usize, |end, r| {
-                *end = end.saturating_add(r.count);
-                Some((*end, r.props.pp9rt))
-            });
-            let mut current = char_runs.next();
-            for run in &mut t.paras {
-                while current.is_some_and(|(end, _)| end <= start) {
-                    current = char_runs.next();
-                }
-                let entry = current.and_then(|(_, rt)| rt).unwrap_or(0);
-                if let Some(number) = numbers.get(usize::from(entry)).copied().flatten() {
-                    run.props.auto_number = Some(number);
-                }
-                start = start.saturating_add(run.count);
-            }
-        }
+    if let (Some(text), Some(data)) = (text.as_mut(), &s.client_data) {
+        add_further(text, data);
     }
     let hidden = props.flag(prop::GROUP_BOOLEANS, 1).unwrap_or(false);
     Some(Shape {

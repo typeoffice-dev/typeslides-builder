@@ -4,6 +4,7 @@
 use std::cell::{Cell, RefCell};
 
 use super::DEFAULT_SCHEME;
+use super::font::Fonts;
 use super::language::Language;
 use super::links::Hyperlinks;
 use super::media::Media;
@@ -43,6 +44,14 @@ pub(crate) fn string(instance: u16, text: &str) -> Vec<u8> {
     record(0, instance, kind::CSTRING, &utf16(text))
 }
 
+/// The record of the font `number`.
+pub(crate) fn font(number: u16, typeface: &str, charset: u8, pitch_family: u8) -> Vec<u8> {
+    let mut data = utf16(typeface);
+    data.resize(64, 0);
+    data.extend([charset, 0, 4, pitch_family]);
+    record(0, number, kind::FONT_ENTITY_ATOM, &data)
+}
+
 /// The records a version of PowerPoint adds under its tag `name`.
 pub(crate) fn tagged(name: &str, records: &[Vec<u8>]) -> Vec<u8> {
     let blob = atom(kind::BINARY_TAG_DATA_BLOB, &records.concat());
@@ -55,6 +64,7 @@ pub(crate) fn tagged(name: &str, records: &[Vec<u8>]) -> Vec<u8> {
 /// What the pages of a presentation name by number.
 #[derive(Default)]
 pub(crate) struct Listed<'a> {
+    pub fonts: Fonts,
     pub hyperlinks: Hyperlinks,
     pub objects: Objects,
     pub media: Media,
@@ -68,7 +78,7 @@ impl Listed<'_> {
     pub fn context(&self, cap: usize) -> Context<'_> {
         Context {
             colors: Colors::Named(&DEFAULT_SCHEME),
-            fonts: &[],
+            fonts: &self.fonts,
             pictures: &[],
             hyperlinks: &self.hyperlinks,
             slide_parts: &[],

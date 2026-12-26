@@ -33,6 +33,12 @@ impl Font {
         }
     }
 
+    /// Whether the font's character set is one of an East Asian script: Japanese, Korean in either
+    /// of its two sets, simplified or traditional Chinese.
+    pub fn is_east_asian(&self) -> bool {
+        matches!(self.charset, 128 | 129 | 130 | 134 | 136)
+    }
+
     /// The element `a:tag` that names the font. A pitch and family no package can hold is left
     /// out, and so is one that states neither.
     pub fn element(&self, tag: &str) -> String {
@@ -49,9 +55,34 @@ impl Font {
     }
 }
 
+/// The fonts of a presentation: those of its text, and the further ones PowerPoint 2002 adds for
+/// East Asian and complex scripts ([MS-PPT] 2.9.11).
+#[derive(Debug, Default)]
+pub(crate) struct Fonts {
+    own: Vec<Font>,
+    further: Vec<Font>,
+}
+
+impl Fonts {
+    pub fn read(own: Option<&Record<'_>>, further: Option<&Record<'_>>) -> Fonts {
+        Fonts {
+            own: own.map(read_fonts).unwrap_or_default(),
+            further: further.map(read_fonts).unwrap_or_default(),
+        }
+    }
+
+    pub fn own(&self, number: u16) -> Option<&Font> {
+        self.own.get(usize::from(number))
+    }
+
+    pub fn further(&self, number: u16) -> Option<&Font> {
+        self.further.get(usize::from(number))
+    }
+}
+
 /// The fonts of the collection `list` by the number text names them with; a number it skips stands
 /// for a font without a name.
-pub(crate) fn read_fonts(list: &Record<'_>) -> Vec<Font> {
+fn read_fonts(list: &Record<'_>) -> Vec<Font> {
     // The numbers are the instances of the records, of which there are no more than 4096.
     let stated: BTreeMap<usize, Font> = list
         .children()
@@ -67,15 +98,7 @@ pub(crate) fn read_fonts(list: &Record<'_>) -> Vec<Font> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::binary::test_records::{container, record};
-
-    /// The record of the font `number`.
-    fn font(number: u16, typeface: &str, charset: u8, pitch_family: u8) -> Vec<u8> {
-        let mut data: Vec<u8> = typeface.encode_utf16().flat_map(u16::to_le_bytes).collect();
-        data.resize(64, 0);
-        data.extend([charset, 0, 4, pitch_family]);
-        record(0, number, kind::FONT_ENTITY_ATOM, &data)
-    }
+    use crate::binary::test_records::{container, font, record};
 
     #[test]
     fn fonts_state_their_character_set_and_the_pitch_a_package_can_hold() {
