@@ -308,12 +308,25 @@ step starts with the slide and whose second a recorded click starts at 3000.
   same effects turn start and end at their times (`commands`).
 - The sound of a layout's effect is heard in the movie of a slide of that layout, from the effect's start
   at 1000 to the sound's end (`layout-sound`).
-- A sequence inside an effect of the first step, whose second and third steps wait for a click, moves on by
-  its own `p:nextCondLst`. With the show's next click there (`onNext`), a click at 2000 starts its second step
-  and the main sequence's second step at once, and one at 3500 its third, though the main sequence has no step
-  left (`seq-next`); the step of the main sequence it stands in is over by then (`seq-both`). With the click on a
-  shape there, that click moves the inner sequence alone (`seq-shape`). Without conditions of its own
-  it never leaves its first step (`seq-none`). A click the export plans itself moves both (`seq-planned`).
+- A sequence inside an effect of a step, whose second and third steps wait for a click, is moved on by its own
+  `p:nextCondLst`. With the show's next click there (`onNext`), a click at 2000 starts its second step and the main
+  sequence's second step at once, and one at 3500 its third, though the main sequence has no step left (`seq-next`),
+  also where everything else of the step it stands in is over by then (`seq-both`). With the click on a shape there,
+  that click moves the inner sequence alone (`seq-shape`). Without conditions of its own it never leaves its first step
+  (`seq-none`). A click the export plans itself moves both (`seq-planned`).
+- The step it stands in has no end while one of its steps waits: the turn of 6000 beside it ran on to its end through
+  every click (all but `seq-both`, whose turn lasts 500).
+- A click at 500, while its first step turned, took that step to its end and started the next (`seq-early`). Where its
+  first step waits as well, the first click starts that one (`seq-first`).
+- With `onPrev` in its `p:prevCondLst`, a step back at 3500 took what its second step had turned away, and the click at
+  5000 turned it again; the third never started (`seq-back`).
+- In a second step on a click, a click at 5000, after its third step had ended, took the rest of that step to its end
+  (`seq-later`). That step did not wait for a click itself: it started as the first step ended, at 1000, and one that
+  is the first of its slide started with the slide (`seq-clicked`), though both state `indefinite` alone and three
+  clicks were recorded. The first of those clicks started the second step of the inner sequence. A click step holding no
+  sequence started with its recorded click on the same slides (at 2000 in `seq-clicked`, at 2500, the first of its
+  sequence, in `seq-trigger`). Why this one starts without a click was not read.
+- In the step of a trigger sequence it is moved on by the show's clicks the same way (`seq-trigger`).
 - A sequence that stands among the effects of a step and holds effects alone makes PowerPoint offer a repair:
   every node on that level is a behaviour or has one among its children ([MS-OI29500] 2.1.1181, the note c on
   `tnLst`).

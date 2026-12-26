@@ -52,6 +52,14 @@ def waiting(name, events, onward="", auto=True, **rest):
     return Case(name, tree.timing(tree.main(clicks)), events=events, dials=(A, B, C, D, E))
 
 
+def later(name, events, onward):
+    """A slide whose first step starts with the slide and turns E, and whose second, on a click, holds the
+    sequence of `holding`."""
+    tree = Tree()
+    clicks = [tree.click([tree.group([turned(tree, E)])], auto=True), tree.click([holding(tree, onward)])]
+    return Case(name, tree.timing(tree.main(clicks)), events=events, dials=(A, B, C, D, E))
+
+
 def triggered(name, events, onward):
     """A slide whose main sequence turns E on a click, beside a trigger sequence on a shape whose first
     step holds the sequence of `holding`."""
@@ -90,6 +98,7 @@ def cases():
     # The step that holds the sequence starts on a click; every step of the sequence waits; a click comes
     # while its first step turns; the show goes back a step; the sequence stands in a trigger sequence.
     yield waiting("seq-clicked", [("onNext", 2000, A), ("onNext", 3500, A), ("onNext", 5000, A)], NEXT, auto=False)
+    yield later("seq-later", [("onNext", 2000, A), ("onNext", 3500, A), ("onNext", 5000, A)], NEXT)
     yield waiting("seq-first", clicked, NEXT, first=WAITS)
     yield waiting("seq-early", [("onNext", 500, A), ("onNext", 3500, A)], NEXT)
     yield waiting("seq-back", [("onNext", 2000, A), ("onPrev", 3500, A), ("onNext", 5000, A)], NEXT, back=PREV)
