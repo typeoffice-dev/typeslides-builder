@@ -637,10 +637,14 @@ fn a_command_to_a_bookmark_plays_the_medium_from_there() {
     );
     assert_eq!(at, Some((2500.0, false)));
 
-    let (unnamed, at) = after(&["playFrom(0.0)", "playFromBookmark(nine)"]);
-    assert!(unnamed.is_empty(), "{unnamed:?}");
-    assert_eq!(at, Some((1500.0, false)), "it plays on");
-    assert_eq!(after(&["playFromBookmark(nine)"]).1, None);
+    // A name is a bookmark's only as it is written, letter case included.
+    for unknown in ["nine", "TWO", ""] {
+        let unknown = format!("playFromBookmark({unknown})");
+        let (unnamed, at) = after(&["playFrom(0.0)", &unknown]);
+        assert!(unnamed.is_empty(), "{unknown}: {unnamed:?}");
+        assert_eq!(at, Some((1500.0, false)), "{unknown}: it plays on");
+        assert_eq!(after(&[&unknown]).1, None, "{unknown}: it stays silent");
+    }
 }
 
 #[test]
