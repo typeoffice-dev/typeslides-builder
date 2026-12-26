@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use typeslides_model::schema::p;
 
+use super::again::{LOOKED, MAX_AGAIN, looked_at};
 use super::reader::{Reader, children};
 use crate::clock::CallPlace;
 use crate::course::Awaited;
@@ -219,20 +220,28 @@ impl Reader<'_> {
         })
     }
 
-    /// The times `what` came at or after `from`, in the time of the container being read.
-    fn came(&mut self, what: &Awaited, from: f64, times: &NodeTimes) -> Vec<f64> {
+    /// The first `most` times `what` came at or after `from`, in the time of the container being
+    /// read.
+    fn came(&mut self, what: &Awaited, from: f64, times: &NodeTimes, most: usize) -> Vec<f64> {
         if !self.awaits.contains(what) {
             self.awaits.insert(what.clone());
         }
         let Some(start) = self.start.map(|start| start + times.inside()) else {
             return Vec::new();
         };
-        self.events
+        let Some(came) = self.came.get(what) else {
+            return Vec::new();
+        };
+        let looked = came.len() / LOOKED;
+        let since = came
             .iter()
-            .filter(|came| self.until.is_none_or(|until| came.at < until) && came.what == *what)
-            .map(|came| f64::from(came.at) - start)
+            .filter(|at| self.until.is_none_or(|until| **at < until))
+            .map(|at| f64::from(*at) - start)
             .filter(|at| *at >= from)
-            .collect()
+            .take(most)
+            .collect();
+        self.spend_again(looked);
+        since
     }
 
     /// How much later than the strand being read the strand `strand`, started at `start`, is;
@@ -312,6 +321,7 @@ impl Reader<'_> {
         let Some(conds) = conds else {
             return vec![timed(parent)];
         };
+        self.spend_again(1 + looked_at(Some(conds)));
         let mut given: Option<f64> = None;
         let mut asks = Vec::new();
         for cond in &conds.cond {
@@ -324,7 +334,10 @@ impl Reader<'_> {
                 Counted::End(id) => self.stands(id, times).and_then(|node| node.end),
                 Counted::SoundsStopped => self.stopped(parent, times),
                 Counted::Comes(what) => {
-                    let came = self.came(&what, parent, times);
+                    // The first is there once for the condition; each one more takes work.
+                    let left = MAX_AGAIN.saturating_sub(self.work);
+                    let came = self.came(&what, parent, times, left.saturating_add(1));
+                    self.spend(came.len());
                     asks.extend(came.into_iter().map(|came| Ask {
                         came,
                         at: came + delay,
@@ -382,7 +395,7 @@ impl Reader<'_> {
                 Counted::End(id) => self.stands(id, times).and_then(|node| node.end),
                 Counted::SoundsStopped => self.stopped(begin, times),
                 Counted::Comes(what) => {
-                    let first = self.came(&what, begin, times).into_iter().next();
+                    let first = self.came(&what, begin, times, 1).into_iter().next();
                     first.or((what == Awaited::Next).then_some(NEXT_CLICK))
                 }
                 Counted::Never => None,
@@ -400,6 +413,7 @@ impl Reader<'_> {
     /// effect alone, not for a sound that had played out.
     fn stopped(&mut self, from: f64, times: &NodeTimes) -> Option<f64> {
         self.missed = true;
+        self.spend_again(self.standing.stops.len());
         self.linked |= self.standing.stops.iter().any(|s| s.strand != self.strand);
         self.standing
             .stops
