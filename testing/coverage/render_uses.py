@@ -237,6 +237,19 @@ def package_name(folder):
         return tomllib.load(f)["package"]["name"]
 
 
+def keep_apart(manifest, folder):
+    """Leaves `folder` out of the workspace of `manifest`: the crates there inherit from their own."""
+    with open(manifest, encoding="utf-8") as f:
+        text = f.read()
+    kept = [*tomllib.loads(text)["workspace"].get("exclude", []), folder]
+    text = re.sub(r"^exclude = \[.*?\]\n", "", text, count=1, flags=re.M | re.S)
+    text = text.replace("[workspace]\n", f"[workspace]\nexclude = {json.dumps(kept)}\n", 1)
+    if tomllib.loads(text)["workspace"].get("exclude") != kept:
+        raise ValueError(f"{manifest}: its workspace does not leave out {folder}")
+    with open(manifest, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
 def copy_typecore(repo, top):
     """Copies the TypeCORE checkout `repo` builds with under `top/typecore` (its crates copied, the
     rest linked) and has the copy's workspace take its crates from there."""
@@ -261,6 +274,7 @@ def copy_typecore(repo, top):
     for folder in ("alloc-count", "ooxml-compare", "cambria-trials"):
         name = package_name(os.path.join(source, "testing", folder))
         patches.append(f'{name} = {{ path = "{TYPECORE}testing/{folder}" }}')
+    keep_apart(os.path.join(top, "Cargo.toml"), TYPECORE.rstrip("/"))
     os.makedirs(os.path.join(top, ".cargo"))
     with open(os.path.join(top, ".cargo", "config.toml"), "w", encoding="utf-8") as f:
         f.write('[patch."https://github.com/typeoffice-dev/typecore"]\n' + "\n".join(patches) + "\n")
