@@ -407,7 +407,8 @@ pub(crate) fn fill_with(
         .flat_map(keys_in)
         .collect();
     gone.retain(|key| !carried.contains(key));
-    edits.extend(without_shapes(slide_node, &gone, &taken_out));
+    let names = without_shapes(slide_node, &gone, &taken_out);
+    edits.extend(names.into_iter().map(AstEdit::from));
     for element in &outermost {
         edits.push(AstEdit::Remove {
             target: at(element),

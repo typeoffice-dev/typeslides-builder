@@ -169,6 +169,7 @@ pub use restore::{
 };
 pub use returned::{PptxChanges, Unmappable, Unmapped, pptx_changes};
 pub use schemas::{deck_file_schemas, response_schemas};
+pub use shape_names::{NameTaken, without_shapes};
 pub use slides_batch::{batch, batch_format, batch_run};
 pub use slides_check::{
     Analyser, Analysis, Checked, Checker, CheckerHeld, analyse, analyse_variant, analyse_with,
