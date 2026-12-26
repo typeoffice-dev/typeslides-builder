@@ -124,6 +124,12 @@ impl Reader<'_> {
                 each.extend((0..units.count(unit)).map(|i| Some((p, i))));
             }
         }
+        // Without a letter there is nothing to take turns: the effect plays on the shape as one
+        // (PowerPoint 16.114, `testing/vrt/cases/playback-exits`).
+        if each.iter().all(Option::is_none) {
+            out.extend(inner);
+            return once;
+        }
         let copies = each.len().saturating_mul(inner.len());
         if each.len() > MAX_ITERATED_UNITS || self.copies.saturating_add(copies) > MAX_COPIES {
             self.unplayed(
