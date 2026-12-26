@@ -445,19 +445,35 @@ pub(crate) fn holds(group: &p::GroupShape, id: i64) -> bool {
     })
 }
 
-/// The targets the units `unit` names, drawn by the word or letter groups of `boxes` it covers
-/// in the shape `shape` targets: one, or one a line; none when the drawing holds none of them.
-pub(crate) fn unit_targets(unit: &UnitTarget, shape: &Target, boxes: &BoxIndex<'_>) -> Vec<Target> {
+/// The boxes of the word or letter groups of `boxes` the units `unit` names cover in the shape
+/// `shape` targets.
+fn covered<'b>(
+    unit: &'b UnitTarget,
+    shape: &'b Target,
+    boxes: &'b BoxIndex<'_>,
+) -> impl Iterator<Item = &'b TextRangeBox> {
     let key = shape.key.as_str();
-    let covered = unit
-        .each()
-        .filter_map(|(paragraph, kind, index)| boxes.units.get(&(key, paragraph, kind, index)))
+    unit.each()
+        .filter_map(move |(paragraph, kind, index)| boxes.units.get(&(key, paragraph, kind, index)))
         .flatten()
-        .copied();
+        .copied()
+}
+
+/// The target of all the units `unit` names as one piece; `None` when the drawing holds none.
+pub(crate) fn unit_target(
+    unit: &UnitTarget,
+    shape: &Target,
+    boxes: &BoxIndex<'_>,
+) -> Option<Target> {
+    joined(covered(unit, shape, boxes))
+}
+
+/// The targets of the units `unit` names: one, or one a line; none when the drawing holds none.
+pub(crate) fn unit_targets(unit: &UnitTarget, shape: &Target, boxes: &BoxIndex<'_>) -> Vec<Target> {
     if !unit.by_line {
-        return joined(covered).into_iter().collect();
+        return unit_target(unit, shape, boxes).into_iter().collect();
     }
-    let covered: Vec<&TextRangeBox> = covered.collect();
+    let covered: Vec<&TextRangeBox> = covered(unit, shape, boxes).collect();
     // The boxes of a line's letters stand on one level.
     let on_a_line = |a: &&TextRangeBox, b: &&TextRangeBox| {
         a.paragraph == b.paragraph && a.frame.y == b.frame.y && a.frame.height == b.frame.height

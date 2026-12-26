@@ -35,6 +35,7 @@ use crate::input::TriggerEvent;
 use crate::targets::ShapeText;
 use crate::time::Nested;
 use conditions::Standing;
+pub(crate) use iterate::MAX_COPIES;
 use reader::{Found, Reader, children, hidden_when_stopped};
 pub(crate) use spans::Span;
 
@@ -338,6 +339,8 @@ pub(crate) struct UnitTarget {
     pub units: Vec<(usize, TextUnit, Range<usize>)>,
     /// Whether each line of them plays about its own middle; else all of them about one.
     pub by_line: bool,
+    /// How many behaviours name them: each plays on every line.
+    pub named: usize,
 }
 
 impl UnitTarget {
