@@ -5,6 +5,7 @@ mod boxes;
 mod diagram;
 mod model3d;
 pub(crate) mod picture;
+mod reflections;
 mod shape;
 pub(crate) mod text;
 mod three_d;
