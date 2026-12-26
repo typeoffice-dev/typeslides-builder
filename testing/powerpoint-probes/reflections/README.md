@@ -1,16 +1,19 @@
 # Reflections probe
 
-Where the copy a reflection draws stands and what its fade runs across. `make_deck.py` writes two
+Where the copy a reflection draws stands and what its fade runs across. `make_deck.py` writes three
 decks and what each slide states: `reflections.pptx` (39 slides: filled and unfilled boxes, words at
 the top, the middle and the foot, outlines, paths off the box, turns, fades in other directions,
-groups) and `reflected-text.pptx` (53 slides: faces, sizes and lines of words, pictures, lines,
-groups, glows and shadows, and reflections stated by runs of text). `read.py` lists the picture
-PowerPoint lays for each reflection in its PDF export, in points.
+groups), `reflected-text.pptx` (53 slides: faces, sizes and lines of words, pictures, lines, groups,
+glows and shadows, and reflections stated by runs of text) and `reflected-effects.pptx` (48 slides:
+reflections beside each other effect, of flipped shapes, of groups, and of runs in other
+directions, scales and shears). `read.py` lists the picture PowerPoint lays for each reflection in
+its PDF export, in points.
 
 ```bash
 python3 make_deck.py <out>
 python3 -I read.py <out>/cases.json reflections <PowerPoint's PDF of reflections.pptx>
 python3 -I read.py <out>/cases.json reflected-text <PowerPoint's PDF of reflected-text.pptx>
+python3 -I read.py <out>/cases.json reflected-effects <PowerPoint's PDF of reflected-effects.pptx>
 ```
 
 What PowerPoint 16.114 draws, for a box `T` to `B` down the slide:
