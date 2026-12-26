@@ -396,7 +396,7 @@ mod tests {
             ),
         );
         let table = tbl(">", &[80], &[(40, vec![cell])]);
-        let grey = RenderOptions {
+        let options = RenderOptions {
             colour: ColourMode::Grayscale,
             ..RenderOptions::default()
         };
@@ -422,7 +422,7 @@ mod tests {
                 ),
                 ..Fixture::default()
             };
-            let drawn = render_slide(&f.deck(), 0, &grey).expect("drawn");
+            let drawn = render_slide(&f.deck(), 0, &options).expect("drawn");
             let mut out = Vec::new();
             paints(&drawn.list.items, &mut out);
             let greys = |filled: bool| {
