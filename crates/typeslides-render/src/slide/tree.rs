@@ -11,7 +11,7 @@ use typeslides_model::schema::p;
 
 use super::walker::Walker;
 use super::{GroupScene, Place, Renderer, SlidePart};
-use crate::grayscale::{self, ColourMode};
+use crate::grayscale::{self, ColourMode, Shown};
 use crate::{canvas, ink, ole, table};
 use typecore_render::boxes::edit::Record;
 use typecore_render::error::RenderError;
@@ -133,11 +133,11 @@ pub(crate) fn draw_child<'a>(
 ) -> Result<Option<Item>, RenderError> {
     let mut drawn = draw_element(r, walker, part, place, child, key)?;
     // A group's children were each toned as they were drawn.
-    if walker.colour == ColourMode::Grayscale
+    if walker.colour != ColourMode::Colour
         && !matches!(child, p::GroupShapeChoiceChoice::GrpSp(_))
         && let Some(item) = drawn.take()
     {
-        drawn = grayscale::element(item, bw_mode(child))?;
+        drawn = grayscale::element(item, walker.colour, shown(child))?;
     }
     if r.records_elements && drawn.is_some() {
         record_boxed(r, walker, part, place, child, key)?;
@@ -145,18 +145,30 @@ pub(crate) fn draw_child<'a>(
     Ok(drawn)
 }
 
-/// The black-and-white mode `child` is drawn by: the one its `a:spPr@bwMode` states. A
-/// graphic frame's own `bwMode` changes nothing whatever it shows: a table is drawn by `gray`,
-/// everything else by the rules of no mode. `None` for an element stating none.
-fn bw_mode(child: &p::GroupShapeChoiceChoice) -> Option<&a::BlackWhiteMode> {
+/// What `child` shows, for its tones in output that is not in colour: a chart, a table, a picture
+/// or a shape, with the black-and-white mode it states (`a:spPr@bwMode`), which a graphic frame's
+/// is not read for.
+fn shown(child: &p::GroupShapeChoiceChoice) -> Shown<'_> {
+    use a::GraphicalObjectDataContentChoice as Data;
+    use p::GroupShapeChoiceChoice as Child;
     match child {
-        p::GroupShapeChoiceChoice::Sp(s) => s.sp_pr.as_deref()?.bw_mode.as_ref(),
-        p::GroupShapeChoiceChoice::CxnSp(c) => c.sp_pr.as_deref()?.bw_mode.as_ref(),
-        p::GroupShapeChoiceChoice::Pic(pic) => pic.sp_pr.as_deref()?.bw_mode.as_ref(),
-        p::GroupShapeChoiceChoice::GraphicFrame(f) => {
-            table::table_of(f).map(|_| &a::BlackWhiteMode::Gray)
-        }
-        _ => None,
+        Child::Sp(s) => Shown::Shape(s.sp_pr.as_deref().and_then(|s| s.bw_mode.as_ref())),
+        Child::CxnSp(c) => Shown::Shape(c.sp_pr.as_deref().and_then(|s| s.bw_mode.as_ref())),
+        Child::Pic(pic) => Shown::Picture(pic.sp_pr.as_deref().and_then(|s| s.bw_mode.as_ref())),
+        Child::GraphicFrame(f) if table::table_of(f).is_some() => Shown::Table,
+        Child::GraphicFrame(f) => f
+            .graphic
+            .as_deref()
+            .and_then(|g| g.graphic_data.as_deref())
+            .into_iter()
+            .flat_map(|data| &data.content)
+            .find_map(|content| match content {
+                Data::Chart(_) | Data::ChartEx(_) => Some(Shown::Chart),
+                Data::OleObj(_) => Some(Shown::Picture(None)),
+                _ => None,
+            })
+            .unwrap_or(Shown::Shape(None)),
+        _ => Shown::Shape(None),
     }
 }
 

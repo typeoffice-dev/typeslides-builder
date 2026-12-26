@@ -14,9 +14,7 @@ use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 
 use crate::slide::{RenderOptions, Rendered, render_slide};
 use crate::test_support::{Fixture, four_colour_png, pixels_of, rect_shape};
-
-/// px per pt at 96 dpi.
-pub(super) const PX_PER_PT: f64 = 96.0 / 72.0;
+use crate::units::PX_PER_PT;
 
 pub(crate) fn dejavu() -> FontFace {
     let bytes = crate::typecore_dir::fixture_face("DejaVuSans.ttf");

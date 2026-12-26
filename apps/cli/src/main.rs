@@ -89,8 +89,8 @@ COMMANDS
                report per rewrite, values outside their simple types (value-range) and
                chart formulas outside their workbooks (chart-range-outside) go to stderr
     render <deck-folder | in.pptx> --out <folder> --format png|svg|pdf [--scale <n>]
-           [--notes page|text] [--ui-language en|ko] [--linked-files] [--grayscale]
-           [--slide <key>]...
+           [--notes page|text] [--ui-language en|ko] [--linked-files]
+           [--grayscale | --black-and-white] [--slide <key>]...
            [--at <slide> <step> <ms> [--trigger <sequence> <click> <ms>]...]...
            [--transition <slide> <ms>]...
                Draw every slide, or the slides --slide names by key, into
@@ -104,6 +104,8 @@ COMMANDS
                link draws as one reaching no file, since a deck could name any file.
                With --grayscale, each element is drawn as its black-and-white mode
                (bwMode) asks, as PowerPoint prints in grayscale; the background white.
+               With --black-and-white, it is drawn as PowerPoint prints in pure black
+               and white.
                With --notes page, draw each slide's notes page as PowerPoint prints
                it instead, and with --notes text its notes as pages of text alone,
                into <folder>/notes-<n>-<page>.<format>. --ui-language (en by default)
