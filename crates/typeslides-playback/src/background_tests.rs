@@ -3,6 +3,7 @@
 
 use typecore_color::Rgb;
 use typecore_draw::{DisplayList, Item, Paint};
+use typecore_render::renderer::copied_key;
 use typeslides_model::deck::Deck;
 use typeslides_render::{RenderOptions, background_key, paragraph_key, render_slide};
 
@@ -238,13 +239,15 @@ fn a_shape_with_no_fill_and_no_line_keeps_its_words() {
     }
 }
 
-/// How many groups of `list` are keyed `key`.
+/// How many groups of `list` are keyed `key` or as a copy of it.
 fn groups(list: &DisplayList, key: &str) -> usize {
     let mut found = 0;
     for item in &list.items {
         item.visit(&mut |i| {
             if let Item::Group(g) = i
-                && g.key.as_ref().is_some_and(|k| k.as_str() == key)
+                && g.key
+                    .as_ref()
+                    .is_some_and(|k| copied_key(k.as_str()) == key)
             {
                 found += 1;
             }
@@ -273,7 +276,10 @@ fn a_hidden_background_leaves_no_shadow_of_the_shape() {
         });
         drawn(&d, &timeline, |rest, _| {
             let key = background_key(&timeline.targets()["2"].key);
-            assert!(groups(&rest.list, &key) >= 2, "{beside}: no shadow drawn");
+            assert!(
+                groups(&rest.list, &key) >= 1,
+                "{beside}: no background drawn"
+            );
             let played = play(rest, &timeline, &At::step(0, 0)).expect("plays");
             assert_eq!(groups(&played.frame.list, &key), 0, "{beside}");
             let still = Played {
@@ -284,6 +290,62 @@ fn a_hidden_background_leaves_no_shadow_of_the_shape() {
             assert!(raster(&played) == raster(&still), "{beside}");
         });
     }
+}
+
+/// A black shadow 60 pt to the right.
+const SHADOW: &str = r#"<a:effectLst><a:outerShdw blurRad="0" dist="762000" dir="0" algn="ctr"><a:srgbClr val="000000"/></a:outerShdw></a:effectLst>"#;
+
+/// How many pixels of `picture` are of the colour `rgb`.
+fn count((pixels, _, _): &(Vec<u8>, u32, u32), rgb: [u8; 3]) -> usize {
+    let pixels = pixels.as_chunks::<4>().0.iter();
+    pixels.filter(|p| p[..3] == rgb).count()
+}
+
+#[test]
+fn a_fill_halfway_in_shows_none_of_its_shadow_through_it() {
+    let shape =
+        rect(2, (200, 150, 400, 200), "FFCC00").replace("</p:spPr>", &format!("{SHADOW}</p:spPr>"));
+    let (d, timeline) = slide_of(&shape, &[vec![fade_in(10, BACKGROUND)]]);
+    drawn(&d, &timeline, |rest, _| {
+        let (pixels, width, _) = raster(&play(rest, &timeline, &At::step(1, 500)).expect("plays"));
+        let pixel = |x: usize, y: usize| {
+            let at = (y * width as usize + x) * 4;
+            [pixels[at], pixels[at + 1], pixels[at + 2]]
+        };
+        // Inside the fill over the shadow, and in the shadow beside it.
+        for ((x, y), over) in [((560, 220), [0xFF_u8, 0xCC, 0]), ((840, 300), [0, 0, 0])] {
+            let got = pixel(x, y);
+            for (got, (under, over)) in got.iter().zip([0x30_u8, 0x80, 0x80].iter().zip(over)) {
+                assert!(
+                    got.abs_diff(under.midpoint(over)) <= 2,
+                    "{x}, {y}: {:?}",
+                    pixel(x, y)
+                );
+            }
+        }
+    });
+}
+
+#[test]
+fn the_shadow_of_bare_words_comes_with_the_background() {
+    let filled = r#"<a:solidFill><a:srgbClr val="FFCC00"/></a:solidFill>"#;
+    let from = labelled();
+    let (before, after) = from.split_once(filled).expect("a fill");
+    let (_, after) = after.split_once("</a:ln>").expect("a line");
+    let after = after.replacen("</p:spPr>", &format!("{SHADOW}</p:spPr>"), 1);
+    let bare = format!("{before}<a:noFill/><a:ln><a:noFill/></a:ln>{after}");
+    let (d, timeline) = slide_of(&bare, &[vec![fade_in(10, BACKGROUND)]]);
+    drawn(&d, &timeline, |rest, _| {
+        let at = |step: usize, t: u32| {
+            raster(&play(rest, &timeline, &At::step(step, t)).expect("plays"))
+        };
+        let (absent, there) = (at(0, 0), at(1, 1000));
+        let (words, shadow) = ([0x20, 0xC0, 0x20], [0, 0, 0]);
+        assert!(count(&absent, words) > 100, "the words stand");
+        assert_eq!(count(&absent, words), count(&there, words));
+        assert_eq!(count(&absent, shadow), 0);
+        assert!(count(&there, shadow) > 100, "their shadow came");
+    });
 }
 
 #[test]
