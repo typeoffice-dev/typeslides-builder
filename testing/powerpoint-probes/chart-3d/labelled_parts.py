@@ -4,10 +4,10 @@ returns a list of `(description, chart part bytes)`.
 """
 
 from chart_parts import (
-    CATEGORIES, area3d, bar_plot, cat_ax, labels_over_max, line3d, num_ref, pie3d, ser_ax, space, sp, str_ref, surface_plot, val_ax,
-    view3d,
+    CATEGORIES, area3d, bar_plot, cat_ax, labels_over_max, line3d, num_ref, pie3d, ser_ax, space, sp, str_ref, surface,
+    surface_plot, val_ax, view3d,
 )
-from turned_parts import LONG, named_plot, text_look
+from turned_parts import LONG, named_plot, text_look, titled
 
 FLAGS = ("LegendKey", "Val", "CatName", "SerName", "Percent", "BubbleSize")
 
@@ -102,6 +102,28 @@ def deck_pie_labels():
               ("pie, 18 pt, outEnd", pie(labels("Val", pos="outEnd", look=text_look(18)))),
               ("pie, point 1 moved, leader lines", pie(labels("Val", pos="outEnd", leaders=True, one=point_label(1, 0.1, 0.1, "Val")))),
               ("pie, no labels", pie(labels()))]
+    return cases
+
+
+def deck_pie_fit():
+    """Labels of 3D pies left to find their own place, and outside narrow slices: seen from the top, tilted and without
+    perspective, of one and two lines, wide and at 18 pt."""
+    narrow, colours = [3, 5, 8, 13, 21, 34], ["E04040", "4060E0", "40A040", "E0A040", "8060C0", "40A0A0"]
+
+    def pie(values, stated, x, y=0, perspective=0, names=None):
+        names = names or [f"N{i + 1}" for i in range(len(values))]
+        points = "".join(f'<c:dPt><c:idx val="{i}"/><c:bubble3D val="0"/>{sp(c)}</c:dPt>' for i, c in enumerate(colours[:len(values)]))
+        last = len(values) + 1
+        series = (f'<c:ser><c:idx val="0"/><c:order val="0"/>{points}{stated}<c:cat>{str_ref(names, f"Sheet1!$A$2:$A${last}")}</c:cat>'
+                  f'<c:val>{num_ref(values, f"Sheet1!$B$2:$B${last}")}</c:val></c:ser>')
+        return space(f'<c:pie3DChart><c:varyColors val="1"/>{series}</c:pie3DChart>', view3d(x, y, r_ang=False, perspective=perspective))
+
+    four = [18, 30, 12, 26]
+    looks = (("value", labels("Val"), None), ("percent and category", labels("Percent", "CatName"), None),
+             ("value, 18 pt", labels("Val", look=text_look(18)), None), ("a long name", labels("CatName"), LONG))
+    cases = [(f"four slices, {what}, rotX {x}, no place stated", pie(four, stated, x, names=names)) for x in (90, 30) for what, stated, names in looks]
+    cases += [(f"six slices, {what}, rotX {x}, no place stated", pie(narrow, stated, x)) for x in (90, 30) for what, stated, _ in looks[:3]]
+    cases += [(f"six slices, value, outEnd, rotX {x} rotY {y}", pie(narrow, labels("Val", pos="outEnd"), x, y)) for x, y in ((90, 0), (30, 0), (30, 40), (60, 0))]
     return cases
 
 
@@ -214,4 +236,52 @@ def deck_axes():
               (("no view", ""), views[0], views[1], ("rotX 90 rotY 20", turned(90, 20)), ("rotX 90 rotY 90", turned(90, 90)),
                ("rotX 90 rotY 0, perspective 30", turned(90, 0, 30)), ("rotX 90 rotY 0, hPercent 50", view3d(90, 0, r_ang=False, perspective=0, height=50)))]
     cases.append(("rows, rotX 90 rotY 0, hPercent 50", space(rows, view3d(90, 0, r_ang=False, perspective=0, height=50))))
+    return cases
+
+
+def crossing_at(plot, tag, value):
+    """`plot` with the axis `tag` crossing its own at `value`."""
+    start = plot.index(f"<c:{tag}>")
+    stated_at = '<c:crosses val="autoZero"/>'
+    at = plot.index(stated_at, start)
+    return plot[:at] + f'<c:crossesAt val="{value}"/>' + plot[at + len(stated_at):]
+
+
+def deck_crossed():
+    """3D axes that cross inside the box and that stand on its top, seen from every side: where each
+    stands, what is outlined, and the room their names and titles take over, beside and under it."""
+    rows, columns, across = bar_plot(grouping="standard"), bar_plot(), bar_plot(direction="bar")
+    square, turned_box, behind, below = (("rAngAx 1", view3d()), ("rotX 20 rotY 30", turned(20, 30)), ("rotX 20 rotY 210", turned(20, 210)),
+                                         ("rotX -20 rotY 30", turned(-20, 30)))
+    upside = stated(rows, "valAx", orientation="maxMin")
+    cases = [(f"value axis crosses at the third category, {v}", space(crossing_at(rows, "valAx", 3), view)) for v, view in (square, turned_box, behind)]
+    cases += [("value axis crosses at the third category, turned over, rotX 20 rotY 30",
+               space(stated(crossing_at(rows, "valAx", 3), "catAx", orientation="maxMin"), turned_box[1]))]
+    cases += [(f"series axis crosses at 20, {v}", space(crossing_at(rows, "serAx", 20), view)) for v, view in (square, turned_box)]
+    cases += [("categories and series cross at 20, rotX 20 rotY 30", space(crossing_at(crossing_at(rows, "catAx", 20), "serAx", 20), turned_box[1]))]
+    cases += [(f"bars, category axis crosses at 20, {v}", space(crossing_at(across, "catAx", 20), view)) for v, view in (square, turned_box)]
+    cases += [(f"bars, category axis crosses max, {v}", space(stated(across, "catAx", crosses="max"), view)) for v, view in (square, turned_box)]
+    cases += [(f"bars, value axis crosses max, {v}", space(stated(across, "valAx", crosses="max"), view)) for v, view in (square, turned_box)]
+    cases += [("bars, value axis crosses at the third category, rAngAx 1", space(crossing_at(across, "valAx", 3), square[1]))]
+    cases += [(f"value axis turned over, {v}", space(upside, view)) for v, view in (below, ("rotX 20 rotY 110", turned(20, 110)), ("rotX 20 rotY 300", turned(20, 300)))]
+    cases += [("category axis crosses max, rotX -20 rotY 30", space(stated(rows, "catAx", crosses="max"), below[1])),
+              ("category axis crosses at 20, rotX -20 rotY 30", space(crossing_at(rows, "catAx", 20), below[1]))]
+    cases += [(f"value axis turned over, names {place}, {v}", space(upside.replace('tickLblPos val="nextTo"', f'tickLblPos val="{place}"'), view))
+              for place in ("low", "high") for v, view in (square, turned_box)]
+    cases += [(f"category axis turned over, names {place}, rotX 20 rotY 30",
+               space(stated(rows, "catAx", orientation="maxMin").replace('tickLblPos val="nextTo"', f'tickLblPos val="{place}"'), turned_box[1])) for place in ("low", "high")]
+    cases += [(f"value axis turned over, titles, {v}", space(titled(upside), view)) for v, view in (square, turned_box)]
+    cases += [(f"category axis turned over, titles, {v}", space(titled(stated(rows, "catAx", orientation="maxMin")), view)) for v, view in (square, turned_box)]
+    large = text_look(18)
+    cases += [(f"value axis turned over, 18 pt, {v}", space(within(within(within(upside, "catAx", "crossAx", large), "valAx", "crossAx", large), "serAx", "crossAx", large), view))
+              for v, view in (square, turned_box)]
+    cases += [(f"clustered columns, value axis turned over, {v}", space(stated(columns, "valAx", orientation="maxMin"), view)) for v, view in (square, turned_box)]
+    walls = "".join(surface(tag, "E0E0E0", "FF8000", 10) for tag in ("floor", "sideWall", "backWall"))
+    cases += [(f"value axis turned over, walls 10 thick, {v}", space(upside, view, walls)) for v, view in (square, turned_box)]
+    cases += [("category axis turned over, walls 10 thick, rAngAx 1", space(stated(rows, "catAx", orientation="maxMin"), square[1], walls))]
+    cases += [("areas, value axis turned over, rotX 20 rotY 30", space(stated(area3d() + cat_ax() + val_ax() + ser_ax(), "valAx", orientation="maxMin"), turned_box[1])),
+              ("lines, value axis turned over, midCat, rotX 20 rotY 30",
+               space(stated(line3d() + cat_ax() + val_ax() + ser_ax(), "valAx", orientation="maxMin", crossBetween="midCat"), turned_box[1])),
+              ("surface, category and series axes turned over, rotX 30 rotY 30",
+               space(stated(stated(surface_plot(bands=True), "catAx", orientation="maxMin"), "serAx", orientation="maxMin"), turned(30, 30)))]
     return cases
