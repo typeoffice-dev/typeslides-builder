@@ -42,6 +42,8 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
 - `has_motion` and `advances_after`: whether a slide has a transition or animations, and after how
   long it moves on by itself, read without the rest of the deck.
 - The bounce a behaviour ends with (`p14:bounceEnd`) is played.
+- An effect on a shape's background (`p:bg`) plays on the shape's fill and line and leaves its words. A
+  frame at rest holds them apart when it is drawn as `SlideTimeline::drawing` asks.
 - A range of characters (`p:charRg`) plays line by line, each line about its own middle; one that ends
   before it starts is the whole text, and one with no character plays nothing.
 - A morph pairs the lines and curves of two outlines as PowerPoint does, opens a hole only one of them

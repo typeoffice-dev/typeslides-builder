@@ -7,7 +7,7 @@ use typeslides_model::deck::Deck;
 use typeslides_render::{RenderOptions, background_key, paragraph_key, render_slide};
 
 use crate::paragraph_tests::with_fonts;
-use crate::tests::{deck, effect, holds, raster, show_to, slide_xml, timing};
+use crate::tests::{deck, effect, holds, raster, rect, show_to, slide_xml, timing};
 use crate::{At, Frame, Played, SlideRedraw, SlideTimeline, last_position, play, play_redrawn};
 
 const BACKGROUND: &str = r#"<p:tgtEl><p:spTgt spid="2"><p:bg/></p:spTgt></p:tgtEl>"#;
@@ -50,7 +50,11 @@ fn fade_in(id: u32, target: &str) -> String {
 }
 
 fn slide(clicks: &[Vec<String>]) -> (Deck, SlideTimeline) {
-    let d = deck(&[slide_xml(&labelled(), "308080", "", &timing(clicks))]);
+    slide_of(&labelled(), clicks)
+}
+
+fn slide_of(tree: &str, clicks: &[Vec<String>]) -> (Deck, SlideTimeline) {
+    let d = deck(&[slide_xml(tree, "308080", "", &timing(clicks))]);
     let timeline = SlideTimeline::read(&d, 0).expect("reads");
     (d, timeline)
 }
@@ -174,6 +178,143 @@ fn a_colour_change_of_the_background_leaves_the_words() {
         let fills = fills(&played.frame.list);
         assert!(fills.contains(&Rgb::new(255, 0, 0)), "{fills:?}");
         assert!(!fills.contains(&Rgb::new(0xFF, 0xCC, 0)), "{fills:?}");
+    });
+}
+
+/// The emphasis `behaviour` makes of the background: `at` its time node, `target` its target.
+fn emphasis(behaviour: impl Fn(&str, &str) -> String) -> Vec<String> {
+    let at = r#"<p:cTn id="11" dur="1000" fill="hold"/>"#;
+    vec![effect(
+        10,
+        1,
+        "emph",
+        "clickEffect",
+        &behaviour(at, BACKGROUND),
+    )]
+}
+
+#[test]
+fn a_shape_with_no_fill_and_no_line_keeps_its_words() {
+    let filled = r#"<a:solidFill><a:srgbClr val="FFCC00"/></a:solidFill>"#;
+    let from = labelled();
+    let (before, after) = from.split_once(filled).expect("a fill");
+    let line = after.find("<a:ln").expect("a line")..after.find("</a:ln>").expect("its end");
+    let mut after = after.to_owned();
+    after.replace_range(line, "<a:ln><a:noFill/>");
+    let bare = format!("{before}<a:noFill/>{after}");
+    let turned = emphasis(|at, target| {
+        format!(
+            r#"<p:animRot by="5400000"><p:cBhvr>{at}{target}<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>"#
+        )
+    });
+    let coloured = emphasis(|at, target| {
+        format!(
+            r#"<p:animClr clrSpc="rgb" dir="cw"><p:cBhvr>{at}{target}<p:attrNameLst><p:attrName>style.color</p:attrName></p:attrNameLst></p:cBhvr><p:to><a:srgbClr val="FF0000"/></p:to></p:animClr>"#
+        )
+    });
+    for clicks in [vec![fade_in(10, BACKGROUND)], turned, coloured] {
+        let (d, timeline) = slide_of(&bare, &[clicks]);
+        assert!(timeline.unplayed().is_empty(), "{:?}", timeline.unplayed());
+        drawn(&d, &timeline, |rest, options| {
+            let redraw = SlideRedraw {
+                deck: &d,
+                index: 0,
+                options: *options,
+            };
+            let still = raster(&Played {
+                frame: rest.clone(),
+                skipped: Vec::new(),
+                approximated: Vec::new(),
+            });
+            for at in [At::step(0, 0), At::step(1, 400), last_position(&timeline)] {
+                let played = play_redrawn(rest, &timeline, &at, &redraw).expect("plays");
+                assert!(played.approximated.is_empty(), "{:?}", played.approximated);
+                assert!(played.skipped.is_empty(), "{:?}", played.skipped);
+                assert!(raster(&played) == still, "the words changed at {at:?}");
+            }
+        });
+    }
+}
+
+/// How many groups of `list` are keyed `key`.
+fn groups(list: &DisplayList, key: &str) -> usize {
+    let mut found = 0;
+    for item in &list.items {
+        item.visit(&mut |i| {
+            if let Item::Group(g) = i
+                && g.key.as_ref().is_some_and(|k| k.as_str() == key)
+            {
+                found += 1;
+            }
+            Ok(())
+        })
+        .expect("visits");
+    }
+    found
+}
+
+#[test]
+fn a_hidden_background_leaves_no_shadow_of_the_shape() {
+    let shadow = r#"<a:effectLst><a:outerShdw blurRad="0" dist="635000" dir="0"><a:srgbClr val="000000"/></a:outerShdw></a:effectLst>"#;
+    let scene = r#"<a:scene3d><a:camera prst="perspectiveRelaxed"/><a:lightRig rig="threePt" dir="t"/></a:scene3d><a:sp3d extrusionH="254000"/>"#;
+    let (empty, _) = slide_of("", &[]);
+    for beside in [shadow.to_owned(), format!("{shadow}{scene}")] {
+        let shape = rect(2, (200, 150, 400, 200), "FFCC00")
+            .replace("</p:spPr>", &format!("{beside}</p:spPr>"));
+        let (d, timeline) = slide_of(&shape, &[vec![fade_in(10, BACKGROUND)]]);
+        let nothing = with_fonts(|text| {
+            let options = RenderOptions {
+                text: Some(text),
+                ..RenderOptions::default()
+            };
+            Frame::at_rest(render_slide(&empty, 0, &options).expect("renders"))
+        });
+        drawn(&d, &timeline, |rest, _| {
+            let key = background_key(&timeline.targets()["2"].key);
+            assert!(groups(&rest.list, &key) >= 2, "{beside}: no shadow drawn");
+            let played = play(rest, &timeline, &At::step(0, 0)).expect("plays");
+            assert_eq!(groups(&played.frame.list, &key), 0, "{beside}");
+            let still = Played {
+                frame: nothing,
+                skipped: Vec::new(),
+                approximated: Vec::new(),
+            };
+            assert!(raster(&played) == raster(&still), "{beside}");
+        });
+    }
+}
+
+#[test]
+fn a_background_of_what_has_none_is_reported_and_the_rest_plays() {
+    let group = format!(
+        r#"<p:grpSp><p:nvGrpSpPr><p:cNvPr id="2" name="group"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{}</p:grpSp>"#,
+        rect(3, (200, 150, 400, 200), "FFCC00")
+    );
+    let tree = format!("{group}{}", rect(4, (20, 20, 100, 60), "FFFFFF"));
+    let other = r#"<p:tgtEl><p:spTgt spid="4"/></p:tgtEl>"#;
+    let (d, timeline) = slide_of(
+        &tree,
+        &[vec![fade_in(10, BACKGROUND)], vec![fade_in(20, other)]],
+    );
+    drawn(&d, &timeline, |rest, _| {
+        let played = play(rest, &timeline, &At::step(1, 1000)).expect("plays");
+        assert!(
+            played
+                .approximated
+                .iter()
+                .any(|u| u.target.as_deref() == Some("2")),
+            "{:?}",
+            played.approximated
+        );
+        assert!(holds(&played.frame.list, &timeline.targets()["3"].key));
+        assert!(!holds(&played.frame.list, &timeline.targets()["4"].key));
+    });
+    // A shape the slide does not hold: nothing plays on it and nothing fails.
+    let absent = BACKGROUND.replace(r#"spid="2""#, r#"spid="4294967295""#);
+    let (d, timeline) = slide(&[vec![fade_in(10, &absent)]]);
+    drawn(&d, &timeline, |rest, _| {
+        let played = play(rest, &timeline, &At::step(0, 0)).expect("plays");
+        assert!(holds(&played.frame.list, &timeline.targets()["2"].key));
     });
 }
 
