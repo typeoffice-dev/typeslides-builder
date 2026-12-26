@@ -68,14 +68,14 @@ pub(crate) fn text_box(spid: u32, paragraphs: &[&str]) -> String {
 }
 
 /// The `p:tgtEl` of paragraphs `first` to `last` of shape `spid`.
-fn paragraphs(spid: u32, first: usize, last: usize) -> String {
+pub(crate) fn paragraphs(spid: u32, first: usize, last: usize) -> String {
     format!(
         r#"<p:tgtEl><p:spTgt spid="{spid}"><p:txEl><p:pRg st="{first}" end="{last}"/></p:txEl></p:spTgt></p:tgtEl>"#
     )
 }
 
 /// The fade entrance PowerPoint writes for one paragraph of a build by paragraph.
-fn fade_paragraph(id: u32, spid: u32, paragraph: usize) -> String {
+pub(crate) fn fade_paragraph(id: u32, spid: u32, paragraph: usize) -> String {
     let target = paragraphs(spid, paragraph, paragraph);
     effect(
         id,

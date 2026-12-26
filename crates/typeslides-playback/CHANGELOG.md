@@ -50,3 +50,9 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
   slide without effects, `Some(0)`.
 - `SlideTimeline` holds the slide's `p:timing`: a crate that shares one between threads states
   `#![recursion_limit = "256"]`, as one that shares a `Deck` does.
+
+### Fixed
+
+- A slide with an effect on a paragraph, a word or a letter of a shape that has an outer shadow, a
+  perspective preset shadow or a reflection is drawn, and what the effect hides takes its shadow and
+  its reflection with it.
