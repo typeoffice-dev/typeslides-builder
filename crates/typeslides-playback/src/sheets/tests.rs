@@ -12,7 +12,7 @@ const SLIDES: [Rect; 2] = [
     Rect::new(0.0, 0.0, 960.0, 540.0),
     Rect::new(0.0, 0.0, 720.0, 540.0),
 ];
-const SHEETS: [Sheet; 9] = [
+const SHEETS: [Sheet; 10] = [
     Sheet::FallOver,
     Sheet::Drape,
     Sheet::PeelOff,
@@ -22,6 +22,7 @@ const SHEETS: [Sheet; 9] = [
     Sheet::Curtains,
     Sheet::Prestige,
     Sheet::Wind,
+    Sheet::Crush,
 ];
 
 /// The cells of every warp drawn at `u`.

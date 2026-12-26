@@ -17,6 +17,7 @@ use crate::solid::{Camera, Point3};
 
 mod airplane;
 mod blown;
+mod crumpled;
 mod curl;
 mod curtains;
 mod page;
@@ -24,6 +25,7 @@ mod pulled;
 
 use self::airplane::airplane_cells;
 use self::blown::{BLOWN_STEPS, blown, blown_light};
+use self::crumpled::{CRUMPLE_STEPS, crumpled, crumpled_light};
 use self::curl::{DRAPE_SEEN, drape, peel};
 use self::curtains::{CURTAIN_STEPS, curtain, curtain_light};
 use self::page::{SLIDING, page, slide_off};
@@ -51,6 +53,8 @@ pub enum Sheet {
     Prestige,
     /// The outgoing slide is blown away to the right and up.
     Wind,
+    /// The outgoing slide is crumpled into a ball that falls.
+    Crush,
 }
 
 /// How far before the slide the camera stands, in slide heights.
@@ -258,6 +262,15 @@ pub(crate) fn draw(
             let (across, down) = BLOWN_STEPS;
             let facets = stage.facets(&steps(across), &steps(down), blown(aspect, u));
             let cells = facets.iter().map(|f| f.cell(blown_light(u))).collect();
+            (b, stage.laid(Group::new(a.to_vec()), cells)?)
+        }
+        Sheet::Crush => {
+            let (across, down) = CRUMPLE_STEPS;
+            let facets = stage.facets(&steps(across), &steps(down), crumpled(aspect, u));
+            let cells = facets
+                .iter()
+                .map(|f| f.cell(crumpled_light(u, f)))
+                .collect();
             (b, stage.laid(Group::new(a.to_vec()), cells)?)
         }
         Sheet::PageCurlDouble => return page(&stage, a, b, u),
