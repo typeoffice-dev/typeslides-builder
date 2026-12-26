@@ -13,7 +13,9 @@ mod figure;
 mod meeting;
 pub(crate) mod outline;
 pub(crate) mod pair;
+mod parts;
 mod picture;
+mod turning;
 mod units;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -186,8 +188,14 @@ pub(crate) fn morph(
             (found_a, found_b)
         };
         let (pair_items, rough) = meeting::paired(
-            &meeting::Side::of(found_a, a),
-            &meeting::Side::of(found_b, b),
+            &meeting::Side {
+                found: found_a,
+                element: a,
+            },
+            &meeting::Side {
+                found: found_b,
+                element: b,
+            },
             &list,
             q,
             &mut budget,

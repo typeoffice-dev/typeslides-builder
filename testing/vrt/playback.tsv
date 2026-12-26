@@ -952,9 +952,9 @@ playback-morph-kinds	s12-tr-t1495.png	13268	5338	one plain name on a picture and
 playback-morph-kinds	s12-tr-t505.png	21205	16379	one plain name on a picture and on an ellipse: each pairs with the element of its image or its colour; edges in motion
 playback-morph-kinds	s13-k0-t545.png	21796	0	still frame: 21796 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
 playback-morph-kinds	s14-k0-t1045.png	4637	340	still frame: 4637 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
-playback-morph-kinds	s14-tr-t1000.png	54950	44836	morph by object of effects and mirrored shapes: shadows and the glow stay under their shapes, as in PowerPoint; PowerPoint turns a mirrored shape over before the camera, here the outline is moved point for point
-playback-morph-kinds	s14-tr-t1495.png	27822	20997	morph by object of effects and mirrored shapes: shadows and the glow stay under their shapes, as in PowerPoint; PowerPoint turns a mirrored shape over before the camera, here the outline is moved point for point
-playback-morph-kinds	s14-tr-t505.png	56721	39123	morph by object of effects and mirrored shapes: shadows and the glow stay under their shapes, as in PowerPoint; PowerPoint turns a mirrored shape over before the camera, here the outline is moved point for point
+playback-morph-kinds	s14-tr-t1000.png	15760	3316	morph by object of effects and mirrored shapes: shadows and the glow stay under their shapes and a mirrored shape turns over before the camera, as in PowerPoint; the edges of the shapes in motion
+playback-morph-kinds	s14-tr-t1495.png	11961	2583	morph by object of effects and mirrored shapes: shadows and the glow stay under their shapes and a mirrored shape turns over before the camera, as in PowerPoint; the edges of the shapes in motion
+playback-morph-kinds	s14-tr-t505.png	24571	6556	morph by object of effects and mirrored shapes: shadows and the glow stay under their shapes and a mirrored shape turns over before the camera, as in PowerPoint; the edges of the shapes in motion
 playback-morph-kinds	s15-k0-t507.png	0	0	still frame: the slide drawn within the movie's compression error
 playback-morph-kinds	s15-tr-t252.png	4435	148	fade transition into the closing still slide; the movie's last transition runs a little behind (movie end)
 playback-morph-kinds	s15-tr-t483.png	3836	0	fade transition into the closing still slide; the movie's last transition runs a little behind (movie end)

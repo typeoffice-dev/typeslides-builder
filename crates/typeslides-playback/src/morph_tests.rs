@@ -1,13 +1,13 @@
 //! The morph transition drawn by the rules measured on PowerPoint 16.114's movie of the
 //! `playback-morph` deck (`testing/vrt/cases/playback-morph`).
 
-use crate::morph::pair::{Element, Kind, pairs};
+use crate::morph::pair::{Element, Kind, Mirrored, pairs};
 use crate::tests::{deck, raster, rest, slide_xml};
 use crate::{Rest, SlidePicture, SlideTimeline, transition_into};
 
 /// A box `name` at `(x, y, w, h)` in points, turned `rot` degrees, of geometry `prst`, filled
 /// `rgb`.
-fn shape(
+pub(crate) fn shape(
     spid: u32,
     name: &str,
     (x, y, w, h): (i64, i64, i64, i64),
@@ -27,7 +27,7 @@ fn shape(
 }
 
 /// Two slides, the second entered by a morph of a second: `before` and `after` their shapes.
-fn morphed(before: &str, after: &str, ms: u32) -> (Vec<u8>, u32, Vec<crate::Unplayed>) {
+pub(crate) fn morphed(before: &str, after: &str, ms: u32) -> (Vec<u8>, u32, Vec<crate::Unplayed>) {
     let d = deck(&[
         slide_xml(before, "000000", "", ""),
         slide_xml(
@@ -62,7 +62,7 @@ fn morphed(before: &str, after: &str, ms: u32) -> (Vec<u8>, u32, Vec<crate::Unpl
 }
 
 /// The colour at `(x, y)` in points (the raster is 96 dpi: 4/3 px a point).
-fn at(pixels: &[u8], width: u32, x: f64, y: f64) -> [u8; 3] {
+pub(crate) fn at(pixels: &[u8], width: u32, x: f64, y: f64) -> [u8; 3] {
     let (px, py) = ((x * 4.0 / 3.0) as u32, (y * 4.0 / 3.0) as u32);
     let i = ((py * width + px) * 4) as usize;
     [pixels[i], pixels[i + 1], pixels[i + 2]]
@@ -137,6 +137,7 @@ fn element(name: &str, geometry: &str, cx: f64) -> Element {
             h: 10.0,
             rot: 0.0,
         },
+        mirrored: Mirrored::default(),
     }
 }
 

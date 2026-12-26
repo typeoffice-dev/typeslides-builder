@@ -69,6 +69,16 @@ what is drawn under and over an outline that changes.
 - Where the outline itself changes (a red rectangle of 4 pt into a blue ellipse of 16 pt) one line is drawn, its
   width and its colour between the two. Only on one outline in both boxes do two lines cross-fade, each at its
   own width (「Kinds」).
+- A shape mirrored on one of the two slides turns over in space, half a turn about the middle line of its box,
+  seen by a camera 1.5 slide heights in front of the slide's middle: mirrored left to right its right side comes
+  nearer, mirrored top to bottom its lower side. Mirrored on the outgoing slide it turns back the way it came,
+  the other side nearer: the corners of `!!back` lie within 1.8 units of 960 from that and up to 24 from a turn
+  the same way. Mirrored both ways it turns about the level line first and then
+  about the upright one: the corners of the triangle `!!both` lie within a median of 1.5 units of 960 from that,
+  within 9 from the next best order. It is turned in the plane, moved and stretched on top of that. Its shadow
+  turns with it, its text does not.
+- A mirrored group is squeezed flat: its boxes stand at `1 - 2p` of their distance from the middle line, without
+  perspective, as a mirrored picture does.
 
 ### Outlines
 

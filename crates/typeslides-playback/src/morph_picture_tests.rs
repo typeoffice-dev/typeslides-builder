@@ -9,7 +9,7 @@ use typecore_draw::{
     Path, PathItem, Picture, Rect, Stroke,
 };
 
-use crate::morph::pair::{Element, Kind, pairs};
+use crate::morph::pair::{Element, Kind, Mirrored, pairs};
 use crate::morph::{morph, progress};
 use crate::tests::raster;
 use crate::transition::MorphOption;
@@ -64,6 +64,7 @@ fn element(name: &str, kind: Kind, rect: Rect) -> Element {
             h: rect.height,
             rot: 0.0,
         },
+        mirrored: Mirrored::default(),
     }
 }
 

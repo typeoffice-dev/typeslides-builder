@@ -127,6 +127,8 @@ mod morph_picture_tests;
 #[cfg(test)]
 mod morph_tests;
 #[cfg(test)]
+mod morph_turning_tests;
+#[cfg(test)]
 mod mosaic_tests;
 #[cfg(test)]
 mod online_tests;

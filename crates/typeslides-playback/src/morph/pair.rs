@@ -9,6 +9,7 @@ use typecore_model::relationship::RelTarget;
 use typecore_model::schema::a;
 use typecore_ooxml::Value;
 use typeslides_model::deck::Deck;
+use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
 
 use crate::targets::{Rest, Target};
@@ -30,6 +31,25 @@ pub(crate) struct Element {
     /// A picture's image: the deck path of the file its `a:blip@r:embed` names.
     pub image: Option<String>,
     pub rest: Rest,
+    pub mirrored: Mirrored,
+}
+
+/// The ways an element is mirrored in its box.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Mirrored {
+    /// Left to right (`a:xfrm@flipH`).
+    pub across: bool,
+    /// Top to bottom (`a:xfrm@flipV`).
+    pub down: bool,
+}
+
+impl Mirrored {
+    fn of(across: Option<bool>, down: Option<bool>) -> Self {
+        Self {
+            across: across == Some(true),
+            down: down == Some(true),
+        }
+    }
 }
 
 /// The kind of an element, as a morph pairs elements without names in common.
@@ -53,6 +73,16 @@ pub(crate) fn elements(
     let Some(slide) = deck.slides.get(index) else {
         return Vec::new();
     };
+    let Ok(scope) = Scope::slide(deck, index) else {
+        return Vec::new();
+    };
+    // A placeholder that states no place of its own is mirrored as its layout's.
+    let stated = |placed: Placed| {
+        scope
+            .transform(placed)
+            .map(|x| Mirrored::of(x.value.flip_h, x.value.flip_v))
+            .unwrap_or_default()
+    };
     let Some(tree) = slide
         .slide
         .c_sld
@@ -68,10 +98,12 @@ pub(crate) fn elements(
             let mut geometry = None;
             let mut paths = 1;
             let mut image = None;
+            let mut mirrored = Mirrored::default();
             let (c_nv_pr, kind, text) = match child {
                 p::GroupShapeChoiceChoice::Sp(s) => {
                     geometry = Some(geometry_of(s.sp_pr.as_deref()));
                     paths = paths_of(s.sp_pr.as_deref());
+                    mirrored = stated(Placed::Shape(s));
                     (
                         s.nv_sp_pr.as_deref().and_then(|n| n.c_nv_pr.as_deref()),
                         Kind::Shape,
@@ -79,6 +111,7 @@ pub(crate) fn elements(
                     )
                 }
                 p::GroupShapeChoiceChoice::Pic(s) => {
+                    mirrored = stated(Placed::Picture(s));
                     image = s
                         .blip_fill
                         .as_deref()
@@ -95,16 +128,24 @@ pub(crate) fn elements(
                         String::new(),
                     )
                 }
-                p::GroupShapeChoiceChoice::CxnSp(s) => (
-                    s.nv_cxn_sp_pr.as_deref().and_then(|n| n.c_nv_pr.as_deref()),
-                    Kind::Connector,
-                    String::new(),
-                ),
-                p::GroupShapeChoiceChoice::GrpSp(g) => (
-                    g.nv_grp_sp_pr.as_deref().and_then(|n| n.c_nv_pr.as_deref()),
-                    Kind::Group,
-                    String::new(),
-                ),
+                p::GroupShapeChoiceChoice::CxnSp(s) => {
+                    mirrored = stated(Placed::Connector(s));
+                    (
+                        s.nv_cxn_sp_pr.as_deref().and_then(|n| n.c_nv_pr.as_deref()),
+                        Kind::Connector,
+                        String::new(),
+                    )
+                }
+                p::GroupShapeChoiceChoice::GrpSp(g) => {
+                    if let Some(x) = g.grp_sp_pr.as_deref().and_then(|s| s.xfrm.as_deref()) {
+                        mirrored = Mirrored::of(x.flip_h, x.flip_v);
+                    }
+                    (
+                        g.nv_grp_sp_pr.as_deref().and_then(|n| n.c_nv_pr.as_deref()),
+                        Kind::Group,
+                        String::new(),
+                    )
+                }
                 p::GroupShapeChoiceChoice::GraphicFrame(s) => (
                     s.nv_graphic_frame_pr
                         .as_deref()
@@ -126,6 +167,7 @@ pub(crate) fn elements(
                 text,
                 image,
                 rest: target.rest,
+                mirrored,
             })
         })
         .collect()

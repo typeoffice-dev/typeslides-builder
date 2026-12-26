@@ -9,114 +9,16 @@ use typecore_draw::{
 };
 
 use super::outline::{self, Met, Unmet};
-use super::picture::{self, Shown};
+use super::pair::Kind;
+use super::parts::{Part, items, parts};
+use super::picture;
+use super::turning::Turn;
 use super::{Element, Found, faded, placed, rest_between, unit_to_slide};
 use crate::error::PlaybackError;
 use crate::targets::Rest;
 
-/// One part of what an element's group draws, on the slide.
-enum Part<'a> {
-    /// A path painted with solid colours.
-    Path(PathItem),
-    /// A picture, alone or cut to an outline, with the item that draws it.
-    Picture(Shown<'a>, (&'a Item, Affine)),
-    /// Anything else, with the map from its space to the slide.
-    Other(&'a Item, Affine),
-}
-
-impl<'a> Part<'a> {
-    fn path(&self) -> Option<&PathItem> {
-        match self {
-            Part::Path(path) => Some(path),
-            Part::Picture(..) | Part::Other(..) => None,
-        }
-    }
-
-    fn picture(&self) -> Option<&Shown<'a>> {
-        match self {
-            Part::Picture(shown, _) => Some(shown),
-            Part::Path(_) | Part::Other(..) => None,
-        }
-    }
-
-    fn is_path(&self) -> bool {
-        self.path().is_some()
-    }
-
-    fn is_picture(&self) -> bool {
-        self.picture().is_some()
-    }
-
-    /// The part as an item on the slide.
-    fn item(&self) -> Item {
-        match self {
-            Part::Path(p) => Item::Path(p.clone()),
-            Part::Picture(_, (item, at)) | Part::Other(item, at) => {
-                let mut g = Group::new(vec![(*item).clone()]);
-                g.transform = *at;
-                Item::Group(g)
-            }
-        }
-    }
-}
-
-/// What `found` draws, bottom first.
-fn parts(found: &Found) -> Vec<Part<'_>> {
-    let mut out = Vec::new();
-    collect(
-        &found.group.items,
-        found.at.then(found.group.transform),
-        &mut out,
-    );
-    out
-}
-
-fn collect<'a>(items: &'a [Item], at: Affine, out: &mut Vec<Part<'a>>) {
-    for item in items {
-        match item {
-            Item::Path(p) if p.growth.is_none() && is_plain(p) => {
-                let scale = {
-                    let (sx, sy) = at.axis_scales();
-                    libm::sqrt((sx * sy).abs())
-                };
-                let mut p = p.clone();
-                p.path = p.path.transformed(at);
-                p.frame = None;
-                p.edges = EdgeMode::Smooth;
-                if let Some(s) = p.stroke.take() {
-                    p.stroke = widened(&s, s.width() * scale, s.paint.clone());
-                }
-                out.push(Part::Path(p));
-            }
-            Item::Group(g)
-                if g.clip.is_none()
-                    && g.mask.is_none()
-                    && g.filter.is_none()
-                    && g.opacity.get() >= 1.0
-                    && !g.adds() =>
-            {
-                collect(&g.items, at.then(g.transform), out);
-            }
-            other => out.push(match picture::shown(other, at) {
-                Some(shown) => Part::Picture(shown, (other, at)),
-                None => Part::Other(other, at),
-            }),
-        }
-    }
-}
-
-/// Whether a path's paints are solid colours or none.
-fn is_plain(p: &PathItem) -> bool {
-    p.fill
-        .as_ref()
-        .is_none_or(|f| matches!(f.paint, Paint::Solid(_)))
-        && p.stroke
-            .as_ref()
-            .is_none_or(|s| matches!(s.paint, Paint::Solid(_)))
-}
-
 /// `stroke` `width` px wide painted `paint`; `None` when the width is not above zero.
-fn widened(stroke: &Stroke, width: f64, paint: Paint) -> Option<Stroke> {
+pub(super) fn widened(stroke: &Stroke, width: f64, paint: Paint) -> Option<Stroke> {
     let mut s = Stroke::new(paint, width)
         .ok()?
         .with_miter_limit(stroke.miter_limit())
@@ -137,21 +39,10 @@ struct Boxes {
     now: Affine,
 }
 
-/// One element of a pair: its drawing, the box it rests in and how many paths its geometry has.
+/// One element of a pair and what draws it.
 pub(super) struct Side<'a> {
-    found: &'a Found,
-    rest: &'a Rest,
-    paths: usize,
-}
-
-impl<'a> Side<'a> {
-    pub fn of(found: &'a Found, element: &'a Element) -> Self {
-        Self {
-            found,
-            rest: &element.rest,
-            paths: element.paths,
-        }
-    }
+    pub found: &'a Found,
+    pub element: &'a Element,
 }
 
 /// The pair of `a` and `b` drawn at `q`, their images in `list`, cutting outlines within what is
@@ -163,34 +54,85 @@ pub(super) fn paired(
     q: f64,
     budget: &mut usize,
 ) -> Result<(Vec<Item>, Option<&'static str>), PlaybackError> {
-    let several = a.paths > 1 || b.paths > 1;
-    let ((a, a_rest), (b, b_rest)) = ((a.found, a.rest), (b.found, b.rest));
+    let (a_rest, b_rest) = (&a.element.rest, &b.element.rest);
     let (Some(a_unit), Some(b_unit)) = (
         unit_to_slide(a_rest).inverse(),
         unit_to_slide(b_rest).inverse(),
     ) else {
         let what = "a morph between two outlines in boxes without a size, faded in";
-        return Ok((vec![placed(b, Affine::IDENTITY, q)?], Some(what)));
+        return Ok((vec![placed(b.found, Affine::IDENTITY, q)?], Some(what)));
     };
+    let now = rest_between(a_rest, b_rest, q);
     let boxes = Boxes {
         a_unit,
         b_unit,
-        now: unit_to_slide(&rest_between(a_rest, b_rest, q)),
+        now: unit_to_slide(&now),
     };
-    let (pa, pb) = (parts(a), parts(b));
+    let turn = Turn::between(a.element, b.element);
+    let mut pa = parts(a.found, Affine::IDENTITY);
+    let mut pb = parts(b.found, turn.mirroring(b_rest));
+    // A group, a table or a chart is one drawing, whatever changes in it.
+    if matches!(b.element.kind, Kind::Group | Kind::Frame) {
+        let both = mixed(items(&pa), items(&pb), boxes, q)?;
+        let both = both.into_iter().collect();
+        return Ok((turn.turned(both, &now, q, list.bounds())?, None));
+    }
+    let several = a.element.paths > 1 || b.element.paths > 1;
+    let sides = ((&*pa, a_rest), (&*pb, b_rest));
+    if !matches!(turn, Turn::Space { .. }) {
+        return met(sides, several, boxes, list, q, budget);
+    }
+    // The text of a shape that turns over does not: it is mixed over it.
+    let words = |parts: Vec<Part>| {
+        let words: Vec<Part> = parts.into_iter().filter(Part::is_text).collect();
+        items(&words)
+    };
+    let text = mixed(
+        words(parts(a.found, Affine::IDENTITY)),
+        words(parts(b.found, Affine::IDENTITY)),
+        boxes,
+        q,
+    )?;
+    pa.retain(|part| !part.is_text());
+    pb.retain(|part| !part.is_text());
+    let (drawn, rough) = met(
+        ((&pa, a_rest), (&pb, b_rest)),
+        several,
+        boxes,
+        list,
+        q,
+        budget,
+    )?;
+    let mut out = turn.turned(drawn, &now, q, list.bounds())?;
+    out.extend(text);
+    Ok((out, rough))
+}
+
+/// The parts of one element of a pair, and the box they rest in.
+type Parts<'p, 'a> = (&'p [Part<'a>], &'p Rest);
+
+/// What two shapes, connectors or pictures draw, met at `q`: `several` says that the geometry of
+/// one has more paths than one.
+fn met(
+    ((pa, a_rest), (pb, b_rest)): (Parts, Parts),
+    several: bool,
+    boxes: Boxes,
+    list: &DisplayList,
+    q: f64,
+    budget: &mut usize,
+) -> Result<(Vec<Item>, Option<&'static str>), PlaybackError> {
     // Pictures of one image move; every other part of an element with a picture is mixed, its
     // line too, which is drawn at both widths rather than at one between them.
-    let pictured = pa.iter().chain(&pb).any(Part::is_picture);
-    if pictured
-        && let Some(moved) = pictures_between((&pa, a_rest), (&pb, b_rest), list, q, budget)?
+    let pictured = pa.iter().chain(pb).any(Part::is_picture);
+    if pictured && let Some(moved) = pictures_between((pa, a_rest), (pb, b_rest), list, q, budget)?
     {
-        return Ok((layered(&pa, &pb, Part::is_picture, moved, boxes, q)?, None));
+        return Ok((layered(pa, pb, Part::is_picture, moved, boxes, q)?, None));
     }
     let paths = |parts: &[Part]| parts.iter().filter(|p| p.is_path()).count();
     // A geometry of several paths is no outline that moves: PowerPoint 16.114 mixes a can into a
     // can of another lid, and a can into a cube.
-    if pictured || several || paths(&pa) != paths(&pb) {
-        let out = mixed(items(&pa), items(&pb), boxes, q)?;
+    if pictured || several || paths(pa) != paths(pb) {
+        let out = mixed(items(pa), items(pb), boxes, q)?;
         let what = "a morph between two outlines drawn in parts of different numbers, crossed over";
         return Ok((
             out.into_iter().collect(),
@@ -204,8 +146,8 @@ pub(super) fn paired(
         .filter_map(Part::path)
         .zip(pb.iter().filter_map(Part::path))
     {
-        let ux = x.path.transformed(a_unit);
-        let uy = y.path.transformed(b_unit);
+        let ux = x.path.transformed(boxes.a_unit);
+        let uy = y.path.transformed(boxes.b_unit);
         match outline::between(&ux, &uy, q, budget) {
             Ok(met) => {
                 if let Some(less) = &met.less
@@ -230,12 +172,7 @@ pub(super) fn paired(
             }
         }
     }
-    Ok((layered(&pa, &pb, Part::is_path, moved, boxes, q)?, rough))
-}
-
-/// `parts` as items on the slide.
-fn items(parts: &[Part]) -> Vec<Item> {
-    parts.iter().map(Part::item).collect()
+    Ok((layered(pa, pb, Part::is_path, moved, boxes, q)?, rough))
 }
 
 /// `moved`, one for each part of `a` and of `b` that `moves` picks, with what the two draw under,
