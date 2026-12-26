@@ -9,7 +9,10 @@ use typeslides_model::schema::p;
 use typeslides_render::CUSTOM_SHOW;
 
 use crate::tests::{deck, slide_xml};
-use crate::{Input, Position, Route, ShowKind, ShowPlan, ShowSettings, ShowSetup, ShowSlides};
+use crate::{
+    Input, Position, Route, ShowKind, ShowPlan, ShowSettings, ShowSetup, ShowSlides,
+    named_custom_shows,
+};
 
 const NS: &str = r#"xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main""#;
 
@@ -401,4 +404,21 @@ fn the_settings_in_force_are_read_with_their_defaults() {
     let browse = ShowSetup::of(&d);
     assert_eq!(browse.kind, ShowKind::Browse);
     assert_eq!(browse.slides, ShowSlides::Custom(1));
+}
+
+#[test]
+fn the_custom_shows_are_named_with_the_slides_they_list() {
+    let mut none = six();
+    none.presentation.cust_show_lst = None;
+    assert_eq!(named_custom_shows(&none), []);
+    let named = |name: &str, slides: &[usize]| (name.to_owned(), slides.to_vec());
+    assert_eq!(
+        named_custom_shows(&six()),
+        [named("CS", &[4, 5]), named("CS2", &[3])]
+    );
+    // The order and the repeats are the list's.
+    assert_eq!(
+        named_custom_shows(&repeating()),
+        [named("CS", &[4, 3, 4, 5])]
+    );
 }

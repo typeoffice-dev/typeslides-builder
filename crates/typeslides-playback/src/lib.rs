@@ -156,7 +156,7 @@ use recorded_ink::RecordedInk;
 pub use redraw::{Redraw, SlideRedraw};
 pub use route::Route;
 pub use settings::{ShowSettings, ShowSetup, ShowSlides};
-pub use show::{Followed, Input, Position, ShowKind, ShowPlan};
+pub use show::{Followed, Input, Position, ShowKind, ShowPlan, named_custom_shows};
 use slide_timing::SlideTiming;
 pub use sound::{
     Bookmark, CaptionTrack, EffectSound, LinkFeedback, MediaEnds, MediaKind, MediaObject,
