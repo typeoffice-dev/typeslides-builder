@@ -574,10 +574,13 @@ PowerPoint가 같은 슬라이드를 저장한 결과와 같은지 비교한다.
 1. `p14:dur`가 있으면 `spd`를 길이에서 정한다. 500ms 이하는 `fast`, 750ms 이하는 `med`, 그보다 길면
    `slow`이고, 길이가 그 속도의 길이(500, 750, 1000ms)와 같으면 `p14:dur`를 쓰지 않는다. 기본값인
    `spd="fast"`는 쓰지 않는다.
-2. 확장 전환은 `mc:AlternateContent`로 쓴다. `mc:Choice`는 확장 전환의 네임스페이스(`p14`, `p15`,
+2. 왼쪽이나 오른쪽으로 움직이는 확장 전환(`p14:switch`, `p14:flip`, `p14:ferris`, `p14:gallery`, `p14:conveyor`)에 `dir`이
+   없으면 재생이 그리는 방향을 쓴다. `switch`와 `flip`은 `r`이고 나머지는 `l`이다. PowerPoint 16.114는 이 다섯 전환에 `dir`이 없는
+   파일을 열 때 복구를 요청한다. 다른 `p14` 전환은 속성이 없어도 연다.
+3. 확장 전환은 `mc:AlternateContent`로 쓴다. `mc:Choice`는 확장 전환의 네임스페이스(`p14`, `p15`,
    `p159`)를 요구하고 전환을 담는다. `mc:Fallback`은 같은 전환에서 확장 전환을 `p:fade`로 바꾸고
    `p14:dur`를 뺀 전환을 담는다. `spd`, `advClick`, `advTm`, `p:sndAc`는 대체 전환에도 그대로 쓴다.
-3. 표준 전환에 `p14:dur`가 남으면 `p14`를 요구하는 `mc:Choice`에 전환을 쓰고, `mc:Fallback`에
+4. 표준 전환에 `p14:dur`가 남으면 `p14`를 요구하는 `mc:Choice`에 전환을 쓰고, `mc:Fallback`에
    `p14:dur`를 뺀 같은 전환을 쓴다. `p14:dur`가 없는 표준 전환은 `p:transition`에 그대로 쓴다.
 
 `p15:prstTrans`는 PowerPoint가 유지하는 프리셋 12개(`fallOver`, `drape`, `curtains`, `wind`,

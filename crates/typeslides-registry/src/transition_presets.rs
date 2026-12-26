@@ -15,6 +15,7 @@ use typecore_registry::Prop;
 use typeslides_model::schema::p::SlideTransitionChoiceChoice as Choice;
 use typeslides_model::schema::{p, p14};
 
+use crate::transition::usual_side;
 use crate::{PRESENTATION_COMPONENTS, Registry};
 
 use TransitionGroup::{Dynamic, Exciting, Subtle};
@@ -734,8 +735,8 @@ fn drawn(choice: &Choice) -> String {
         Choice::Zoom(z) => text("zoom", &[or(&z.dir, "out")]),
         Choice::Flash(_) => text("p14:flash", &[]),
         Choice::Vortex(s) => text("p14:vortex", &[or(&s.dir, "l")]),
-        Choice::Switch(d) => text("p14:switch", &[turned(d, "r")]),
-        Choice::Flip(d) => text("p14:flip", &[turned(d, "r")]),
+        Choice::Switch(d) => text("p14:switch", &[turned(d, "switch")]),
+        Choice::Flip(d) => text("p14:flip", &[turned(d, "flip")]),
         Choice::Ripple(r) => text("p14:ripple", &[or(&r.dir, "center")]),
         Choice::Glitter(g) => text("p14:glitter", &[or(&g.dir, "l"), or(&g.pattern, "diamond")]),
         Choice::Honeycomb(_) => text("p14:honeycomb", &[]),
@@ -746,11 +747,11 @@ fn drawn(choice: &Choice) -> String {
         Choice::Doors(o) => text("p14:doors", &[or(&o.dir, "horz")]),
         Choice::Window(o) => text("p14:window", &[or(&o.dir, "horz")]),
         Choice::Shred(s) => text("p14:shred", &[or(&s.pattern, "strip"), or(&s.dir, "in")]),
-        Choice::Ferris(d) => text("p14:ferris", &[turned(d, "l")]),
+        Choice::Ferris(d) => text("p14:ferris", &[turned(d, "ferris")]),
         Choice::Flythrough(f) => text("p14:flythrough", &[or(&f.dir, "in"), flag(f.has_bounce)]),
         Choice::Warp(z) => text("p14:warp", &[or(&z.dir, "out")]),
-        Choice::Gallery(d) => text("p14:gallery", &[turned(d, "l")]),
-        Choice::Conveyor(d) => text("p14:conveyor", &[turned(d, "l")]),
+        Choice::Gallery(d) => text("p14:gallery", &[turned(d, "gallery")]),
+        Choice::Conveyor(d) => text("p14:conveyor", &[turned(d, "conveyor")]),
         Choice::Pan(s) => text("p14:pan", &[or(&s.dir, "l")]),
         Choice::Reveal(r) => text("p14:reveal", &[flag(r.thru_blk), or(&r.dir, "l")]),
         Choice::WheelReverse(w) => text("p14:wheelReverse", &[spokes(w)]),
@@ -773,10 +774,10 @@ fn or<T: Value>(value: &Option<T>, usual: &str) -> String {
         .map_or_else(|| usual.to_string(), Value::format)
 }
 
-/// The side of a transition the schema gives no value of its own: `drawn` is the one
-/// PowerPoint draws it to.
-fn turned(d: &p14::LeftRightDirectionTransition, drawn: &str) -> String {
-    or(&d.dir, drawn)
+/// The side the transition of the prop `name` goes to, the one it is written with where it states
+/// none.
+fn turned(d: &p14::LeftRightDirectionTransition, name: &str) -> String {
+    or(&d.dir, usual_side(name).unwrap_or_default())
 }
 
 /// The spokes of a wheel, 4 where it states none.

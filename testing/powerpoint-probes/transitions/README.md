@@ -77,6 +77,8 @@ PowerPoint 16.113.4, macOS 26.1; decks saved 2026-10-17, 334 cases.
 | `p15:prstTrans` with each of `fallOver`, `drape`, `curtains`, `wind`, `prestige`, `fracture`, `crush`, `peelOff`, `pageCurlDouble`, `pageCurlSingle`, `airplane`, `origami`, with and without `invX` and `invY` | The same with `Requires="p15"`, the preset kept as given (`fallOver` too) |
 | `p15:prstTrans prst="unknownPreset"` | The transition replaced by `p:fade`; with `p14:dur`, saved as a standard transition with a duration (below) |
 | `p15:prstTrans` with no `prst` | PowerPoint asks to repair the deck |
+| `p14:switch`, `p14:flip`, `p14:ferris`, `p14:gallery`, `p14:conveyor` with no `dir`, a deck of one slide each (PowerPoint 16.114) | PowerPoint asks to repair the deck |
+| the other `p14` transitions with no attribute, a slide each in one deck (PowerPoint 16.114) | Opened without a prompt; each plays by its schema defaults, the `warp` outwards |
 | `p159:morph` with each of `byObject`, `byWord`, `byChar` | The same with `Requires="p159"` |
 | a standard transition (`p:fade`, `p:push`, `p:wipe`, `p:cut`, `p:wheel`, `p:split`, none) with `p14:dur` | `mc:Choice Requires="p14"` holding the transition, `mc:Fallback` holding the same transition without `p14:dur` |
 | a standard transition without `p14:dur` | Bare, as given |
