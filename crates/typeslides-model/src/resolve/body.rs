@@ -10,6 +10,14 @@ use crate::schema::p;
 impl<'a> Scope<'a> {
     /// A shape's text body properties.
     pub fn body_properties(&self, shape: &'a p::Shape) -> AppliedBody<'a> {
+        AppliedBody::of(&self.body_stages(shape))
+    }
+
+    /// The body properties `shape` takes, its own first, then its paired placeholders'.
+    pub(super) fn body_stages(
+        &self,
+        shape: &'a p::Shape,
+    ) -> Vec<(Source<'a>, &'a a::TextBodyProperties)> {
         let body_pr = |s: Placed<'a>| s.text_body().and_then(|b| b.body_pr.as_deref());
         let node = Placed::Shape(shape);
         let pairs = node
@@ -30,6 +38,6 @@ impl<'a> Scope<'a> {
         {
             stages.push((stage::master(key), b));
         }
-        AppliedBody::of(&stages)
+        stages
     }
 }

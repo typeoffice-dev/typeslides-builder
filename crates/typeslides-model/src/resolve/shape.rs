@@ -108,19 +108,7 @@ impl<'a> Scope<'a> {
         own: Option<&'a a::ShapeProperties>,
         style: Option<&'a a::ShapeStyle>,
     ) -> AppliedShape<'a> {
-        let mut pairs = node
-            .placeholder()
-            .map(|ph| self.pairs(ph))
-            .unwrap_or_default();
-        // A slide placeholder whose layout holds no placeholder to pair with takes no shape
-        // properties from the master's: PowerPoint 16.113.4 for Mac drew a slide title stating
-        // no geometry under a layout holding no title as its words alone, though the master's
-        // title was an ellipse (`testing/powerpoint-probes/ppt-findings`,
-        // `placeholder-master-ellipse`).
-        if self.slide.is_some() && self.layout.is_some() && pairs.layout.is_none() {
-            pairs.master = None;
-        }
-        let chain = sp_pr_chain(own, &pairs);
+        let chain = self.properties_chain(node, own);
         let theme = Source::Theme(self.master.key());
 
         let geometry = nearest(&chain, |sp| sp.choice.as_ref());
@@ -190,6 +178,28 @@ impl<'a> Scope<'a> {
             line,
             effects,
         }
+    }
+
+    /// The shape properties `node` takes, its `own` first, then its paired placeholders'.
+    ///
+    /// A slide placeholder whose layout holds no placeholder to pair with takes no shape
+    /// properties from the master's: PowerPoint 16.113.4 for Mac drew a slide title stating
+    /// no geometry under a layout holding no title as its words alone, though the master's
+    /// title was an ellipse (`testing/powerpoint-probes/ppt-findings`,
+    /// `placeholder-master-ellipse`).
+    pub(super) fn properties_chain(
+        &self,
+        node: Placed<'a>,
+        own: Option<&'a a::ShapeProperties>,
+    ) -> Vec<(Source<'a>, &'a a::ShapeProperties)> {
+        let mut pairs = node
+            .placeholder()
+            .map(|ph| self.pairs(ph))
+            .unwrap_or_default();
+        if self.slide.is_some() && self.layout.is_some() && pairs.layout.is_none() {
+            pairs.master = None;
+        }
+        sp_pr_chain(own, &pairs)
     }
 
     /// The color map: the slide's override, then its layout's, then the master's map.

@@ -9,6 +9,7 @@
 //! layout `Title and Content`". `docs/design/model.md` (inheritance) holds the lookup order
 //! this module implements.
 
+mod apart;
 mod body;
 mod builtin;
 mod parts;
@@ -29,6 +30,7 @@ use crate::schema::p;
 use typecore_model::relationship::Relationship;
 use typecore_model::schema::a;
 
+pub use apart::Taken;
 pub use builtin::{body_style_levels, other_margin, title_style_levels};
 pub use parts::NOTES_MASTER_KEY;
 use parts::{MasterPart, OwnPart};
