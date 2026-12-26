@@ -111,6 +111,8 @@ mod graphic_tests;
 #[cfg(test)]
 mod input_tests;
 #[cfg(test)]
+mod link_tests;
+#[cfg(test)]
 mod model3d_tests;
 #[cfg(test)]
 mod morph_picture_tests;
