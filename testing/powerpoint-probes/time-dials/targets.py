@@ -1,9 +1,11 @@
 """Writes the deck of what an effect may aim at and may leave out (README.md 「Targets」): a shape's
 background (`p:bg`) beside its text, behaviours that state where they end or how far they go but not
 where they start, behaviours that share a property or build on their last play, and filters named
-without the direction ECMA-376 lists with them.
+without the direction ECMA-376 lists with them. With `shadows`, the deck of backgrounds of shapes that
+cast a shadow or have no background to show, and of paragraphs of shapes with a shadow or a reflection;
+with `lit`, the deck of the same aims at shapes with a glow, soft edges or an inner shadow.
 
-Usage: python3 -I targets.py <out.pptx>
+Usage: python3 -I targets.py <out.pptx> [shadows | lit]
 """
 
 import os
@@ -94,6 +96,100 @@ def backgrounds():
         "background", tree.timing(tree.main([tree.click([tree.group(effects)], auto=True)])), dials=(),
         shapes="".join(labelled(spid) for spid in CELLS_BY_SHAPE), samples=samples,
     )
+
+
+# How far to the right a shape's shadow falls: clear of its block of colour, inside the shape's cell.
+SHADOW = 24
+
+
+def shadowed(spid, fill, line, effect):
+    """The box of `labelled` with another fill, line and effect."""
+    drawn = labelled(spid).replace(solid("FFCC00"), fill, 1).replace(OUTLINE, line)
+    return drawn.replace("</p:spPr>", f"<a:effectLst>{effect}</a:effectLst></p:spPr>")
+
+
+def shadows():
+    """The background of a shape with a shadow or a glow brought in or out over its slide, its words left
+    alone."""
+    back, bare = "<p:bg/>", "<a:ln><a:noFill/></a:ln>"
+    shadow = f'<a:outerShdw blurRad="0" dist="{SHADOW * 12700}" dir="0" algn="ctr" rotWithShape="0">{{}}</a:outerShdw>'
+    black = shadow.format('<a:srgbClr val="000000"/>')
+    glow = '<a:glow rad="228600"><a:srgbClr val="000000"/></a:glow>'
+    filled, empty = solid("FFCC00"), "<a:noFill/>"
+    drawn = {
+        40: (filled, bare, black), 41: (empty, bare, black), 42: (empty, OUTLINE, black), 43: (filled, bare, glow),
+        44: (filled, bare, black), 45: (empty, bare, ""), 46: (filled, bare, black),
+    }
+    tree = Tree()
+    effects = [aimed(filtered(tree, spid, "fade", ms=LENGTH), spid, back) for spid in (40, 41, 42, 43)]
+    effects.append(aimed(left(tree, 44), 44, back))
+    effects.append(aimed(filtered(tree, 45, "fade", ms=LENGTH), 45, back))
+    # The first paragraph alone: what its shadow and the shape's do while it is not there.
+    effects.append(aimed(filtered(tree, 46, "fade", ms=LENGTH), 46, '<p:txEl><p:pRg st="0" end="0"/></p:txEl>'))
+    samples = {}
+    for spid in CELLS_BY_SHAPE:
+        x, y = middle(spid)
+        edge = x + SIZE[0] / 2
+        samples |= {f"fill {spid}": (x - 50, y), f"text {spid}": (x, y - 14), f"text shadow {spid}": (x + SHADOW, y - 14),
+                    f"shadow {spid}": (edge + SHADOW / 2, y + 30), f"glow {spid}": (edge + 6, y)}
+    yield Case(
+        "shadows", tree.timing(tree.main([tree.click([tree.group(effects)], auto=True)])), dials=(),
+        shapes="".join(shadowed(spid, *look) for spid, look in drawn.items()), samples=samples,
+    )
+
+
+def parts_of_copies():
+    """The first paragraph of a shape brought in or moved, the shape drawn again in a shadow or a reflection:
+    whether the paragraph's own part of the copy does the same."""
+    first, bare, empty = '<p:txEl><p:pRg st="0" end="0"/></p:txEl>', "<a:ln><a:noFill/></a:ln>", "<a:noFill/>"
+    black = '<a:srgbClr val="000000"/>'
+    shadow = f'<a:outerShdw blurRad="0" dist="{SHADOW * 12700}" dir="0" algn="ctr" rotWithShape="0">{black}</a:outerShdw>'
+    mirrored = '<a:reflection stA="100000" endA="100000" endPos="100000" dir="5400000" sy="-100000" algn="bl" rotWithShape="0"/>'
+    drawn = {
+        40: (empty, bare, shadow), 41: (solid("FFCC00"), bare, shadow), 42: (empty, bare, mirrored),
+        43: (empty, bare, shadow), 44: (empty, bare, mirrored),
+    }
+    tree = Tree()
+    effects = [aimed(filtered(tree, spid, "fade", ms=LENGTH), spid, first) for spid in (40, 41, 42)]
+    effects += [aimed(tree.effect(moved(tree, spid), preset=(42, "path", 0)), spid, first) for spid in (43, 44)]
+    samples = {}
+    for spid in drawn:
+        x, y = middle(spid)
+        below = y + SIZE[1]
+        samples |= {f"text {spid}": (x, y - 14), f"second {spid}": (x, y + 30), f"text shadow {spid}": (x + SHADOW, y - 14),
+                    f"second shadow {spid}": (x + SHADOW, y + 30), f"mirrored {spid}": (x, below + 14),
+                    f"second mirrored {spid}": (x, below - 30)}
+    yield Case(
+        "copies", tree.timing(tree.main([tree.click([tree.group(effects)], auto=True)])), dials=(),
+        shapes="".join(shadowed(spid, *look) for spid, look in drawn.items()), samples=samples,
+    )
+
+
+def lit():
+    """What the effects a shape takes besides an outer shadow and a reflection do while its background, and
+    then while its first paragraph, is not there: a glow, soft edges, an inner shadow, a glow with a shadow."""
+    black = '<a:srgbClr val="000000"/>'
+    filled, empty, bare = solid("FFCC00"), "<a:noFill/>", "<a:ln><a:noFill/></a:ln>"
+    glow, soft = f'<a:glow rad="152400">{black}</a:glow>', '<a:softEdge rad="63500"/>'
+    inner = f'<a:innerShdw blurRad="0" dist="50800" dir="0">{black}</a:innerShdw>'
+    shadow = f'<a:outerShdw blurRad="0" dist="{SHADOW * 12700}" dir="0" algn="ctr" rotWithShape="0">{black}</a:outerShdw>'
+    drawn = {
+        40: (empty, bare, glow), 41: (empty, OUTLINE, glow), 42: (empty, bare, soft), 43: (filled, bare, soft),
+        44: (empty, bare, inner), 45: (filled, bare, inner), 46: (empty, bare, glow + shadow),
+    }
+    samples = {}
+    for spid in drawn:
+        x, y = middle(spid)
+        samples |= {f"text {spid}": (x, y - 14), f"beside {spid}": (x + 14, y - 14), f"edge {spid}": (x - SIZE[0] / 2 + 2, y),
+                    f"second {spid}": (x, y + 30), f"beside second {spid}": (x + 14, y + 30)}
+    parts = {"lit-background": "<p:bg/>", "lit-paragraph": '<p:txEl><p:pRg st="0" end="0"/></p:txEl>'}
+    for name, part in parts.items():
+        tree = Tree()
+        effects = [aimed(filtered(tree, spid, "fade", ms=LENGTH), spid, part) for spid in drawn]
+        yield Case(
+            name, tree.timing(tree.main([tree.click([tree.group(effects)], auto=True)])), dials=(),
+            shapes="".join(shadowed(spid, *look) for spid, look in drawn.items()), samples=samples,
+        )
 
 
 def animated(tree, spid, name, values):
@@ -227,4 +323,9 @@ def filter_names():
 
 
 if __name__ == "__main__":
-    write([*backgrounds(), *unstated_starts(), *stated_by(), *accumulated(), *filter_names()], sys.argv[1])
+    if sys.argv[2:] == ["shadows"]:
+        write([*shadows(), *parts_of_copies()], sys.argv[1])
+    elif sys.argv[2:] == ["lit"]:
+        write(list(lit()), sys.argv[1])
+    else:
+        write([*backgrounds(), *unstated_starts(), *stated_by(), *accumulated(), *filter_names()], sys.argv[1])
