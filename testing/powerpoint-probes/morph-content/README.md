@@ -9,6 +9,7 @@ python3 -I fills.py <work-dir>/fills.pptx
 python3 -I pictures.py <work-dir>/pictures.pptx
 python3 -I groups.py <work-dir>/groups.pptx
 python3 -I kinds.py <work-dir>/kinds.pptx
+python3 -I parts.py <work-dir>/parts.pptx
 python3 -I outlines.py <work-dir>/outlines.pptx [counts | contours]
 ../playback/run.sh <work-dir>/fills.pptx <work-dir>/fills.mp4
 ../playback/run.sh <work-dir>/pictures.pptx <work-dir>/pictures.mp4
@@ -57,6 +58,17 @@ PowerPoint 16.114 (build 16.114.26101123).
 - Pictures: a crop moves evenly; a mirrored picture is squeezed through no width at all; a recolouring and an
   image filling its shape in another way cross-fade.
 - Effects: shadows cross-fade; a glow on one side only fades.
+
+### Parts
+
+`parts.py` asks what becomes of the parts of one element: its text where some of it stays, its mirroring, and
+what is drawn under and over an outline that changes.
+
+- A shadow, a glow, a soft edge and a reflection stay under the outline all the way and cross-fade there; the
+  text stays over it. The glow of a rectangle and of the ellipse it becomes both show at the corners.
+- Where the outline itself changes (a red rectangle of 4 pt into a blue ellipse of 16 pt) one line is drawn, its
+  width and its colour between the two. Only on one outline in both boxes do two lines cross-fade, each at its
+  own width (「Kinds」).
 
 ### Outlines
 

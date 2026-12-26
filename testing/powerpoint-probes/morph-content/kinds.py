@@ -215,8 +215,9 @@ def numbered(shapes):
     return re.sub(r"\{id\}", lambda _: str(next(ids)), "".join(shapes))
 
 
-def main(path):
-    cases = vrt.paired_slides([(name, "byObject", numbered(before), numbered(after)) for name, before, after in PAIRS])
+def write(path, pairs):
+    """The deck of `pairs`, each a name, the morph's option and the shapes of its two slides, with its plan."""
+    cases = vrt.paired_slides([(name, option, numbered(before), numbered(after)) for name, option, before, after in pairs])
     rels = relationships(
         ("rId1", LAYOUT_REL, "../slideLayouts/slideLayout1.xml"),
         *((f"rIdImage{i}", IMAGE_REL, f"../media/{name}") for i, name in enumerate(NAMES)),
@@ -233,4 +234,4 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    write(sys.argv[1], [(name, "byObject", before, after) for name, before, after in PAIRS])
