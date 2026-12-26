@@ -256,6 +256,8 @@ pub(crate) mod kind {
     pub const PROG_BINARY_TAG: u16 = 0x138A;
     pub const BINARY_TAG_DATA_BLOB: u16 = 0x138B;
     pub const STYLE_TEXT_PROP_9_ATOM: u16 = 0x0FAC;
+    pub const STYLE_TEXT_PROP_10_ATOM: u16 = 0x0FB1;
+    pub const FONT_COLLECTION_10: u16 = 0x07D6;
     pub const HEADERS_FOOTERS_ATOM: u16 = 0x0FDA;
     pub const DATE_TIME_MC_ATOM: u16 = 0x0FF7;
     pub const GENERIC_DATE_MC_ATOM: u16 = 0x0FF8;

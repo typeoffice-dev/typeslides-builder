@@ -49,6 +49,31 @@ From the deck `old-looks`, saved without the copies.
 | Booleans of a packed property | A second table of the shape states single ones; the others stay as the first table states them |
 | Connection | A connector rule names its two shapes and the numbers of their connection sites, which are the ones `a:stCxn` and `a:endCxn` state |
 
+## What it makes of adjustments
+
+From the deck `old-adjust`, saved without the copies: every preset with adjustments, wide and tall, as
+it stands and with one value after another at two others. An older type states where its handles stand
+in a square of 21600 units ([MS-ODRAW] 2.3.6.10 to 2.3.6.17). Every value PowerPoint writes is
+
+    100000 * share * (sum of the older values, each once, twice, less once or less twice, + base) / 21600
+
+rounded to the nearest whole number, halves away from 0. The share is 1, or the width or the height of
+the shape over its shorter side for a part that runs along that side: the slant of a parallelogram, the
+point of a pentagon, the head of an arrow, the lid of a can, the curl of a brace. The base is 0, 21600
+for a part measured from the far side, or 10800 for one measured from the middle. An older value the
+shape leaves out counts as its type's default. The table with the defaults is
+`binary/preset/adjust.rs`; its test holds a wide and a tall shape of each type.
+
+## What it makes of the fonts of a run
+
+From the deck `old-shadowed`. A run names one font for East Asian and complex scripts together
+([MS-PPT] 2.9.14), and PowerPoint 2002 adds one for each in the tags of the shape (2.9.18).
+
+| The run states | Rule |
+| --- | --- |
+| Fonts of PowerPoint 2002 | `a:ea` and `a:cs` are those; the older font is not used |
+| The older font alone | `a:ea` where its character set is East Asian (128, 129, 130, 134, 136), else `a:cs` |
+
 ## What it makes of a timeline
 
 | Part | Rule |

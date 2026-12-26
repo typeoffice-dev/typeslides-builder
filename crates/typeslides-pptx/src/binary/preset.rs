@@ -1,6 +1,8 @@
 //! The preset geometry each binary shape type ([MS-ODRAW] 2.4.24 `MSOSPT`) is written as, and
 //! the text warp each WordArt shape type is written as.
 
+pub(crate) mod adjust;
+
 /// The DrawingML preset of shape type `t`; `None` for a shape drawn from its own vertices
 /// (`msosptNotPrimitive`) and for a type that has no outline of its own.
 pub(crate) fn preset(t: u16) -> Option<&'static str> {
@@ -207,32 +209,4 @@ pub(crate) fn text_warp(t: u16) -> Option<&'static str> {
         175 => "textCanDown",
         _ => return None,
     })
-}
-
-/// Whether a preset's single adjust value means what the binary shape's first adjust value
-/// means, a length as a share of the shape's shorter side: the binary value is in 21600ths, the
-/// DrawingML one in 100000ths. For the other presets the two values measure different things and
-/// the preset's default is kept.
-pub(crate) fn takes_first_adjust(preset: &str) -> bool {
-    matches!(
-        preset,
-        "roundRect"
-            | "octagon"
-            | "plaque"
-            | "can"
-            | "cube"
-            | "bevel"
-            | "donut"
-            | "sun"
-            | "moon"
-            | "parallelogram"
-            | "trapezoid"
-            | "hexagon"
-            | "plus"
-            | "leftBracket"
-            | "rightBracket"
-            | "bracketPair"
-            | "verticalScroll"
-            | "horizontalScroll"
-    )
 }

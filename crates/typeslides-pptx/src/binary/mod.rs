@@ -14,6 +14,7 @@ mod crypt;
 mod document;
 mod escher;
 mod font;
+mod further;
 mod language;
 #[cfg(test)]
 mod limit_tests;
@@ -49,7 +50,7 @@ use crate::layout_table::{
 use body::style_levels;
 use comments::{Authors, comments_xml};
 use escher::{Props, blip_store, prop};
-use font::{Font, read_fonts};
+use font::Fonts;
 use language::Language;
 use links::Hyperlinks;
 use look::fill_xml;
@@ -279,10 +280,15 @@ pub(crate) fn convert(
     let first_number = atom.and_then(|a| a.u16(32)).unwrap_or(1);
 
     let environment = doc.child(kind::ENVIRONMENT);
-    let fonts = environment
-        .and_then(|e| e.child(kind::FONT_COLLECTION))
-        .map(|list| read_fonts(&list))
-        .unwrap_or_default();
+    let fonts = Fonts::read(
+        environment
+            .and_then(|e| e.child(kind::FONT_COLLECTION))
+            .as_ref(),
+        (doc.child(kind::DOC_INFO_LIST))
+            .and_then(|list| program_tag(&list, "___PPT10"))
+            .and_then(|tag| tag.held().find(|r| r.kind == kind::FONT_COLLECTION_10))
+            .as_ref(),
+    );
     // The first style of each text type, in the order they stand: the lookups find the first.
     let mut document_styles: Vec<(u16, MasterStyle)> = Vec::new();
     let defaults = environment.as_ref().map(Defaults::read).unwrap_or_default();
@@ -1736,7 +1742,7 @@ fn hex([r, g, b]: [u8; 3]) -> String {
 }
 
 /// A theme with the master's colour scheme and the title and body fonts of its text styles.
-fn theme_xml(scheme: &Scheme, fonts: &[Font], styles: &[(u16, MasterStyle)]) -> String {
+fn theme_xml(scheme: &Scheme, fonts: &Fonts, styles: &[(u16, MasterStyle)]) -> String {
     let c = |i: usize| {
         let [r, g, b] = scheme[i];
         format!("<a:srgbClr val=\"{r:02X}{g:02X}{b:02X}\"/>")
@@ -1747,7 +1753,7 @@ fn theme_xml(scheme: &Scheme, fonts: &[Font], styles: &[(u16, MasterStyle)]) -> 
             .find(|(t, _)| *t == ty)
             .and_then(|(_, s)| s.levels.first())
             .and_then(|(_, ch)| ch.font)
-            .and_then(|f| fonts.get(f as usize))
+            .and_then(|f| fonts.own(f))
             .filter(|f| !f.typeface.is_empty())
             .map_or_else(|| fallback.to_string(), |f| f.typeface.clone())
     };

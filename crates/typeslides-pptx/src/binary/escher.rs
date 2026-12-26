@@ -130,6 +130,7 @@ pub(crate) mod prop {
     pub const VERTICES: u16 = 0x0145;
     pub const SEGMENTS: u16 = 0x0146;
     pub const ADJUST_FIRST: u16 = 0x0147;
+    pub const ADJUST_LAST: u16 = 0x014E;
     pub const FILL_TYPE: u16 = 0x0180;
     pub const FILL_COLOR: u16 = 0x0181;
     pub const FILL_OPACITY: u16 = 0x0182;

@@ -1,6 +1,7 @@
 //! Text of a binary presentation: the characters, the paragraph and character runs of a
 //! `StyleTextPropAtom` and the levels of a `TxMasterStyleAtom` ([MS-PPT] 2.9).
 
+use super::further::FurtherFonts;
 use super::language::{Language, read_languages};
 use super::links::{TextLink, TextLinks};
 use super::record::{Record, kind, u16_at, u32_at};
@@ -135,6 +136,8 @@ pub(crate) struct Chars {
     pub font: Option<u16>,
     pub east_asian_font: Option<u16>,
     pub symbol_font: Option<u16>,
+    /// The fonts PowerPoint 2002 states for the run; the East Asian one above is not used then.
+    pub further: Option<FurtherFonts>,
     /// Points.
     pub size: Option<u16>,
     pub color: Option<TextColor>,
@@ -157,6 +160,7 @@ impl Chars {
             font: over.font.or(self.font),
             east_asian_font: over.east_asian_font.or(self.east_asian_font),
             symbol_font: over.symbol_font.or(self.symbol_font),
+            further: over.further.or(self.further),
             size: over.size.or(self.size),
             color: over.color.or(self.color),
             position: over.position.or(self.position),
@@ -386,58 +390,6 @@ fn read_levels(bytes: &[u8]) -> Vec<Run<Para>> {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct MasterStyle {
     pub levels: Vec<(Para, Chars)>,
-}
-
-/// The automatic numbering of each paragraph run a `StyleTextProp9Atom` ([MS-PPT] 2.9.20)
-/// states, in run order: its `TextPFException9` scheme when the run has one. Each entry is a
-/// `TextPFException9`, a `TextCFException9` and a `TextSIException`; an entry that cannot be
-/// read ends the list.
-pub(crate) fn read_auto_numbers(data: &[u8]) -> Vec<Option<(u16, i16)>> {
-    let mut out = Vec::new();
-    let mut at = 0usize;
-    while at < data.len() {
-        let Some(masks) = u32_at(data, at) else {
-            break;
-        };
-        at += 4;
-        let mut has_auto = false;
-        let mut scheme = None;
-        if masks & 0x0080_0000 != 0 {
-            at += 2;
-        }
-        if masks & 0x0100_0000 != 0 {
-            has_auto = u16_at(data, at).is_some_and(|v| v != 0);
-            at += 2;
-        }
-        if masks & 0x0200_0000 != 0 {
-            let (Some(s), Some(n)) = (u16_at(data, at), u16_at(data, at + 2)) else {
-                break;
-            };
-            scheme = Some((s, n as i16));
-            at += 4;
-        }
-        // TextCFException9: its masks, and the PowerPoint 2002 run identifier when stated.
-        let Some(cf) = u32_at(data, at) else {
-            break;
-        };
-        at += 4;
-        if cf & 0x0010_0000 != 0 {
-            at += 4;
-        }
-        let Some((_, length)) = Language::read(data, at) else {
-            break;
-        };
-        at = at.saturating_add(length);
-        if at > data.len() {
-            break;
-        }
-        out.push(if has_auto {
-            scheme.or(Some((3, 1)))
-        } else {
-            None
-        });
-    }
-    out
 }
 
 /// Reads a `TxMasterStyleAtom` of text type `instance`.

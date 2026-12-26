@@ -19,7 +19,8 @@ use typecore_package::Finding;
 
 use super::document::Streams;
 use super::escher::{Props, ShapeRecord, prop};
-use super::preset::{preset, takes_first_adjust, text_warp};
+use super::preset::adjust::taken;
+use super::preset::text_warp;
 use super::record::{Children, Record, kind};
 use super::sheet::MAX_GROUP_DEPTH;
 pub(super) use left::Left;
@@ -469,8 +470,9 @@ impl Walk<'_> {
         let mut found = BTreeSet::new();
         for (id, value) in props.stated() {
             let taken = match id {
-                // The first adjustment is taken for the presets whose own means the same.
-                prop::ADJUST_FIRST => shape_type.and_then(preset).is_some_and(takes_first_adjust),
+                prop::ADJUST_FIRST..=prop::ADJUST_LAST => {
+                    usize::from(id - prop::ADJUST_FIRST) < shape_type.map_or(0, taken)
+                }
                 // The shadow of a shape is taken, one of a whole group is not.
                 prop::SHADOW_BOOLEANS => shape_type.is_some(),
                 _ => false,
@@ -544,7 +546,7 @@ impl Walk<'_> {
             0x0112 => Leave(Left::Movie),
             // Whether the vertices are lines or curves, which the segments state.
             0x0144 => Pass,
-            prop::ADJUST_FIRST..=0x014E => Leave(Left::Adjustment),
+            prop::ADJUST_FIRST..=prop::ADJUST_LAST => Leave(Left::Adjustment),
             0x0151..=0x0158 => when(value != 0, Left::GeometryDetail),
             0x017F => Pass,
             0x0187..=0x018A | 0x0195 | 0x0198..=0x019C => Pass,
@@ -727,11 +729,13 @@ fn extension_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
     match k {
         // The numbering of a shape's own paragraphs.
         kind::STYLE_TEXT_PROP_9_ATOM => Pass,
+        // The further fonts, and the runs that use them.
+        kind::FONT_COLLECTION_10 | kind::STYLE_TEXT_PROP_10_ATOM => Pass,
         0x0FAD | 0x0FB0 => Leave(Left::StyleNumbering),
         0x0FAE => Leave(Left::OutlineNumbering),
         0x07F8 => Into(Within::Extension, record.children()),
         0x07F9 => Leave(Left::PictureBullet),
-        0x07D6 | 0x0FB1..=0x0FB6 | 0x36B3 => Leave(Left::TextExtras),
+        0x0FB2..=0x0FB6 | 0x36B3 => Leave(Left::TextExtras),
         other::KINSOKU => line_breaking(record),
         // The screen tip of a link.
         kind::EX_HYPERLINK_9 => Pass,
