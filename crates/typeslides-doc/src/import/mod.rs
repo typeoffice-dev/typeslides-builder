@@ -33,7 +33,7 @@ use typeslides_model::names::{declare_language, unname_deck_defaults};
 use typeslides_pptx::{Disassembled, Package, PptxError};
 use typeslides_registry::{Registry, missing_custom_shows};
 
-pub use clip::{ImportedClip, WEB_SLIDES, import_clip};
+pub use clip::{ImportedClip, WEB_SLIDES, import_clip, import_clip_into};
 pub use default_master::{
     default_master, default_page_master, default_page_placeholder, default_placeholder,
     inserted_layout_name, inserted_theme_name,

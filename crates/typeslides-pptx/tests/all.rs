@@ -17,6 +17,7 @@ mod binary_tables;
 mod chart_parts;
 mod chart_ranges;
 mod chart_workbook;
+mod clip_written;
 mod clipboard;
 mod deck_parts;
 mod encrypted;

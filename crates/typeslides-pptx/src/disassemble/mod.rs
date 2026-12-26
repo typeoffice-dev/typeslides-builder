@@ -45,7 +45,7 @@ mod chart;
 mod creation_id;
 mod extended_chart;
 mod ink;
-mod numbered_jumps;
+pub(crate) mod numbered_jumps;
 mod pointer_links;
 
 /// The relationship type of a SmartArt drawing, which the diagram keeps as its cache.

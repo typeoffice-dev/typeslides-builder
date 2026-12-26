@@ -1,4 +1,5 @@
-//! What PowerPoint writes to the clipboard, read as the package the deck reader takes.
+//! What PowerPoint writes to the clipboard, read as the package the deck reader takes, and what
+//! a copy writes there for PowerPoint ([`write_clip`]).
 //!
 //! PowerPoint 16.114 writes three package formats when it copies
 //! (`testing/powerpoint-probes/clipboard`):
@@ -15,7 +16,8 @@
 //!
 //! [`read_clip`] tells them apart by the package's root relationship and gives each as a
 //! presentation package with its parts under `ppt/`: the slides package renamed, a drawing
-//! package as a one-slide deck whose slide holds the elements as PowerPoint pastes them.
+//! package as a deck whose first slide holds the elements as PowerPoint pastes them, with a blank
+//! slide for each one of its source they jump to ([`Clip::jumps`]).
 //! The clip's own coordinates are kept; PowerPoint centres a clip from another program on
 //! the slide it pastes into, which is the inserting editor's placement, not the clip's
 //! content.
@@ -30,12 +32,19 @@ use typecore_model::schema::a;
 use typecore_ooxml::attribute_value;
 use typecore_ooxml::value::Emu;
 use typeslides_model::canvas;
+use typeslides_model::names::unname_copied;
 use typeslides_model::read_part;
 use typeslides_model::schema::p;
 
 use crate::assemble::{content_type, rel};
-use crate::disassemble::{RawRel, parse_rels, rels_name};
+use crate::disassemble::{RawRel, numbered_jumps, parse_rels, rels_name};
 use typecore_package::limits::{self, LimitExceeded, ReadLimits, UnzipError};
+
+mod group_box;
+mod placed;
+mod write;
+
+pub use write::{ClipPage, WriteClipError, WrittenClip, write_clip};
 
 /// The macOS pasteboard type of the slides package PowerPoint writes when it copies slides.
 /// Windows names the same bytes `PowerPoint 14.0 Slides Package`.
@@ -70,9 +79,13 @@ pub enum ClipKind {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Clip {
     pub kind: ClipKind,
-    /// The presentation package: for shapes and a table, one slide on a blank layout whose
-    /// master's theme takes the clip's colors and fonts.
+    /// The presentation package: for shapes and a table, the first of its slides holds them, on
+    /// a blank layout whose master's theme takes the clip's colors and fonts.
     pub package: Vec<u8>,
+    /// The slides of the presentation the clip was copied from its elements jump to, by their
+    /// numbers there. A blank slide stands for each in the package, in this order after the slide
+    /// of the elements, and the jumps name those. Empty for slides.
+    pub jumps: Vec<i64>,
     /// What the clip holds that the package leaves out, one line each.
     pub findings: Vec<String>,
 }
@@ -112,6 +125,16 @@ pub fn read_clip(bytes: &[u8]) -> Result<Clip, ClipError> {
 
 /// As [`read_clip`], within `limits`: a package past one is refused as [`ClipError::Limit`].
 pub fn read_clip_with(bytes: &[u8], limits: &ReadLimits) -> Result<Clip, ClipError> {
+    read_clip_into(bytes, limits, None)
+}
+
+/// As [`read_clip_with`], for a paste into a presentation of `slides` slides (none: of any
+/// number): a jump of the elements to a later one goes nowhere, as PowerPoint 16.114 pastes it.
+pub fn read_clip_into(
+    bytes: &[u8],
+    limits: &ReadLimits,
+    slides: Option<usize>,
+) -> Result<Clip, ClipError> {
     let entries = unzip(bytes, limits)?;
     let root_rels = rels_of(&entries, "")?;
     if let Some(main) = root_rels
@@ -122,6 +145,7 @@ pub fn read_clip_with(bytes: &[u8], limits: &ReadLimits) -> Result<Clip, ClipErr
         return Ok(Clip {
             kind: ClipKind::Slides,
             package: zip_entries(&renamed(entries.clone(), folder))?,
+            jumps: Vec::new(),
             findings: Vec::new(),
         });
     }
@@ -131,11 +155,23 @@ pub fn read_clip_with(bytes: &[u8], limits: &ReadLimits) -> Result<Clip, ClipErr
         .ok_or_else(|| {
             ClipError::NotAClip("the package relates neither a presentation nor a drawing".into())
         })?;
-    drawing_clip(&entries, &drawing.target)
+    drawing_clip(&entries, &drawing.target, slides)
 }
 
-/// A drawing package as a one-slide presentation package.
-fn drawing_clip(entries: &Entries, drawing: &str) -> Result<Clip, ClipError> {
+/// The `p:sldId@id` of a presentation's first slide.
+const FIRST_SLIDE_ID: u32 = 256;
+
+/// The most slides of its source the elements of a clip jump to. A blank slide is read for each,
+/// and a jump to a further one goes nowhere.
+const JUMPS: usize = 64;
+
+/// A drawing package as a presentation package: the slide of its elements, and a blank one for
+/// each slide they jump to.
+fn drawing_clip(
+    entries: &Entries,
+    drawing: &str,
+    slides: Option<usize>,
+) -> Result<Clip, ClipError> {
     let part_error = |part: &str, message: String| ClipError::Part {
         part: part.to_string(),
         message,
@@ -203,6 +239,14 @@ fn drawing_clip(entries: &Entries, drawing: &str) -> Result<Clip, ClipError> {
     };
     let declared = declared_ids(&elements);
     drop_outside_references(&mut elements, &declared, &mut findings);
+    group_box::fit(&mut elements);
+    // PowerPoint 16.114 names a pasted element by its number there, but for a text box, which
+    // keeps the number it had. Here a name nobody wrote stays behind.
+    let mut tree = p::GroupShape {
+        choice: elements,
+        ..p::GroupShape::default()
+    };
+    unname_copied(&mut tree);
 
     let root = drawing.split_once('/').map_or("", |(f, _)| f);
     // The drawing's other parts keep their places, under `ppt/` in place of the clip's folder.
@@ -244,7 +288,7 @@ fn drawing_clip(entries: &Entries, drawing: &str) -> Result<Clip, ClipError> {
                     ..p::GroupShapeNonVisual::default()
                 })),
                 grp_sp_pr: Some(Box::default()),
-                choice: elements,
+                choice: tree.choice,
                 ..p::GroupShape::default()
             })),
             ..p::CommonSlideData::default()
@@ -267,22 +311,48 @@ fn drawing_clip(entries: &Entries, drawing: &str) -> Result<Clip, ClipError> {
         "../slideLayouts/slideLayout1.xml".into(),
         false,
     ));
+    let (slide_xml, jumps) = numbered_jumps::apart(
+        &typecore_ooxml::write_fragment(&slide, "p:sld"),
+        2,
+        JUMPS,
+        |number| {
+            usize::try_from(number).is_ok_and(|n| n > 0 && slides.is_none_or(|slides| n <= slides))
+        },
+    );
+    // The slide of the elements, then one for each slide they jump to.
+    let slides: Vec<(String, String)> = (1..=jumps.len() + 1)
+        .map(|n| (format!("rIdSlide{n}"), format!("slides/slide{n}.xml")))
+        .collect();
+    let slide_ids: String = slides
+        .iter()
+        .zip(FIRST_SLIDE_ID..)
+        .map(|((r_id, _), id)| format!(r#"<p:sldId id="{id}" r:id="{r_id}"/>"#))
+        .collect();
     out.insert(
         "ppt/presentation.xml".into(),
-        format!("{DECLARATION}{PRESENTATION}").into_bytes(),
+        format!(
+            "{DECLARATION}{}",
+            PRESENTATION.replace("{slides}", &slide_ids)
+        )
+        .into_bytes(),
+    );
+    let mut presentation_rels = vec![
+        (
+            "rId1",
+            rel::SLIDE_MASTER,
+            "slideMasters/slideMaster1.xml",
+            false,
+        ),
+        ("rId3", rel::THEME, "theme/theme1.xml", false),
+    ];
+    presentation_rels.extend(
+        slides
+            .iter()
+            .map(|(id, path)| (id.as_str(), rel::SLIDE, path.as_str(), false)),
     );
     out.insert(
         "ppt/_rels/presentation.xml.rels".into(),
-        relationships(&[
-            (
-                "rId1",
-                rel::SLIDE_MASTER,
-                "slideMasters/slideMaster1.xml",
-                false,
-            ),
-            ("rId2", rel::SLIDE, "slides/slide1.xml", false),
-            ("rId3", rel::THEME, "theme/theme1.xml", false),
-        ]),
+        relationships(&presentation_rels),
     );
     out.insert(
         "ppt/slideMasters/slideMaster1.xml".into(),
@@ -323,11 +393,7 @@ fn drawing_clip(entries: &Entries, drawing: &str) -> Result<Clip, ClipError> {
     );
     out.insert(
         "ppt/slides/slide1.xml".into(),
-        format!(
-            "{DECLARATION}{}",
-            typecore_ooxml::write_fragment(&slide, "p:sld")
-        )
-        .into_bytes(),
+        format!("{DECLARATION}{slide_xml}").into_bytes(),
     );
     let rel_refs: Vec<(&str, &str, &str, bool)> = slide_rel_xml
         .iter()
@@ -337,6 +403,19 @@ fn drawing_clip(entries: &Entries, drawing: &str) -> Result<Clip, ClipError> {
         "ppt/slides/_rels/slide1.xml.rels".into(),
         relationships(&rel_refs),
     );
+    for (_, path) in &slides[1..] {
+        let part = format!("ppt/{path}");
+        out.insert(
+            rels_name(&part),
+            relationships(&[(
+                "rId1",
+                rel::SLIDE_LAYOUT,
+                "../slideLayouts/slideLayout1.xml",
+                false,
+            )]),
+        );
+        out.insert(part, format!("{DECLARATION}{BLANK}").into_bytes());
+    }
     out.insert(
         "_rels/.rels".into(),
         relationships(&[("rId1", rel::OFFICE_DOCUMENT, "ppt/presentation.xml", false)]),
@@ -346,6 +425,7 @@ fn drawing_clip(entries: &Entries, drawing: &str) -> Result<Clip, ClipError> {
     Ok(Clip {
         kind,
         package: zip_entries(&out)?,
+        jumps,
         findings,
     })
 }
@@ -559,6 +639,54 @@ fn renamed(entries: Entries, root: &str) -> Entries {
         .collect()
 }
 
+/// Content types by the extension or the part they are declared for.
+type Types = BTreeMap<String, String>;
+
+/// The content types a content types part declares: by extension, and by part name without a
+/// leading slash. None of either without the part.
+fn declared_types(part: Option<&Vec<u8>>) -> Result<(Types, Types), ClipError> {
+    let (mut defaults, mut overrides) = (Types::new(), Types::new());
+    let Some(bytes) = part else {
+        return Ok((defaults, overrides));
+    };
+    let error = |message: String| ClipError::Part {
+        part: "[Content_Types].xml".into(),
+        message,
+    };
+    let mut reader = Reader::from_reader(bytes.as_slice());
+    let mut buf = Vec::new();
+    loop {
+        match reader
+            .read_event_into(&mut buf)
+            .map_err(|e| error(e.to_string()))?
+        {
+            Event::Start(e) | Event::Empty(e) => {
+                let mut get = BTreeMap::new();
+                for at in e.attributes() {
+                    let at = at.map_err(|e| error(e.to_string()))?;
+                    let value = attribute_value(&at).map_err(|e| error(e.to_string()))?;
+                    get.insert(at.key.local_name().as_ref().to_owned(), value.into_owned());
+                }
+                let mut field = |k: &str| get.remove(k).unwrap_or_default();
+                match e.local_name().as_ref() {
+                    "Default" => {
+                        defaults.insert(field("Extension"), field("ContentType"));
+                    }
+                    "Override" => {
+                        let name = field("PartName").trim_start_matches('/').to_owned();
+                        overrides.insert(name, field("ContentType"));
+                    }
+                    _ => {}
+                }
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+        buf.clear();
+    }
+    Ok((defaults, overrides))
+}
+
 /// The content types of the package `parts` makes: the clip's defaults (pictures, workbooks),
 /// an override for every part of a known type that the clip's own overrides name (moved under
 /// `ppt/`), and the presentation's own parts.
@@ -567,48 +695,25 @@ fn content_types(clip: Option<&Vec<u8>>, parts: &Entries) -> Result<Vec<u8>, Cli
         ("rels".to_string(), content_type::RELATIONSHIPS.to_string()),
         ("xml".to_string(), content_type::XML.to_string()),
     ]);
-    let mut overrides: BTreeMap<String, String> = BTreeMap::new();
-    if let Some(bytes) = clip {
-        let error = |message: String| ClipError::Part {
-            part: "[Content_Types].xml".into(),
-            message,
-        };
-        let mut reader = Reader::from_reader(bytes.as_slice());
-        let mut buf = Vec::new();
-        loop {
-            match reader
-                .read_event_into(&mut buf)
-                .map_err(|e| error(e.to_string()))?
-            {
-                Event::Start(e) | Event::Empty(e) => {
-                    let mut get = BTreeMap::new();
-                    for at in e.attributes() {
-                        let at = at.map_err(|e| error(e.to_string()))?;
-                        let value = attribute_value(&at).map_err(|e| error(e.to_string()))?;
-                        get.insert(at.key.local_name().as_ref().to_owned(), value.into_owned());
-                    }
-                    let field = |k: &str| get.get(k).cloned().unwrap_or_default();
-                    match e.local_name().as_ref() {
-                        "Default" => {
-                            defaults.insert(field("Extension"), field("ContentType"));
-                        }
-                        "Override" => {
-                            let name = field("PartName");
-                            let name = name.trim_start_matches('/');
-                            let root = name.split_once('/').map_or("", |(f, _)| f);
-                            let moved = moved(name, root);
-                            if parts.contains_key(&moved) {
-                                overrides.insert(format!("/{moved}"), field("ContentType"));
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-                Event::Eof => break,
-                _ => {}
-            }
-            buf.clear();
-        }
+    let (stated, of_parts) = declared_types(clip)?;
+    defaults.extend(stated);
+    let mut overrides: BTreeMap<String, String> = of_parts
+        .into_iter()
+        .filter_map(|(name, ty)| {
+            let root = name.split_once('/').map_or("", |(f, _)| f);
+            let moved = moved(&name, root);
+            parts
+                .contains_key(&moved)
+                .then(|| (format!("/{moved}"), ty))
+        })
+        .collect();
+    // Every slide of the package is the reader's own: the one of the elements, and those their
+    // jumps go to.
+    for name in parts
+        .keys()
+        .filter(|name| name.starts_with("ppt/slides/slide"))
+    {
+        overrides.insert(format!("/{name}"), content_type::SLIDE.into());
     }
     for (name, ty) in [
         ("/ppt/presentation.xml", content_type::PRESENTATION),
@@ -620,7 +725,6 @@ fn content_types(clip: Option<&Vec<u8>>, parts: &Entries) -> Result<Vec<u8>, Cli
             "/ppt/slideLayouts/slideLayout1.xml",
             content_type::SLIDE_LAYOUT,
         ),
-        ("/ppt/slides/slide1.xml", content_type::SLIDE),
         ("/ppt/theme/theme1.xml", content_type::THEME),
     ] {
         overrides.insert(name.into(), ty.into());
@@ -677,12 +781,15 @@ fn escape(s: &str) -> String {
 
 const DECLARATION: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n";
 
-/// The presentation of a clip's one slide: the slide size PowerPoint gives a new deck, which
-/// the clip does not state.
-const PRESENTATION: &str = "<p:presentation xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"><p:sldMasterIdLst><p:sldMasterId id=\"2147483648\" r:id=\"rId1\"/></p:sldMasterIdLst><p:sldIdLst><p:sldId id=\"256\" r:id=\"rId2\"/></p:sldIdLst><p:sldSz cx=\"12192000\" cy=\"6858000\"/><p:notesSz cx=\"6858000\" cy=\"9144000\"/></p:presentation>";
+/// The presentation of a clip's slides (`{slides}`): the slide size PowerPoint gives a new deck,
+/// which the clip does not state.
+const PRESENTATION: &str = "<p:presentation xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"><p:sldMasterIdLst><p:sldMasterId id=\"2147483648\" r:id=\"rId1\"/></p:sldMasterIdLst><p:sldIdLst>{slides}</p:sldIdLst><p:sldSz cx=\"12192000\" cy=\"6858000\"/><p:notesSz cx=\"6858000\" cy=\"9144000\"/></p:presentation>";
 
-/// The master of a clip's one slide: no shapes, the clip's color mapping.
+/// The master of a clip's slides: no shapes, the clip's color mapping.
 const MASTER: &str = "<p:sldMaster xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld>{clrMap}<p:sldLayoutIdLst><p:sldLayoutId id=\"2147483649\" r:id=\"rId1\"/></p:sldLayoutIdLst></p:sldMaster>";
 
-/// The blank layout of a clip's one slide.
+/// A slide that stands for one the elements of a clip jump to.
+const BLANK: &str = "<p:sld xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>";
+
+/// The blank layout of a clip's slides.
 const LAYOUT: &str = "<p:sldLayout xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" type=\"blank\"><p:cSld name=\"Blank\"><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>";

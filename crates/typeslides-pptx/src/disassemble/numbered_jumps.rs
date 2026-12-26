@@ -109,6 +109,75 @@ fn creation_id(slide: &Slide) -> Option<i64> {
 /// or `ppaction://noaction`; `None` when it holds none.
 fn rewrite(xml: &str, known: &Known, rels: &mut Vec<Relationship>) -> Option<String> {
     let mut ids = Ids::of(rels);
+    relinked(xml, |tag| rewritten_tag(tag, known, rels, &mut ids))
+}
+
+/// The tag `tag` (from `<` to before its `>`) rewritten, when it is a slide jump by number.
+fn rewritten_tag(
+    tag: &str,
+    known: &Known,
+    rels: &mut Vec<Relationship>,
+    ids: &mut Ids,
+) -> Option<String> {
+    let jump = Numbered::of(tag)?;
+    Some(match find(known, jump.num, jump.sid, jump.cid) {
+        Some(key) => {
+            let id = ids.next();
+            rels.push(Relationship {
+                id: id.clone(),
+                kind: SLIDE_RELATIONSHIP,
+                target: RelTarget::Product(ProductTarget::Unit(key.to_owned())),
+            });
+            linked(tag, &id, SLIDE_JUMP)
+        }
+        None => linked(tag, "", NO_ACTION),
+    })
+}
+
+/// `xml`, a slide that stands apart from its presentation, with each slide its jumps name by
+/// number named by the place of that number among those found, the first of them at `first`; and
+/// the numbers in that order. The ids a jump names beside its number are the other
+/// presentation's and are left out. A jump without a number, one to a slide `goes` refuses, and
+/// one to a further slide than the first `most` becomes `ppaction://noaction`.
+pub(crate) fn apart(
+    xml: &str,
+    first: usize,
+    most: usize,
+    goes: impl Fn(i64) -> bool,
+) -> (String, Vec<i64>) {
+    let mut numbers: Vec<i64> = Vec::new();
+    let out = relinked(xml, |tag| {
+        let num = Numbered::of(tag)?.num.filter(|n| goes(*n));
+        let at = num.and_then(|num| {
+            numbers.iter().position(|n| *n == num).or_else(|| {
+                (numbers.len() < most).then(|| {
+                    numbers.push(num);
+                    numbers.len() - 1
+                })
+            })
+        });
+        Some(match at {
+            Some(at) => linked(tag, "", &format!("{SLIDE_JUMP}?num={}", first + at)),
+            None => linked(tag, "", NO_ACTION),
+        })
+    });
+    (out.unwrap_or_else(|| xml.to_owned()), numbers)
+}
+
+/// `xml`, elements that leave their presentation, with each slide jump a relationship makes named
+/// by the slide's number, which `number` gives by the relationship's id: the form PowerPoint
+/// 16.114 copies a jump in.
+pub(crate) fn numbered(xml: &str, number: impl Fn(&str) -> Option<usize>) -> String {
+    relinked(xml, |tag| {
+        let number = number(&unescape(&attribute(tag, "r:id")?))?;
+        Some(linked(tag, "", &format!("{SLIDE_JUMP}?num={number}")))
+    })
+    .unwrap_or_else(|| xml.to_owned())
+}
+
+/// `xml` with each tag of a link ([`LINKS`]), from `<` to before its `>`, as `with` writes it;
+/// `None` when it writes none.
+fn relinked(xml: &str, mut with: impl FnMut(&str) -> Option<String>) -> Option<String> {
     let mut out = String::with_capacity(xml.len());
     let mut rest = xml;
     let mut changed = false;
@@ -118,11 +187,8 @@ fn rewrite(xml: &str, known: &Known, rels: &mut Vec<Relationship>) -> Option<Str
         };
         out.push_str(&rest[..at]);
         let tag = &rest[at..end];
-        let is_link = LINKS.iter().any(|l| tag.starts_with(l));
-        match is_link
-            .then(|| rewritten_tag(tag, known, rels, &mut ids))
-            .flatten()
-        {
+        let is_link = LINKS.iter().any(|link| tag.starts_with(link));
+        match is_link.then(|| with(tag)).flatten() {
             Some(new) => {
                 out.push_str(&new);
                 changed = true;
@@ -135,49 +201,50 @@ fn rewrite(xml: &str, known: &Known, rels: &mut Vec<Relationship>) -> Option<Str
     changed.then_some(out)
 }
 
-/// The tag `tag` (from `<` to before its `>`) rewritten, when it is a slide jump by number.
-fn rewritten_tag(
-    tag: &str,
-    known: &Known,
-    rels: &mut Vec<Relationship>,
-    ids: &mut Ids,
-) -> Option<String> {
-    let action = attribute(tag, "action")?;
-    let action = unescape(&action);
-    if !(action == "ppaction://hlinksldjump" || action.starts_with("ppaction://hlinksldjump?")) {
-        return None;
-    }
-    if attribute(tag, "r:id").is_some_and(|r| !r.trim().is_empty()) {
-        return None;
-    }
-    let query = action.split_once('?').map_or("", |(_, q)| q);
-    let value = |key: &str| {
-        query
-            .split('&')
-            .filter_map(|pair| pair.split_once('='))
-            .find_map(|(k, v)| (k == key).then(|| v.trim().parse::<i64>().ok()))
-            .flatten()
-    };
-    let target = find(known, value("num"), value("sid"), value("cid"));
-    let mut tag = without(tag, "r:id");
-    tag = without(&tag, "action");
-    let (r_id, action) = match target {
-        Some(key) => {
-            let id = ids.next();
-            rels.push(Relationship {
-                id: id.clone(),
-                kind: SLIDE_RELATIONSHIP,
-                target: RelTarget::Product(ProductTarget::Unit(key.to_owned())),
-            });
-            (id, "ppaction://hlinksldjump")
+/// The action of a jump to the slide its relationship names.
+const SLIDE_JUMP: &str = "ppaction://hlinksldjump";
+/// The action of a link that does nothing.
+const NO_ACTION: &str = "ppaction://noaction";
+
+/// What a slide jump without a relationship names its slide by.
+struct Numbered {
+    num: Option<i64>,
+    sid: Option<i64>,
+    cid: Option<i64>,
+}
+
+impl Numbered {
+    /// What `tag` names its slide by, when it is a slide jump without a relationship.
+    fn of(tag: &str) -> Option<Numbered> {
+        let action = unescape(&attribute(tag, "action")?);
+        let query = match action.strip_prefix(SLIDE_JUMP)? {
+            "" => "",
+            rest => rest.strip_prefix('?')?,
+        };
+        if attribute(tag, "r:id").is_some_and(|r| !r.trim().is_empty()) {
+            return None;
         }
-        None => (String::new(), "ppaction://noaction"),
-    };
+        let value = |key: &str| {
+            query
+                .split('&')
+                .filter_map(|pair| pair.split_once('='))
+                .find_map(|(k, v)| (k == key).then(|| v.trim().parse::<i64>().ok()))
+                .flatten()
+        };
+        Some(Numbered {
+            num: value("num"),
+            sid: value("sid"),
+            cid: value("cid"),
+        })
+    }
+}
+
+/// `tag` with the relationship `id` and the action `action` in place of its own.
+fn linked(tag: &str, id: &str, action: &str) -> String {
+    let tag = without(&without(tag, "r:id"), "action");
     let closing = if tag.ends_with('/') { "/" } else { "" };
     let open = tag.trim_end_matches('/').trim_end();
-    Some(format!(
-        r#"{open} r:id="{r_id}" action="{action}"{closing}"#
-    ))
+    format!(r#"{open} r:id="{id}" action="{action}"{closing}"#)
 }
 
 /// The key of the slide a jump by `num`, `sid` and `cid` names, by PowerPoint's order.
@@ -271,6 +338,59 @@ mod tests {
         Known::of(
             slides.map(|(i, (id, creation))| (format!("s{}", i + 1), Some(id), Some(creation))),
         )
+    }
+
+    #[test]
+    fn a_jump_by_a_relationship_is_written_by_the_number_of_its_slide() {
+        let link =
+            |id: &str, action: &str| format!(r#"<a:hlinkClick r:id="{id}" tooltip="x"{action}/>"#);
+        let xml = [
+            link("rId1", r#" action="ppaction://hlinksldjump""#),
+            link("rId2", ""),
+        ]
+        .concat();
+        let written = numbered(&xml, |id| (id == "rId1").then_some(12));
+        assert_eq!(
+            written,
+            [
+                r#"<a:hlinkClick tooltip="x" r:id="" action="ppaction://hlinksldjump?num=12"/>"#
+                    .to_owned(),
+                link("rId2", ""),
+            ]
+            .concat()
+        );
+    }
+
+    #[test]
+    fn a_slide_apart_from_its_presentation_names_each_slide_by_the_place_of_its_number() {
+        let link = |action: &str| format!(r#"<a:hlinkClick r:id="" action="{action}"/>"#);
+        let jump = |query: &str| link(&format!("ppaction://hlinksldjump{query}"));
+        let said = "<a:t>ppaction://hlinksldjump?num=7</a:t>";
+        let xml = [
+            jump("?num=12"),
+            jump("?num=3&amp;sid=256&amp;cid=9"),
+            said.to_owned(),
+            jump("?num=12"),
+            jump("?num=0"),
+            jump(""),
+            jump("?num=99"),
+            link("ppaction://hlinkshowjump?jump=nextslide"),
+        ]
+        .concat();
+        let (apart, numbers) = apart(&xml, 2, 2, |number| number > 0);
+        assert_eq!(numbers, [12, 3]);
+        let expected = [
+            jump("?num=2"),
+            jump("?num=3"),
+            said.to_owned(),
+            jump("?num=2"),
+            link(NO_ACTION),
+            link(NO_ACTION),
+            link(NO_ACTION),
+            link("ppaction://hlinkshowjump?jump=nextslide"),
+        ]
+        .concat();
+        assert_eq!(apart, expected);
     }
 
     #[test]
