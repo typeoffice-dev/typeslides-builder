@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
 import chart_parts  # noqa: E402
+import crowded_parts  # noqa: E402
 import labelled_parts  # noqa: E402
 import turned_parts  # noqa: E402
 from probe_deck import LAYOUT_REL, Slide, deck_at, png, relationships, slide_xml, write_deck, xfrm  # noqa: E402
@@ -72,6 +73,7 @@ DECKS = {
     "pie-labels": labelled_parts.deck_pie_labels,
     "pie-fit": labelled_parts.deck_pie_fit,
     "pie-wide": labelled_parts.deck_pie_wide,
+    "crowded": crowded_parts.deck_crowded,
     "axes": labelled_parts.deck_axes,
     "crossed": labelled_parts.deck_crossed,
     "bars": chart_parts.deck_bars,
