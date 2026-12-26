@@ -146,6 +146,8 @@ mod sequence_start_tests;
 #[cfg(test)]
 mod stage_tests;
 #[cfg(test)]
+mod started_tests;
+#[cfg(test)]
 mod target_kinds_tests;
 #[cfg(test)]
 mod tests;

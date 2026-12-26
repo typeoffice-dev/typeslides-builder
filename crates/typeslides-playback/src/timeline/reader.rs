@@ -116,6 +116,13 @@ enum Names {
     Read,
 }
 
+/// The most time nodes one reading of a slide starts, those it starts anew each time something
+/// comes and those it reads for their names included. A child started anew has its own children
+/// started anew, so containers inside one another multiply what one click starts, and a start that a
+/// later one takes away counts all the same. The largest slide of the test corpus holds 82 nodes:
+/// this is all of them started 400 times over, and still read well before the next input.
+pub(super) const MAX_STARTED: usize = 1 << 15;
+
 /// What an effect node tells the behaviours under it.
 #[derive(Clone, Default)]
 pub(super) struct Context {
@@ -170,6 +177,10 @@ pub(super) struct Reader<'t> {
     /// Whether the strand being read holds a container open for a child that has not started.
     open: bool,
     names_read: Names,
+    /// How many nodes were to start; none past [`MAX_STARTED`] does.
+    started: usize,
+    /// How many the readings before this one were to.
+    before: usize,
 
     /// Where the reading before this one found the slide's nodes.
     pub(super) standing: Standing,
@@ -190,6 +201,8 @@ pub(super) struct Found {
     pub standing: Standing,
     /// Whether another reading that knows where the nodes stand may time some of them anew.
     pub again: bool,
+    /// How many nodes this reading and those before it were to start.
+    pub started: usize,
 }
 
 impl<'t> Reader<'t> {
@@ -229,6 +242,8 @@ impl<'t> Reader<'t> {
             awaits: BTreeSet::new(),
             open: false,
             names_read: Names::ToRead,
+            started: 0,
+            before: before.started,
             standing: before.standing,
             found: Standing::default(),
             lasting: BTreeSet::new(),
@@ -257,10 +272,14 @@ impl<'t> Reader<'t> {
 
     /// Ends the reading: what the next one starts from, and this reader's own findings.
     pub(super) fn found(&mut self) -> Found {
+        if self.started > MAX_STARTED {
+            self.unplayed(None, "effects started more often than a slide plays them");
+        }
         let standing = std::mem::take(&mut self.found);
         Found {
             texts: std::mem::take(&mut self.texts),
             again: self.missed && standing != self.standing,
+            started: self.before + self.started,
             standing,
         }
     }
@@ -531,7 +550,8 @@ impl Reader<'_> {
     }
 
     /// The time node `node`, started at `begin` in a container that starts at `parent`, and when
-    /// it starts and ends; `None` for one its container does not count.
+    /// it starts and ends; `None` for one its container does not count, and for every one past
+    /// [`MAX_STARTED`].
     pub(super) fn started(
         &mut self,
         node: &p::TimeNodeListChoiceChoice,
@@ -541,6 +561,10 @@ impl Reader<'_> {
         context: &Context,
     ) -> Option<NodeTime> {
         use p::TimeNodeListChoiceChoice as N;
+        self.started += 1;
+        if self.started > MAX_STARTED {
+            return None;
+        }
         let kind = match node {
             N::Par(_) => Kind::Parallel,
             N::Seq(_) => Kind::Sequence,
@@ -726,7 +750,11 @@ impl Reader<'_> {
         for node in nodes {
             let from = out.len();
             let Some(time) = self.node(node, at, times, out, context) else {
-                if kind == Kind::Sequence && out.len() == from && ends::time_node(node).is_some() {
+                if kind == Kind::Sequence
+                    && out.len() == from
+                    && ends::time_node(node).is_some()
+                    && self.started <= MAX_STARTED
+                {
                     self.unplayed(
                         None,
                         "a step of a p:seq inside a group that waits for a click",
