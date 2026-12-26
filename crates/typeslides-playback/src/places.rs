@@ -91,8 +91,8 @@ mod tests {
     fn a_shape_not_shown_holds_no_point_and_a_moved_one_holds_the_points_it_moved_to() {
         let path = r#"<p:animMotion origin="layout" path="M 0 0 L 0.25 0 E" pathEditMode="relative"><p:cBhvr><p:cTn id="21" dur="1000" fill="hold"/><p:tgtEl><p:spTgt spid="3"/></p:tgtEl><p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr></p:animMotion>"#;
         let boxes = [
-            rect(2, (0, 0, 1_270_000, 1_270_000), "FF0000"),
-            rect(3, (0, 2_540_000, 1_270_000, 1_270_000), "00FF00"),
+            rect(2, (0, 0, 90, 90), "FF0000"),
+            rect(3, (0, 180, 90, 90), "00FF00"),
         ];
         let clicks = [
             vec![fade(10, 2, 1000)],
@@ -109,10 +109,10 @@ mod tests {
 
         assert_eq!(at(0, 0, &faded, (50.0, 50.0)), None, "not on the slide yet");
         assert_eq!(at(1, 500, &faded, (50.0, 50.0)), Some((50.0, 50.0)));
-        assert!(close(at(1, 500, &moved, (50.0, 250.0)), (50.0, 250.0)));
-        // A quarter of the slide's 960 px to the right.
-        assert!(close(at(2, 1000, &moved, (290.0, 250.0)), (50.0, 250.0)));
-        assert!(close(at(2, 500, &moved, (170.0, 250.0)), (50.0, 250.0)));
+        assert!(close(at(1, 500, &moved, (50.0, 300.0)), (50.0, 300.0)));
+        // A quarter of the slide's 1280 px to the right.
+        assert!(close(at(2, 1000, &moved, (370.0, 300.0)), (50.0, 300.0)));
+        assert!(close(at(2, 500, &moved, (210.0, 300.0)), (50.0, 300.0)));
         assert_eq!(
             places(&timeline, &rest, &At::step(0, 0)).at_rest(&keys(&["another"]), (1.0, 2.0)),
             Some((1.0, 2.0)),
