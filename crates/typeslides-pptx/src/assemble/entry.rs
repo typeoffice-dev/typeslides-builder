@@ -79,10 +79,13 @@ fn name_files(deck: &Deck, slide_names: BTreeMap<String, String>) -> Result<Name
     let mut file_order: Vec<FileEntry> = Vec::new();
     let mut file_kinds: BTreeMap<String, RelKind> = BTreeMap::new();
     let mut taken: BTreeSet<String> = BTreeSet::new();
-    // The sound and video files named so far, by their bytes: a second file of the same bytes
+    // The sound and video files named so far, by their bytes and the extension of the name
+    // they took: a second file of the same bytes
     // takes the first one's part, as PowerPoint 16.114 keeps one file for two narrations of
     // the same recording when it saves (measured).
-    let mut media_bytes: Vec<(Arc<[u8]>, String)> = Vec::new();
+    let mut media: BTreeMap<(AssetId, String), String> = BTreeMap::new();
+    // The charts whose workbook has its place in the order.
+    let mut workbooks: BTreeSet<usize> = BTreeSet::new();
     // The names the deck's files keep, so a numbered name never takes one.
     let kept_names: BTreeSet<String> = deck
         .all_rels()
@@ -104,7 +107,7 @@ fn name_files(deck: &Deck, slide_names: BTreeMap<String, String>) -> Result<Name
     for (k, rels) in every.into_iter().enumerate() {
         for r in rels {
             if let (RelTarget::Workbook, Some(i)) = (&r.target, k.checked_sub(first_chart)) {
-                if !file_order.contains(&FileEntry::Workbook(i)) {
+                if workbooks.insert(i) {
                     file_order.push(FileEntry::Workbook(i));
                 }
                 continue;
@@ -120,17 +123,14 @@ fn name_files(deck: &Deck, slide_names: BTreeMap<String, String>) -> Result<Name
                 if file_content_type(&ext).is_none() {
                     return Err(AssembleError::UnknownFileType(path.clone()));
                 }
-                let media = matches!(r.kind, RelKind::Audio | RelKind::Video | RelKind::Media);
-                let bytes = match media {
-                    true => Some(write_phase::asset(deck, path, "the deck")?),
-                    false => None,
+                let content = match r.kind {
+                    RelKind::Audio | RelKind::Video | RelKind::Media => {
+                        Some(write_phase::content(deck, path, "the deck")?)
+                    }
+                    _ => None,
                 };
-                if let Some(same) = bytes.as_ref().and_then(|b| {
-                    media_bytes
-                        .iter()
-                        .find(|(held, name)| held == b && name.ends_with(&format!(".{ext}")))
-                }) {
-                    files.insert(path.clone(), same.1.clone());
+                if let Some(same) = content.and_then(|id| media.get(&(id, ext.clone()))) {
+                    files.insert(path.clone(), same.clone());
                     file_kinds.insert(path.clone(), r.kind);
                     continue;
                 }
@@ -154,8 +154,8 @@ fn name_files(deck: &Deck, slide_names: BTreeMap<String, String>) -> Result<Name
                     }
                 };
                 taken.insert(name.clone());
-                if let Some(b) = bytes {
-                    media_bytes.push((b, name.clone()));
+                if let (Some(id), Some((_, ext))) = (content, name.rsplit_once('.')) {
+                    media.insert((id, ext.to_owned()), name.clone());
                 }
                 files.insert(path.clone(), name);
                 file_kinds.insert(path.clone(), r.kind);

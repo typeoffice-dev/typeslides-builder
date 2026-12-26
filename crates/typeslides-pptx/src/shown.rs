@@ -8,7 +8,7 @@
 //! compressed data and all, is copied from the package as stored. A digital signature that
 //! signs a slide changed is dropped with a warning, as any edit of a part it signs drops it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::ops::Range;
 
@@ -128,6 +128,10 @@ pub(crate) fn slide_parts(entries: &mut Entries<'_>) -> Result<Vec<String>, Show
         .get(&rels_name(&presentation))?
         .ok_or_else(|| bad(format!("{presentation} has no relationships")))?;
     let rels = parse_rels(&presentation, &rels).map_err(|e| bad(e.to_string()))?;
+    let mut targets: HashMap<&str, &str> = HashMap::new();
+    for rel in rels.iter().filter(|rel| !rel.external) {
+        targets.entry(&rel.id).or_insert(&rel.target);
+    }
     let mut reader = Reader::from_reader(xml.as_slice());
     let mut buf = Vec::new();
     let mut parts = Vec::new();
@@ -169,12 +173,10 @@ pub(crate) fn slide_parts(entries: &mut Entries<'_>) -> Result<Vec<String>, Show
                 let id = id.ok_or_else(|| {
                     bad("a slide of the slide list names no relationship".to_string())
                 })?;
-                let target = rels
-                    .iter()
-                    .find(|r| r.id == id && !r.external)
-                    .map(|r| r.target.clone())
+                let target = targets
+                    .get(id.as_str())
                     .ok_or_else(|| bad(format!("relationship {id} is missing")))?;
-                parts.push(target);
+                parts.push((*target).to_owned());
             }
             Event::Eof => break,
             _ => {}
