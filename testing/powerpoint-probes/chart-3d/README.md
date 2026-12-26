@@ -125,6 +125,14 @@ PowerPoint 16.114 for Mac, macOS 26.6, Korean interface, PNGs by pdftocairo at 9
   the page, or under the axis's lowest point. Looked at from straight above, the value axis shrinks to
   a point: its marks run down, its names stand on its left, and the foot gives up the widest of them.
   Contours (`c:surfaceChart`, `kinds` slides 11 to 13) keep that axis's marks and room on the left.
+- **Axes that cross elsewhere** (`axes`, `crossed`, 2026-12-26): the value axis stands where it crosses the
+  categories, and the categories' and the series' axes at the height they cross the values at. An axis
+  turned over starts at the box's far end and takes there what crosses it. Where the categories' axis
+  crosses off the floor, the floor's two near edges and all four sides of the box's section at that height
+  are drawn, the near two over the series and the two at the walls behind them. At the box's top it runs
+  along the back wall and the series' axis along the side wall, their names over them. Names beside an axis
+  inside the box take no room; names at `low` and `high` stand at the box's edge there and leave the axis
+  where it is. The plots of 32 slides and every name of their axes lie within 0.6 pt of it.
 - **Labels of points** (`labels`, 2026-12-26): a column's label stands against the upright rectangle
   that the end of its value on the front's first side and its foot on the second span on the page, as
   one of a flat column of that shape does, whatever the bar's shape and the view, within 0.1 pt; a
