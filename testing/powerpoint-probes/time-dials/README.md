@@ -327,6 +327,18 @@ paths, slants and changes of three values.
   of its last stretch (0.4 points; by the last stretch 4).
 - Width and height of a growth each bounce by their own change.
 
+### Where a change starts
+
+`targets.py` states a start, an end and a distance in each way there is, in 4000 ms, a show recorded.
+
+- A turn from 20 degrees by 90 goes from 20 to 110, as a `p:animRot` and as a `p:anim` of
+  `style.rotation`. A stretch from 50 % by 150 % goes from 0.5 to 0.75 of the size: `by` is a factor of
+  the start.
+- Without a start a turn sets out from 0 and a stretch from the whole size. A `p:animRot` adds to the
+  turn the shape stands at: to 90 or by 90, one that stands at 30 ends at 120.
+- `accumulate="always"` changes nothing: a turn by 60 played twice goes from 0 to 60 both times, and with
+  a reversal back to 0. Stretches, paths and `ppt_x` start over in the same way.
+
 ### Ranges of characters
 
 `letters.py` aims turns, growths, moves, fades and colours at `p:charRg` ranges of a text; `pieces`

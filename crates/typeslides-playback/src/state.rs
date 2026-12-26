@@ -507,23 +507,24 @@ pub(crate) fn state(
                 }
             }
             Action::Rotate { from, to, by } => {
-                let (start, change) = match (from, to, by) {
-                    (_, _, Some(by)) if to.is_none() => (0.0, *by),
-                    (Some(from), Some(to), _) => (*from, to - from),
-                    (None, Some(to), _) => (0.0, *to),
-                    _ => (0.0, 0.0),
+                let start = from.unwrap_or(0.0);
+                let (start, change) = match (to, by) {
+                    (Some(to), _) => (start, to - start),
+                    (None, Some(by)) => (start, *by),
+                    (None, None) => (0.0, 0.0),
                 };
                 shape.rot += start + change * progress + past(change);
             }
             Action::Command(_) | Action::Nothing => {}
             Action::Scale { from, to, by } => {
-                let axis = |f: Option<f64>, t: Option<f64>, b: Option<f64>| match (f, t, b) {
-                    (_, _, Some(b)) if t.is_none() => 1.0 + (b - 1.0) * progress + past(b - 1.0),
-                    (f, Some(t), _) => {
-                        let f = f.unwrap_or(1.0);
-                        f + (t - f) * progress + past(t - f)
-                    }
-                    _ => 1.0,
+                let axis = |f: Option<f64>, t: Option<f64>, b: Option<f64>| {
+                    let start = f.unwrap_or(1.0);
+                    let end = match (t, b) {
+                        (Some(t), _) => t,
+                        (None, Some(b)) => start * b,
+                        (None, None) => return 1.0,
+                    };
+                    start + (end - start) * progress + past(end - start)
                 };
                 shape.scale.0 *= axis(from.map(|p| p.x), to.map(|p| p.x), by.map(|p| p.x));
                 shape.scale.1 *= axis(from.map(|p| p.y), to.map(|p| p.y), by.map(|p| p.y));

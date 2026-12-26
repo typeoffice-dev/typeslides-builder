@@ -298,6 +298,24 @@ impl Reader<'_> {
                         formula: None,
                     });
                 }
+                (Some(from), None, Some(by)) if property.is_number() => {
+                    // It ends as far on from where it starts.
+                    let end = match (&from, &by) {
+                        (Value::Number(from), Value::Number(by)) => Value::Number(from + by),
+                        _ => text_value(&format!(
+                            "({})+({})",
+                            b.from.as_deref().unwrap_or_default(),
+                            b.by.as_deref().unwrap_or_default()
+                        )),
+                    };
+                    for (at, value) in [(0.0, from), (1.0, end)] {
+                        keys.push(Key {
+                            at,
+                            value,
+                            formula: None,
+                        });
+                    }
+                }
                 (_, None, Some(by)) => {
                     keys.push(Key {
                         at: 0.0,
