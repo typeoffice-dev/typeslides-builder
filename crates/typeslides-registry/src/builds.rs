@@ -26,6 +26,7 @@ use crate::Registry;
 use crate::library::{
     Listed, ParagraphText, ShapeText, TEXT_BUILDS, TOGETHER, divided, started, target,
 };
+use crate::restructure::LIFTED_COMPONENTS;
 use typecore_registry::diagnostic::{Code, Problem};
 use typecore_registry::node::{Child, Node, Prop, object};
 use typecore_registry::write::Writer;
@@ -136,9 +137,7 @@ impl<'a> Shapes<'a> {
             has_text(node).then(|| Build::Text {
                 background: has_background(node),
             })
-        } else if node.component == frame
-            || ["Chart", "ExtendedChart", "SmartArt"].contains(&node.component.as_str())
-        {
+        } else if node.component == frame || LIFTED_COMPONENTS.contains(&node.component.as_str()) {
             Some(Build::Graphic)
         } else {
             None

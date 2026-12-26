@@ -14,7 +14,7 @@ use crate::builds::{Shapes, add_build_list};
 use crate::convenience;
 use crate::deck::{default_shape_tree, part_defaults};
 use typecore_registry::diagnostic::Diagnostic;
-use typecore_registry::node::{Child, Node, Prop, Shared};
+use typecore_registry::node::{Child, Node, Prop, Shared, object};
 use typecore_registry::write::Writer;
 
 /// What a part's shape tree writes, as P1 compares it: the tree's XML, and the canonical
@@ -61,7 +61,8 @@ impl Registry {
     /// deck path, which a `Preserved` entry is written from.
     ///
     /// An entry the deck builder lifts into a part of its own (a chart, a diagram) stands in
-    /// the tree as a shape of its key, so references to it resolve; its own content is
+    /// the tree as an empty graphic frame of its key, so references to it resolve and an effect
+    /// on it is built as one; its own content is
     /// compared in its canonical form ([`ShapeTreeProof::lifted`]).
     pub fn shape_tree_xml(
         &self,
@@ -112,8 +113,8 @@ impl Registry {
         preserved: &BTreeMap<String, String>,
         language: Option<&str>,
     ) -> Result<String, Vec<Diagnostic>> {
-        // The lifted entries stand in the slide as shapes of their key; their forms are not
-        // compared here.
+        // The lifted entries stand in the slide as empty frames of their key; their forms are
+        // not compared here.
         let mut slide = Node::new("Slide");
         slide.children = entries.iter().map(|c| self.stub_lifted(c, None)).collect();
         let timing_component = self.component_name("p:CT_SlideTiming");
@@ -163,7 +164,7 @@ impl Registry {
         Some(Child::from(node))
     }
 
-    /// `child` with every lifted entry in it replaced by a shape of its key, the entry's
+    /// `child` with every lifted entry in it replaced by an empty frame of its key, the entry's
     /// canonical form added to `lifted` in document order when `forms` is given.
     pub(crate) fn stub_lifted(
         &self,
@@ -187,8 +188,13 @@ impl Registry {
                     .1;
                 lifted.push(form.clone());
             }
-            let mut stub = Node::new("Shape");
+            let mut stub = Node::new(self.component_name("p:CT_GraphicalObjectFrame"));
             stub.key = node.key.clone();
+            // What it shows is a part of its own, so its graphic names no kind of content; a part
+            // whose graphic states none does not write.
+            let unnamed = object([("uri", Prop::String(String::new()))]);
+            let graphic = object([("graphicData", unnamed)]);
+            stub.props.insert("graphic".to_owned(), graphic);
             return Child::from(stub);
         }
         // A group, and alternate content with its branches, hold shape-tree elements.

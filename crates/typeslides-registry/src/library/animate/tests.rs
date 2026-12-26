@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::restructure::LIFTED_COMPONENTS;
 use crate::{PRESENTATION_COMPONENTS, Registry};
 use typecore_registry::diagnostic::Diagnostic;
 use typecore_registry::node::{Child, Node, Prop, object};
@@ -58,6 +59,20 @@ fn written(
         &BTreeMap::new(),
         language,
     )
+}
+
+/// PowerPoint builds what stands in a graphic frame as one, and the slide an imported timing is
+/// compared with says so of a chart, a diagram and an embedded object, which are lifted out of it.
+#[test]
+fn an_effect_on_what_stands_in_a_graphic_frame_is_built_as_one() {
+    let call = animate(vec![effect("Fade", &[])]);
+    for component in LIFTED_COMPONENTS {
+        let shapes = [Child::from(Node::new(*component).keyed("box"))];
+        let xml = written(&shapes, &call, None).unwrap_or_else(|f| panic!("{component}: {f:?}"));
+        let id = quoted(&xml, r#"<p:spTgt spid=""#)[0];
+        let built = format!(r#"<p:bldGraphic spid="{id}" grpId="0"><p:bldAsOne/></p:bldGraphic>"#);
+        assert!(xml.contains(&built), "{component}: {xml}");
+    }
 }
 
 /// The slide's `p:timing`.
