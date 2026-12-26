@@ -253,7 +253,25 @@ def row_groups():
                             metallic=float(c.pop("metallic", 0)), rings=48, segments=96),
                  camera=camera(pos=(0, 0, 2 * M), ortho=1100000), trans=trans(), viewport=objvp(3657600),
                  box=(3, 1.75, 4, 4))
+    groups["metal"] = metal()
     return groups
+
+
+def metal():
+    """The red metal of the case `metal` as a sphere and as its box, under its lights, those without the
+    ambient one, and the ambient one alone."""
+    ambient, points = DEFAULT_LIGHTS.split("</am3d:ambientLight>", 1)
+    ambient += "</am3d:ambientLight>"
+    dark = ambient.replace('n="500000"', 'n="0"')
+    out = []
+    for lit, lights in (("all lights", DEFAULT_LIGHTS), ("no ambient light", dark + points), ("ambient light alone", ambient)):
+        out.append(dict(name=f"metal sphere, {lit}", lights=lights, camera=camera(pos=(0, 0, 2 * M), ortho=1100000), trans=trans(),
+                        model=dict(sphere=True, colour=RED[0], roughness=0.3, metallic=1.0, rings=48, segments=96)))
+        out.append(dict(name=f"metal box, {lit}", lights=lights, camera=camera(), trans=trans(rot=(20, 30, 0)),
+                        model=dict(colours=RED, metallic=1.0, roughness=0.3)))
+    for c in out:
+        c.update(viewport=objvp(3657600), box=(3, 1.75, 4, 4))
+    return out
 
 
 def vrt_cases():
