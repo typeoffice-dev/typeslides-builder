@@ -346,6 +346,80 @@ def effect_cases():
     return out
 
 
+def group_cases():
+    """Effects of a group whose children touch or lie over one another, and scaled shadows of words."""
+    out = []
+    whole = (60, 40, 600, 200)
+
+    def add(name, tree):
+        out.append((name, tree, {"box": whole, "reflection": {}}))
+
+    def fill(colour):
+        return f'<a:solidFill><a:srgbClr val="{colour}"/></a:solidFill>'
+
+    def shadow(colour, dist, dir, more="", turns=0):
+        return (
+            f'<a:outerShdw blurRad="0" dist="{dist * E}" dir="{dir * 60000}" {more} rotWithShape="{turns}">'
+            f'<a:srgbClr val="{colour}"/></a:outerShdw>'
+        )
+
+    def glow(colour, radius):
+        return f'<a:glow rad="{radius * E}"><a:srgbClr val="{colour}"/></a:glow>'
+
+    def two(effects, gap=0, first="", second=""):
+        """A red child and a blue one drawn after it, `gap` points to its right."""
+        return group(whole, effects, [
+            shape(box=(100, 80, 200, 80), fill=fill("FF0000"), effects=first, ident=3),
+            shape(box=(300 + gap, 80, 200, 80), fill=fill("0000FF"), effects=second, ident=4),
+        ])
+
+    add("a shadow 40 pt to the left", two(shadow("808080", 40, 180)))
+    add("a shadow 40 pt to the right", two(shadow("808080", 40, 0)))
+    add("a glow of 20 pt, 10 pt apart", two(glow("00C000", 20), 10))
+    add("a soft edge of 20 pt", two(f'<a:softEdge rad="{20 * E}"/>'))
+    add("an inner shadow 20 pt", two(f'<a:innerShdw blurRad="0" dist="{20 * E}" dir="0"><a:srgbClr val="808080"/></a:innerShdw>'))
+    add("a shadow, a child with a glow", two(shadow("808080", 60, 90), 60, glow("00C000", 20)))
+    add("a shadow, a child with a shadow", two(shadow("808080", 60, 90), 60, shadow("00C000", 30, 90)))
+    inner = two(shadow("00C000", 30, 90))
+    add("a group in a group, both with a shadow", group(whole, shadow("808080", 60, 90), [inner]))
+    for turns in (0, 1):
+        turned = two(shadow("808080", 60, 90, turns=turns)).replace("<a:xfrm>", '<a:xfrm rot="1800000">', 1)
+        add(f"turned by 30, a shadow, rotWithShape {turns}", turned)
+        turned = two(reflection(rotWithShape=turns)[1]).replace("<a:xfrm>", '<a:xfrm rot="1800000">', 1)
+        add(f"turned by 30, a reflection, rotWithShape {turns}", turned)
+    oval = shape(box=(200, 100, 200, 40), geometry=rect("ellipse"), fill=BLACK, rot=45, ident=3)
+    add("an ellipse turned by 45, a reflection", group(whole, reflection()[1], [oval]))
+    add("a shadow and a glow", two(glow("00C000", 20) + shadow("808080", 60, 90), 60))
+    add("a child half transparent, a shadow", two(shadow("808080", 20, 90)).replace('<a:srgbClr val="0000FF"/>', '<a:srgbClr val="0000FF"><a:alpha val="50000"/></a:srgbClr>'))
+    # Which of two effects lies over the other: a red shape on its grey shadow and its reflection.
+    for name, more in (("moved", ""), ("half as wide", 'sx="50000" algn="b"')):
+        effects = shadow("808080", 40, 90, more) + reflection()[1]
+        add(f"a shadow {name} and a reflection", shape(box=(100, 80, 200, 80), fill=fill("FF0000"), effects=effects))
+    # Words of a shape without a fill whose shadow is scaled or leans.
+    words = body([WORDS], 40, "b")
+    for name, more in (
+        ("half as high", 'sy="50000" algn="bl"'),
+        ("half as wide again", 'sx="150000" algn="bl"'),
+        ("leaning by 20 degrees", 'kx="1200000" algn="bl"'),
+        ("turned over", 'sy="-100000" algn="bl"'),
+    ):
+        cast = shadow("808080", 60, 90, more)
+        add(f"words, a shadow {name}", shape(box=(60, 40, 600, 80), effects=cast, text=words))
+        add(f"words in an outline, a shadow {name}", shape(box=(60, 40, 600, 80), line=outline(2), effects=cast, text=words))
+    add("filled, words, a shadow half as high", shape(box=(60, 40, 600, 80), fill=fill("FF0000"), effects=shadow("808080", 60, 90, 'sy="50000" algn="bl"'), text=words))
+    # A run's reflection fading across the slide, and one of a highlighted run.
+    def own(name, text, size, highlight="", **given):
+        made = body([[run(text, size, reflection(**given)[1])]], size, "t")
+        if highlight:
+            made = made.replace('<a:latin', f'<a:highlight><a:srgbClr val="{highlight}"/></a:highlight><a:latin', 1)
+        add(name, shape(box=(60, 40, 600, 200), text=made))
+
+    for text, size, along in (("HHH", 60, 0), (WORDS, 40, 0), (WORDS, 60, 45), (WORDS, 60, 180), (WORDS, 60, 270)):
+        own(f"a run of {len(text)} letters of {size} pt, fade along {along}", text, size, fadeDir=along * 60000)
+    own("a run highlighted", WORDS, 60, "FFC000")
+    return out
+
+
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
@@ -353,7 +427,7 @@ def main():
     plain = relationships(layout)
     pictured = relationships(layout, ("rId2", IMAGE_REL, "../media/black.png"))
     black = {"black.png": png(8, 2, lambda x, y: (0, 0, 0))}
-    decks = {"reflections": cases(), "reflected-text": text_cases(), "reflected-effects": effect_cases()}
+    decks = {"reflections": cases(), "reflected-text": text_cases(), "reflected-effects": effect_cases(), "grouped-effects": group_cases()}
     for deck, made in decks.items():
         slides = [
             Slide(slide_xml(tree), pictured, black) if "r:embed" in tree else Slide(slide_xml(tree), plain)
