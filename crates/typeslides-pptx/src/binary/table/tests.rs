@@ -1,5 +1,7 @@
 //! The grid the shapes of a table give.
 
+use std::cell::Cell;
+
 use super::super::sheet::Shape;
 use super::{LINE, Side, Table};
 
@@ -35,7 +37,7 @@ fn cells() -> Vec<Shape> {
 
 #[test]
 fn the_edges_of_the_cells_give_the_grid_and_a_wide_cell_spans_it() {
-    let table = Table::of(&group(cells()), 100).expect("a table");
+    let table = Table::of(&group(cells()), 100, &Cell::new(100)).expect("a table");
     assert_eq!(table.columns, [100, 100, 100]);
     assert_eq!(table.rows, [40, 60]);
     let spans: Vec<_> = table.places.iter().map(|p| (p.cell, p.span)).collect();
@@ -63,7 +65,7 @@ fn a_line_is_the_border_of_the_cells_on_both_its_sides() {
     let mut up = shape(LINE, [200, 40, 100, 60]);
     up.flip_v = true;
     shapes.push(up);
-    let table = Table::of(&group(shapes), 100).expect("a table");
+    let table = Table::of(&group(shapes), 100, &Cell::new(100)).expect("a table");
     let border = |place: usize, side: Side| table.places[place].borders[side as usize];
     assert_eq!(border(2, Side::Bottom), Some(5));
     assert_eq!(border(5, Side::Top), Some(5));
@@ -81,7 +83,7 @@ fn a_cell_over_several_places_takes_the_lines_of_its_far_edges() {
     shapes.push(shape(LINE, [200, 0, 0, 40]));
     shapes.push(shape(LINE, [0, 40, 100, 0]));
     shapes.push(shape(LINE, [100, 40, 100, 0]));
-    let table = Table::of(&group(shapes), 100).expect("a table");
+    let table = Table::of(&group(shapes), 100, &Cell::new(100)).expect("a table");
     assert_eq!(table.lines(0), [None, Some(5), None, Some(6), None, None]);
 }
 
@@ -89,23 +91,50 @@ fn a_cell_over_several_places_takes_the_lines_of_its_far_edges() {
 fn shapes_that_overlap_or_leave_a_gap_are_no_table() {
     let mut twice = cells();
     twice.push(shape(1, [0, 0, 100, 40]));
-    assert!(Table::of(&group(twice), 100).is_none());
+    let table = |shapes| Table::of(&group(shapes), 100, &Cell::new(100));
+    assert!(table(twice).is_none());
     let mut gap = cells();
     gap.pop();
-    assert!(Table::of(&group(gap), 100).is_none());
-    assert!(Table::of(&group(Vec::new()), 100).is_none());
+    assert!(table(gap).is_none());
+    assert!(table(Vec::new()).is_none());
 }
 
 #[test]
 fn a_grid_of_more_places_than_the_part_can_hold_is_no_table() {
     // Each cell has edges of its own, so the grid grows with the square of the cells.
     let steps = (0..1000).map(|i| shape(1, [i, i, 1, 1])).collect();
-    assert!(Table::of(&group(steps), 10_000).is_none());
+    assert!(Table::of(&group(steps), 10_000, &Cell::new(usize::MAX)).is_none());
 }
 
 #[test]
 fn borders_drawn_over_and_over_end_the_reading() {
     let mut shapes = cells();
     shapes.extend((0..1000).map(|_| shape(LINE, [0, 0, 300, 0])));
-    assert!(Table::of(&group(shapes), 100).is_none());
+    assert!(Table::of(&group(shapes), 100, &Cell::new(100)).is_none());
+}
+
+/// A hundred cells on a diagonal, whose edges state a grid of ten thousand places.
+fn diagonal() -> Vec<Shape> {
+    (0..100).map(|i| shape(1, [i, i, 1, 1])).collect()
+}
+
+#[test]
+fn a_grid_the_cells_cannot_fill_is_not_made() {
+    let steps = Cell::new(10_000);
+    assert!(Table::of(&group(diagonal()), 10_000, &steps).is_none());
+    assert_eq!(steps.get(), 10_000);
+}
+
+#[test]
+fn groups_that_are_no_table_draw_on_the_steps_of_all() {
+    // A cell over every row but the last covers as many places as the others leave empty.
+    let mut shapes = diagonal();
+    shapes.push(shape(1, [0, 0, 100, 99]));
+    let group_of_all = group(shapes);
+    let steps = Cell::new(25_000);
+    for left in [15_000, 5_000, 5_000] {
+        assert!(Table::of(&group_of_all, 10_000, &steps).is_none());
+        assert_eq!(steps.get(), left);
+    }
+    assert!(Table::of(&group(cells()), 10_000, &steps).is_some());
 }

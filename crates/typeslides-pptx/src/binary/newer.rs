@@ -12,15 +12,19 @@ mod whole;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
 
 use sha1::{Digest, Sha1};
 use typecore_model::schema::a;
 use typecore_ooxml::write_fragment;
-use typecore_package::limits::{Limit, LimitExceeded, ReadLimits, UnzipError, unzip};
+use typecore_package::limits::{
+    Inflated, Limit, LimitExceeded, ReadLimits, UnzipError, unzip_after,
+};
 use typeslides_model::read_part;
 use typeslides_model::schema::p;
 
-use super::xml::Rels;
+use super::held::Held;
+use super::xml::{REL_HYPERLINK, REL_IMAGE, Rels};
 use crate::assemble::content_type;
 use crate::diagram_drawing;
 use crate::disassemble::{RawRel, parse_rels, rels_name};
@@ -30,10 +34,28 @@ use crate::merge::rename_ids;
 const ENTRIES: u64 = 256;
 
 /// The most relationships one part of a copy states: a shape names a picture or a diagram's parts.
-const RELATIONSHIPS: usize = 256;
+const RELATIONSHIPS: u64 = 256;
 
 /// How far the parts of a copy are followed: a diagram's drawing names its pictures.
 const DEPTH: usize = 2;
+
+/// What a copy is called where a limit names what passed it.
+const NAME: &str = "PowerPoint Document";
+
+/// The types of the relationships what a copy holds may have in the package, a strict file's
+/// among them by the name they end with.
+const KINDS: [&str; 7] = [
+    REL_IMAGE,
+    REL_HYPERLINK,
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramData",
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramLayout",
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramQuickStyle",
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramColors",
+    diagram_drawing::REL,
+];
+
+/// What the types of the relationships of a strict file begin with.
+const STRICT: &str = "http://purl.oclc.org/ooxml/officeDocument/relationships/";
 
 /// How a shape of the older format looks by its newer copy.
 #[derive(Debug, PartialEq, Eq)]
@@ -57,24 +79,26 @@ pub(crate) struct Added {
     pub parts: Vec<(String, Vec<u8>)>,
     /// The parts that state a content type of their own, with it.
     pub content_types: Vec<(String, String)>,
-    bytes: u64,
     /// The part each content went to, by its digest.
     known: HashMap<[u8; 20], String>,
 }
 
-/// The newer copies of a presentation. What they unpack to and what they add to the package are
-/// each held to what a package may hold.
+/// The newer copies of a presentation. What they unpack to draws on what the conversion holds, and
+/// what is read of them as XML runs on over all of them against the limit of a package.
 #[derive(Debug, Default)]
 pub(crate) struct Copies {
-    limits: ReadLimits,
-    unpacked: Cell<u64>,
+    held: Rc<Held>,
+    unpacked: Cell<Inflated>,
     added: RefCell<Added>,
     exceeded: RefCell<Option<LimitExceeded>>,
 }
 
 /// One copy's package.
-struct Opened {
+struct Opened<'a> {
+    copies: &'a Copies,
     parts: BTreeMap<String, Vec<u8>>,
+    /// The part of the presentation's package each part went to, by its name and what it is there.
+    taken: RefCell<BTreeMap<(String, &'static str), String>>,
 }
 
 /// The relationships `xml` names, by the attributes of the relationships' namespace.
@@ -90,14 +114,20 @@ fn named(xml: &str) -> BTreeSet<&str> {
         .collect()
 }
 
-impl Opened {
-    /// The relationships of `part`; none when they are more than a part of a copy states.
+impl Opened<'_> {
+    /// The relationships of `part`.
     fn rels(&self, part: &str) -> Vec<RawRel> {
         self.parts
             .get(&rels_name(part))
             .and_then(|bytes| parse_rels(part, bytes).ok())
-            .filter(|rels| rels.len() <= RELATIONSHIPS)
             .unwrap_or_default()
+    }
+
+    /// The part `part`, to be read as XML whatever it is called.
+    fn xml(&self, part: String) -> Option<(String, &[u8])> {
+        let bytes = self.parts.get(&part)?;
+        self.copies.read_as_xml(&part, bytes)?;
+        Some((part, bytes))
     }
 
     /// The part the package leads to by a relationship of `kind`.
@@ -107,8 +137,7 @@ impl Opened {
             .into_iter()
             .find(|r| !r.external && r.kind.ends_with(kind))?
             .target;
-        let bytes = self.parts.get(&part)?;
-        Some((part, bytes))
+        self.xml(part)
     }
 
     /// The theme of a theme's package, which its theme manager names.
@@ -119,9 +148,19 @@ impl Opened {
             .into_iter()
             .find(|r| !r.external && r.kind.ends_with("/theme"))?
             .target;
-        let bytes = self.parts.get(&part)?;
-        Some((part, bytes))
+        self.xml(part)
     }
+}
+
+/// The type in the package of a relationship a copy states as `kind`; none for one that nothing a
+/// copy holds has.
+fn linked_kind(kind: &str) -> Option<&'static str> {
+    KINDS.into_iter().find(|known| {
+        *known == kind
+            || kind
+                .strip_prefix(STRICT)
+                .is_some_and(|name| known.rsplit('/').next() == Some(name))
+    })
 }
 
 /// The name and the content type a diagram's part takes, by its relationship.
@@ -147,9 +186,9 @@ fn picture_extension(name: &str) -> Option<&'static str> {
 }
 
 impl Copies {
-    pub fn new(limits: &ReadLimits) -> Copies {
+    pub fn new(held: Rc<Held>) -> Copies {
         Copies {
-            limits: *limits,
+            held,
             ..Copies::default()
         }
     }
@@ -224,33 +263,55 @@ impl Copies {
         }
     }
 
-    /// The package `data`; none when it is not one, or once a limit was passed.
-    fn open(&self, data: &[u8]) -> Option<Opened> {
+    /// What `outcome` holds; none once a limit was passed, which the first one refused states.
+    fn within<T>(&self, outcome: Result<T, LimitExceeded>) -> Option<T> {
+        outcome
+            .map_err(|limit| {
+                self.exceeded.borrow_mut().get_or_insert(limit);
+            })
+            .ok()
+    }
+
+    /// Counts `bytes`, the part `name`, as one that is about to be read as XML; none past what may
+    /// be.
+    fn read_as_xml(&self, name: &str, bytes: &[u8]) -> Option<()> {
+        let mut unpacked = self.unpacked.get();
+        let counted = unpacked.read_as_xml(name, bytes.len() as u64, self.held.limits());
+        self.unpacked.set(unpacked);
+        self.within(counted)
+    }
+
+    /// The package `data`; none when it is not one, or once a limit was passed. What it inflates to
+    /// counts, one that cannot be read included.
+    fn open(&self, data: &[u8]) -> Option<Opened<'_>> {
         if self.exceeded.borrow().is_some() {
             return None;
         }
-        let left = self.limits.total_bytes.saturating_sub(self.unpacked.get());
+        let mut unpacked = self.unpacked.get();
+        let before = unpacked.bytes();
         let limits = ReadLimits {
-            total_bytes: left,
-            entries: self.limits.entries.min(ENTRIES),
-            ..self.limits
+            total_bytes: before.saturating_add(self.held.left()),
+            entries: self.held.limits().entries.min(ENTRIES),
+            relationships: self.held.limits().relationships.min(RELATIONSHIPS),
+            ..*self.held.limits()
         };
-        match unzip(data, &limits) {
-            Ok(parts) => {
-                let unpacked: u64 = parts.iter().map(|(_, bytes)| bytes.len() as u64).sum();
-                self.unpacked.set(self.unpacked.get() + unpacked);
-                Some(Opened {
-                    parts: parts.into_iter().collect(),
-                })
-            }
+        let read = unzip_after(data, &limits, &mut unpacked);
+        self.unpacked.set(unpacked);
+        self.within(self.held.take(NAME, unpacked.bytes() - before))?;
+        match read {
+            Ok(parts) => Some(Opened {
+                copies: self,
+                parts: parts.into_iter().collect(),
+                taken: RefCell::default(),
+            }),
+            // More relationships than a part of a copy states: no copy PowerPoint made.
+            Err(UnzipError::Limit(limit)) if limit.limit == Limit::Relationships => None,
             Err(UnzipError::Limit(limit)) => {
                 let bound = match limit.limit {
-                    Limit::TotalBytes => self.limits.total_bytes,
+                    Limit::TotalBytes => self.held.limits().loaded_bytes,
                     _ => limit.bound,
                 };
-                self.exceeded
-                    .replace(Some(LimitExceeded { bound, ..limit }));
-                None
+                self.within(Err(LimitExceeded { bound, ..limit }))
             }
             Err(UnzipError::Zip(_) | UnzipError::Io(_)) => None,
         }
@@ -259,7 +320,13 @@ impl Copies {
     /// `xml` of the part `part` with the relationships it names made those of `rels`, and their
     /// parts taken into the package. None when it names one that is absent or of a kind no shape
     /// has.
-    fn linked(&self, opened: &Opened, part: &str, xml: String, rels: &mut Rels) -> Option<String> {
+    fn linked(
+        &self,
+        opened: &Opened<'_>,
+        part: &str,
+        xml: String,
+        rels: &mut Rels,
+    ) -> Option<String> {
         let mut renames: Vec<(String, String)> = Vec::new();
         let mut data = None;
         let mut named = named(&xml);
@@ -294,33 +361,45 @@ impl Copies {
     /// The identifier in `rels` of what `rel` leads to.
     fn added_rel(
         &self,
-        opened: &Opened,
+        opened: &Opened<'_>,
         rel: &RawRel,
         renames: &[(String, String)],
         rels: &mut Rels,
         depth: usize,
     ) -> Option<String> {
+        let kind = linked_kind(&rel.kind)?;
         if rel.external {
-            let kind = rel.kind.rsplit('/').next()?;
-            return matches!(kind, "hyperlink" | "image")
-                .then(|| rels.add(&rel.kind, &rel.target, true));
+            return matches!(kind, REL_HYPERLINK | REL_IMAGE)
+                .then(|| rels.add(kind, &rel.target, true));
         }
-        let part = self.added_part(opened, rel, renames, depth)?;
+        // A part is taken once, however many relationships lead to it.
+        let named = (rel.target.clone(), kind);
+        let taken = opened.taken.borrow().get(&named).cloned();
+        let part = match taken.filter(|_| renames.is_empty()) {
+            Some(part) => part,
+            None => {
+                let part = self.added_part(opened, &rel.target, kind, renames, depth)?;
+                opened.taken.borrow_mut().insert(named, part.clone());
+                part
+            }
+        };
         let target = format!("../{}", part.strip_prefix("ppt/")?);
-        Some(rels.add(&rel.kind, &target, false))
+        Some(rels.add(kind, &target, false))
     }
 
-    /// The part of the package that holds what `rel` leads to, with the parts that one names.
+    /// The part of the package that holds the part `target` of a copy, which a relationship of
+    /// `kind` leads to, with the parts that one names.
     fn added_part(
         &self,
-        opened: &Opened,
-        rel: &RawRel,
+        opened: &Opened<'_>,
+        target: &str,
+        kind: &str,
         renames: &[(String, String)],
         depth: usize,
     ) -> Option<String> {
-        let bytes = opened.parts.get(&rel.target)?;
-        if rel.kind.ends_with("/image") {
-            let extension = picture_extension(&rel.target)?;
+        let bytes = opened.parts.get(target)?;
+        if kind == REL_IMAGE {
+            let extension = picture_extension(target)?;
             let digest: [u8; 20] = Sha1::digest(bytes).into();
             if let Some(part) = self.added.borrow().known.get(&digest) {
                 return Some(part.clone());
@@ -329,10 +408,10 @@ impl Copies {
             self.added.borrow_mut().known.insert(digest, part.clone());
             return Some(part);
         }
-        let (name, content_type) = diagram_part(&rel.kind)?;
+        let (name, content_type) = diagram_part(kind)?;
         let mut own = Rels::default();
         let mut inner = Vec::new();
-        for r in opened.rels(&rel.target) {
+        for r in opened.rels(target) {
             let id = self.added_rel(opened, &r, &[], &mut own, depth.checked_sub(1)?)?;
             inner.push((r.id, id));
         }
@@ -356,23 +435,15 @@ impl Copies {
     fn push(&self, name: impl Fn(usize) -> String, bytes: Vec<u8>) -> Option<String> {
         let mut added = self.added.borrow_mut();
         let name = name(added.parts.len() + 1);
-        let total = added.bytes.saturating_add(bytes.len() as u64);
-        let passed = if total > self.limits.total_bytes {
-            Some((Limit::TotalBytes, self.limits.total_bytes))
-        } else if added.parts.len() as u64 >= self.limits.entries {
-            Some((Limit::Entries, self.limits.entries))
-        } else {
-            None
-        };
-        if let Some((limit, bound)) = passed {
-            self.exceeded.replace(Some(LimitExceeded {
-                limit,
+        self.within(self.held.take(&name, bytes.len() as u64))?;
+        let entries = self.held.limits().entries;
+        if added.parts.len() as u64 >= entries {
+            return self.within(Err(LimitExceeded {
+                limit: Limit::Entries,
                 part: Some(name),
-                bound,
+                bound: entries,
             }));
-            return None;
         }
-        added.bytes = total;
         added.parts.push((name.clone(), bytes));
         Some(name)
     }

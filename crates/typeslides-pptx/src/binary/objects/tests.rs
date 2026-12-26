@@ -6,6 +6,7 @@ use typecore_package::limits::{Limit, LimitExceeded, ReadLimits};
 
 use super::{linked_file, read_storage};
 use crate::PptxError;
+use crate::binary::held::Held;
 use crate::binary::record::{Record, kind};
 use crate::binary::test_records::{record as binary_record, utf16, words};
 
@@ -166,7 +167,8 @@ fn stored(instance: u16, data: &[u8], bound: u64) -> Result<Option<Vec<u8>>, Ppt
         part_bytes: bound,
         ..ReadLimits::default()
     };
-    read_storage(&record, "ppt/embeddings/oleObject1.bin", &limits)
+    let held = Held::new(&limits, 0);
+    read_storage(&record, "ppt/embeddings/oleObject1.bin", &held)
 }
 
 #[test]

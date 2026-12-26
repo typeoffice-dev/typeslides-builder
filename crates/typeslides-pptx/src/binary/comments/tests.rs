@@ -1,6 +1,6 @@
 use super::{Authors, comments_xml};
 use crate::binary::record::{Record, kind};
-use crate::binary::test_records::{atom, container, string, words};
+use crate::binary::test_records::{Listed, atom, container, string, words};
 
 /// A comment of `author` with the number `index`, made at `date` (year, month, weekday, day, hour,
 /// minute, second, millisecond).
@@ -30,7 +30,9 @@ fn a_comment_states_its_moment_only_when_it_is_one() {
     let blob = atom(kind::BINARY_TAG_DATA_BLOB, &comments);
     let (blob, _) = Record::read(&blob).unwrap();
     let mut authors = Authors::default();
-    let xml = comments_xml(&blob, &mut authors, "", "").expect("comments");
+    let listed = Listed::default();
+    let xml =
+        comments_xml(&blob, &mut authors, &listed.context(usize::MAX), "", "").expect("comments");
     assert_eq!(
         xml,
         "<p:cmLst ><p:cm authorId=\"1\" dt=\"2004-05-06T07:08:09.120\" idx=\"3\"><p:pos x=\"10\" y=\"20\"/><p:text>a &lt; b\nc</p:text></p:cm><p:cm authorId=\"2\" idx=\"1\"><p:pos x=\"10\" y=\"20\"/><p:text>a &lt; b\nc</p:text></p:cm><p:cm authorId=\"1\" idx=\"1\"><p:pos x=\"10\" y=\"20\"/><p:text>a &lt; b\nc</p:text></p:cm></p:cmLst>"
@@ -59,8 +61,10 @@ fn every_author_of_a_name_has_the_colour_first_stated_of_it() {
     let index = [stated("B", 4), stated("B", 5), stated("C", 6)].concat();
     let [comments, index] = [comments, index].map(|r| atom(kind::BINARY_TAG_DATA_BLOB, &r));
     let mut authors = Authors::default();
+    let listed = Listed::default();
     let (blob, _) = Record::read(&comments).unwrap();
-    let xml = comments_xml(&blob, &mut authors, "", "").expect("comments");
+    let xml =
+        comments_xml(&blob, &mut authors, &listed.context(usize::MAX), "", "").expect("comments");
     assert_eq!(
         xml.matches("dt=\"2004-02-29T07:08:09\"").count(),
         2,
@@ -84,6 +88,10 @@ fn a_page_without_comments_has_no_part_for_them() {
     let blob = atom(kind::BINARY_TAG_DATA_BLOB, &[]);
     let (blob, _) = Record::read(&blob).unwrap();
     let mut authors = Authors::default();
-    assert_eq!(comments_xml(&blob, &mut authors, "", ""), None);
+    let listed = Listed::default();
+    assert_eq!(
+        comments_xml(&blob, &mut authors, &listed.context(usize::MAX), "", ""),
+        None
+    );
     assert_eq!(authors.xml("", ""), None);
 }

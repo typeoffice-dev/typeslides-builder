@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use super::{NamedShows, settings_xml};
 use crate::binary::DEFAULT_SCHEME;
 use crate::binary::record::{Record, kind};
-use crate::binary::test_records::{atom, container, string, utf16, words};
+use crate::binary::test_records::{Listed, atom, container, string, utf16, words};
 use crate::binary::xml::Colors;
 
 /// The document with a show `name` of the slides `ids`.
@@ -32,11 +32,13 @@ fn a_named_show_leaves_out_the_slides_the_presentation_does_not_hold() {
     let bytes = document("A & B", &[258, 256, 999, 256]);
     let (doc, _) = Record::read(&bytes).unwrap();
     let rels = BTreeMap::from([(256, "rId2".to_string()), (258, "rId4".to_string())]);
+    let listed = Listed::default();
+    let cx = listed.context(usize::MAX);
     assert_eq!(
-        NamedShows::read(&doc).xml(&rels),
+        NamedShows::read(&doc).xml(&rels, &cx),
         "<p:custShowLst><p:custShow name=\"A &amp; B\" id=\"0\"><p:sldLst><p:sld r:id=\"rId4\"/><p:sld r:id=\"rId2\"/><p:sld r:id=\"rId2\"/></p:sldLst></p:custShow></p:custShowLst>"
     );
-    assert_eq!(NamedShows::default().xml(&rels), "");
+    assert_eq!(NamedShows::default().xml(&rels, &cx), "");
 }
 
 #[test]

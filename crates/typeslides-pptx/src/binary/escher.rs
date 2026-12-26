@@ -2,12 +2,13 @@
 //! tables and anchors, and the pictures of the blip store.
 
 use std::collections::BTreeMap;
-use std::io::Read;
 use std::sync::Arc;
 
-use super::record::{Record, kind, u16_at, u32_at};
+use super::document::exceeded;
+use super::held::Held;
+use super::record::{Record, kind, text_of, u16_at, u32_at};
 use crate::PptxError;
-use typecore_package::limits::{Limit, LimitExceeded, ReadLimits};
+use typecore_package::limits::Limit;
 
 /// A property table ([MS-ODRAW] 2.2.9 `OfficeArtFOPT`): each property's value and, for a
 /// complex property, its data. What a table leaves out has the default of the property itself:
@@ -85,17 +86,11 @@ impl Props {
         (v & (1 << (n + 16)) != 0).then_some(v & (1 << n) != 0)
     }
 
-    /// A UTF-16 string of a complex property, without its terminator.
+    /// A UTF-16 string of a complex property, without its terminator, as long as [`text_of`] reads.
     pub fn string(&self, id: u16) -> Option<String> {
-        let units: Vec<u16> = self
-            .complex(id)?
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|c| u16::from_le_bytes(*c))
-            .take_while(|u| *u != 0)
-            .collect();
-        Some(String::from_utf16_lossy(&units))
+        let (units, _) = self.complex(id)?.as_chunks::<2>();
+        let units = units.iter().map(|unit| u16::from_le_bytes(*unit));
+        Some(text_of(units.take_while(|unit| *unit != 0)))
     }
 }
 
@@ -281,122 +276,135 @@ impl<'a> ShapeRecord<'a> {
 
 /// A picture of the blip store, as the package will hold it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Picture {
+struct Picture {
     /// The extension of its part: `png`, `jpeg`, `emf`, `wmf`, `pict`, `bmp`, `tiff`.
-    pub extension: &'static str,
-    pub bytes: Vec<u8>,
+    extension: &'static str,
+    bytes: Vec<u8>,
 }
 
-/// The pictures of the blip store `bstore`, by their one-based index; an entry whose picture
-/// cannot be read is `None`.
+/// The pictures of a blip store.
+#[derive(Debug, Default)]
+pub(crate) struct Pictures {
+    /// Each picture's part, named by its place in the store.
+    pub parts: Vec<(String, Vec<u8>)>,
+    /// The part of the picture a shape names by a one-based index; none where it cannot be read.
+    pub names: Vec<Option<String>>,
+}
+
+/// The pictures of the blip store `bstore`, whose blips stand in it or in the stream `pictures`.
 ///
-/// Each picture is a part of the package written: one is bounded by `limits`' part bytes while
-/// it inflates, and all of them together by its total bytes, as reading the package's parts
-/// bounds them.
+/// A picture is read once, however many entries name its place in the stream, one that cannot be
+/// read included. Each is bounded by the bytes of a part while it inflates, and all of them draw on
+/// what the conversion holds.
 pub(crate) fn blip_store(
     bstore: Option<Record<'_>>,
     pictures: &[u8],
-    limits: &ReadLimits,
-) -> Result<Vec<Option<Picture>>, PptxError> {
-    let Some(bstore) = bstore else {
-        return Ok(Vec::new());
-    };
-    let mut total = 0u64;
-    let mut out = Vec::new();
-    for bse in bstore.children() {
-        let picture = (bse.kind == kind::FBSE)
-            .then(|| {
-                let offset = bse.u32(28)? as usize;
-                let name_len = bse.u8(33).unwrap_or(0) as usize;
-                // A blip saved inside the entry follows its fixed fields and name.
-                let embedded = bse.data.get(36 + name_len..).and_then(Record::read);
-                match embedded {
-                    Some((blip, _)) if (0xF018..=0xF117).contains(&blip.kind) => Some(blip),
-                    _ => Record::at(pictures, offset),
+    held: &Held,
+) -> Result<Pictures, PptxError> {
+    let mut out = Pictures::default();
+    // The part of the picture at each place in the stream.
+    let mut read: BTreeMap<usize, Option<String>> = BTreeMap::new();
+    for (i, bse) in bstore
+        .into_iter()
+        .flat_map(|bstore| bstore.children())
+        .enumerate()
+    {
+        let mut picture = |blip: Record<'_>| -> Result<Option<String>, PptxError> {
+            let name = format!("ppt/media/image{}", i + 1);
+            let Some(picture) = read_blip(&blip, &name, held)? else {
+                return Ok(None);
+            };
+            let name = format!("{name}.{}", picture.extension);
+            out.parts.push((name.clone(), picture.bytes));
+            Ok(Some(name))
+        };
+        // A blip saved inside the entry follows its fixed fields and name.
+        let inside = bse
+            .data
+            .get(36 + usize::from(bse.u8(33).unwrap_or(0))..)
+            .and_then(Record::read)
+            .map(|(blip, _)| blip)
+            .filter(|blip| (0xF018..=0xF117).contains(&blip.kind));
+        let name = match (bse.kind, bse.u32(28), inside) {
+            (kind::FBSE, Some(_), Some(blip)) => picture(blip)?,
+            (kind::FBSE, Some(offset), None) => {
+                let offset = offset as usize;
+                match read.get(&offset) {
+                    Some(name) => name.clone(),
+                    None => {
+                        let name = match Record::at(pictures, offset) {
+                            Some(blip) => picture(blip)?,
+                            None => None,
+                        };
+                        read.insert(offset, name.clone());
+                        name
+                    }
                 }
-            })
-            .flatten()
-            .and_then(|blip| read_blip(&blip, limits.part_bytes));
-        if let Some(p) = &picture {
-            let name = format!("ppt/media/image{}.{}", out.len() + 1, p.extension);
-            let len = p.bytes.len() as u64;
-            if len > limits.part_bytes {
-                return Err(exceeded(Limit::PartBytes, name, limits.part_bytes));
             }
-            total = total.saturating_add(len);
-            if total > limits.total_bytes {
-                return Err(exceeded(Limit::TotalBytes, name, limits.total_bytes));
-            }
-        }
-        out.push(picture);
+            _ => None,
+        };
+        out.names.push(name);
     }
     Ok(out)
 }
 
-fn exceeded(limit: Limit, part: String, bound: u64) -> PptxError {
-    PptxError::Limit(LimitExceeded {
-        limit,
-        part: Some(part),
-        bound,
-    })
-}
-
-/// The picture a blip record ([MS-ODRAW] 2.2.23) holds. A compressed metafile inflates to at
-/// most one byte past `bound`, so a picture past it is seen as such and refused by the caller.
-fn read_blip(blip: &Record<'_>, bound: u64) -> Option<Picture> {
+/// The picture a blip record ([MS-ODRAW] 2.2.23) holds, taken for the part `part`; refuses one past
+/// what a part may hold.
+fn read_blip(blip: &Record<'_>, part: &str, held: &Held) -> Result<Option<Picture>, PptxError> {
     // The instances that state a second identifier, per blip type.
     let two_ids = matches!(
         blip.instance,
         0x3D5 | 0x217 | 0x543 | 0x46B | 0x6E3 | 0x6E1 | 0x7A9 | 0x6E5
     );
     let ids = if two_ids { 32 } else { 16 };
-    let data = blip.data;
-    match blip.kind {
-        0xF01A..=0xF01C => {
-            let header = data.get(ids..ids + 34)?;
-            let compressed = header[32] == 0;
-            let body = data.get(ids + 34..)?;
-            let mut bytes = if compressed {
-                let mut out = Vec::new();
-                // One byte past the bound tells a picture past it from one that fills it.
-                flate2::read::ZlibDecoder::new(body)
-                    .take(bound.saturating_add(1))
-                    .read_to_end(&mut out)
-                    .ok()?;
-                out
-            } else {
-                body.to_vec()
-            };
-            let extension = match blip.kind {
-                0xF01A => "emf",
-                0xF01B => {
-                    // A WMF picture is stored without its placeable header; the header gives
-                    // the bounds the picture is played into.
-                    bytes = placeable_wmf(header, bytes);
-                    "wmf"
-                }
-                _ => {
-                    // A PICT file begins with a 512-byte header the record leaves out.
-                    let mut with_header = vec![0u8; 512];
-                    with_header.extend(bytes);
-                    bytes = with_header;
-                    "pict"
-                }
-            };
-            Some(Picture { extension, bytes })
-        }
-        0xF01D | 0xF02A | 0xF01E | 0xF01F | 0xF029 => {
-            let body = data.get(ids + 1..)?.to_vec();
-            let (extension, bytes) = match blip.kind {
-                0xF01E => ("png", body),
-                0xF01F => ("bmp", bmp_file(body)?),
-                0xF029 => ("tiff", body),
-                _ => ("jpeg", body),
-            };
-            Some(Picture { extension, bytes })
-        }
-        _ => None,
+    // A metafile states its bounds and whether it is deflated before its bytes, a bitmap one tag.
+    let (extension, metafile) = match blip.kind {
+        0xF01A => ("emf", true),
+        0xF01B => ("wmf", true),
+        0xF01C => ("pict", true),
+        0xF01D | 0xF02A => ("jpeg", false),
+        0xF01E => ("png", false),
+        0xF01F => ("bmp", false),
+        0xF029 => ("tiff", false),
+        _ => return Ok(None),
+    };
+    let start = ids + if metafile { 34 } else { 1 };
+    let (Some(header), Some(body)) = (blip.data.get(ids..start), blip.data.get(start..)) else {
+        return Ok(None);
+    };
+    let most = held.limits().part_bytes;
+    let bytes = if metafile && header[32] == 0 {
+        // One byte past the bound tells a picture past it from one that fills it.
+        held.inflate(part, body, most.saturating_add(1))
+            .map_err(PptxError::Limit)?
+    } else {
+        held.take(part, body.len() as u64)
+            .map_err(PptxError::Limit)?;
+        Some(body.to_vec())
+    };
+    let Some(bytes) = bytes else {
+        return Ok(None);
+    };
+    if bytes.len() as u64 > most {
+        return Err(exceeded(Limit::PartBytes, part, most));
     }
+    let bytes = match extension {
+        // A WMF picture is stored without its placeable header; the header gives the bounds the
+        // picture is played into.
+        "wmf" => placeable_wmf(header, bytes),
+        "pict" => {
+            // A PICT file begins with a 512-byte header the record leaves out.
+            let mut whole = vec![0u8; 512];
+            whole.extend(bytes);
+            whole
+        }
+        "bmp" => match bmp_file(bytes) {
+            Some(bytes) => bytes,
+            None => return Ok(None),
+        },
+        _ => bytes,
+    };
+    Ok(Some(Picture { extension, bytes }))
 }
 
 /// A Windows bitmap file from a device-independent bitmap: the 14-byte file header the record

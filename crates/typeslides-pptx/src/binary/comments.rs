@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use super::record::{Record, kind};
-use super::xml::esc;
+use super::xml::{Context, esc};
 
 /// The authors of all comments, in the order their first comment stands.
 #[derive(Debug, Default)]
@@ -95,15 +95,19 @@ impl Authors {
 }
 
 /// The comments the tag `blob` of a slide holds as the slide's comment part; none when it holds
-/// none.
+/// none. It ends early past the cap of `cx`, which remembers it.
 pub(crate) fn comments_xml(
     blob: &Record<'_>,
     authors: &mut Authors,
+    cx: &Context<'_>,
     declaration: &str,
     namespaces: &str,
 ) -> Option<String> {
     let mut list = String::new();
     for comment in blob.held().filter(|r| r.kind == kind::COMMENT_10) {
+        if cx.over(list.len()) {
+            break;
+        }
         let Some(atom) = comment.child(kind::COMMENT_10_ATOM) else {
             continue;
         };

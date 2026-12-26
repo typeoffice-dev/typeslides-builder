@@ -5,6 +5,12 @@
 
 use std::fmt::Write;
 
+/// `emu` as the side of a slide: the least and the greatest a package can state
+/// (`ST_SlideSizeCoordinate`).
+pub(crate) fn slide_side(emu: i64) -> i64 {
+    emu.clamp(914_400, 51_206_400)
+}
+
 /// A layout of a table: its type, name and placeholders.
 pub(crate) struct StandardLayout {
     pub(crate) kind: &'static str,

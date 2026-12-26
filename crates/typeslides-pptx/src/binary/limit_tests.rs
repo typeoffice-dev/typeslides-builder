@@ -1,19 +1,23 @@
 //! The bounds on what converting a binary presentation produces and on what it looks up.
 
+use std::fs;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 use std::sync::Arc;
 
-use typecore_alloc_count::{Counting, peak_bytes, reset_peak};
+use typecore_alloc_count::{Counting, bytes_alive, peak_bytes, reset_peak};
 
+use super::document::{self, Pages};
+use super::held::{Held, weight};
 use super::links::link_index;
 use super::record::{Record, kind};
 use super::sheet::{Sheet, read_sheet};
 use super::test_records::Listed;
 use super::text::{Chars, Para, Run, Text};
+use super::written::Written;
 use super::xml::{Rels, shape_numbers, write_shapes};
-use super::{Stop, body, convert, refuse_past_cap};
+use super::{body, convert};
 use crate::PptxError;
 use typecore_package::limits::{Limit, ReadLimits};
 
@@ -23,7 +27,7 @@ use typecore_package::limits::{Limit, ReadLimits};
 static ALLOCATOR: Counting = Counting;
 
 fn deck(name: &str) -> Vec<u8> {
-    std::fs::read(
+    fs::read(
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../testing/package-files/binary")
             .join(name),
@@ -286,9 +290,117 @@ fn writing_a_text_stops_at_the_bytes_its_part_may_hold() {
     assert!(out.len() < 2 * cap, "{} bytes written", out.len());
     // The text body is built apart and then copied into the part: both stay near the cap.
     assert!(spent < 16 * cap, "writing spent {spent} bytes");
-    let stop: Stop = (cap, Limit::XmlPartBytes, 16 << 20);
-    let error = refuse_past_cap(&cx, "ppt/slides/slide1.xml", stop).expect_err("past the cap");
+    let limits = ReadLimits::default();
+    let held = Held::new(&limits, 0);
+    let error = Written::new(&limits, &held)
+        .stop("ppt/slides/slide1.xml")
+        .refuse(&cx, "ppt/slides/slide1.xml")
+        .expect_err("past the cap");
     assert_eq!(limit_of(error), Limit::XmlPartBytes);
+}
+
+/// The bytes reading the page `page` takes, and the most it is counted for.
+fn counted(page: &Record<'_>, outline: &[Arc<Text>]) -> (u64, u64) {
+    let before = bytes_alive();
+    let sheet = read_sheet(page, outline);
+    let taken = bytes_alive().saturating_sub(before) as u64;
+    drop(sheet);
+    (taken, weight(page))
+}
+
+#[test]
+fn a_page_is_counted_for_no_less_than_it_takes() {
+    let properties = |count: u16| -> Vec<u8> {
+        let fixed = (0..count).flat_map(|n| {
+            let mut property = n.to_le_bytes().to_vec();
+            property.extend([1, 0, 0, 0]);
+            property
+        });
+        record(count << 4 | 3, kind::FOPT, &fixed.collect::<Vec<u8>>())
+    };
+    let text = |records: Vec<Vec<u8>>| {
+        let mut own = vec![
+            record(0, kind::TEXT_HEADER_ATOM, &[4, 0, 0, 0]),
+            record(0, kind::TEXT_BYTES_ATOM, &[b'a'; 3000]),
+        ];
+        own.extend(records);
+        container(kind::CLIENT_TEXTBOX, &own)
+    };
+    // Every character in a run of its own that states nothing.
+    let runs: Vec<u8> = [[1, 0, 0, 0, 0, 0]; 3000].concat();
+    let fields: Vec<Vec<u8>> = (0..3000u32)
+        .map(|at| record(0, kind::SLIDE_NUMBER_MC_ATOM, &at.to_le_bytes()))
+        .collect();
+    for inside in [
+        vec![],
+        vec![properties(1)],
+        vec![properties(300)],
+        vec![text(vec![])],
+        vec![text(vec![record(0, kind::STYLE_TEXT_PROP_ATOM, &runs)])],
+        vec![text(vec![record(0, kind::TEXT_SPECIAL_INFO_ATOM, &runs)])],
+        vec![text(fields)],
+    ] {
+        let shape = container(kind::SP_CONTAINER, &inside);
+        for count in [1, 40] {
+            let group = container(kind::SPGR_CONTAINER, &vec![shape.clone(); count]);
+            let drawing = container(kind::DG_CONTAINER, &[group]);
+            let page = container(kind::SLIDE, &[container(kind::DRAWING, &[drawing])]);
+            let (page, _) = Record::read(&page).unwrap();
+            let (taken, counted) = counted(&page, &[]);
+            assert!(taken <= counted, "{taken} bytes counted as {counted}");
+        }
+    }
+}
+
+#[test]
+fn the_pages_of_real_presentations_are_counted_for_no_less_than_they_take() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/package-files/binary");
+    let limits = ReadLimits::default();
+    let mut pages = 0;
+    let files = (fs::read_dir(folder).unwrap())
+        .map(|file| file.unwrap().path())
+        .filter(|path| path.is_file());
+    for file in files {
+        let bytes = fs::read(file).unwrap();
+        // One with a password stays closed.
+        let Ok(streams) = document::open(&bytes, None, &limits) else {
+            continue;
+        };
+        let held = Held::new(&limits, bytes.len());
+        let sheets = Pages::new(&streams, &held);
+        for id in 0..2000 {
+            let kinds = [kind::SLIDE, kind::MAIN_MASTER, kind::NOTES];
+            let Some(page) = sheets.page(id, &kinds).unwrap() else {
+                continue;
+            };
+            let (taken, counted) = counted(&page, &[]);
+            assert!(taken <= counted, "{taken} bytes counted as {counted}");
+            pages += 1;
+        }
+    }
+    assert!(pages > 20, "{pages} pages");
+}
+
+#[test]
+fn what_a_conversion_takes_counts_though_nothing_came_of_it() {
+    let limits = ReadLimits {
+        loaded_bytes: 1000,
+        total_bytes: 1500,
+        ..ReadLimits::default()
+    };
+    let held = Held::new(&limits, 200);
+    assert_eq!(held.left(), 1200);
+    held.take("a", 500).unwrap();
+    // A hundred empty blocks and no end: what was read of them counts.
+    let blocks = [&[0x78, 1][..], &[0, 0, 0, 0xFF, 0xFF].repeat(100)].concat();
+    assert_eq!(held.inflate("b", &blocks, 5000), Ok(None));
+    let left = held.left();
+    assert!(left < 300, "{left} bytes left");
+    let error = held.take("c", left + 1).unwrap_err();
+    assert_eq!((error.limit, error.bound), (Limit::TotalBytes, 1200));
+    assert_eq!(held.left(), 0);
+    // The length of the file adds no more than a package may hold.
+    assert_eq!(Held::new(&limits, 5000).left(), 1500);
 }
 
 /// The shape numbers the part `xml` states, in order.

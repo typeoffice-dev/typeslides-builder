@@ -9,10 +9,12 @@
 //! to an edit it passed, as PowerPoint 16.114 refuses to read such a file (POI's
 //! 57272_corrupted_usereditatom.ppt, whose oldest edit names itself as the one before it).
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Cursor, Read, Seek};
 
 use super::crypt::Rc4Key;
+use super::held::{Held, weight};
 use super::record::{Record, kind, u32_at};
 use crate::PptxError;
 use typecore_package::crypto::CryptoError;
@@ -45,13 +47,61 @@ pub(crate) struct Streams {
 impl Streams {
     /// The record a persist identifier names.
     pub fn object(&self, id: u32) -> Option<Record<'_>> {
-        Record::at(&self.document, *self.persist.get(&id)?)
+        Record::at(&self.document, self.offset(id)?)
+    }
+
+    /// Where the record a persist identifier names stands.
+    pub fn offset(&self, id: u32) -> Option<usize> {
+        self.persist.get(&id).copied()
     }
 
     /// The document container.
     pub fn document_container(&self) -> Option<Record<'_>> {
         self.object(self.document_ref)
             .filter(|r| r.kind == kind::DOCUMENT)
+    }
+}
+
+/// The pages of a presentation as they are read: every master, slide and notes page is one object of
+/// the document, so together they hold no more bytes than its stream does, whatever their
+/// identifiers say.
+pub(crate) struct Pages<'a> {
+    streams: &'a Streams,
+    held: &'a Held,
+    /// The bytes that may still be read as pages.
+    left: Cell<usize>,
+}
+
+impl<'a> Pages<'a> {
+    pub fn new(streams: &'a Streams, held: &'a Held) -> Pages<'a> {
+        Pages {
+            streams,
+            held,
+            left: Cell::new(streams.document.len()),
+        }
+    }
+
+    /// The page of one of `kinds` that the persist identifier `id` names, to be read once; refuses
+    /// one past the stream's length or past what a conversion may hold.
+    pub fn page(&self, id: u32, kinds: &[u16]) -> Result<Option<Record<'a>>, PptxError> {
+        let Some(page) = (self.streams.object(id)).filter(|page| kinds.contains(&page.kind)) else {
+            return Ok(None);
+        };
+        let left = self
+            .left
+            .get()
+            .checked_sub(page.data.len())
+            .ok_or_else(|| damaged(OVERLAPPING_OBJECTS))?;
+        self.left.set(left);
+        self.texts(&page)?;
+        Ok(Some(page))
+    }
+
+    /// Counts what reading the texts of the slide list `list` takes.
+    pub fn texts(&self, list: &Record<'_>) -> Result<(), PptxError> {
+        self.held
+            .take(DOCUMENT.trim_start_matches('/'), weight(list))
+            .map_err(PptxError::Limit)
     }
 }
 
@@ -96,6 +146,8 @@ pub(crate) fn exceeded(limit: Limit, part: &str, bound: u64) -> PptxError {
 
 const OVERLAPPING_DIRECTORIES: &str =
     "the persist directories hold more entries than the stream can hold";
+const OVERLAPPING_OBJECTS: &str =
+    "the persist objects overlap or hold more bytes than the stream does";
 
 fn damaged(m: &str) -> PptxError {
     PptxError::Zip(format!("binary presentation: {m}"))
@@ -164,9 +216,7 @@ pub(crate) fn open(
             }
             decrypted += key.decrypt_record(&mut document, offset, id) as u64;
             if decrypted > budget {
-                return Err(damaged(
-                    "the persist objects overlap or hold more bytes than the stream does",
-                ));
+                return Err(damaged(OVERLAPPING_OBJECTS));
             }
         }
         key.decrypt_pictures(&mut pictures);

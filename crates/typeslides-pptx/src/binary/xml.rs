@@ -3,6 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
+use std::sync::Arc;
 
 use super::Placeholder;
 use super::body::{text_body, wordart_body};
@@ -128,6 +129,19 @@ pub(crate) struct Rels {
     pub entries: Vec<(String, String, String, bool)>,
     /// Where an entry of a kind and a target stands in `entries`.
     index: HashMap<(String, String), usize>,
+    /// The entry of each target the presentation lists by number.
+    numbered: HashMap<Numbered, String>,
+}
+
+/// A target the presentation lists by number, which a page may name any number of times.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Numbered {
+    /// The hyperlink of the number, and whether its address is that of a file.
+    Hyperlink(u32, bool),
+    /// The film or the sound of the number.
+    Media(u32),
+    /// The file the object of the number is linked to.
+    Object(u32),
 }
 
 impl Rels {
@@ -144,6 +158,22 @@ impl Rels {
         id
     }
 
+    /// The identifier of the relationship of `kind` to the target outside the package that `number`
+    /// stands for; `target` makes it the first time alone.
+    pub fn numbered(
+        &mut self,
+        number: Numbered,
+        kind: &str,
+        target: impl FnOnce() -> String,
+    ) -> String {
+        if let Some(id) = self.numbered.get(&number) {
+            return id.clone();
+        }
+        let id = self.add(kind, &target(), true);
+        self.numbered.insert(number, id.clone());
+        id
+    }
+
     pub fn xml(&self) -> String {
         let mut out = String::from(
             "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">",
@@ -151,7 +181,8 @@ impl Rels {
         for (id, kind, target, external) in &self.entries {
             let _ = write!(
                 out,
-                "<Relationship Id=\"{id}\" Type=\"{kind}\" Target=\"{}\"{}/>",
+                "<Relationship Id=\"{id}\" Type=\"{}\" Target=\"{}\"{}/>",
+                esc(kind),
                 esc(target),
                 if *external {
                     " TargetMode=\"External\""
@@ -165,6 +196,8 @@ impl Rels {
     }
 }
 
+pub(crate) const REL_HYPERLINK: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink";
 pub(crate) const REL_IMAGE: &str =
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image";
 
@@ -179,7 +212,7 @@ pub(crate) struct Context<'a> {
     /// The part name of each slide by its slide identifier, sorted by it, for jump links.
     pub slide_parts: &'a [(u32, String)],
     /// The text styles of the master, by text type, for text outside placeholders.
-    pub styles: &'a [(u16, MasterStyle)],
+    pub styles: &'a [(u16, Arc<MasterStyle>)],
     /// The rectangles of the layout's placeholders by placeholder type ([`rect_type`]): a
     /// slide's placeholder at its layout's rectangle states none of its own.
     pub master_rects: &'a [(&'static str, [i64; 4])],
@@ -198,6 +231,8 @@ pub(crate) struct Context<'a> {
     pub slide_number: Option<usize>,
     /// The bytes the part may hold at most, which writing stops at.
     pub cap: usize,
+    /// The steps left to the tables of the presentation (`table::steps`).
+    pub table_steps: &'a Cell<usize>,
     /// Whether writing passed `cap` and stopped.
     pub exceeded: Cell<bool>,
     /// How many of each kind the writers found and could not write.

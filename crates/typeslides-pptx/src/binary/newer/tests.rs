@@ -1,4 +1,5 @@
 use std::io::{Cursor, Write};
+use std::rc::Rc;
 use std::slice;
 use std::sync::Arc;
 
@@ -9,6 +10,7 @@ use zip::write::SimpleFileOptions;
 use super::pages::own_shapes;
 use super::{Added, Copies, Copy};
 use crate::binary::escher::{Props, prop};
+use crate::binary::held::Held;
 use crate::binary::record::{Record, kind};
 use crate::binary::sheet::{Placeholder, Scheme, Shape};
 use crate::binary::test_records::{atom, container, record, words};
@@ -244,7 +246,7 @@ fn the_copies_together_unpack_to_no_more_than_a_package_may_hold() {
         total_bytes: 3_000,
         ..ReadLimits::default()
     };
-    let copies = Copies::new(&limits);
+    let copies = Copies::new(Rc::new(Held::new(&limits, 0)));
     let data = copy("shapeXml", &glowing(), &[], &[]);
     let mut rels = Rels::default();
     let read = (0..10)
@@ -256,7 +258,7 @@ fn the_copies_together_unpack_to_no_more_than_a_package_may_hold() {
 }
 
 #[test]
-fn one_part_named_many_times_adds_no_more_than_a_package_may_hold() {
+fn one_part_named_many_times_is_added_once() {
     let ids: Vec<String> = (0..200).map(|n| format!("rId{n}")).collect();
     let rels: Vec<(&str, String, &str)> = ids
         .iter()
@@ -272,19 +274,19 @@ fn one_part_named_many_times_adds_no_more_than_a_package_may_hold() {
     let frame = format!(
         "<p:E2oFrame {MAIN}><p:nvGraphicFramePr><p:cNvPr id=\"4\" name=\"\"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm/><a:graphic><a:graphicData uri=\"other\">{names}</a:graphicData></a:graphic></p:E2oFrame>"
     );
-    let limits = ReadLimits {
-        total_bytes: 200_000,
-        ..ReadLimits::default()
-    };
-    let copies = Copies::new(&limits);
+    let copies = Copies::default();
     let data = copy(
         "graphicFrameDoc",
         &frame,
         &rels,
         &[("drs/colors1.xml", vec![b' '; 10_000])],
     );
-    assert_eq!(copies.shape(&data, PLACE, true, &mut Rels::default()), None);
-    assert_eq!(copies.take().unwrap_err().limit, Limit::TotalBytes);
+    let mut rels = Rels::default();
+    let Some(Copy::Frame(graphic)) = copies.shape(&data, PLACE, true, &mut rels) else {
+        panic!("no frame");
+    };
+    assert_eq!(graphic.matches("r:id=\"rId1\"").count(), 200, "{graphic}");
+    assert_eq!(copies.take().unwrap().parts.len(), 1);
 }
 
 const COLORS: [(&str, &str); 12] = [

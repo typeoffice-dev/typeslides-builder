@@ -59,7 +59,11 @@ fn reaches(xml: &[u8]) -> Option<(Reach, Reach)> {
                     _ => continue,
                 };
                 let number = |name: &str| {
-                    let stated = e.attributes().flatten().find(|a| a.key.as_ref() == name)?;
+                    let stated = e
+                        .attributes()
+                        .with_checks(false)
+                        .flatten()
+                        .find(|a| a.key.as_ref() == name)?;
                     let value: i32 = attribute_value(&stated).ok()?.parse().ok()?;
                     Some(f64::from(value))
                 };
@@ -82,7 +86,7 @@ fn reaches(xml: &[u8]) -> Option<(Reach, Reach)> {
 }
 
 /// What a copy is of, with the transform it states.
-fn main_shape(opened: &Opened) -> Option<(u16, a::Transform2D)> {
+fn main_shape(opened: &Opened<'_>) -> Option<(u16, a::Transform2D)> {
     let (kind, properties) = if let Some((_, xml)) = opened.main("/shapeXml") {
         (RECTANGLE, read_part::<p::Shape>(xml).ok()?.sp_pr)
     } else if let Some((_, xml)) = opened.main("/pictureXml") {

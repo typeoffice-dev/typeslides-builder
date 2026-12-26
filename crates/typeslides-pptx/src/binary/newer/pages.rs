@@ -32,7 +32,7 @@ pub(crate) struct Place {
 }
 
 /// The most placeholders of a slide layout a slide's are matched with, one by one.
-const PLACES: usize = 256;
+pub(crate) const PLACES: usize = 256;
 
 /// The newer copy of a slide layout.
 #[derive(Debug, Clone)]
@@ -232,17 +232,17 @@ pub(crate) fn own_shapes(composite: &[Shape]) -> (Vec<Shape>, Vec<Shape>) {
     (before, after)
 }
 
-/// The date, footer and slide number of a master, which a layout beside it shows as they are.
+/// The date, footer and slide number of a master, the first of each, which a layout beside it
+/// shows as they are.
 pub(crate) fn footers(master: &[Shape]) -> Vec<Shape> {
-    master
-        .iter()
-        .filter(|shape| {
-            shape
-                .placeholder
-                .is_some_and(|placeholder| (7..=9).contains(&placeholder.kind))
-        })
-        .cloned()
-        .collect()
+    let mut footers: Vec<Shape> = Vec::new();
+    let kind = |shape: &Shape| shape.placeholder.map(|placeholder| placeholder.kind);
+    for shape in master {
+        if matches!(kind(shape), Some(7..=9)) && !footers.iter().any(|f| kind(f) == kind(shape)) {
+            footers.push(shape.clone());
+        }
+    }
+    footers
 }
 
 impl Copies {
@@ -256,7 +256,7 @@ impl Copies {
             .filter(|r| r.kind == kind::CONTENT_MASTER_INFO)
         {
             let known = layouts.iter().any(|l| l.instance == record.instance);
-            match self.layout(&record).filter(|_| !known) {
+            match (!known).then(|| self.layout(&record)).flatten() {
                 Some(layout) => layouts.push(layout),
                 None => unread += 1,
             }
@@ -287,7 +287,9 @@ impl Copies {
     /// are those of `scheme`, the older description: a version that knows no themes changes the
     /// scheme alone.
     pub fn theme(&self, page: &Record<'_>, scheme: &Scheme) -> Option<ThemeCopy> {
-        let map: a::ColorMapping = read_part(page.child(kind::COLOR_MAPPING)?.data).ok()?;
+        let map = page.child(kind::COLOR_MAPPING)?.data;
+        self.read_as_xml("clrMap", map)?;
+        let map: a::ColorMapping = read_part(map).ok()?;
         let opened = self.open(page.child(kind::THEME)?.data)?;
         let (part, xml) = opened.theme()?;
         let theme: a::OfficeStyleSheet = read_part(xml).ok()?;
