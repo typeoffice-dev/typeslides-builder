@@ -207,7 +207,7 @@ fn wrapped(
 /// Takes a shape from where it stands at `rest` to where `state` puts it. The size changes along the
 /// shape's own sides. What it leans is taken along the slide's axes about its centre, over its own
 /// turn and under the turn effects give it, both leans at once (PowerPoint 16.114, measured).
-fn placed(state: &ShapeState, rest: Rest) -> Affine {
+pub(crate) fn placed(state: &ShapeState, rest: Rest) -> Affine {
     let grown = |now: f64, own: f64, stretch: f64| match own > 0.0 {
         true => now / own * stretch,
         false => stretch,

@@ -1,5 +1,6 @@
 //! Reading a package into a deck.
 
+use super::pointer_links::left_to_a_click;
 use super::*;
 use typecore_model::relationship::ProductTarget;
 use typecore_package::DrawingRoot;
@@ -348,7 +349,9 @@ fn disassemble_from(
     }
 
     // Slide jumps by number, made relationships now every slide's id is known.
-    super::numbered_jumps::resolve(&mut reading.deck.slides, &slide_ids);
+    super::numbered_jumps::resolve(&mut reading.deck.slides, &slide_ids, |slide, xml| {
+        warnings.extend(left_to_a_click(&slide.key, xml, &slide.rels));
+    });
 
     // Sections, by the slides' IDs.
     if let Some(list) = presentation.ext_lst.as_mut() {

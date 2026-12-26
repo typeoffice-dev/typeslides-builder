@@ -544,7 +544,7 @@ Presentation                      ppt/presentation.xml
   모두 같은 규칙으로 시험한다.
 - **필드**: 종류(`type`)와 표시용 캐시 텍스트. 날짜 필드의 캐시 텍스트는 원문이나 덱 속성의 날짜에서
   만들고 시스템 시계를 읽지 않는다.
-- **하이퍼링크**: `a:hlinkClick`과 `a:hlinkHover`의 대상은 타입 링크다. 외부 URL, 슬라이드
+- **하이퍼링크**: `a:hlinkClick`과 `a:hlinkHover`, 글자의 `a:hlinkMouseOver`의 대상은 타입 링크다. 외부 URL, 슬라이드
   (`NodeId`), 쇼 이동 동작(`ppaction://hlinkshowjump`의 첫·마지막·다음·이전 슬라이드와 쇼 종료),
   사용자 지정 쇼, 파일과 프로그램, 매크로를 구분하고, 클릭 소리(`a:snd`)는 자산이다.
 - **수식**: Office 수식(`m:oMathPara`)을 수식 네임스페이스의 타입으로 표현한다.

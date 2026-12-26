@@ -44,6 +44,7 @@ mod creation_id;
 mod extended_chart;
 mod ink;
 mod numbered_jumps;
+mod pointer_links;
 
 /// The relationship type of a SmartArt drawing, which the diagram keeps as its cache.
 const DIAGRAM_DRAWING: &str = diagram_drawing::REL;

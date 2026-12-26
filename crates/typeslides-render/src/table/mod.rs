@@ -16,6 +16,7 @@ mod grid;
 pub(crate) mod tests;
 
 use typecore_draw::{Affine, Group, Item, NodeKey, Rect};
+use typecore_model::element::NonVisual;
 use typecore_model::resolve::{Effects, SchemaColor};
 use typecore_model::schema::a;
 use typeslides_model::resolve::{CellPosition, Placed, table_style_of};
@@ -230,12 +231,11 @@ pub(crate) fn draw<'a>(
     let mut group = Group::new(items);
     group.transform = transform;
     group.key = Some(NodeKey::new(key)?);
-    group.link = frame
+    let named = frame
         .nv_graphic_frame_pr
         .as_deref()
-        .and_then(|nv| nv.c_nv_pr.as_deref())
-        .and_then(|c| c.hlink_click.as_deref())
-        .and_then(|h| r.links.link(h, part.rels));
+        .and_then(|nv| nv.c_nv_pr.as_deref());
+    r.link_group(&mut group, &NonVisual::of(named), part);
     Ok(Some(Item::Group(group)))
 }
 

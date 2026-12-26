@@ -13,7 +13,7 @@ use typeslides_model::deck::{Deck, Slide};
 use typeslides_model::effects::target_shape;
 use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
-use typeslides_render::{TextRangeBox, TextUnitPlace};
+use typeslides_render::{GraphicPartBox, TextRangeBox, TextUnitPlace};
 use typeslides_text::applied::shape_text_body;
 
 use crate::timeline::{TextRange, UnitTarget};
@@ -42,6 +42,16 @@ pub struct Target {
     /// The keys of the other groups that draw it: a range's further paragraphs.
     pub parts: Vec<String>,
     pub rest: Rest,
+}
+
+/// What a drawing of a slide holds in groups of their own beside its shapes, which an effect on a
+/// part of a shape moves.
+#[derive(Clone, Copy, Debug)]
+pub struct DrawnParts<'b> {
+    /// Its paragraphs, words and letters (`RenderOptions::text_ranges`, `text_units`).
+    pub text: &'b [TextRangeBox],
+    /// The points and the background runs of its charts (`RenderOptions::graphic_parts`).
+    pub graphic: &'b [GraphicPartBox],
 }
 
 /// Every shape of the slide at `index`, by `p:cNvPr@id`.
