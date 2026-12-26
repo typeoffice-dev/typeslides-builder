@@ -261,6 +261,30 @@ fn a_prism_of_content_turns_over_the_fading_backgrounds() {
 }
 
 #[test]
+fn a_prisms_face_is_darker_the_further_it_leans() {
+    // At 0.27 the incoming face leans 59.8 degrees, in the light cos + 0.3; from half way on, below
+    // 45.6 degrees, it is lit whole.
+    for (prism, face) in [
+        (black_then_white(r#"<p14:prism dir="l"/>"#), (0.88, 0.5)),
+        (black_then_white(r#"<p14:prism dir="u"/>"#), (0.5, 0.9)),
+        (
+            black_then_white(r#"<p14:prism dir="l" isInverted="1"/>"#),
+            (0.87, 0.5),
+        ),
+        (boxed(r#"<p14:prism dir="l" isContent="1"/>"#), (0.88, 0.5)),
+    ] {
+        near(&whites(&prism, 270, &[face]), &[0.803]);
+    }
+    // What shows beside the content of a leaning face keeps its light: the background, 0.842 of
+    // the incoming slide's.
+    let clear = black_then_white(r#"<p14:prism dir="l" isContent="1"/>"#);
+    near(
+        &whites(&clear, 740, &[(0.12, 0.5), (0.5, 0.5)]),
+        &[0.842; 2],
+    );
+}
+
+#[test]
 fn a_prism_seen_from_inside_leaves_a_gap_between_its_faces() {
     let prism = black_then_white(r#"<p14:prism dir="l" isInverted="1"/>"#);
     // Half way the faces stand 0.03 of the width apart, 0.56 of the height at the gap and
@@ -301,6 +325,15 @@ fn a_prism_seen_from_inside_goes_back_by_the_width_of_its_faces() {
         &whites_across(aspect, &up, 500, &[(0.14, 0.54), (0.105, 0.54)]),
         &[1.0, 0.0],
     );
+}
+
+#[test]
+fn the_backgrounds_behind_a_pan_fade_on_the_morphs_curve() {
+    // 0.345 of the way at a quarter of the time, 0.75 half way.
+    let pan = black_then_white(r#"<p14:pan dir="l"/>"#);
+    for (ms, shown) in [(250, 0.345), (500, 0.75)] {
+        near(&whites(&pan, ms, &[(0.1, 0.1), (0.9, 0.9)]), &[shown; 2]);
+    }
 }
 
 #[test]

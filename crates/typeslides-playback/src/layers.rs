@@ -3,7 +3,8 @@
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
-    Affine, Fill, FillRule, Group, Item, Opacity, Paint, Path, PathItem, Rect, Warp,
+    Affine, Fill, FillRule, Filter, FilterSpace, Group, Input, Item, Opacity, Paint, Path,
+    PathItem, Primitive, Rect, Transfer, Warp,
 };
 
 use crate::error::PlaybackError;
@@ -50,6 +51,31 @@ pub(crate) fn layer(
     let mut g = Group::new(items);
     g.transform = transform;
     g.opacity = Opacity::new(opacity.clamp(0.0, 1.0))?;
+    Ok(Item::Group(g))
+}
+
+/// `items` over `bounds` as one group with `dark` (0 to 1) of their light gone, what is clear between
+/// them left clear.
+pub(crate) fn darkened(items: Vec<Item>, dark: f64, bounds: Rect) -> Result<Item, PlaybackError> {
+    let mut g = Group::new(items);
+    if dark > 0.0 {
+        let left = Transfer::Linear {
+            slope: 1.0 - dark,
+            intercept: 0.0,
+        };
+        let less = Filter::new(
+            bounds,
+            vec![Primitive::ComponentTransfer {
+                input: Input::SourceGraphic,
+                r: left.clone(),
+                g: left.clone(),
+                b: left,
+                a: Transfer::Identity,
+            }],
+        )?;
+        // The colours as they are stated, not their light.
+        g.filter = Some(Box::new(less.with_space(FilterSpace::Srgb)));
+    }
     Ok(Item::Group(g))
 }
 

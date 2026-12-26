@@ -30,10 +30,13 @@ opacity.
 - `gallery`: whole slides on black, as `conveyor` but `0.36 H` back, over a reflection `0.01 H` below them. A
   point `v H` over the lower edge is reflected with `(1 - v)^9.6` of its light.
 - `prism`: whole slides on black, on neighbouring faces of an upright prism of five faces that turns by 72
-  degrees along half a wave of the cosine, the edge between the two staying in the slide's plane.
+  degrees along half a wave of the cosine, the edge between the two staying in the slide's plane. A face is lit
+  as a cell of the checker: 0.74, 0.80, 0.87 and 0.94 of the light at 64, 60, 55 and 50 degrees in every option,
+  within 0.01 of `min(1, cos + 0.3)`; with `isContent` that is the light of the content alone.
 
-- `pan`: the backgrounds cross-fade; both contents move by one slide together, on the morph's curve
-  (`docs/design/playback.md`, 「모핑」).
+- `pan`: both contents move by one slide together, on the morph's curve (`docs/design/playback.md`, 「모핑」), and
+  the backgrounds cross-fade on it too (within 0.02 of it over the length, `pan-l` and `pan-r` of `options`; half
+  a wave of the cosine is up to 0.27 off).
 - `reveal`: the backgrounds cross-fade; the content of the outgoing slide shows over the first half of the length,
   that of the incoming one over the second. The outgoing goes `0.06 H u` to the left and `0.12 H u` nearer, the
   incoming comes from `0.06 H (1 - u)` to the right and `0.12 H (1 - u)` before the slide. A point fades over 0.4
