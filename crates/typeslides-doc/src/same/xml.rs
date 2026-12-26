@@ -2,7 +2,7 @@
 //! paths that name slides, layouts and masters by key and shape-tree elements by JSX key.
 
 use crate::{DeckError, DeckModel};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use typecore_doc::Built;
 use typeslides_model::deck::Deck;
@@ -407,6 +407,15 @@ pub(super) fn plain_segments(e: &Element) -> Vec<String> {
         .collect()
 }
 
+/// The first of `children` at each path segment.
+fn by_segment<'c, 'e>(children: &'c [NamedChild<'e>]) -> HashMap<&'c str, &'c NamedChild<'e>> {
+    let mut first = HashMap::new();
+    for child in children {
+        first.entry(child.segment.as_str()).or_insert(child);
+    }
+    first
+}
+
 impl Walk<'_> {
     /// Compares `l` and `r`, both at `path`. `location` is the element's shape-tree location
     /// when it is a shape-tree entry (a group's members are entries too).
@@ -427,15 +436,15 @@ impl Walk<'_> {
         };
         let lc = self.children(l, tree.as_ref().map(|(_, at)| at.as_slice()));
         let rc = self.children(r, tree.as_ref().map(|(_, at)| at.as_slice()));
-        let mut segments: Vec<&str> = lc.iter().map(|c| c.segment.as_str()).collect();
-        for c in &rc {
-            if !segments.contains(&c.segment.as_str()) {
-                segments.push(&c.segment);
+        let (left, right) = (by_segment(&lc), by_segment(&rc));
+        let mut met = HashSet::new();
+        for child in lc.iter().chain(&rc) {
+            let segment = child.segment.as_str();
+            if !met.insert(segment) {
+                continue;
             }
-        }
-        for segment in segments {
-            let le = lc.iter().find(|c| c.segment == segment);
-            let re = rc.iter().find(|c| c.segment == segment);
+            let le = left.get(segment).copied();
+            let re = right.get(segment).copied();
             let entry = le.or(re).and_then(|c| c.location.clone());
             let base = match (&tree, &entry) {
                 (Some((base, _)), Some(_)) => *base,
