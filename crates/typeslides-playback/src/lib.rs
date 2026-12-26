@@ -519,7 +519,7 @@ impl SlideTimeline {
     pub fn drawing<'o>(&self, options: &RenderOptions<'o>) -> RenderOptions<'o> {
         let morphs = self.morph_units && self.holds_text();
         RenderOptions {
-            text_ranges: options.text_ranges || self.draws_text_ranges() || morphs,
+            text_ranges: options.text_ranges || self.draws_text_ranges() || self.morph_units,
             text_units: options.text_units || self.draws_text_units() || morphs,
             graphic_parts: options.graphic_parts || self.draws_graphic_parts(),
             ..*options
@@ -539,8 +539,8 @@ impl SlideTimeline {
     }
 
     /// [`Self::drawing`] for the slide as the outgoing side of the change into the slide whose
-    /// timeline is `into`: a morph into it moves this slide's words or letters too, so they are
-    /// drawn apart. The slide's drawing at rest for any other change stays [`Self::drawing`]'s. An
+    /// timeline is `into`: a morph into it moves this slide's words or letters too, and the outline
+    /// of a shape over what the shape casts, so they are drawn apart. The slide's drawing at rest for any other change stays [`Self::drawing`]'s. An
     /// edit to `into`'s transition changes what this answers, and a host that keeps drawings by the
     /// options they were drawn with draws this slide again once, at the next change into `into`.
     #[must_use]
@@ -552,7 +552,7 @@ impl SlideTimeline {
         let own = self.drawing(options);
         let morphs = into.morph_units && self.holds_text();
         RenderOptions {
-            text_ranges: own.text_ranges || morphs,
+            text_ranges: own.text_ranges || into.morph_units,
             text_units: own.text_units || morphs,
             ..own
         }

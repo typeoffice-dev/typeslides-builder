@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
-    Affine, Alpha, Clip, DisplayList, EdgeMode, Fill, FillRule, Group, ImageData, Item, NodeKey, Paint,
-    Path, PathItem, Picture, Rect, Stroke,
+    Affine, Alpha, Clip, DisplayList, EdgeMode, Fill, FillRule, Group, ImageData, Item, NodeKey,
+    Paint, Path, PathItem, Picture, Rect, Stroke,
 };
 
 use crate::morph::pair::{Element, Kind, Mirrored, pairs};
