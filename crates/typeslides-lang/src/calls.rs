@@ -150,17 +150,11 @@ pub fn design_facets(
     component: &str,
     design: &str,
 ) -> Result<Facets, QueryError> {
-    let of_design = |e: String| QueryError::edit(format!("{component} {design}: {e}"));
     if components.drawing(registry, component, design).is_some() {
-        let (subject, reads) =
-            deck_subject(registry, components, files, component, design).map_err(of_design)?;
-        let call = subject
-            .sample_call(&SampleSpec::default())
-            .map_err(of_design)?;
-        let call = evaluated(registry, &reads, &call).map_err(|found| of_design(told(&found)))?;
-        let drawn = deck_drawn(registry, components, call, design).map_err(of_design)?;
+        let (subject, drawn) = deck_sample(registry, components, files, component, design)?;
         return Ok(subject.facets(&drawn));
     }
+    let of_design = |e: String| QueryError::edit(format!("{component} {design}: {e}"));
     let (Some(contract), Some(design)) = (
         registry.contract(component),
         registry.design(component, design),
@@ -169,6 +163,26 @@ pub fn design_facets(
     };
     let drawn = drawn(registry, contract, design).map_err(of_design)?;
     Ok(facets(contract, design, &drawn))
+}
+
+/// The subject of `design` of the deck folder `component`, and what the design draws for its
+/// full sample beside the deck's files.
+pub(crate) fn deck_sample(
+    registry: &Registry,
+    components: &DeckComponents,
+    files: &dyn DocumentFiles,
+    component: &str,
+    design: &str,
+) -> Result<(Subject, Node), QueryError> {
+    let of_design = |e: String| QueryError::edit(format!("{component} {design}: {e}"));
+    let (subject, reads) =
+        deck_subject(registry, components, files, component, design).map_err(of_design)?;
+    let call = subject
+        .sample_call(&SampleSpec::default())
+        .map_err(of_design)?;
+    let call = evaluated(registry, &reads, &call).map_err(|found| of_design(told(&found)))?;
+    let drawn = deck_drawn(registry, components, call, design).map_err(of_design)?;
+    Ok((subject, drawn))
 }
 
 /// What `found` say, in one line.
@@ -211,18 +225,67 @@ pub(crate) fn contract_entering<'a>(
     let Some(newest) = registry.contract(component) else {
         return Some((components.contract_of(registry, component)?, None));
     };
-    if pinned.pinned_contract(component).is_none()
+    let (contract, pin) = library_entering(registry, pinned, tree, newest);
+    Some((ContractRef::Library(contract), pin))
+}
+
+/// [`contract_entering`] for the component of the library whose newest contract is `newest`.
+pub(crate) fn library_entering(
+    registry: &Registry,
+    pinned: &Pins,
+    tree: &Node,
+    newest: &'static ComponentContract,
+) -> (&'static ComponentContract, Option<LibraryPin>) {
+    if pinned.pinned_contract(newest.id).is_none()
         && newest.version > pins::UNPINNED
-        && !called(registry, tree, component)
+        && !called(registry, tree, newest.id)
     {
         let pin = LibraryPin {
-            key: pins::contract_key(component),
+            key: pins::contract_key(newest.id),
             version: newest.version,
         };
-        return Some((ContractRef::Library(newest), Some(pin)));
+        return (newest, Some(pin));
     }
-    let contract = registry.contract_pinned(component, pinned)?;
-    Some((ContractRef::Library(contract), None))
+    let held = registry.contract_pinned(newest.id, pinned);
+    (held.unwrap_or(newest), None)
+}
+
+/// What a new call of a design is made from.
+pub(crate) struct Entering<'a> {
+    /// The library contract the component has, at the version the call builds at.
+    contract: Option<&'static ComponentContract>,
+    by: Drawn<'a>,
+    /// The library versions the edit that writes the call pins.
+    pub(crate) pins: Vec<LibraryPin>,
+}
+
+/// What a call of `design` of `component` that an edit writes into `deck` is made from: the
+/// contract it builds by ([`contract_entering`]) and the design as the edit puts it in
+/// ([`put_in`]).
+pub(crate) fn entering<'a>(
+    registry: &Registry,
+    components: &'a DeckComponents,
+    deck: &SampleDeck<'_>,
+    component: &str,
+    design: &str,
+) -> Result<Entering<'a>, QueryError> {
+    let pinned = Pins::of_files(deck.files);
+    let (contract, pin) = contract_entering(registry, components, &pinned, deck.tree, component)
+        .ok_or_else(|| QueryError::edit(format!("{component} is no component with a contract")))?;
+    let (version, contract) = (contract.version(), contract.library());
+    let (by, brought) = put_in(
+        registry,
+        Some(components),
+        &pinned,
+        deck,
+        (component, contract, version),
+        design,
+    )?;
+    Ok(Entering {
+        contract,
+        by,
+        pins: pin.into_iter().chain(brought).collect(),
+    })
 }
 
 /// [`new_call`] with what draws it.
@@ -234,19 +297,7 @@ pub(crate) fn made<'a>(
     sample: &SampleSpec,
     settings: &BTreeMap<String, Prop>,
 ) -> Result<Made<'a>, QueryError> {
-    let pinned = Pins::of_files(deck.files);
-    let (contract, pin) = contract_entering(registry, components, &pinned, deck.tree, component)
-        .ok_or_else(|| QueryError::edit(format!("{component} is no component with a contract")))?;
-    let (version, contract) = (contract.version(), contract.library());
-    let (by, design_pin) = put_in(
-        registry,
-        Some(components),
-        &pinned,
-        component,
-        contract,
-        version,
-        design,
-    )?;
+    let Entering { contract, by, pins } = entering(registry, components, deck, component, design)?;
     let of_design = |e: String| QueryError::edit(format!("{component} {design}: {e}"));
     let (subject, reads) = match (&by, contract) {
         (Drawn::Library(d), Some(contract)) => (
@@ -267,7 +318,7 @@ pub(crate) fn made<'a>(
     lay(&mut call, settings);
     Ok(Made {
         call,
-        pins: pin.into_iter().chain(design_pin).collect(),
+        pins,
         contract,
         by,
         reads,
@@ -405,17 +456,9 @@ fn redesigned<'a>(
 ) -> Result<Made<'a>, QueryError> {
     let own = Some(components);
     // The design the call draws through stays at the version it draws at.
-    let (by, pin) = match callee.current.id() == design {
-        true => (callee.current, None),
-        false => put_in(
-            registry,
-            own,
-            pins,
-            &callee.component,
-            callee.contract,
-            callee.version,
-            design,
-        )?,
+    let (by, brought) = match callee.current.id() == design {
+        true => (callee.current, Vec::new()),
+        false => put_in(registry, own, pins, deck, callee.judged(), design)?,
     };
     let mut call = callee.node.clone();
     for prop in removed_between(registry, own, &callee.current, &by, callee.node, pins) {
@@ -428,7 +471,7 @@ fn redesigned<'a>(
         components,
         deck.files,
         call,
-        pin.into_iter().collect(),
+        brought,
         callee.contract,
         by,
     )

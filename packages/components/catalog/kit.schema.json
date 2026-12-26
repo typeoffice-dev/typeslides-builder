@@ -103,7 +103,7 @@
         "minimum": 0,
         "type": "integer"
       },
-      "description": "The least contract version of each library component the kit designs.",
+      "description": "The least contract version of each library component the kit designs, and of each its\ndesigns draw that they do not draw by version 1.",
       "type": "object"
     },
     "sourceLocale": {

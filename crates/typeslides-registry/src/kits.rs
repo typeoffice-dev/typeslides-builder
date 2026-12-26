@@ -69,7 +69,8 @@ pub struct KitFile {
     pub source_locale: String,
     /// Every language the kit's strings hold.
     pub locales: Vec<String>,
-    /// The least contract version of each library component the kit designs.
+    /// The least contract version of each library component the kit designs, and of each its
+    /// designs draw that they do not draw by version 1.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub requires: BTreeMap<String, u32>,
     /// The typefaces the kit's master and designs name, which a deck gets on its own.

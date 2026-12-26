@@ -27,6 +27,7 @@ use crate::ast::SLIDES_LANG;
 use crate::designs::{
     DesignSwap, Drawn, callee, needs_component_update, put_in, removed_between, swap_design_edits,
 };
+use crate::previews::SampleDeck;
 
 /// The folder of a deck's variant files.
 const VARIANTS: &str = "variants/";
@@ -132,6 +133,11 @@ pub fn design_offers(
     let own = Some(components);
     let callee = callee(registry, own, tree, element, &pins)?;
     let hides = |by: &Drawn<'_>| by.hidden(registry, own, callee.node, callee.contract, &pins);
+    let deck = SampleDeck {
+        files,
+        tree,
+        fonts: None,
+    };
     let offer = |design: String| {
         // The design the call draws through stays at the version it draws at.
         if design == callee.current.id() {
@@ -142,15 +148,7 @@ pub fn design_offers(
                 needs_update: false,
             });
         }
-        let next = put_in(
-            registry,
-            own,
-            &pins,
-            &callee.component,
-            callee.contract,
-            callee.version,
-            &design,
-        );
+        let next = put_in(registry, own, &pins, &deck, callee.judged(), &design);
         let (hidden, removed, needs_update) = match next {
             Ok((next, _)) => (
                 hides(&next),

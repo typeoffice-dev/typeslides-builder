@@ -22,8 +22,10 @@ use super::{InstalledKit, kit_of, named, placed, presentation_children};
 
 use crate::ast::config_json::pins_of;
 use crate::describe::placeholder_type;
-use crate::designs::swap_design_edits;
+use crate::designs::{Drawn, swap_design_edits};
+use crate::drawn_calls::brought;
 use crate::layout_change::{LayoutChangePlan, PlaceholderChange, layout_change_plan};
+use crate::previews::SampleDeck;
 use typecore_lang::QueryError;
 use typecore_lang::opened;
 
@@ -68,9 +70,9 @@ pub enum KitCallChange {
     /// The kit has no design of its component (or none that passed its checks): it keeps its
     /// design, drawn in the new theme's colors.
     NoKitDesign,
-    /// The kit's design needs a contract version above the one the deck pins: the component
-    /// is updated first.
-    NeedsContract { version: u32 },
+    /// The kit's design needs contract version `version` of `update`, its component or one its
+    /// drawing calls, above the one the deck builds: that component is updated first.
+    NeedsContract { update: String, version: u32 },
 }
 
 /// One call of a library component and the design a plan gives it.
@@ -497,15 +499,40 @@ pub fn kit_apply_plan(
             });
             continue;
         };
-        if let Some(needs) =
-            scratch_deck.needs_contract(&component, &next, pins.contract(&component))
-        {
+        let own = scratch_deck.needs_contract(&component, &next, pins.contract(&component));
+        let needs = match own {
+            Some(version) => Some((component.clone(), version)),
+            None => {
+                let kits = scratch_deck.get(&component);
+                let by = match kits.and_then(|c| c.designs.get_key_value(&next)) {
+                    Some((id, _)) => Some(Drawn::Deck {
+                        tag: &component,
+                        id,
+                    }),
+                    None => registry.design(&component, &next).map(Drawn::Library),
+                };
+                let deck = SampleDeck {
+                    files: &scratch,
+                    tree,
+                    fonts,
+                };
+                let brings = |by: Drawn<'_>| {
+                    brought(registry, Some(&scratch_deck), &pins, &deck, &component, &by)
+                };
+                let needs = by
+                    .map(brings)
+                    .transpose()?
+                    .and_then(|brought| brought.needs);
+                needs.map(|needs| (needs.component.to_string(), needs.version))
+            }
+        };
+        if let Some((update, version)) = needs {
             calls.push(KitCall {
                 element,
                 component,
                 from,
                 to: None,
-                change: KitCallChange::NeedsContract { version: needs },
+                change: KitCallChange::NeedsContract { update, version },
                 hidden: Vec::new(),
                 removed: Vec::new(),
             });

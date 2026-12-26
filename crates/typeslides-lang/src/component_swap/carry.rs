@@ -20,6 +20,7 @@ use crate::ast::SLIDES_LANG;
 use crate::calls::{authored, contract_entering};
 use crate::designs::{Callee, Drawn, callee, put_in};
 use crate::frames::FRAME;
+use crate::previews::SampleDeck;
 
 /// The call a swap makes another component's.
 pub(super) struct Origin<'t> {
@@ -293,23 +294,23 @@ impl<'t> Carried<'t> {
             .then(|| format!("mapping-{}", self.target.id()))
     }
 
-    /// The call of `origin` as one of the target drawn through `design`.
+    /// The call of `origin` as one of the target drawn through `design`, `deck` holding it.
     pub(super) fn through(
         &self,
         registry: &Registry,
         components: &'t DeckComponents,
         pins: &Pins,
+        deck: &SampleDeck<'_>,
         origin: &Origin<'_>,
         design: &str,
     ) -> Result<Arrived<'t>, QueryError> {
         let target = self.target;
-        let (by, design_pin) = put_in(
+        let (by, brought) = put_in(
             registry,
             Some(components),
             pins,
-            target.id(),
-            target.library(),
-            target.version(),
+            deck,
+            (target.id(), target.library(), target.version()),
             design,
         )?;
         let takes = by.call_props(registry, components, target, pins)?;
@@ -364,7 +365,7 @@ impl<'t> Carried<'t> {
         call.props.extend(changes.set.iter().cloned());
         Ok(Arrived {
             hidden: by.hidden(registry, Some(components), &call, target.library(), pins),
-            pins: self.pin.iter().cloned().chain(design_pin).collect(),
+            pins: self.pin.iter().cloned().chain(brought).collect(),
             by,
             changes,
             call,

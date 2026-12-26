@@ -289,11 +289,12 @@ fn print_plan(plan: &KitApplyPlan, language: Language) {
                 "kit-plan-no-design",
                 &[("element", &c.element), ("component", &c.component)],
             ),
-            KitCallChange::NeedsContract { version } => language.say(
+            KitCallChange::NeedsContract { update, version } => language.say(
                 "kit-plan-needs-contract",
                 &[
                     ("element", &c.element),
                     ("component", &c.component),
+                    ("update", update),
                     ("version", &version.to_string()),
                 ],
             ),

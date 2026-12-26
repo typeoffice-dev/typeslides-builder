@@ -139,7 +139,12 @@ fn swap_to<'t>(
     let origin = Origin::at(registry, components, files, tree, element, &pins)?;
     let carried = origin.carried(registry, components, &pins, tree, target)?;
     let design = design.unwrap_or_else(|| carried.target.default_design());
-    let arrived = carried.through(registry, components, &pins, &origin, design)?;
+    let deck = SampleDeck {
+        files,
+        tree,
+        fonts: None,
+    };
+    let arrived = carried.through(registry, components, &pins, &deck, &origin, design)?;
     Ok((origin, carried, arrived))
 }
 
@@ -184,9 +189,14 @@ pub fn component_offers(
 ) -> Result<ComponentOffers, QueryError> {
     let pins = Pins::of_files(files);
     let origin = Origin::at(registry, components, files, tree, element, &pins)?;
+    let deck = SampleDeck {
+        files,
+        tree,
+        fonts: None,
+    };
     let through = |carried: &Carried<'_>, design: String| {
         let (hidden, removed, needs_update) =
-            match carried.through(registry, components, &pins, &origin, &design) {
+            match carried.through(registry, components, &pins, &deck, &origin, &design) {
                 Ok(arrived) => (arrived.hidden, arrived.removed, false),
                 Err(e) if needs_component_update(&e) => (Vec::new(), Vec::new(), true),
                 Err(e) => return Err(e),
@@ -265,7 +275,7 @@ pub(crate) fn carried_call<'t>(
 ) -> Result<Swapped<'t>, QueryError> {
     let origin = Origin::of(registry, components, callee, children)?;
     let carried = origin.carried(registry, components, pins, deck.tree, component)?;
-    let arrived = carried.through(registry, components, pins, &origin, design)?;
+    let arrived = carried.through(registry, components, pins, deck, &origin, design)?;
     let states = |prop: &str| arrived.call.props.contains_key(prop);
     let by_itself = arrived.call.props.get("position") == Some(&Prop::String("absolute".into()));
     let fills = Fills {

@@ -24,7 +24,7 @@ use typeslides_registry::Registry;
 use typeslides_registry::contract::{DESIGN_PROP, DeckComponents, RoleKind, SampleSpec};
 
 use crate::ast::SLIDES_LANG;
-use crate::calls::new_call;
+use crate::calls::{entering, new_call};
 use crate::component_swap::{ComponentSwap, swap_component_edits};
 use crate::pattern_fit::place;
 use crate::pattern_sources::{PatternSources, PatternView, RoleView};
@@ -411,13 +411,15 @@ fn sample_values(
 /// units placed as the request says, on the layout that holds every placeholder its design
 /// fills. The slide's key and its speaker notes stay; an element no unit names stays where it
 /// is. A required role no unit fills holds the pattern's sample, whose words are those of
-/// `example`, and is named in [`PatternFill::sampled`]; an optional one stays empty.
+/// `example`, and is named in [`PatternFill::sampled`]; an optional one stays empty. The
+/// versions a new call of the pattern pins ([`new_call`]) are pinned with it.
 ///
 /// # Errors
 ///
 /// A pattern, a design, a role or an element there is none of, a deck none of whose slide
-/// layouts holds the design's placeholders, and a required picture role no unit fills in a deck
-/// that holds no picture.
+/// layouts holds the design's placeholders, one that builds a component the design needs at an
+/// older contract version (`design-needs-contract`), and a required picture role no unit fills
+/// in a deck that holds no picture.
 pub fn pattern_fill(
     registry: &Registry,
     files: &Files,
@@ -429,16 +431,17 @@ pub fn pattern_fill(
     let sources = PatternSources::of_deck(registry, files);
     let (contract, design, layout_type) =
         pattern_records(&sources, &request.pattern, request.design.as_deref())?;
-    let sample = || {
-        let deck = SampleDeck {
-            files,
-            tree,
-            fonts: None,
-        };
-        let id = contract.id.as_str();
-        new_call(registry, &deck, id, &design, example, &BTreeMap::new()).map(|made| made.call)
+    let deck = SampleDeck {
+        files,
+        tree,
+        fonts: None,
     };
-    fill_with(
+    let id = contract.id.as_str();
+    let sample =
+        || new_call(registry, &deck, id, &design, example, &BTreeMap::new()).map(|made| made.call);
+    let components = DeckComponents::of_files(registry, files);
+    let pins = entering(registry, &components, &deck, id, &design)?.pins;
+    let mut fill = fill_with(
         files,
         built,
         tree,
@@ -450,7 +453,11 @@ pub fn pattern_fill(
             sample: Some(&sample),
         },
         &request.units,
-    )
+    )?;
+    if !pins.is_empty() {
+        fill.edits.push(AstEdit::SetLibraryPins { pins });
+    }
+    Ok(fill)
 }
 
 /// A swap of the slide-pattern call at `element` to the pattern `target`, as

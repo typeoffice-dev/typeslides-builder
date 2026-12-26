@@ -414,6 +414,73 @@ fn a_swap_names_what_the_kit_design_newly_hides_and_the_design_settings_it_takes
 }
 
 #[test]
+fn a_plan_names_the_component_a_kit_design_draws_that_the_deck_builds_too_old() {
+    // The kit's steps stand over a table of them with an alt text, which the table takes from
+    // its second contract version on, as the kit states.
+    let module = "components/ProcessSteps/designs/flow.tsx";
+    let steps = [
+        (
+            "import type { LayoutItemProps }",
+            "import { DataTable } from \"@typeslides/library\";\nimport type { LayoutItemProps }",
+        ),
+        (
+            "    <Box {...place} flexDirection=\"row\" gap=\"0.3cm\">\n",
+            "    <Box {...place} flexDirection=\"column\" gap=\"0.3cm\">\n    <DataTable rows={[items]} columns={items.map(() => \"3cm\")} descr={items.join(\", \")} />\n    <Box flexDirection=\"row\" gap=\"0.3cm\">\n",
+        ),
+        ("    </Box>\n", "    </Box>\n    </Box>\n"),
+    ];
+    let files = steps.iter().fold(harbor(), |files, (from, to)| {
+        republished(files, module, from, to)
+    });
+    let unstated = installed(&files);
+    let drawn = unstated.check.designs.iter().find(|d| d.design == "flow");
+    assert!(!drawn.expect("the flow design").passes);
+    let files = republished(
+        files,
+        "kit.json",
+        "\"requires\": { \"Cover\": 1,",
+        "\"requires\": { \"Cover\": 1, \"DataTable\": 2,",
+    );
+    let kit = installed(&files);
+    let flow = kit.check.designs.iter().find(|d| d.design == "flow");
+    let flow = flow.expect("the flow design");
+    assert!(flow.passes, "{:#?}", flow.diagnostics);
+
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let fonts = fonts();
+    let steps = |files: &Files| {
+        let root = tree(files);
+        let built = build(files, ENTRY, Some(&fonts)).expect("the deck builds");
+        let kit = KitTarget::Kit(&kit);
+        let scope = KitScope::Deck;
+        let plan = kit_apply_plan(&registry, files, &root, &built, kit, &scope, Some(&fonts));
+        let calls = plan.expect("the plan").calls;
+        let steps = calls
+            .into_iter()
+            .find(|c| c.element.ends_with("[\"steps\"]"));
+        let steps = steps.expect("the steps");
+        (steps.change, steps.to)
+    };
+    // The deck pins the table to the version that takes an alt text.
+    let files = deck();
+    let to = Some("harbor/flow".to_string());
+    assert_eq!(steps(&files), (KitCallChange::Swap, to));
+    let config = ".typeslides/config.json";
+    let files = replaced(files, config, "\"DataTable\": 2", "\"DataTable\": 1");
+    let files = replaced(
+        files,
+        SUMMARY,
+        "        descr=\"분기별 제품 매출 표\"\n",
+        "",
+    );
+    let needs = KitCallChange::NeedsContract {
+        update: "DataTable".into(),
+        version: 2,
+    };
+    assert_eq!(steps(&files), (needs, None));
+}
+
+#[test]
 fn one_kit_design_put_in_copies_the_kit_and_builds_its_slide_alone() {
     let registry = Registry::new(&PRESENTATION_COMPONENTS);
     let fonts = fonts();

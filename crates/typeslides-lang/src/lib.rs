@@ -37,6 +37,7 @@ mod describe;
 mod design_offers;
 mod designs;
 mod diff;
+mod drawn_calls;
 mod edit;
 mod expect;
 mod frames;

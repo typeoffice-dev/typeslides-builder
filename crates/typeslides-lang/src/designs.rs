@@ -23,6 +23,8 @@ use typeslides_registry::contract::{
 use typeslides_registry::pins::{self, Pins};
 
 use crate::ast::config_json::pins_of;
+use crate::drawn_calls::brought;
+use crate::previews::SampleDeck;
 use typecore_lang::QueryError;
 use typecore_lang::ast::{AstEdit, LibraryPin, Target, node_at};
 use typecore_lang::{Rekeyed, rekey_edits};
@@ -105,6 +107,14 @@ pub(crate) struct Callee<'t> {
     /// pin, else the deck's own.
     pub(crate) version: u32,
     pub(crate) current: Drawn<'t>,
+}
+
+impl Callee<'_> {
+    /// What the designs the call may take are judged by: its component, the library contract
+    /// of it, and the contract version.
+    pub(crate) fn judged(&self) -> (&str, Option<&'static ComponentContract>, u32) {
+        (&self.component, self.contract, self.version)
+    }
 }
 
 /// The call at `element` of the evaluated `tree`: a call the deck answers (a deck component,
@@ -258,14 +268,39 @@ pub fn needs_component_update(error: &QueryError) -> bool {
         if message.split(':').next() == Some(DESIGN_NEEDS_CONTRACT))
 }
 
-/// The design `design` of `component` as an edit puts it into a deck that pins the library
-/// versions `pins` and builds the component's contract at `version`: what draws it, and the
-/// pin the edit writes with it. A design of the deck has no version to pin. A library design the
-/// deck does not pin yet goes in at its newest version, which the edit pins where an unpinned
-/// design would build at another; one the deck pins goes in at the version it pins. A design
-/// that needs a newer contract than `version` is refused as `design-needs-contract`, the
+/// The design `design` of `component` as an edit puts it into `deck`, a deck that pins the
+/// library versions `pins` and builds the component's contract at `version`: what draws it, and
+/// the pins the edit writes with it, its own ([`own_version`]) and those of the components its
+/// drawing calls ([`brought`]). A design that needs a newer contract than the deck builds, of
+/// its component or of one its drawing calls, is refused as `design-needs-contract`, that
 /// component to be updated first.
 pub(crate) fn put_in<'a>(
+    registry: &Registry,
+    components: Option<&'a DeckComponents>,
+    pins: &Pins,
+    deck: &SampleDeck<'_>,
+    (component, contract, version): (&str, Option<&'static ComponentContract>, u32),
+    design: &str,
+) -> Result<(Drawn<'a>, Vec<LibraryPin>), QueryError> {
+    let (by, pin) = own_version(
+        registry, components, pins, component, contract, version, design,
+    )?;
+    let with = brought(registry, components, pins, deck, component, &by)?;
+    if let Some(needs) = with.needs {
+        let (called, needed, held) = (needs.component, needs.version, needs.held);
+        return Err(QueryError::edit(format!(
+            "{DESIGN_NEEDS_CONTRACT}: design {design} of {component} draws {called} by contract version {needed}, and the deck builds version {held}: update {called} first"
+        )));
+    }
+    Ok((by, pin.into_iter().chain(with.pins).collect()))
+}
+
+/// What draws the design `design` of `component` in a deck that builds the component's contract
+/// at `version`, and the pin of the design's own version. A design of the deck has no version to
+/// pin. A library design the deck does not pin yet goes in at its newest version, which the edit
+/// pins where an unpinned design would build at another; one the deck pins goes in at the
+/// version it pins. A design that needs a newer contract than `version` is refused.
+fn own_version<'a>(
     registry: &Registry,
     deck: Option<&'a DeckComponents>,
     pins: &Pins,
@@ -357,15 +392,12 @@ pub fn swap_design_edits(
     let pins = &pins_of(files);
     let callee = callee(registry, deck, tree, element, pins)?;
     let node = callee.node;
-    let (next, pin) = put_in(
-        registry,
-        deck,
-        pins,
-        &callee.component,
-        callee.contract,
-        callee.version,
-        design,
-    )?;
+    let receives = SampleDeck {
+        files,
+        tree,
+        fonts: None,
+    };
+    let (next, pinned) = put_in(registry, deck, pins, &receives, callee.judged(), design)?;
     let target = Target::Path {
         element: element.to_string(),
     };
@@ -392,7 +424,9 @@ pub fn swap_design_edits(
             prop: prop.clone(),
         });
     }
-    edits.extend(pin.map(|pin| AstEdit::SetLibraryPins { pins: vec![pin] }));
+    if !pinned.is_empty() {
+        edits.push(AstEdit::SetLibraryPins { pins: pinned });
+    }
     let hidden = next.hidden(registry, deck, node, callee.contract, pins);
     Ok(DesignSwap {
         component: callee.component,

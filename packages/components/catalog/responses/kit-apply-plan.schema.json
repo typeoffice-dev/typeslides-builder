@@ -66,10 +66,13 @@
           "type": "object"
         },
         {
-          "description": "The kit's design needs a contract version above the one the deck pins: the component\nis updated first.",
+          "description": "The kit's design needs contract version `version` of `update`, its component or one its\ndrawing calls, above the one the deck builds: that component is updated first.",
           "properties": {
             "change": {
               "const": "needs-contract",
+              "type": "string"
+            },
+            "update": {
               "type": "string"
             },
             "version": {
@@ -80,6 +83,7 @@
           },
           "required": [
             "change",
+            "update",
             "version"
           ],
           "type": "object"

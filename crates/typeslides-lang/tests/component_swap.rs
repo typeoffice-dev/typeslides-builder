@@ -422,6 +422,7 @@ fn a_swap_reads_the_files_of_its_call_and_of_the_component_it_becomes() {
                 drawing,
                 "components/Card/shape.ts",
                 "components/Panel/component.json",
+                "components/Panel/designs/plain.tsx",
                 "components/index.ts",
             ][..],
             r#"Panel[\"card\"]@text"#,

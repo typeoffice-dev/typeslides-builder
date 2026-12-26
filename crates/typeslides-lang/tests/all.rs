@@ -16,6 +16,7 @@ mod deck_design_checks;
 mod deck_pattern_fit;
 mod design_offers;
 mod designs;
+mod drawn_calls;
 mod edit_loop;
 mod glossary;
 mod installed_layout;
