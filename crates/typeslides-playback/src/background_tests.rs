@@ -129,7 +129,9 @@ fn a_shape_comes_before_its_words_where_a_build_brings_its_background_in() {
             assert!(got.abs_diff(under.midpoint(over)) <= 2, "{filled:?}");
         }
         let whole = pixels
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .filter(|p| p[0] == 0x20 && p[1] == 0xC0 && p[2] == 0x20)
             .count();
         assert!(whole > 100, "{whole} pixels of the second paragraph");
@@ -286,8 +288,9 @@ fn a_hidden_background_leaves_no_shadow_of_the_shape() {
 
 #[test]
 fn a_background_of_what_has_none_is_reported_and_the_rest_plays() {
+    let at = r#"<a:off x="0" y="0"/><a:ext cx="7620000" cy="5080000"/>"#;
     let group = format!(
-        r#"<p:grpSp><p:nvGrpSpPr><p:cNvPr id="2" name="group"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{}</p:grpSp>"#,
+        r#"<p:grpSp><p:nvGrpSpPr><p:cNvPr id="2" name="group"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm>{at}<a:chOff x="0" y="0"/><a:chExt cx="7620000" cy="5080000"/></a:xfrm></p:grpSpPr>{}</p:grpSp>"#,
         rect(3, (200, 150, 400, 200), "FFCC00")
     );
     let tree = format!("{group}{}", rect(4, (20, 20, 100, 60), "FFFFFF"));
@@ -297,6 +300,7 @@ fn a_background_of_what_has_none_is_reported_and_the_rest_plays() {
         &[vec![fade_in(10, BACKGROUND)], vec![fade_in(20, other)]],
     );
     drawn(&d, &timeline, |rest, _| {
+        assert!(holds(&rest.list, &timeline.targets()["3"].key), "at rest");
         let played = play(rest, &timeline, &At::step(1, 1000)).expect("plays");
         assert!(
             played
