@@ -123,6 +123,26 @@ PowerPoint 16.114 for Mac, macOS 26.6, Korean interface, PNGs by pdftocairo at 9
   the page, or under the axis's lowest point. Looked at from straight above, the value axis shrinks to
   a point: its marks run down, its names stand on its left, and the foot gives up the widest of them.
   Contours (`c:surfaceChart`, `kinds` slides 11 to 13) keep that axis's marks and room on the left.
+- **Labels of points** (`labels`, 2026-12-26): a column's label stands against the upright rectangle
+  that the end of its value on the front's first side and its foot on the second span on the page, as
+  one of a flat column of that shape does, whatever the bar's shape and the view, within 0.1 pt; a
+  line's against the point in the middle of its row's depth, an area's against the middle of its height
+  there. Under a maximum of 20 the labels of 30, 26 and 22 stood at the axis's end with
+  `c:showDLblsOverMax` off as with it on.
+- **Labels of slices** (`pie-labels`, 2026-12-26), in the disc's radius: a label at `ctr` has its middle
+  at 0.491 on the slice's middle line, one at `inEnd` reaches out to 0.957 with its box (the text and
+  4 px on either side, 2 px over and under), one at `outEnd` in to 1.0505 from the top's rim on the far
+  half and to 1.0365 from the foot's on the near half. Where labels may stand outside, the plot is
+  0.871 as wide and as high.
+- **Labels at `bestFit`** (`pie-fit`, `pie-wide`, `pie-labels`, 2026-12-26), a label stating no place
+  alike: the outermost corner of its box stands 3.5 pt inside the rim, along the line from the rim's
+  middle through it, at rotX 15, 30, 60 and 90. On slices of less than half the disc the corners nearest
+  the two cuts are as far from the one as from the other, on the disc and not on the page: 90 labels
+  within 0.9 pt of it, 0.3 on average, once the whole pixels their boxes stand on are taken off. On
+  slices of half the disc and more the corner nearest the middle stands on the slice's middle line, and
+  the box no more than twice as far from the level or upright line next to it as that line: 39 labels
+  within 0.9 pt, 0.4 on average. A box that would reach over a cut stands outside, near its place at
+  `outEnd`; several there are moved apart, by up to 34 pt.
 - **Height of the box** (`rows`, `rooms`, `view`, 2026-12-26): a box is as high for its width as the
   plot, or `hPercent / 100` of its width where that is stated. With `n` series in rows and `k`
   categories either is times `floor((n + k) / 2) / k`, and a row is as deep as a category is wide,
