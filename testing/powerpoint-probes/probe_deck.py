@@ -81,14 +81,15 @@ def xfrm(x, y, w, h, tag="a:xfrm"):
     return f'<{tag}><a:off x="{round(x * e)}" y="{round(y * e)}"/><a:ext cx="{round(w * e)}" cy="{round(h * e)}"/></{tag}>'
 
 
-def png(w, h, pixel):
-    """An RGB PNG of `w` by `h` pixels, `pixel(x, y)` giving each pixel's `(r, g, b)`."""
+def png(w, h, pixel, clear=False):
+    """A PNG of `w` by `h` pixels, `pixel(x, y)` giving each pixel's `(r, g, b)`, or with `clear`
+    its `(r, g, b, alpha)`."""
     raw = b"".join(b"\x00" + b"".join(bytes(pixel(x, y)) for x in range(w)) for y in range(h))
 
     def chunk(tag, data):
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
 
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6 if clear else 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 
 

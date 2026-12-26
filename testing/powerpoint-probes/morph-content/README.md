@@ -8,6 +8,8 @@ pictures that only their image can pair.
 python3 -I fills.py <work-dir>/fills.pptx
 python3 -I pictures.py <work-dir>/pictures.pptx
 python3 -I groups.py <work-dir>/groups.pptx
+python3 -I kinds.py <work-dir>/kinds.pptx
+python3 -I outlines.py <work-dir>/outlines.pptx [counts | contours]
 ../playback/run.sh <work-dir>/fills.pptx <work-dir>/fills.mp4
 ../playback/run.sh <work-dir>/pictures.pptx <work-dir>/pictures.mp4
 ```
@@ -35,3 +37,50 @@ PowerPoint 16.114 (build 16.114.26101123).
   outgoing slide) covers the red one up to 2.65 s and the red one (above on the incoming slide)
   covers the blue one from 2.70 s, progress 0.485 and 0.529 on the morph's curve: paired elements
   stack as on the outgoing slide until half way and as on the incoming slide after.
+
+### Kinds
+
+`kinds.py` asks what a pair may be and how each part of it changes. The deck is the VRT case
+`playback-morph-kinds`, read frame by frame.
+
+- An element whose name begins with `!!` pairs with that name only: where the other slide has none, a box of the
+  same colour and a picture of the same image fade out and in where they stand.
+- Under one `!!` name a connector and a shape pair and their outlines morph. A group, a table and a picture pair
+  with their own kind only: with a shape under the same name, and a picture with a shape filled with an image,
+  the outgoing element fades over the first half and the incoming one over the second. Two groups and two tables
+  cross-fade in their place.
+- One plain name on two kinds joins nothing: the elements go on to the later rules, a picture to the picture of its
+  image and an ellipse to the ellipse of its colour.
+- Lines: a width and a dash cross-fade in place; a growing box keeps its line's width; a picture's line
+  cross-fades and scales with the picture.
+- Text moves and scales with its shape; the words of a line that is wrapped anew go to their places one by one.
+- Pictures: a crop moves evenly; a mirrored picture is squeezed through no width at all; a recolouring and an
+  image filling its shape in another way cross-fade.
+- Effects: shadows cross-fade; a glow on one side only fades.
+
+### Outlines
+
+`outlines.py` morphs six boxes from outline to outline on each slide, 2 s a morph, dark on light, so the
+edge of a box is the outline at that moment. `counts` holds regular polygons of 3 to 130 corners, `contours`
+outlines of several figures, open ones and presets of several paths.
+
+- The lines and curves of both outlines pair in their order from the first point on, whichever corner is
+  nearest. An outline of `n` of them gives each a share of 60 steps: the `i`-th starts at step
+  `floor(60 i / n)`, and past 60 those that start at one step share it evenly. Each is cut where one of the
+  other outline ends, a curve at equal parameters.
+- The closing line is one of them only where the last point is not the first; a line of no length that the
+  file states counts too.
+- An outline left open shares the first 39 steps among its lines, whether one, two, three or six, and the way
+  back to the first point takes the other 21. Its line is drawn as far as its last point; where the other
+  outline is closed, the line over the way back fades in or out with that drawing.
+- With these the edges lie within 0.02 % to 0.1 % of the box from the frames.
+- One figure around one that goes the other way round is a shape with a hole, whichever the file states first:
+  the outer figures pair, and the holes. Two holes, figures beside each other and an inner figure that goes the
+  same way round do not move at all: the two drawings cross-fade, also between two shapes of the same number of
+  figures.
+- A preset of several paths (can, cube, bevel) cross-fades, also into itself with another adjustment.
+- Where one shape has a hole and the other none, the outer figures move while the drawing without the hole and
+  the one with it cross-fade, and the hole moves evenly from a smaller place to its own. That place has the form
+  of the outline without the hole and lies about its middle. It is about 0.45 of a triangle and of a rectangle,
+  whatever the hole's own size and place, and 0.1 or less of a rectangle with one corner cut, of an octagon and
+  of an ellipse. Its edges are blurred and folded. What decides its size was not found.

@@ -40,6 +40,20 @@ shown=$(typeslides_ppt_screen | grep -c .)
 rm -f -- "$movie"
 typeslides_ppt_watch "$deck"
 out=$(mktemp)
+opened=
+# A dialog that asks for something. A deck with sound shows a panel without text while its movie is
+# made, which goes by itself; the repair prompt reads the same, but holds the deck from opening.
+prompted() {
+  local said
+  said=$(typeslides_ppt_dialog)
+  if [ "$said" = EMBEDDED ]; then
+    [ -n "$opened" ] || opened=$(osascript -e 'on run argv' -e 'with timeout of 10 seconds' \
+      -e 'tell application "Microsoft PowerPoint" to return (name of every presentation) contains (item 1 of argv)' \
+      -e 'end timeout' -e 'end run' "$name" 2>/dev/null | grep true)
+    [ -n "$opened" ] && said=
+  fi
+  echo "$said"
+}
 start=$(date +%s)
 osascript "$here/export_movie.applescript" "$deck" "$movie" "$name" "${args[@]:1}" > "$out" 2>&1 &
 pid=$!
@@ -54,9 +68,9 @@ while [ $(( $(date +%s) - start )) -lt 600 ]; do
   fi
   # A dialog seen twice in a row is the deck's answer; the deck's own window, a text-less dialog
   # titled with its name in a PowerPoint started hidden, is not one.
-  if [ $((i % 2)) -eq 0 ] && [ -n "$(typeslides_ppt_dialog)" ]; then
+  if [ $((i % 2)) -eq 0 ] && [ -n "$(prompted)" ]; then
     sleep 1
-    [ -n "$(typeslides_ppt_dialog)" ] && break
+    [ -n "$(prompted)" ] && break
   fi
   sleep 1
 done
@@ -65,7 +79,12 @@ if kill -0 $pid 2>/dev/null; then
   typeslides_ppt_pending "$movie"
 fi
 grep -q -e '-1712' "$out" && typeslides_ppt_pending "$movie"
-state=$(typeslides_ppt_dialog)
+# The panel of a deck with sound stands no longer than the movie is being made.
+for _ in $(seq 1 150); do
+  state=$(typeslides_ppt_dialog)
+  { [ "$status" -eq 0 ] && [ "$state" = EMBEDDED ]; } || break
+  sleep 2
+done
 if [ -n "$state" ]; then
   osascript "$here/../cancel-dialog.applescript" "$name" >/dev/null 2>&1
   echo "DIALOG: status $status, $state; $(tr '\n' ' ' < "$out")"
