@@ -105,25 +105,42 @@ def deck_pie_labels():
     return cases
 
 
+def sliced(values, stated, x, y=0, names=None, perspective=0):
+    """A 3D pie of `values`, a slice a colour, its labels as `stated`, tilted by `x` and turned by `y`."""
+    colours = ["E04040", "4060E0", "40A040", "E0A040", "8060C0", "40A0A0"]
+    names = names or [f"N{i + 1}" for i in range(len(values))]
+    points = "".join(f'<c:dPt><c:idx val="{i}"/><c:bubble3D val="0"/>{sp(c)}</c:dPt>' for i, c in enumerate(colours[:len(values)]))
+    last = len(values) + 1
+    series = (f'<c:ser><c:idx val="0"/><c:order val="0"/>{points}{stated}<c:cat>{str_ref(names, f"Sheet1!$A$2:$A${last}")}</c:cat>'
+              f'<c:val>{num_ref(values, f"Sheet1!$B$2:$B${last}")}</c:val></c:ser>')
+    return space(f'<c:pie3DChart><c:varyColors val="1"/>{series}</c:pie3DChart>', view3d(x, y, r_ang=False, perspective=perspective))
+
+
 def deck_pie_fit():
     """Labels of 3D pies left to find their own place, and outside narrow slices: seen from the top, tilted and without
     perspective, of one and two lines, wide and at 18 pt."""
-    narrow, colours = [3, 5, 8, 13, 21, 34], ["E04040", "4060E0", "40A040", "E0A040", "8060C0", "40A0A0"]
-
-    def pie(values, stated, x, y=0, perspective=0, names=None):
-        names = names or [f"N{i + 1}" for i in range(len(values))]
-        points = "".join(f'<c:dPt><c:idx val="{i}"/><c:bubble3D val="0"/>{sp(c)}</c:dPt>' for i, c in enumerate(colours[:len(values)]))
-        last = len(values) + 1
-        series = (f'<c:ser><c:idx val="0"/><c:order val="0"/>{points}{stated}<c:cat>{str_ref(names, f"Sheet1!$A$2:$A${last}")}</c:cat>'
-                  f'<c:val>{num_ref(values, f"Sheet1!$B$2:$B${last}")}</c:val></c:ser>')
-        return space(f'<c:pie3DChart><c:varyColors val="1"/>{series}</c:pie3DChart>', view3d(x, y, r_ang=False, perspective=perspective))
-
-    four = [18, 30, 12, 26]
+    narrow, four, pie = [3, 5, 8, 13, 21, 34], [18, 30, 12, 26], sliced
     looks = (("value", labels("Val"), None), ("percent and category", labels("Percent", "CatName"), None),
              ("value, 18 pt", labels("Val", look=text_look(18)), None), ("a long name", labels("CatName"), LONG))
     cases = [(f"four slices, {what}, rotX {x}, no place stated", pie(four, stated, x, names=names)) for x in (90, 30) for what, stated, names in looks]
     cases += [(f"six slices, {what}, rotX {x}, no place stated", pie(narrow, stated, x)) for x in (90, 30) for what, stated, _ in looks[:3]]
     cases += [(f"six slices, value, outEnd, rotX {x} rotY {y}", pie(narrow, labels("Val", pos="outEnd"), x, y)) for x, y in ((90, 0), (30, 0), (30, 40), (60, 0))]
+    return cases
+
+
+def deck_pie_wide():
+    """Labels of 3D pies left to find their own place on slices of half the disc and more, on slices too narrow for
+    them, and at tilts between."""
+    looks = (("value", labels("Val"), None), ("a long name", labels("CatName"), LONG))
+    wide = (([50, 50], (0, 40)), ([60, 40], (0, 30)), ([75, 25], (0, 100)), ([90, 10], (0, 200)), ([45, 35, 20], (0,)), ([100], (0,)))
+    cases = [(f"slices of {'/'.join(map(str, values))}, {what}, rotX 90 rotY {y}", sliced(values, look, 90, y, names and names[:len(values)]))
+             for values, turns in wide for y in turns for what, look, names in looks]
+    cases += [(f"slices of 60/40, {what}, rotX 30 rotY 30", sliced([60, 40], look, 30, 30, names and names[:2])) for what, look, names in looks]
+    thin = [1, 2, 2, 3, 40, 52]
+    cases += [(f"narrow slices, {what}, rotX {x} rotY {y}", sliced(thin, look, x, y))
+              for x, y in ((90, 0), (90, 45), (90, 90), (90, 200), (30, 45))
+              for what, look in (("value", labels("Val")), ("percent and category", labels("Percent", "CatName")), ("value, 18 pt", labels("Val", look=text_look(18))))]
+    cases += [(f"four slices, {what}, rotX {x}", sliced([18, 30, 12, 26], look, x, names=names)) for x in (15, 60) for what, look, names in looks]
     return cases
 
 
