@@ -1,0 +1,123 @@
+//! Where the links of a slide's elements answer: on what the elements paint.
+
+use typecore_draw::{Jump, Link};
+use typecore_render::boxes::edit::HitRule;
+use typecore_render::boxes::links::link_areas;
+
+use crate::slide::{RenderOptions, render_slide};
+use crate::test_support::Fixture;
+
+/// EMU of a px of the slide.
+const PX: i64 = 9525;
+const RULE: HitRule = HitRule {
+    tolerance: 2.0,
+    unfilled_inside: false,
+    templates: false,
+};
+
+fn xfrm(name: &str, (x, y, w, h): (i64, i64, i64, i64), more: &str) -> String {
+    format!(
+        r#"<{name}><a:off x="{}" y="{}"/><a:ext cx="{}" cy="{}"/>{more}</{name}>"#,
+        x * PX,
+        y * PX,
+        w * PX,
+        h * PX
+    )
+}
+
+fn hover(jump: &str) -> String {
+    format!(r#"<a:hlinkHover r:id="" action="ppaction://hlinkshowjump?jump={jump}"/>"#)
+}
+
+/// A shape of the preset `geometry` filled with `fill`, its line 1 px, linked by `link`.
+fn shape(geometry: &str, frame: (i64, i64, i64, i64), fill: &str, link: &str) -> String {
+    format!(
+        r#"<p:sp><p:nvSpPr><p:cNvPr id="2" name="s">{link}</p:cNvPr><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>{}<a:prstGeom prst="{geometry}"><a:avLst/></a:prstGeom>{fill}<a:ln w="9525"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></p:spPr></p:sp>"#,
+        xfrm("a:xfrm", frame, "")
+    )
+}
+
+/// The link the pointer follows at `(x, y)` of a slide that holds `elements`.
+fn at(elements: &str, (x, y): (f64, f64)) -> Option<Link> {
+    let deck = Fixture {
+        slide: elements.to_owned(),
+        ..Fixture::default()
+    }
+    .deck();
+    let drawn = render_slide(&deck, 0, &RenderOptions::default()).expect("a slide");
+    link_areas(&drawn.list, &drawn.faces)
+        .expect("the areas")
+        .iter()
+        .rev()
+        .find(|a| a.answers(&drawn.elements, x, y, &RULE))
+        .and_then(|a| a.hover.clone())
+}
+
+/// A shape's link answers on what the shape paints: not inside an outline without a fill, not in
+/// the corners of an ellipse's or a triangle's box, and beside a slanted line not at all.
+/// PowerPoint 16.114 follows the links of the same shapes at the same places (measured in a show).
+#[test]
+fn a_link_answers_where_its_element_is_painted() {
+    let next = Some(Link::Internal(Jump::Next));
+    let link = hover("nextslide");
+    let grey = r#"<a:solidFill><a:srgbClr val="DDDDDD"/></a:solidFill>"#;
+    let frame = (100, 100, 200, 100);
+    let line = shape("line", frame, "", &link);
+    for (what, element, on, off) in [
+        (
+            "a hollow rectangle",
+            shape("rect", frame, "<a:noFill/>", &link),
+            (100.0, 150.0),
+            (200.0, 150.0),
+        ),
+        (
+            "a rectangle",
+            shape("rect", frame, grey, &link),
+            (200.0, 150.0),
+            (200.0, 210.0),
+        ),
+        (
+            "an ellipse",
+            shape("ellipse", frame, grey, &link),
+            (200.0, 150.0),
+            (106.0, 106.0),
+        ),
+        (
+            "a triangle",
+            shape("triangle", frame, grey, &link),
+            (200.0, 180.0),
+            (106.0, 106.0),
+        ),
+        ("a line", line, (200.0, 150.0), (270.0, 110.0)),
+    ] {
+        assert_eq!(at(&element, on), next, "{what}");
+        assert_eq!(at(&element, off), None, "{what}: off it");
+    }
+}
+
+/// A group's link answers on its elements and not in the gap between them, and an element of the
+/// group with a link of its own answers with that one.
+#[test]
+fn a_groups_link_answers_on_its_elements() {
+    let grey = r#"<a:solidFill><a:srgbClr val="DDDDDD"/></a:solidFill>"#;
+    let group = format!(
+        r#"<p:grpSp><p:nvGrpSpPr><p:cNvPr id="9" name="g">{}</p:cNvPr><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr>{}</p:grpSpPr>{}{}</p:grpSp>"#,
+        hover("nextslide"),
+        xfrm(
+            "a:xfrm",
+            (100, 100, 200, 60),
+            &format!(
+                r#"<a:chOff x="{0}" y="{0}"/><a:chExt cx="{1}" cy="{2}"/>"#,
+                100 * PX,
+                200 * PX,
+                60 * PX
+            )
+        ),
+        shape("rect", (100, 100, 60, 60), grey, &hover("lastslide")),
+        shape("rect", (240, 100, 60, 60), grey, ""),
+    );
+    let jump = |j| Some(Link::Internal(j));
+    assert_eq!(at(&group, (130.0, 130.0)), jump(Jump::Last), "its own link");
+    assert_eq!(at(&group, (270.0, 130.0)), jump(Jump::Next), "the group's");
+    assert_eq!(at(&group, (200.0, 130.0)), None, "the gap");
+}
