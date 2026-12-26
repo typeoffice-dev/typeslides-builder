@@ -12,7 +12,7 @@ use super::conditions::{Standing, Strand, delay_of, never_comes};
 use super::iterate::Turns;
 use super::starts::{fill_of, repeats_of, simple_ms, starts_with_slide, stays_with_parent};
 use super::{
-    Behaviour, Part, Span, Step, TextRange, Timeline, Trigger, UnitTarget, Unplayed, spans,
+    Behaviour, Level, Part, Span, Step, TextRange, Timeline, Trigger, UnitTarget, Unplayed, spans,
 };
 use crate::clock::MediaCall;
 use crate::course::{Awaited, Came, Course, Run};
@@ -151,6 +151,8 @@ pub(super) struct Reader<'t> {
     pub(super) roots: &'t [p::TimeNodeListChoiceChoice],
     /// What the slide knows the part's shapes by; `None` for the slide itself.
     pub(super) names: Option<&'t BTreeMap<String, String>>,
+    /// Whose the part is.
+    pub(super) level: Level,
     /// The part's media nodes (`p:cTn@id`) and the shape whose media each plays.
     pub(super) media: BTreeMap<i64, String>,
     /// The ids of the time nodes of the part read last.
@@ -217,6 +219,7 @@ impl<'t> Reader<'t> {
             part: 0,
             roots: &[],
             names: None,
+            level: Level::Slide,
             media: BTreeMap::new(),
             ids: None,
             strand: Strand::Slide,
@@ -239,6 +242,7 @@ impl<'t> Reader<'t> {
         self.part = index;
         self.roots = part.roots();
         self.names = part.names;
+        self.level = part.level;
         self.media = BTreeMap::new();
         for root in self.roots {
             for child in ends::container(root).map_or(&[][..], children) {
@@ -320,7 +324,10 @@ impl Reader<'_> {
     ) {
         let conds = ctn.st_cond_lst.as_deref().map_or(&[][..], |l| &l.cond[..]);
         let Some(fired) = conds.iter().find_map(|cond| self.event_of(cond)) else {
-            if conds.iter().any(never_comes) {
+            if conds
+                .iter()
+                .any(|cond| never_comes(cond) || delay_of(cond).is_none())
+            {
                 // It never starts, and the shapes it would bring in stay hidden.
                 let (awaits, unplayed) = (self.awaits.clone(), self.unplayed.len());
                 let nodes: Vec<&p::TimeNodeListChoiceChoice> = children(ctn).iter().collect();

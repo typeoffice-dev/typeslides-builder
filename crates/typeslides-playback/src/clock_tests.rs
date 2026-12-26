@@ -77,7 +77,7 @@ fn with_rels(mut deck: Deck, index: usize) -> Deck {
     deck
 }
 
-fn media_deck(tree: &str, transition: &str, timing: &str) -> Deck {
+pub(crate) fn media_deck(tree: &str, transition: &str, timing: &str) -> Deck {
     with_rels(deck(&[slide_xml(tree, "FFFFFF", transition, timing)]), 0)
 }
 
