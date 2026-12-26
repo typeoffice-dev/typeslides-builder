@@ -144,6 +144,12 @@ PowerPoint 16.114 for Mac, macOS 26.6, Korean interface, PNGs by pdftocairo at 9
   the box no more than twice as far from the level or upright line next to it as that line: 39 labels
   within 0.9 pt, 0.4 on average. A box that would reach over a cut stands outside, near its place at
   `outEnd`; several there are moved apart, by up to 34 pt.
+- **Labels at `bestFit` inside flat slices** (`crowded`, 2026-12-26), a label stating no place alike: the
+  box starts where it touches both cuts, or on slices of half the pie and more with a corner on the pie's
+  middle (with the middle of a side where the slice points straight up, down or across), and moves out
+  along the slice's middle line by the radius less 5 px less the distance of its farthest corner from the
+  pie's middle at the start. 99 labels of 11 to 67 pt on slices of 2 to 90 percent stand within 0.5 pt of
+  that place, and the 75 for which that way is below zero stand outside.
 - **Height of the box** (`rows`, `rooms`, `view`, 2026-12-26): a box is as high for its width as the
   plot, or `hPercent / 100` of its width where that is stated. With `n` series in rows and `k`
   categories either is times `floor((n + k) / 2) / k`, and a row is as deep as a category is wide,
