@@ -53,17 +53,17 @@ pub(crate) fn draw(
     height: f64,
 ) -> Result<Vec<Item>, RenderError> {
     let items = draw_in_colour(r, scope, tree, width, height)?;
-    if colour != ColourMode::Grayscale {
+    if colour == ColourMode::Colour {
         return Ok(items);
     }
     let mode = scope.background_bw_mode();
     let mut toned = Vec::with_capacity(items.len());
     for item in items {
-        toned.extend(grayscale::background(item, mode)?);
+        toned.extend(grayscale::background(item, colour, mode)?);
     }
     if let Some(paint) = &mut r.background {
         let Some(Item::Path(rect)) =
-            grayscale::background(slide_rect(width, height, paint.clone())?, mode)?
+            grayscale::background(slide_rect(width, height, paint.clone())?, colour, mode)?
         else {
             return Ok(toned);
         };

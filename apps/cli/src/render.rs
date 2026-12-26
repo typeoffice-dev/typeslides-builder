@@ -90,7 +90,8 @@ struct Args {
     /// Whether the files the deck's pictures link are read (`--linked-files`); off, every
     /// link draws as one reaching no file.
     linked_files: bool,
-    /// Colour or grayscale (`--grayscale`), each element by its `bwMode`.
+    /// Colour, grayscale (`--grayscale`) or black and white (`--black-and-white`), each element
+    /// by its `bwMode`.
     colour: ColourMode,
 }
 
@@ -179,6 +180,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
             "--slide" => slides.push(rest.next().ok_or("--slide takes a slide's key")?.clone()),
             "--linked-files" => linked_files = true,
             "--grayscale" => colour = ColourMode::Grayscale,
+            "--black-and-white" => colour = ColourMode::BlackAndWhite,
             "--at" => {
                 let takes = || language.say("render-at-takes", &[]);
                 let [slide, step, t] = operands(&mut rest, 3, takes)?
@@ -315,7 +317,7 @@ fn encode_list(
 }
 
 /// `typeslides render <deck> --out <dir> --format png|svg|pdf [--scale <n>] [--notes page|text]
-/// [--linked-files] [--grayscale]
+/// [--linked-files] [--grayscale | --black-and-white]
 /// [--ui-language en|ko] [--slide <key>]...`.
 pub fn render(args: &[String]) -> ExitCode {
     let args = match parse(args) {

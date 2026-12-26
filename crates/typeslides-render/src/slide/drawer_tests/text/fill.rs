@@ -4,9 +4,10 @@
 use typecore_draw::{Affine, Item, Paint, Point};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 
-use super::{Fonts, PX_PER_PT, all, para, render, runs, text_shape};
+use super::{Fonts, all, para, render, runs, text_shape};
 use crate::slide::{Rendered, render_slide};
 use crate::test_support::{Fixture, four_colour_png};
+use crate::units::PX_PER_PT;
 
 /// The pattern each glyph run of `drawn` is filled with, with the map from
 /// the pattern's space to the slide.
