@@ -453,11 +453,12 @@ fn a_bold_reveal_by_letter_lays_the_text_out_again_letter_by_letter() {
 }
 
 #[test]
-fn a_colour_turns_as_officearts_interpolator_forces_its_direction() {
+fn a_direction_sets_which_way_round_a_hue_turns_and_which_end_an_rgb_change_starts_from() {
     let red = rgb(0xFF0000);
     let half = |to: u32, space| colour(&[toward(to, space, 0.5)], red).rgb;
     let hsl = |clockwise| ColourSpace::Hsl { clockwise };
-    // Red to dark red: a whole turn forwards either way, halfway at cyan's hue.
+    // Between equal hues (red to dark red) the turn is a whole one, forwards whichever way is
+    // stated: halfway at cyan's hue.
     let hue = |c: Rgb| Hsl::from_rgb(c).h;
     assert!((hue(half(0x800000, hsl(true))) - 0.5).abs() < 0.005);
     assert!((hue(half(0x800000, hsl(false))) - 0.5).abs() < 0.005);
