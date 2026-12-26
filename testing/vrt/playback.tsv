@@ -460,6 +460,167 @@ playback-directions	s6-k0-t473.png	0	0	still frame before the step: the frame dr
 playback-directions	s6-tr-t253.png	0	0	fade transition into the slide: the frame drawn within the movie's compression error
 playback-directions	s6-tr-t516.png	4	0	fade transition into the slide: within the movie's compression error but for pixels a few levels past 5 where the frame is read a few ms off its time (no pixel past 64)
 playback-directions	s6-tr-t748.png	0	0	fade transition into the slide: the frame drawn within the movie's compression error
+playback-exits	s1-k0-t593.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s1-k1-t1095.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s1-k1-t138.png	7200	7200	PowerPoint's own exits, fly left fly down: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s1-k1-t237.png	2840	2800	PowerPoint's own exits, fly left fly down: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s1-k1-t370.png	4040	4000	PowerPoint's own exits, fly left fly down: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s1-k2-t1574.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s1-k2-t254.png	4000	4000	PowerPoint's own exits, fly left fly down: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s1-k2-t486.png	2000	2000	PowerPoint's own exits, fly left fly down: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s1-k2-t749.png	1600	1600	PowerPoint's own exits, fly left fly down: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s10-k0-t544.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s10-k1-t1493.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s10-k1-t239.png	12365	12216	PowerPoint's own exits, light speed rise up: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s10-k1-t503.png	6277	6126	PowerPoint's own exits, light speed rise up: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s10-k1-t734.png	3839	3671	PowerPoint's own exits, light speed rise up: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s10-k2-t1439.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s10-k2-t253.png	800	800	PowerPoint's own exits, light speed rise up: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s10-k2-t516.png	4000	4000	PowerPoint's own exits, light speed rise up: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s10-k2-t748.png	4000	0	PowerPoint's own exits, light speed rise up: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s11-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s11-k1-t1295.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s11-k1-t238.png	10000	9600	PowerPoint's own exits, sling stretch: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s11-k1-t503.png	64000	0	PowerPoint's own exits, sling stretch: the nearly faded box on its fastest stretch, a frame's time read to within half a frame; no strong pixel
+playback-exits	s11-k1-t568.png	26800	0	PowerPoint's own exits, sling stretch: the nearly faded box on its fastest stretch, a frame's time read to within half a frame; no strong pixel
+playback-exits	s11-k2-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s11-k2-t252.png	1204	1196	PowerPoint's own exits, sling stretch: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s11-k2-t483.png	1204	1200	PowerPoint's own exits, sling stretch: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s11-k2-t747.png	808	800	PowerPoint's own exits, sling stretch: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s12-k0-t577.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s12-k1-t1525.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s12-k1-t238.png	826	0	PowerPoint's own exits, stretchy swish: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s12-k1-t502.png	2008	2000	PowerPoint's own exits, stretchy swish: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s12-k1-t733.png	2400	2400	PowerPoint's own exits, stretchy swish: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s12-k2-t1407.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s12-k2-t252.png	3133	2885	PowerPoint's own exits, stretchy swish: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s12-k2-t515.png	2917	2583	PowerPoint's own exits, stretchy swish: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s12-k2-t747.png	1132	1091	PowerPoint's own exits, stretchy swish: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s13-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s13-k1-t1527.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s13-k1-t240.png	2446	2424	PowerPoint's own exits, whip unfold: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s13-k1-t503.png	2083	2072	PowerPoint's own exits, whip unfold: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s13-k1-t735.png	2482	2232	PowerPoint's own exits, whip unfold: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s13-k2-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s13-k2-t252.png	1998	0	PowerPoint's own exits, whip unfold: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s13-k2-t483.png	1600	800	PowerPoint's own exits, whip unfold: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s13-k2-t747.png	14	0	PowerPoint's own exits, whip unfold: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s14-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s14-k1-t1393.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s14-k1-t238.png	3608	3600	PowerPoint's own exits, glide expand: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s14-k1-t503.png	2408	0	PowerPoint's own exits, glide expand: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s14-k1-t733.png	396	0	PowerPoint's own exits, glide expand: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s14-k2-t1473.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s14-k2-t252.png	0	0	PowerPoint's own exits, glide expand: within the movie's compression error
+playback-exits	s14-k2-t515.png	0	0	PowerPoint's own exits, glide expand: within the movie's compression error
+playback-exits	s14-k2-t747.png	38	0	PowerPoint's own exits, glide expand: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s15-k0-t544.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s15-k1-t1526.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s15-k1-t239.png	9953	9689	PowerPoint's own exits, flip fold: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s15-k1-t503.png	12191	11837	PowerPoint's own exits, flip fold: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s15-k1-t734.png	6722	6458	PowerPoint's own exits, flip fold: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s15-k2-t1176.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s15-k2-t253.png	6952	6284	PowerPoint's own exits, flip fold: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s15-k2-t318.png	5570	0	PowerPoint's own exits, flip fold: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s16-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s16-k1-t1527.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s16-k1-t238.png	0	0	PowerPoint's own exits, float bounce: within the movie's compression error
+playback-exits	s16-k1-t503.png	7368	6677	PowerPoint's own exits, float bounce: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s16-k1-t733.png	13477	12163	PowerPoint's own exits, float bounce: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s16-k2-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s16-k2-t252.png	8888	8880	PowerPoint's own exits, float bounce: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s16-k2-t483.png	1307	1306	PowerPoint's own exits, float bounce: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s16-k2-t747.png	2614	2608	PowerPoint's own exits, float bounce: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s17-k0-t543.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s17-k1-t1492.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s17-k1-t238.png	12001	11144	PowerPoint's own exits, arc up zip: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s17-k1-t502.png	10314	1792	PowerPoint's own exits, arc up zip: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s17-k1-t733.png	10454	0	PowerPoint's own exits, arc up zip: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s17-k2-t1505.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s17-k2-t252.png	9856	7964	PowerPoint's own exits, arc up zip: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s17-k2-t515.png	2845	0	PowerPoint's own exits, arc up zip: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s17-k2-t747.png	8362	7418	PowerPoint's own exits, arc up zip: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s18-k0-t612.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s18-k1-t1558.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s18-k1-t238.png	9342	9284	PowerPoint's own exits, thin line shimmer: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s18-k1-t502.png	192	180	PowerPoint's own exits, thin line shimmer: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s18-k1-t765.png	75	40	PowerPoint's own exits, thin line shimmer: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s18-k2-t1074.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s18-k2-t118.png	1348	656	PowerPoint's own exits, thin line shimmer: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s18-k2-t249.png	1440	647	PowerPoint's own exits, thin line shimmer: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s18-k2-t383.png	1899	1116	PowerPoint's own exits, thin line shimmer: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s2-k0-t543.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s2-k1-t1492.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s2-k1-t238.png	816	800	PowerPoint's own exits, ascend descend: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s2-k1-t502.png	800	800	PowerPoint's own exits, ascend descend: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s2-k1-t733.png	800	0	PowerPoint's own exits, ascend descend: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s2-k2-t1472.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s2-k2-t252.png	800	0	PowerPoint's own exits, ascend descend: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s2-k2-t515.png	800	0	PowerPoint's own exits, ascend descend: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s2-k2-t747.png	0	0	PowerPoint's own exits, ascend descend: within the movie's compression error
+playback-exits	s3-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s3-k1-t1527.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s3-k1-t240.png	7587	1600	PowerPoint's own exits, peek crawl: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s3-k1-t503.png	2014	1200	PowerPoint's own exits, peek crawl: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s3-k1-t735.png	1684	1200	PowerPoint's own exits, peek crawl: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s3-k2-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s3-k2-t252.png	2400	2400	PowerPoint's own exits, peek crawl: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s3-k2-t483.png	1200	1200	PowerPoint's own exits, peek crawl: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s3-k2-t747.png	1200	1200	PowerPoint's own exits, peek crawl: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s4-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s4-k1-t1525.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s4-k1-t238.png	12280	10912	PowerPoint's own exits, zoom fade zoom: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s4-k1-t503.png	15341	14390	PowerPoint's own exits, zoom fade zoom: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s4-k1-t733.png	4320	4320	PowerPoint's own exits, zoom fade zoom: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s4-k2-t1473.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s4-k2-t252.png	2066	585	PowerPoint's own exits, zoom fade zoom: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s4-k2-t515.png	24	0	PowerPoint's own exits, zoom fade zoom: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s4-k2-t747.png	380	0	PowerPoint's own exits, zoom fade zoom: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s5-k0-t544.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s5-k1-t1493.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s5-k1-t239.png	7971	7967	PowerPoint's own exits, spiral boomerang: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s5-k1-t503.png	11329	11324	PowerPoint's own exits, spiral boomerang: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s5-k1-t734.png	5227	5207	PowerPoint's own exits, spiral boomerang: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s5-k2-t1473.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s5-k2-t253.png	2920	2908	PowerPoint's own exits, spiral boomerang: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s5-k2-t516.png	3923	3873	PowerPoint's own exits, spiral boomerang: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s5-k2-t748.png	26768	24652	PowerPoint's own exits, spiral boomerang: the box is about 0.88 of its width in PowerPoint and 0.72 here; its second half divides by .05 the width the first half left, which PowerPoint takes a few ms before the first half ends
+playback-exits	s6-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s6-k1-t1527.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s6-k1-t238.png	9220	9200	PowerPoint's own exits, swivel faded swivel: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s6-k1-t503.png	5632	5600	PowerPoint's own exits, swivel faded swivel: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s6-k1-t733.png	4904	4800	PowerPoint's own exits, swivel faded swivel: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s6-k2-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s6-k2-t252.png	4828	4800	PowerPoint's own exits, swivel faded swivel: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s6-k2-t483.png	2408	2400	PowerPoint's own exits, swivel faded swivel: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s6-k2-t747.png	1220	0	PowerPoint's own exits, swivel faded swivel: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s7-k0-t543.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s7-k1-t1492.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s7-k1-t238.png	2847	2081	PowerPoint's own exits, spinner grow and turn: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s7-k1-t502.png	5188	4700	PowerPoint's own exits, spinner grow and turn: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s7-k1-t733.png	3431	781	PowerPoint's own exits, spinner grow and turn: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s7-k2-t1472.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s7-k2-t252.png	2390	1221	PowerPoint's own exits, spinner grow and turn: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s7-k2-t515.png	1388	724	PowerPoint's own exits, spinner grow and turn: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s7-k2-t747.png	580	0	PowerPoint's own exits, spinner grow and turn: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s8-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s8-k1-t1493.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s8-k1-t240.png	8592	7892	PowerPoint's own exits, pinwheel center revolve: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s8-k1-t503.png	3893	3666	PowerPoint's own exits, pinwheel center revolve: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s8-k1-t735.png	1355	7	PowerPoint's own exits, pinwheel center revolve: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s8-k2-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s8-k2-t252.png	4340	4340	PowerPoint's own exits, pinwheel center revolve: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s8-k2-t483.png	3202	2400	PowerPoint's own exits, pinwheel center revolve: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s8-k2-t747.png	804	0	PowerPoint's own exits, pinwheel center revolve: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s9-k0-t512.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s9-k1-t1427.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s9-k1-t238.png	6000	6000	PowerPoint's own exits, credits ease in: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s9-k1-t503.png	13600	13600	PowerPoint's own exits, credits ease in: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s9-k1-t733.png	6000	6000	PowerPoint's own exits, credits ease in: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s9-k2-t1473.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-exits	s9-k2-t252.png	2424	2400	PowerPoint's own exits, credits ease in: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s9-k2-t515.png	1600	800	PowerPoint's own exits, credits ease in: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-exits	s9-k2-t747.png	2430	0	PowerPoint's own exits, credits ease in: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
 playback-filters	s1-k0-t495.png	0	0	still frame: the slide drawn within the movie's compression error
 playback-filters	s1-k1-t1555.png	8	0	still frame: the slide drawn within the movie's compression error
 playback-filters	s1-k1-t235.png	196570	9377	dissolve filter entering: PowerPoint's 256 x 256 texture over the box through the 0.143 edge; luma within the movie's compression error (2 to 3 levels where the box is flat), the strong pixels in the red and blue channels where the movie's chroma subsampling blurs the fine pattern
@@ -882,6 +1043,110 @@ playback-motion	s8-k1-t1473.png	10514	7186	still frame: the grown text's glyph e
 playback-motion	s8-k1-t253.png	4412	1829	text grown by half again (zoomContents changes nothing PowerPoint shows): the glyph edges, anti-aliased differently
 playback-motion	s8-k1-t483.png	5457	2686	text grown by half again (zoomContents changes nothing PowerPoint shows): the glyph edges, anti-aliased differently
 playback-motion	s8-k1-t748.png	7318	4285	text grown by half again (zoomContents changes nothing PowerPoint shows): the glyph edges, anti-aliased differently
+playback-moves	s1-k0-t495.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s1-k1-t1473.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s1-k1-t252.png	960	960	a path after another at the next click: from the place of rest again: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s1-k1-t483.png	960	960	a path after another at the next click: from the place of rest again: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s1-k1-t747.png	960	960	a path after another at the next click: from the place of rest again: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s1-k2-t1535.png	15	0	still frame: the edges of the shape where it stopped, by the movie's compression
+playback-moves	s1-k2-t247.png	512	480	a path after another at the next click: from the place of rest again: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s1-k2-t512.png	970	958	a path after another at the next click: from the place of rest again: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s1-k2-t742.png	966	480	a path after another at the next click: from the place of rest again: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s10-k0-t544.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s10-k1-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s10-k1-t253.png	2034	1812	out by size after a growth, which stays a factor of it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s10-k1-t483.png	1032	999	out by size after a growth, which stays a factor of it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s10-k1-t748.png	20	0	out by size after a growth, which stays a factor of it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s10-k2-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s10-k2-t253.png	4404	4403	out by size after a growth, which stays a factor of it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s10-k2-t483.png	2421	2416	out by size after a growth, which stays a factor of it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s10-k2-t748.png	572	572	out by size after a growth, which stays a factor of it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s11-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s11-k1-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s11-k1-t252.png	1836	1804	a growth after a growth, by its factor: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s11-k1-t483.png	1026	0	a growth after a growth, by its factor: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s11-k1-t747.png	60	0	a growth after a growth, by its factor: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s11-k2-t1507.png	25	0	still frame: the edges of the shape where it stopped, by the movie's compression
+playback-moves	s11-k2-t252.png	24	0	a growth after a growth, by its factor: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s11-k2-t483.png	3016	2996	a growth after a growth, by its factor: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s11-k2-t747.png	24	0	a growth after a growth, by its factor: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s12-k0-t543.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s12-k1-t1607.png	2216	1555	still frame: the slanted edges of the turned shape
+playback-moves	s12-k1-t253.png	2450	1076	a turn after a turn, added to it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s12-k1-t483.png	2367	1411	a turn after a turn, added to it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s12-k1-t748.png	2419	1353	a turn after a turn, added to it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s12-k2-t1507.png	2216	1555	still frame: the slanted edges of the turned shape
+playback-moves	s12-k2-t253.png	3329	3014	a turn after a turn, added to it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s12-k2-t483.png	3221	2509	a turn after a turn, added to it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s12-k2-t748.png	3169	3142	a turn after a turn, added to it: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s2-k0-t543.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s2-k1-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s2-k1-t253.png	1440	1440	a path that goes on where another ended, its points counted from the place of rest: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s2-k1-t483.png	960	960	a path that goes on where another ended, its points counted from the place of rest: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s2-k1-t748.png	1440	1440	a path that goes on where another ended, its points counted from the place of rest: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s2-k2-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s2-k2-t253.png	1484	1437	a path that goes on where another ended, its points counted from the place of rest: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s2-k2-t483.png	1450	1438	a path that goes on where another ended, its points counted from the place of rest: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s2-k2-t748.png	1448	1437	a path that goes on where another ended, its points counted from the place of rest: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s3-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s3-k1-t1512.png	3372	3110	a path after a path in one click: from the place of rest again: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s3-k1-t2502.png	11	0	still frame: the edges of the shape where it stopped, by the movie's compression
+playback-moves	s3-k1-t488.png	2400	2160	a path after a path in one click: from the place of rest again: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s3-k1-t983.png	1936	1920	a path after a path in one click: from the place of rest again: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s4-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s4-k1-t1506.png	1	0	still frame: the edges of the shape where it stopped, by the movie's compression
+playback-moves	s4-k1-t253.png	1440	1440	a way out after a path: from where the path left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s4-k1-t484.png	1440	1440	a way out after a path: from where the path left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s4-k1-t748.png	1440	1440	a way out after a path: from where the path left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s4-k2-t1506.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s4-k2-t253.png	2880	2880	a way out after a path: from where the path left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s4-k2-t484.png	2880	2880	a way out after a path: from where the path left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s4-k2-t748.png	2880	2880	a way out after a path: from where the path left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s5-k0-t544.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s5-k1-t1507.png	24	0	still frame: the edges of the shape where it stopped, by the movie's compression
+playback-moves	s5-k1-t253.png	1941	1917	a way out below after a path: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s5-k1-t483.png	1453	1437	a way out below after a path: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s5-k1-t748.png	1936	1915	a way out below after a path: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s5-k2-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s5-k2-t253.png	1478	1440	a way out below after a path: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s5-k2-t483.png	981	960	a way out below after a path: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s5-k2-t748.png	720	720	a way out below after a path: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s6-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s6-k1-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s6-k1-t252.png	480	480	in, along a path and out, each from where the one before left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s6-k1-t483.png	480	480	in, along a path and out, each from where the one before left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s6-k1-t747.png	480	480	in, along a path and out, each from where the one before left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s6-k2-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s6-k2-t252.png	960	960	in, along a path and out, each from where the one before left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s6-k2-t483.png	960	960	in, along a path and out, each from where the one before left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s6-k2-t747.png	960	960	in, along a path and out, each from where the one before left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s6-k3-t1506.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s6-k3-t253.png	1956	1920	in, along a path and out, each from where the one before left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s6-k3-t484.png	1972	1920	in, along a path and out, each from where the one before left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s6-k3-t748.png	740	720	in, along a path and out, each from where the one before left the shape: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s7-k0-t544.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s7-k1-t1473.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s7-k1-t253.png	10444	8801	ways out to three sides: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s7-k1-t483.png	3664	3200	ways out to three sides: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s7-k1-t748.png	3616	3600	ways out to three sides: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s8-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s8-k1-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s8-k1-t252.png	1799	1172	out by size, to the middle and in place: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s8-k1-t483.png	1216	804	out by size, to the middle and in place: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s8-k1-t747.png	388	380	out by size, to the middle and in place: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s8-k2-t1507.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s8-k2-t252.png	1787	1172	out by size, to the middle and in place: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s8-k2-t483.png	1215	804	out by size, to the middle and in place: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s8-k2-t747.png	387	380	out by size, to the middle and in place: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s9-k0-t545.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s9-k1-t1506.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s9-k1-t253.png	0	0	out after a growth, which stays: within the movie's compression error
+playback-moves	s9-k1-t484.png	10	0	out after a growth, which stays: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s9-k1-t748.png	2	0	out after a growth, which stays: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s9-k2-t1506.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-moves	s9-k2-t253.png	6866	6480	out after a growth, which stays: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s9-k2-t484.png	6480	6480	out after a growth, which stays: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
+playback-moves	s9-k2-t748.png	5764	5760	out after a growth, which stays: PowerPoint 16.114's rule (playback.md, 「한 속성을 함께 바꾸는 동작」); the edges of the shape in motion, a frame's time read to within half a frame
 playback-opening	s1-k0-t210.png	0	0	still frame: the slide drawn within the movie's compression error
 playback-opening	s1-k1-t1193.png	0	0	still frame: the slide drawn within the movie's compression error
 playback-opening	s1-k1-t237.png	0	0	the box's fade, within the movie's compression error

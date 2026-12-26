@@ -1,0 +1,114 @@
+{
+ "slides": [
+  {
+   "name": "two-paths",
+   "background": "3080D0",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "two-paths-joined",
+   "background": "808030",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "path-after-path",
+   "background": "D03080",
+   "steps": [
+    2000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "path-fly-out",
+   "background": "303080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "path-fly-down",
+   "background": "30D0D0",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "fly-in-path-fly-out",
+   "background": "80D030",
+   "steps": [
+    1000,
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "fly-out",
+   "background": "D08080",
+   "steps": [
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "zoom-out",
+   "background": "308080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "grow-fly-out",
+   "background": "8030D0",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "grow-zoom-out",
+   "background": "D03030",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "grow-twice",
+   "background": "D0D080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "turn-twice",
+   "background": "30D080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

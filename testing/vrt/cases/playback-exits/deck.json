@@ -1,0 +1,243 @@
+{
+ "slides": [
+  {
+   "name": "fly-left-fly-down",
+   "background": "3080D0",
+   "steps": [
+    500,
+    1000
+   ],
+   "transition_ms": null,
+   "length_ms": 5000,
+   "starts": [
+    1167,
+    2833
+   ]
+  },
+  {
+   "name": "ascend-descend",
+   "background": "808030",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "peek-crawl",
+   "background": "D03080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "zoom-fade-zoom",
+   "background": "303080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "spiral-boomerang",
+   "background": "30D0D0",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "swivel-faded-swivel",
+   "background": "80D030",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "spinner-grow-and-turn",
+   "background": "D08080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "pinwheel-center-revolve",
+   "background": "308080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "credits-ease-in",
+   "background": "8030D0",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "light-speed-rise-up",
+   "background": "D03030",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "sling-stretch",
+   "background": "D0D080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "stretchy-swish",
+   "background": "30D080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "whip-unfold",
+   "background": "8080D0",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "glide-expand",
+   "background": "D08030",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "flip-fold",
+   "background": "308030",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "float-bounce",
+   "background": "803080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "arc-up-zip",
+   "background": "80D0D0",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null,
+   "starts": [
+    1000,
+    3000
+   ]
+  },
+  {
+   "name": "thin-line-shimmer",
+   "background": "D0D030",
+   "steps": [
+    1000,
+    500
+   ],
+   "transition_ms": null,
+   "length_ms": 5000,
+   "starts": [
+    1167,
+    3333
+   ]
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

@@ -195,7 +195,11 @@ it): `playback-authoring` with no option, `playback-filters` with `--filters`, `
 (effects on paragraphs) with `--builds`, `playback-copies` (paragraphs of shapes with a shadow or a
 reflection) with `--copies` and `playback-transitions` (blinds, checker, zoom, cover
 and pull between slides of boxes) with `--measures`, `playback-cuts` (a cut, a cut through black and
-a slide that comes in by its layout's transition) with `--cuts`, `playback-morph` (morph transitions
+a slide that comes in by its layout's transition) with `--cuts`, `playback-moves` (motion paths one
+after the other on one shape, and exits by movement and size after a path, an entrance and a growth)
+with `--moves`, `playback-exits` (PowerPoint's own exits by movement, turn and size) with `--exits` and
+the effects PowerPoint adds to that deck by `testing/powerpoint-probes/effects/exits.applescript`,
+`playback-morph` (morph transitions
 by object, word and letter between pairs of slides) with `--morph`, `playback-morph-pictures` (the
 same with pictures) with `--morph-pictures`, `playback-morph-kinds` (names on elements of one kind and
 of different kinds, lines, texts, crops, shadows and glows) by

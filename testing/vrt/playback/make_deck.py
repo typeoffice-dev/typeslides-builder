@@ -10,7 +10,7 @@ still frames, so the reference tool finds each step and transition as one run of
 Usage: python3 -I make_deck.py <out.pptx> [--filters | --shapes | --shapes-b | --shaped | --p14 |
 --p14-options | --presets | --presets-mirrored | --random | --builds | --measures | --morph | --morph-pictures |
 --show | --triggers | --pointer | --opening | --colours | --units | --iterated | --directions |
---conditions | --motion | --trees | --copies | --graphics | --diagrams <authored.pptx> | --chartex | --layouts | --timings | --cuts]; also writes
+--conditions | --motion | --moves | --exits | --trees | --copies | --graphics | --diagrams <authored.pptx> | --chartex | --layouts | --timings | --cuts]; also writes
 <out without .pptx>.json, the slides with their backgrounds, the length of each click step, the
 transition into each slide and its length, which `testing/reference playback` reads. `--filters` writes the playback-filters deck instead: the
 dissolve and random bars filters entering and leaving large and small boxes, the slides joined by
@@ -34,7 +34,11 @@ playback-directions deck: colour changes either way round the hue circle and in 
 `--conditions` writes the playback-conditions deck: an effect ended by the next click, one
 ended with its first child, and the `image` filter. `--motion` writes the playback-motion deck: a
 motion path turned about a centre, in a fixed edit mode and from the slide's origin, and text
-grown with and without `zoomContents`. `--shapes` and `--shapes-b` write the shaped filter decks,
+grown with and without `zoomContents`. `--moves` writes the playback-moves deck: motion paths one
+after the other on one shape, exits by movement and by size as PowerPoint writes them, after a path,
+an entrance and a growth, and growths and turns that follow one another. `--exits` writes the playback-exits deck without its
+effects, which testing/powerpoint-probes/effects/exits.applescript has PowerPoint add: two exits of
+its own on each slide. `--shapes` and `--shapes-b` write the shaped filter decks,
 `--shaped`, `--p14`, `--p14-options`, `--presets` and `--random` the shaped, PowerPoint 2010, preset
 and random transition decks, `--presets-mirrored` the presets with `invX`, `invY` or both. `--trees` writes the
 timing-tree deck (after effects, end conditions, p:endSync, a time filter), `--graphics`, `--diagrams` and `--chartex` the chart, SmartArt and extended chart
@@ -2312,6 +2316,93 @@ def motion_slides():
     return out
 
 
+def leave(to_x, to_y, subtype):
+    """Fly Out as PowerPoint writes it: from where the shape stands to `to_x`, `to_y`, then hidden."""
+
+    def effect(ids, spid):
+        moved = "".join(
+            anim(ids, spid, attr, sv(attr), sv(to), True).replace(' fill="hold"', "")
+            for attr, to in (("ppt_x", to_x), ("ppt_y", to_y))
+        )
+        return 2, "exit", subtype, moved + visibility(ids, spid, "hidden", STEP_MS - 1), ""
+
+    return effect
+
+
+FLY_LEFT = leave("0-ppt_w/2", "ppt_y", 8)
+FLY_RIGHT = leave("1+ppt_w/2", "ppt_y", 2)
+FLY_UP = leave("ppt_x", "0-ppt_h/2", 1)
+FLY_DOWN = leave("ppt_x", "1+ppt_h/2", 4)
+
+
+def shrink_out(ids, spid):
+    """Zoom leaving as PowerPoint writes it: the size from what it is to nothing, then hidden."""
+    zero = '<p:fltVal val="0"/>'
+    shrunk = "".join(
+        anim(ids, spid, attr, sv(attr), zero, False).replace(' fill="hold"', "") for attr in ("ppt_w", "ppt_h")
+    )
+    return 23, "exit", 32, shrunk + visibility(ids, spid, "hidden", STEP_MS - 1), ""
+
+
+def eighth_turn(ids, spid):
+    _, cls, subtype, behaviours, extra = spin(ids, spid)
+    return 8, cls, subtype, behaviours.replace('by="21600000"', 'by="2700000"'), extra
+
+
+# Slides of shapes that several effects move: (name, shapes, clicks).
+MOVED_BOX = (90, 200, 120, 120)
+ACROSS = motion("M 0 0 L 0.3 0 E")
+MOVES = [
+    ("two-paths", [(2, MOVED_BOX, "FFFFFF")], [click((ACROSS, 2)), click((motion("M 0 0 L 0.5 0.1 E"), 2))]),
+    ("two-paths-joined", [(2, MOVED_BOX, "FFFFFF")],
+     [click((ACROSS, 2)), click((motion("M 0.3 0 L 0.5 0.2 E"), 2))]),
+    ("path-after-path", [(2, MOVED_BOX, "FFFFFF")], [click_then((ACROSS, 2), (motion("M 0 0 L 0.5 0.1 E"), 2))]),
+    ("path-fly-out", [(2, MOVED_BOX, "FFFFFF")], [click((ACROSS, 2)), click((FLY_RIGHT, 2))]),
+    ("path-fly-down", [(2, MOVED_BOX, "FFFFFF")], [click((motion("M 0 0 L 0.3 0.1 E"), 2)), click((FLY_DOWN, 2))]),
+    ("fly-in-path-fly-out", [(2, MOVED_BOX, "FFFFFF")],
+     [click((fly_in("left"), 2)), click((ACROSS, 2)), click((FLY_UP, 2))]),
+    ("fly-out", [(2, LEFT, "FFFFFF"), (3, MIDDLE, "000000"), (4, RIGHT, "FFFFFF")],
+     [click((FLY_LEFT, 2), (FLY_DOWN, 3), (FLY_UP, 4))]),
+    ("zoom-out", [(2, LEFT, "FFFFFF"), (3, RIGHT, "000000")], [click((shrink_out, 2)), click((shrink_out, 3))]),
+    ("grow-fly-out", [(2, MOVED_BOX, "FFFFFF")], [click((grow, 2)), click((FLY_RIGHT, 2))]),
+    ("grow-zoom-out", [(2, MIDDLE, "FFFFFF")], [click((grow, 2)), click((shrink_out, 2))]),
+    ("grow-twice", [(2, MIDDLE, "FFFFFF")], [click((grow, 2)), click((grow, 2))]),
+    ("turn-twice", [(2, MIDDLE, "FFFFFF")], [click((eighth_turn, 2)), click((half_spin, 2))]),
+]
+
+
+def move_slides():
+    out = []
+    for name, shapes, clicks in MOVES:
+        tree = "".join(rect(spid, f"box {spid}", box, rgb) for spid, box, rgb in shapes)
+        rgb = background(len(out))
+        steps = [step_ms(c) for c in clicks]
+        out.append((name, rgb, steps, None, slide(tree, rgb, transition(steps, "", FILTER_GAP_MS), timing(clicks))))
+    return out
+
+
+# The effects `exits.applescript` gives the two shapes of each slide, in its order. PowerPoint keeps a
+# length of its own for the first and for the shimmer, which is an emphasis and not an exit.
+EXIT_MS = {"fly-left": 500, "shimmer": 500}
+EXITS = [
+    ("fly-left", "fly-down"), ("ascend", "descend"), ("peek", "crawl"), ("zoom", "fade-zoom"),
+    ("spiral", "boomerang"), ("swivel", "faded-swivel"), ("spinner", "grow-and-turn"),
+    ("pinwheel", "center-revolve"), ("credits", "ease-in"), ("light-speed", "rise-up"), ("sling", "stretch"),
+    ("stretchy", "swish"), ("whip", "unfold"), ("glide", "expand"), ("flip", "fold"), ("float", "bounce"),
+    ("arc-up", "zip"), ("thin-line", "shimmer"),
+]
+
+
+def exit_slides():
+    out = []
+    for pair in EXITS:
+        rgb = background(len(out))
+        tree = rect(2, "left box", LEFT, "FFFFFF") + rect(3, "right box", RIGHT, "000000")
+        stays = transition([STEP_MS, STEP_MS], "", FILTER_GAP_MS)
+        out.append(("-".join(pair), rgb, [EXIT_MS.get(name, STEP_MS) for name in pair], None, slide(tree, rgb, stays)))
+    return out
+
+
 def layout_parts():
     """The base deck's layout with the animated one beside it, and the master listing both and
     fading in a box of its own (id 20) on its first click."""
@@ -2501,6 +2592,8 @@ def main(path, mode=None, authored=None):
             "--directions": direction_slides,
             "--conditions": condition_slides,
             "--motion": motion_slides,
+            "--moves": move_slides,
+            "--exits": exit_slides,
             "--trees": tree_slides,
             "--copies": copy_slides,
         }.get(mode, slides)()
@@ -2536,10 +2629,15 @@ def main(path, mode=None, authored=None):
     gap = GAP_MS if mode in (None, "--opening") else FILTER_GAP_MS
 
     def rest(steps, xml):
-        """How long a slide without click steps rests, where its `advTm` is not the plan's gap."""
+        """How long a slide stays, where its `advTm` is not its steps and the plan's gaps around them."""
         stated = re.search(r'advTm="(\d+)"', xml)
-        ms = int(stated.group(1)) if stated and not steps else gap
-        return {} if ms == gap else {"length_ms": ms}
+        planned = sum(steps) + (len(steps) + 1) * gap
+        return {"length_ms": int(stated.group(1))} if stated and int(stated.group(1)) != planned else {}
+
+    def starts(steps, xml):
+        """When a slide's steps start: the movie leaves what they spare of its `advTm` in even gaps."""
+        spare = (int(re.search(r'advTm="(\d+)"', xml).group(1)) - sum(steps)) / (len(steps) + 1)
+        return {"starts": [round(spare * (i + 1) + sum(steps[:i])) for i in range(len(steps))]}
 
     timed = ({n: (v, adv) for n, v, _, adv, _ in TIMED} | {"still": ("", 2000)}) if mode == "--timings" else {}
     # A case is (name, background, steps, transition, slide XML[, script]).
@@ -2551,7 +2649,9 @@ def main(path, mode=None, authored=None):
                 {"name": c[0], "background": c[1], "steps": c[2], "transition_ms": c[3], **named(c[4]),
                  **({"script": c[5]} if len(c) > 5 else {}),
                  **({"recorded_ms": recorded_ms(timed[c[0]][0]), "length_ms": timed[c[0]][1]}
-                    if c[0] in timed else rest(c[2], c[4]))}
+                    if c[0] in timed else rest(c[2], c[4])),
+                 # Some exits are out of the slide before their time, and some rest on their way.
+                 **(starts(c[2], c[4]) if mode == "--exits" else {})}
                 for c in cases
             ],
             "step_ms": STEP_MS,
