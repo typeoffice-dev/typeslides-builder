@@ -1,0 +1,194 @@
+//! Effects on a shape's background (`p:spTgt`, `p:bg`): the fill and the line of a shape that
+//! PowerPoint brings in before the paragraphs of a build.
+
+use typecore_color::Rgb;
+use typecore_draw::{DisplayList, Item, Paint};
+use typeslides_model::deck::Deck;
+use typeslides_render::{RenderOptions, background_key, paragraph_key, render_slide};
+
+use crate::paragraph_tests::with_fonts;
+use crate::tests::{deck, effect, holds, raster, show_to, slide_xml, timing};
+use crate::{At, Frame, Played, SlideRedraw, SlideTimeline, last_position, play, play_redrawn};
+
+const BACKGROUND: &str = r#"<p:tgtEl><p:spTgt spid="2"><p:bg/></p:spTgt></p:tgtEl>"#;
+const FIRST: &str =
+    r#"<p:tgtEl><p:spTgt spid="2"><p:txEl><p:pRg st="0" end="0"/></p:txEl></p:spTgt></p:tgtEl>"#;
+
+/// A box 400 by 200 pt, 200 pt from the slide's left and 150 from its top, filled `FFCC00` and
+/// outlined `2040FF`, holding two green paragraphs.
+fn labelled() -> String {
+    let e = 12_700;
+    let paragraph = |text: &str| {
+        format!(
+            r#"<a:p><a:r><a:rPr lang="en-US" sz="4000"><a:solidFill><a:srgbClr val="20C020"/></a:solidFill></a:rPr><a:t>{text}</a:t></a:r></a:p>"#
+        )
+    };
+    format!(
+        r#"<p:sp><p:nvSpPr><p:cNvPr id="2" name="box 2"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{}" y="{}"/><a:ext cx="{}" cy="{}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="FFCC00"/></a:solidFill><a:ln w="101600"><a:solidFill><a:srgbClr val="2040FF"/></a:solidFill></a:ln></p:spPr><p:txBody><a:bodyPr anchor="ctr"/><a:lstStyle/>{}{}</p:txBody></p:sp>"#,
+        200 * e,
+        150 * e,
+        400 * e,
+        200 * e,
+        paragraph("Alpha"),
+        paragraph("Bravo")
+    )
+}
+
+/// The fade entrance of what `target` names.
+fn fade_in(id: u32, target: &str) -> String {
+    effect(
+        id,
+        10,
+        "entr",
+        "clickEffect",
+        &format!(
+            r#"{}<p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="{}" dur="1000"/>{target}</p:cBhvr></p:animEffect>"#,
+            show_to(id + 1, target),
+            id + 2
+        ),
+    )
+}
+
+fn slide(clicks: &[Vec<String>]) -> (Deck, SlideTimeline) {
+    let d = deck(&[slide_xml(&labelled(), "308080", "", &timing(clicks))]);
+    let timeline = SlideTimeline::read(&d, 0).expect("reads");
+    (d, timeline)
+}
+
+/// The first slide of `d` at rest and what `draw` makes of it, both with the options `timeline`
+/// asks for.
+fn drawn<T>(
+    d: &Deck,
+    timeline: &SlideTimeline,
+    draw: impl FnOnce(&Frame, &RenderOptions<'_>) -> T,
+) -> T {
+    with_fonts(|text| {
+        let options = timeline.drawing(&RenderOptions {
+            text: Some(text),
+            ..RenderOptions::default()
+        });
+        let rest = Frame::at_rest(render_slide(d, 0, &options).expect("renders"));
+        draw(&rest, &options)
+    })
+}
+
+/// The colours a path of `list` is filled in.
+fn fills(list: &DisplayList) -> Vec<Rgb> {
+    let mut out = Vec::new();
+    for item in &list.items {
+        item.visit(&mut |i| {
+            if let Item::Path(p) = i
+                && let Some(fill) = &p.fill
+                && let Paint::Solid(c) = &fill.paint
+            {
+                out.push(c.rgb);
+            }
+            Ok(())
+        })
+        .expect("visits");
+    }
+    out
+}
+
+#[test]
+fn a_shape_comes_before_its_words_where_a_build_brings_its_background_in() {
+    let (d, timeline) = slide(&[vec![fade_in(10, BACKGROUND)], vec![fade_in(20, FIRST)]]);
+    assert!(timeline.unplayed().is_empty(), "{:?}", timeline.unplayed());
+    assert!(timeline.draws_graphic_parts() && timeline.draws_text_ranges());
+    let shape = timeline.targets()["2"].key.clone();
+    let background = background_key(&shape);
+    let (first, second) = (paragraph_key(&shape, 0), paragraph_key(&shape, 1));
+    drawn(&d, &timeline, |rest, _| {
+        let at = |step: usize, t: u32| -> Played {
+            let played = play(rest, &timeline, &At::step(step, t)).expect("plays");
+            assert!(played.approximated.is_empty(), "{:?}", played.approximated);
+            assert!(played.skipped.is_empty(), "{:?}", played.skipped);
+            played
+        };
+        let shown = |played: &Played| {
+            [&background, &first, &second].map(|key| holds(&played.frame.list, key))
+        };
+        // The paragraph no effect names stands from the start.
+        assert_eq!(shown(&at(0, 0)), [false, false, true]);
+        assert_eq!(shown(&at(1, 1000)), [true, false, true]);
+        assert_eq!(shown(&at(2, 1000)), [true, true, true]);
+        // Halfway through its fade the fill lets half of the slide through, and the words beside
+        // it, drawn over it, are whole.
+        let (pixels, width, _) = raster(&at(1, 500));
+        let pixel = |x: usize, y: usize| {
+            let at = (y * width as usize + x) * 4;
+            [pixels[at], pixels[at + 1], pixels[at + 2]]
+        };
+        let filled = pixel(700, 220);
+        let mixed = [0x30_u8, 0x80, 0x80].iter().zip([0xFF_u8, 0xCC, 0x00]);
+        for (got, (under, over)) in filled.iter().zip(mixed) {
+            assert!(got.abs_diff(under.midpoint(over)) <= 2, "{filled:?}");
+        }
+        let whole = pixels
+            .chunks_exact(4)
+            .filter(|p| p[0] == 0x20 && p[1] == 0xC0 && p[2] == 0x20)
+            .count();
+        assert!(whole > 100, "{whole} pixels of the second paragraph");
+    });
+}
+
+#[test]
+fn a_shape_drawn_with_its_background_apart_is_the_shape() {
+    let (d, timeline) = slide(&[vec![fade_in(10, BACKGROUND)]]);
+    let picture = |parts: bool| {
+        with_fonts(|text| {
+            let options = RenderOptions {
+                text: Some(text),
+                graphic_parts: parts,
+                ..RenderOptions::default()
+            };
+            let rest = Frame::at_rest(render_slide(&d, 0, &options).expect("renders"));
+            let shape = &timeline.targets()["2"].key;
+            assert_eq!(holds(&rest.list, &background_key(shape)), parts);
+            raster(&Played {
+                frame: rest,
+                skipped: Vec::new(),
+                approximated: Vec::new(),
+            })
+        })
+    };
+    assert!(picture(true) == picture(false));
+}
+
+#[test]
+fn a_colour_change_of_the_background_leaves_the_words() {
+    let change = format!(
+        r#"<p:animClr clrSpc="rgb" dir="cw"><p:cBhvr><p:cTn id="11" dur="1000" fill="hold"/>{BACKGROUND}<p:attrNameLst><p:attrName>fillcolor</p:attrName></p:attrNameLst></p:cBhvr><p:to><a:srgbClr val="FF0000"/></p:to></p:animClr>"#
+    );
+    let (d, timeline) = slide(&[vec![effect(10, 1, "emph", "clickEffect", &change)]]);
+    assert!(timeline.unplayed().is_empty(), "{:?}", timeline.unplayed());
+    drawn(&d, &timeline, |rest, options| {
+        let redraw = SlideRedraw {
+            deck: &d,
+            index: 0,
+            options: *options,
+        };
+        let played =
+            play_redrawn(rest, &timeline, &last_position(&timeline), &redraw).expect("plays");
+        assert!(played.approximated.is_empty(), "{:?}", played.approximated);
+        let fills = fills(&played.frame.list);
+        assert!(fills.contains(&Rgb::new(255, 0, 0)), "{fills:?}");
+        assert!(!fills.contains(&Rgb::new(0xFF, 0xCC, 0)), "{fills:?}");
+    });
+}
+
+#[test]
+fn a_background_its_drawing_does_not_hold_apart_is_reported() {
+    let (d, timeline) = slide(&[vec![fade_in(10, BACKGROUND)]]);
+    let whole = Frame::at_rest(render_slide(&d, 0, &RenderOptions::default()).expect("renders"));
+    let played = play(&whole, &timeline, &At::step(1, 500)).expect("plays");
+    let reported = played.approximated.iter();
+    assert!(
+        reported
+            .clone()
+            .any(|u| u.target.as_deref() == Some("2")
+                && u.what.contains("the background of a shape")),
+        "{:?}",
+        played.approximated
+    );
+}
