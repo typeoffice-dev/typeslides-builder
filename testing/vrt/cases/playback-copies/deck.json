@@ -1,0 +1,43 @@
+{
+ "slides": [
+  {
+   "name": "shadow-of-words",
+   "background": "3080D0",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": null
+  },
+  {
+   "name": "shadow-of-shape",
+   "background": "808030",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": 1000,
+   "transition": "fade"
+  },
+  {
+   "name": "reflection",
+   "background": "D03080",
+   "steps": [
+    1000,
+    1000
+   ],
+   "transition_ms": 1000,
+   "transition": "fade"
+  },
+  {
+   "name": "end",
+   "background": "303080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "fade"
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

@@ -192,7 +192,8 @@ stale (`STALE`): the deck's SHA-256, the PowerPoint build or the ffmpeg version 
 The case's deck is written by `playback/make_deck.py` with the plan the reference tool reads
 (`deck.json`: each slide's background, the length of each click step and of the transition into
 it): `playback-authoring` with no option, `playback-filters` with `--filters`, `playback-builds`
-(effects on paragraphs) with `--builds` and `playback-transitions` (blinds, checker, zoom, cover
+(effects on paragraphs) with `--builds`, `playback-copies` (paragraphs of shapes with a shadow or a
+reflection) with `--copies` and `playback-transitions` (blinds, checker, zoom, cover
 and pull between slides of boxes) with `--measures`, `playback-cuts` (a cut, a cut through black and
 a slide that comes in by its layout's transition) with `--cuts`, `playback-morph` (morph transitions
 by object, word and letter between pairs of slides) with `--morph`, `playback-morph-pictures` (the
