@@ -1,0 +1,103 @@
+{
+  "$defs": {
+    "ListedFile": {
+      "description": "One file of a listed kit.",
+      "properties": {
+        "bytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "path": {
+          "description": "Where it stands in the kit's folder: names of ASCII letters, digits, `.`, `_` and `-`\nthat start with a letter or a digit, divided by `/`.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "The SHA-256 of its bytes, in 64 lowercase hexadecimal digits.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "ListedKit": {
+      "description": "One kit of a list. Its files stand in the folder of its name beside the list.",
+      "properties": {
+        "cover": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ListedFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The picture (PNG) of the kit's cover, at most 2 MiB: it is shown before the kit is\nfetched and is none of the kit's files."
+        },
+        "files": {
+          "description": "Every file of the kit, `kit.json` among them: at most 2000, each at most 16 MiB and\ntogether at most 64 MiB.",
+          "items": {
+            "$ref": "#/$defs/ListedFile"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The kit's name, as its record (`kit.json`) states it.",
+          "type": "string"
+        },
+        "publisher": {
+          "description": "Who made the kit, in the list's own words; an app shows it as stated and verifies nothing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "description": "The kit's version, as its record states it.",
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "files"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "`kits.json`, the kits a folder of a web server holds: each kit's files stand in the folder\nof its name beside it.",
+  "properties": {
+    "$schema": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "kits": {
+      "description": "The kits, at most 100.",
+      "items": {
+        "$ref": "#/$defs/ListedKit"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "description": "The form of the list: 1. A reader refuses a form it does not know.",
+      "format": "uint32",
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kits"
+  ],
+  "title": "KitListFile",
+  "type": "object"
+}

@@ -90,6 +90,13 @@
       "description": "The kit's name: lowercase letters, digits and hyphens, a letter first. A deck's copy\nstands in `kits/<name>/` and its designs are named `\"<name>/<design>\"`.",
       "type": "string"
     },
+    "publisher": {
+      "description": "Who made the kit, as a person reads it (「SimpleCORE」): one line of at\nmost 100 characters.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "requires": {
       "additionalProperties": {
         "format": "uint32",

@@ -928,12 +928,20 @@
     },
     "pattern": {
       "type": "string"
+    },
+    "sampled": {
+      "description": "The required roles no unit fills, which hold the pattern's sample for their author to\nwrite over.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
     }
   },
   "required": [
     "pattern",
     "design",
     "layout",
+    "sampled",
     "edits"
   ],
   "title": "PatternFill",

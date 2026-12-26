@@ -222,6 +222,10 @@
           "description": "The element that writes the placeholder.",
           "type": "string"
         },
+        "empty": {
+          "description": "Whether it is a shape with no text: there is no content to find a place for.",
+          "type": "boolean"
+        },
         "holds": {
           "$ref": "#/$defs/PlaceholderContent"
         },
@@ -251,6 +255,7 @@
         "element",
         "placeholder",
         "holds",
+        "empty",
         "treatments"
       ],
       "type": "object"
