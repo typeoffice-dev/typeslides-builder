@@ -1,9 +1,12 @@
-"""Writes the deck of commands aimed at a bookmark of a sound and at the sound of an effect (README.md
-「Media targets」). The sound object plays a tone that rises by a step each second, so the pitch heard at
-a time of the movie tells the place in the sound; it has the bookmarks `two` at 2000 ms and `six` at
-6000 ms.
+"""Writes the decks of commands that take a sound to a bookmark and of behaviours aimed at the sound of an
+effect or at a bookmark (README.md 「Media targets」). The sound object plays a tone that rises by a step each
+second, so the pitch heard at a time of the movie tells the place in the sound; it has the bookmarks
+`two` at 2000 ms and `six` at 6000 ms.
 
-Usage: python3 -I media.py <out.pptx> bookmarks|effects
+PowerPoint takes a file whole or offers to repair it, so each form of target it may refuse has a deck of
+its own.
+
+Usage: python3 -I media.py <out.pptx> bookmarks|effects|sound-commands|sound-turns|mark-commands|mark-turns
 """
 
 import io
@@ -97,45 +100,63 @@ PLAYING = "playFrom(0.0)"
 
 
 def bookmarks():
-    """Commands aimed at a bookmark of the sound object."""
-    # The sound taken to a bookmark while it plays, silent and paused; the command aimed at the
-    # bookmark and at the sound object.
-    yield slide("seek-playing", lambda t: [call(t, 500, PLAYING, ms=10000), call(t, 2000, "playFromBookmark(six)", at_mark("six"))])
-    yield slide("seek-object", lambda t: [call(t, 500, PLAYING, ms=10000), call(t, 2000, "playFromBookmark(six)")])
-    yield slide("seek-silent", lambda t: [call(t, 1000, "playFromBookmark(two)", at_mark("two"))])
+    """Commands that take the sound object to a bookmark while it plays, silent and paused."""
+    yield slide("seek-playing", lambda t: [call(t, 500, PLAYING, ms=10000), call(t, 2000, "playFromBookmark(six)")])
+    yield slide("seek-silent", lambda t: [call(t, 1000, "playFromBookmark(two)")])
     yield slide("seek-paused", lambda t: [
-        call(t, 500, PLAYING, ms=10000), call(t, 1500, "togglePause"), call(t, 2500, "playFromBookmark(six)", at_mark("six")),
-    ])
-    # The command and its target name different bookmarks, then the command names none that is.
-    yield slide("seek-other", lambda t: [call(t, 1000, "playFromBookmark(six)", at_mark("two"))])
-    yield slide("seek-unknown", lambda t: [call(t, 500, PLAYING, ms=10000), call(t, 2000, "playFromBookmark(nine)", at_mark("nine"))])
-    # The other commands aimed at a bookmark.
-    yield slide("play-mark", lambda t: [call(t, 1000, PLAYING, at_mark("two"), ms=10000)])
-    yield slide("stop-mark", lambda t: [
-        call(t, 500, PLAYING, ms=10000), call(t, 2000, "togglePause", at_mark("two")), call(t, 3000, "togglePause", at_mark("two")),
-        call(t, 4000, "stop", at_mark("six")),
+        call(t, 500, PLAYING, ms=10000), call(t, 1500, "togglePause"), call(t, 2500, "playFromBookmark(six)"),
     ])
 
 
 def effects():
-    """Commands and behaviours aimed at an effect's own sound."""
+    """An effect's own sound: played to its end, and silenced by a later effect."""
     yield slide("chime", lambda t: [chiming(t, A, 500)])
+    yield slide("chime-silenced", lambda t: [chiming(t, A, 500), stop_sounds(t, 2000)])
+
+
+def sound_commands():
+    """Commands aimed at an effect's own sound."""
     yield slide("chime-stop", lambda t: [chiming(t, A, 500), call(t, 2000, "stop", CHIMING)])
     yield slide("chime-pause", lambda t: [chiming(t, A, 500), call(t, 2000, "togglePause", CHIMING)])
     yield slide("chime-play", lambda t: [call(t, 1000, PLAYING, CHIMING, ms=4000)])
-    yield slide("chime-silenced", lambda t: [chiming(t, A, 500), stop_sounds(t, 2000)])
 
-    # Turns aimed at the sound and at a bookmark, beside one of a dial in the same effect.
-    def turned(tree):
-        turn = tree.turn(B, 100, 2000)
-        aimed = "".join(tree.turn(B, 100, 2000).replace(shape_target(B), at) for at in (CHIMING, at_mark("two")))
-        return [chiming(tree, A, 500), tree.effect(aimed + turn, "1000")]
 
-    yield slide("behaviours", turned)
+def turned(target):
+    """A turn aimed at `target`, after one of a dial in the same effect."""
+    def build(tree):
+        aimed = tree.turn(B, 100, 2000).replace(shape_target(B), target)
+        return [chiming(tree, A, 500), tree.effect(tree.turn(B, 100, 2000) + aimed, "1000")]
+
+    return build
+
+
+def sound_turns():
+    """A turn aimed at an effect's own sound."""
+    yield slide("turn-sound", turned(CHIMING))
+
+
+def mark_commands():
+    """A command aimed at a bookmark."""
+    yield slide("seek-mark", lambda t: [call(t, 1000, "playFromBookmark(two)", at_mark("two"))])
+
+
+def mark_turns():
+    """A turn aimed at a bookmark."""
+    yield slide("turn-mark", turned(at_mark("two")))
+
+
+DECKS = {
+    "bookmarks": bookmarks,
+    "effects": effects,
+    "sound-commands": sound_commands,
+    "sound-turns": sound_turns,
+    "mark-commands": mark_commands,
+    "mark-turns": mark_turns,
+}
 
 
 if __name__ == "__main__":
     STAIRS_WAV = wav(lambda s: FIRST_HZ + STEP_HZ * s, SECONDS)
     CHIME_WAV = wav(lambda s: CHIME_HZ, CHIME_S)
-    write(list({"bookmarks": bookmarks, "effects": effects}[sys.argv[2]]()), sys.argv[1])
+    write(list(DECKS[sys.argv[2]]()), sys.argv[1])
     add_parts(sys.argv[1], "1")

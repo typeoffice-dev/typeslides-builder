@@ -302,6 +302,30 @@ step starts with the slide and whose second a recorded click starts at 3000.
   same effects turn start and end at their times (`commands`).
 - The sound of a layout's effect is heard in the movie of a slide of that layout, from the effect's start
   at 1000 to the sound's end (`layout-sound`).
+- A sequence inside an effect of the first step, whose second and third steps wait for a click, moves on by
+  its own `p:nextCondLst`. With the show's next click there (`onNext`), a click at 2000 starts its second step
+  and the main sequence's second step at once, and one at 3500 its third, though the main sequence has no step
+  left (`seq-next`); the step of the main sequence it stands in is over by then (`seq-both`). With the click on a
+  shape there, that click moves the inner sequence alone (`seq-shape`). Without conditions of its own
+  it never leaves its first step (`seq-none`). A click the export plans itself moves both (`seq-planned`).
+- A sequence that stands among the effects of a step and holds effects alone makes PowerPoint offer a repair:
+  every node on that level is a behaviour or has one among its children ([MS-OI29500] 2.1.1181, the note c on
+  `tnLst`).
+
+### Media targets
+
+`media.py`, a deck for each argument. The pitch of a sound object rises each second, so `hear.py` tells the
+place in it; its bookmarks stand at 2000 and 6000 (`two`, `six`). An effect's own sound holds one pitch for 4000.
+
+- `playFromBookmark(six)` at 2000 takes a sound that plays to the bookmark (`seek-playing`), at 2500 plays one
+  paused at 1500 on from it (`seek-paused`), and `playFromBookmark(two)` starts a silent one there (`seek-silent`).
+- An effect's own sound plays from the effect's start to its end (`chime`), and 「이전 소리 중지」 silences
+  it at once (`chime-silenced`).
+- PowerPoint offers to repair a deck whose effects hold a command aimed at the sound of an effect (`p:sndTgt`,
+  `sound-commands`). It offered the same for decks that held the forms of `mark-commands`, `mark-turns` and
+  `sound-turns` together, a command and a turn aimed at a bookmark (`p14:bmkTgt`) and a turn aimed at an effect's
+  sound; which of the three it refuses was not read. A bookmark is a target of conditions: it triggers an
+  animation ([MS-PPTX] 2.3.1.1).
 
 ### Bounces
 
