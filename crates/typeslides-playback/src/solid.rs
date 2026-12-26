@@ -57,6 +57,15 @@ impl Point3 {
         let (x, z) = (self.x - centre.x, self.z - centre.z);
         Self::new(centre.x + x * c - z * s, self.y, centre.z + x * s + z * c)
     }
+
+    /// This point turned about the line through `centre` along x (`level`) or along y.
+    pub(crate) fn turned(self, level: bool, centre: Self, degrees: f64) -> Self {
+        if level {
+            self.turned_about_x(centre, degrees)
+        } else {
+            self.turned_about_y(centre, degrees)
+        }
+    }
 }
 
 /// A pinhole camera looking at the slide from in front of its centre.

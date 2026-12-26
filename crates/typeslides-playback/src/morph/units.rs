@@ -8,6 +8,7 @@
 use typecore_draw::{Affine, Group, Item, Point};
 
 use crate::error::PlaybackError;
+use crate::morph::meeting::added;
 use crate::morph::{Found, faded, fading_in, fading_out};
 
 /// One word or letter a slide's drawing holds of an element's text.
@@ -135,17 +136,15 @@ pub(super) fn moved(from: &[Unit], into: &[Unit], q: f64) -> Result<Vec<Item>, P
         match matched {
             Some(i) => {
                 taken[i] = true;
-                // The two drawings of the unit move together, the incoming one over the outgoing
-                // one at `q`, so a colour or a format the slides give it differently changes on
-                // the way and the same drawing stays whole.
+                // The two drawings of the unit move together, mixed at `q`, so a colour or a
+                // format the slides give it differently changes on the way and the same drawing
+                // stays whole.
                 let a = &from[i];
                 let (dx, dy) = (b.origin.x - a.origin.x, b.origin.y - a.origin.y);
-                out.push(placed(a, Affine::translate(dx * q, dy * q), 1.0)?);
-                out.push(placed(
-                    b,
-                    Affine::translate(-dx * (1.0 - q), -dy * (1.0 - q)),
-                    q,
-                )?);
+                out.push(added(
+                    carried(a, Affine::translate(dx * q, dy * q), 1.0 - q)?,
+                    carried(b, Affine::translate(-dx * (1.0 - q), -dy * (1.0 - q)), q)?,
+                ));
             }
             None => arriving.push(placed(b, Affine::IDENTITY, fading_in(q))?),
         }
@@ -158,9 +157,14 @@ pub(super) fn moved(from: &[Unit], into: &[Unit], q: f64) -> Result<Vec<Item>, P
 }
 
 fn placed(unit: &Unit, by: Affine, opacity: f64) -> Result<Item, PlaybackError> {
+    Ok(Item::Group(carried(unit, by, opacity)?))
+}
+
+/// `unit` moved by `by` (in slide px), at `opacity`.
+fn carried(unit: &Unit, by: Affine, opacity: f64) -> Result<Group, PlaybackError> {
     let mut g = Group::new(vec![Item::Group(unit.group.clone())]);
     g.transform = by.then(unit.at);
-    Ok(Item::Group(faded(g, opacity)?))
+    faded(g, opacity)
 }
 
 #[cfg(test)]

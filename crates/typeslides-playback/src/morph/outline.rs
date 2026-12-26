@@ -1,68 +1,180 @@
-//! The outline between two outlines (`docs/design/playback.md`, 「모핑」): two paths of the same
-//! elements move point for point; two of different elements are each walked into the same
-//! number of points along their length, and the points move from one to the other.
+//! The outline between two outlines (`docs/design/playback.md`, 「모핑」): the lines and curves of
+//! both are paired in their order from the first point on, and where their numbers differ each
+//! is cut where a piece of the other ends. What is measured here is on PowerPoint 16.114's movies
+//! (`testing/powerpoint-probes/morph-content`).
 
 use typecore_draw::{Path, PathBuilder, PathEl, Point};
 
-/// The points each closed or open figure is walked into when two outlines differ.
-pub(crate) const POINTS: usize = 128;
+/// The steps an outline is divided into to find where it is cut, shared out among its pieces.
+const STEPS: usize = 60;
 
-/// The most elements an outline may have for a morph to walk it: past this the two outlines
+/// The steps the pieces of an outline share that its author left open: the way back from its last
+/// point to its first takes the rest.
+const OPEN_STEPS: usize = 39;
+
+/// How near its first point a figure ends for no line to close it, and how near each other the
+/// points of two outlines lie for the two to be one, in the box of the element.
+const NEAR: f64 = 1e-6;
+
+/// The most elements an outline may have for a morph to meet it: past this the two outlines
 /// are faded into each other instead, so one frame's work stays bounded.
 pub(crate) const MOST_ELEMENTS: usize = 4096;
 
-/// The most points a frame's walked outlines hold together, across every pair of the morph:
-/// past it the further pairs of different outlines cross over instead.
-pub(crate) const MOST_POINTS: usize = 64 * POINTS;
+/// The most pieces of outlines that are cut a frame holds together, across every pair of the
+/// morph: past it the further pairs of different outlines cross over instead.
+pub(crate) const MOST_PIECES: usize = 8192;
 
-/// `from` and `into` at `q`: point for point when their elements match, else walked, each
-/// walked figure taking [`POINTS`] of `budget`. `None` when either is past [`MOST_ELEMENTS`],
-/// the figures do not pair or the walk would take more than is left of `budget`.
-pub(crate) fn between(
-    from: &Path,
-    into: &Path,
-    q: f64,
-    budget: &mut usize,
-) -> Option<(Path, bool)> {
+/// The size a hole opens from in an outline of at most [`FEW`] straight sides and in any other, in
+/// sizes of that outline: fitted to a triangle, rectangles, a cut rectangle, an octagon and an
+/// ellipse.
+const OPENS_FROM: [f64; 2] = [0.45, 0.1];
+const FEW: usize = 4;
+
+/// Two outlines at one share of the way from the one to the other.
+#[derive(Debug)]
+pub(crate) struct Met {
+    /// The outline there, with a hole or a closing line that only one of the two has.
+    pub path: Path,
+    pub less: Option<Less>,
+}
+
+/// What one of the two drawings has less of than the outline they meet in.
+#[derive(Debug)]
+pub(crate) struct Less {
+    /// Whether it is the outgoing one.
+    pub outgoing: bool,
+    pub part: Part,
+}
+
+/// What a drawing has of the outline two drawings meet in.
+#[derive(Debug)]
+pub(crate) enum Part {
+    /// All of it but the hole.
+    Outline(Path),
+    /// All of it, but its line ends at the last point and does not follow the way back.
+    Line(Path),
+}
+
+/// Why a morph does not meet two outlines.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Unmet {
+    /// PowerPoint fades them into each other: only an outline of one figure, or of one around a
+    /// hole, moves.
+    Apart,
+    /// One of them has more than [`MOST_ELEMENTS`], or the frame has cut as many pieces as it may.
+    TooMany,
+}
+
+/// `from` and `into` at `q`, the pieces of outlines that are cut taken from `budget`.
+pub(crate) fn between(from: &Path, into: &Path, q: f64, budget: &mut usize) -> Result<Met, Unmet> {
+    let whole = |path| Met { path, less: None };
     let (a, b) = (from.elements(), into.elements());
+    if alike(a, b) {
+        return Ok(whole(into.clone()));
+    }
+    let (Some(ra), Some(rb)) = (region(a), region(b)) else {
+        return Err(Unmet::Apart);
+    };
     if a.len() > MOST_ELEMENTS || b.len() > MOST_ELEMENTS {
-        return None;
+        return Err(Unmet::TooMany);
     }
-    if same_elements(a, b) {
+    if same_elements(a, b) && ra.hole.is_none() {
         let els = a.iter().zip(b).map(|(x, y)| lerp_el(*x, *y, q)).collect();
-        return Path::new(els).ok().map(|p| (p, false));
+        return Path::new(els).map(whole).map_err(|_| Unmet::Apart);
     }
-    let fa = figures(a);
-    let fb = figures(b);
-    if fa.is_empty() || fa.len() != fb.len() {
-        return None;
+    *budget = budget
+        .checked_sub(ra.pieces() + rb.pieces())
+        .ok_or(Unmet::TooMany)?;
+    let (open_a, open_b) = (!ra.outer.closed, !rb.outer.closed);
+    let outer = paired(&ra.outer.placed(), &rb.outer.placed());
+    // The way back of an outline both leave open is no part of it.
+    let outer = if open_a && open_b {
+        along_the_line(&outer)
+    } else {
+        &outer
+    };
+    let hole = match (&ra.hole, &rb.hole) {
+        (None, None) => None,
+        (Some(x), Some(y)) => Some(paired(&x.placed(), &y.placed())),
+        (None, Some(y)) if ra.outer.closed => {
+            Some(paired(&ra.outer.opening().placed(), &y.placed()))
+        }
+        (Some(x), None) if rb.outer.closed => {
+            Some(paired(&x.placed(), &rb.outer.opening().placed()))
+        }
+        _ => return Err(Unmet::Apart),
+    };
+    let finish = |b: PathBuilder| b.finish().map_err(|_| Unmet::Apart);
+    let mut path = PathBuilder::new();
+    write(&mut path, outer, q, !(open_a && open_b));
+    if let Some(hole) = &hole {
+        write(&mut path, hole, q, true);
     }
-    let points = fa.len().checked_mul(POINTS)?;
-    if points > *budget {
-        return None;
+    let less = if ra.hole.is_some() != rb.hole.is_some() {
+        let mut only = PathBuilder::new();
+        write(&mut only, outer, q, true);
+        Some(Less {
+            outgoing: ra.hole.is_none(),
+            part: Part::Outline(finish(only)?),
+        })
+    } else if open_a != open_b {
+        let mut line = PathBuilder::new();
+        write(&mut line, along_the_line(outer), q, false);
+        Some(Less {
+            outgoing: open_a,
+            part: Part::Line(finish(line)?),
+        })
+    } else {
+        None
+    };
+    Ok(Met {
+        path: finish(path)?,
+        less,
+    })
+}
+
+/// Adds the figure `pairs` make at `q` to `path`.
+fn write(path: &mut PathBuilder, pairs: &[Pair], q: f64, close: bool) {
+    for (i, Pair { from, into, .. }) in pairs.iter().enumerate() {
+        let [start, c1, c2, end] = from.at(into, q);
+        if i == 0 {
+            path.move_to(start.x, start.y);
+        }
+        if from.straight && into.straight {
+            path.line_to(end.x, end.y);
+        } else {
+            path.cubic_to(c1, c2, end);
+        }
     }
-    *budget -= points;
-    let mut out = PathBuilder::new();
-    for ((pa, closed_a), (pb, closed_b)) in fa.iter().zip(&fb) {
-        let wa = walk(pa, *closed_a);
-        // Each walk starts at its figure's first point: PowerPoint 16.114 pairs the two
-        // outlines start to start, without turning one to the other
-        // (`testing/vrt/cases/playback-morph`, slide 4: a rectangle's top left corner moves to
-        // the ellipse's left end, and the shape twists between).
-        let wb = walk(pb, *closed_b);
-        for (k, (x, y)) in wa.iter().zip(&wb).enumerate() {
-            let p = lerp(*x, *y, q);
-            if k == 0 {
-                out.move_to(p.x, p.y);
-            } else {
-                out.line_to(p.x, p.y);
+    if close {
+        path.close();
+    }
+}
+
+/// The pairs before the way back of an outline that is left open.
+fn along_the_line(pairs: &[Pair]) -> &[Pair] {
+    let end = pairs
+        .iter()
+        .take_while(|pair| pair.until <= OPEN_STEPS as f64)
+        .count();
+    pairs.get(..end).unwrap_or(pairs)
+}
+
+/// Whether two outlines are one, drawn of the same elements.
+fn alike(a: &[PathEl], b: &[PathEl]) -> bool {
+    let near = |p: Point, q: Point| (p.x - q.x).abs().max((p.y - q.y).abs()) <= NEAR;
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(x, y)| match (*x, *y) {
+            (PathEl::MoveTo(p), PathEl::MoveTo(q)) | (PathEl::LineTo(p), PathEl::LineTo(q)) => {
+                near(p, q)
             }
-        }
-        if *closed_a || *closed_b {
-            out.close();
-        }
-    }
-    out.finish().ok().map(|p| (p, true))
+            (PathEl::QuadTo(c, p), PathEl::QuadTo(d, q)) => near(c, d) && near(p, q),
+            (PathEl::CubicTo(c1, c2, p), PathEl::CubicTo(d1, d2, q)) => {
+                near(c1, d1) && near(c2, d2) && near(p, q)
+            }
+            (PathEl::Close, PathEl::Close) => true,
+            _ => false,
+        })
 }
 
 fn lerp(a: Point, b: Point, q: f64) -> Point {
@@ -97,152 +209,291 @@ fn lerp_el(a: PathEl, b: PathEl, q: f64) -> PathEl {
     }
 }
 
-/// The steps a curve is flattened into before an outline is walked.
-const CURVE_STEPS: usize = 16;
+/// A line or a curve of an outline, a line with its handles at its thirds.
+#[derive(Clone, Copy)]
+struct Piece {
+    points: [Point; 4],
+    straight: bool,
+}
 
-/// Each figure of `els` flattened to its points, and whether it is closed.
-fn figures(els: &[PathEl]) -> Vec<(Vec<Point>, bool)> {
-    let mut out: Vec<(Vec<Point>, bool)> = Vec::new();
+impl Piece {
+    fn line(a: Point, b: Point) -> Self {
+        Self {
+            points: [a, lerp(a, b, 1.0 / 3.0), lerp(a, b, 2.0 / 3.0), b],
+            straight: true,
+        }
+    }
+
+    /// The curve of one handle as the curve of two it equals.
+    fn quad(a: Point, c: Point, b: Point) -> Self {
+        Self {
+            points: [a, lerp(a, c, 2.0 / 3.0), lerp(b, c, 2.0 / 3.0), b],
+            straight: false,
+        }
+    }
+
+    /// The part between `from` and `to`, shares of the piece.
+    fn part(&self, from: f64, to: f64) -> Self {
+        let at = |x: f64, y: f64, z: f64| {
+            let [a, b, c, d] = self.points;
+            let (ab, bc, cd) = (lerp(a, b, x), lerp(b, c, x), lerp(c, d, x));
+            lerp(lerp(ab, bc, y), lerp(bc, cd, y), z)
+        };
+        Self {
+            points: [
+                at(from, from, from),
+                at(from, from, to),
+                at(from, to, to),
+                at(to, to, to),
+            ],
+            straight: self.straight,
+        }
+    }
+
+    /// The piece the other way round.
+    fn back(&self) -> Self {
+        let [a, b, c, d] = self.points;
+        Self {
+            points: [d, c, b, a],
+            straight: self.straight,
+        }
+    }
+
+    /// The points on the way from this piece to `into` at `q`.
+    fn at(&self, into: &Self, q: f64) -> [Point; 4] {
+        std::array::from_fn(|k| lerp(self.points[k], into.points[k], q))
+    }
+}
+
+/// One figure of a path: its pieces from its first point on, the line that closes it one of them.
+struct Figure {
+    first: Point,
+    pieces: Vec<Piece>,
+    closed: bool,
+}
+
+/// A piece with the steps it takes of an outline's.
+struct Placed {
+    piece: Piece,
+    from: f64,
+    until: f64,
+}
+
+/// A piece of one outline with the piece of the other it moves into, up to step `until`.
+struct Pair {
+    from: Piece,
+    into: Piece,
+    until: f64,
+}
+
+impl Figure {
+    /// The figure's pieces at their steps, the way back of an open one last.
+    fn placed(&self) -> Vec<Placed> {
+        let steps = if self.closed { STEPS } else { OPEN_STEPS };
+        let count = self.pieces.len();
+        let mut out: Vec<Placed> = self
+            .pieces
+            .iter()
+            .enumerate()
+            .map(|(i, piece)| Placed {
+                piece: *piece,
+                from: start(i, count, steps),
+                until: start(i + 1, count, steps),
+            })
+            .collect();
+        if !self.closed {
+            let last = self.pieces.last().map_or(self.first, |p| p.points[3]);
+            out.push(Placed {
+                piece: Piece::line(last, self.first),
+                from: OPEN_STEPS as f64,
+                until: STEPS as f64,
+            });
+        }
+        out
+    }
+
+    /// The points the figure passes, two of each piece.
+    fn passed(&self) -> impl Iterator<Item = Point> {
+        self.pieces.iter().flat_map(|piece| {
+            let [a, b, c, d] = piece.points;
+            let half = |a: f64, b: f64, c: f64, d: f64| (a + 3.0 * (b + c) + d) / 8.0;
+            [
+                a,
+                Point::new(half(a.x, b.x, c.x, d.x), half(a.y, b.y, c.y, d.y)),
+            ]
+        })
+    }
+
+    /// The area the figure surrounds, its sign the way round it goes.
+    fn area(&self) -> f64 {
+        let mut points = self.passed();
+        let Some(first) = points.next() else {
+            return 0.0;
+        };
+        let (mut area, mut pen) = (0.0, first);
+        for p in points.chain([first]) {
+            area += (pen.x * p.y - p.x * pen.y) / 2.0;
+            pen = p;
+        }
+        area
+    }
+
+    /// The least and the greatest of the points the figure passes.
+    fn bounds(&self) -> (Point, Point) {
+        self.passed()
+            .fold((self.first, self.first), |(low, high), p| {
+                (
+                    Point::new(low.x.min(p.x), low.y.min(p.y)),
+                    Point::new(high.x.max(p.x), high.y.max(p.y)),
+                )
+            })
+    }
+
+    /// The figure a hole opens from within this one: this one the other way round, small about its
+    /// middle.
+    fn opening(&self) -> Self {
+        let (low, high) = self.bounds();
+        let middle = lerp(low, high, 0.5);
+        let plain = self.pieces.len() <= FEW && self.pieces.iter().all(|p| p.straight);
+        let size = OPENS_FROM[usize::from(!plain)];
+        let small = |p: Point| lerp(middle, p, size);
+        Self {
+            first: small(self.first),
+            pieces: self
+                .pieces
+                .iter()
+                .rev()
+                .map(|piece| Piece {
+                    points: piece.back().points.map(small),
+                    straight: piece.straight,
+                })
+                .collect(),
+            closed: true,
+        }
+    }
+}
+
+/// An outline a morph moves: one figure, or one around a hole that goes the other way round.
+struct Region {
+    outer: Figure,
+    hole: Option<Figure>,
+}
+
+impl Region {
+    fn pieces(&self) -> usize {
+        self.outer.pieces.len() + self.hole.as_ref().map_or(0, |hole| hole.pieces.len())
+    }
+}
+
+/// The region of `els`; `None` for more figures than one around a hole, or none.
+fn region(els: &[PathEl]) -> Option<Region> {
+    let mut figures = figures(els).into_iter();
+    match (figures.next(), figures.next(), figures.next()) {
+        (Some(outer), None, _) => Some(Region { outer, hole: None }),
+        (Some(a), Some(b), None) if a.closed && b.closed => {
+            let (x, y) = (a.area(), b.area());
+            let (outer, hole) = if x.abs() >= y.abs() { (a, b) } else { (b, a) };
+            let ((low, high), (inner_low, inner_high)) = (outer.bounds(), hole.bounds());
+            let within = low.x <= inner_low.x + NEAR
+                && low.y <= inner_low.y + NEAR
+                && high.x >= inner_high.x - NEAR
+                && high.y >= inner_high.y - NEAR;
+            (x * y < 0.0 && within).then_some(Region {
+                outer,
+                hole: Some(hole),
+            })
+        }
+        _ => None,
+    }
+}
+
+/// The figures of `els` that draw something.
+fn figures(els: &[PathEl]) -> Vec<Figure> {
+    let mut out: Vec<Figure> = Vec::new();
     let mut pen = Point::new(0.0, 0.0);
     for el in els {
-        match *el {
+        let (piece, end) = match *el {
             PathEl::MoveTo(p) => {
-                out.push((vec![p], false));
+                out.push(figure(p));
                 pen = p;
-            }
-            PathEl::LineTo(p) => {
-                push(&mut out, pen, p);
-                pen = p;
-            }
-            PathEl::QuadTo(c, p) => {
-                for k in 1..=CURVE_STEPS {
-                    let s = k as f64 / CURVE_STEPS as f64;
-                    let r = 1.0 - s;
-                    let q = Point::new(
-                        r * r * pen.x + 2.0 * r * s * c.x + s * s * p.x,
-                        r * r * pen.y + 2.0 * r * s * c.y + s * s * p.y,
-                    );
-                    push(&mut out, pen, q);
-                }
-                pen = p;
-            }
-            PathEl::CubicTo(c1, c2, p) => {
-                let start = pen;
-                for k in 1..=CURVE_STEPS {
-                    let s = k as f64 / CURVE_STEPS as f64;
-                    let r = 1.0 - s;
-                    let q = Point::new(
-                        r * r * r * start.x
-                            + 3.0 * r * r * s * c1.x
-                            + 3.0 * r * s * s * c2.x
-                            + s * s * s * p.x,
-                        r * r * r * start.y
-                            + 3.0 * r * r * s * c1.y
-                            + 3.0 * r * s * s * c2.y
-                            + s * s * s * p.y,
-                    );
-                    push(&mut out, start, q);
-                }
-                pen = p;
+                continue;
             }
             PathEl::Close => {
                 if let Some(last) = out.last_mut() {
-                    last.1 = true;
-                    if let Some(first) = last.0.first() {
-                        pen = *first;
+                    let far = (pen.x - last.first.x)
+                        .abs()
+                        .max((pen.y - last.first.y).abs());
+                    if far > NEAR {
+                        last.pieces.push(Piece::line(pen, last.first));
                     }
+                    last.closed = true;
+                    pen = last.first;
                 }
+                continue;
             }
+            PathEl::LineTo(p) => (Piece::line(pen, p), p),
+            PathEl::QuadTo(c, p) => (Piece::quad(pen, c, p), p),
+            PathEl::CubicTo(c1, c2, p) => (
+                Piece {
+                    points: [pen, c1, c2, p],
+                    straight: false,
+                },
+                p,
+            ),
+        };
+        // What follows a closed figure without a move starts at the point it closed at.
+        if out.last().is_none_or(|last| last.closed) {
+            out.push(figure(pen));
         }
+        if let Some(last) = out.last_mut() {
+            last.pieces.push(piece);
+        }
+        pen = end;
     }
-    out.retain(|(pts, _)| pts.len() > 1);
+    out.retain(|figure| !figure.pieces.is_empty());
     out
 }
 
-fn push(out: &mut Vec<(Vec<Point>, bool)>, pen: Point, p: Point) {
-    match out.last_mut() {
-        Some(last) => last.0.push(p),
-        None => out.push((vec![pen, p], false)),
+fn figure(first: Point) -> Figure {
+    Figure {
+        first,
+        pieces: Vec::new(),
+        closed: false,
     }
 }
 
-/// `pts` walked into [`POINTS`] points evenly spaced along its length, from its first point.
-fn walk(pts: &[Point], closed: bool) -> Vec<Point> {
-    let mut ring: Vec<Point> = pts.to_vec();
-    if closed && let Some(first) = pts.first() {
-        ring.push(*first);
-    }
-    let lengths: Vec<f64> = ring
-        .windows(2)
-        .map(|w| libm::hypot(w[1].x - w[0].x, w[1].y - w[0].y))
-        .collect();
-    let total: f64 = lengths.iter().sum();
-    let count = if closed { POINTS } else { POINTS + 1 };
-    if total <= 0.0 {
-        return vec![ring[0]; count];
-    }
-    let mut out = Vec::with_capacity(count);
-    let mut seg = 0;
-    let mut before = 0.0;
-    for k in 0..count {
-        let at = total * k as f64 / POINTS as f64;
-        while seg + 1 < lengths.len() && before + lengths[seg] < at {
-            before += lengths[seg];
-            seg += 1;
-        }
-        let len = lengths[seg];
-        let s = if len > 0.0 {
-            ((at - before) / len).clamp(0.0, 1.0)
-        } else {
-            0.0
+/// Where piece `i` of `count` that share `steps` starts: at a whole step, the pieces that start at
+/// one step sharing it evenly.
+fn start(i: usize, count: usize, steps: usize) -> f64 {
+    let step = i * steps / count;
+    let first = |step: usize| (step * count).div_ceil(steps);
+    let (from, to) = (first(step), first(step + 1));
+    step as f64 + (i - from) as f64 / (to - from).max(1) as f64
+}
+
+/// The pieces of two figures paired one to one: each cut where a piece of the other ends.
+fn paired(a: &[Placed], b: &[Placed]) -> Vec<Pair> {
+    let mut out = Vec::with_capacity(a.len() + b.len());
+    let (mut i, mut j) = (0, 0);
+    let mut from = 0.0;
+    while let (Some(x), Some(y)) = (a.get(i), b.get(j)) {
+        let until = x.until.min(y.until);
+        let part = |of: &Placed| {
+            let share = |at: f64| (at - of.from) / (of.until - of.from);
+            of.piece.part(share(from), share(until))
         };
-        out.push(lerp(ring[seg], ring[seg + 1], s));
+        out.push(Pair {
+            from: part(x),
+            into: part(y),
+            until,
+        });
+        i += usize::from(x.until <= until);
+        j += usize::from(y.until <= until);
+        from = until;
     }
     out
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn square(start: usize) -> Path {
-        let corners = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
-        let mut b = PathBuilder::new();
-        for k in 0..4 {
-            let (x, y) = corners[(start + k) % 4];
-            if k == 0 {
-                b.move_to(x, y);
-            } else {
-                b.line_to(x, y);
-            }
-        }
-        b.close();
-        b.finish().expect("a square")
-    }
-
-    fn triangle() -> Path {
-        let mut b = PathBuilder::new();
-        b.move_to(0.0, 0.0);
-        b.line_to(1.0, 0.0);
-        b.line_to(0.0, 1.0);
-        b.close();
-        b.finish().expect("a triangle")
-    }
-
-    #[test]
-    fn two_outlines_are_walked_from_their_first_points() {
-        // A square started at its bottom right corner morphs into a triangle started at the
-        // top left: half way, the first point stands half way between the two first points.
-        let mut budget = MOST_POINTS;
-        let (half, walked) =
-            between(&square(2), &triangle(), 0.5, &mut budget).expect("the outlines pair");
-        assert!(walked);
-        let PathEl::MoveTo(first) = half.elements()[0] else {
-            panic!("a figure starts with a move");
-        };
-        assert!(
-            (first.x - 0.5).abs() < 1e-9 && (first.y - 0.5).abs() < 1e-9,
-            "{first:?}"
-        );
-    }
-}
+#[path = "outline_tests.rs"]
+mod tests;

@@ -127,6 +127,7 @@ fn element(name: &str, geometry: &str, cx: f64) -> Element {
         name: name.to_owned(),
         kind: Kind::Shape,
         geometry: Some(geometry.to_owned()),
+        paths: 1,
         text: String::new(),
         image: None,
         rest: Rest {
@@ -176,6 +177,7 @@ fn two_pictures_that_swap_places_pair_by_their_image() {
     let picture = |name: &str, image: &str, cx: f64| Element {
         kind: Kind::Picture,
         geometry: None,
+        paths: 1,
         image: Some(image.to_owned()),
         ..element(name, "rect", cx)
     };
@@ -215,39 +217,43 @@ fn past_the_cap_unnamed_elements_stay_unpaired_and_names_still_pair() {
 }
 
 #[test]
-fn walked_outlines_stop_at_the_frames_budget_of_points() {
-    use crate::morph::outline::{POINTS, between};
-    use typecore_draw::{Path, Rect};
+fn cut_outlines_stop_at_the_frames_budget_of_pieces() {
+    use crate::morph::outline::{Unmet, between};
+    use typecore_draw::{Path, PathBuilder, Point, Rect};
     let square = Path::rect(Rect::new(0.0, 0.0, 1.0, 1.0)).expect("a path");
-    let mut ellipse = typecore_draw::PathBuilder::new();
-    ellipse
-        .move_to(1.0, 0.5)
+    let mut half = PathBuilder::new();
+    half.move_to(1.0, 0.5)
         .cubic_to(
-            typecore_draw::Point::new(1.0, 1.0),
-            typecore_draw::Point::new(0.0, 1.0),
-            typecore_draw::Point::new(0.0, 0.5),
+            Point::new(1.0, 1.0),
+            Point::new(0.0, 1.0),
+            Point::new(0.0, 0.5),
         )
         .close();
-    let ellipse = ellipse.finish().expect("a path");
-    let mut budget = POINTS - 1;
-    assert!(between(&square, &ellipse, 0.5, &mut budget).is_none());
-    assert_eq!(budget, POINTS - 1);
-    let mut budget = POINTS;
-    assert!(between(&square, &ellipse, 0.5, &mut budget).is_some());
+    let half = half.finish().expect("a path");
+    // Four sides, and a curve and the line that closes it.
+    let mut budget = 5;
+    assert_eq!(
+        between(&square, &half, 0.5, &mut budget).err(),
+        Some(Unmet::TooMany)
+    );
+    assert_eq!(budget, 5);
+    let mut budget = 6;
+    assert!(between(&square, &half, 0.5, &mut budget).is_ok());
     assert_eq!(budget, 0);
     // Outlines of the same elements take none of it.
-    assert!(between(&square, &square, 0.5, &mut budget).is_some());
+    assert!(between(&square, &square, 0.5, &mut budget).is_ok());
 }
 
 #[test]
 fn a_morph_of_more_outlines_than_the_budget_crosses_the_rest_over() {
+    // Each star's 64 lines and the four curves of its circle: 130 pairs pass the bound of 8192.
     let shapes = |prst: &str| -> String {
-        (0..70)
+        (0..130)
             .map(|k| {
                 shape(
                     2 + k,
                     &format!("!!s{k}"),
-                    (10 * i64::from(k % 10) * 9, 60 * i64::from(k / 10), 50, 40),
+                    (10 * i64::from(k % 10) * 9, 30 * i64::from(k / 10), 50, 25),
                     0,
                     prst,
                     "FFFFFF",
@@ -255,12 +261,40 @@ fn a_morph_of_more_outlines_than_the_budget_crosses_the_rest_over() {
             })
             .collect()
     };
-    let (_, _, approximated) = morphed(&shapes("rect"), &shapes("ellipse"), 500);
+    let (_, _, approximated) = morphed(&shapes("star32"), &shapes("ellipse"), 500);
     assert!(
         approximated
             .iter()
             .any(|u| u.what.starts_with("a morph between two outlines"))
     );
+}
+
+#[test]
+fn shapes_drawn_in_several_paths_are_mixed_as_powerpoint_mixes_them() {
+    // A can's lower corners are round and a cube's square: the corner comes in with the cube.
+    let one = |prst: &str| shape(2, "s", (100, 100, 200, 200), 0, prst, "FFFFFF");
+    let (pixels, w, approximated) = morphed(&one("can"), &one("cube"), 500);
+    assert_eq!(approximated, vec![]);
+    let [r, _, _] = at(&pixels, w, 102.0, 297.0);
+    assert!((150..230).contains(&r), "{r}");
+    assert_eq!(at(&pixels, w, 150.0, 250.0), [255, 255, 255]);
+}
+
+#[test]
+fn a_hole_only_one_shape_has_opens_in_it_as_that_shape_comes_in() {
+    let one = |prst: &str| shape(2, "s", (100, 100, 200, 200), 0, prst, "FFFFFF");
+    let (early, w, approximated) = morphed(&one("rect"), &one("donut"), 300);
+    assert!(
+        approximated
+            .iter()
+            .any(|u| u.what.contains("of which one has a hole"))
+    );
+    let late = morphed(&one("rect"), &one("donut"), 700).0;
+    let middle = |pixels: &[u8]| at(pixels, w, 200.0, 200.0)[0];
+    assert!((90..200).contains(&middle(&early)), "{}", middle(&early));
+    assert!((1..60).contains(&middle(&late)), "{}", middle(&late));
+    // The hole is 100 pt across in the donut: outside of it both draw white.
+    assert_eq!(at(&early, w, 140.0, 200.0), [255, 255, 255]);
 }
 
 #[test]

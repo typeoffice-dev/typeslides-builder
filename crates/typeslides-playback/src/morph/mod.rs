@@ -5,19 +5,19 @@
 //!
 //! The drawing is made from the two slides' display lists alone: an element's group is found
 //! by its key, its paths placed on the slide and carried into its box's own unit square, where
-//! the two outlines meet ([`outline`]) before the box between the two places them again. Text
-//! and everything else an element draws crosses over from one to the other inside that box.
+//! the two outlines meet ([`outline`]) before the box between the two places them again. A picture
+//! moves with the crop of its image ([`picture`]); text and everything else an element draws is
+//! mixed from the one and the other inside that box ([`meeting`]).
 
+mod meeting;
 pub(crate) mod outline;
 pub(crate) mod pair;
+mod picture;
 mod units;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use typecore_color::{ResolvedColor, Rgb};
-use typecore_draw::{
-    Affine, DisplayList, EdgeMode, Fill, Group, Item, Paint, Path, PathItem, Stroke,
-};
+use typecore_draw::{Affine, DisplayList, Group, Item, Paint};
 
 use crate::error::PlaybackError;
 use crate::targets::Rest;
@@ -130,7 +130,7 @@ pub(crate) fn morph(
                    place, the rest faded",
         });
     }
-    let mut budget = outline::MOST_POINTS;
+    let mut budget = outline::MOST_PIECES;
     let into_only: BTreeSet<usize> = pairing.into_only.iter().copied().collect();
     let pair_of: BTreeMap<usize, usize> = pairing.pairs.iter().map(|&(i, j)| (j, i)).collect();
     // Paired elements stack as on the outgoing slide until the morph is half done and as on the
@@ -184,12 +184,17 @@ pub(crate) fn morph(
         } else {
             (found_a, found_b)
         };
-        let (pair_items, rough) = paired((found_a, &a.rest), (found_b, &b.rest), q, &mut budget)?;
-        if rough {
+        let (pair_items, rough) = meeting::paired(
+            &meeting::Side::of(found_a, a),
+            &meeting::Side::of(found_b, b),
+            &list,
+            q,
+            &mut budget,
+        )?;
+        if let Some(what) = rough {
             approximated.push(Unplayed {
                 target: Some(b.key.clone()),
-                what: "a morph between two outlines of different elements, walked along \
-                       their lengths",
+                what,
             });
         }
         items.extend(pair_items);
@@ -270,9 +275,13 @@ fn unit_to_slide(rest: &Rest) -> Affine {
         .then(Affine::scale(rest.w.max(1.0), rest.h.max(1.0)))
 }
 
+/// The value `q` of the way from `x` to `y`.
+fn lerp(x: f64, y: f64, q: f64) -> f64 {
+    x + (y - x) * q
+}
+
 /// The box between `a` and `b` at `q`, turned the short way.
 fn rest_between(a: &Rest, b: &Rest, q: f64) -> Rest {
-    let lerp = |x: f64, y: f64| x + (y - x) * q;
     let mut turn = (b.rot - a.rot) % 360.0;
     if turn > 180.0 {
         turn -= 360.0;
@@ -280,233 +289,10 @@ fn rest_between(a: &Rest, b: &Rest, q: f64) -> Rest {
         turn += 360.0;
     }
     Rest {
-        cx: lerp(a.cx, b.cx),
-        cy: lerp(a.cy, b.cy),
-        w: lerp(a.w, b.w),
-        h: lerp(a.h, b.h),
+        cx: lerp(a.cx, b.cx, q),
+        cy: lerp(a.cy, b.cy, q),
+        w: lerp(a.w, b.w, q),
+        h: lerp(a.h, b.h, q),
         rot: a.rot + turn * q,
     }
-}
-
-/// What an element's group draws, on the slide: its plain paths, and everything else.
-struct Parts {
-    paths: Vec<PathItem>,
-    rest: Vec<(Item, Affine)>,
-}
-
-/// The parts of `group` (in a space `at` places on the slide).
-fn parts(group: &Group, at: Affine) -> Parts {
-    let mut out = Parts {
-        paths: Vec::new(),
-        rest: Vec::new(),
-    };
-    collect(&group.items, at.then(group.transform), &mut out);
-    out
-}
-
-fn collect(items: &[Item], at: Affine, out: &mut Parts) {
-    for item in items {
-        match item {
-            Item::Path(p) if p.growth.is_none() && is_plain(p) => {
-                let scale = {
-                    let (sx, sy) = at.axis_scales();
-                    libm::sqrt((sx * sy).abs())
-                };
-                let mut p = p.clone();
-                p.path = p.path.transformed(at);
-                p.frame = None;
-                p.edges = EdgeMode::Smooth;
-                if let Some(s) = p.stroke.take() {
-                    p.stroke = widened(&s, s.width() * scale, s.paint.clone());
-                }
-                out.paths.push(p);
-            }
-            Item::Group(g)
-                if g.clip.is_none()
-                    && g.mask.is_none()
-                    && g.filter.is_none()
-                    && g.opacity.get() >= 1.0 =>
-            {
-                collect(&g.items, at.then(g.transform), out);
-            }
-            other => out.rest.push((other.clone(), at)),
-        }
-    }
-}
-
-/// Whether a path's paints are solid colours or none.
-fn is_plain(p: &PathItem) -> bool {
-    p.fill
-        .as_ref()
-        .is_none_or(|f| matches!(f.paint, Paint::Solid(_)))
-        && p.stroke
-            .as_ref()
-            .is_none_or(|s| matches!(s.paint, Paint::Solid(_)))
-}
-
-/// `stroke` `width` px wide painted `paint`; `None` when the width is not above zero.
-fn widened(stroke: &Stroke, width: f64, paint: Paint) -> Option<Stroke> {
-    let mut s = Stroke::new(paint, width)
-        .ok()?
-        .with_miter_limit(stroke.miter_limit())
-        .ok()?;
-    s.cap = stroke.cap;
-    s.join = stroke.join;
-    s.dash = stroke.dash.clone();
-    s.coverage = stroke.coverage;
-    Some(s)
-}
-
-/// The pair of `a` and `b` (each found with the box it rests in) drawn at `q`, walking outlines
-/// within what is left of the frame's `budget` of points; and whether an outline was walked or
-/// crossed over rather than moved point for point.
-fn paired(
-    (a, a_rest): (&Found, &Rest),
-    (b, b_rest): (&Found, &Rest),
-    q: f64,
-    budget: &mut usize,
-) -> Result<(Vec<Item>, bool), PlaybackError> {
-    let now = unit_to_slide(&rest_between(a_rest, b_rest, q));
-    let (Some(a_unit), Some(b_unit)) = (
-        unit_to_slide(a_rest).inverse(),
-        unit_to_slide(b_rest).inverse(),
-    ) else {
-        return Ok((vec![placed(b, Affine::IDENTITY, q)?], true));
-    };
-    let pa = parts(&a.group, a.at);
-    let pb = parts(&b.group, b.at);
-    let mut out = Vec::new();
-    let mut rough = false;
-    let paths_pair = !pa.paths.is_empty() && pa.paths.len() == pb.paths.len();
-    if paths_pair {
-        for (x, y) in pa.paths.iter().zip(&pb.paths) {
-            let ux = x.path.transformed(a_unit);
-            let uy = y.path.transformed(b_unit);
-            match outline::between(&ux, &uy, q, budget) {
-                Some((path, walked)) => {
-                    rough |= walked;
-                    out.push(Item::Path(path_between(x, y, path.transformed(now), q)?));
-                }
-                None => {
-                    rough = true;
-                    out.extend(crossed(x, y, (a_unit, b_unit, now), q)?);
-                }
-            }
-        }
-    } else {
-        rough |= !(pa.paths.is_empty() && pb.paths.is_empty());
-        for x in &pa.paths {
-            out.push(moved_item(Item::Path(x.clone()), a_unit, now, 1.0 - q)?);
-        }
-        for y in &pb.paths {
-            out.push(moved_item(Item::Path(y.clone()), b_unit, now, q)?);
-        }
-    }
-    for (item, at) in &pa.rest {
-        out.push(moved_item(item.clone(), a_unit.then(*at), now, 1.0 - q)?);
-    }
-    for (item, at) in &pb.rest {
-        out.push(moved_item(item.clone(), b_unit.then(*at), now, q)?);
-    }
-    Ok((out, rough))
-}
-
-/// `item`, in slide space, carried by `to_unit` into its box and placed by `now`, at `opacity`.
-fn moved_item(
-    item: Item,
-    to_unit: Affine,
-    now: Affine,
-    opacity: f64,
-) -> Result<Item, PlaybackError> {
-    let mut g = Group::new(vec![item]);
-    g.transform = now.then(to_unit);
-    Ok(Item::Group(faded(g, opacity)?))
-}
-
-/// The two paths of a pair whose outlines did not meet, crossed over in the box between.
-fn crossed(
-    x: &PathItem,
-    y: &PathItem,
-    (a_unit, b_unit, now): (Affine, Affine, Affine),
-    q: f64,
-) -> Result<Vec<Item>, PlaybackError> {
-    Ok(vec![
-        moved_item(Item::Path(x.clone()), a_unit, now, 1.0 - q)?,
-        moved_item(Item::Path(y.clone()), b_unit, now, q)?,
-    ])
-}
-
-/// The path `path` painted between `x`'s and `y`'s fills and strokes at `q`.
-fn path_between(x: &PathItem, y: &PathItem, path: Path, q: f64) -> Result<PathItem, PlaybackError> {
-    let fill = match (&x.fill, &y.fill) {
-        (None, None) => None,
-        (a, b) => Some(Fill {
-            paint: Paint::Solid(colour_between(
-                solid(a.as_ref().map(|f| &f.paint)),
-                solid(b.as_ref().map(|f| &f.paint)),
-                q,
-            )),
-            rule: b
-                .as_ref()
-                .or(a.as_ref())
-                .map(|f| f.rule)
-                .unwrap_or_default(),
-        }),
-    };
-    let stroke = match (&x.stroke, &y.stroke) {
-        (None, None) => None,
-        (a, b) => {
-            let wa = a.as_ref().map_or(0.0, Stroke::width);
-            let wb = b.as_ref().map_or(0.0, Stroke::width);
-            let width = wa + (wb - wa) * q;
-            let paint = Paint::Solid(colour_between(
-                solid(a.as_ref().map(|s| &s.paint)),
-                solid(b.as_ref().map(|s| &s.paint)),
-                q,
-            ));
-            b.as_ref()
-                .or(a.as_ref())
-                .and_then(|s| widened(s, width, paint))
-        }
-    };
-    Ok(PathItem {
-        path,
-        fill,
-        stroke,
-        stroke_first: y.stroke_first,
-        edges: EdgeMode::Smooth,
-        frame: None,
-        growth: None,
-    })
-}
-
-/// A paint's colour, a missing paint being the transparent colour.
-fn solid(paint: Option<&Paint>) -> Option<ResolvedColor> {
-    match paint {
-        Some(Paint::Solid(c)) => Some(*c),
-        _ => None,
-    }
-}
-
-/// The colour between `a` and `b` at `q`, each channel moved in gamma-encoded sRGB, as
-/// PowerPoint 16.114's morph moves red into blue through (127, 0, 124). A missing colour is
-/// the other one, transparent.
-fn colour_between(a: Option<ResolvedColor>, b: Option<ResolvedColor>, q: f64) -> ResolvedColor {
-    let a = a.unwrap_or(ResolvedColor::new(
-        b.map_or(Rgb { r: 0, g: 0, b: 0 }, |c| c.rgb),
-        0.0,
-    ));
-    let b = b.unwrap_or(ResolvedColor::new(a.rgb, 0.0));
-    let ch = |x: u8, y: u8| {
-        let v = f64::from(x) + (f64::from(y) - f64::from(x)) * q;
-        v.round().clamp(0.0, 255.0) as u8
-    };
-    ResolvedColor::new(
-        Rgb {
-            r: ch(a.rgb.r, b.rgb.r),
-            g: ch(a.rgb.g, b.rgb.g),
-            b: ch(a.rgb.b, b.rgb.b),
-        },
-        a.alpha + (b.alpha - a.alpha) * q,
-    )
 }

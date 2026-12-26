@@ -32,12 +32,10 @@
 use std::f64::consts::{FRAC_PI_3, FRAC_PI_6, PI, SQRT_2};
 use std::mem;
 
-use typecore_color::{ResolvedColor, Rgb};
-use typecore_draw::{
-    Fill, FillRule, Group, Item, Paint, Path, PathItem, Point, Rect, Warp, WarpCell,
-};
+use typecore_draw::{Group, Item, Point, Rect, Warp, WarpCell};
 
 use crate::error::PlaybackError;
+use crate::layers::black;
 use crate::solid::{Camera, Point3, face};
 
 /// How far in front of the slide the camera stands, in slide heights.
@@ -66,28 +64,33 @@ const BLINDS_SPEED: f64 = 2.0;
 
 /// How dark a face whose normal leans `phi` radians from the camera's axis is drawn: the black
 /// over it, one less its brightness.
-fn darkening(phi: f64) -> f64 {
+pub(crate) fn darkening(phi: f64) -> f64 {
     1.0 - (libm::cos(phi).max(0.0) + AMBIENT).clamp(0.0, 1.0)
 }
 
 /// The share `u` of the transition as the cells' progress `P`, for cells whose whole turn is
 /// `turn` at `speed` and whose delays are put off by chance by up to `jitter`.
-fn progress(u: f64, turn: f64, speed: f64, jitter: f64) -> f64 {
+pub(crate) fn progress(u: f64, turn: f64, speed: f64, jitter: f64) -> f64 {
     u.clamp(0.0, 1.0) * (jitter + turn / speed + 1.0)
 }
 
 /// The cells' random sequence: a linear congruential generator started at 0 for every
 /// transition, giving draws in `[0, 1]`.
-struct Draws(u32);
+pub(crate) struct Draws(u32);
 
 impl Draws {
-    fn next(&mut self) -> f64 {
+    /// The sequence from its start.
+    pub(crate) const fn afresh() -> Self {
+        Self(0)
+    }
+
+    pub(crate) fn next(&mut self) -> f64 {
         self.0 = self.0.wrapping_mul(214_013).wrapping_add(2_531_011);
         f64::from((self.0 >> 16) & 0x7fff) / 32767.0
     }
 }
 
-fn camera(bounds: Rect) -> Camera {
+pub(crate) fn camera(bounds: Rect) -> Camera {
     Camera {
         centre: Point::new(
             bounds.x + bounds.width / 2.0,
@@ -114,7 +117,7 @@ pub(crate) fn checker(
         bounds.height / f64::from(CHECKER_ROWS),
     );
     // The draws go to the cells row by row from the bottom row, left to right.
-    let mut draws = Draws(0);
+    let mut draws = Draws::afresh();
     let mut chance = vec![0.0; (CHECKER_COLUMNS * CHECKER_ROWS) as usize];
     for row in (0..CHECKER_ROWS).rev() {
         for column in 0..CHECKER_COLUMNS {
@@ -349,7 +352,7 @@ fn pieces_of(
 }
 
 /// `group` with no node key on it or on any group inside it.
-fn unkeyed(mut group: Group) -> Group {
+pub(crate) fn unkeyed(mut group: Group) -> Group {
     group.key = None;
     group.items = group
         .items
@@ -370,16 +373,6 @@ struct Face {
 
 fn warp(source: Group, bounds: Rect, cells: Vec<WarpCell>) -> Result<Warp, PlaybackError> {
     Ok(Warp::new(source, bounds, cells)?)
-}
-
-fn black(bounds: Rect) -> Result<Item, PlaybackError> {
-    Ok(Item::Path(PathItem::filled(
-        Path::rect(bounds)?,
-        Fill {
-            paint: Paint::Solid(ResolvedColor::opaque(Rgb::new(0, 0, 0))),
-            rule: FillRule::NonZero,
-        },
-    )))
 }
 
 #[cfg(test)]

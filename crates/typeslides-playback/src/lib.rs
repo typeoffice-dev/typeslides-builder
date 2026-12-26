@@ -39,10 +39,12 @@ mod between;
 mod bounce;
 mod cache;
 mod captions;
+mod cards;
 mod clips;
 mod clock;
 pub mod colour;
 mod course;
+mod ease;
 mod ends;
 mod error;
 pub mod filter;
@@ -53,18 +55,23 @@ mod graphic;
 mod input;
 mod lanes;
 mod laser;
+mod layers;
+mod masks;
 mod media_length;
 mod morph;
+mod mosaic;
 mod motion;
 mod noise;
 mod path;
 mod placeholders;
+mod planes;
 mod recorded;
 mod recorded_ink;
 mod redraw;
 mod route;
 mod settings;
 mod show;
+mod shred;
 mod slide_timing;
 mod soft;
 mod solid;
@@ -77,6 +84,8 @@ mod texture;
 mod time;
 mod timeline;
 pub mod transition;
+mod travel;
+mod vortex;
 
 #[cfg(test)]
 mod axis_tests;
@@ -103,13 +112,19 @@ mod input_tests;
 #[cfg(test)]
 mod model3d_tests;
 #[cfg(test)]
+mod morph_picture_tests;
+#[cfg(test)]
 mod morph_tests;
+#[cfg(test)]
+mod mosaic_tests;
 #[cfg(test)]
 mod online_tests;
 #[cfg(test)]
 mod paragraph_tests;
 #[cfg(test)]
 mod placeholder_tests;
+#[cfg(test)]
+mod planes_tests;
 #[cfg(test)]
 mod rand_tests;
 #[cfg(test)]
@@ -225,7 +240,7 @@ impl Frame {
     pub fn black(like: &Frame) -> Result<Self, PlaybackError> {
         let bounds = like.list.bounds();
         let mut list = DisplayList::new(bounds.width, bounds.height)?;
-        list.items.push(transition::black(bounds)?);
+        list.items.push(layers::black(bounds)?);
         Ok(Self {
             list,
             faces: Vec::new(),
