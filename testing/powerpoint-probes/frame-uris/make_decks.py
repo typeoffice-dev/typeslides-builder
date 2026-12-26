@@ -3,7 +3,8 @@ a graphic frame whose `a:graphicData` names the URI and holds nothing, so what P
 of the deck answers for the URI alone and not for content written under it.
 
 Usage: python3 -I make_decks.py <out dir>
-Writes <out dir>/<case>.pptx and <out dir>/cases.json (case to URI).
+Writes <out dir>/<case>.pptx and <out dir>/cases.json (case to URI). The cases of TABLES hold a 2 x 2
+table under a URI that names something else, to ask whether the URI or the content decides.
 """
 
 import json
@@ -37,12 +38,24 @@ CASES = {
     "control-urn": "urn:typeslides:probe:frame",
 }
 
+TABLES = {
+    "table-as-chart": DML + "chart",
+    "table-as-unknown": "urn:typeslides:probe:frame",
+}
 
-def frame(uri):
+
+def table():
+    cell = ('<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US"/><a:t>Cell</a:t></a:r></a:p></a:txBody>'
+            '<a:tcPr><a:solidFill><a:srgbClr val="5B9BD5"/></a:solidFill></a:tcPr></a:tc>')
+    row = f'<a:tr h="{100 * 12700}">{cell * 2}</a:tr>'
+    return f'<a:tbl><a:tblPr/><a:tblGrid>{f"""<a:gridCol w="{160 * 12700}"/>""" * 2}</a:tblGrid>{row * 2}</a:tbl>'
+
+
+def frame(uri, content=""):
     return (
         '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="2" name="Frame"/><p:cNvGraphicFramePr/>'
         f'<p:nvPr/></p:nvGraphicFramePr>{xfrm(120, 80, 320, 200, "p:xfrm")}'
-        f'<a:graphic><a:graphicData uri="{uri}"/></a:graphic></p:graphicFrame>'
+        f'<a:graphic><a:graphicData uri="{uri}">{content}</a:graphicData></a:graphic></p:graphicFrame>'
     )
 
 
@@ -50,11 +63,11 @@ def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
     rels = relationships(("rId1", LAYOUT_REL, "../slideLayouts/slideLayout1.xml"))
-    for name, uri in CASES.items():
-        write_deck(deck_at(FIXTURES_COMMIT, BASE), os.path.join(out, f"{name}.pptx"),
-                   [Slide(slide_xml(frame(uri)), rels)])
+    decks = {name: frame(uri) for name, uri in CASES.items()} | {name: frame(uri, table()) for name, uri in TABLES.items()}
+    for name, xml in decks.items():
+        write_deck(deck_at(FIXTURES_COMMIT, BASE), os.path.join(out, f"{name}.pptx"), [Slide(slide_xml(xml), rels)])
     with open(os.path.join(out, "cases.json"), "w") as f:
-        json.dump(CASES, f, indent=1)
+        json.dump(CASES | TABLES, f, indent=1)
 
 
 main()
