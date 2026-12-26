@@ -11,7 +11,7 @@ use crate::test_support::Fixture;
 const PX: i64 = 9525;
 const RULE: HitRule = HitRule {
     tolerance: 2.0,
-    unfilled_inside: false,
+    unfilled_inside: true,
     templates: false,
 };
 
@@ -45,7 +45,7 @@ fn at(elements: &str, (x, y): (f64, f64)) -> Option<Link> {
     }
     .deck();
     let drawn = render_slide(&deck, 0, &RenderOptions::default()).expect("a slide");
-    link_areas(&drawn.list, &drawn.faces)
+    link_areas(&drawn.list, drawn.faces.as_slice())
         .expect("the areas")
         .iter()
         .rev()
@@ -53,9 +53,9 @@ fn at(elements: &str, (x, y): (f64, f64)) -> Option<Link> {
         .and_then(|a| a.hover.clone())
 }
 
-/// A shape's link answers on what the shape paints: not inside an outline without a fill, not in
-/// the corners of an ellipse's or a triangle's box, and beside a slanted line not at all.
-/// PowerPoint 16.114 follows the links of the same shapes at the same places (measured in a show).
+/// A shape's link answers inside its outline, filled or not, and on its line: not in the corners of
+/// an ellipse's or a triangle's box, and beside a slanted line not at all. PowerPoint 16.114
+/// follows the links of the same shapes at the same places (measured in a show).
 #[test]
 fn a_link_answers_where_its_element_is_painted() {
     let next = Some(Link::Internal(Jump::Next));
@@ -67,8 +67,8 @@ fn a_link_answers_where_its_element_is_painted() {
         (
             "a hollow rectangle",
             shape("rect", frame, "<a:noFill/>", &link),
-            (100.0, 150.0),
             (200.0, 150.0),
+            (200.0, 210.0),
         ),
         (
             "a rectangle",

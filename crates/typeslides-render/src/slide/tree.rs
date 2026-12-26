@@ -121,9 +121,32 @@ fn kept_alternate(group: &p::GroupShape, index: usize) -> bool {
     })
 }
 
+/// Whether `child` states a link, for a press or for the pointer.
+fn is_linked(child: &p::GroupShapeChoiceChoice) -> bool {
+    c_nv_pr(child).is_some_and(|c| c.hlink_click.is_some() || c.hlink_hover.is_some())
+}
+
 /// One element of a shape tree, keyed `key`; `None` for one that draws
-/// nothing.
+/// nothing. The geometry of an element with a link, and of what is drawn in it, is recorded
+/// whether or not edit geometry is asked for: a link answers where its element is painted
+/// (`LinkArea::answers`).
 pub(crate) fn draw_child<'a>(
+    r: &mut Renderer<'a>,
+    walker: &Walker<'a>,
+    part: &SlidePart<'a>,
+    place: &Place<'a>,
+    child: &'a p::GroupShapeChoiceChoice,
+    key: &str,
+) -> Result<Option<Item>, RenderError> {
+    let asked = r.records_elements;
+    r.records_elements = asked || is_linked(child);
+    let drawn = draw_recorded(r, walker, part, place, child, key);
+    r.records_elements = asked;
+    drawn
+}
+
+/// One element of a shape tree and, where the renderer records elements, its geometry.
+fn draw_recorded<'a>(
     r: &mut Renderer<'a>,
     walker: &Walker<'a>,
     part: &SlidePart<'a>,
