@@ -143,14 +143,27 @@ PowerPoint 16.114 for Mac, macOS 26.6, Korean interface, PNGs by pdftocairo at 9
   within 0.9 pt of it, 0.3 on average, once the whole pixels their boxes stand on are taken off. On
   slices of half the disc and more the corner nearest the middle stands on the slice's middle line, and
   the box no more than twice as far from the level or upright line next to it as that line: 39 labels
-  within 0.9 pt, 0.4 on average. A box that would reach over a cut stands outside, near its place at
-  `outEnd`; several there are moved apart, by up to 34 pt.
+  within 0.9 pt, 0.4 on average. A box that would reach over a cut stands outside, as on a flat
+  pie.
 - **Labels at `bestFit` inside flat slices** (`crowded`, 2026-12-26), a label stating no place alike: the
   box starts where it touches both cuts, or on slices of half the pie and more with a corner on the pie's
   middle (with the middle of a side where the slice points straight up, down or across), and moves out
   along the slice's middle line by the radius less 5 px less the distance of its farthest corner from the
   pie's middle at the start. 99 labels of 11 to 67 pt on slices of 2 to 90 percent stand within 0.5 pt of
   that place, and the 75 for which that way is below zero stand outside.
+- **Labels outside their slices** (`outside`, `crowded`, 2026-12-26). One label alone stands 3 px off the
+  rim, the nearest corner of its box on the slice's middle line, or the middle of the box where that line
+  runs within 15 degrees of straight up, down or across: 134 labels on 95 flat pies stand 1.0 pt (the
+  median) from that place, 3.3 on average. On a 3D pie the rim is the top's on the far half and the foot's
+  on the near half. At 16.2 degrees off the upright either is seen, on the same two slices (`outside`
+  slides 94 and 98, `crowded` slide 35).
+  Where every slice has its label none of the 91 outside is drawn over another. One of two that would be
+  stands further out, at the end of a leader line that runs on along its slice's middle and then 6 px
+  level to the middle of the box's side, drawn or not; which of the two it is varies from slide to slide.
+  Where the large slice's label is deleted 33 pairs are drawn over one another.
+  Drawn here the label that needs the shorter line moves, the first of two that need the same: no pair is
+  left over another where 30 would be, and the 91 labels stand 7.7 pt from PowerPoint's on average, 4.2 pt
+  the median. On ten 3D pies the 23 stand 14.1 and 12.3 pt from them.
 - **Height of the box** (`rows`, `rooms`, `view`, 2026-12-26): a box is as high for its width as the
   plot, or `hPercent / 100` of its width where that is stated. With `n` series in rows and `k`
   categories either is times `floor((n + k) / 2) / k`, and a row is as deep as a category is wide,
