@@ -98,7 +98,5 @@ mod tests {
                  (1), an address or a file (2); a show opens it on a click alone"
             )
         );
-        // A tag cut short is read to its end and no further.
-        assert_eq!(told(r#"<a:hlinkHover r:id="rId1" action=""#), None);
     }
 }

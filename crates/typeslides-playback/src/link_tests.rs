@@ -8,6 +8,10 @@ use typeslides_render::slide_fragment;
 use crate::Frame;
 use crate::tests::{deck, rest, slide_xml};
 
+/// A GIF of one red pixel.
+const DOT: &[u8] =
+    b"GIF89a\x01\0\x01\0\x80\0\0\xff\0\0\xff\xff\xff,\0\0\0\0\x01\0\x01\0\0\x02\x02D\x01\0;";
+
 /// A slide of a shape, a picture and a table, each with a link for a press and one for the
 /// pointer, all to `url`.
 fn linked(url: &str) -> Frame {
@@ -18,7 +22,7 @@ fn linked(url: &str) -> Frame {
         xfrm(0)
     );
     let picture = format!(
-        r#"<p:pic><p:nvPicPr><p:cNvPr id="3" name="picture">{links}</p:cNvPr><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdNone"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm>{}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#,
+        r#"<p:pic><p:nvPicPr><p:cNvPr id="3" name="picture">{links}</p:cNvPr><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdP"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm>{}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#,
         xfrm(2_540_000)
     );
     let table = format!(
@@ -31,12 +35,22 @@ fn linked(url: &str) -> Frame {
         "",
         "",
     )]);
+    deck.assets = [("ppt/media/dot.gif".to_owned(), DOT.to_vec())]
+        .into_iter()
+        .collect();
     let mut slide = Slide::clone(&deck.slides[0]);
-    slide.rels.push(Relationship {
-        id: "rIdL".to_owned(),
-        kind: RelKind::Hyperlink,
-        target: RelTarget::External(url.to_owned()),
-    });
+    slide.rels.extend([
+        Relationship {
+            id: "rIdL".to_owned(),
+            kind: RelKind::Hyperlink,
+            target: RelTarget::External(url.to_owned()),
+        },
+        Relationship {
+            id: "rIdP".to_owned(),
+            kind: RelKind::Image,
+            target: RelTarget::Asset("ppt/media/dot.gif".into()),
+        },
+    ]);
     deck.slides[0] = Slide::shared(slide);
     rest(&deck, 0)
 }
