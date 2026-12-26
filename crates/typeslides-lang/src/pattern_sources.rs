@@ -11,10 +11,11 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use typecore_model::assets::DocumentFiles;
 use typeslides_registry::Registry;
-use typeslides_registry::contract::files::{ContractFile, RoleFile};
+use typeslides_registry::contract::files::{ContractFile, GroupName, RoleFile};
 use typeslides_registry::contract::{
     ComponentContract, ContractRef, DeckComponents, DeckDesign, Drawn, Level, RoleKind, RoleMeta,
 };
+use typeslides_registry::meta::PropGroup;
 use typeslides_registry::plan::PatternIntent;
 
 use crate::pattern_roles::{RolePlaceholders, deck_role_placeholders, role_placeholders};
@@ -89,6 +90,8 @@ pub(crate) struct PatternView {
     pub intents: Vec<PatternIntent>,
     pub keywords: Vec<String>,
     pub roles: Vec<RoleView>,
+    /// The settings its call has to state.
+    pub required: Vec<String>,
     /// The placeholder types its designs fill (`placeholders.fills`).
     pub fills: Vec<String>,
     pub default_design: String,
@@ -122,6 +125,12 @@ impl PatternView {
             intents: c.intents.to_vec(),
             keywords: c.keywords.iter().map(|k| (*k).to_string()).collect(),
             roles: c.roles.iter().map(RoleView::of_meta).collect(),
+            required: c
+                .settings
+                .iter()
+                .filter(|p| p.group == PropGroup::Required)
+                .map(|p| p.name.to_string())
+                .collect(),
             fills: c
                 .placeholders
                 .map(|p| p.fills.iter().map(|f| (*f).to_string()).collect())
@@ -152,6 +161,12 @@ impl PatternView {
             intents: c.intents.clone(),
             keywords: c.keywords.clone(),
             roles: c.roles.iter().map(RoleView::of_file).collect(),
+            required: c
+                .settings
+                .iter()
+                .filter(|p| p.group == Some(GroupName::Required))
+                .map(|p| p.name.clone())
+                .collect(),
             fills: c
                 .placeholders
                 .as_ref()
@@ -202,6 +217,19 @@ impl<'f> PatternSources<'f> {
             .flat_map(|(deck, _)| deck.iter())
             .filter_map(|c| c.contract.as_ref())
             .filter(|c| c.level == Level::Slide)
+    }
+
+    /// The name of the role that holds the table of `component`, a component of the library or
+    /// of the deck.
+    pub(crate) fn table_role(&self, component: &str) -> Option<String> {
+        let contract = match &self.deck {
+            Some((deck, _)) => deck.contract_of(self.registry, component),
+            None => self.registry.contract(component).map(ContractRef::Library),
+        };
+        let mut roles = roles_of(contract?).into_iter();
+        roles
+            .find(|r| r.kind == RoleKind::Table)
+            .map(|table| table.name)
     }
 
     /// Every pattern: the library's in its order, then the deck's by tag.

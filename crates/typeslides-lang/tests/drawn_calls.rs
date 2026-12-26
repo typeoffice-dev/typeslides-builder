@@ -13,8 +13,8 @@ use typecore_registry::Node;
 use typeslides_author::print_element_with;
 use typeslides_doc::{ENTRY, build, evaluate, read_folder};
 use typeslides_lang::{
-    NewCall, Placement, SLIDES_LANG, SampleDeck, design_offers, needs_component_update, new_call,
-    pattern_layout_in, swap_design_edits,
+    FillRequest, NewCall, Placement, SLIDES_LANG, SampleDeck, UnitChoice, UnitTo, design_offers,
+    needs_component_update, new_call, pattern_fill, pattern_layout_in, swap_design_edits,
 };
 use typeslides_registry::Registry;
 use typeslides_registry::contract::{DeckComponents, Level, SampleSpec};
@@ -216,6 +216,40 @@ fn an_older_component_that_takes_what_a_drawing_writes_stays_as_the_deck_builds_
         &with_slide(&files, "MetricHighlight", "focus", &call),
         "held",
     );
+}
+
+#[test]
+fn a_slide_filled_into_every_pattern_builds_in_a_deck_that_pins_no_version() {
+    let files = deck(None);
+    let built = build(&files, ENTRY, None).expect("the deck builds");
+    let root = tree(&files);
+    let slide = path_of(&root, "Slide", "plan");
+    let registry = Registry::shared();
+    // The title is all the slide gives; every other role the pattern requires holds its sample.
+    for pattern in registry.contracts().filter(|c| c.level == Level::Slide) {
+        let title = pattern.roles.iter().find(|r| r.name == "title");
+        let request = FillRequest {
+            slide: slide.clone(),
+            pattern: pattern.id.into(),
+            design: None,
+            units: vec![UnitChoice {
+                element: format!("{slide}/Title[0]"),
+                path: Vec::new(),
+                to: match title {
+                    Some(_) => UnitTo::Role {
+                        role: "title".into(),
+                    },
+                    None => UnitTo::Drop,
+                },
+            }],
+        };
+        let sample = SampleSpec::default();
+        let fill = pattern_fill(registry, &files, &built, &root, &request, &sample);
+        let fill = fill.unwrap_or_else(|e| panic!("{}: {e}", pattern.id));
+        let edits = lower(&SLIDES_LANG, &files, Some(&root), &fill.edits);
+        let edits = edits.unwrap_or_else(|e| panic!("{}: {e}", pattern.id));
+        builds(&applied(&files, &edits), pattern.id);
+    }
 }
 
 const OWN: &str = r#"{

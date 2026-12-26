@@ -817,6 +817,7 @@ mod tests {
             SLIDE,
             &PatternView::of_contract(&POINTS),
             DesignRef {
+                sources: &PatternSources::library(),
                 id: POINTS_BASIC.id,
                 layout_type: POINTS_BASIC.layout_type,
                 sample: None,

@@ -8,7 +8,7 @@
 //! changes never changes how the slide looks.
 
 use std::collections::BTreeMap;
-use std::ptr;
+use std::{ptr, slice};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -134,13 +134,17 @@ fn slide_of<'t>(tree: &'t Node, path: &str) -> Option<&'t Node> {
 /// A design of a pattern with the slide layout type it is placed by.
 #[derive(Clone, Copy)]
 pub(crate) struct DesignRef<'d> {
+    /// The components the slide's calls are of.
+    pub sources: &'d PatternSources<'d>,
     pub id: &'d str,
     pub layout_type: Option<&'d str>,
-    /// What a required role no unit fills holds; without it such a role refuses the fill.
+    /// What a required role no unit fills and a required setting no table of the slide states
+    /// hold; without it they refuse the fill.
     pub sample: Option<SampleCall<'d>>,
 }
 
-/// A call of the pattern holding its sample, made where a required role needs a value of it.
+/// A call of the pattern holding its sample, made where a required role or setting needs a
+/// value of it.
 pub(crate) type SampleCall<'c> = &'c dyn Fn() -> Result<Node, QueryError>;
 
 /// [`pattern_fill`] for the records themselves.
@@ -165,6 +169,8 @@ pub(crate) fn fill_with(
     };
     // Each role's values in the order the units name them.
     let mut values: Vec<(&str, Vec<String>)> = Vec::new();
+    // The settings of the tables the units are, by name.
+    let mut stated: BTreeMap<&str, String> = BTreeMap::new();
     let mut children = Vec::new();
     let mut notes = Vec::new();
     let mut removed: Vec<&str> = Vec::new();
@@ -180,27 +186,30 @@ pub(crate) fn fill_with(
                 unit.element
             )));
         }
-        let value = || -> Result<String, QueryError> {
-            if unit.path.is_empty() {
-                return Ok(print_string(text_of(node).trim()));
-            }
+        let written = |path: &[String]| -> Result<String, QueryError> {
             let (file, checked) = param_range(
                 &SLIDES_LANG,
                 files,
                 Some(tree),
                 &ParamValue {
                     target: at(&unit.element),
-                    path: unit.path.clone(),
+                    path: path.to_vec(),
                     name: "unit".into(),
                     label: None,
                 },
             )?;
             let source = text(&SLIDES_LANG, files, &file)?;
-            let written = source[checked.range.clone()].trim();
+            Ok(source[checked.range].trim().to_string())
+        };
+        let value = || -> Result<String, QueryError> {
+            if unit.path.is_empty() {
+                return Ok(print_string(text_of(node).trim()));
+            }
+            let code = written(&unit.path)?;
             Ok(if unit.path.first().is_some_and(|p| p == "children") {
-                print_string(written)
+                print_string(&code)
             } else {
-                written.to_string()
+                code
             })
         };
         match &unit.to {
@@ -224,7 +233,27 @@ pub(crate) fn fill_with(
                         })?;
                     children.push(module[ranges.range.clone()].to_string());
                 } else {
-                    let v = value()?;
+                    let whole_table = meta.kind == RoleKind::Table && unit.path.is_empty();
+                    let v = if whole_table {
+                        let rows = design.sources.table_role(&node.component);
+                        let rows = rows.ok_or_else(|| {
+                            QueryError::edit(format!("{} is no table", unit.element))
+                        })?;
+                        if values.iter().any(|(name, _)| *name == meta.name) {
+                            return Err(QueryError::edit(format!(
+                                "{} takes one table as its {}",
+                                contract.id, meta.name
+                            )));
+                        }
+                        for name in &contract.required {
+                            if node.props.contains_key(name) {
+                                stated.insert(name, written(slice::from_ref(name))?);
+                            }
+                        }
+                        written(&[rows])?
+                    } else {
+                        value()?
+                    };
                     match values.iter_mut().find(|(r, _)| *r == meta.name) {
                         Some((_, vs)) => vs.push(v),
                         None => values.push((meta.name.as_str(), vec![v])),
@@ -249,7 +278,28 @@ pub(crate) fn fill_with(
                 && !(r.kind == RoleKind::Component && !children.is_empty())
         })
         .collect();
-    let sampled = sample_values(files, contract, &missing, design.sample)?;
+    let unstated: Vec<&str> = contract
+        .required
+        .iter()
+        .map(String::as_str)
+        .filter(|name| !stated.contains_key(name))
+        .collect();
+    let lacking = || match missing.first() {
+        Some(role) => unfilled(contract, role),
+        None => QueryError::edit(format!(
+            "{} requires the setting {}, which no table of the slide states",
+            contract.id,
+            unstated.join(", ")
+        )),
+    };
+    let sample = match missing.is_empty() && unstated.is_empty() {
+        true => None,
+        false => Some(design.sample.ok_or_else(lacking)?()?),
+    };
+    let sampled = match &sample {
+        Some(call) => sample_values(files, contract, &missing, call)?,
+        None => Vec::new(),
+    };
     let mut attributes = format!(" {}", jsx_attribute(DESIGN_PROP, &print_string(design.id)));
     let mut text_children = Vec::new();
     let mut written_roles: Vec<(&RoleView, String)> = Vec::new();
@@ -275,6 +325,15 @@ pub(crate) fn fill_with(
             attributes.push(' ');
             attributes.push_str(&jsx_attribute(&meta.name, &written));
         }
+    }
+    for name in &contract.required {
+        let sampled = || sample.as_ref().and_then(|call| call.props.get(name));
+        let code = stated
+            .remove(name.as_str())
+            .or_else(|| sampled().map(|value| value_code(value, &|_| None)))
+            .ok_or_else(lacking)?;
+        attributes.push(' ');
+        attributes.push_str(&jsx_attribute(name, &code));
     }
     children.extend(text_children);
     let call = if children.is_empty() {
@@ -358,28 +417,26 @@ enum Held {
     Elements(String),
 }
 
-/// What each of the roles `missing` of `contract` takes of `sample`, in their order.
+/// The refusal of a fill that leaves `role` of `contract` without a value.
+fn unfilled(contract: &PatternView, role: &RoleView) -> QueryError {
+    QueryError::edit(format!(
+        "{} requires the role {}, which no unit fills",
+        contract.id, role.name
+    ))
+}
+
+/// What each of the roles `missing` of `contract` takes of `call`, the pattern holding its
+/// sample, in their order.
 ///
 /// # Errors
 ///
-/// `edit` for a role with no sample: every one without `sample`, and a picture role in a deck
-/// that holds no picture.
+/// `edit` for a role with no sample: a picture role in a deck that holds no picture.
 fn sample_values(
     files: &Files,
     contract: &PatternView,
     missing: &[&RoleView],
-    sample: Option<SampleCall<'_>>,
+    call: &Node,
 ) -> Result<Vec<Held>, QueryError> {
-    let Some(first) = missing.first() else {
-        return Ok(Vec::new());
-    };
-    let unfilled = |role: &RoleView| {
-        QueryError::edit(format!(
-            "{} requires the role {}, which no unit fills",
-            contract.id, role.name
-        ))
-    };
-    let call = sample.ok_or_else(|| unfilled(first))?()?;
     let held = missing.iter().map(|role| {
         let elements = || {
             let nodes = call.children.iter().filter_map(|child| match child {
@@ -389,7 +446,7 @@ fn sample_values(
             Some(nodes.collect::<String>()).filter(|code| !code.is_empty())
         };
         let text = || {
-            let text = text_of(&call);
+            let text = text_of(call);
             (!text.is_empty()).then(|| print_string(&text))
         };
         match role.kind {
@@ -402,7 +459,7 @@ fn sample_values(
                     .map(Held::Value)
             }
         }
-        .ok_or_else(|| unfilled(role))
+        .ok_or_else(|| unfilled(contract, role))
     });
     held.collect()
 }
@@ -448,6 +505,7 @@ pub fn pattern_fill(
         &request.slide,
         &contract,
         DesignRef {
+            sources: &sources,
             id: &design,
             layout_type: layout_type.as_deref(),
             sample: Some(&sample),
@@ -651,6 +709,7 @@ mod tests {
             slide,
             &PatternView::of_contract(&PATTERN),
             DesignRef {
+                sources: &PatternSources::library(),
                 id: "basic",
                 layout_type: Some("obj"),
                 sample: None,
@@ -682,6 +741,7 @@ mod tests {
             slide,
             &PatternView::of_contract(&PATTERN),
             DesignRef {
+                sources: &PatternSources::library(),
                 id: "basic",
                 layout_type: None,
                 sample: None,

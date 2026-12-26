@@ -4,6 +4,7 @@
 //! best one's mapping fills the slide into a call the deck builds.
 
 use crate::common;
+use crate::swap_edits::{SUMMARY, path_of};
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -17,7 +18,7 @@ use typeslides_lang::{
     pattern_fill, run, slide_content_units,
 };
 use typeslides_registry::Registry;
-use typeslides_registry::contract::{Level, SampleSpec};
+use typeslides_registry::contract::{Level, RoleKind, SampleSpec};
 
 fn quarterly() -> Files {
     read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
@@ -164,4 +165,62 @@ fn a_pattern_chosen_by_name_holds_its_sample_where_no_unit_fills_a_required_role
         refused.to_string().contains("requires the role picture"),
         "{refused}"
     );
+}
+
+#[test]
+fn a_table_goes_into_a_table_pattern_with_its_rows_and_the_widths_of_its_columns() {
+    let files = quarterly();
+    let (deck, tree) = built(run(&files, ENTRY, None)).expect("the deck builds");
+    let slide = path_of(&tree, "Slide", "summary");
+    let units = slide_content_units(&files, &tree, &slide).expect("the units");
+    let tables: Vec<_> = units.iter().filter(|u| u.kind == UnitKind::Table).collect();
+    let [table] = tables[..] else {
+        panic!("the slide holds one table: {units:#?}");
+    };
+    let title = units.iter().find(|u| u.kind == UnitKind::Title);
+    let registry = Registry::shared();
+    let chosen = |element: &str, role: &str| UnitChoice {
+        element: element.into(),
+        path: Vec::new(),
+        to: UnitTo::Role { role: role.into() },
+    };
+    let filled = |pattern: &str, units: Vec<UnitChoice>| {
+        let request = FillRequest {
+            slide: slide.clone(),
+            pattern: pattern.into(),
+            design: None,
+            units,
+        };
+        let sample = SampleSpec::default();
+        pattern_fill(registry, &files, &deck, &tree, &request, &sample)
+    };
+    let title = chosen(&title.expect("the slide's title").element, "title");
+    let rows = chosen(&table.element, "table");
+    let mut patterns = 0;
+    for pattern in registry.contracts().filter(|c| c.level == Level::Slide) {
+        if !pattern.roles.iter().any(|r| r.kind == RoleKind::Table) {
+            continue;
+        }
+        patterns += 1;
+        let id = pattern.id;
+        let fill = filled(id, vec![title.clone(), rows.clone()]);
+        let fill = fill.unwrap_or_else(|e| panic!("{id}: {e}"));
+        assert!(fill.sampled.is_empty(), "{id}: {:?}", fill.sampled);
+        let edits = lower(&SLIDES_LANG, &files, Some(&tree), &fill.edits).expect("the edits lower");
+        let after = common::applied(&files, &edits);
+        let text = String::from_utf8(after[SUMMARY].clone()).expect("UTF-8");
+        assert!(!text.contains("<DataTable"), "{id}: {text}");
+        for kept in [
+            "columns={[\"6cm\", \"6cm\", \"6cm\"]}",
+            "[{ text: \"제품 A\", rowSpan: 2 }, \"12\", \"15\"],",
+        ] {
+            assert_eq!(text.matches(kept).count(), 1, "{id}: {text}");
+        }
+        built(run(&after, ENTRY, None)).unwrap_or_else(|e| panic!("{id}: {e:?}"));
+    }
+    assert!(patterns > 0, "the library has patterns of a table");
+
+    let twice = filled("TableComparison", vec![title, rows.clone(), rows]);
+    let refused = twice.expect_err("a role of a table takes one");
+    assert!(refused.to_string().contains("takes one table"), "{refused}");
 }
