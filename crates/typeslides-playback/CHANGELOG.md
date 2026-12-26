@@ -17,6 +17,9 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
   its start (`MediaCue::Stands`) plays from where it has come by then.
 - `TriggerEvent::MediaBegan` and `TriggerEvent::MediaEnded`, which `MediaClock` sends as the time node
   of a sound or a video starts and ends.
+- `MediaClock::pressed`: a person's press on a medium that started its trigger sequence, which lets
+  the sequence's first call play a medium at an address on the web. `MediaClock::waiting` and
+  `MediaClock::waits`: the media at web addresses the deck started and nobody pressed yet.
 - `MediaObject::ends`: the events that end a sound's or a video's time node (`MediaEnds`).
 - `MediaCall::End`: ends the node of a sound or a video with it, as a recorded stop does.
 - `At::recorded`: how far the slide's recording has played. A literal `At` states it, or takes it
@@ -33,6 +36,11 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
 
 ### Changed
 
+- A sound or a video at an `http` or `https` address starts only by a person's press on it
+  (`MediaClock::toggle`, `MediaClock::pressed`), one play a press. A call of the deck leaves it
+  waiting, with no `PlayerCommand::Start`, and answers the begin and the end of its node, so what
+  follows the medium goes on. A transition's, a hyperlink's or an effect's sound at such an address
+  does not play.
 - `At` has the field `course`. A literal takes the other fields from `At::step`; without a course a
   position draws as before.
 - `ShowPlan::fire` takes the position and the `Route` instead of the slide and the trigger sequences

@@ -25,7 +25,8 @@ pub enum MediaSource {
 }
 
 impl MediaSource {
-    /// Whether the source is an address on the web (`http`, `https`): an online video.
+    /// Whether the source is an address on the web (`http`, `https`): an online sound or video,
+    /// which plays only when a person presses it ([`crate::MediaClock`]).
     #[must_use]
     pub fn online(&self) -> bool {
         match self {

@@ -104,6 +104,8 @@ mod model3d_tests;
 #[cfg(test)]
 mod morph_tests;
 #[cfg(test)]
+mod online_tests;
+#[cfg(test)]
 mod paragraph_tests;
 #[cfg(test)]
 mod placeholder_tests;
