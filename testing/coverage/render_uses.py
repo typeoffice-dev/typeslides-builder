@@ -31,6 +31,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 
 import reader_links
 
@@ -230,6 +231,12 @@ def build_overlay(repo, work, config, tagged):
     return top
 
 
+def package_name(folder):
+    """The name the crate in `folder` states in its manifest."""
+    with open(os.path.join(folder, "Cargo.toml"), "rb") as f:
+        return tomllib.load(f)["package"]["name"]
+
+
 def copy_typecore(repo, top):
     """Copies the TypeCORE checkout `repo` builds with under `top/typecore` (its crates copied, the
     rest linked) and has the copy's workspace take its crates from there."""
@@ -251,8 +258,8 @@ def copy_typecore(repo, top):
     patches.append(f'typecore-formulary = {{ path = "{TYPECORE}vendor/formulary" }}')
     for name in ("emf-core", "kurbo", "ttf-parser"):
         patches.append(f'{name} = {{ path = "{TYPECORE}vendor/{name}" }}')
-    for name, folder in (("typecore-alloc-count", "alloc-count"), ("ooxml-compare", "ooxml-compare"),
-                         ("cambria-trials", "cambria-trials")):
+    for folder in ("alloc-count", "ooxml-compare", "cambria-trials"):
+        name = package_name(os.path.join(source, "testing", folder))
         patches.append(f'{name} = {{ path = "{TYPECORE}testing/{folder}" }}')
     os.makedirs(os.path.join(top, ".cargo"))
     with open(os.path.join(top, ".cargo", "config.toml"), "w", encoding="utf-8") as f:
