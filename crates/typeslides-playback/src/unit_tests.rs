@@ -15,7 +15,7 @@ use typeslides_render::{
 use crate::paragraph_tests::{text_box, with_fonts};
 use crate::targets::{BoxIndex, Rest, Target, pieces, unit_targets};
 use crate::tests::{deck, holds, slide_xml, timing};
-use crate::timeline::{MAX_COPIES, UnitTarget};
+use crate::timeline::{Copies, MAX_COPIES, UnitTarget};
 use crate::{At, Frame, SlideTimeline, play};
 
 /// The slide at `index` drawn at rest as its timeline asks, with the app font set.
@@ -198,10 +198,14 @@ fn turned_often(lines: usize, turns: usize, ranges: &[(u32, u32)]) -> (SlideTime
 /// How many pieces each range of the slide plays as, and how many plays of a behaviour on a piece
 /// they make together.
 fn pieces_of(tl: &SlideTimeline, frame: &Frame) -> (Vec<usize>, usize) {
-    let (targets, _) = tl.targets_in(frame.parts());
-    let units = &tl.timing.timeline.units;
+    let timeline = &tl.timing.timeline;
+    let (targets, _) = tl.targets_in(timeline, frame.parts());
+    let units = &timeline.units;
     let each = |id: &String| pieces(&targets, id).count();
-    let plays = units.iter().map(|(id, unit)| each(id) * unit.named).sum();
+    let plays = units
+        .iter()
+        .map(|(id, unit)| each(id) * unit.named.behaviours)
+        .sum();
     (units.keys().map(each).collect(), plays)
 }
 
@@ -374,7 +378,7 @@ fn units_are_found_by_lookup_not_by_scanning_every_box() {
             shape: "2".into(),
             units: vec![(0, TextUnit::Letter, i..i + 1)],
             by_line: false,
-            named: 1,
+            named: Copies::default(),
         };
         let found = unit_targets(&unit, &shape, &index);
         assert_eq!(found.len(), 1);

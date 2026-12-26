@@ -172,6 +172,19 @@ impl Formula {
         walk(&self.0)
     }
 
+    /// How many numbers, properties, operators and functions the formula holds.
+    pub(crate) fn parts(&self) -> usize {
+        fn walk(e: &Expr) -> usize {
+            1 + match e {
+                Expr::Number(_) | Expr::Var(_) => 0,
+                Expr::Neg(e) => walk(e),
+                Expr::Binary(_, a, b) => walk(a) + walk(b),
+                Expr::Call(_, args) => args.iter().map(walk).sum(),
+            }
+        }
+        walk(&self.0)
+    }
+
     /// The formula's value for `inputs`, `rand` drawing from `draws`.
     #[must_use]
     pub fn value(&self, inputs: &Inputs, draws: &mut dyn Draws) -> f64 {

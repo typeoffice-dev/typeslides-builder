@@ -10,6 +10,7 @@ use typeslides_model::plays::pass_in_turns;
 use typeslides_model::schema::p;
 
 use super::reader::Reader;
+use super::work::Copies;
 use super::{Behaviour, UnitTarget};
 use crate::targets::ShapeText;
 use crate::time::Timing;
@@ -21,8 +22,8 @@ use crate::time::Timing;
 const MAX_ITERATED_UNITS: usize = 2048;
 
 /// The most behaviour copies the iterates of one slide's timeline make together: 16 effects of
-/// 2048 letters with one behaviour, or fewer with more behaviours each. The lines the ranges of
-/// characters of a slide play apart, counted once for each behaviour, stay within it as well.
+/// 2048 letters with one behaviour, or fewer with more behaviours each. The behaviours on the lines
+/// of its character ranges, each counted once a line, stay within it as well.
 pub(crate) const MAX_COPIES: usize = 32_768;
 
 /// How long the words or the letters an effect plays over take together, in ms.
@@ -165,7 +166,7 @@ impl Reader<'_> {
                 shape: shape.clone(),
                 units: vec![(paragraph, unit, index..index + 1)],
                 by_line: false,
-                named: 1,
+                named: Copies::default(),
             };
             let id = unit_target.id();
             self.units.insert(id.clone(), unit_target);
