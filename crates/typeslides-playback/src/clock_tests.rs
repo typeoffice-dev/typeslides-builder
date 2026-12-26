@@ -629,6 +629,14 @@ fn a_command_to_a_bookmark_plays_the_medium_from_there() {
     assert_eq!(paused, [to(6000.0), resumed]);
     assert_eq!(at, Some((6500.0, false)));
 
+    // It has played out by then: the file is 10 s long.
+    let (over, at) = after(&["playFrom(9.5)", "playFromBookmark(two)"]);
+    assert!(
+        matches!(over[..], [PlayerCommand::Stop { .. }, PlayerCommand::Start { from, .. }] if from == 2000.0),
+        "{over:?}"
+    );
+    assert_eq!(at, Some((2500.0, false)));
+
     let (unnamed, at) = after(&["playFrom(0.0)", "playFromBookmark(nine)"]);
     assert!(unnamed.is_empty(), "{unnamed:?}");
     assert_eq!(at, Some((1500.0, false)), "it plays on");

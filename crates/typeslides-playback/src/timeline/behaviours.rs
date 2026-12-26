@@ -224,12 +224,13 @@ impl Reader<'_> {
                 self.named(ink.spid.as_deref()?)?
             }
             Some(p::TLTimeTargetElementChoiceChoice::SndTgt(_)) => {
-                // Sound plays with media (plan 06 G3, plan 04 V20).
+                // PowerPoint 16.114 offers to repair a file with a command aimed at an effect's
+                // sound (`testing/powerpoint-probes/time-dials`).
                 self.unplayed(None, "a sound (p:sndTgt)");
                 return None;
             }
             Some(p::TLTimeTargetElementChoiceChoice::BmkTgt(b)) => {
-                // A media bookmark plays with media (plan 06 G3, plan 04 V20).
+                // A bookmark starts and ends what waits for it; nothing plays on one.
                 let spid = b.spid.map(|id| id.to_string());
                 self.unplayed(spid.as_deref(), "a media bookmark (p14:bmkTgt)");
                 return None;
