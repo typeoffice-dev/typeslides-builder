@@ -115,6 +115,54 @@
   0.014,
   1
  ],
+ "prstTrans(invX=1,invY=1,prst=airplane)": [
+  0.014,
+  0.922
+ ],
+ "prstTrans(invX=1,invY=1,prst=crush)": [
+  0.048,
+  1.0
+ ],
+ "prstTrans(invX=1,invY=1,prst=drape)": [
+  0.312,
+  1.0
+ ],
+ "prstTrans(invX=1,invY=1,prst=wind)": [
+  0.015,
+  0.807
+ ],
+ "prstTrans(invX=1,prst=pageCurlDouble)": [
+  0.064,
+  0.989
+ ],
+ "prstTrans(invX=1,prst=pageCurlSingle)": [
+  0.213,
+  0.79
+ ],
+ "prstTrans(invX=1,prst=peelOff)": [
+  0.081,
+  0.872
+ ],
+ "prstTrans(invX=1,prst=prestige)": [
+  0.328,
+  0.823
+ ],
+ "prstTrans(invY=1,prst=curtains)": [
+  0.015,
+  0.856
+ ],
+ "prstTrans(invY=1,prst=fallOver)": [
+  0.015,
+  1.0
+ ],
+ "prstTrans(invY=1,prst=fracture)": [
+  0.097,
+  0.939
+ ],
+ "prstTrans(invY=1,prst=origami)": [
+  0.064,
+  0.971
+ ],
  "prstTrans(prst=airplane)": [
   0.015,
   0.923
