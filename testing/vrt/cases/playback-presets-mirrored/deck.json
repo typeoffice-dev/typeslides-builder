@@ -1,0 +1,97 @@
+{
+ "slides": [
+  {
+   "name": "start",
+   "background": "3080D0",
+   "steps": [],
+   "transition_ms": null
+  },
+  {
+   "name": "fallOver-y",
+   "background": "808030",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invY=1,prst=fallOver)"
+  },
+  {
+   "name": "drape-xy",
+   "background": "D03080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invX=1,invY=1,prst=drape)"
+  },
+  {
+   "name": "curtains-y",
+   "background": "303080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invY=1,prst=curtains)"
+  },
+  {
+   "name": "wind-xy",
+   "background": "30D0D0",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invX=1,invY=1,prst=wind)"
+  },
+  {
+   "name": "prestige-x",
+   "background": "80D030",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invX=1,prst=prestige)"
+  },
+  {
+   "name": "fracture-y",
+   "background": "D08080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invY=1,prst=fracture)"
+  },
+  {
+   "name": "crush-xy",
+   "background": "308080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invX=1,invY=1,prst=crush)"
+  },
+  {
+   "name": "peelOff-x",
+   "background": "8030D0",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invX=1,prst=peelOff)"
+  },
+  {
+   "name": "pageCurlDouble-x",
+   "background": "D03030",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invX=1,prst=pageCurlDouble)"
+  },
+  {
+   "name": "pageCurlSingle-x",
+   "background": "D0D080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invX=1,prst=pageCurlSingle)"
+  },
+  {
+   "name": "airplane-xy",
+   "background": "30D080",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invX=1,invY=1,prst=airplane)"
+  },
+  {
+   "name": "origami-y",
+   "background": "8080D0",
+   "steps": [],
+   "transition_ms": 1000,
+   "transition": "prstTrans(invY=1,prst=origami)"
+  }
+ ],
+ "step_ms": 1000,
+ "gap_ms": 1000,
+ "transition_ms": 1000
+}

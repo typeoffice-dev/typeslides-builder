@@ -1012,9 +1012,11 @@ A는 앞 0.6 동안, B는 나머지 0.4 동안 시간을 거꾸로 하여 같은
 `p14` 화면 전환 `flash`, `ferris`, `honeycomb`, `ripple`과 `p15:prstTrans` 프리셋 12개는 측정으로만 정한다. 재생은 전환마다 몇 개의 수로 두 슬라이드(또는
 배경과 분리한 내용)를 옮기고 돌리고 키우고 흐리게 하고 잘라 내는 모델을 두고, 그 수를 PowerPoint 16.114의 동영상 프레임(재생 VRT 사례
 `playback-p14`, `playback-presets`)에 최소제곱(Nelder-Mead)으로 맞춘다. 3차원 모델은 면을 워프로 놓는다(「3차원 전환」). 슬라이드의
-배경은 첫 키 그룹 앞의 항목, 곧 `typeslides-render`가 `p:bg`로 그린 부분이다. 측정한 방향이나 옵션과 다른 것은 측정한
-움직임을 슬라이드의 세로 가운데 선에 대해 대칭으로 뒤집어 그린다. 프리셋의 `invX`와 `invY`는 측정한 움직임을 좌우와 상하로
-뒤집고, 모서리 방향의 `ripple`은 그 모서리에서 대각선 전체에 걸쳐 번지게 그린다. 이 둘은 측정하지 않은 옵션이다. 상수가 측정만으로
+배경은 첫 키 그룹 앞의 항목, 곧 `typeslides-render`가 `p:bg`로 그린 부분이다. `ferris`의 다른 방향은 측정한
+움직임을 슬라이드의 세로 가운데 선을 축으로 뒤집어 그린다. 프리셋의 `invX`는 움직임을 좌우로, `invY`는 상하로, 둘을 함께
+쓰면 두 방향 모두로 뒤집는다. 시각과 밝기, 앞뒤 순서는 뒤집지 않은 움직임과 같고 슬라이드의 그림은 뒤집히지 않는다. PowerPoint
+16.114의 동영상에서 12개 프리셋을 세 경우 모두 쟀고, 재생 VRT 사례 `playback-presets-mirrored`가 이를 확인한다. 모서리
+방향의 `ripple`은 그 모서리에서 대각선 전체에 걸쳐 번지게 그리며, 측정하지 않은 옵션이다. 상수가 측정만으로
 정해졌으므로 `flash`를 뺀 이 전환은 모두 근사로 보고한다. 오차는 맞춘 프레임의 채널 평균 절대 오차(최대 1)다.
 
 | 전환 | 모델 | 오차 |
@@ -1023,8 +1025,8 @@ A는 앞 0.6 동안, B는 나머지 0.4 동안 시간을 거꾸로 하여 같은
 | `ferris` | 배경은 교차 페이드하고, 두 슬라이드의 내용이 가운데 아래 `6.93H` 높이의 점을 중심으로 `cubic-bezier(0.17, -0.10, 0.50, 1.04)`를 따라 81.4° 회전한다. PowerPoint에서는 A의 내용이 보는 사람 쪽으로 다가오며 아래로 지나가고 B의 내용이 왼쪽 위에서 온다 | 0.060 |
 | `honeycomb` | 높이의 0.0419배인 정사각형 칸마다 A가 검정으로 사라지고 0.539 뒤에 B가 나타난다. 칸의 시각은 `0.049 + 0.319(0.235x + 0.765r)`이고, `x`는 칸의 가로 위치, `r`은 「바둑판」과 같은 수열의 다음 수다. PowerPoint에서는 두 슬라이드가 평면 안에서 회전하고 크기가 바뀌며 육각형 조각으로 보인다 | 0.141 |
 | `ripple` | B가 가운데에서 둥글게 번진다. 코사인 경사 `(0.979u - s + 0.038) / 0.288`, `s`는 가운데에서 잰 거리를 대각선 절반으로 나눈 값. PowerPoint의 물결이 그림을 밀어내는 모습은 그리지 않는다 | 0.011 |
-| `fallOver`, `drape`, `wind`, `prestige`, `fracture`, `crush`, `peelOff`, `pageCurlDouble`, `pageCurlSingle`, `airplane`, `origami` | A가 B 위에서 떠난다. 코사인 구간 동안 옮기고 키우고 평면에서 돌리고 가로 선을 축으로 기울이며, 끝으로 갈수록 흐려진다. `fracture`와 `crush`는 반평면이 A를 잘라 낸다 | 0.022–0.060 |
-| `curtains` | A가 가운데 선에서 갈라져 양쪽 바깥 변으로 모이며 B를 드러낸다 | 0.076 |
+| `fallOver`, `drape`, `wind`, `prestige`, `fracture`, `crush`, `peelOff`, `pageCurlDouble`, `pageCurlSingle`, `airplane`, `origami` | A가 B 위에서 떠난다. 코사인 구간 동안 옮기고 키우고 평면에서 돌리고 가로 선을 축으로 기울이며, 끝으로 갈수록 흐려진다. `drape`, `peelOff`, `pageCurlDouble`, `pageCurlSingle`은 반평면이 A를 잘라 낸다 | 0.022–0.060 |
+| `curtains` | A가 가운데 선에서 갈라져 양쪽 바깥 변으로 모이며 B를 드러낸다. 모델은 좌우와 상하로 대칭이어서 `invX`와 `invY`로 달라지지 않는다. PowerPoint의 막은 대칭이 아니며 이 옵션에 따라 뒤집힌다 | 0.076 |
 
 ### 디졸브와 임의 막대
 
@@ -1861,7 +1863,7 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 | `p:newsflash` | 1차 | 그린다. 크기, 회전, 불투명도를 PowerPoint의 동영상으로 쟀다(「두 그림의 합성」) |
 | `p:random` | 1차 | PowerPoint가 그린 360번의 전환에서 슬라이드의 출처 키를 시드로 한 번 골라 그리고 보고한다(「두 그림의 합성」). 재생 VRT는 전환 프레임을 그 전환 전부로 그려 가장 가까운 것과 비교한다 |
 | `p14` 화면 전환 19종 | 2차 | `wheelReverse`(「두 그림의 합성」)와 면을 옮기는 11종(「면에 놓는 전환」), 조각으로 나누는 3종(「조각으로 나누는 전환」), `flash`는 그린다. `ripple`, `ferris`, `honeycomb`은 측정에 맞춘 모델로 그리고 근사로 보고한다(「맞춘 전환」). 재생 VRT 사례 `playback-p14`가 차이를 기록한다 |
-| `p15:prstTrans` 프리셋 12개 | 2차 | 측정에 맞춘 모델로 그리고 근사로 보고한다(「맞춘 전환」). 재생 VRT 사례 `playback-presets`가 차이를 기록한다. 그 밖의 `prst`는 `fade`로 그리고 보고한다 |
+| `p15:prstTrans` 프리셋 12개 | 2차 | 측정에 맞춘 모델로 그리고 근사로 보고한다(「맞춘 전환」). 재생 VRT 사례 `playback-presets`와 `playback-presets-mirrored`가 차이를 기록한다. 그 밖의 `prst`는 `fade`로 그리고 보고한다 |
 | `p159:morph`(`option`) | 3차 | 그린다(「모핑」). 한쪽에만 구멍이 있는 윤곽의 짝은 구멍이 시작하는 크기를 측정에 맞춰 그리고 보고한다. `byWord` · `byChar`는 단어와 글자를 하나씩 옮긴다. 재생 VRT 사례 `playback-morph`가 PowerPoint의 영상 프레임과 비교한다 |
 | `p:showPr`의 `loop`, `useTimings`, `showAnimation`, `showNarration`, `p:present`, `p:browse`, `p:kiosk`, `p:sldAll`, `p:sldRg`, `p:custShow`, 슬라이드의 `show` | 1차(쇼 계획) | 그린다 |
 | 링크의 맞춤 쇼(`customshow`, `return`)와 마지막으로 본 슬라이드(`lastslideviewed`) | 1차(쇼 계획의 길) | 이동한다 |

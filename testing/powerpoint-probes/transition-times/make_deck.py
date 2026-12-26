@@ -34,7 +34,8 @@ def vrt_decks():
 def spans(vrt):
     """`(transition, its length, the slide's length)` for each transition of the VRT's decks but the
     random ones, those without a length and the morph, which would morph the dials."""
-    bodies = [body for _, body in (*vrt.TRANSITIONS, *vrt.MEASURES, *vrt.SHAPED, *vrt.P14, *vrt.PRESETS)]
+    decks = (*vrt.TRANSITIONS, *vrt.MEASURES, *vrt.SHAPED, *vrt.P14, *vrt.PRESETS, *vrt.PRESETS_MIRRORED)
+    bodies = [body for _, body in decks]
     bodies += [body for *_, body in (*vrt.EFFECTS, *vrt.FILTERS)]
     kept = {vrt.transition_name(body): body for body in bodies if body}
     return [(body, 2000, 1000) for name, body in kept.items() if name.split("(")[0] not in ("random", "cut")]

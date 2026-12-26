@@ -8,9 +8,9 @@ Every slide advances by itself (`advTm`) and every click step is separated from 
 still frames, so the reference tool finds each step and transition as one run of changing frames.
 
 Usage: python3 -I make_deck.py <out.pptx> [--filters | --shapes | --shapes-b | --shaped | --p14 |
---presets | --random | --builds | --measures | --morph | --morph-pictures | --show | --triggers |
---pointer | --opening | --colours | --units | --iterated | --directions | --conditions | --motion |
---trees | --graphics | --diagrams <authored.pptx> | --chartex | --layouts | --timings | --cuts]; also writes
+--presets | --presets-mirrored | --random | --builds | --measures | --morph | --morph-pictures |
+--show | --triggers | --pointer | --opening | --colours | --units | --iterated | --directions |
+--conditions | --motion | --trees | --graphics | --diagrams <authored.pptx> | --chartex | --layouts | --timings | --cuts]; also writes
 <out without .pptx>.json, the slides with their backgrounds, the length of each click step, the
 transition into each slide and its length, which `testing/reference playback` reads. `--filters` writes the playback-filters deck instead: the
 dissolve and random bars filters entering and leaving large and small boxes, the slides joined by
@@ -36,8 +36,8 @@ ended with its first child, and the `image` filter. `--motion` writes the playba
 motion path turned about a centre, in a fixed edit mode and from the slide's origin, and text
 grown with and without `zoomContents`. `--shapes` and `--shapes-b` write the shaped filter decks,
 `--shaped`, `--p14`, `--presets` and `--random` the shaped, PowerPoint 2010, preset and random
-transition decks. `--trees` writes the timing-tree deck (after effects, end conditions, p:endSync, a
-time filter), `--graphics`, `--diagrams` and `--chartex` the chart, SmartArt and extended chart
+transition decks, `--presets-mirrored` the presets with `invX`, `invY` or both. `--trees` writes the
+timing-tree deck (after effects, end conditions, p:endSync, a time filter), `--graphics`, `--diagrams` and `--chartex` the chart, SmartArt and extended chart
 build decks, `--layouts` the layout and master timing deck. `--timings` writes the
 playback-timings deck: click steps PowerPoint replays at the times a slide's TIMING tag records,
 each slide's `recorded_ms` and its own `length_ms` (its `advTm`) in the JSON. `--cuts` writes the
@@ -709,6 +709,16 @@ PRESETS = [
     for name in [
         "fallOver", "drape", "curtains", "wind", "prestige", "fracture", "crush", "peelOff",
         "pageCurlDouble", "pageCurlSingle", "airplane", "origami",
+    ]
+]
+# Each of them once with invX, invY or both, in a way that differs from the preset's own motion.
+INVERTED = {"x": ' invX="1"', "y": ' invY="1"', "xy": ' invX="1" invY="1"'}
+PRESETS_MIRRORED = [
+    (f"{name}-{axes}", f'<p15:prstTrans prst="{name}"{INVERTED[axes]}/>')
+    for name, axes in [
+        ("fallOver", "y"), ("drape", "xy"), ("curtains", "y"), ("wind", "xy"), ("prestige", "x"),
+        ("fracture", "y"), ("crush", "xy"), ("peelOff", "x"), ("pageCurlDouble", "x"),
+        ("pageCurlSingle", "x"), ("airplane", "xy"), ("origami", "y"),
     ]
 ]
 
@@ -2415,6 +2425,7 @@ def main(path, mode=None, authored=None):
             "--shaped": lambda: transition_slides(SHAPED),
             "--p14": lambda: transition_slides(P14, "p14"),
             "--presets": lambda: transition_slides(PRESETS, "p15"),
+            "--presets-mirrored": lambda: transition_slides(PRESETS_MIRRORED, "p15"),
             "--random": lambda: transition_slides([(f"random-{i}", "<p:random/>") for i in range(1, 25)]),
             "--builds": build_slides,
             "--measures": measure_slides,
