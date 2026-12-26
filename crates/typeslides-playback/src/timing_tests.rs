@@ -356,7 +356,7 @@ fn recorded_media_events_play_in_the_step_their_time_falls_in() {
     let calls: Vec<(CallPlace, f64, &str, MediaCall)> = plan
         .recorded_media(0)
         .iter()
-        .map(|c| (c.place, c.at, c.spid.as_str(), c.call))
+        .map(|c| (c.place, c.at, c.spid.as_str(), c.call.clone()))
         .collect();
     assert_eq!(
         calls,
@@ -382,7 +382,7 @@ fn a_media_event_after_a_click_past_the_last_step_stays_in_the_last_step() {
     let calls: Vec<(CallPlace, f64, MediaCall)> = plan
         .recorded_media(0)
         .iter()
-        .map(|c| (c.place, c.at, c.call))
+        .map(|c| (c.place, c.at, c.call.clone()))
         .collect();
     assert_eq!(
         calls,

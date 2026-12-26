@@ -22,6 +22,8 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
   `MediaClock::waits`: the media at web addresses the deck started and nobody pressed yet.
 - `MediaObject::ends`: the events that end a sound's or a video's time node (`MediaEnds`).
 - `MediaCall::End`: ends the node of a sound or a video with it, as a recorded stop does.
+- `MediaCall::PlayFromBookmark`: a command that plays a sound or a video from one of its bookmarks
+  (`playFromBookmark(name)`). `MediaCall` is no longer `Copy`.
 - `At::recorded`: how far the slide's recording has played. A literal `At` states it, or takes it
   from `At::step` (`None`, every recorded stroke whole). `SlideTimeline::with_recorded_ink` and
   `Timelines::set_recorded` draw a slide's recorded strokes along the times they were drawn at.

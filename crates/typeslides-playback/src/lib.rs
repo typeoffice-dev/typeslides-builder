@@ -463,7 +463,7 @@ impl SlideTimeline {
                         place,
                         at: b.time.begin(),
                         spid: b.target.clone(),
-                        call: *call,
+                        call: call.clone(),
                         length: match call {
                             MediaCall::PlayFrom(_) => b.time.own().simple.filter(|ms| *ms > 1.0),
                             _ => None,

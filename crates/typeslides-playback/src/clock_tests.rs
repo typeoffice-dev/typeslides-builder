@@ -131,6 +131,11 @@ fn every_media_call_reads_and_another_command_is_reported() {
     assert_eq!(MediaCall::parse("pause"), Some(MediaCall::Pause));
     assert_eq!(MediaCall::parse("resume"), Some(MediaCall::Resume));
     assert_eq!(MediaCall::parse("stop"), Some(MediaCall::Stop));
+    assert_eq!(
+        MediaCall::parse("playFromBookmark(Part (2))"),
+        Some(MediaCall::PlayFromBookmark("Part (2)".into()))
+    );
+    assert_eq!(MediaCall::parse("playFromBookmark(two"), None);
     assert_eq!(MediaCall::parse("playFrom(-1)"), None);
     assert_eq!(MediaCall::parse("seek(3)"), None);
     let verb = effect(
@@ -447,7 +452,7 @@ fn a_media_a_command_stops_keeps_its_node_until_it_would_have_played_out() {
     };
     let silent = PlayerCommand::Stop { id: id("4") };
     for call in [MediaCall::Stop, MediaCall::StopSounds] {
-        let mut clock = stopped_by(call);
+        let mut clock = stopped_by(call.clone());
         let events = clock.advance(1500);
         assert_eq!(player(&events), vec![&silent], "{call:?}");
         assert!(fired(&events).is_empty(), "{call:?}");
@@ -456,7 +461,7 @@ fn a_media_a_command_stops_keeps_its_node_until_it_would_have_played_out() {
         assert_eq!(fired(&clock.advance(4000)), vec![&ended], "{call:?}");
         assert_eq!(clock.next_change(4000), None, "{call:?}");
         // Played again meanwhile, it ends with that play.
-        let mut again = stopped_by(call);
+        let mut again = stopped_by(call.clone());
         again.advance(1500);
         again.toggle("4", 2000);
         assert!(fired(&again.advance(5999)).iter().all(|f| **f != ended));
@@ -572,6 +577,62 @@ fn toggle_pause_plays_pauses_and_resumes_where_it_stopped() {
         }]
     );
     assert_eq!(clock.states(5500)[0].at, 1500.0);
+}
+
+#[test]
+fn a_command_to_a_bookmark_plays_the_medium_from_there() {
+    let media = r#"<p14:bmkLst><p14:bmk name="two" time="2000"/><p14:bmk name="six" time="6000"/></p14:bmkLst>"#;
+    // One command a click, a second after the other; what the last one makes the player do, and
+    // where the medium is half a second later.
+    let after = |commands: &[&str]| {
+        let clicks: Vec<String> = commands
+            .iter()
+            .zip((10..).step_by(10))
+            .map(|(cmd, id)| {
+                let ms = if cmd.starts_with("playFrom(") {
+                    10_000
+                } else {
+                    1
+                };
+                call(id, 4, cmd, ms, "clickEffect")
+            })
+            .collect();
+        let d = media_deck(&video(4, media, ""), "", &timing(&clicks, ""));
+        let tl = SlideTimeline::read(&d, 0).expect("reads");
+        assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
+        let mut clock = clock_on(&d, 0);
+        let mut now = 0;
+        for step in 2..=commands.len() {
+            clock.advance(now);
+            now += 1000;
+            clock.step(step, now);
+        }
+        let sent: Vec<PlayerCommand> = player(&clock.advance(now)).into_iter().cloned().collect();
+        let at = clock.states(now + 500).first().map(|s| (s.at, s.paused));
+        (sent, at)
+    };
+    let to = |to: f64| PlayerCommand::Seek { id: id("4"), to };
+
+    let (silent, at) = after(&["playFromBookmark(two)"]);
+    assert!(matches!(silent[..], [PlayerCommand::Start { from, .. }] if from == 2000.0));
+    assert_eq!(at, Some((2500.0, false)));
+
+    let (playing, at) = after(&["playFrom(0.0)", "playFromBookmark(six)"]);
+    assert_eq!(playing, [to(6000.0)]);
+    assert_eq!(at, Some((6500.0, false)));
+
+    let (paused, at) = after(&["playFrom(0.0)", "togglePause", "playFromBookmark(six)"]);
+    let resumed = PlayerCommand::Resume {
+        id: id("4"),
+        from: 6000.0,
+    };
+    assert_eq!(paused, [to(6000.0), resumed]);
+    assert_eq!(at, Some((6500.0, false)));
+
+    let (unnamed, at) = after(&["playFrom(0.0)", "playFromBookmark(nine)"]);
+    assert!(unnamed.is_empty(), "{unnamed:?}");
+    assert_eq!(at, Some((1500.0, false)), "it plays on");
+    assert_eq!(after(&["playFromBookmark(nine)"]).1, None);
 }
 
 #[test]

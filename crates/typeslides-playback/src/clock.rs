@@ -26,11 +26,15 @@ use crate::stage::MediaCue;
 
 /// A command of `p:cmd type="call"` to a media object (ECMA-376 Part 1, 19.5.20 and
 /// [MS-PPTX]'s media commands).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum MediaCall {
     /// `playFrom(s)`: play from `s` seconds into the file, given here in ms; `play` is
     /// `playFrom(0)`.
     PlayFrom(f64),
+    /// `playFromBookmark(name)`: play from the bookmark of this name (`p14:bmk`). A medium that
+    /// plays goes there, one that is paused plays on from there and a silent one starts there
+    /// (PowerPoint 16.114's movie, measured). A name the medium has no bookmark of does nothing.
+    PlayFromBookmark(String),
     /// `togglePause`: pause what plays, play what is paused or stopped.
     TogglePause,
     Pause,
@@ -65,6 +69,9 @@ impl MediaCall {
             "resume" => Self::Resume,
             "stop" => Self::Stop,
             _ => {
+                if let Some(rest) = cmd.strip_prefix("playFromBookmark(") {
+                    return Some(Self::PlayFromBookmark(rest.strip_suffix(')')?.to_owned()));
+                }
                 let seconds: f64 = cmd
                     .strip_prefix("playFrom(")?
                     .strip_suffix(')')?
@@ -77,6 +84,14 @@ impl MediaCall {
                 Self::PlayFrom((seconds * 1000.0).min(LONGEST_MS))
             }
         })
+    }
+
+    /// Whether the call can start a medium that is silent.
+    pub(crate) fn plays(&self) -> bool {
+        matches!(
+            self,
+            Self::PlayFrom(_) | Self::PlayFromBookmark(_) | Self::TogglePause
+        )
     }
 }
 
@@ -524,8 +539,7 @@ impl MediaClock {
         let slide = *slide;
         let trigger = matches!(place, CallPlace::Trigger { .. });
         for call in calls.iter().filter(|c| c.place == place) {
-            let plays = matches!(call.call, MediaCall::PlayFrom(_) | MediaCall::TogglePause);
-            let asked = trigger && plays && self.pressed.as_ref() == Some(&call.spid);
+            let asked = trigger && call.call.plays() && self.pressed.as_ref() == Some(&call.spid);
             if asked {
                 self.pressed = None;
             }
@@ -863,7 +877,7 @@ impl MediaClock {
         asked: bool,
         at: u64,
     ) {
-        match call.call {
+        match &call.call {
             MediaCall::Sound => {
                 let effect = self
                     .slide
@@ -894,8 +908,19 @@ impl MediaClock {
             spid: call.spid.clone(),
         };
         let paused = self.playing.get(&id).map(|p| p.paused.is_some());
-        match (call.call, paused) {
-            (MediaCall::PlayFrom(from), _) => self.play(slide, call, (place, asked), from, at),
+        match (&call.call, paused) {
+            (MediaCall::PlayFrom(from), _) => self.play(slide, call, (place, asked), *from, at),
+            (MediaCall::PlayFromBookmark(name), _) => {
+                let Some(mark) = self.mark(&call.spid, name) else {
+                    return;
+                };
+                if paused.is_none() {
+                    self.play(slide, call, (place, asked), mark, at);
+                } else {
+                    self.seek(&id, mark, at);
+                    self.set_paused(&id, false, at);
+                }
+            }
             (MediaCall::TogglePause, None) => self.play(slide, call, (place, asked), 0.0, at),
             (MediaCall::TogglePause, Some(paused)) => self.set_paused(&id, !paused, at),
             (MediaCall::Pause, Some(_)) => self.set_paused(&id, true, at),
@@ -903,9 +928,16 @@ impl MediaClock {
             (MediaCall::Stop, Some(_)) => self.silence(&id, at),
             (MediaCall::End, Some(_)) => self.stop(&id, at, true),
             (MediaCall::Pause | MediaCall::Resume | MediaCall::Stop | MediaCall::End, None) => {}
-            (MediaCall::Seek(to), Some(_)) => self.seek(&id, to, at),
+            (MediaCall::Seek(to), Some(_)) => self.seek(&id, *to, at),
             (MediaCall::Seek(_), None) | (MediaCall::Sound | MediaCall::StopSounds, _) => {}
         }
+    }
+
+    /// Where the bookmark `name` of the slide's medium `spid` stands in its file, in ms.
+    fn mark(&self, spid: &str, name: &str) -> Option<f64> {
+        let (_, sound, _) = self.slide.as_ref()?;
+        let marks = &sound.media.get(spid)?.bookmarks;
+        marks.iter().find(|m| m.name == name).map(|m| m.at)
     }
 
     fn play(

@@ -11,7 +11,6 @@ use std::rc::Rc;
 
 use typecore_color::ResolvedColor;
 
-use crate::clock::MediaCall;
 use crate::colour::{ColourSpace, ColourStep, colour};
 use crate::course::{Course, Run};
 use crate::filter::FilterSpec;
@@ -409,8 +408,7 @@ pub(crate) fn replayed(
         if let Action::Command(call) = &b.action {
             // A media object hidden while stopped is drawn while its play command plays
             // (`showWhenStopped="0"`, ECMA-376 Part 1, 19.5.29).
-            let plays = matches!(call, MediaCall::PlayFrom(_) | MediaCall::TogglePause);
-            if plays
+            if call.plays()
                 && timeline.unshown.contains(p.id)
                 && matches!(phase, Phase::Active(_))
                 && let Some((shape, _)) = shapes.get_mut(p.id)

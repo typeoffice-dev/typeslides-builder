@@ -281,7 +281,7 @@ impl SlideSummary {
                     place,
                     at: (i64::from(*at) - from) as f64,
                     spid: spid.clone(),
-                    call: *call,
+                    call: call.clone(),
                     length: None,
                 }
             })

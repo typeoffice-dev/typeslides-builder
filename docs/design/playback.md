@@ -568,7 +568,7 @@ PowerPoint 16.114에서 잰 예행 연습의 시간 규칙은 다음과 같고, 
 | `p:animRot` | 회전(60000분의 1도 단위의 `by`, `from`, `to`). 도형이 쉬는 각도에 더하는 각도이다. `from`이 없으면 시작할 때의 각도에서 출발하고, `to`가 없으면 출발한 각도에서 `by`만큼 더 회전한다(「한 속성을 함께 바꾸는 동작」) |
 | `p:animScale` | 크기(1000분의 1 퍼센트 단위의 `by`, `from`, `to`), `zoomContents`. `from`이 없으면 시작할 때의 크기에서 출발하고, `to`가 없으면 출발한 크기에 `by`를 곱한 크기로 끝난다(「한 속성을 함께 바꾸는 동작」) |
 | `p:animClr` | 색 보간. 대상 속성은 `fillcolor`(채우기), `stroke.color`(선), `style.color`(글자), `ppt_c`(채우기, 선, 글자를 함께)다. `ppt_c`에 `p:from`이 없으면 검정에서 시작한다(PowerPoint 16.114에서 측정, `testing/powerpoint-probes/time-dials`). `p:to`는 `p:from`(없으면 그 속성의 지금 색)에서 그 색으로 옮기고, `p:by`는 지금 색에 진행률만큼의 차이를 더한다. `clrSpc="rgb"`는 sRGB 채널마다 진행률에 비례해 옮기고, `clrSpc="hsl"`은 색상 · 채도 · 밝기를 각각 비례해 옮기며, `dir="cw"`는 색상을 키우며(파랑에서 자주색과 빨강을 거쳐 노랑), `ccw`는 줄이며(파랑에서 청록과 초록을 거쳐 노랑) 옮긴다. 색상 차이는 PowerPoint처럼 `dir` 쪽으로 강제한다. `cw`에서 차이가 0 이하이면 한 바퀴를 더하고, `ccw`에서 차이가 0보다 크면 한 바퀴를 빼며 차이가 0이면 한 바퀴를 더한다. 그래서 「보색 2」의 -120도는 `cw`에서 240도를 키우고, 같은 색상의 두 색 사이에서는 어느 쪽이든 색상이 한 바퀴 바뀐다. 회색 끝은 다른 끝의 색상을 받아 색상이 바뀌지 않으며, 색상 차이가 0인 `p:by`는 색상을 유지한다. `clrSpc="rgb"`의 `dir="ccw"`는 끝 색에서 처음 색으로 거꾸로 옮긴다. 채도와 밝기는 0과 1 사이로 자른다. 이 규칙은 재생 VRT 사례 `playback-directions`에서 PowerPoint 16.114의 동영상과 맞췄다. 색이 없는 회색으로 가는 HSL 보간은 출발 색의 색상을 유지한다 |
-| `p:cmd` | 명령. 미디어 재생 · 일시 정지 · 정지(`playFrom`, `pause`, `stop`, `togglePause`), 이벤트(`evt`)와 OLE 동사(`verb`). 미디어의 명령과 `onstopaudio`가 아닌 명령은 그림을 바꾸지 않고, 옆의 효과는 그대로 재생된다(PowerPoint 16.114에서 측정, `testing/powerpoint-probes/time-dials`). OLE 동사는 개체를 만든 프로그램이 실행하므로 재생하지 않았다고 보고한다 |
+| `p:cmd` | 명령. 미디어 재생 · 일시 정지 · 정지(`playFrom`, `playFromBookmark`, `pause`, `stop`, `togglePause`), 이벤트(`evt`)와 OLE 동사(`verb`). 미디어의 명령과 `onstopaudio`가 아닌 명령은 그림을 바꾸지 않고, 옆의 효과는 그대로 재생된다(PowerPoint 16.114에서 측정, `testing/powerpoint-probes/time-dials`). OLE 동사는 개체를 만든 프로그램이 실행하므로 재생하지 않았다고 보고한다 |
 | `p:audio`, `p:video` | 미디어 노드(「소리」, 「내레이션」) |
 
 속성 이름은 ECMA-376 1부 19.5.3의 목록을 따른다. 이름은 대소문자를 구분하지 않고, `p:attrNameLst`에 이름이 여럿이면
@@ -1381,7 +1381,7 @@ PowerPoint 16.114는 두 무늬를 모두 Microsoft C 런타임의 `rand` 점화
 | 페이드 | `p14:fade`의 `in`, `out`(2.3.3.15) | 재생 구간의 처음과 끝에서 이득을 올리고 내리는 시간. 둘을 더한 값은 파일 길이를 넘지 않는다 |
 | 책갈피 | `p14:bmkLst`의 `p14:bmk`(`name`, `time`, 2.3.3.11–12) | 파일 처음에서 잰 시각과 그 이름. 이름과 시각은 목록 안에서 하나씩이고, 시각은 파일 길이를 넘지 않는다. 효과는 `p14:bmkTgt`(2.3.3.13)로 책갈피에서 시작한다 |
 | 미디어 노드 | 타이밍 트리 루트 아래의 `p:audio`(19.5.9), `p:video`(19.5.93)와 그 `p:cMediaNode`(19.5.29) | `vol`(기본 50%), `mute`, `numSld`(기본 1, 재생을 이어 갈 슬라이드 수), `showWhenStopped`(기본 켜짐). 노드의 `p:cTn`이 `repeatCount="indefinite"`이면 반복한다 |
-| 재생 명령 | 주 시퀀스나 트리거 시퀀스의 효과(`presetClass="mediacall"`) 안의 `p:cmd`(`playFrom(초)`, `togglePause`, `pause`, `stop`) | 명령이 놓인 시퀀스와 시작 조건이 재생을 시작하는 시점이다. 슬라이드와 함께 시작하는 소리는 0단계의 「이전 효과 다음에」 효과로 저장한다 |
+| 재생 명령 | 주 시퀀스나 트리거 시퀀스의 효과(`presetClass="mediacall"`) 안의 `p:cmd`(`playFrom(초)`, `playFromBookmark(이름)`, `togglePause`, `pause`, `stop`) | 명령이 놓인 시퀀스와 시작 조건이 재생을 시작하는 시점이다. 슬라이드와 함께 시작하는 소리는 0단계의 「이전 효과 다음에」 효과로 저장한다. `playFromBookmark`는 재생 중인 미디어를 그 책갈피로 옮기고, 일시 정지한 미디어는 책갈피부터 이어서 재생하며, 멈춰 있는 미디어는 책갈피부터 재생을 시작한다(PowerPoint 16.114에서 측정, `testing/powerpoint-probes/time-dials`) |
 | 화면 전환 소리 | `p:transition`(19.3.1.50)의 `p:sndAc`(19.5.69): 시작 `p:stSnd`(19.5.76)의 `p:snd`(19.5.68)와 `loop`, 멈춤 `p:endSnd`(19.5.38) | `p:snd`는 포함한 WAV 파일만 가리킨다(`CT_EmbeddedWAVAudioFile`) |
 | 미디어 컨트롤 | `p:showPr` 확장의 `p14:showMediaCtrls`(2.3.1.27) | 쇼에서 미디어 컨트롤을 표시할지 정한다 |
 | 효과의 소리 | 효과 노드의 `p:subTnLst` 안의 `p:audio`, 그 `p:cMediaNode`의 대상 `p:sndTgt`(19.5.73, `r:embed`)와 시작 조건 `evt="begin"`의 `p:tn`(효과 노드의 id), 끝 조건 `onStopAudio`. 「이전 소리 중지」는 같은 자리의 `p:cmd type="evt" cmd="onstopaudio"`(대상 `p:sldTgt`)다 | 소리는 효과 노드가 시작할 때 파일을 한 번 재생하고, 이미 재생 중인 효과 소리와 함께 들린다. 레이아웃과 마스터의 효과에 있는 소리도 재생하며, `r:embed`는 그 효과가 있는 파트의 관계다. 「이전 소리 중지」는 재생 중인 소리를 모두 멈춘다 |
@@ -1469,7 +1469,7 @@ PowerPoint 16.114의 「삽입 › 오디오 › 파일의 오디오」는 2초 
 | `p:pic`의 `a:audioFile`, `a:videoFile`, `p14:media`(`r:embed`, `r:link`), 미디어 파트 | V20 | 포스터를 그리고 미디어 상태에 파일을 돌려준다 |
 | `p:audio`, `p:video`, `p:cMediaNode`의 `vol`, `mute`, `showWhenStopped`, `p:video`의 `fullScrn` | V20 | 이득과 보임으로 돌려준다 |
 | `p:cMediaNode`의 `numSld`, 미디어 노드의 `repeatCount`, 끝 조건 `onStopAudio` · `onNext` · `onPrev` | V20, V18d | 쇼 순서로 센 슬라이드 범위와 반복으로 돌려주고, 끝 조건의 일이 일어나면 정지 명령을 돌려준다 |
-| `p:cmd`의 `playFrom`, `togglePause`, `pause`, `stop`, `ppaction://media` 클릭 | V20 | 재생 명령으로 돌려준다 |
+| `p:cmd`의 `playFrom`, `playFromBookmark`, `togglePause`, `pause`, `stop`, `ppaction://media` 클릭 | V20 | 재생 명령으로 돌려준다 |
 | `p14:trim`의 `st`, `end`, `p14:fade`의 `in`, `out` | V20 | 재생 구간과 이득 곡선으로 돌려준다 |
 | `p14:bmkLst`, `p14:bmk`, `p14:bmkTgt`, `onMediaBookmark` | V20, V18e | 책갈피 시각에 그 트리거 시퀀스를 시작한다 |
 | `p:sndAc`, `p:stSnd`(`loop`), `p:endSnd`, `p:snd` | V20 | 화면 전환 시작에 소리 명령을 돌려준다 |
