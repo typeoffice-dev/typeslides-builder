@@ -15,14 +15,14 @@ use crate::{
 
 /// A video picture `spid` whose media is `rIdM` and whose poster is `rIdP`, with `media`
 /// inside `p14:media` and `link` the hyperlink of its `p:cNvPr`.
-fn video(spid: u32, media: &str, link: &str) -> String {
+pub(crate) fn video(spid: u32, media: &str, link: &str) -> String {
     format!(
         r#"<p:pic><p:nvPicPr><p:cNvPr id="{spid}" name="Clip {spid}">{link}</p:cNvPr><p:cNvPicPr/><p:nvPr><a:videoFile r:link="rIdV"/><p:extLst><p:ext uri="{{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}}"><p14:media r:embed="rIdM">{media}</p14:media></p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill><a:blip/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="1270000" y="1270000"/><a:ext cx="2540000" cy="1905000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#
     )
 }
 
 /// A `p:cmd` effect playing media `spid` with `cmd`, its node lasting `dur` ms.
-fn call(id: u32, spid: u32, cmd: &str, dur: u32, node_type: &str) -> String {
+pub(crate) fn call(id: u32, spid: u32, cmd: &str, dur: u32, node_type: &str) -> String {
     effect(
         id,
         1,
@@ -37,7 +37,7 @@ fn call(id: u32, spid: u32, cmd: &str, dur: u32, node_type: &str) -> String {
 
 /// A slide timing of main sequence clicks `clicks` (each the effects of one click) and the
 /// media nodes `nodes` under the root.
-fn timing(clicks: &[String], nodes: &str) -> String {
+pub(crate) fn timing(clicks: &[String], nodes: &str) -> String {
     let mut body = String::new();
     for (i, effects) in clicks.iter().enumerate() {
         let id = 100 + i * 10;
@@ -83,7 +83,7 @@ fn media_deck(tree: &str, transition: &str, timing: &str) -> Deck {
 
 const CLIP: &str = "ppt/media/media1.mp4";
 
-fn id(spid: &str) -> PlayerId {
+pub(crate) fn id(spid: &str) -> PlayerId {
     PlayerId::Media {
         slide: 0,
         spid: spid.into(),
@@ -241,7 +241,7 @@ fn a_cameo_placeholder_is_read_as_a_camera_feed() {
 }
 
 /// A clock on slide 0 of `d` at show time `now`, step 1 started at `now`.
-fn clock_on(d: &Deck, now: u64) -> MediaClock {
+pub(crate) fn clock_on(d: &Deck, now: u64) -> MediaClock {
     let tl = SlideTimeline::read(d, 0).expect("reads");
     let mut clock = MediaClock::new(false);
     clock.enter(0, SlideSound::read(d, 0), tl.media_calls(), now);
@@ -250,7 +250,7 @@ fn clock_on(d: &Deck, now: u64) -> MediaClock {
     clock
 }
 
-fn player(events: &[MediaEvent]) -> Vec<&PlayerCommand> {
+pub(crate) fn player(events: &[MediaEvent]) -> Vec<&PlayerCommand> {
     events
         .iter()
         .filter_map(|e| match e {
@@ -260,7 +260,7 @@ fn player(events: &[MediaEvent]) -> Vec<&PlayerCommand> {
         .collect()
 }
 
-fn fired(events: &[MediaEvent]) -> Vec<&Fired> {
+pub(crate) fn fired(events: &[MediaEvent]) -> Vec<&Fired> {
     events
         .iter()
         .filter_map(|e| match e {
@@ -945,7 +945,7 @@ fn a_file_repeating_without_end_loops_in_the_player_and_a_trimmed_span_repeats_b
 /// A click effect `id` showing shape 4 that also plays the sound `rIdS` from its start, as
 /// PowerPoint 16.114 writes an effect's sound (`p:audio` aimed at `p:sndTgt` in the effect's
 /// `p:subTnLst`), or, with `stop`, stops the sound playing (「이전 소리 중지」).
-fn sounding(id: u32, stop: bool) -> String {
+pub(crate) fn sounding(id: u32, stop: bool) -> String {
     sounding_with(id, stop, "rIdS")
 }
 

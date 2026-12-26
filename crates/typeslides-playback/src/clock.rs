@@ -5,6 +5,14 @@
 //! media events (a bookmark passed, the media's node beginning and ending) the show plan fires.
 //! Nothing the clock holds changes what a position draws: a media file opening late or stalling
 //! moves no slide state.
+//!
+//! A deck comes from anyone, so a sound or a video at an address on the web
+//! ([`MediaSource::online`]) opens and fetches nothing until a person presses it: the clock, the one
+//! place a player is started from, starts it only for [`MediaClock::toggle`] or for the first play
+//! call of a trigger sequence a press on that medium started ([`MediaClock::pressed`]). Any other
+//! play of it, with the slide, after an effect, by another shape's press or by a recording, leaves
+//! it waiting ([`MediaClock::waiting`]) while its media node goes on as if it played. A transition's,
+//! a hyperlink's or an effect's sound at such an address does not play at all.
 
 use std::collections::BTreeMap;
 
@@ -319,6 +327,8 @@ struct Pending {
     at: u64,
     slide: usize,
     call: TimedCall,
+    /// Whether a person asked for it by a press on the medium it commands.
+    asked: bool,
 }
 
 /// The clock of one show.
@@ -336,6 +346,11 @@ pub struct MediaClock {
     pending: Vec<Pending>,
     playing: BTreeMap<PlayerId, Playing>,
     silent: BTreeMap<PlayerId, Silent>,
+    /// The online media of the slide shown that wait for a person's press, by shape, with where the
+    /// call is that would have played them.
+    waiting: BTreeMap<String, Option<CallPlace>>,
+    /// The shape a person pressed, until its press is carried out.
+    pressed: Option<String>,
     /// The effect sounds playing (transition and hyperlink sounds), with whether they repeat.
     sounds: BTreeMap<PlayerId, bool>,
     /// How many effect sounds (`p:sndTgt`) the show has started.
@@ -370,6 +385,8 @@ impl MediaClock {
         for id in over {
             self.stop(&id, now, false);
         }
+        self.waiting.clear();
+        self.pressed = None;
         match &sound.transition {
             Some(TransitionSound::Start(effect)) => {
                 self.stop_sounds();
@@ -386,6 +403,8 @@ impl MediaClock {
     /// plays plays on. A slide not shown is read when the show enters it.
     pub fn update(&mut self, slide: usize, sound: SlideSound, calls: Vec<TimedCall>) {
         if self.slide.as_ref().is_some_and(|s| s.0 == slide) {
+            self.waiting
+                .retain(|spid, _| sound.media.get(spid).is_some_and(|m| m.source.online()));
             self.slide = Some((slide, sound, calls));
         }
     }
@@ -428,9 +447,30 @@ impl MediaClock {
             self.stop(&id, now, false);
         }
         self.silent.retain(|id, s| !theirs(id, s.place));
+        self.waiting
+            .retain(|_, place| !matches!(place, Some(CallPlace::Step(k)) if *k >= step));
         self.pending
             .retain(|p| !matches!(p.call.place, CallPlace::Step(k) if k >= step));
         self.step = step.saturating_sub(1);
+    }
+
+    /// A person pressed the shape `spid` of the slide shown, and what the slide does for it comes
+    /// with the next cues: the trigger sequence it starts may play the online medium the shape shows,
+    /// once. The press is over when the clock is next brought on ([`MediaClock::advance`]).
+    pub fn pressed(&mut self, spid: &str) {
+        self.pressed = Some(spid.to_owned());
+    }
+
+    /// The online media of the slide shown that a person's press would play, by shape
+    /// (`p:cNvPr@id`).
+    pub fn waiting(&self) -> impl Iterator<Item = &str> {
+        self.waiting.keys().map(String::as_str)
+    }
+
+    /// Whether the shape `spid` of the slide shown is one of [`MediaClock::waiting`].
+    #[must_use]
+    pub fn waits(&self, spid: &str) -> bool {
+        self.waiting.contains_key(spid)
     }
 
     /// Click `click` of trigger sequence `sequence` starts at `now`.
@@ -482,12 +522,20 @@ impl MediaClock {
             return;
         };
         let slide = *slide;
-        let due = calls.iter().filter(|c| c.place == place);
-        self.pending.extend(due.map(|c| Pending {
-            at: later(now, c.at),
-            slide,
-            call: c.clone(),
-        }));
+        let trigger = matches!(place, CallPlace::Trigger { .. });
+        for call in calls.iter().filter(|c| c.place == place) {
+            let plays = matches!(call.call, MediaCall::PlayFrom(_) | MediaCall::TogglePause);
+            let asked = trigger && plays && self.pressed.as_ref() == Some(&call.spid);
+            if asked {
+                self.pressed = None;
+            }
+            self.pending.push(Pending {
+                at: later(now, call.at),
+                slide,
+                call: call.clone(),
+                asked,
+            });
+        }
     }
 
     /// Ends the media nodes that end, as `ends` tells, with an event of the slide at `now`.
@@ -523,7 +571,7 @@ impl MediaClock {
         let due = self.pending.iter().take_while(|p| p.at <= now).count();
         let calls: Vec<Pending> = self.pending.drain(..due).collect();
         for p in calls {
-            self.apply(p.slide, &p.call, Some(p.call.place), p.at);
+            self.apply(p.slide, &p.call, Some(p.call.place), p.asked, p.at);
         }
     }
 
@@ -541,7 +589,7 @@ impl MediaClock {
             length: None,
         };
         let slide = *slide;
-        self.apply(slide, &call, None, now);
+        self.apply(slide, &call, None, true, now);
     }
 
     /// The hyperlink of shape `spid` is clicked (or, `hover`, the pointer moves onto the
@@ -696,6 +744,7 @@ impl MediaClock {
     /// The commands and media events due by `now`, in the order they come.
     pub fn advance(&mut self, now: u64) -> Vec<MediaEvent> {
         self.advance_calls(now);
+        self.pressed = None;
         let ids: Vec<PlayerId> = self.playing.keys().cloned().collect();
         for id in ids {
             self.bring(&id, now);
@@ -775,10 +824,15 @@ impl MediaClock {
         self.stop_sounds();
         self.pending.clear();
         self.silent.clear();
+        self.waiting.clear();
         std::mem::take(&mut self.events)
     }
 
     fn start_sound(&mut self, id: PlayerId, effect: &EffectSound) {
+        // Nobody presses an effect's sound, so one at an address on the web never plays.
+        if effect.source.online() {
+            return;
+        }
         self.sounds.insert(id.clone(), effect.looped);
         self.events.push(MediaEvent::Player(PlayerCommand::Start {
             id,
@@ -799,9 +853,16 @@ impl MediaClock {
         }
     }
 
-    /// Carries out `call` at `at`, `place` telling where it stands in the slide's timing; `None`
-    /// for a person's.
-    fn apply(&mut self, slide: usize, call: &TimedCall, place: Option<CallPlace>, at: u64) {
+    /// Carries out `call` at `at`, `place` telling where it stands in the slide's timing, `None`
+    /// for a person's, and `asked` whether a person's press on the medium asked for it.
+    fn apply(
+        &mut self,
+        slide: usize,
+        call: &TimedCall,
+        place: Option<CallPlace>,
+        asked: bool,
+        at: u64,
+    ) {
         match call.call {
             MediaCall::Sound => {
                 let effect = self
@@ -834,8 +895,8 @@ impl MediaClock {
         };
         let paused = self.playing.get(&id).map(|p| p.paused.is_some());
         match (call.call, paused) {
-            (MediaCall::PlayFrom(from), _) => self.play(slide, call, place, from, at),
-            (MediaCall::TogglePause, None) => self.play(slide, call, place, 0.0, at),
+            (MediaCall::PlayFrom(from), _) => self.play(slide, call, (place, asked), from, at),
+            (MediaCall::TogglePause, None) => self.play(slide, call, (place, asked), 0.0, at),
             (MediaCall::TogglePause, Some(paused)) => self.set_paused(&id, !paused, at),
             (MediaCall::Pause, Some(_)) => self.set_paused(&id, true, at),
             (MediaCall::Resume, Some(_)) => self.set_paused(&id, false, at),
@@ -851,7 +912,7 @@ impl MediaClock {
         &mut self,
         slide: usize,
         call: &TimedCall,
-        place: Option<CallPlace>,
+        (place, asked): (Option<CallPlace>, bool),
         from: f64,
         at: u64,
     ) {
@@ -875,6 +936,10 @@ impl MediaClock {
             slide,
             spid: call.spid.clone(),
         };
+        let waits = object.source.online() && !asked;
+        if waits && self.playing.contains_key(&id) {
+            return;
+        }
         self.silent.remove(&id);
         if self.playing.contains_key(&id) {
             self.stop(&id, at, false);
@@ -893,6 +958,21 @@ impl MediaClock {
             last_gain: 0.0,
             object,
         };
+        if waits {
+            // A medium of no known length is over at once, so what waits for its end goes on.
+            let until = match (playing.span(), playing.object.plays) {
+                (_, None) => None,
+                (None, Some(_)) => Some(at),
+                (Some(span), Some(plays)) => Some(later(at, (span * plays - base).ceil())),
+            };
+            let ends = playing.object.ends;
+            self.silent
+                .insert(id.clone(), Silent { place, until, ends });
+            self.waiting.insert(call.spid.clone(), place);
+            self.tell_begin(slide, &call.spid);
+            return;
+        }
+        self.waiting.remove(&call.spid);
         let gain = playing.gain(at);
         let command = PlayerCommand::Start {
             id: id.clone(),
@@ -905,22 +985,23 @@ impl MediaClock {
             captions: playing.object.captions.clone(),
         };
         self.events.push(MediaEvent::Player(command));
-        self.events.push(MediaEvent::Fired {
-            slide,
-            fired: Fired {
-                spid: call.spid.clone(),
-                event: TriggerEvent::MediaBegan,
-            },
-        });
+        self.tell_begin(slide, &call.spid);
         let mut playing = playing;
         playing.last_gain = gain;
         self.playing.insert(id, playing);
     }
 
-    /// Stops `id`; `fires` sends the end of its media node.
+    /// Stops `id`; `fires` sends the end of its media node. An online medium of the slide shown
+    /// waits for the next press on it.
     fn stop(&mut self, id: &PlayerId, _at: u64, fires: bool) {
-        if self.playing.remove(id).is_none() {
+        let Some(stopped) = self.playing.remove(id) else {
             return;
+        };
+        if stopped.object.source.online()
+            && let PlayerId::Media { slide, spid } = id
+            && self.slide.as_ref().is_some_and(|s| s.0 == *slide)
+        {
+            self.waiting.insert(spid.clone(), stopped.place);
         }
         self.events
             .push(MediaEvent::Player(PlayerCommand::Stop { id: id.clone() }));
@@ -945,6 +1026,17 @@ impl MediaClock {
         };
         self.stop(id, at, false);
         self.silent.insert(id.clone(), silent);
+    }
+
+    /// Tells that the media node of the shape `spid` of slide `slide` began.
+    fn tell_begin(&mut self, slide: usize, spid: &str) {
+        self.events.push(MediaEvent::Fired {
+            slide,
+            fired: Fired {
+                spid: spid.to_owned(),
+                event: TriggerEvent::MediaBegan,
+            },
+        });
     }
 
     /// Tells that the media node of `id` ended.
