@@ -459,9 +459,17 @@ pub fn read_timeline_within(
             .chain(after.first..=after.first)
             .find(|&f| largest_difference(&frames.thumbs[f], a) > DETECT)
             .unwrap_or(before.last + 1);
-        let last = (first..after.first)
-            .rev()
-            .find(|&f| largest_difference(&frames.thumbs[f], b) > DETECT)
+        let short = |f: &usize| largest_difference(&frames.thumbs[*f], b) > DETECT;
+        // A change that ends by a small step, as a slide under the light of a cover does, stands
+        // still for its last frames: they belong to it and not to the state after it. What the
+        // movie still mends once the change's length is over is its own coding.
+        let ticks = i64::try_from(frames.ticks_per_second).unwrap_or(i64::MAX);
+        let over = frames.pts[first] + i64::from(length) * ticks / 1000;
+        let shows = |f: &usize| short(f) && (length == 0 || frames.pts[*f] <= over);
+        let last = (after.first..=after.last)
+            .take_while(shows)
+            .last()
+            .or_else(|| (first..after.first).rev().find(shows))
             .unwrap_or(first);
         // In half ticks: the midpoints between frames are whole numbers.
         let half_before = frames.pts[first - 1] + frames.pts[first];
@@ -469,9 +477,7 @@ pub fn read_timeline_within(
             Some(next) => frames.pts[last] + next,
             None => 2 * frames.pts[last],
         };
-        let planned =
-            i64::from(length) * 2 * i64::try_from(frames.ticks_per_second).unwrap_or(i64::MAX)
-                / 1000;
+        let planned = i64::from(length) * 2 * ticks / 1000;
         // A cut shows at once, whatever its name.
         let span = match (step, &plan[slide - 1].transition) {
             (None, Some(name)) if length > 0 => Some(spans.of(name)?),

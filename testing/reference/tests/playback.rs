@@ -4,6 +4,7 @@
 use std::fs;
 use std::path::Path;
 
+use serde_json::json;
 use typeslides_reference::playback::{
     Frames, PlannedSlide, STILL, Spans, job_deck_name, keep, movie_length_ms, plan_still,
     planned_length_ms, read_gap_ms, read_plan, read_timeline, read_timeline_within, verify_movie,
@@ -28,11 +29,17 @@ const RED: [u8; 3] = [0xD0, 0x30, 0x30];
 const BLUE: [u8; 3] = [0x30, 0x30, 0xD0];
 
 fn plan() -> Vec<PlannedSlide> {
+    plan_of(100)
+}
+
+/// Two slides, the second coming in over `transition_ms`.
+fn plan_of(transition_ms: u32) -> Vec<PlannedSlide> {
     read_plan(
-        r#"{"slides": [
+        &json!({"slides": [
             {"name": "a", "background": "D03030", "steps": [200], "transition_ms": null},
-            {"name": "b", "background": "3030D0", "steps": [], "transition_ms": 100}
-        ]}"#,
+            {"name": "b", "background": "3030D0", "steps": [], "transition_ms": transition_ms}
+        ]})
+        .to_string(),
     )
     .expect("the plan reads")
 }
@@ -111,6 +118,53 @@ fn black_held_inside_a_transition_is_no_state_of_a_slide() {
     assert_eq!((cut.slide, cut.first, cut.last), (2, 18, 23));
     // Black for its second half, six frames: it starts six frames before the black.
     assert_eq!(cut.start, 2 * 17 * 20 + 20 - 6 * 40);
+}
+
+#[test]
+fn a_change_that_settles_by_a_small_step_lasts_until_that_step() {
+    // The incoming slide stands six frames in its place 6 levels under its own light.
+    let mut levels = vec![(10, RED); 6];
+    levels.extend((1..=6).map(|k| (10 + 20 * k, RED)));
+    levels.extend(vec![(130, RED); 6]);
+    levels.extend([(100, BLUE), (150, BLUE), (180, BLUE)]);
+    levels.extend(vec![(194, BLUE); 6]);
+    levels.extend(vec![(200, BLUE); 12]);
+    let timeline =
+        read_timeline(&movie(&levels), &plan_of(300)).expect("the movie matches the plan");
+    let change = &timeline.changes[1];
+    assert_eq!((change.slide, change.first, change.last), (2, 18, 26));
+}
+
+#[test]
+fn what_a_movie_mends_after_a_changes_length_is_no_part_of_it() {
+    // The incoming slide stands in its place after ten of the fifteen frames of its transition,
+    // 6 levels off until the movie codes a whole picture thirty frames later.
+    let mut levels = vec![(10, RED); 6];
+    levels.extend((1..=6).map(|k| (10 + 20 * k, RED)));
+    levels.extend(vec![(130, RED); 6]);
+    levels.extend((1..=10).map(|k| (90 + 10 * k, BLUE)));
+    levels.extend(vec![(194, BLUE); 30]);
+    levels.extend(vec![(200, BLUE); 40]);
+    let timeline =
+        read_timeline(&movie(&levels), &plan_of(500)).expect("the movie matches the plan");
+    let change = &timeline.changes[1];
+    assert_eq!((change.slide, change.first, change.last), (2, 18, 33));
+}
+
+#[test]
+fn a_change_ends_within_its_length_while_the_movie_still_mends_the_slide() {
+    // The incoming slide stands in its place after ten of the fifteen frames of its transition, but
+    // the movie goes on mending it from frame to frame, so its still state starts twenty frames on.
+    let mut levels = vec![(10, RED); 6];
+    levels.extend((1..=6).map(|k| (10 + 20 * k, RED)));
+    levels.extend(vec![(130, RED); 6]);
+    levels.extend((1..=10).map(|k| (90 + 10 * k, BLUE)));
+    levels.extend([(194, BLUE), (188, BLUE)].repeat(10));
+    levels.extend(vec![(200, BLUE); 40]);
+    let timeline =
+        read_timeline(&movie(&levels), &plan_of(500)).expect("the movie matches the plan");
+    let change = &timeline.changes[1];
+    assert_eq!((change.slide, change.first, change.last), (2, 18, 33));
 }
 
 /// The start of the transition of a movie that shows it for `shown` frames from the twelfth on
