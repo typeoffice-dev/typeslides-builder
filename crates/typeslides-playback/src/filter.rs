@@ -11,8 +11,8 @@
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
-    Clip, EdgeMode, Fill, FillRule, GradientStop, ImageData, Item, LinearGradient, Mask, MaskKind,
-    Paint, Path, PathItem, Point, Rect, Spread, Stops,
+    Fill, FillRule, GradientStop, ImageData, Item, LinearGradient, Mask, MaskKind, Paint, Path,
+    PathItem, Point, Rect, Spread, Stops,
 };
 
 use crate::noise;
@@ -295,17 +295,6 @@ pub(crate) enum Reveal {
         dy: f64,
         mask: Mask,
     },
-}
-
-impl Reveal {
-    /// The clip a path gives, hard edged.
-    pub(crate) fn clip(path: Path) -> Clip {
-        Clip {
-            path,
-            rule: FillRule::NonZero,
-            edges: EdgeMode::Smooth,
-        }
-    }
 }
 
 /// An alpha stop at `offset`.

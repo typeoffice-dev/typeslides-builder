@@ -54,8 +54,9 @@ pub(crate) fn pull(corner: bool, u: f64) -> (f64, f64) {
     }
 }
 
-/// The bands a comb across or down has, when the band `rank` starts and how long each takes. The
-/// bands across start one after another from the lowest, those down all at once.
+/// The bands a comb across or down has, when the first of them starts, how far apart they start and
+/// how long each takes (at most 0.001 of the way from the movie). The bands across start one after
+/// another from the lowest, those down all at once.
 const ACROSS: (u32, f64, f64, f64) = (7, 0.020, 0.0476, 0.6287);
 const DOWN: (u32, f64, f64, f64) = (10, 0.162, 0.0, 0.4716);
 
@@ -65,7 +66,7 @@ pub(crate) fn comb_bands(across: bool) -> u32 {
 }
 
 /// How far the band `rank`, counted from the first to start, has gone at `u`: it speeds up evenly
-/// from rest and stops at once at its place.
+/// from rest until it is off the slide.
 pub(crate) fn comb(across: bool, rank: u32, u: f64) -> f64 {
     let (_, start, apart, length) = if across { ACROSS } else { DOWN };
     let passed = ((u - start - apart * f64::from(rank)) / length).clamp(0.0, 1.0);
@@ -107,7 +108,7 @@ mod tests {
     }
 
     #[test]
-    fn a_comb_speeds_up_to_its_place() {
+    fn a_combs_band_speeds_up_until_it_is_off_the_slide() {
         assert!((comb(false, 0, 0.5) - 0.5138).abs() < 1e-3);
         assert_eq!(comb(false, 9, 0.64), 1.0);
         assert!((comb(true, 0, 0.5) - 0.5829).abs() < 1e-3);
