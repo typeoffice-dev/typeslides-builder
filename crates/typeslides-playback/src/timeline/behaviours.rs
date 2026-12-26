@@ -35,7 +35,8 @@ impl Reader<'_> {
         let c_bhvr = ends::behaviour(node)?;
         let ctn = c_bhvr.c_tn.as_deref()?;
         let named = shape_target(c_bhvr).and_then(|spid| self.named(&spid));
-        let timing = self.timing(ctn, (parent, begin), times, named.as_deref());
+        let mut timing = self.timing(ctn, (parent, begin), times, named.as_deref());
+        timing.bounce_over(bounce_of(node));
         let time = NodeTime {
             begin,
             end: timing.end(),
@@ -517,6 +518,19 @@ fn filtered(b: &p::TLAnimateEffectBehavior) -> Option<Action> {
         filter: b.filter.as_deref().and_then(FilterSpec::first)?,
         entering: b.transition != Some(p::TLAnimateEffectTransition::Out),
     })
+}
+
+/// The share of its length a behaviour bounces over at its end (`p14:bounceEnd`).
+fn bounce_of(node: &p::TimeNodeListChoiceChoice) -> f64 {
+    use p::TimeNodeListChoiceChoice as N;
+    let share = match node {
+        N::Anim(b) => b.bounce_end,
+        N::AnimMotion(b) => b.bounce_end,
+        N::AnimRot(b) => b.bounce_end,
+        N::AnimScale(b) => b.bounce_end,
+        _ => None,
+    };
+    share.map_or(0.0, |share| share as f64 / 100_000.0)
 }
 
 /// A turn (`p:animRot`).

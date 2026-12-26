@@ -69,6 +69,21 @@ pub(crate) fn along(points: &[Pair], progress: f64, width: f64, height: f64) -> 
     *points.last().unwrap_or(&first)
 }
 
+/// How the point moves where it comes to the end of `points`: along its last stretch, by the whole
+/// length of the path, in the path's units ([`along`]).
+pub(crate) fn leaving(points: &[Pair], width: f64, height: f64) -> Pair {
+    let length = |w: &[Pair]| libm::hypot((w[1].x - w[0].x) * width, (w[1].y - w[0].y) * height);
+    let total: f64 = points.windows(2).map(length).sum();
+    let last = points.windows(2).rev().find(|w| length(w) > 0.0);
+    last.map_or(Pair { x: 0.0, y: 0.0 }, |w| {
+        let by = total / length(w);
+        Pair {
+            x: (w[1].x - w[0].x) * by,
+            y: (w[1].y - w[0].y) * by,
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

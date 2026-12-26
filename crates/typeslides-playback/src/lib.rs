@@ -36,6 +36,7 @@ mod animated;
 mod apply;
 mod axis;
 mod between;
+mod bounce;
 mod cache;
 mod captions;
 mod clips;
