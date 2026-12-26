@@ -16,6 +16,7 @@ Usage: python3 -I make_deck.py <out-dir>
 """
 
 import json
+import math
 import os
 import sys
 
@@ -213,9 +214,12 @@ def spot_light(angle, pos, rad=0):
             f'z="{pos[2]}"/><am3d:lookAt x="0" y="0" z="0"/></am3d:spotLight>')
 
 
-def dir_light(angular=None):
+def dir_light(angular=None, turn=0):
+    """A directional light of the angular size `angular`, from the viewer's side `turn` degrees round to the right."""
     stated = "" if angular is None else f' angularRad="{angular}"'
-    return DIRECTIONAL.replace("<am3d:dirLight>", f"<am3d:dirLight{stated}>")
+    at = [round(36000000 * f(math.radians(turn))) for f in (math.sin, math.cos)]
+    return (DIRECTIONAL.replace("<am3d:dirLight>", f"<am3d:dirLight{stated}>")
+            .replace('x="0" y="0" z="36000000"', f'x="{at[0]}" y="0" z="{at[1]}"'))
 
 
 def row_groups():
@@ -233,6 +237,11 @@ def row_groups():
                               for r, angles in ((0.2, (0, 1, 60, 600, 6000, 30000, 60000, 300000, 1200000, 2700000,
                                                        3600000, 5400000)), (0.5, (0, 1, 60000, 2700000)))
                               for a in angles],
+        "directional-turns": [dict(name=f"directional {turn} degrees round, roughness {r}, metallic {m}", roughness=r,
+                                   metallic=m, lights=dir_light(0, turn))
+                              for m, rough, turns in ((0, (0.2, 0.5, 1), (45, 90, 120, 150)),
+                                                      (1, (0.3, 0.6), (0, 60, 120)))
+                              for r in rough for turn in turns],
         "unknown-light": [dict(name="point", lights=point),
                           dict(name="point and unkLight", lights=point + "<am3d:unkLight/>")],
         "source": [dict(name="point", lights=point), dict(name="point, attrSrcUrl", lights=point, source=True)],
@@ -240,8 +249,8 @@ def row_groups():
                    dict(name="point, raster of another renderer", lights=point, raster=("Another", "1.0"))],
     }
     for c in (c for group in groups.values() for c in group):
-        c.update(model=dict(sphere=True, colour=(0.5, 0.5, 0.5, 1), roughness=c.pop("roughness", 0.2), rings=48,
-                            segments=96),
+        c.update(model=dict(sphere=True, colour=(0.5, 0.5, 0.5, 1), roughness=c.pop("roughness", 0.2),
+                            metallic=float(c.pop("metallic", 0)), rings=48, segments=96),
                  camera=camera(pos=(0, 0, 2 * M), ortho=1100000), trans=trans(), viewport=objvp(3657600),
                  box=(3, 1.75, 4, 4))
     return groups
