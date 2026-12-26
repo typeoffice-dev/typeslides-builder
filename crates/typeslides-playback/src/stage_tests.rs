@@ -73,7 +73,7 @@ impl Running {
     }
 
     /// The angles of the dials `spids`, in degrees.
-    fn angles<const N: usize>(&self, spids: [u32; N]) -> [f64; N] {
+    pub(crate) fn angles<const N: usize>(&self, spids: [u32; N]) -> [f64; N] {
         let state = self.timeline.state(&self.place());
         spids.map(|spid| {
             let shape = state.shapes.get(&spid.to_string());
@@ -84,31 +84,33 @@ impl Running {
 
 /// Start conditions: a node that starts with its parent, one that waits for the show's click, and
 /// the main sequence's first step when it starts with the slide.
-const NOW: &str = r#"<p:cond delay="0"/>"#;
-const ON_CLICK: &str = r#"<p:cond delay="indefinite"/>"#;
-const WITH_SLIDE: &str =
+pub(crate) const NOW: &str = r#"<p:cond delay="0"/>"#;
+pub(crate) const ON_CLICK: &str = r#"<p:cond delay="indefinite"/>"#;
+pub(crate) const WITH_SLIDE: &str =
     r#"<p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond>"#;
 
 /// The show's next click and its step back, as an end condition.
-const NEXT: &str = r#"<p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>"#;
-const PREVIOUS: &str = r#"<p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>"#;
+pub(crate) const NEXT: &str =
+    r#"<p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>"#;
+pub(crate) const PREVIOUS: &str =
+    r#"<p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>"#;
 
 const ENDLESS: &str = r#" repeatCount="indefinite""#;
 const REMOVED: &str = r#" fill="remove""#;
 
-fn after(ms: u32) -> String {
+pub(crate) fn after(ms: u32) -> String {
     format!(r#"<p:cond delay="{ms}"/>"#)
 }
 
 /// The condition of an event on the shape `spid`, `delay` ms after it.
-fn on(evt: &str, spid: u32, delay: u32) -> String {
+pub(crate) fn on(evt: &str, spid: u32, delay: u32) -> String {
     format!(
         r#"<p:cond evt="{evt}" delay="{delay}"><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cond>"#
     )
 }
 
 /// The condition of an event of the time node `node`.
-fn of_node(evt: &str, node: u32, delay: u32) -> String {
+pub(crate) fn of_node(evt: &str, node: u32, delay: u32) -> String {
     format!(r#"<p:cond evt="{evt}" delay="{delay}"><p:tn val="{node}"/></p:cond>"#)
 }
 
@@ -121,7 +123,7 @@ fn ending(conds: &str) -> String {
 
 /// The time nodes of one slide, numbered as they are made: 1 is the root and 2 the main sequence.
 #[derive(Default)]
-struct Tree {
+pub(crate) struct Tree {
     made: Cell<u32>,
 }
 
@@ -159,18 +161,18 @@ impl Tree {
     }
 
     /// An effect turning the dial `spid` for `ms`, ended by `ends`.
-    fn turn(&self, spid: u32, ms: u32, attrs: &str, ends: &str) -> String {
+    pub(crate) fn turn(&self, spid: u32, ms: u32, attrs: &str, ends: &str) -> String {
         self.turning(spid, ms, attrs, [ends, ""])
     }
 
     /// A click step of one start group holding `effects`.
-    fn step(&self, start: &str, effects: &str) -> String {
+    pub(crate) fn step(&self, start: &str, effects: &str) -> String {
         let group = self.node("par", NOW, "", "", effects);
         self.node("par", start, "", "", &group)
     }
 
     /// The trigger sequence a click on the shape `spid` starts, `restart` its attribute.
-    fn trigger(&self, spid: u32, restart: &str, steps: &str) -> String {
+    pub(crate) fn trigger(&self, spid: u32, restart: &str, steps: &str) -> String {
         let clicked = on("onClick", spid, 0);
         format!(
             r#"<p:seq concurrent="1" nextAc="seek"><p:cTn id="{}"{restart} fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq"><p:stCondLst>{clicked}</p:stCondLst><p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync><p:childTnLst>{steps}</p:childTnLst></p:cTn><p:nextCondLst>{clicked}</p:nextCondLst></p:seq>"#,
@@ -183,7 +185,7 @@ const NOT_ACTIVE: &str = r#" restart="whenNotActive""#;
 
 /// A `p:sld` of the dials 2 to 7 whose main sequence holds `steps`, with `beside` it under the
 /// root; a click past its last step does not leave it.
-fn dials(steps: &str, beside: &str) -> String {
+pub(crate) fn dials(steps: &str, beside: &str) -> String {
     let tree: String = (2..8)
         .map(|spid| BOX.replace("SPID", &spid.to_string()))
         .collect();
@@ -193,7 +195,7 @@ fn dials(steps: &str, beside: &str) -> String {
     slide_xml(&tree, "3080D0", r#"<p:transition advClick="0"/>"#, &timing)
 }
 
-fn running(steps: &str, beside: &str) -> Running {
+pub(crate) fn running(steps: &str, beside: &str) -> Running {
     let show = Running::on(&deck(&[dials(steps, beside)]));
     let unplayed = show.timeline.unplayed();
     assert!(unplayed.is_empty(), "{unplayed:?}");

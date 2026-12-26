@@ -3,11 +3,10 @@
 //! length by its chunks and an MPEG-4 file (`.m4a`, `.mp4`, `.mov`) by its movie header; the
 //! length of any other file is known only where the slide's play command states it.
 
-use typecore_model::relationship::RelTarget;
 use typeslides_model::deck::Deck;
 
 use crate::SlideTimeline;
-use crate::sound::{MediaSource, SlideSound};
+use crate::sound::{EffectSound, MediaSource, SlideSound};
 
 /// The most chunk headers [`wav_length_ms`] reads before it gives up.
 const WAV_CHUNKS: usize = 64;
@@ -99,19 +98,12 @@ fn be64(bytes: &[u8]) -> Option<u64> {
     Some(u64::from_be_bytes(bytes.try_into().ok()?))
 }
 
-/// How long the slide's sound file that the relationship `rel` of the slide at `index` names
-/// plays, in ms, when it is a WAV file of the deck.
-pub(crate) fn sound_length(deck: &Deck, index: usize, rel: &str) -> Option<f64> {
-    let slide = deck.slides.get(index)?;
-    let path = slide
-        .rels
-        .iter()
-        .find(|r| r.id == rel)
-        .and_then(|r| match &r.target {
-            RelTarget::Asset(path) => Some(path.as_str()),
-            _ => None,
-        })?;
-    wav_length_ms(&deck.assets.load(path).ok()?)
+/// How long an effect's sound plays, in ms, when it is a WAV file of the deck.
+pub(crate) fn sound_length(deck: &Deck, sound: &EffectSound) -> Option<f64> {
+    match &sound.source {
+        MediaSource::Embedded(path) => wav_length_ms(&deck.assets.load(path).ok()?),
+        MediaSource::Linked(_) => None,
+    }
 }
 
 /// When the narration of the slide at `index` of `deck` ends, in ms from the slide's start: its

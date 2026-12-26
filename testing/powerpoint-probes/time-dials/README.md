@@ -284,6 +284,21 @@ them for as long as the step plays.
   클릭할 때」 (`sound-next`, `sound-prev`), and leave one whose node does not (`sound-kept`).
 - What waits in a step the next click has passed never starts (`sound-next`, `sound-kept`).
 
+### Waiting inside a step
+
+`waits.py`. A trigger sequence turns a dial by 100 degrees in a second beside a main sequence whose first
+step starts with the slide and whose second a recorded click starts at 3000.
+
+- A trigger sequence whose start condition is a delay starts that long after the slide: with it at 0,
+  1500 ms later at 1500, never at `indefinite` (`started-by-time`).
+- One that waits for the show's next click (`onNext`) starts with the main sequence's next step, one that
+  waits for the end of a node of the main sequence as that ends, and one that waits for the previous click
+  (`onPrev`) not without a step back (`started-by-next`).
+- A command of the type `verb` or `evt` in an effect draws nothing and holds nothing up: the dials the
+  same effects turn start and end at their times (`commands`).
+- The sound of a layout's effect is heard in the movie of a slide of that layout, from the effect's start
+  at 1000 to the sound's end (`layout-sound`).
+
 ### Words
 
 `words.py`. A text of three words moves down word by word (`p:iterate`), 600 ms a word and 400 ms from

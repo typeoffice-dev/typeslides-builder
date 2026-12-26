@@ -13,6 +13,8 @@ use typeslides_model::deck::Deck;
 use typeslides_model::schema::{p, p14, p232};
 
 use crate::laser::time_offset;
+use crate::targets::made_from;
+use crate::timeline::Level;
 use crate::transition::stated;
 
 /// Where a media file is.
@@ -186,7 +188,8 @@ pub struct SlideSound {
     pub hovers: BTreeMap<String, LinkFeedback>,
     /// The shapes that show the presenter's camera (`p232:cameo`), by `p:cNvPr@id`.
     pub cameos: Vec<String>,
-    /// The sound files effects play (`p:sndTgt`), by the relationship that names each.
+    /// The sound files effects play (`p:sndTgt`), by the relationship that names each; those of
+    /// the layout and the master by theirs after `layout:` and `master:`.
     pub effect_sounds: BTreeMap<String, EffectSound>,
 }
 
@@ -216,22 +219,39 @@ impl SlideSound {
         if let Some(timing) = slide.slide.timing.as_deref() {
             nodes(timing, &mut out.media);
         }
-        // An effect's sound names its file by a relationship of the slide's audio kind.
-        out.effect_sounds = rels
-            .iter()
-            .filter(|r| r.kind == RelKind::Audio)
-            .filter_map(|r| {
-                let sound = EffectSound {
-                    source: source(&r.id, rels)?,
-                    name: None,
-                    looped: false,
-                };
-                Some((r.id.clone(), sound))
-            })
-            .collect();
+        out.effect_sounds = effect_sounds(deck, index);
         out.transition = stated(deck, slide).and_then(|(t, rels)| TransitionSound::of(t, rels));
         out
     }
+}
+
+/// The sound files the effects of slide `index` of `deck` can play, its own and those of its
+/// layout and master, as [`Level::sound`] names them: an effect's sound names its file by a
+/// relationship of the audio kind of the part it stands in.
+pub(crate) fn effect_sounds(deck: &Deck, index: usize) -> BTreeMap<String, EffectSound> {
+    let Some(slide) = deck.slides.get(index) else {
+        return BTreeMap::new();
+    };
+    let mut parts = vec![(Level::Slide, &slide.rels[..])];
+    if let Some((m, l)) = made_from(deck, slide) {
+        let master = &deck.masters[m];
+        parts.push((Level::Layout, &master.layouts[l].rels[..]));
+        parts.push((Level::Master, &master.rels[..]));
+    }
+    let mut sounds = BTreeMap::new();
+    for (level, rels) in parts {
+        for rel in rels.iter().filter(|r| r.kind == RelKind::Audio) {
+            if let Some(source) = source(&rel.id, rels) {
+                let sound = EffectSound {
+                    source,
+                    name: None,
+                    looped: false,
+                };
+                sounds.insert(level.sound(&rel.id), sound);
+            }
+        }
+    }
+    sounds
 }
 
 fn source(id: &str, rels: &[Relationship]) -> Option<MediaSource> {

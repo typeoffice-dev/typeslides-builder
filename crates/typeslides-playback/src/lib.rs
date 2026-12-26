@@ -114,6 +114,8 @@ mod rand_tests;
 #[cfg(test)]
 mod route_tests;
 #[cfg(test)]
+mod sequence_start_tests;
+#[cfg(test)]
 mod stage_tests;
 #[cfg(test)]
 mod target_kinds_tests;

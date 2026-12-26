@@ -189,6 +189,18 @@ impl Reader<'_> {
         }
     }
 
+    /// Whether the trigger sequence `ctn` starts by the course of the slide alone: at a time, with
+    /// or after another node, or with the click that moves the slide on. PowerPoint 16.114 played
+    /// such a sequence from then on beside the main one
+    /// (`testing/powerpoint-probes/time-dials`).
+    pub(super) fn starts_beside(&self, ctn: &p::TLCommonTimeNodeData) -> bool {
+        let conds = ctn.st_cond_lst.as_deref().map_or(&[][..], |l| &l.cond[..]);
+        conds.iter().all(|cond| self.event_of(cond).is_none())
+            && conds.iter().any(|cond| {
+                delay_of(cond).is_some() && !matches!(self.counted(cond), Counted::Never)
+            })
+    }
+
     /// The event `evt` on the shape or the bookmark `target` names; `None` for one that is not a
     /// shape's or whose shape the slide does not draw.
     fn fired_on(&self, evt: &p::TLTriggerEvent, target: &p::TLTimeTargetElement) -> Option<Fired> {

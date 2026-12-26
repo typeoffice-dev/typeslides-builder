@@ -17,8 +17,9 @@ use typeslides_model::schema::p;
 use crate::course::Course;
 use crate::media_length::sound_length;
 use crate::placeholders;
+use crate::sound::effect_sounds;
 use crate::targets::{Inherited, ShapeText, inherited, shape_text, timings_above};
-use crate::timeline::{self, Part, Timeline};
+use crate::timeline::{self, Level, Part, Timeline};
 
 /// The most timelines a slide keeps for what has come on it: the one of the position shown and
 /// the one of a position previewed beside it.
@@ -26,7 +27,7 @@ const KEPT: usize = 2;
 
 /// The timing of one part, with what the slide knows the part's shapes by (`None` for the slide's
 /// own).
-type PartTiming = (p::SlideTiming, Option<BTreeMap<String, String>>);
+type PartTiming = (Level, p::SlideTiming, Option<BTreeMap<String, String>>);
 
 /// What a slide's timeline is read from again.
 #[derive(Debug)]
@@ -34,7 +35,7 @@ struct Source {
     parts: Vec<PartTiming>,
     texts: BTreeMap<String, ShapeText>,
     palette: Option<Palette>,
-    /// How long the sounds its effects play last, by relationship.
+    /// How long the sounds its effects play last, as [`Level::sound`] names them.
     sounds: BTreeMap<String, f64>,
     /// The timelines read last, the latest at the end, and what had come for each.
     read: Mutex<Vec<(Course, Arc<Timeline>)>>,
@@ -94,17 +95,21 @@ impl SlideTiming {
         let text = &mut |spid: &str| shape_text(deck, index, spid);
         let mut timings = Vec::new();
         if let Some(shapes) = shapes.or(read.as_ref()) {
-            for (timing, names) in [(master, &shapes.master), (layout, &shapes.layout)] {
+            for (level, timing, names) in [
+                (Level::Master, master, &shapes.master),
+                (Level::Layout, layout, &shapes.layout),
+            ] {
                 let timing = timing.map(|timing| placeholders::from_above(timing, names, text));
-                timings.extend(timing.map(|timing| (Cow::Owned(timing), Some(names))));
+                timings.extend(timing.map(|timing| (level, Cow::Owned(timing), Some(names))));
             }
         }
         if let Some(timing) = slide.slide.timing.as_deref() {
-            timings.push((placeholders::on_slide(timing, text), None));
+            timings.push((Level::Slide, placeholders::on_slide(timing, text), None));
         }
         let parts: Vec<Part<'_>> = timings
             .iter()
-            .map(|(timing, names)| Part {
+            .map(|(level, timing, names)| Part {
+                level: *level,
                 timing,
                 names: *names,
             })
@@ -120,6 +125,7 @@ impl SlideTiming {
         palette: Option<Palette>,
     ) -> Self {
         let part = Part {
+            level: Level::Slide,
             timing,
             names: None,
         };
@@ -133,16 +139,21 @@ impl SlideTiming {
             &mut |spid| shape_text(deck, index, spid),
             palette.as_ref(),
         );
+        // The files are looked up only for a slide whose effects play some.
+        let mut files = None;
         let sounds: BTreeMap<String, f64> = timeline
             .sounds()
-            .filter_map(|rel| Some((rel.to_owned(), sound_length(deck, index, rel)?)))
+            .filter_map(|name| {
+                let files = files.get_or_insert_with(|| effect_sounds(deck, index));
+                Some((name.to_owned(), sound_length(deck, files.get(name)?)?))
+            })
             .collect();
         timeline::hold_for_sounds(&mut timeline, &sounds);
         let source = timeline.waits().then(|| {
             Arc::new(Source {
                 parts: parts
                     .iter()
-                    .map(|part| (part.timing.clone(), part.names.cloned()))
+                    .map(|part| (part.level, part.timing.clone(), part.names.cloned()))
                     .collect(),
                 texts: timeline.texts.clone(),
                 palette,
@@ -179,7 +190,8 @@ impl Source {
         let parts: Vec<Part<'_>> = self
             .parts
             .iter()
-            .map(|(timing, names)| Part {
+            .map(|(level, timing, names)| Part {
+                level: *level,
                 timing,
                 names: names.as_ref(),
             })

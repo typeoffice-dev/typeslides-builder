@@ -410,7 +410,7 @@ impl Timeline {
             .chain(std::iter::once(&mut self.beside))
     }
 
-    /// The effect sounds the slide plays, by their relationship.
+    /// The effect sounds the slide plays, as [`Level::sound`] names them.
     pub(crate) fn sounds(&self) -> impl Iterator<Item = &str> {
         self.steps
             .iter()
@@ -427,9 +427,30 @@ impl Timeline {
     }
 }
 
+/// Whose a part of a slide's timing is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Level {
+    Master,
+    Layout,
+    Slide,
+}
+
+impl Level {
+    /// What the slide knows the sound by that the part names by its relationship `rel`: the
+    /// slide's own by the relationship, one of a part above with the part before it.
+    pub fn sound(self, rel: &str) -> String {
+        match self {
+            Self::Master => format!("master:{rel}"),
+            Self::Layout => format!("layout:{rel}"),
+            Self::Slide => rel.to_owned(),
+        }
+    }
+}
+
 /// The timing of one part of a slide: its master's, its layout's or its own.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Part<'t> {
+    pub level: Level,
     pub timing: &'t p::SlideTiming,
     /// What the slide knows the part's shapes by; `None` for the slide's own part.
     pub names: Option<&'t BTreeMap<String, String>>,
@@ -547,6 +568,9 @@ fn read_once<'t>(parts: &[Part<'t>], course: Option<&Course>, reader: &mut Reade
                     continue;
                 };
                 match ctn.node_type {
+                    Some(p::TLTimeNodeType::InteractiveSeq) if reader.starts_beside(ctn) => {
+                        beside.push(child);
+                    }
                     Some(p::TLTimeNodeType::MainSeq) => {
                         reader.main_sequence(seq, ctn, course, &mut out);
                     }

@@ -51,10 +51,15 @@ impl Reader<'_> {
                 self.sound_call(begin, String::new(), MediaCall::StopSounds, out);
                 return Some(time);
             }
+            // Any other event tells a shape something and draws nothing; the effects beside it
+            // play on (PowerPoint 16.114, `testing/powerpoint-probes/time-dials`).
+            if matches!(b.type_, Some(p::TLCommandType::Evt)) {
+                return Some(time);
+            }
             if media_call(b).is_none() {
                 self.unplayed(
                     named.as_deref(),
-                    "p:cmd other than a media call (an OLE verb or an event)",
+                    "p:cmd with an OLE verb, which the object's own program carries out",
                 );
                 return Some(time);
             }
@@ -340,25 +345,21 @@ impl Reader<'_> {
             self.unplayed(None, "a sound (p:sndTgt) naming no relationship");
             return;
         };
-        // The relationship is one of the part's own, and a sound of the layout or the master is
-        // not among the slide's.
-        if self.names.is_some() {
-            self.unplayed(None, "an effect's sound of the layout or the master");
-            return;
-        }
+        let sound = self.level.sound(&rel);
         let conds = node.c_tn.as_deref().and_then(|c| c.st_cond_lst.as_deref());
         for ask in self.asks(conds, parent, times) {
-            self.sound_call(ask.at, rel.clone(), MediaCall::Sound, out);
+            self.sound_call(ask.at, sound.clone(), MediaCall::Sound, out);
         }
     }
 
-    /// A call to the slide's sounds at `begin`: `MediaCall::Sound` of the sound whose
-    /// relationship is `rel`, or `MediaCall::StopSounds`. It draws nothing and holds no step.
-    fn sound_call(&mut self, begin: f64, rel: String, call: MediaCall, out: &mut Vec<Behaviour>) {
+    /// A call to the slide's sounds at `begin`: `MediaCall::Sound` of the sound `sound`
+    /// ([`Level::sound`](super::Level::sound)), or `MediaCall::StopSounds`. It draws nothing and
+    /// holds no step.
+    fn sound_call(&mut self, begin: f64, sound: String, call: MediaCall, out: &mut Vec<Behaviour>) {
         self.order += 1;
         out.push(Behaviour {
             time: Nested::new(Timing::once(begin, 1.0)),
-            target: rel,
+            target: sound,
             action: Action::Command(call),
             order: self.order,
         });
