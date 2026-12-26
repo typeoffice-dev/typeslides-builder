@@ -402,6 +402,40 @@ fn a_missing_notes_master_is_made_again_as_the_default_one() {
 
 /// PowerPoint 16.114 makes the master again as its default one, and the slides that were on it
 /// follow a new layout with no shape (`testing/powerpoint-probes/missing-parts`, `master-gone`).
+/// PowerPoint 16.114 asks to repair a slide whose notes have no part, and keeps the slide without
+/// them (`testing/powerpoint-probes/missing-parts`, `notes-gone`).
+#[test]
+fn a_slide_whose_notes_are_missing_is_kept_without_notes() {
+    let bytes = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/corpus/decks/poi/prProps.pptx"),
+    )
+    .unwrap();
+    let whole = read(&bytes).unwrap();
+    let lost = "ppt/notesSlides/notesSlide1.xml";
+    assert!(whole.parts.iter().any(|p| p.name == lost), "no notes");
+    let gone = rewritten(&bytes, |name, data| {
+        (name != lost && name != "ppt/notesSlides/_rels/notesSlide1.xml.rels").then_some(data)
+    });
+    let (why, package) = asked_and_repaired(&gone);
+    let [why] = why.as_slice() else {
+        panic!("{why:?}");
+    };
+    let slide = why
+        .strip_prefix(&format!("the notes {lost} of the slide "))
+        .and_then(|rest| rest.strip_suffix(" are missing"))
+        .unwrap_or_else(|| panic!("{why}"));
+    assert_eq!(slide_xml(&package, slide), slide_xml(&whole, slide));
+    let targets = relationship_targets(&package, slide);
+    assert!(!targets.iter().any(|t| t == lost), "{targets:?}");
+    let deck = |package: &Package| disassemble(package).unwrap().deck;
+    let noted = |package: &Package| {
+        let slides = deck(package).slides;
+        slides.iter().filter(|s| s.notes.is_some()).count()
+    };
+    assert_eq!(noted(&package) + 1, noted(&whole));
+    assert_eq!(deck(&package).slides.len(), deck(&whole).slides.len());
+}
+
 #[test]
 fn a_missing_slide_master_is_made_again_as_the_default_one() {
     let whole = read(&original()).unwrap();

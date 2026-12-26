@@ -229,6 +229,7 @@ pub(crate) fn repair(
         mut masters,
         bare,
         notes_master,
+        notes,
         strays,
         unnamed: _,
     } = repair_missing::survey(raw);
@@ -241,6 +242,7 @@ pub(crate) fn repair(
             raw, &master, limits, language, today,
         )?);
     }
+    named.extend(repair_missing::notes(raw, &notes));
     let emptied = empty_unreadable_slides(raw, limits, language)?;
     let (wrong_types, missing_layouts) = survey(raw);
     let lost = repair_layers::Lost {

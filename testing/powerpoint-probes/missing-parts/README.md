@@ -37,6 +37,7 @@ A new slide layout has the type `tx`.
 | `master-no-rel` | As in `master-gone`. Three empty masters no slide follows stand behind the two |
 | `slide-no-rel` | As in `slide-gone` |
 | `notes-master-gone` | The notes master stands again as the default one. The notes of the slides are kept |
+| `notes-gone` | The slide keeps its content without notes. The other notes are kept |
 | `cut-before-slides` | Five empty slides as in `slide-gone` |
 | `cut-in-layouts` | Both masters stand again as default ones, each with its two slide layouts made again as in `layout-gone`. All slides keep their content and share one new slide layout without a shape, last in the first master's list; two more, which no slide follows, stand before it |
 | `cut-before-masters` | As in `masters-gone`, and the notes are lost |
