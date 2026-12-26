@@ -321,11 +321,12 @@ place in it; its bookmarks stand at 2000 and 6000 (`two`, `six`). An effect's ow
   paused at 1500 on from it (`seek-paused`), and `playFromBookmark(two)` starts a silent one there (`seek-silent`).
 - An effect's own sound plays from the effect's start to its end (`chime`), and 「이전 소리 중지」 silences
   it at once (`chime-silenced`).
-- PowerPoint offers to repair a deck whose effects hold a command aimed at the sound of an effect (`p:sndTgt`,
-  `sound-commands`). It offered the same for decks that held the forms of `mark-commands`, `mark-turns` and
-  `sound-turns` together, a command and a turn aimed at a bookmark (`p14:bmkTgt`) and a turn aimed at an effect's
-  sound; which of the three it refuses was not read. A bookmark is a target of conditions: it triggers an
-  animation ([MS-PPTX] 2.3.1.1).
+- PowerPoint offers to repair a deck whose effects hold commands aimed at the sound of an effect (`p:sndTgt`,
+  `sound-commands`: `stop`, `togglePause` and `playFrom`, a slide each, not read apart); `effects`, the same
+  sound with no command aimed at it, opens as written. It offered the same for decks that held the forms of
+  `mark-commands`, `mark-turns` and `sound-turns` together, a command and a turn aimed at a bookmark
+  (`p14:bmkTgt`) and a turn aimed at an effect's sound; which of the three it refuses was not read. A bookmark
+  is a target of conditions: it triggers an animation ([MS-PPTX] 2.3.1.1).
 
 ### Bounces
 
