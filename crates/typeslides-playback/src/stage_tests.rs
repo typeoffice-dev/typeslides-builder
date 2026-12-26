@@ -134,7 +134,14 @@ impl Tree {
     }
 
     /// A container of `children`, which holds its values unless `attrs` states a `fill`.
-    fn node(&self, kind: &str, start: &str, ends: &str, attrs: &str, children: &str) -> String {
+    pub(crate) fn node(
+        &self,
+        kind: &str,
+        start: &str,
+        ends: &str,
+        attrs: &str,
+        children: &str,
+    ) -> String {
         let fill = match attrs.contains("fill=") {
             true => "",
             false => r#" fill="hold""#,
