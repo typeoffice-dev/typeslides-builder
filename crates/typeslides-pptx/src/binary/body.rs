@@ -1,5 +1,6 @@
 //! The text of a shape as DrawingML: its body, its paragraphs and its runs.
 
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use super::LayoutText;
@@ -91,7 +92,11 @@ pub(crate) fn wordart_body(s: &Shape, cx: &Context<'_>) -> String {
     let line = line_xml(s, cx, true, "a:ln");
     let shadow = shadow_xml(&s.props, cx);
     let mut paras = String::new();
+    // Every line states the look of the whole again.
     for text in text.split(['\r', '\n']) {
+        if cx.over(paras.len()) {
+            break;
+        }
         let _ = write!(
             paras,
             "<a:p><a:pPr algn=\"ctr\"/><a:r><a:rPr lang=\"en-US\" sz=\"{size}\"{looks}>{line}{fill}{shadow}{latin}</a:rPr><a:t>{}</a:t></a:r></a:p>",
@@ -378,7 +383,7 @@ fn master_style<'a>(cx: &Context<'a>, ty: u32) -> Option<&'a MasterStyle> {
     cx.styles
         .iter()
         .find(|(t, _)| u32::from(*t) == ty)
-        .map(|(_, st)| st)
+        .map(|(_, st)| &**st)
 }
 
 /// Level `i` of the master style text type `ty` takes: a centre or partial type ([MS-PPT]
@@ -519,6 +524,10 @@ pub(crate) fn text_body(
         let body = body_properties(s, "", inherited_anchor);
         format!("<p:txBody>{body}<a:lstStyle/>")
     };
+    // A text of more characters than the part may hold bytes is not gone through.
+    if cx.over(t.chars.len()) {
+        return out;
+    }
     let mut text: Vec<u16> = t.chars.clone();
     if text.last() == Some(&0x0D) {
         text.pop();
@@ -562,6 +571,8 @@ pub(crate) fn text_body(
         (links, index)
     };
     let ((clicks, click_of), (points, point_of)) = (links_of(false), links_of(true));
+    // The element of each link, made for the first piece of text it stands on.
+    let (mut clicks_made, mut points_made) = (BTreeMap::new(), BTreeMap::new());
     let mut start = 0usize;
     for chars in paragraphs {
         if cx.over(out.len()) {
@@ -627,27 +638,30 @@ pub(crate) fn text_body(
                 let at = |index: &[Option<usize>]| index.get(k).copied().flatten();
                 (at(&click_of), at(&point_of))
             };
-            let (click, point) = links_at(i);
-            let mut link = click
-                .and_then(|n| link_xml("a:hlinkClick", &clicks[n].action, cx, rels))
-                .unwrap_or_default();
-            if let Some(n) = point {
-                link +=
-                    &link_xml("a:hlinkMouseOver", &points[n].action, cx, rels).unwrap_or_default();
+            let field = field_at(i);
+            let shown = field.and_then(|field| field_text(field, cx));
+            // A field that shows nothing is passed over, with what stands on it.
+            if field.is_some() && shown.is_none() {
+                i += 1;
+                continue;
             }
+            let (click, point) = links_at(i);
+            let clicked = made_once(&mut clicks_made, click, |n| {
+                link_xml("a:hlinkClick", &clicks[n].action, cx, rels)
+            });
+            let pointed = made_once(&mut points_made, point, |n| {
+                link_xml("a:hlinkMouseOver", &points[n].action, cx, rels)
+            });
             let (attrs, inner) = char_props(&props, cx);
             let attrs = language_at(i) + &attrs;
             // A field stands on its own character, which the field's text replaces.
-            if let Some(field) = field_at(i) {
-                if let Some((ty, shown)) = field_text(field, cx) {
-                    let _ = write!(
-                        out,
-                        "<a:fld id=\"{}\" type=\"{ty}\"><a:rPr{attrs} dirty=\"0\">{inner}{}</a:rPr><a:t>{}</a:t></a:fld>",
-                        field_id(cx.part, s.spid, i),
-                        link,
-                        esc(&shown)
-                    );
-                }
+            if let Some((ty, shown)) = shown {
+                let _ = write!(
+                    out,
+                    "<a:fld id=\"{}\" type=\"{ty}\"><a:rPr{attrs} dirty=\"0\">{inner}{clicked}{pointed}</a:rPr><a:t>{}</a:t></a:fld>",
+                    field_id(cx.part, s.spid, i),
+                    esc(&shown)
+                );
                 i += 1;
                 continue;
             }
@@ -661,6 +675,10 @@ pub(crate) fn text_body(
             }
             let segment = &text[i..j];
             for (k, piece) in segment.split(|c| *c == 0x0B).enumerate() {
+                // Every line states the look and the link of the whole again.
+                if cx.over(out.len()) {
+                    return out;
+                }
                 if k > 0 {
                     let _ = write!(out, "<a:br><a:rPr{attrs}>{inner}</a:rPr></a:br>");
                 }
@@ -669,8 +687,7 @@ pub(crate) fn text_body(
                 }
                 let _ = write!(
                     out,
-                    "<a:r><a:rPr{attrs} dirty=\"0\">{inner}{}</a:rPr><a:t>{}</a:t></a:r>",
-                    link,
+                    "<a:r><a:rPr{attrs} dirty=\"0\">{inner}{clicked}{pointed}</a:rPr><a:t>{}</a:t></a:r>",
                     esc(&String::from_utf16_lossy(piece))
                 );
             }
@@ -691,6 +708,19 @@ pub(crate) fn text_body(
     }
     out.push_str(if cell { "</a:txBody>" } else { "</p:txBody>" });
     out
+}
+
+/// The element of the link `n`, made by `make` for the first piece of text it stands on and kept in
+/// `made`; empty for none.
+fn made_once(
+    made: &mut BTreeMap<usize, String>,
+    n: Option<usize>,
+    make: impl FnOnce(usize) -> Option<String>,
+) -> &str {
+    let Some(n) = n else {
+        return "";
+    };
+    made.entry(n).or_insert_with(|| make(n).unwrap_or_default())
 }
 
 /// Where each of `runs` ends in the text, counting each run's characters from the start.

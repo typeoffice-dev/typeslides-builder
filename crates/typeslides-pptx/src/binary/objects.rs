@@ -7,15 +7,16 @@
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
-use std::io::{Cursor, Read};
+use std::io::Cursor;
 
 use super::document::{Streams, exceeded, read_stream};
+use super::held::Held;
 use super::links::file_address;
-use super::record::{Record, kind, u16_at, u32_at};
+use super::record::{LONGEST_TEXT, Record, kind, u16_at, u32_at};
 use super::unread::Left;
-use super::xml::{Rels, esc};
+use super::xml::{Numbered, Rels, esc};
 use crate::PptxError;
-use typecore_package::limits::{Limit, ReadLimits};
+use typecore_package::limits::Limit;
 
 const REL_OLE: &str =
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/oleObject";
@@ -27,9 +28,6 @@ const OLE_STREAM: &str = "/\u{1}Ole";
 const AS_ICON: u32 = 4;
 /// A linked object that is updated whenever its file is (`ObjectUpdateEnum`).
 const ALWAYS_UPDATED: u32 = 1;
-
-/// The longest path a moniker states ([MS-OSHARED] 2.3.7.8).
-const LONGEST_PATH: usize = 32_767;
 
 /// An object: how it is shown, and where its data are.
 #[derive(Debug)]
@@ -65,15 +63,10 @@ pub(crate) struct Objects {
 }
 
 impl Objects {
-    /// The objects the document `doc` lists. The storage of one is bounded by `limits`' part
-    /// bytes, and all of them together by its total bytes.
-    pub fn read(
-        doc: &Record<'_>,
-        streams: &Streams,
-        limits: &ReadLimits,
-    ) -> Result<Objects, PptxError> {
+    /// The objects the document `doc` lists. The storage of one is bounded by the bytes of a part,
+    /// and all of them draw on what the conversion holds.
+    pub fn read(doc: &Record<'_>, streams: &Streams, held: &Held) -> Result<Objects, PptxError> {
         let mut objects = Objects::default();
-        let mut total = 0u64;
         for r in doc
             .child(kind::EX_OBJ_LIST)
             .into_iter()
@@ -105,13 +98,9 @@ impl Objects {
                 .object(persist)
                 .filter(|s| s.kind == kind::EX_OLE_OBJ_STG)
             {
-                Some(storage) => read_storage(&storage, &part, limits)?,
+                Some(storage) => read_storage(&storage, &part, held)?,
                 None => None,
             };
-            total = total.saturating_add(data.as_ref().map_or(0, |d| d.len() as u64));
-            if total > limits.total_bytes {
-                return Err(exceeded(Limit::TotalBytes, &part, limits.total_bytes));
-            }
             let source = match (linked, data) {
                 (false, Some(data)) => Source::Embedded {
                     part,
@@ -125,7 +114,7 @@ impl Objects {
                         }),
                     shown: Cell::new(false),
                 },
-                (true, Some(data)) => match link_target(&data, limits)? {
+                (true, Some(data)) => match link_target(&data)? {
                     Some(target) => Source::Linked {
                         target,
                         automatic: r
@@ -173,7 +162,7 @@ impl Objects {
                 )
             }
             Source::Linked { target, automatic } => (
-                rels.add(REL_OLE, target, true),
+                rels.numbered(Numbered::Object(id), REL_OLE, || target.clone()),
                 format!(
                     "<p:link{}/>",
                     if *automatic {
@@ -212,34 +201,39 @@ impl Objects {
 fn read_storage(
     storage: &Record<'_>,
     part: &str,
-    limits: &ReadLimits,
+    held: &Held,
 ) -> Result<Option<Vec<u8>>, PptxError> {
+    let most = held.limits().part_bytes;
     if storage.instance == 0 {
-        if storage.data.len() as u64 > limits.part_bytes {
-            return Err(exceeded(Limit::PartBytes, part, limits.part_bytes));
+        let length = storage.data.len() as u64;
+        if length > most {
+            return Err(exceeded(Limit::PartBytes, part, most));
         }
+        held.take(part, length).map_err(PptxError::Limit)?;
         return Ok(Some(storage.data.to_vec()));
     }
     let (Some(length), Some(deflated)) = (storage.u32(0), storage.data.get(4..)) else {
         return Ok(None);
     };
-    if u64::from(length) > limits.part_bytes {
-        return Err(exceeded(Limit::PartBytes, part, limits.part_bytes));
+    let length = u64::from(length);
+    if length > most {
+        return Err(exceeded(Limit::PartBytes, part, most));
     }
-    let mut data = Vec::new();
     // PowerPoint leaves out the checksum at the end, so no more is asked for than is stated.
-    let read = flate2::read::ZlibDecoder::new(deflated)
-        .take(u64::from(length))
-        .read_to_end(&mut data);
-    Ok((read.is_ok() && data.len() as u64 == u64::from(length)).then_some(data))
+    let data = held
+        .inflate(part, deflated, length)
+        .map_err(PptxError::Limit)?;
+    Ok(data.filter(|data| data.len() as u64 == length))
 }
 
 /// The file the storage `data` of a linked object names; none when it names none that is read.
-fn link_target(data: &[u8], limits: &ReadLimits) -> Result<Option<String>, PptxError> {
+fn link_target(data: &[u8]) -> Result<Option<String>, PptxError> {
     let Ok(mut file) = cfb::CompoundFile::open(Cursor::new(data)) else {
         return Ok(None);
     };
-    Ok(read_stream(&mut file, OLE_STREAM, limits.part_bytes)?.and_then(|s| linked_file(&s)))
+    // A stream is no longer than the file it stands in.
+    let stream = read_stream(&mut file, OLE_STREAM, data.len() as u64)?;
+    Ok(stream.and_then(|s| linked_file(&s)))
 }
 
 /// The file an `\x01Ole` stream names: the moniker relative to the presentation where there is
@@ -288,7 +282,7 @@ impl Moniker {
                     let (part, length) = Moniker::read(rest.get(at..)?, false)?;
                     name.push_str(&part.0);
                     at += length;
-                    if name.len() > LONGEST_PATH {
+                    if name.len() > LONGEST_TEXT {
                         return None;
                     }
                 }
@@ -326,7 +320,7 @@ fn file(data: &[u8]) -> Option<(String, usize)> {
     } else {
         utf16(data.get(at + 10..end)?)?
     };
-    if parents * 3 + path.len() > LONGEST_PATH {
+    if parents * 3 + path.len() > LONGEST_TEXT {
         return None;
     }
     let path = format!("{}{path}", "..\\".repeat(parents));
@@ -363,9 +357,9 @@ fn utf16(data: &[u8]) -> Option<String> {
         .iter()
         .map(|u| u16::from_le_bytes(*u))
         .take_while(|u| *u != 0)
-        .take(LONGEST_PATH + 1)
+        .take(LONGEST_TEXT + 1)
         .collect();
-    (units.len() <= LONGEST_PATH)
+    (units.len() <= LONGEST_TEXT)
         .then(|| String::from_utf16(&units).ok())
         .flatten()
 }

@@ -71,11 +71,13 @@ pub(crate) struct Listed<'a> {
     pub copies: Copies,
     pub sounds: Sounds<'a>,
     pub shows: NamedShows,
+    pub table_steps: Cell<usize>,
 }
 
 impl Listed<'_> {
     /// What the first slide is written with, of at most `cap` bytes.
     pub fn context(&self, cap: usize) -> Context<'_> {
+        self.table_steps.set(cap);
         Context {
             colors: Colors::Named(&DEFAULT_SCHEME),
             fonts: &self.fonts,
@@ -90,6 +92,7 @@ impl Listed<'_> {
             part: "ppt/slides/slide1.xml",
             slide_number: Some(1),
             cap,
+            table_steps: &self.table_steps,
             exceeded: Cell::new(false),
             left: RefCell::default(),
             objects: &self.objects,

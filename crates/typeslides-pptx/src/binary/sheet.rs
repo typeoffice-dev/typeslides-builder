@@ -10,7 +10,7 @@ use super::further::add_further;
 use super::links::{Interactive, TextLinks};
 use super::older_timing::Animation;
 use super::record::{Record, kind};
-use super::text::{Text, read_texts};
+use super::text::{LAST_TEXT_TYPE, MasterStyle, Text, read_master_style, read_texts};
 use super::transition::Transition;
 
 /// EMU per master unit: a master unit is 1/576 inch.
@@ -82,7 +82,7 @@ pub(crate) struct Sheet {
     pub transition: Option<Transition>,
     pub hidden: bool,
     /// The master text styles a main master states, by text type.
-    pub styles: Vec<(u16, super::text::MasterStyle)>,
+    pub styles: Vec<(u16, MasterStyle)>,
     /// The header and footer settings the sheet states for itself.
     pub headers_footers: Option<HeadersFooters>,
 }
@@ -204,8 +204,8 @@ pub(crate) fn read_sheet(container: &Record<'_>, outline: &[Arc<Text>]) -> Sheet
     }
     sheet.styles = container
         .children()
-        .filter(|r| r.kind == kind::TX_MASTER_STYLE_ATOM)
-        .map(|r| (r.instance, super::text::read_master_style(&r)))
+        .filter(|r| r.kind == kind::TX_MASTER_STYLE_ATOM && r.instance <= LAST_TEXT_TYPE)
+        .map(|r| (r.instance, read_master_style(&r)))
         .collect();
     let Some(dg) = container
         .child(kind::DRAWING)

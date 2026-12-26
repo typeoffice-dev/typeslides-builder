@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use super::older_timing::older_timing;
-use super::record::{Record, kind};
+use super::record::{Record, kind, text_of};
 use super::sheet::{Shape, program_tag};
 use super::unread::Left;
 use super::xml::{Context, Rels, esc};
@@ -53,14 +53,13 @@ fn finite(bits: u32) -> f32 {
 
 /// UTF-16 text up to its terminator.
 fn utf16(data: &[u8]) -> String {
-    let units: Vec<u16> = data
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|c| u16::from_le_bytes(*c))
-        .take_while(|u| *u != 0)
-        .collect();
-    String::from_utf16_lossy(&units)
+    let (units, _) = data.as_chunks::<2>();
+    text_of(
+        units
+            .iter()
+            .map(|c| u16::from_le_bytes(*c))
+            .take_while(|u| *u != 0),
+    )
 }
 
 /// The `p:timing` of the page `page`, whose shapes are `shapes`; empty when the page animates
@@ -587,11 +586,11 @@ impl Timing<'_> {
         let atom = r.child(kind::VISUAL_SHAPE_ATOM)?;
         let (ty, element, shape) = (atom.u32(0)?, atom.u32(4)?, atom.u32(8)?);
         if element == SOUND {
-            let named = self.cx.sounds.attributes(shape, self.rels)?;
-            self.named += named.len();
             if self.cx.over(self.named) {
                 return None;
             }
+            let named = self.cx.sounds.attributes(shape, self.rels)?;
+            self.named += named.len();
             return Some(format!("<p:sndTgt {named}/>"));
         }
         let shape = *self.shapes.get(&shape)?;

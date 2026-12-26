@@ -7,6 +7,9 @@ use crate::binary::escher::{Color, Props, prop};
 use crate::binary::record::u32_at;
 use crate::binary::xml::Context;
 
+/// The most colours a shade lists beside its two own, far more than a dialog sets.
+const COLOURS: usize = 256;
+
 /// A colour of a shade, as an element, and where along the shade it stands, from 0 to 1.
 type Stop = (f64, String);
 
@@ -80,7 +83,7 @@ fn colours(props: &Props, cx: &Context<'_>) -> Vec<Stop> {
     };
     let mut stops: Vec<Stop> = Vec::new();
     if let Some((count, 8, data)) = props.complex(prop::FILL_SHADE_COLORS).and_then(array) {
-        for at in 0..count {
+        for at in 0..count.min(COLOURS) {
             let (Some(colour), Some(place)) = (u32_at(data, at * 8), u32_at(data, at * 8 + 4))
             else {
                 break;

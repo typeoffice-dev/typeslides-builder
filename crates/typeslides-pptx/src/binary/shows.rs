@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use super::record::{Record, kind};
 use super::text::TextColor;
-use super::xml::{Colors, esc};
+use super::xml::{Colors, Context, esc};
 
 /// The settings of the show, bit by bit.
 const TIMINGS: u32 = 1;
@@ -72,19 +72,26 @@ impl NamedShows {
     }
 
     /// The `p:custShowLst`, where the slides have the relationships `rels` by their identifiers; a
-    /// slide the presentation does not hold is left out.
-    pub fn xml(&self, rels: &BTreeMap<u32, String>) -> String {
+    /// slide the presentation does not hold is left out. It ends early past the cap of `cx`, which
+    /// remembers it.
+    pub fn xml(&self, rels: &BTreeMap<u32, String>, cx: &Context<'_>) -> String {
         if self.list.is_empty() {
             return String::new();
         }
         let mut out = String::from("<p:custShowLst>");
         for (id, show) in self.list.iter().enumerate() {
+            if cx.over(out.len()) {
+                break;
+            }
             let _ = write!(
                 out,
                 "<p:custShow name=\"{}\" id=\"{id}\"><p:sldLst>",
                 esc(&show.name)
             );
             for slide in show.slides.iter().filter_map(|id| rels.get(id)) {
+                if cx.over(out.len()) {
+                    return out;
+                }
                 let _ = write!(out, "<p:sld r:id=\"{slide}\"/>");
             }
             out.push_str("</p:sldLst></p:custShow>");

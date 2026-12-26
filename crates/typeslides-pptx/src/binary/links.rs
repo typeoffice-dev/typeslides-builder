@@ -6,11 +6,9 @@ use std::collections::BTreeMap;
 use super::record::{Record, kind};
 use super::sheet::program_tag;
 use super::unread::Left;
-use super::xml::{Context, Rels, esc};
+use super::xml::{Context, Numbered, REL_HYPERLINK, Rels, esc};
 
 const REL_SLIDE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide";
-const REL_HYPERLINK: &str =
-    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink";
 
 /// What an action does (`InteractiveInfoActionEnum`).
 const NOTHING: u8 = 0;
@@ -298,17 +296,24 @@ fn target(
         FOLLOW_LINK => {
             let link = link?;
             if !link.address.is_empty() {
-                let (address, action) = match l.to {
-                    TO_PRESENTATION => (file_address(&link.address), other_show(&link.location)),
-                    TO_FILE => (file_address(&link.address), "ppaction://hlinkfile".into()),
-                    _ => (link.address.clone(), String::new()),
+                let action = match l.to {
+                    TO_PRESENTATION => other_show(&link.location),
+                    TO_FILE => "ppaction://hlinkfile".into(),
+                    _ => String::new(),
                 };
-                let target = if link.location.is_empty() {
-                    address
-                } else {
-                    format!("{address}#{}", link.location)
-                };
-                return Some((rels.add(REL_HYPERLINK, &target, true), action));
+                let file = matches!(l.to, TO_PRESENTATION | TO_FILE);
+                let number = Numbered::Hyperlink(l.hyperlink, file);
+                let rid = rels.numbered(number, REL_HYPERLINK, || {
+                    let address = match file {
+                        true => file_address(&link.address),
+                        false => link.address.clone(),
+                    };
+                    match link.location.as_str() {
+                        "" => address,
+                        location => format!("{address}#{location}"),
+                    }
+                });
+                return Some((rid, action));
             }
             // A place in this presentation: "slide identifier,slide number,title", where a
             // named one has no identifier.

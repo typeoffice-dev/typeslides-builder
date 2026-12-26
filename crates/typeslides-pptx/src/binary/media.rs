@@ -8,7 +8,7 @@ use super::links::file_address;
 use super::record::{Record, kind};
 use super::sounds::Sounds;
 use super::unread::Left;
-use super::xml::Rels;
+use super::xml::{Numbered, Rels};
 
 const REL_AUDIO: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/audio";
 const REL_VIDEO: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/video";
@@ -92,11 +92,11 @@ impl Media {
         Some(match self.named.get(&id)? {
             Ok(Source::Film(file)) => Ok(format!(
                 "<a:videoFile r:link=\"{}\"/>",
-                rels.add(REL_VIDEO, file, true)
+                rels.numbered(Numbered::Media(id), REL_VIDEO, || file.clone())
             )),
             Ok(Source::Sound(file)) => Ok(format!(
                 "<a:audioFile r:link=\"{}\"/>",
-                rels.add(REL_AUDIO, file, true)
+                rels.numbered(Numbered::Media(id), REL_AUDIO, || file.clone())
             )),
             Ok(Source::Held(sound)) => sounds
                 .attributes(*sound, rels)

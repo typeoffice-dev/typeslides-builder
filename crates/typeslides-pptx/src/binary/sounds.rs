@@ -77,11 +77,11 @@ impl<'a> Sounds<'a> {
     }
 
     /// The parts of the sounds a page plays.
-    pub fn played(&self) -> impl Iterator<Item = (String, Vec<u8>)> {
+    pub fn played(&self) -> impl Iterator<Item = (&str, &'a [u8])> {
         self.named
             .values()
             .filter(|s| s.played.get())
-            .map(|s| (s.part.clone(), s.data.to_vec()))
+            .map(|s| (s.part.as_str(), s.data))
     }
 }
 

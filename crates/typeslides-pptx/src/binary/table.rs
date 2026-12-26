@@ -1,7 +1,11 @@
 //! The table a group of shapes makes up ([MS-ODRAW] 2.3.4.36): a shape for each cell, whose
 //! edges give the grid, and a line for each border.
 
+use std::cell::Cell;
 use std::fmt::Write as _;
+use std::ops::Range;
+
+use typecore_package::limits::ReadLimits;
 
 use super::body::{anchoring, text_body, text_flow};
 use super::escher::prop;
@@ -84,10 +88,10 @@ impl Table {
         flags(group) & IS_TABLE != 0
     }
 
-    /// The table `group` makes up, of at most `most` places. None when its shapes are no table:
-    /// when cells overlap or leave a place of the grid empty, or when a shape is neither a cell
-    /// nor a border.
-    pub fn of(group: &Shape, most: usize) -> Option<Table> {
+    /// The table `group` makes up, of at most `most` places, for one of `steps` at each place and
+    /// at each place a line runs along. None when its shapes are no table: when cells overlap or
+    /// leave a place of the grid empty, or when a shape is neither a cell nor a border.
+    pub fn of(group: &Shape, most: usize, steps: &Cell<usize>) -> Option<Table> {
         let (borders, cells): (Vec<_>, Vec<_>) = group
             .children
             .iter()
@@ -104,18 +108,32 @@ impl Table {
         };
         let (x, y) = (edges(0), edges(1));
         let (columns, rows) = (x.len().checked_sub(1)?, y.len().checked_sub(1)?);
-        if columns == 0 || rows == 0 || columns.checked_mul(rows)? > most {
-            return None;
-        }
-        let mut places: Vec<Option<Place>> = vec![None; columns * rows];
+        let grid = columns.checked_mul(rows).filter(|grid| *grid <= most)?;
+        // Cells that do not cover as many places as the grid has are no table, however many they
+        // state by their edges: only a grid they may fill is made.
+        let mut spans: Vec<(usize, Range<usize>, Range<usize>)> = Vec::with_capacity(cells.len());
+        let mut covered = 0;
         for (cell, shape) in cells {
             let (from, to) = range(&x, shape.rect[0], shape.rect[2])?;
             let (top, bottom) = range(&y, shape.rect[1], shape.rect[3])?;
             if !shape.children.is_empty() || from == to || top == bottom {
                 return None;
             }
-            for row in top..bottom {
-                for column in from..to {
+            covered += (to - from) * (bottom - top);
+            if covered > grid {
+                return None;
+            }
+            spans.push((cell, from..to, top..bottom));
+        }
+        if grid == 0 || covered != grid {
+            return None;
+        }
+        take(steps, grid)?;
+        let mut places: Vec<Option<Place>> = vec![None; grid];
+        for (cell, across, down) in spans {
+            let span = (count(across.len())?, count(down.len())?);
+            for row in down.clone() {
+                for column in across.clone() {
                     let place = places.get_mut(row * columns + column)?;
                     // Two cells on one place end the reading, so no place is filled twice.
                     if place.is_some() {
@@ -123,9 +141,9 @@ impl Table {
                     }
                     *place = Some(Place {
                         cell: u32::try_from(cell).ok()?,
-                        span: (count(to - from)?, count(bottom - top)?),
-                        after_column: column > from,
-                        after_row: row > top,
+                        span,
+                        after_column: column > across.start,
+                        after_row: row > down.start,
                         borders: [None; 6],
                     });
                 }
@@ -137,9 +155,8 @@ impl Table {
             rows: widths(&y),
             right_to_left: flags(group) & RIGHT_TO_LEFT != 0,
         };
-        let mut steps = most;
         for (index, line) in borders {
-            table.border(u32::try_from(index).ok()?, line, (&x, &y), &mut steps)?;
+            table.border(u32::try_from(index).ok()?, line, (&x, &y), steps)?;
         }
         Some(table)
     }
@@ -150,14 +167,14 @@ impl Table {
         index: u32,
         line: &Shape,
         (x, y): (&[i64], &[i64]),
-        steps: &mut usize,
+        steps: &Cell<usize>,
     ) -> Option<()> {
         let [left, top, width, height] = line.rect;
         let (from, to) = range(x, left, width)?;
         let (above, below) = range(y, top, height)?;
         let columns = self.columns.len();
         let mut put = |row: usize, column: usize, side: Side| {
-            *steps = steps.checked_sub(1)?;
+            take(steps, 1)?;
             self.places.get_mut(row * columns + column)?.borders[side as usize] = Some(index);
             Some(())
         };
@@ -223,6 +240,12 @@ fn scaled(size: i64, drawn: i64, own: i64) -> i64 {
     i64::try_from(scaled).unwrap_or(size)
 }
 
+/// Takes `count` of `steps`; none where fewer are left.
+fn take(steps: &Cell<usize>, count: usize) -> Option<()> {
+    steps.set(steps.get().checked_sub(count)?);
+    Some(())
+}
+
 /// The indices of the edges `at` and `at + size` among `edges`.
 fn range(edges: &[i64], at: i64, size: i64) -> Option<(usize, usize)> {
     let from = edges.binary_search(&at).ok()?;
@@ -248,13 +271,20 @@ fn whole_units(height: i64) -> i64 {
 /// The bytes the shortest cell takes, which bounds how many a part can hold.
 const LEAST_CELL_BYTES: usize = 64;
 
+/// The steps all the tables of a presentation may take together ([`Table::of`]). A cell takes over
+/// two hundred bytes of the XML, for nine steps where two lines run along each of its sides, so no
+/// tables that can be written run out of them. Groups that turn out to be none take theirs too.
+pub(crate) fn steps(limits: &ReadLimits) -> usize {
+    usize::try_from(limits.total_xml_bytes / 16).unwrap_or(usize::MAX)
+}
+
 /// The table `group` makes up as the graphic of a frame, with the height of its rows together; none
 /// when its shapes are no table.
 pub(crate) fn graphic(group: &Shape, cx: &Context<'_>, rels: &mut Rels) -> Option<(String, i64)> {
     if !Table::is(group) {
         return None;
     }
-    let Some(table) = Table::of(group, cx.cap / LEAST_CELL_BYTES) else {
+    let Some(table) = Table::of(group, cx.cap / LEAST_CELL_BYTES, cx.table_steps) else {
         cx.leave(Left::Table);
         return None;
     };

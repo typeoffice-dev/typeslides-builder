@@ -1,6 +1,8 @@
 //! Text of a binary presentation: the characters, the paragraph and character runs of a
 //! `StyleTextPropAtom` and the levels of a `TxMasterStyleAtom` ([MS-PPT] 2.9).
 
+use std::sync::Arc;
+
 use super::further::FurtherFonts;
 use super::language::{Language, read_languages};
 use super::links::{TextLink, TextLinks};
@@ -385,6 +387,12 @@ fn read_levels(bytes: &[u8]) -> Vec<Run<Para>> {
         })
         .collect()
 }
+
+/// The last text type ([MS-PPT] 2.13.33 `TextTypeEnum`): no text takes the style of a further one.
+pub(crate) const LAST_TEXT_TYPE: u16 = 8;
+
+/// The styles of a master's texts by text type, those it takes from the document shared with it.
+pub(crate) type Styles = Vec<(u16, Arc<MasterStyle>)>;
 
 /// The levels of a master text style: paragraph and character properties per outline level.
 #[derive(Debug, Clone, Default)]

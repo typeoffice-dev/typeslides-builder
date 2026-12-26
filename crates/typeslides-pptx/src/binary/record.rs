@@ -5,6 +5,25 @@
 /// A record whose version is this holds records rather than data.
 const CONTAINER: u16 = 0xF;
 
+/// The most UTF-16 units of a name, an address or a description: the longest path there is
+/// ([MS-OSHARED] 2.3.7.8), which the longest text [MS-PPT] bounds, that of a comment (2.5.27), is
+/// shorter than. A page writes such a text again for every mention, so each is read up to here.
+pub(crate) const LONGEST_TEXT: usize = 32_767;
+
+/// The text of `units`, up to [`LONGEST_TEXT`] of them.
+pub(crate) fn text_of(units: impl Iterator<Item = u16>) -> String {
+    let mut units: Vec<u16> = units.take(LONGEST_TEXT).collect();
+    // The first half of a character whose second half is past the end stands for nothing.
+    if units.len() == LONGEST_TEXT
+        && units
+            .last()
+            .is_some_and(|unit| (0xD800..0xDC00).contains(unit))
+    {
+        units.pop();
+    }
+    String::from_utf16_lossy(&units)
+}
+
 /// One record: its header fields and the bytes after the header.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Record<'a> {
@@ -82,16 +101,10 @@ impl<'a> Record<'a> {
         None
     }
 
-    /// The UTF-16 text the data holds.
+    /// The UTF-16 text the data holds, up to [`LONGEST_TEXT`] units.
     pub fn string(&self) -> String {
-        let units: Vec<u16> = self
-            .data
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|unit| u16::from_le_bytes(*unit))
-            .collect();
-        String::from_utf16_lossy(&units)
+        let (units, _) = self.data.as_chunks::<2>();
+        text_of(units.iter().map(|unit| u16::from_le_bytes(*unit)))
     }
 
     pub fn u8(&self, at: usize) -> Option<u8> {
