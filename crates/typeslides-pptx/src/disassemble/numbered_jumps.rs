@@ -82,8 +82,8 @@ fn creation_id(slide: &Slide) -> Option<i64> {
         .find_map(|e| e.creation_id.as_deref()?.val)
 }
 
-/// `xml` with each numbered slide jump of an `a:hlinkClick`, an `a:hlinkHover` or an
-/// `a:hlinkMouseOver` made a relationship (added to `rels`) or `ppaction://noaction`; `None` when it holds none.
+/// `xml` with each numbered slide jump of a link ([`LINKS`]) made a relationship (added to `rels`)
+/// or `ppaction://noaction`; `None` when it holds none.
 fn rewrite(xml: &str, known: &[Known], rels: &mut Vec<Relationship>) -> Option<String> {
     let mut ids = Ids::of(rels);
     let mut out = String::with_capacity(xml.len());
