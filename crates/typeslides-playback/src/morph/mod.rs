@@ -10,6 +10,7 @@
 //! mixed from the one and the other inside that box ([`meeting`]).
 
 mod figure;
+mod look;
 mod meeting;
 pub(crate) mod outline;
 pub(crate) mod pair;
@@ -168,18 +169,22 @@ pub(crate) fn morph(
             items.push(placed(found_b, Affine::IDENTITY, q)?);
             continue;
         };
-        // By word or by letter, a paired text's units move one by one and the shape morphs
-        // without them; a drawing that holds no units morphs the text with its shape.
+        // By word or by letter, and by object where both sides hold the same text or only one side
+        // holds one, the text's units move one by one and the shape morphs without them; two texts
+        // that differ, and a drawing that holds no units, morph with their shape.
         let letters = option == MorphOption::ByChar;
+        let blank = |text: &str| text.trim().is_empty();
+        let apart =
+            option != MorphOption::ByObject || a.text == b.text || blank(&a.text) || blank(&b.text);
         let (split_a, units_a) = units::split(found_a, &format!("{FROM}{}", a.key), letters);
         let (split_b, units_b) = units::split(found_b, &b.key, letters);
-        let by_unit = option != MorphOption::ByObject && !units_a.is_empty() && !units_b.is_empty();
-        if option != MorphOption::ByObject && !by_unit && !(a.text.is_empty() && b.text.is_empty())
-        {
+        let drawn_apart = |text: &str, units: &[units::Unit]| blank(text) || !units.is_empty();
+        let by_unit = apart && drawn_apart(&a.text, &units_a) && drawn_apart(&b.text, &units_b);
+        if apart && !by_unit {
             approximated.push(Unplayed {
                 target: Some(b.key.clone()),
-                what: "a morph by word or by letter of a text drawn without its words or \
-                       letters apart, drawn by object",
+                what: "a morph of a text drawn without its words or letters apart, mixed with its \
+                       shape",
             });
         }
         let (found_a, found_b) = if by_unit {
@@ -289,19 +294,25 @@ fn lerp(x: f64, y: f64, q: f64) -> f64 {
     x + (y - x) * q
 }
 
+/// The turn from `a` to `b` degrees, the short way.
+fn short_way(a: f64, b: f64) -> f64 {
+    let turn = (b - a) % 360.0;
+    if turn > 180.0 {
+        turn - 360.0
+    } else if turn < -180.0 {
+        turn + 360.0
+    } else {
+        turn
+    }
+}
+
 /// The box between `a` and `b` at `q`, turned the short way.
 fn rest_between(a: &Rest, b: &Rest, q: f64) -> Rest {
-    let mut turn = (b.rot - a.rot) % 360.0;
-    if turn > 180.0 {
-        turn -= 360.0;
-    } else if turn < -180.0 {
-        turn += 360.0;
-    }
     Rest {
         cx: lerp(a.cx, b.cx, q),
         cy: lerp(a.cy, b.cy, q),
         w: lerp(a.w, b.w, q),
         h: lerp(a.h, b.h, q),
-        rot: a.rot + turn * q,
+        rot: a.rot + short_way(a.rot, b.rot) * q,
     }
 }

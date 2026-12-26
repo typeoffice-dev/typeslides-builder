@@ -204,7 +204,8 @@ the effects PowerPoint adds to that deck by `testing/powerpoint-probes/effects/e
 by object, word and letter between pairs of slides) with `--morph`, `playback-morph-pictures` (the
 same with pictures) with `--morph-pictures`, `playback-morph-kinds` (names on elements of one kind and
 of different kinds, lines, texts, crops, shadows and glows) by
-`testing/powerpoint-probes/morph-content/kinds.py`, `playback-timings` (click steps started at the
+`testing/powerpoint-probes/morph-content/kinds.py`, `playback-morph-parts` (texts, mirrored shapes and
+groups, and what lies under an outline that changes) by `parts.py` there, `playback-timings` (click steps started at the
 times a slide's TIMING tag records; each slide's `length_ms` is its `advTm`) with `--timings`, and the slide-show cases with `--show` (a trigger clicked after
 the last step) and `--triggers` (a trigger clicked again while it plays, and a trigger and the main
 step playing together). To make a case's references again, with

@@ -54,7 +54,7 @@ PowerPoint 16.114 (build 16.114.26101123).
   image and an ellipse to the ellipse of its colour.
 - Lines: a width and a dash cross-fade in place; a growing box keeps its line's width; a picture's line
   cross-fades and scales with the picture.
-- Text moves and scales with its shape; the words of a line that is wrapped anew go to their places one by one.
+- Text moves with its shape; the words of a line that is wrapped anew go to their places one by one (「Parts」).
 - Pictures: a crop moves evenly; a mirrored picture is squeezed through no width at all; a recolouring and an
   image filling its shape in another way cross-fade.
 - Effects: shadows cross-fade; a glow on one side only fades.
@@ -62,10 +62,13 @@ PowerPoint 16.114 (build 16.114.26101123).
 ### Parts
 
 `parts.py` asks what becomes of the parts of one element: its text where some of it stays, its mirroring, and
-what is drawn under and over an outline that changes.
+what is drawn under and over an outline that changes. The deck is the VRT case `playback-morph-parts`.
 
-- A shadow, a glow, a soft edge and a reflection stay under the outline all the way and cross-fade there; the
-  text stays over it. The glow of a rectangle and of the ellipse it becomes both show at the corners.
+- A shadow, a glow and a reflection stay under the outline all the way, and the text stays over it. The shadows of
+  a box that grows cross-fade. The glow of a rectangle that becomes an ellipse goes round the outline between the
+  two.
+- Two sets of the same dashes around a box that grows cross-fade. The line of a mirrored picture is squeezed flat
+  with the picture.
 - Where the outline itself changes (a red rectangle of 4 pt into a blue ellipse of 16 pt) one line is drawn, its
   width and its colour between the two. Only on one outline in both boxes do two lines cross-fade, each at its
   own width (「Kinds」).
@@ -79,6 +82,19 @@ what is drawn under and over an outline that changes.
   turns with it, its text does not.
 - A mirrored group is squeezed flat: its boxes stand at `1 - 2p` of their distance from the middle line, without
   perspective, as a mirrored picture does.
+
+- By object, two texts of the same characters go word by word, whatever their face, size, colour, bullets or
+  direction: each word goes from its place to the other, grows from its size to the other and takes the colour
+  between; in another face both drawings of it cross over at the size between. Bullets are no words: the two sets
+  cross-fade with the shape. Texts that differ anywhere, by one more word or by a paragraph parted in two,
+  cross-fade as a whole, each stretched into the box between, so an equal word stands there twice.
+- By word the words go the same way, matched wherever they stand: `AEH KMN` into `KMN AEH` lets them cross. A
+  word that a line breaks on one slide goes in two parts (`TV` and `W`).
+- A text that turns, by its direction (`vert`) or with its box, turns as one body about its middle, which goes in
+  a straight line: over a turn of 90 degrees the text cut out of the first frame and turned lies on every later
+  one, its middle within 0.7 pt of the line.
+- A text only one of the two shapes holds keeps its place and its size; it fades out over the first third of the
+  way or in over the last, as an element without a pair.
 
 ### Outlines
 

@@ -142,4 +142,4 @@ PAIRS = [
 
 
 if __name__ == "__main__":
-    write(sys.argv[1], PAIRS)
+    write(sys.argv[1], PAIRS, still=7)

@@ -356,18 +356,17 @@ fn a_morph_by_word_moves_each_matched_word_from_its_place_to_the_others() {
         !played
             .approximated
             .iter()
-            .any(|u| u.what.contains("by word")),
+            .any(|u| u.what.contains("words or letters")),
         "{:?}",
         played.approximated
     );
-    // Each word of the outgoing slide is drawn on its own, moving.
+    // Each word is drawn on its own, moving: once, for both slides draw it alike.
     let shape = &tb.targets()["2"].key;
-    let key = |slide: usize, w: usize| {
-        let k = shape.replacen(&d.slides[1].key, &d.slides[slide].key, 1);
-        word_key(&k, 0, w, 0)
-    };
-    assert!(holds(&played.frame.list, &format!("{FROM}{}", key(0, 0))));
-    assert!(holds(&played.frame.list, &format!("{FROM}{}", key(0, 1))));
+    for w in 0..2 {
+        let key = word_key(shape, 0, w, 0);
+        assert!(holds(&played.frame.list, &key));
+        assert!(!holds(&played.frame.list, &format!("{FROM}{key}")));
+    }
 }
 
 #[test]

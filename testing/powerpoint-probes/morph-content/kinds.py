@@ -215,8 +215,9 @@ def numbered(shapes):
     return re.sub(r"\{id\}", lambda _: str(next(ids)), "".join(shapes))
 
 
-def write(path, pairs):
-    """The deck of `pairs`, each a name, the morph's option and the shapes of its two slides, with its plan."""
+def write(path, pairs, still=3):
+    """The deck of `pairs`, each a name, the morph's option and the shapes of its two slides, with its plan.
+    `still` is the most the movie's compression moves a frame at rest, in levels of a thumbnail cell."""
     cases = vrt.paired_slides([(name, option, numbered(before), numbered(after)) for name, option, before, after in pairs])
     rels = relationships(
         ("rId1", LAYOUT_REL, "../slideLayouts/slideLayout1.xml"),
@@ -228,7 +229,7 @@ def write(path, pairs):
             "slides": [{"name": name, "background": background, "steps": steps, "transition_ms": ms,
                         **({"length_ms": ms} if ms else {} if ms is None else {"transition": "cut"})}
                        for name, background, steps, ms, _ in cases],
-            "step_ms": vrt.STEP_MS, "gap_ms": vrt.FILTER_GAP_MS, "transition_ms": vrt.TRANSITION_MS, "still": 3,
+            "step_ms": vrt.STEP_MS, "gap_ms": vrt.FILTER_GAP_MS, "transition_ms": vrt.TRANSITION_MS, "still": still,
         }, f, indent=1)
         f.write("\n")
 

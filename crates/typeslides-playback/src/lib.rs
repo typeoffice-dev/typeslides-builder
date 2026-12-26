@@ -131,6 +131,8 @@ mod morph_tests;
 #[cfg(test)]
 mod morph_turning_tests;
 #[cfg(test)]
+mod morph_words_tests;
+#[cfg(test)]
 mod mosaic_tests;
 #[cfg(test)]
 mod online_tests;
@@ -319,8 +321,8 @@ pub struct SlideTimeline {
     size: (f64, f64),
     /// The show's seed `rand` draws from ([`SlideTimeline::with_seed`]).
     seed: u64,
-    /// Whether the slide is entered by a morph by word or by letter, which moves the words or
-    /// letters of both slides one by one (`docs/design/playback.md`, 「모핑」).
+    /// Whether the slide is entered by a morph, which moves the words or letters of both slides one
+    /// by one (`docs/design/playback.md`, 「모핑」).
     morph_units: bool,
     /// The strokes drawn along the slide's recording ([`SlideTimeline::with_recorded_ink`]).
     ink: RecordedInk,
@@ -347,9 +349,7 @@ impl SlideTimeline {
         targets.extend(inherited.map(|shown| shown.targets).unwrap_or_default());
         let morph_units = matches!(
             Transition::into_slide(deck, slide).map(|t| t.kind),
-            Some(TransitionKind::Morph(
-                MorphOption::ByWord | MorphOption::ByChar
-            ))
+            Some(TransitionKind::Morph(_))
         );
         Ok(Self {
             timing,
@@ -515,27 +515,32 @@ impl SlideTimeline {
     /// `options` as they are, so its drawing at rest does not change.
     #[must_use]
     pub fn drawing<'o>(&self, options: &RenderOptions<'o>) -> RenderOptions<'o> {
+        let morphs = self.morph_units && self.holds_text();
         RenderOptions {
-            text_ranges: options.text_ranges || self.draws_text_ranges() || self.morph_units,
-            text_units: options.text_units || self.draws_text_units() || self.morph_units,
+            text_ranges: options.text_ranges || self.draws_text_ranges() || morphs,
+            text_units: options.text_units || self.draws_text_units() || morphs,
             graphic_parts: options.graphic_parts || self.draws_graphic_parts(),
             ..*options
         }
     }
 
-    /// Whether the slide is entered by a morph by word or by letter: its words or letters, and
-    /// the slide's before it, are drawn apart for the change ([`Self::drawing_into`]).
+    /// Whether a shape of the slide's own tree holds text, which a morph moves word by word.
+    fn holds_text(&self) -> bool {
+        self.elements.iter().any(|e| !e.text.is_empty())
+    }
+
+    /// Whether the slide is entered by a morph: its words and letters, and those of the slide
+    /// before it, are drawn apart for the change ([`Self::drawing_into`]).
     #[must_use]
     pub fn morphs_units(&self) -> bool {
         self.morph_units
     }
 
     /// [`Self::drawing`] for the slide as the outgoing side of the change into the slide whose
-    /// timeline is `into`: a morph by word or by letter into it moves this slide's words or
-    /// letters too, so they are drawn apart. The slide's drawing at rest for any other change
-    /// stays [`Self::drawing`]'s. An edit to `into`'s transition changes what this answers, and
-    /// a host that keeps drawings by the options they were drawn with draws this slide again
-    /// once, at the next change into `into`.
+    /// timeline is `into`: a morph into it moves this slide's words or letters too, so they are
+    /// drawn apart. The slide's drawing at rest for any other change stays [`Self::drawing`]'s. An
+    /// edit to `into`'s transition changes what this answers, and a host that keeps drawings by the
+    /// options they were drawn with draws this slide again once, at the next change into `into`.
     #[must_use]
     pub fn drawing_into<'o>(
         &self,
@@ -543,9 +548,10 @@ impl SlideTimeline {
         into: &SlideTimeline,
     ) -> RenderOptions<'o> {
         let own = self.drawing(options);
+        let morphs = into.morph_units && self.holds_text();
         RenderOptions {
-            text_ranges: own.text_ranges || into.morph_units,
-            text_units: own.text_units || into.morph_units,
+            text_ranges: own.text_ranges || morphs,
+            text_units: own.text_units || morphs,
             ..own
         }
     }

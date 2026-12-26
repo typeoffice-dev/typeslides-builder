@@ -965,20 +965,54 @@ playback-morph-kinds	s2-tr-t1495.png	17638	3275	morph by object of lines: lines 
 playback-morph-kinds	s2-tr-t505.png	17071	6744	morph by object of lines: lines of two widths or two dashes and one that comes are mixed, each at its own width, as in PowerPoint; the line of a box that grows is up to 30 % wider in PowerPoint while the box grows, and the edges of the picture's line in motion
 playback-morph-kinds	s3-k0-t610.png	6002	3288	still frame: 6002 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
 playback-morph-kinds	s4-k0-t1045.png	9330	5806	still frame: 9330 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
-playback-morph-kinds	s4-tr-t1000.png	57792	27932	morph by object of one text in both boxes: PowerPoint moves and scales its words one by one; here the two texts are mixed inside the moving box
-playback-morph-kinds	s4-tr-t1495.png	50994	16438	morph by object of one text in both boxes: PowerPoint moves and scales its words one by one; here the two texts are mixed inside the moving box
-playback-morph-kinds	s4-tr-t505.png	52212	40184	morph by object of one text in both boxes: PowerPoint moves and scales its words one by one; here the two texts are mixed inside the moving box
+playback-morph-kinds	s4-tr-t1000.png	19458	8177	morph by object of one text in both boxes: its words move and grow one by one, as in PowerPoint; the edges of the glyphs in motion
+playback-morph-kinds	s4-tr-t1495.png	15645	6916	morph by object of one text in both boxes: its words move and grow one by one, as in PowerPoint; the edges of the glyphs in motion
+playback-morph-kinds	s4-tr-t505.png	17303	8720	morph by object of one text in both boxes: its words move and grow one by one, as in PowerPoint; the edges of the glyphs in motion
 playback-morph-kinds	s5-k0-t545.png	12759	4863	still frame: 12759 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
 playback-morph-kinds	s6-k0-t1029.png	9660	1474	still frame: 9660 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
-playback-morph-kinds	s6-tr-t1511.png	27520	5504	morph of one name on elements of different kinds: groups, tables and pictures cross over as PowerPoint draws them; the line that becomes a rectangle and the text one slide lacks are drawn otherwise there
-playback-morph-kinds	s6-tr-t489.png	211884	13340	morph of one name on elements of different kinds: groups, tables and pictures cross over as PowerPoint draws them; the line that becomes a rectangle and the text one slide lacks are drawn otherwise there
-playback-morph-kinds	s6-tr-t984.png	80137	3966	morph of one name on elements of different kinds: groups, tables and pictures cross over as PowerPoint draws them; the line that becomes a rectangle and the text one slide lacks are drawn otherwise there
+playback-morph-kinds	s6-tr-t1511.png	25618	5504	morph of one name on elements of different kinds: groups, tables and pictures cross over as PowerPoint draws them; the line that becomes a rectangle takes another outline there, and a shape with nothing but a text grows into the ellipse there and fades in here
+playback-morph-kinds	s6-tr-t489.png	211694	11239	morph of one name on elements of different kinds: groups, tables and pictures cross over as PowerPoint draws them; the line that becomes a rectangle takes another outline there, and a shape with nothing but a text grows into the ellipse there and fades in here
+playback-morph-kinds	s6-tr-t984.png	77745	3966	morph of one name on elements of different kinds: groups, tables and pictures cross over as PowerPoint draws them; the line that becomes a rectangle takes another outline there, and a shape with nothing but a text grows into the ellipse there and fades in here
 playback-morph-kinds	s7-k0-t543.png	45236	2925	still frame: 45236 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
 playback-morph-kinds	s8-k0-t1087.png	42443	3375	still frame: 42443 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
 playback-morph-kinds	s8-tr-t1007.png	151135	55855	morph of pictures: a crop of another image moves in PowerPoint and is mixed in its place here; the others differ on the edges of the images
 playback-morph-kinds	s8-tr-t1502.png	148971	27306	morph of pictures: a crop of another image moves in PowerPoint and is mixed in its place here; the others differ on the edges of the images
 playback-morph-kinds	s8-tr-t512.png	151771	91248	morph of pictures: a crop of another image moves in PowerPoint and is mixed in its place here; the others differ on the edges of the images
 playback-morph-kinds	s9-k0-t544.png	5538	550	still frame: 5538 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s1-k0-t495.png	11142	5800	still frame: 11142 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s10-k0-t1013.png	11353	4586	still frame: 11353 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s10-tr-t1000.png	24747	9883	morph by object of mirrored shapes: each turns over before the camera and a group is squeezed flat, as in PowerPoint; the text of the mirrored triangle stands where the unmirrored one has it, and the edges in motion
+playback-morph-parts	s10-tr-t1495.png	26115	6226	morph by object of mirrored shapes: each turns over before the camera and a group is squeezed flat, as in PowerPoint; the text of the mirrored triangle stands where the unmirrored one has it, and the edges in motion
+playback-morph-parts	s10-tr-t505.png	22577	12050	morph by object of mirrored shapes: each turns over before the camera and a group is squeezed flat, as in PowerPoint; the text of the mirrored triangle stands where the unmirrored one has it, and the edges in motion
+playback-morph-parts	s11-k0-t545.png	53468	1061	still frame: 53468 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s12-k0-t1112.png	99468	3348	still frame: 99468 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s12-tr-t1000.png	192023	45384	morph by object of shapes with effects and lines: in PowerPoint the glow goes round the outline between the two, two sets of dashes cross-fade and the line of a mirrored picture is squeezed with it; here the two glows cross-fade, the dashes run along the box between and the picture's line keeps its box
+playback-morph-parts	s12-tr-t1495.png	188205	36179	morph by object of shapes with effects and lines: in PowerPoint the glow goes round the outline between the two, two sets of dashes cross-fade and the line of a mirrored picture is squeezed with it; here the two glows cross-fade, the dashes run along the box between and the picture's line keeps its box
+playback-morph-parts	s12-tr-t505.png	154626	57535	morph by object of shapes with effects and lines: in PowerPoint the glow goes round the outline between the two, two sets of dashes cross-fade and the line of a mirrored picture is squeezed with it; here the two glows cross-fade, the dashes run along the box between and the picture's line keeps its box
+playback-morph-parts	s13-k0-t358.png	0	0	still frame: the slide drawn within the movie's compression error
+playback-morph-parts	s13-tr-t235.png	2000632	2664	fade transition into the closing still slide; the movie's last transition runs a little behind (movie end)
+playback-morph-parts	s13-tr-t500.png	2037192	584	fade transition into the closing still slide; the movie's last transition runs a little behind (movie end)
+playback-morph-parts	s13-tr-t763.png	1906406	0	fade transition into the closing still slide; the movie's last transition runs a little behind (movie end)
+playback-morph-parts	s2-k0-t1018.png	19537	11633	still frame: 19537 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s2-tr-t1007.png	52605	11124	morph by object of texts that differ, mixed whole in the moving box, and of one text in other formats, moved word by word, as in PowerPoint; the edges of the glyphs in motion, and a bullet, which starts from another place there
+playback-morph-parts	s2-tr-t1502.png	39500	13190	morph by object of texts that differ, mixed whole in the moving box, and of one text in other formats, moved word by word, as in PowerPoint; the edges of the glyphs in motion, and a bullet, which starts from another place there
+playback-morph-parts	s2-tr-t512.png	40343	11221	morph by object of texts that differ, mixed whole in the moving box, and of one text in other formats, moved word by word, as in PowerPoint; the edges of the glyphs in motion, and a bullet, which starts from another place there
+playback-morph-parts	s3-k0-t545.png	10479	5972	still frame: 10479 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s4-k0-t1012.png	25598	16844	still frame: 25598 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s4-tr-t1000.png	36299	14414	morph by word: each word moves, grows and turns to its place, as in PowerPoint; the edges of the glyphs in motion
+playback-morph-parts	s4-tr-t1495.png	35058	16440	morph by word: each word moves, grows and turns to its place, as in PowerPoint; the edges of the glyphs in motion
+playback-morph-parts	s4-tr-t505.png	26655	11205	morph by word: each word moves, grows and turns to its place, as in PowerPoint; the edges of the glyphs in motion
+playback-morph-parts	s5-k0-t545.png	10514	5968	still frame: 10514 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s6-k0-t1046.png	26005	17305	still frame: 26005 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s6-tr-t1494.png	35834	16867	morph by letter: each letter moves, grows and turns to its place, as in PowerPoint; the edges of the glyphs in motion
+playback-morph-parts	s6-tr-t504.png	27934	12117	morph by letter: each letter moves, grows and turns to its place, as in PowerPoint; the edges of the glyphs in motion
+playback-morph-parts	s6-tr-t999.png	37443	14749	morph by letter: each letter moves, grows and turns to its place, as in PowerPoint; the edges of the glyphs in motion
+playback-morph-parts	s7-k0-t543.png	6998	4073	still frame: 6998 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s8-k0-t1013.png	7178	4054	still frame: 7178 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
+playback-morph-parts	s8-tr-t1000.png	9311	3334	morph by object of a text that comes, goes or is written another way: as in PowerPoint; the edges of the glyphs in motion
+playback-morph-parts	s8-tr-t1495.png	8710	4128	morph by object of a text that comes, goes or is written another way: as in PowerPoint; the edges of the glyphs in motion
+playback-morph-parts	s8-tr-t505.png	8273	3911	morph by object of a text that comes, goes or is written another way: as in PowerPoint; the edges of the glyphs in motion
+playback-morph-parts	s9-k0-t544.png	6247	969	still frame: 6247 pixels on the edges of the shapes, the text and the images, drawn by another rasteriser
 playback-morph-pictures	s1-k0-t495.png	17399	1837	still frame: the edges between the colours inside the pictures, a pixel wide, where the image is scaled and the movie keeps its colour at half the size
 playback-morph-pictures	s2-k0-t1028.png	29669	3015	still frame: the edges between the colours inside the pictures, a pixel wide, where the image is scaled and the movie keeps its colour at half the size
 playback-morph-pictures	s2-tr-t1512.png	37794	13479	morph of pictures that swap places and one that turns: edges of pictures in motion (the frame's time read to within half a frame), at most 9 px of a way of 1280
