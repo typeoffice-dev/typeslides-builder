@@ -1,8 +1,8 @@
 //! Reading refuses a package past its read limits, within a time and memory bound: a package
 //! larger than the input limit, a part that inflates far past its size, an XML part past the
 //! XML part limit, XML parts past the package's XML limit together, a package ending in more
-//! end records than the limit, a central directory of more entries than the limit, a
-//! relationships part of more relationships than the limit.
+//! end records than the limit, a central directory of more entries than the limit, an entry whose
+//! name is longer than the limit, a relationships part of more relationships than the limit.
 
 use std::io::{Cursor, Write};
 use std::sync::{Mutex, MutexGuard};
@@ -10,9 +10,9 @@ use std::time::{Duration, Instant};
 
 use typecore_alloc_count::{Counting, bytes_alive, peak_bytes, reset_peak};
 use typecore_package::deferred::PackageOrigin;
-use typecore_package::{Limit, LimitExceeded, ReadLimits};
+use typecore_package::{Limit, LimitExceeded, NAME_BYTES, ReadLimits};
 use typeslides_pptx::clipboard::{ClipError, read_clip_with};
-use typeslides_pptx::{Package, PptxError, read, read_deferred, read_with};
+use typeslides_pptx::{PptxError, read, read_deferred, read_with};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
@@ -64,7 +64,7 @@ fn bomb(size: u64) -> Vec<u8> {
     ])
 }
 
-fn limit_of(result: Result<Package, PptxError>) -> LimitExceeded {
+fn limit_of<T>(result: Result<T, PptxError>) -> LimitExceeded {
     match result {
         Err(PptxError::Limit(e)) => e,
         Err(e) => panic!("refused, but not by a read limit: {e}"),
@@ -404,9 +404,9 @@ fn with_end_records(mut bytes: Vec<u8>, records: usize) -> Vec<u8> {
 #[test]
 fn a_directory_further_from_the_end_than_the_limit_is_refused_before_it_is_parsed() {
     let _one = one_at_a_time();
-    // 64 entries of 64,000-byte names: a directory of about 4 MiB, the names held twice over
+    // 1,024 entries of 4,000-byte names: a directory of about 4 MiB, the names held twice over
     // per parse.
-    let bytes = long_names(64, 64_000);
+    let bytes = long_names(1_024, 4_000);
     let limits = ReadLimits {
         directory_bytes: 2 * MIB,
         ..ReadLimits::default()
@@ -429,7 +429,7 @@ fn a_directory_further_from_the_end_than_the_limit_is_refused_before_it_is_parse
 fn end_records_up_to_the_limit_over_a_directory_within_its_limit_cost_a_bounded_multiple_of_it() {
     let _one = one_at_a_time();
     let records = usize::try_from(ReadLimits::default().end_records).unwrap();
-    let bytes = with_end_records(long_names(64, 64_000), records);
+    let bytes = with_end_records(long_names(1_024, 4_000), records);
     let directory = bytes.len() - central_headers(&bytes)[0];
     let limits = ReadLimits {
         directory_bytes: directory as u64,
@@ -444,6 +444,23 @@ fn end_records_up_to_the_limit_over_a_directory_within_its_limit_cost_a_bounded_
         peak < 3 * directory,
         "{peak} bytes for a directory of {directory} bytes and {records} end records"
     );
+}
+
+#[test]
+fn a_package_with_an_entry_name_past_the_limit_is_refused() {
+    let _one = one_at_a_time();
+    let longest = usize::try_from(NAME_BYTES).unwrap();
+    assert!(read(&long_names(1, longest)).is_ok());
+    // What leads from such a part would each state its folder again.
+    let bytes = long_names(1, longest + 1);
+    let origin = PackageOrigin::Memory(bytes.clone().into());
+    let deferred = read_deferred(origin, &ReadLimits::default());
+    for e in [limit_of(read(&bytes)), limit_of(deferred)] {
+        assert_eq!(
+            (e.limit, e.part, e.bound),
+            (Limit::NameBytes, None, NAME_BYTES)
+        );
+    }
 }
 
 #[test]

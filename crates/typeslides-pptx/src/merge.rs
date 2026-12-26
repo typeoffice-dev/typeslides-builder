@@ -415,13 +415,13 @@ pub fn merge_parts(
             let ext = extension(o);
             match original_parsed.defaults.get(&ext) {
                 Some(d) if *d == ct => {}
-                None if edited_types.defaults.get(&ext) == Some(&ct)
+                None if edited_types.defaults.get(&ext).is_some_and(|d| *d == ct)
                     && !defaults.iter().any(|(x, _)| *x == ext) =>
                 {
-                    defaults.push((ext, ct));
+                    defaults.push((ext, ct.to_string()));
                 }
                 None if defaults.iter().any(|(x, c)| *x == ext && *c == ct) => {}
-                _ => wanted.push((format!("/{o}"), ct)),
+                _ => wanted.push((format!("/{o}"), ct.to_string())),
             }
         }
         let gone: BTreeSet<String> = removed.iter().map(|o| format!("/{o}")).collect();
@@ -900,11 +900,11 @@ impl ContentTypes {
     }
 
     /// The content type of the part `name`.
-    pub(crate) fn of(&self, name: &str) -> Option<String> {
+    pub(crate) fn of(&self, name: &str) -> Option<&str> {
         self.overrides
             .get(&format!("/{name}"))
             .or_else(|| self.defaults.get(&extension(name)))
-            .cloned()
+            .map(String::as_str)
     }
 }
 

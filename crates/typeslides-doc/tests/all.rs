@@ -29,6 +29,7 @@ mod deck_folder;
 mod deck_folder_confined;
 mod deck_parts;
 mod deck_records;
+mod deep_decks;
 mod default_geometry;
 mod design_hash;
 mod diagnostics;

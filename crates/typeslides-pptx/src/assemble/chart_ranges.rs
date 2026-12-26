@@ -214,7 +214,7 @@ fn formulas(chart_xml: &str, elements: &[&str]) -> Result<Vec<String>, String> {
 fn used_ranges(xlsx: &[u8], limits: &ReadLimits) -> Result<BTreeMap<String, Used>, String> {
     let mut entries = Entries::open(xlsx, limits).map_err(|e| e.to_string())?;
     let mut entry = |name: &str| -> Result<Option<Vec<u8>>, String> {
-        entries.get(name).map_err(|e| e.to_string())
+        entries.xml(name).map_err(|e| e.to_string())
     };
     let book_name = entry("_rels/.rels")?
         .and_then(|rels| {
