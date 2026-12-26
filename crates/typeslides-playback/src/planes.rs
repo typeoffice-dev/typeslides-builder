@@ -18,7 +18,8 @@ use typecore_render::merge::prefixed;
 
 use crate::cards::{self, Pose};
 use crate::error::PlaybackError;
-use crate::layers::{Parts, Plane, black, flat, laid, layer, mirrored, scaled_about};
+use crate::flip::darkening;
+use crate::layers::{Parts, Plane, black, darkened, flat, laid, layer, mirrored, scaled_about};
 use crate::masks::{cosine, cosine_stops, mask_along, span};
 use crate::morph;
 use crate::solid::{Camera, Point3};
@@ -151,7 +152,7 @@ pub(crate) fn compose(
                 };
                 scene.parted(behind, &a.whole(), (&b.whole(), 1.0), &leaves, u)
             }
-            Planes::Window { level } => scene.with_backgrounds(a, b, u, |behind, a, b| {
+            Planes::Window { level } => scene.with_backgrounds(a, b, waved(u), |behind, a, b| {
                 let leaves = Leaves {
                     travel: FLIGHT * bounds.height,
                     level,
@@ -160,7 +161,7 @@ pub(crate) fn compose(
             }),
             Planes::Flythrough { inward, bounce } => {
                 let way = if bounce { bouncing(u) } else { eased(u) };
-                scene.with_backgrounds(a, b, u, |behind, a, b| {
+                scene.with_backgrounds(a, b, waved(u), |behind, a, b| {
                     scene.flown(behind, a, b, signed(FLIGHT * bounds.height, inward), u, way)
                 })
             }
@@ -169,7 +170,7 @@ pub(crate) fn compose(
                 let travel = signed(EYE * bounds.height, inward);
                 scene.flown(behind, &a.whole(), &b.whole(), travel, 1.0, eased(u))
             }
-            Planes::Conveyor { .. } => scene.with_backgrounds(a, b, u, |mut out, a, b| {
+            Planes::Conveyor { .. } => scene.with_backgrounds(a, b, waved(u), |mut out, a, b| {
                 let belt = Belt::at(0.2 * bounds.height, u);
                 out.extend(scene.hung(b, &belt, belt.incoming(bounds))?);
                 out.extend(scene.hung(a, &belt, belt.outgoing(bounds))?);
@@ -188,36 +189,44 @@ pub(crate) fn compose(
                     u,
                 );
                 if content {
-                    scene
-                        .with_backgrounds(a, b, u, |behind, a, b| scene.prism(behind, a, b, &prism))
+                    scene.with_backgrounds(a, b, waved(u), |behind, a, b| {
+                        scene.prism(behind, [a, b], &prism, |items, dark| {
+                            Ok((vec![darkened(items.to_vec(), dark, bounds)?], 0.0))
+                        })
+                    })
                 } else {
-                    scene.prism(vec![black(bounds)?], &a.whole(), &b.whole(), &prism)
+                    let (a, b) = (a.whole(), b.whole());
+                    scene.prism(vec![black(bounds)?], [&a, &b], &prism, |items, dark| {
+                        Ok((items.to_vec(), dark))
+                    })
                 }
             }
-            Planes::Pan { toward } => scene.with_backgrounds(a, b, u, |mut out, a, b| {
-                let (x, y) = match toward {
-                    Toward::Left | Toward::LeftUp | Toward::LeftDown => (-bounds.width, 0.0),
-                    Toward::Right | Toward::RightUp | Toward::RightDown => (bounds.width, 0.0),
-                    Toward::Up => (0.0, -bounds.height),
-                    Toward::Down => (0.0, bounds.height),
-                };
+            Planes::Pan { toward } => {
                 let gone = morph::progress(u);
-                for (items, way) in [(b, gone - 1.0), (a, gone)] {
-                    out.push(layer(
-                        items.to_vec(),
-                        Affine::translate(x * way, y * way),
-                        1.0,
-                    )?);
-                }
-                Ok(out)
-            }),
+                scene.with_backgrounds(a, b, gone, |mut out, a, b| {
+                    let (x, y) = match toward {
+                        Toward::Left | Toward::LeftUp | Toward::LeftDown => (-bounds.width, 0.0),
+                        Toward::Right | Toward::RightUp | Toward::RightDown => (bounds.width, 0.0),
+                        Toward::Up => (0.0, -bounds.height),
+                        Toward::Down => (0.0, bounds.height),
+                    };
+                    for (items, way) in [(b, gone - 1.0), (a, gone)] {
+                        out.push(layer(
+                            items.to_vec(),
+                            Affine::translate(x * way, y * way),
+                            1.0,
+                        )?);
+                    }
+                    Ok(out)
+                })
+            }
             Planes::Reveal {
                 through_black: true,
                 ..
             } => scene.revealed_from_black(a, b, u),
-            Planes::Reveal { .. } => {
-                scene.with_backgrounds(a, b, u, |behind, a, b| scene.revealed(behind, a, b, u))
-            }
+            Planes::Reveal { .. } => scene.with_backgrounds(a, b, waved(u), |behind, a, b| {
+                scene.revealed(behind, a, b, u)
+            }),
             Planes::Flip { .. } => {
                 let (pose, incoming) = cards::flip(u, scene.aspect());
                 let shown = if incoming { b } else { a };
@@ -338,17 +347,18 @@ impl Scene {
         Self { bounds, camera }
     }
 
-    /// The slides' backgrounds cross-fading on a half cosine, and over them what `content` makes of the rest.
+    /// The slides' backgrounds, the incoming one `shown` so far over the other, and over them what
+    /// `content` makes of the rest.
     fn with_backgrounds(
         &self,
         a: &Parts,
         b: &Parts,
-        u: f64,
+        shown: f64,
         content: impl FnOnce(Vec<Item>, &[Item], &[Item]) -> Result<Vec<Item>, PlaybackError>,
     ) -> Result<Vec<Item>, PlaybackError> {
         let behind = vec![
             layer(a.background.clone(), Affine::IDENTITY, 1.0)?,
-            layer(b.background.clone(), Affine::IDENTITY, waved(u))?,
+            layer(b.background.clone(), Affine::IDENTITY, shown)?,
         ];
         content(behind, &a.content, &b.content)
     }
@@ -603,22 +613,32 @@ impl Scene {
         )))
     }
 
-    /// The slides on two neighbouring faces of `prism`.
+    /// The slides on two neighbouring faces of `prism`, each in the light a face takes that leans so
+    /// far: `lit` gives what stands on a face and how dark the face itself is, for how dark both are
+    /// to be together.
     fn prism(
         &self,
         behind: Vec<Item>,
-        a: &[Item],
-        b: &[Item],
+        slides: [&[Item]; 2],
         prism: &Prism,
+        lit: impl Fn(&[Item], f64) -> Result<(Vec<Item>, f64), PlaybackError>,
     ) -> Result<Vec<Item>, PlaybackError> {
         let r = self.bounds;
         let centre = Point3::new(self.camera.centre.x, self.camera.centre.y, prism.axis);
         let front = flat(r, prism.axis + prism.face);
         let mut out = behind;
-        for (items, turn) in [a, b].into_iter().zip(prism.turns) {
+        for (items, turn) in slides.into_iter().zip(prism.turns) {
             let corners = front.map(|p| p.turned(prism.level, centre, turn));
             if self.camera.sees_front(&corners) {
-                out.extend(self.plane(items, r, corners, 1.0)?);
+                let (items, shade) = lit(items, darkening(turn.to_radians()))?;
+                let plane = Plane {
+                    from: r,
+                    corners,
+                    cells: CELLS,
+                    shade,
+                    opacity: 1.0,
+                };
+                out.extend(laid(&self.camera, &items, r, &plane)?);
             }
         }
         Ok(out)
