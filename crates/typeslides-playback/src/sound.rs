@@ -170,7 +170,8 @@ pub struct LinkFeedback {
     pub sound: Option<EffectSound>,
     /// Whether it stops the sound playing (`endSnd`).
     pub stops_sound: bool,
-    /// Whether the shape is highlighted while clicked (`highlightClick`).
+    /// Whether the shape is highlighted (`highlightClick`): while clicked, or while the pointer is
+    /// over it for a link of the pointer.
     pub highlight: bool,
     /// Whether the hyperlink plays and pauses the shape's media (`ppaction://media`).
     pub media: bool,
