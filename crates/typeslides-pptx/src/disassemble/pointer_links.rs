@@ -18,7 +18,10 @@ pub(super) fn left_to_a_click(slide: &str, xml: &str, rels: &[Relationship]) -> 
     let mut found: BTreeMap<&'static str, usize> = BTreeMap::new();
     for element in FOR_THE_POINTER {
         for (at, _) in xml.match_indices(element) {
-            let tag = xml[at..].split('>').next().unwrap_or_default();
+            // A start tag holds no `<`. What stands in the text of an element kept as it was read
+            // may have the look of one that never ends.
+            let tag = &xml[at + 1..];
+            let tag = tag.split(['<', '>']).next().unwrap_or_default();
             if let Some(what) = outside(tag, rels) {
                 *found.entry(what).or_default() += 1;
             }
@@ -70,6 +73,22 @@ mod tests {
     use typecore_model::relationship::RelKind;
 
     use super::*;
+
+    #[test]
+    fn what_only_looks_like_a_link_is_read_up_to_the_next_element() {
+        let rels = [Relationship {
+            id: "rId1".into(),
+            kind: RelKind::Hyperlink,
+            target: RelTarget::External("https://example.com/".into()),
+        }];
+        let text = format!(
+            r#"<x><![CDATA[{} r:id="rId1"]]></x>"#,
+            "<a:hlinkHover ".repeat(1000)
+        );
+        // Only the last holds the attribute; read up to the next `>`, all of them would.
+        let line = left_to_a_click("slide1", &text, &rels).expect("the last one");
+        assert!(line.contains("an address or a file (1)"), "{line}");
+    }
 
     #[test]
     fn only_what_leaves_the_presentation_is_told_of() {
