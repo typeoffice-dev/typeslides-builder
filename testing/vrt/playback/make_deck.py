@@ -8,7 +8,7 @@ Every slide advances by itself (`advTm`) and every click step is separated from 
 still frames, so the reference tool finds each step and transition as one run of changing frames.
 
 Usage: python3 -I make_deck.py <out.pptx> [--filters | --shapes | --shapes-b | --shaped | --p14 |
---presets | --presets-mirrored | --random | --builds | --measures | --morph | --morph-pictures |
+--p14-options | --presets | --presets-mirrored | --random | --builds | --measures | --morph | --morph-pictures |
 --show | --triggers | --pointer | --opening | --colours | --units | --iterated | --directions |
 --conditions | --motion | --trees | --graphics | --diagrams <authored.pptx> | --chartex | --layouts | --timings | --cuts]; also writes
 <out without .pptx>.json, the slides with their backgrounds, the length of each click step, the
@@ -35,8 +35,8 @@ playback-directions deck: colour changes either way round the hue circle and in 
 ended with its first child, and the `image` filter. `--motion` writes the playback-motion deck: a
 motion path turned about a centre, in a fixed edit mode and from the slide's origin, and text
 grown with and without `zoomContents`. `--shapes` and `--shapes-b` write the shaped filter decks,
-`--shaped`, `--p14`, `--presets` and `--random` the shaped, PowerPoint 2010, preset and random
-transition decks, `--presets-mirrored` the presets with `invX`, `invY` or both. `--trees` writes the
+`--shaped`, `--p14`, `--p14-options`, `--presets` and `--random` the shaped, PowerPoint 2010, preset
+and random transition decks, `--presets-mirrored` the presets with `invX`, `invY` or both. `--trees` writes the
 timing-tree deck (after effects, end conditions, p:endSync, a time filter), `--graphics`, `--diagrams` and `--chartex` the chart, SmartArt and extended chart
 build decks, `--layouts` the layout and master timing deck. `--timings` writes the
 playback-timings deck: click steps PowerPoint replays at the times a slide's TIMING tag records,
@@ -701,6 +701,34 @@ P14 = [
     ("shred", '<p14:shred pattern="strip" dir="in"/>'),
     ("reveal", '<p14:reveal thruBlk="0" dir="l"/>'),
     ("wheel-reverse", '<p14:wheelReverse spokes="1"/>'),
+]
+
+# Their other options, as many as `background` tells apart.
+P14_OPTIONS = [
+    ("vortex-l", '<p14:vortex dir="l"/>'),
+    ("vortex-u", '<p14:vortex dir="u"/>'),
+    ("vortex-d", '<p14:vortex dir="d"/>'),
+    ("switch-l", '<p14:switch dir="l"/>'),
+    ("flip-l", '<p14:flip dir="l"/>'),
+    ("ripple-ld", '<p14:ripple dir="ld"/>'),
+    ("ripple-ru", '<p14:ripple dir="ru"/>'),
+    ("prism-r", '<p14:prism dir="r"/>'),
+    ("prism-u", '<p14:prism dir="u"/>'),
+    ("prism-content-l", '<p14:prism dir="l" isContent="1"/>'),
+    ("prism-inverted-l", '<p14:prism dir="l" isInverted="1"/>'),
+    ("prism-both-u", '<p14:prism dir="u" isContent="1" isInverted="1"/>'),
+    ("doors-horz", '<p14:doors dir="horz"/>'),
+    ("window-horz", '<p14:window dir="horz"/>'),
+    ("ferris-r", '<p14:ferris dir="r"/>'),
+    ("gallery-r", '<p14:gallery dir="r"/>'),
+    ("conveyor-r", '<p14:conveyor dir="r"/>'),
+    ("pan-l", '<p14:pan dir="l"/>'),
+    ("glitter-r", '<p14:glitter dir="r" pattern="diamond"/>'),
+    ("glitter-u", '<p14:glitter dir="u" pattern="diamond"/>'),
+    ("glitter-hexagon-l", '<p14:glitter dir="l" pattern="hexagon"/>'),
+    ("glitter-hexagon-u", '<p14:glitter dir="u" pattern="hexagon"/>'),
+    ("warp-out", '<p14:warp dir="out"/>'),
+    ("flythrough-bounce-out", '<p14:flythrough dir="out" hasBounce="1"/>'),
 ]
 
 # The p15:prstTrans presets of PowerPoint 2013.
@@ -2424,6 +2452,7 @@ def main(path, mode=None, authored=None):
             "--shapes-b": lambda: shape_slides(1),
             "--shaped": lambda: transition_slides(SHAPED),
             "--p14": lambda: transition_slides(P14, "p14"),
+            "--p14-options": lambda: transition_slides(P14_OPTIONS, "p14"),
             "--presets": lambda: transition_slides(PRESETS, "p15"),
             "--presets-mirrored": lambda: transition_slides(PRESETS_MIRRORED, "p15"),
             "--random": lambda: transition_slides([(f"random-{i}", "<p:random/>") for i in range(1, 25)]),
