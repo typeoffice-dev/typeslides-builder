@@ -37,7 +37,8 @@ pub(super) enum Turn {
 }
 
 impl Turn {
-    /// How `a` turns into `b`. A picture is none of it: its corners go to their places by themselves.
+    /// How `a` turns into `b`. A picture is none of it: its corners go to their places by themselves
+    /// ([`corners`]).
     pub fn between(a: &Element, b: &Element) -> Self {
         let (from, into) = (a.mirrored, b.mirrored);
         match b.kind {
@@ -121,6 +122,25 @@ impl Turn {
         let cells = face(&camera(bounds), area, corners, (PIECES, PIECES), 0.0);
         let source = Group::new(vec![upright]);
         Ok(vec![Item::Warp(Warp::new(source, area, cells)?)])
+    }
+}
+
+/// The box of `b` as its corners stand beside those of `a`: of a picture that only one of the two
+/// mirrors, the width or the height is below zero, so that the box between passes through nothing and
+/// all the picture draws is squeezed with it, its line too.
+pub(super) fn corners(a: &Element, b: &Element) -> Rest {
+    let ways = apart(a.mirrored, b.mirrored);
+    let turned = |way: bool, side: f64| {
+        if way && b.kind == Kind::Picture {
+            -side
+        } else {
+            side
+        }
+    };
+    Rest {
+        w: turned(ways.across, b.rest.w),
+        h: turned(ways.down, b.rest.h),
+        ..b.rest
     }
 }
 

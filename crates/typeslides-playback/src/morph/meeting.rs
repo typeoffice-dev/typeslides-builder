@@ -12,7 +12,7 @@ use super::outline::{self, Met, Unmet};
 use super::pair::Kind;
 use super::parts::{Part, items, parts};
 use super::picture;
-use super::turning::Turn;
+use super::turning::{self, Turn};
 use super::{Element, Found, faded, placed, rest_between, unit_to_slide};
 use crate::error::PlaybackError;
 use crate::targets::Rest;
@@ -54,7 +54,10 @@ pub(super) fn paired(
     q: f64,
     budget: &mut usize,
 ) -> Result<(Vec<Item>, Option<&'static str>), PlaybackError> {
-    let (a_rest, b_rest) = (&a.element.rest, &b.element.rest);
+    let (a_rest, b_rest) = (
+        &a.element.rest,
+        &turning::corners(a.element, b.element),
+    );
     let (Some(a_unit), Some(b_unit)) = (
         unit_to_slide(a_rest).inverse(),
         unit_to_slide(b_rest).inverse(),

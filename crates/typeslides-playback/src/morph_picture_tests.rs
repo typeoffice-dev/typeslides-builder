@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
-    Alpha, Clip, DisplayList, EdgeMode, Fill, FillRule, Group, ImageData, Item, NodeKey, Paint,
+    Affine, Alpha, Clip, DisplayList, EdgeMode, Fill, FillRule, Group, ImageData, Item, NodeKey, Paint,
     Path, PathItem, Picture, Rect, Stroke,
 };
 
@@ -102,7 +102,12 @@ pub(crate) fn row(a: (&Frame, Rect), b: (&Frame, Rect), u: f64, y: usize) -> Vec
         element("!!p", Kind::Picture, a.1),
         element("!!p", Kind::Picture, b.1),
     );
-    let played = morph(a.0, b.0, (&[from], &[into]), MorphOption::ByObject, u).expect("morphs");
+    row_between((a.0, from), (b.0, into), u, y)
+}
+
+/// The pixels along the row `y` of the morph of one element into the other at `u`.
+fn row_between(a: (&Frame, Element), b: (&Frame, Element), u: f64, y: usize) -> Vec<[u8; 3]> {
+    let played = morph(a.0, b.0, (&[a.1], &[b.1]), MorphOption::ByObject, u).expect("morphs");
     played.frame.list.validate().expect("a valid list");
     let (pixels, width, _) = raster(&played);
     let width = width as usize;
@@ -194,6 +199,49 @@ fn two_images_and_what_stands_with_a_picture_are_mixed() {
     assert!(near(one[99], BLACK), "{:?}", one[99]);
     assert!(near(one[95], [128, 128, 128]), "{:?}", one[95]);
     assert!(near(one[105], [128, 0, 0]), "{:?}", one[105]);
+}
+
+#[test]
+fn the_line_of_a_picture_is_squeezed_with_it_while_it_turns_to_its_mirrored_side() {
+    let area = Rect::new(100.0, 20.0, 100.0, 60.0);
+    let lined = |mirrored: bool| {
+        slide(WHITE, move |l| {
+            let line = Stroke::new(solid(BLACK), 8.0).expect("a line");
+            let mut turned = Group::new(vec![
+                picture(l, halves(RED, BLUE), area, None),
+                Item::Path(PathItem::stroked(
+                    Path::rect(area).expect("a rectangle"),
+                    line,
+                )),
+            ]);
+            if mirrored {
+                turned.transform = Affine::new([-1.0, 0.0, 0.0, 1.0, 300.0, 0.0]);
+            }
+            vec![Item::Group(turned)]
+        })
+    };
+    let (a, b) = (lined(false), lined(true));
+    let (from, mut into) = (
+        element("!!p", Kind::Picture, area),
+        element("!!p", Kind::Picture, area),
+    );
+    into.mirrored.across = true;
+    // The progress is 0.25 at a fifth of the time, and the drawing half as wide: 125 to 175, its
+    // line 2 px to each side of that.
+    let drawn = row_between((&a, from), (&b, into), 0.2, 50);
+    for (x, expected) in [
+        (100, WHITE),
+        (121, WHITE),
+        (124, BLACK),
+        (125, BLACK),
+        (129, RED),
+        (145, RED),
+        (155, BLUE),
+        (174, BLACK),
+        (178, WHITE),
+    ] {
+        assert!(near(drawn[x], expected), "{x}: {:?}", drawn[x]);
+    }
 }
 
 #[test]

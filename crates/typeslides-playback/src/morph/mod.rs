@@ -281,12 +281,13 @@ fn faded(mut g: Group, opacity: f64) -> Result<Group, PlaybackError> {
     Ok(g)
 }
 
-/// The map from a box's unit square to the slide.
+/// The map from a box's unit square to the slide. A width or a height below zero mirrors the square.
 fn unit_to_slide(rest: &Rest) -> Affine {
+    let least = |side: f64| side.abs().max(1.0).copysign(side);
     Affine::translate(rest.cx, rest.cy)
         .then(Affine::rotate(rest.rot, 0.0, 0.0))
         .then(Affine::translate(-rest.w / 2.0, -rest.h / 2.0))
-        .then(Affine::scale(rest.w.max(1.0), rest.h.max(1.0)))
+        .then(Affine::scale(least(rest.w), least(rest.h)))
 }
 
 /// The value `q` of the way from `x` to `y`.
