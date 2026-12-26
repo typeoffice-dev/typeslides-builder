@@ -69,6 +69,7 @@ mod planes;
 mod recorded;
 mod recorded_ink;
 mod redraw;
+mod ripple;
 mod route;
 mod settings;
 mod show;
@@ -130,6 +131,8 @@ mod placeholder_tests;
 mod planes_tests;
 #[cfg(test)]
 mod rand_tests;
+#[cfg(test)]
+mod ripple_tests;
 #[cfg(test)]
 mod route_tests;
 #[cfg(test)]

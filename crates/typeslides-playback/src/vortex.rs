@@ -27,8 +27,8 @@ const SPEED: f64 = 1.0;
 const CHANCE: f64 = 0.25;
 
 /// The vortex at progress `u`, running `towards` a side: black, then the cells that show, the
-/// farthest first. Measured towards the right; up and down the lines lie level, each at the place
-/// of the cell's second draw.
+/// farthest first. Up and down the lines lie level, each as far above the slide's middle as the cell's
+/// second draw says.
 pub(crate) fn vortex(
     a: Group,
     b: Group,
@@ -63,7 +63,7 @@ pub(crate) fn vortex(
             let delay = share + CHANCE * late;
             let line = Point3::new(
                 camera.centre.x + bounds.width * (2.0 * aside - 1.0),
-                camera.centre.y + bounds.height * (2.0 * above - 1.0),
+                camera.centre.y - bounds.height * (2.0 * above - 1.0),
                 0.0,
             );
             let cell = Rect::new(

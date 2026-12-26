@@ -13,9 +13,8 @@ use std::collections::BTreeMap;
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
-    Affine, EdgeMode, Fill, FillRule, Filter, FilterSpace, GradientStop, Group, Input, Item, Mask,
-    MaskKind, Paint, Path, PathBuilder, PathEl, PathItem, Point, Primitive, RadialGradient, Rect,
-    Stops, Transfer,
+    Affine, EdgeMode, Fill, FillRule, Filter, FilterSpace, Group, Input, Item, Mask, MaskKind,
+    Paint, Path, PathBuilder, PathEl, PathItem, Point, Primitive, Rect, Transfer,
 };
 
 use crate::ease::Ease;
@@ -23,7 +22,6 @@ use crate::error::PlaybackError;
 use crate::flip::Draws;
 use crate::layers::{Parts, Plane, black, flat, laid, layer, mirrored};
 use crate::solid::{Camera, Point3};
-use crate::transition::Toward;
 use typecore_render::merge::prefixed;
 
 /// A fitted transition and the direction it was asked for.
@@ -35,10 +33,6 @@ pub enum Fitted {
         mirror: bool,
     },
     Honeycomb,
-    /// `p14:ripple`, spreading from the slide's centre or, with `from`, from that corner.
-    Ripple {
-        from: Option<Toward>,
-    },
     /// A `p15:prstTrans` preset in which the outgoing slide leaves over the incoming one,
     /// mirrored left to right with `inv_x` and top to bottom with `inv_y`.
     Leave {
@@ -334,49 +328,6 @@ fn draw(
             ]
         }
         Fitted::Honeycomb => honeycomb(a, b, bounds, u)?,
-        Fitted::Ripple { from } => {
-            // B shows from the centre out by the cosine ramp of (0.979 u - s + 0.038) / 0.288, s
-            // the distance from the centre over the half diagonal, round on the slide (mean
-            // error 0.011, measured from the centre; PowerPoint's waves shift the picture too). From a corner, s is the distance from
-            // that corner over the whole diagonal.
-            let (centre, reach) = match from.map(Toward::step) {
-                Some((dx, dy)) => (
-                    Point::new(
-                        bounds.x + if dx < 0.0 { 0.0 } else { w },
-                        bounds.y + if dy < 0.0 { 0.0 } else { h },
-                    ),
-                    libm::hypot(w, h),
-                ),
-                None => (
-                    Point::new(bounds.x + w / 2.0, bounds.y + h / 2.0),
-                    libm::hypot(w, h) / 2.0,
-                ),
-            };
-            let (k, f, o) = (0.9792, 0.288, -0.0377);
-            let mut stops = Vec::new();
-            for i in 0..=32 {
-                let s = f64::from(i) / 32.0;
-                let x = clamp((k * u - s - o) / f);
-                let alpha = (1.0 - libm::cos(std::f64::consts::PI * x)) / 2.0;
-                stops.push(GradientStop {
-                    offset: s,
-                    color: ResolvedColor::new(Rgb::new(255, 255, 255), alpha),
-                });
-            }
-            let gradient = RadialGradient::new(centre, reach, centre, 0.0, Stops::new(stops)?)?;
-            let mut g = Group::new(b.to_vec());
-            g.mask = Some(Box::new(Mask {
-                kind: MaskKind::Alpha,
-                items: vec![Item::Path(PathItem::filled(
-                    Path::rect(bounds)?,
-                    Fill {
-                        paint: Paint::Radial(Box::new(gradient)),
-                        rule: FillRule::NonZero,
-                    },
-                ))],
-            }));
-            vec![Item::Group(Group::new(a.to_vec())), Item::Group(g)]
-        }
         Fitted::Leave { preset, .. } => leave_over(preset_model(preset), a, b, bounds, u)?,
         Fitted::Curtains => {
             // A parts at its centre line, each half gathered to its outer edge on a cosine over
