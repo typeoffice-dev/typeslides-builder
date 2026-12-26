@@ -13,7 +13,7 @@ use typeslides_render::{
 };
 
 use crate::paragraph_tests::{text_box, with_fonts};
-use crate::targets::{BoxIndex, Rest, Target, unit_target};
+use crate::targets::{BoxIndex, Rest, Target, unit_targets};
 use crate::tests::{deck, holds, slide_xml, timing};
 use crate::timeline::UnitTarget;
 use crate::{At, Frame, SlideTimeline, play};
@@ -133,6 +133,45 @@ fn a_character_range_targets_the_letters_it_covers() {
         [true, false, false, true],
         "letters 1 and 2 wait for the click"
     );
+}
+
+/// Shape 2's letters `st` to `end` turned by 100 degrees over a second, on a click.
+fn turned_range(paragraphs: &[&str], st: u32, end: u32) -> (SlideTimeline, Frame) {
+    let effect = format!(
+        r#"<p:par><p:cTn id="10" presetID="8" presetClass="emph" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:animRot by="6000000"><p:cBhvr><p:cTn id="11" dur="1000" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="2"><p:txEl><p:charRg st="{st}" end="{end}"/></p:txEl></p:spTgt></p:tgtEl><p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot></p:childTnLst></p:cTn></p:par>"#
+    );
+    let d = slide(paragraphs, &effect);
+    let tl = SlideTimeline::read(&d, 0).expect("reads");
+    assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
+    let frame = rest(&d, 0, &tl);
+    (tl, frame)
+}
+
+#[test]
+fn a_character_range_over_two_lines_turns_each_line_about_its_own_middle() {
+    // The third and fourth letters, the paragraph's end and the two letters after it.
+    let (tl, frame) = turned_range(&["abcd", "ef"], 2, 7);
+    let state = tl.state_in(&frame, &At::step(1, 500));
+    let shapes: Vec<_> = state.shapes.values().collect();
+    assert_eq!(shapes.len(), 2, "{:?}", state.shapes.keys());
+    assert!(shapes.iter().all(|s| (s.rot - 50.0).abs() < 1e-9));
+    assert!(shapes[0].cy < shapes[1].cy && shapes[0].cx > shapes[1].cx);
+}
+
+#[test]
+fn a_character_range_that_ends_before_it_starts_is_the_whole_text_and_one_past_it_is_nothing() {
+    let (tl, frame) = turned_range(&["abcd", "ef"], 5, 2);
+    let state = tl.state_in(&frame, &At::step(1, 500));
+    let whole = state.shapes.values().next().expect("the whole text");
+    assert_eq!(state.shapes.len(), 1);
+    let (lines, frame) = turned_range(&["abcd", "ef"], 0, 7);
+    let lines = lines.state_in(&frame, &At::step(1, 500));
+    let level = |k: usize| lines.shapes.values().nth(k).map_or(0.0, |s| s.cy);
+    assert!((whole.cy - (level(0) + level(1)) / 2.0).abs() < 1e-6);
+    for (st, end) in [(3, 3), (20, 30)] {
+        let (tl, frame) = turned_range(&["abcd", "ef"], st, end);
+        assert!(tl.state_in(&frame, &At::step(1, 500)).shapes.is_empty());
+    }
 }
 
 #[test]
@@ -272,9 +311,11 @@ fn units_are_found_by_lookup_not_by_scanning_every_box() {
         let unit = UnitTarget {
             shape: "2".into(),
             units: vec![(0, TextUnit::Letter, i..i + 1)],
+            by_line: false,
         };
-        let found = unit_target(&unit, &shape, &index).expect("found");
-        assert_eq!(found.key, format!("s/0#p0l{i}"));
+        let found = unit_targets(&unit, &shape, &index);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].key, format!("s/0#p0l{i}"));
     }
     let elapsed = started.elapsed();
     assert!(elapsed.as_secs() < 5, "{elapsed:?} for {count} lookups");

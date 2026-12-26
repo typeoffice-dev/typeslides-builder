@@ -638,16 +638,21 @@ impl SlideTimeline {
             let found = self
                 .targets
                 .get(&unit.shape)
-                .and_then(|shape| targets::unit_target(unit, shape, &boxes));
-            match found {
-                Some(target) => {
-                    targets.insert(id.clone(), target);
-                }
-                None => missing.push(Unplayed {
+                .map(|shape| targets::unit_targets(unit, shape, &boxes))
+                .unwrap_or_default();
+            if found.is_empty() {
+                missing.push(Unplayed {
                     target: Some(unit.shape.clone()),
                     what: "a word or a letter of a shape's text its drawing does not hold apart \
                            (drawn without text units, or a warped body)",
-                }),
+                });
+            }
+            for (n, target) in found.into_iter().enumerate() {
+                let id = match n {
+                    0 => id.clone(),
+                    n => targets::piece_id(id, n),
+                };
+                targets.insert(id, target);
             }
         }
         for (id, range) in &timeline.ranges {

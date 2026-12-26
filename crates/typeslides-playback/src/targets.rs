@@ -4,7 +4,7 @@
 //! formulas read as `#ppt_x`, `#ppt_y`, `#ppt_w`, `#ppt_h` and `#ppt_r`.
 
 use std::collections::BTreeMap;
-use std::ops::Range;
+use std::ops::{Bound, Range};
 
 use typecore_draw::{Point, Rect};
 use typecore_model::schema::a;
@@ -445,20 +445,52 @@ pub(crate) fn holds(group: &p::GroupShape, id: i64) -> bool {
     })
 }
 
-/// The target the units `unit` names, drawn by the word or letter groups of `boxes` it covers
-/// in the shape `shape` targets; `None` when the drawing holds none of them.
-pub(crate) fn unit_target(
-    unit: &UnitTarget,
-    shape: &Target,
-    boxes: &BoxIndex<'_>,
-) -> Option<Target> {
+/// The targets the units `unit` names, drawn by the word or letter groups of `boxes` it covers
+/// in the shape `shape` targets: one, or one a line; none when the drawing holds none of them.
+pub(crate) fn unit_targets(unit: &UnitTarget, shape: &Target, boxes: &BoxIndex<'_>) -> Vec<Target> {
     let key = shape.key.as_str();
     let covered = unit
         .each()
         .filter_map(|(paragraph, kind, index)| boxes.units.get(&(key, paragraph, kind, index)))
         .flatten()
         .copied();
-    joined(covered)
+    if !unit.by_line {
+        return joined(covered).into_iter().collect();
+    }
+    let covered: Vec<&TextRangeBox> = covered.collect();
+    // The boxes of a line's letters stand on one level.
+    let on_a_line = |a: &&TextRangeBox, b: &&TextRangeBox| {
+        a.paragraph == b.paragraph && a.frame.y == b.frame.y && a.frame.height == b.frame.height
+    };
+    covered
+        .chunk_by(on_a_line)
+        .filter_map(|line| joined(line.iter().copied()))
+        .collect()
+}
+
+/// The id of the piece `n`, from 1, a target `id` of several lines has besides its first.
+pub(crate) fn piece_id(id: &str, n: usize) -> String {
+    format!("{id}/{n}")
+}
+
+/// The targets the id `id` names, by their own ids: one, or one a line.
+pub(crate) fn pieces<'t>(
+    targets: &'t BTreeMap<String, Target>,
+    id: &str,
+) -> impl Iterator<Item = (&'t str, &'t Target)> {
+    // `/` stands before every character an id goes on with, so the pieces follow the first.
+    targets
+        .range::<str, _>((Bound::Included(id), Bound::Unbounded))
+        .take_while(move |(k, _)| {
+            k.strip_prefix(id)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
+        .map(|(id, target)| (id.as_str(), target))
+}
+
+/// Whether `id` is one [`piece_id`] made.
+pub(crate) fn is_piece(id: &str) -> bool {
+    id.contains('/')
 }
 
 /// What the slide's names for the shapes of its layout and of its master start with.

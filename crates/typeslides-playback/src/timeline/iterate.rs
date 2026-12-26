@@ -163,6 +163,7 @@ impl Reader<'_> {
             let unit_target = UnitTarget {
                 shape: shape.clone(),
                 units: vec![(paragraph, unit, index..index + 1)],
+                by_line: false,
             };
             let id = unit_target.id();
             self.units.insert(id.clone(), unit_target);

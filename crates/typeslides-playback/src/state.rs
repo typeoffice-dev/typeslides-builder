@@ -17,7 +17,7 @@ use crate::course::{Course, Run};
 use crate::filter::FilterSpec;
 use crate::formula::{Draws, Inputs};
 use crate::path::{along, leaving};
-use crate::targets::{Rest, Target};
+use crate::targets::{Rest, Target, pieces};
 use crate::time::{NEXT_CLICK, Phase};
 use crate::timeline::{
     Action, Behaviour, Calc, Key, Pair, Property, Step, Timeline, Unplayed, Value,
@@ -193,6 +193,9 @@ struct Pending<'t> {
     rank: usize,
     t: f64,
     behaviour: &'t Behaviour,
+    /// What it plays on: a range over several lines is a target a line, each played alike.
+    id: &'t str,
+    target: &'t Target,
 }
 
 /// When a step has settled: the end of its last behaviour, or for one that plays without an
@@ -349,10 +352,14 @@ pub(crate) fn state(
     let mut pending: Vec<Pending<'_>> = steps
         .iter()
         .flat_map(|started| {
-            started.times().map(|(behaviour, t)| Pending {
-                rank: started.rank,
-                t,
-                behaviour,
+            started.times().flat_map(|(behaviour, t)| {
+                pieces(targets, &behaviour.target).map(move |(id, target)| Pending {
+                    rank: started.rank,
+                    t,
+                    behaviour,
+                    id,
+                    target,
+                })
             })
         })
         .collect();
@@ -364,10 +371,10 @@ pub(crate) fn state(
     });
     let mut out = SlideState::default();
     for spid in timeline.entering.iter().chain(&timeline.unshown) {
-        if let Some(target) = targets.get(spid) {
+        for (id, target) in pieces(targets, spid) {
             let mut s = ShapeState::at_rest(&target.rest);
             s.visible = false;
-            out.shapes.insert(spid.clone(), s);
+            out.shapes.insert(id.to_owned(), s);
         }
     }
     let (sw, sh) = size;
@@ -376,17 +383,15 @@ pub(crate) fn state(
         if b.action == Action::Nothing {
             continue;
         }
-        let Some(target) = targets.get(&b.target) else {
-            continue;
-        };
+        let (id, target) = (p.id, p.target);
         if let Action::Command(call) = &b.action {
             // A media object hidden while stopped is drawn while its play command plays
             // (`showWhenStopped="0"`, ECMA-376 Part 1, 19.5.29).
             let plays = matches!(call, MediaCall::PlayFrom(_) | MediaCall::TogglePause);
             if plays
-                && timeline.unshown.contains(&b.target)
+                && timeline.unshown.contains(id)
                 && matches!(b.time.phase(p.t), Phase::Active(_))
-                && let Some(shape) = out.shapes.get_mut(&b.target)
+                && let Some(shape) = out.shapes.get_mut(id)
             {
                 shape.visible = true;
             }
@@ -399,7 +404,7 @@ pub(crate) fn state(
         let rest = target.rest;
         let shape = out
             .shapes
-            .entry(b.target.clone())
+            .entry(id.to_owned())
             .or_insert_with(|| ShapeState::at_rest(&rest));
         let inputs = Inputs {
             ppt_x: rest.cx / sw,
