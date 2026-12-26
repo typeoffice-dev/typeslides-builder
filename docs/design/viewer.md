@@ -1416,7 +1416,9 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 `cut`, `copy`, `textbox`, `slide_add`, `lock_closed`, `lock_open`, `eye`, `text_effects`, `text_paragraph`, `link`,
 `comment_add`, `add`, `subtract`, `arrow_autofit_height`, `arrow_autofit_width`, `arrow_sort`, `sparkle`, `board`, `accessibility_checkmark`, `image_alt_text`, `data_bar_vertical`, `video`, `video_person`, `table`, `table_dismiss`, `table_insert_row`, `table_insert_column`, `table_cells_merge`, `group_list`, `style_guide`, `notepad`, `code_block`, `branch_fork`, `arrow_up`,
 `rename`, `pin`, `globe`, `mic`, `timer`, `shape_union`, `slide_hide`, `star_settings`, `apps_add_in`, `grid`,
-`list_bar_tree`, `slide_link`, `text_bullet_list_square`, `text_bullet_list_tree`, `text_footnote`, `add_square`, `color`, `design_ideas`, `slide_transition`이다. 두 앱이 함께
+`list_bar_tree`, `slide_link`, `text_bullet_list_square`, `text_bullet_list_tree`, `text_footnote`, `add_square`, `color`,
+`design_ideas`, `slide_transition`, `filter`, `timeline`, `grid_dots`, `prohibited`, `table_cells_merge`, `music_note_2`,
+`fast_forward`, `rewind`이다. 두 앱이 함께
 쓰는 아이콘 모음이므로 편집기의 아이콘도 `typecore-look`에 넣는다. 편집기 리본의 큰 단추는 아이콘을 32 pt(`IconSize::S32`)로
 그린다(목업 `.big .bi svg`).
 
