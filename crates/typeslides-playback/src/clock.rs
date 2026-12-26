@@ -16,6 +16,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use typeslides_model::timing::bookmark_named;
+
 use crate::LONGEST_MS;
 use crate::input::{Fired, TriggerEvent};
 use crate::sound::{
@@ -70,8 +72,8 @@ impl MediaCall {
             "resume" => Self::Resume,
             "stop" => Self::Stop,
             _ => {
-                if let Some(rest) = cmd.strip_prefix("playFromBookmark(") {
-                    return Some(Self::PlayFromBookmark(rest.strip_suffix(')')?.to_owned()));
+                if let Some(name) = bookmark_named(cmd) {
+                    return Some(Self::PlayFromBookmark(name.to_owned()));
                 }
                 let seconds: f64 = cmd
                     .strip_prefix("playFrom(")?

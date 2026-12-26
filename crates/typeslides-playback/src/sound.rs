@@ -11,6 +11,7 @@ use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::a;
 use typeslides_model::deck::Deck;
 use typeslides_model::schema::{p, p14, p232};
+use typeslides_model::timing::MEDIA_EXTENSION;
 
 use crate::laser::time_offset;
 use crate::targets::made_from;
@@ -225,9 +226,6 @@ pub struct SlideSound {
     /// the layout and the master by theirs after `layout:` and `master:`.
     pub effect_sounds: BTreeMap<String, EffectSound>,
 }
-
-/// The extension of `p:nvPr` carrying a picture's media (`p14:media`, [MS-PPTX] 2.3.1.20).
-const MEDIA_EXTENSION: &str = "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}";
 
 /// The gain of a media node that states no `vol` (ECMA-376 Part 1, 19.5.29).
 const DEFAULT_VOLUME: f64 = 0.5;

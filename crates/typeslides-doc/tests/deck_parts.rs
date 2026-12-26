@@ -135,14 +135,14 @@ fn ink_content_parts_come_back_through_components() {
 /// A video picture whose media carries a caption track, as MS-PPTX 2.2.4.1 places it.
 const CAPTIONED_VIDEO: &str = r#"<p:pic xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" xmlns:p173="http://schemas.microsoft.com/office/powerpoint/2017/3/main"><p:nvPicPr><p:cNvPr id="40" name="Video"/><p:cNvPicPr/><p:nvPr><a:videoFile r:link="rIdV1"/><p:extLst><p:ext uri="{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}"><p14:media r:link="rIdM1"><p14:extLst><p:ext uri="{3AFAAA56-56D3-431D-BCD4-E75A35582382}"><p173:tracksInfo displayLoc="media"><p173:trackLst><p173:track id="{6F9619FF-8B86-D011-B42D-00C04FC964FF}" label="English" lang="en-US" r:embed="rIdT1"/></p173:trackLst></p173:tracksInfo></p:ext></p14:extLst></p14:media></p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill><a:blip/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="914400" y="914400"/><a:ext cx="3657600" cy="2057400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#;
 
-#[test]
-fn a_caption_track_comes_back_through_components() {
-    // No corpus deck holds a caption track, so a captioned video is added to a deck.
+/// A deck whose first slide has `video` ([`CAPTIONED_VIDEO`] or one made from it) added; no corpus
+/// deck holds a caption track.
+fn deck_with(video: &str) -> Deck {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../testing/corpus/decks/generated/latin-bullets.pptx");
     let package = typeslides_pptx::read(&fs::read(&path).unwrap()).unwrap();
     let mut deck = typeslides_pptx::disassemble(&package).unwrap().deck;
-    let picture: p::Picture = typeslides_model::read_part(CAPTIONED_VIDEO.as_bytes()).unwrap();
+    let picture: p::Picture = typeslides_model::read_part(video.as_bytes()).unwrap();
     Arc::make_mut(&mut deck.slides[0])
         .slide
         .c_sld
@@ -171,7 +171,12 @@ fn a_caption_track_comes_back_through_components() {
     ]);
     deck.assets
         .insert("media/captions.vtt".into(), b"WEBVTT\n\n".to_vec());
+    deck
+}
 
+#[test]
+fn a_caption_track_comes_back_through_components() {
+    let deck = deck_with(CAPTIONED_VIDEO);
     let (_, built) = deck_through_components(&deck, "a captioned video");
     let track = RelTarget::Asset("media/captions.vtt".into());
     assert!(
@@ -183,6 +188,37 @@ fn a_caption_track_comes_back_through_components() {
         built.slides[0].rels
     );
     assert_eq!(targets(&built), targets(&deck));
+}
+
+#[test]
+fn a_command_to_a_bookmark_its_video_does_not_have_is_no_deck_to_write() {
+    let marked = CAPTIONED_VIDEO.replace(
+        "<p14:extLst>",
+        r#"<p14:bmkLst><p14:bmk name="two" time="2000"/></p14:bmkLst><p14:extLst>"#,
+    );
+    let playing_from = |bookmark: &str| {
+        let mut deck = deck_with(&marked);
+        let timing = format!(
+            r#"<p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst><p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="5" presetID="3" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFromBookmark({bookmark})"><p:cBhvr><p:cTn id="6" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="40"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>"#
+        );
+        Arc::make_mut(&mut deck.slides[0]).slide.timing = Some(Box::new(
+            typeslides_model::read_part(timing.as_bytes()).unwrap(),
+        ));
+        deck
+    };
+    deck_through_components(&playing_from("two"), "a command to a bookmark");
+
+    let deck = playing_from("Two");
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let nodes = registry.deck_nodes(&deck);
+    let mut files = deck.assets.to_map();
+    files.extend(nodes.files.clone());
+    let refused = build_deck(&registry, &nodes.root, &files).expect_err("PowerPoint repairs it");
+    let refused = format!("{refused:?}");
+    assert!(
+        refused.contains("PartInvalid") && refused.contains("Two"),
+        "{refused}"
+    );
 }
 
 #[test]

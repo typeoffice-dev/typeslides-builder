@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use typeslides_model::timing::repaired_by_powerpoint;
+use typeslides_model::timing::{lost_bookmark, repaired_by_powerpoint};
 
 use super::narration::Narrated;
 use super::*;
@@ -331,6 +331,18 @@ impl Builder<'_> {
                     format!(
                         "slide {key:?}: its timing holds {why}, which PowerPoint repairs by \
                          dropping the slide's timing"
+                    ),
+                )
+                .at(node),
+            );
+        }
+        if let Some(name) = lost_bookmark(&slide) {
+            self.writer.report(
+                Problem::new(
+                    Code::PartInvalid,
+                    format!(
+                        "slide {key:?}: its timing plays a sound or a video from the bookmark \
+                         {name:?}, which it does not have; PowerPoint offers to repair such a deck"
                     ),
                 )
                 .at(node),
