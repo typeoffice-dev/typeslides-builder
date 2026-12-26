@@ -64,6 +64,7 @@ mod motion;
 mod noise;
 mod path;
 mod placeholders;
+mod places;
 mod planes;
 mod recorded;
 mod recorded_ink;
@@ -174,6 +175,7 @@ pub use lanes::{Taken, pack};
 pub use laser::LaserTraces;
 pub use media_length::narration_end;
 pub use motion::{advances_after, has_motion};
+pub use places::Places;
 use recorded_ink::RecordedInk;
 pub use redraw::{Redraw, SlideRedraw};
 pub use route::Route;
@@ -187,7 +189,7 @@ pub use sound::{
 pub use stage::{Heard, MediaCue};
 pub use state::{ActiveFilter, At, ShapeState, SlideState, Style, TriggerAt};
 pub use summary::SlideSummary;
-pub use targets::{Rest, Target};
+pub use targets::{DrawnParts, Rest, Target};
 use time::NEVER;
 pub use timeline::Unplayed;
 use transition::Transition;
@@ -227,6 +229,14 @@ impl Frame {
             faces: rendered.faces.as_slice().to_vec(),
             text_ranges: rendered.text_ranges,
             graphic_parts: rendered.graphic_parts,
+        }
+    }
+
+    /// What it holds in groups of their own beside its shapes.
+    pub(crate) fn parts(&self) -> DrawnParts<'_> {
+        DrawnParts {
+            text: &self.text_ranges,
+            graphic: &self.graphic_parts,
         }
     }
 
@@ -588,7 +598,7 @@ impl SlideTimeline {
     /// the slide at rest, draws in groups of their own.
     #[must_use]
     pub fn state_in(&self, rest: &Frame, at: &At) -> SlideState {
-        let (targets, missing) = self.targets_in(rest);
+        let (targets, missing) = self.targets_in(rest.parts());
         self.state_over(&targets, missing, at)
     }
 
@@ -609,16 +619,19 @@ impl SlideTimeline {
         state
     }
 
-    /// The shapes the slide's effects target and the ranges of their paragraphs `rest` draws,
-    /// and a report of each range it does not draw apart.
-    fn targets_in(&self, rest: &Frame) -> (Cow<'_, BTreeMap<String, Target>>, Vec<Unplayed>) {
+    /// The shapes the slide's effects target and the ranges of their paragraphs its drawing at
+    /// rest holds as `parts`, and a report of each range it does not draw apart.
+    fn targets_in(
+        &self,
+        parts: DrawnParts<'_>,
+    ) -> (Cow<'_, BTreeMap<String, Target>>, Vec<Unplayed>) {
         let timeline = &self.timing.timeline;
         if timeline.ranges.is_empty() && timeline.units.is_empty() && timeline.graphics.is_empty() {
             return (Cow::Borrowed(&self.targets), Vec::new());
         }
         let mut targets = self.targets.clone();
         let mut missing = Vec::new();
-        let boxes = targets::BoxIndex::of(&rest.text_ranges);
+        let boxes = targets::BoxIndex::of(parts.text);
         for (id, unit) in &timeline.units {
             let found = self
                 .targets
@@ -655,7 +668,7 @@ impl SlideTimeline {
             let found = self
                 .targets
                 .get(&part.shape)
-                .and_then(|shape| part.resolve(shape, &rest.graphic_parts));
+                .and_then(|shape| part.resolve(shape, parts.graphic));
             match found {
                 Some(target) => {
                     targets.insert(id.clone(), target);
@@ -779,7 +792,7 @@ fn played(
     at: &At,
     redraw: Option<&dyn Redraw>,
 ) -> Result<Played, PlaybackError> {
-    let (targets, missing) = timeline.targets_in(rest);
+    let (targets, missing) = timeline.targets_in(rest.parts());
     let mut state = timeline.state_over(&targets, missing, at);
     let mut skipped = Vec::new();
     let mut faces = rest.faces.clone();

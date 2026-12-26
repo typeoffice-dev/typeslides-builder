@@ -54,7 +54,7 @@ pub(crate) fn draw<'a>(
         place,
         &preview,
         Frame::of(xfrm.value),
-        view.non_visual.click,
+        &view.non_visual,
         key,
     )
     .map(Some)

@@ -386,6 +386,10 @@ PowerPoint 16.114는 그런 덱을 연 뒤 저장하지 않아도 복구를 요�
 `a:hlinkClick`을 이 값으로 바꾸고(`highlightClick="1"`은 `highlight`, `ppaction://noaction`은 `jump: "none"`), 다른 속성이 있는 링크는
 스키마 속성 그대로 둔다. `highlightClick="0"`처럼 기본값을 적어 둔 링크도 그대로 둔다.
 
+포인터를 올리면 따라가는 링크(`a:hlinkHover`, 글자의 `a:hlinkMouseOver`)가 웹 주소, 파일, 다른 프레젠테이션, 프로그램, 매크로, 개체 동작을
+가리키면 뷰어는 누를 때만 연다(viewer.md 「포인터를 올리면 따라가는 링크」). 가져오기는 그런 링크를 바꾸지 않고, 슬라이드마다 종류와 개수를
+결과에 알린다.
+
 ### 텍스트
 
 | 컴포넌트 | 모델 요소 | 주요 props |

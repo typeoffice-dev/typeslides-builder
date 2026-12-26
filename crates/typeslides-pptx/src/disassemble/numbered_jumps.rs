@@ -23,6 +23,10 @@ use typeslides_model::deck::{SLIDE_RELATIONSHIP, Slide};
 
 use crate::Root;
 
+/// The elements that state a link: a shape's and words' for a click, a shape's and words' for the
+/// pointer.
+const LINKS: [&str; 3] = ["<a:hlinkClick ", "<a:hlinkHover ", "<a:hlinkMouseOver "];
+
 /// What a slide of the deck is known by: its key, `p:sldId@id` and `p14:creationId`.
 struct Known {
     key: String,
@@ -31,8 +35,13 @@ struct Known {
 }
 
 /// Turns every slide jump of `slides` that names its slide by number into a relationship, by
-/// the slides' ids (`ids`, `p:sldId@id` to the slide's key).
-pub(super) fn resolve(slides: &mut [Arc<Slide>], ids: &BTreeMap<i64, String>) {
+/// the slides' ids (`ids`, `p:sldId@id` to the slide's key). `written` is given each slide with
+/// its XML as it goes by, which is written once for every reader of its links.
+pub(super) fn resolve(
+    slides: &mut [Arc<Slide>],
+    ids: &BTreeMap<i64, String>,
+    mut written: impl FnMut(&Slide, &str),
+) {
     let known: Vec<Known> = slides
         .iter()
         .map(|s| Known {
@@ -43,6 +52,7 @@ pub(super) fn resolve(slides: &mut [Arc<Slide>], ids: &BTreeMap<i64, String>) {
         .collect();
     for shared in slides.iter_mut() {
         let xml = Root::Slide(Box::new(shared.slide.clone())).write();
+        written(shared, &xml);
         if !xml.contains("hlinksldjump") {
             continue;
         }
@@ -72,8 +82,8 @@ fn creation_id(slide: &Slide) -> Option<i64> {
         .find_map(|e| e.creation_id.as_deref()?.val)
 }
 
-/// `xml` with each numbered slide jump of an `a:hlinkClick` or `a:hlinkMouseOver` made a
-/// relationship (added to `rels`) or `ppaction://noaction`; `None` when it holds none.
+/// `xml` with each numbered slide jump of an `a:hlinkClick`, an `a:hlinkHover` or an
+/// `a:hlinkMouseOver` made a relationship (added to `rels`) or `ppaction://noaction`; `None` when it holds none.
 fn rewrite(xml: &str, known: &[Known], rels: &mut Vec<Relationship>) -> Option<String> {
     let mut ids = Ids::of(rels);
     let mut out = String::with_capacity(xml.len());
@@ -85,7 +95,7 @@ fn rewrite(xml: &str, known: &[Known], rels: &mut Vec<Relationship>) -> Option<S
         };
         out.push_str(&rest[..at]);
         let tag = &rest[at..end];
-        let is_link = tag.starts_with("<a:hlinkClick ") || tag.starts_with("<a:hlinkMouseOver ");
+        let is_link = LINKS.iter().any(|l| tag.starts_with(l));
         match is_link
             .then(|| rewritten_tag(tag, known, rels, &mut ids))
             .flatten()
@@ -165,7 +175,7 @@ fn find(known: &[Known], num: Option<i64>, sid: Option<i64>, cid: Option<i64>) -
 }
 
 /// The value of the attribute `name` of `tag`, as written (escaped).
-fn attribute(tag: &str, name: &str) -> Option<String> {
+pub(super) fn attribute(tag: &str, name: &str) -> Option<String> {
     let needle = format!(" {name}=\"");
     let at = tag.find(&needle)? + needle.len();
     let end = tag[at..].find('"')?;
@@ -186,7 +196,7 @@ fn without(tag: &str, name: &str) -> String {
 }
 
 /// `text` with the XML entities the writer escapes turned back.
-fn unescape(text: &str) -> String {
+pub(super) fn unescape(text: &str) -> String {
     text.replace("&quot;", "\"")
         .replace("&apos;", "'")
         .replace("&lt;", "<")
@@ -311,5 +321,12 @@ mod tests {
             }]
         );
         assert_eq!(rewrite("<p:x/>", &k, &mut rels), None);
+        // A shape's link for the pointer names its slide the same way.
+        let mut rels = Vec::new();
+        let hover = r#"<a:hlinkHover r:id="" action="ppaction://hlinksldjump?num=3"/>"#;
+        assert_eq!(
+            rewrite(hover, &k, &mut rels).as_deref(),
+            Some(r#"<a:hlinkHover r:id="rIdJump1" action="ppaction://hlinksldjump"/>"#)
+        );
     }
 }

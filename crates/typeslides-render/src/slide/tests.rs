@@ -1,7 +1,7 @@
 //! Slides drawn end to end from decks written as XML.
 
 use typecore_color::{ResolvedColor, Rgb};
-use typecore_draw::{Affine, DisplayList, EdgeMode, Item, Link, Paint};
+use typecore_draw::{Affine, DisplayList, EdgeMode, Item, Jump, Link, Paint};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 
 use super::*;
@@ -523,6 +523,34 @@ fn a_shapes_link_is_carried_on_its_group() {
         panic!("the shape's group");
     };
     assert_eq!(g.link, Some(Link::Url("https://example.com".into())));
+}
+
+/// Every element that states links carries both, where a press goes and where the pointer coming
+/// onto it goes: a shape, a line, a table's frame.
+#[test]
+fn an_elements_links_for_a_press_and_for_the_pointer_are_carried_on_its_group() {
+    let links = r#"<a:hlinkClick r:id="" action="ppaction://hlinkshowjump?jump=nextslide"/><a:hlinkHover r:id="" action="ppaction://hlinkshowjump?jump=lastslide"/>"#;
+    let box_of = r#"<a:off x="0" y="0"/><a:ext cx="1270000" cy="635000"/>"#;
+    let shape = rect_shape(2, (0, 0, 10, 10), "", &solid("FF0000"))
+        .replace(r#"name="s2"/>"#, &format!(r#"name="s2">{links}</p:cNvPr>"#));
+    let line = format!(
+        r#"<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="3" name="line">{links}</p:cNvPr><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>{box_of}</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="12700">{}</a:ln></p:spPr></p:cxnSp>"#,
+        solid("000000")
+    );
+    let table = format!(
+        r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="4" name="table">{links}</p:cNvPr><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm>{box_of}</p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblGrid><a:gridCol w="1270000"/></a:tblGrid><a:tr h="635000"><a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p/></a:txBody><a:tcPr/></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>"#
+    );
+    for (what, element) in [("a shape", shape), ("a line", line), ("a table", table)] {
+        let drawn = render(&Fixture {
+            slide: element,
+            ..Fixture::default()
+        });
+        let Item::Group(g) = &drawn.list.items[1] else {
+            panic!("{what}: its group");
+        };
+        assert_eq!(g.link, Some(Link::Internal(Jump::Next)), "{what}");
+        assert_eq!(g.hover, Some(Link::Internal(Jump::Last)), "{what}");
+    }
 }
 
 #[test]

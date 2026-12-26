@@ -362,7 +362,9 @@ PowerPoint 16.114의 AppleScript `add effect`로 효과를 만들어 저장한 �
   슬라이드의 앞 슬라이드로 간다. PowerPoint 16.114에서 1의 링크로 4에 간 뒤 뒤로 가기는 3, 다시 2였고, 6으로 간
   뒤에는 5, 4였다. 왼쪽 화살표 키와 `go to previous slide`가 같았다(`testing/powerpoint-probes/show-links`의
   `jumpback.pptx`). 이 규칙은 측정으로 정했다.
-- 링크의 이동은 렌더가 `a:hlinkClick@action`에서 읽은 그리기 목록의 링크다(`typecore_draw::Link`).
+- 링크의 이동은 렌더가 읽은 그리기 목록의 링크다(`typecore_draw::Link`). 누르는 링크(`link`)는 `a:hlinkClick`에서,
+  포인터를 올리면 따라가는 링크(`hover`)는 도형의 `a:hlinkHover`와 글자의 `a:hlinkMouseOver`에서 읽는다. 뷰어는 `hover`
+  가운데 쇼의 이동만 따라간다(viewer.md 「포인터를 올리면 따라가는 링크」).
   슬라이드 번호, 처음 · 마지막 · 다음 · 이전 슬라이드, 쇼 끝내기, 마지막으로 본 슬라이드
   (`ppaction://hlinkshowjump?jump=lastslideviewed`), 맞춤 쇼(`ppaction://customshow?id=..&return=..`)는 쇼의
   이동이다. 파일(`ppaction://hlinkfile`)과 다른 프레젠테이션(`ppaction://hlinkpres?slideindex=`)은 여는
@@ -1225,6 +1227,7 @@ PowerPoint 16.114는 두 무늬를 모두 Microsoft C 런타임의 `rand` 점화
 | `clock` | 미디어 시계: 쇼 시계에서 재생 지점, 이득 곡선, 걸치는 슬라이드 수, 미디어 상태와 명령, 책갈피와 멈춤 입력(`MediaClock`) | `sound`의 답과 `timeline`이 답한 재생 명령(`SlideTimeline::media_calls`) |
 | `show` | 쇼 계획(`ShowPlan`): 위치와 입력, 쇼 시계 | `timeline`, `clock` |
 | `clips`, `lanes` | 시간에 따른 효과의 배치: 시작 묶음, 클립, 클립을 그릴 줄(`SlideClips`, `pack`) | `timeline`이 답한 노드의 시각 |
+| `places` | 요소가 지금 그려지는 위치: 화면의 점을 쉬는 상태의 점으로 바꾸고, 보이지 않는 요소에는 점을 답하지 않는다(`Places`) | `timeline`이 답한 요소의 현재 상태 |
 | `axis` | 시간축: 쇼의 위치와 가로 좌표(`Segment`, `ShowAxis`) | `show`가 슬라이드마다 보유한 요약 |
 
 `sound`는 `timeline`에 재생 명령이 언제 시작하는지 묻고, `narration`은 `timeline`에 제외 노드 목록을 준다.
@@ -1862,5 +1865,6 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 | `p159:morph`(`option`) | 3차 | 그린다(「모핑」). 한쪽에만 구멍이 있는 윤곽의 짝은 구멍이 시작하는 크기를 측정에 맞춰 그리고 보고한다. `byWord` · `byChar`는 단어와 글자를 하나씩 옮긴다. 재생 VRT 사례 `playback-morph`가 PowerPoint의 영상 프레임과 비교한다 |
 | `p:showPr`의 `loop`, `useTimings`, `showAnimation`, `showNarration`, `p:present`, `p:browse`, `p:kiosk`, `p:sldAll`, `p:sldRg`, `p:custShow`, 슬라이드의 `show` | 1차(쇼 계획) | 그린다 |
 | 링크의 맞춤 쇼(`customshow`, `return`)와 마지막으로 본 슬라이드(`lastslideviewed`) | 1차(쇼 계획의 길) | 이동한다 |
+| `a:hlinkHover`, `a:hlinkMouseOver` | 1차(그리기 목록의 `hover`) | 쇼의 이동은 포인터를 올리면 따라가고, 나머지는 누를 때만 연다 |
 | `p:penClr`, `p14:laserClr`, `p:browse@showScrollbar` | 1차(`ShowSettings`) | 읽어서 뷰어의 펜, 레이저 포인터, 창의 스크롤 막대에 넘긴다 |
 | `p14:laserTraceLst`, `p14:tracePtLst`, `p14:tracePt` | 1차(`LaserTraces`) | 시각마다 점의 자리를 답하고 뷰어가 그린다 |
