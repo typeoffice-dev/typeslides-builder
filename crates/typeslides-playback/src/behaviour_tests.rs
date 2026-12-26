@@ -357,6 +357,50 @@ fn a_change_whose_values_go_bounces_to_its_end_first() {
 }
 
 #[test]
+fn a_place_bounces_by_its_whole_change_and_a_path_the_way_it_ends() {
+    // The squares of PowerPoint 16.114's movie, on a slide of 960 by 540 points.
+    let behaviour = |kind: &str, attrs: &str, name: &str, inner: &str| {
+        format!(
+            r#"<p:{kind} {attrs} p14:bounceEnd="50000"><p:cBhvr><p:cTn id="12" dur="6000" fill="hold"/>{TARGET}{name}</p:cBhvr>{inner}</p:{kind}>"#
+        )
+    };
+    let slow_end = behaviour(
+        "anim",
+        r#"calcmode="lin" valueType="num""#,
+        "<p:attrNameLst><p:attrName>ppt_x</p:attrName></p:attrNameLst>",
+        r##"<p:tavLst><p:tav tm="0"><p:val><p:strVal val="#ppt_x"/></p:val></p:tav><p:tav tm="80000"><p:val><p:strVal val="#ppt_x+0.6"/></p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="#ppt_x+0.625"/></p:val></p:tav></p:tavLst>"##,
+    );
+    let bent = behaviour(
+        "animMotion",
+        r#"origin="layout" path="M 0 0 L 0.45 0 L 0.45 0.08 E" pathEditMode="relative""#,
+        "",
+        "",
+    );
+    let moved = |behaviour: &str, ms: u32| {
+        let tl = played("emph", HOLD, behaviour);
+        assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
+        let (from, to) = (at(&tl, 0), at(&tl, ms));
+        (to.cx - from.cx, to.cy - from.cy)
+    };
+    let near = |found: f64, points: f64| (found - points).abs() < 1.0;
+    // Points of 1/72 inch are 4/3 px.
+    let points = |(x, y): (f64, f64)| (x * 0.75, y * 0.75);
+    for (ms, x) in [(1485, 357.0), (3000, 600.0), (3299, 624.0), (3993, 594.0)] {
+        let (found, _) = points(moved(&slow_end, ms));
+        assert!(near(found, x), "{ms}: {found}");
+    }
+    for (ms, x, y) in [
+        (990, 168.0, 0.0),
+        (2805, 432.0, 25.0),
+        (3300, 432.0, 57.0),
+        (3993, 432.0, 41.0),
+    ] {
+        let (across, down) = points(moved(&bent, ms));
+        assert!(near(across, x) && near(down, y), "{ms}: {across} {down}");
+    }
+}
+
+#[test]
 fn a_growth_a_path_and_a_place_bounce_too() {
     let behaviour = |kind: &str, attrs: &str, name: &str, inner: &str| {
         format!(

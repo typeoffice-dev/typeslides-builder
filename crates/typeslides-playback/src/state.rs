@@ -457,15 +457,15 @@ pub(crate) fn state(
                     interpolate(keys, *calc, progress, &inputs, &mut draws, underlying)
                 };
                 let mut v = at(progress);
+                // It bounces by the whole change, however the last stretch between two values goes.
                 if bouncing.is_some()
                     && *calc != Calc::Discrete
-                    && let [.., before, last] = &keys[..]
-                    && last.at > before.at
+                    && let [first, .., last] = &keys[..]
                     && let (Computed::Number(from), Computed::Number(to)) =
-                        (at(before.at), at(last.at))
+                        (at(first.at), at(last.at))
                     && let Computed::Number(v) = &mut v
                 {
-                    *v += past((to - from) / (last.at - before.at));
+                    *v += past(to - from);
                 }
                 apply(shape, *property, v, *sum, (sw, sh));
             }
@@ -484,7 +484,7 @@ pub(crate) fn state(
                 }
             }
             Action::Motion { path, from_slide } => {
-                let at = along(path, progress, sw, sh);
+                let at = along(path, progress);
                 if *from_slide {
                     // `origin="parent"`: the centre on the path's point from the slide's top
                     // left (`testing/vrt/cases/playback-motion`).
@@ -496,7 +496,7 @@ pub(crate) fn state(
                     shape.cy += (at.y - start.y) * sh;
                 }
                 if bouncing.is_some() {
-                    let slope = leaving(path, sw, sh);
+                    let slope = leaving(path);
                     shape.cx += past(slope.x) * sw;
                     shape.cy += past(slope.y) * sh;
                 }

@@ -189,8 +189,8 @@ PDF, PNG, SVG는 계속 쉬는 상태를 그리며, 재생은 이 출력을 바�
 - 감쇠율 `σ`는 매초 1에서 출발해 `1/(T + 1/σ)`씩 커지며, `T`초(튕기는 길이) 뒤에 남는 `v·ζ/σ · e^(-σT)`가 0.00053
   이하가 되면 멈춘다. 단위는 회전이 도, 위치가 슬라이드 크기에 대한 비율, 크기가 배율이다. 그래서 빠르게 닿은
   동작일수록 큰 폭으로 튕기면서도 같은 시각에 멈춘다. 100도 회전의 각도는 0.03도에서 0.05도 안에서 맞는다.
-- 이동 경로는 마지막 구간의 방향으로, 시각표가 있는 `p:anim`은 마지막 두 값의 기울기로 튕긴다. 굽은 경로와 값이 셋
-  이상인 시각표에서 PowerPoint가 튕기는 방향은 재지 않았다.
+- 이동 경로는 끝나는 방향으로, 경로 전체를 지나온 빠르기로 튕긴다. 가로와 세로는 저마다 자기 빠르기의 진동을 따른다. 값이 셋 이상인
+  `p:anim`은 첫 값과 마지막 값의 차이로 튕기고, 마지막 구간의 기울기는 튕김을 바꾸지 않는다.
 
 ### 컨테이너의 시각
 
@@ -1824,7 +1824,7 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 | `p:animEffect`(`fade`, `wipe`, `barn`) | 1차 | 그린다. 무늬와 방향을 재생 VRT로 쟀다(「효과 필터」) |
 | `p:animEffect`(`dissolve`, `randombar`) | 1차 | 그린다. 무늬와 경계를 재생 VRT로 쟀다(「디졸브와 임의 막대」) |
 | `p:animEffect`(`box`, `circle`, `diamond`, `plus`, `wedge`, `wheel`, `strips`, `blinds`, `checkerboard`, `slide`) | 1차 | 그린다. PowerPoint의 무늬와 방향을 재생 VRT로 쟀다(「효과 필터」) |
-| `p:animMotion`(`path`, `origin="layout"`, `p:by`, `p:from`, `p:to`) | 1차 | 그린다. 도형은 경로를 따라 일정한 속도로 움직인다 |
+| `p:animMotion`(`path`, `origin="layout"`, `p:by`, `p:from`, `p:to`) | 1차 | 그린다. 도형은 경로를 따라 일정한 속도로 움직인다. 길이는 경로에 적힌 수로 재므로 슬라이드 너비의 1%와 높이의 1%가 같은 길이다(PowerPoint 16.114에서 측정, `testing/powerpoint-probes/time-dials`) |
 | `p:animMotion`의 `rAng`, `p:rCtr`, `origin="parent"`, `pathEditMode` | 1차 | `rAng`과 `p:rCtr`은 편집기가 경로를 돌린 기록이고 경로의 점은 이미 돌린 채로 저장되므로, 점만 따라 움직이고 보고하지 않는다. `pathEditMode`도 움직임을 바꾸지 않는다. `origin="parent"`는 도형 중심을 슬라이드 왼쪽 위에서 잰 경로의 점에 놓는다(PowerPoint 16.114 측정, `testing/vrt/cases/playback-motion`) |
 | `p:animRot`, `p:animScale` | 1차 | 그린다. PowerPoint 16.114는 `zoomContents`와 무관하게 글자를 도형과 함께 늘이므로 그 값은 읽기만 한다(`testing/vrt/cases/playback-motion`) |
 | `p:animClr`, 색과 글자 서식 속성의 `p:set`과 `p:anim`(`fillcolor`, `stroke.color`, `style.color`, `ppt_c`, `fill.on`, `fill.type`, `stroke.on`, `style.fontWeight`, `style.fontStyle`, `style.textDecorationUnderline`, `style.fontSize`, `style.fontFamily`) | 2차 | 그린다. 요소를 다시 그린다(「상태를 그리기 목록으로」). 재생 VRT 사례 `playback-colours`가 PowerPoint의 영상 프레임과 비교한다 |

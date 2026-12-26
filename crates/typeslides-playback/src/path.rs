@@ -42,21 +42,25 @@ pub(crate) fn motion_points(path: &str) -> Option<Vec<Pair>> {
     Some(points)
 }
 
-/// The point `progress` (at most 1) of the way along `points` by length, the path's x measured
-/// in units of `width` and its y of `height`. Below 0, where a play is taken back before its start,
-/// the path's first stretch goes on straight.
-pub(crate) fn along(points: &[Pair], progress: f64, width: f64, height: f64) -> Pair {
+/// How long the stretch from `a` to `b` counts: by the path's own numbers, as if the slide were as
+/// wide as high (PowerPoint 16.114, `testing/powerpoint-probes/time-dials`).
+fn length(a: Pair, b: Pair) -> f64 {
+    libm::hypot(b.x - a.x, b.y - a.y)
+}
+
+/// The point `progress` (at most 1) of the way along `points` by [`length`]. Below 0, where a play is
+/// taken back before its start, the path's first stretch goes on straight.
+pub(crate) fn along(points: &[Pair], progress: f64) -> Pair {
     let Some(&first) = points.first() else {
         return Pair { x: 0.0, y: 0.0 };
     };
-    let piece = |a: Pair, b: Pair| libm::hypot((b.x - a.x) * width, (b.y - a.y) * height);
-    let total: f64 = points.windows(2).map(|w| piece(w[0], w[1])).sum();
+    let total: f64 = points.windows(2).map(|w| length(w[0], w[1])).sum();
     if total <= 0.0 {
         return first;
     }
     let mut left = progress.min(1.0) * total;
     for w in points.windows(2) {
-        let len = piece(w[0], w[1]);
+        let len = length(w[0], w[1]);
         if left <= len && len > 0.0 {
             let t = left / len;
             return Pair {
@@ -71,12 +75,11 @@ pub(crate) fn along(points: &[Pair], progress: f64, width: f64, height: f64) -> 
 
 /// How the point moves where it comes to the end of `points`: along its last stretch, by the whole
 /// length of the path, in the path's units ([`along`]).
-pub(crate) fn leaving(points: &[Pair], width: f64, height: f64) -> Pair {
-    let length = |w: &[Pair]| libm::hypot((w[1].x - w[0].x) * width, (w[1].y - w[0].y) * height);
-    let total: f64 = points.windows(2).map(length).sum();
-    let last = points.windows(2).rev().find(|w| length(w) > 0.0);
+pub(crate) fn leaving(points: &[Pair]) -> Pair {
+    let total: f64 = points.windows(2).map(|w| length(w[0], w[1])).sum();
+    let last = points.windows(2).rev().find(|w| length(w[0], w[1]) > 0.0);
     last.map_or(Pair { x: 0.0, y: 0.0 }, |w| {
-        let by = total / length(w);
+        let by = total / length(w[0], w[1]);
         Pair {
             x: (w[1].x - w[0].x) * by,
             y: (w[1].y - w[0].y) * by,
@@ -92,7 +95,7 @@ mod tests {
     fn a_line_reads_and_is_followed_by_length() {
         let points = motion_points("M 0 0 L 0.25 0 E").expect("reads");
         assert_eq!(points.len(), 2);
-        let half = along(&points, 0.5, 1280.0, 720.0);
+        let half = along(&points, 0.5);
         assert!((half.x - 0.125).abs() < 1e-12 && half.y == 0.0);
     }
 
@@ -108,17 +111,20 @@ mod tests {
     }
 
     #[test]
-    fn length_counts_the_slide_aspect() {
-        // Across then down: by width 2 and height 1 the across piece is two thirds of it.
-        let points = motion_points("M 0 0 L 1 0 L 1 1").expect("reads");
-        let at = along(&points, 2.0 / 3.0, 2.0, 1.0);
-        assert!((at.x - 1.0).abs() < 1e-12 && at.y.abs() < 1e-12);
+    fn a_width_of_the_slide_counts_as_long_as_a_height() {
+        // The square of PowerPoint 16.114's movie, on a slide of 16 by 9, turned down after 0.45 of
+        // the 0.53 of its way, and came down at the speed of the whole way.
+        let points = motion_points("M 0 0 L 0.45 0 L 0.45 0.08 E").expect("reads");
+        let at = along(&points, 0.45 / 0.53);
+        assert!((at.x - 0.45).abs() < 1e-12 && at.y.abs() < 1e-12);
+        let on = leaving(&points);
+        assert!(on.x.abs() < 1e-12 && (on.y - 0.53).abs() < 1e-12);
     }
 
     #[test]
     fn a_play_taken_back_before_its_start_goes_on_straight() {
         let points = motion_points("M 0 0 L 0.5 0 L 0.5 0.5").expect("reads");
-        let at = along(&points, -0.25, 1.0, 1.0);
+        let at = along(&points, -0.25);
         assert!((at.x + 0.25).abs() < 1e-12 && at.y.abs() < 1e-12);
     }
 }
