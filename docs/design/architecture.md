@@ -991,7 +991,10 @@ SmartArt를 보여 주는 그래픽 프레임은 그림 캐시(`dsp:drawing`)를
   `clr`이면 그대로, 지정이 없거나 `auto`·`blackGray`이면 `L`·검정·`L`, `gray`이면 모두 `L`, `ltGray`이면
   `(L + 255) / 2`, `invGray`이면 `255 - L`, `grayWhite`이면 흰색·A0A0A0·흰색, `blackWhite`이면 흰색·검정·흰색,
   `black`이면 검정, `white`이면 흰색으로 그리고 `hidden`은 그리지 않는다. 텍스트는 모드와 관계없이 `L`로,
-  배경은 `p:bg`가 모드를 정하지 않으면 흰색으로 그린다. 규칙은 회색조 보기 측정에서 얻었다(16.114, `bw-modes`). `typeslides render --grayscale`이
+  배경은 `p:bg`가 모드를 정하지 않으면 흰색으로 그린다. 그래픽 프레임과 그룹의 `bwMode`는 `hidden`까지 포함해
+  아무것도 바꾸지 않는다. 표는 `gray`처럼 채우기와 테두리를 모두 `L`로, 차트는 모드가 없는 요소처럼 선을
+  검정으로, 그룹의 자식은 각자의 모드로 그린다. `a15:backgroundPr`의 `bwMode`·`bwPure`·`bwNormal`도 회색조
+  출력을 바꾸지 않는다. 규칙은 회색조 보기 측정에서 얻었다(16.114, `bw-modes`). `typeslides render --grayscale`이
   이 출력을 쓴다.
 - **3D 모델**: `am3d:model3d`를 보여 주는 프레임은 모델 파일(glTF 2.0, `gltf` 1.4.1)을 읽어 장면에 놓고 조명을
   계산해 300ppi 그림으로 렌더링하고, 그 그림을 프레임 공간에 그림 항목으로 넣는다. PowerPoint도 PDF에 모델을

@@ -145,13 +145,17 @@ pub(crate) fn draw_child<'a>(
     Ok(drawn)
 }
 
-/// The black-and-white mode `child` states (`a:spPr@bwMode`); `None` for a graphic frame or
-/// an element stating none.
+/// The black-and-white mode `child` is drawn by: the one its `a:spPr@bwMode` states. A
+/// graphic frame's own `bwMode` changes nothing whatever it shows: a table is drawn by `gray`,
+/// everything else by the rules of no mode. `None` for an element stating none.
 fn bw_mode(child: &p::GroupShapeChoiceChoice) -> Option<&a::BlackWhiteMode> {
     match child {
         p::GroupShapeChoiceChoice::Sp(s) => s.sp_pr.as_deref()?.bw_mode.as_ref(),
         p::GroupShapeChoiceChoice::CxnSp(c) => c.sp_pr.as_deref()?.bw_mode.as_ref(),
         p::GroupShapeChoiceChoice::Pic(pic) => pic.sp_pr.as_deref()?.bw_mode.as_ref(),
+        p::GroupShapeChoiceChoice::GraphicFrame(f) => {
+            table::table_of(f).map(|_| &a::BlackWhiteMode::Gray)
+        }
         _ => None,
     }
 }
