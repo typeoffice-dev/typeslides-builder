@@ -40,12 +40,12 @@ pub(crate) use listed::Listed;
 pub(crate) use nodes::number_nodes;
 pub use presets::{EffectPreset, effect_presets};
 pub(crate) use read::effects_of;
-pub(crate) use trigger::Trigger;
+pub(crate) use trigger::{Trigger, bookmarks_of};
 
-/// The prop of a timing whose effects wait for the text of the shapes they play on: the
-/// effects as the call states them, which [`divided`] writes the timing from. It is taken off
-/// the timing with the build list, and no deck holds it.
-pub(crate) const TEXT_BUILDS: &str = "textBuilds";
+/// The prop of a timing whose effects wait for the slide's shapes, the text they play on and
+/// the bookmarks that start them: the effects as the call states them, which [`divided`] writes
+/// the timing from. It is taken off the timing with the build list, and no deck holds it.
+pub(crate) const WAITING: &str = "waiting";
 
 /// A slide's effects, played in order, as the slide's timing.
 pub(super) fn animate(call: Call<'_>) -> Expanded {
@@ -61,9 +61,9 @@ pub(super) fn animate(call: Call<'_>) -> Expanded {
         return Err("Animate holds at least one effect".into());
     }
     let mut props = BTreeMap::new();
-    if entries.iter().any(Entry::takes_text) {
+    if entries.iter().any(Entry::waits) {
         let down = entries.iter().map(Entry::put_down).collect();
-        props.insert(TEXT_BUILDS.to_string(), Prop::List(down));
+        props.insert(WAITING.to_string(), Prop::List(down));
     }
     props.insert("tnLst".to_string(), time_nodes(entries));
     Ok(node("SlideTiming", props, Vec::new()))

@@ -24,10 +24,10 @@ use typeslides_model::schema::p;
 
 use crate::Registry;
 use crate::library::{
-    Listed, ParagraphText, ShapeText, TEXT_BUILDS, TOGETHER, divided, started, target,
+    Listed, ParagraphText, ShapeText, TOGETHER, WAITING, bookmarks_of, divided, started, target,
 };
 use crate::restructure::LIFTED_COMPONENTS;
-use typecore_registry::diagnostic::{Code, Problem};
+use typecore_registry::diagnostic::Problem;
 use typecore_registry::node::{Child, Node, Prop, object};
 use typecore_registry::write::Writer;
 
@@ -148,6 +148,18 @@ impl<'a> Shapes<'a> {
     /// Whether `node` is a shape that takes text.
     fn holds_text(&self, node: &Node) -> bool {
         node.component == self.registry.component_name("p:CT_Shape")
+    }
+
+    /// The bookmarks of each sound and video, by its key.
+    fn media(&self) -> BTreeMap<&'a str, Vec<String>> {
+        let picture = self.registry.component_name("p:CT_Picture");
+        let pictures = self
+            .by_key
+            .iter()
+            .filter(|(_, (_, n))| n.component == picture);
+        pictures
+            .filter_map(|(key, (_, picture))| Some((*key, bookmarks_of(picture)?)))
+            .collect()
     }
 
     /// The text of the shape `key` as an effect plays it, read from the shape as it is written;
@@ -282,13 +294,10 @@ struct Entry {
 /// list, unless the timing writes its own. Returns why an effect cannot play as it is stated.
 pub(crate) fn add_build_list(timing: &mut Node, shapes: &Shapes<'_>) -> Vec<Problem> {
     let mut problems = Vec::new();
-    if let Some(down) = timing.props.remove(TEXT_BUILDS) {
-        let (nodes, refused) = divided(down, &mut |key| shapes.text(key));
+    if let Some(down) = timing.props.remove(WAITING) {
+        let (nodes, refused) = divided(down, &mut |key| shapes.text(key), &shapes.media());
         timing.props.insert("tnLst".into(), nodes);
-        problems = refused
-            .into_iter()
-            .map(|message| Problem::new(Code::LibraryInvalid, message))
-            .collect();
+        problems = refused;
     }
     if timing.props.contains_key("bldLst") {
         return problems;

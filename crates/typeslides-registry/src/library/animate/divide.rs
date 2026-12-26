@@ -1,7 +1,8 @@
-//! What a slide's timing takes from the text of the shapes its effects play on: the paragraphs an
-//! effect plays by, each an effect of its own as PowerPoint writes them
-//! (`testing/powerpoint-probes/effect-options`), and how many turns the words or letters of one
-//! take, which says where the group after it begins.
+//! What a slide's timing takes from the shapes of its effects: the paragraphs an effect plays by,
+//! each an effect of its own as PowerPoint writes them
+//! (`testing/powerpoint-probes/effect-options`), how many turns the words or letters of one
+//! take, which says where the group after it begins, and whether a bookmark that starts effects
+//! is one of its media.
 
 use std::collections::BTreeMap;
 
@@ -10,6 +11,7 @@ use super::effect::{ByParagraph, Entry, Start};
 use super::nodes::{at, delay_cond, list, number, one};
 use super::parts::interval_of;
 use super::tree::time_nodes;
+use typecore_registry::diagnostic::{Code, Problem};
 use typecore_registry::node::Prop;
 
 /// A shape's text as an effect plays it.
@@ -54,17 +56,24 @@ impl Together {
 }
 
 /// The time node list of the entries put down in `down`, each divided and counted by the text of
-/// its target, which `text` answers by the shape's key; and why an effect cannot play so.
+/// its target, which `text` answers by the shape's key; and why an effect cannot play so. One that
+/// cannot is left out: `media` holds the bookmarks of the slide's sounds and videos, by the key of
+/// each, and an effect none of them starts plays at no time.
 pub(crate) fn divided(
     down: Prop,
     text: &mut dyn FnMut(&str) -> Option<ShapeText>,
-) -> (Prop, Vec<String>) {
+    media: &BTreeMap<&str, Vec<String>>,
+) -> (Prop, Vec<Problem>) {
     let mut problems = Vec::new();
     let mut entries = Vec::new();
     for entry in list(&down).into_iter().cloned().filter_map(Entry::taken_up) {
+        if let Some(problem) = entry.trigger.as_ref().and_then(|by| by.missing(media)) {
+            problems.push(problem);
+            continue;
+        }
         match divide(entry, text) {
             Ok(parts) => entries.extend(parts),
-            Err(problem) => problems.push(problem),
+            Err(why) => problems.push(Problem::new(Code::LibraryInvalid, why)),
         }
     }
     (time_nodes(entries), problems)

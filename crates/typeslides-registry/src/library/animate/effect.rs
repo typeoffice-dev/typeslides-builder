@@ -7,7 +7,7 @@ use super::super::{js, num, obj, text};
 use super::behaviours::Of;
 use super::nodes::{at, delay_cond};
 use super::own::{Own, Takes};
-use super::parts::{Part, Parts};
+use super::parts::{Part, Parts, interval_of};
 use super::play::Play;
 use super::presets::{FROM, PRESETS, Preset};
 use super::props::{given, milliseconds, only_declared, shape};
@@ -138,9 +138,12 @@ impl Entry {
         }
     }
 
-    /// Whether where it stands, or what stands after it, depends on its target's text.
-    pub fn takes_text(&self) -> bool {
-        self.paragraphs.is_some() || super::parts::interval_of(&self.ctn).is_some()
+    /// Whether it waits for the slide's shapes: where it stands, or what stands after it, depends
+    /// on its target's text, or a bookmark of a media starts it.
+    pub fn waits(&self) -> bool {
+        self.paragraphs.is_some()
+            || interval_of(&self.ctn).is_some()
+            || matches!(self.trigger, Some(Trigger::Bookmark { .. }))
     }
 
     /// The entry as a prop, which [`Entry::taken_up`] reads again.

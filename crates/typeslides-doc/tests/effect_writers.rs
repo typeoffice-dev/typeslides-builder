@@ -8,7 +8,7 @@ use crate::common;
 use common::plan_deck::{PLAN, quarterly};
 use typecore_doc::Files;
 use typeslides_author::edit::{AnimateSource, animate_source, sequence};
-use typeslides_doc::{DeckModel, ENTRY, build};
+use typeslides_doc::{Code, DeckModel, ENTRY, build};
 use typeslides_model::effects::{EffectRow, Trigger, slide_rows};
 
 /// Shapes with text of their own, one with a fill, and a picture that plays a sound.
@@ -22,6 +22,9 @@ const SHAPES: &str = r#"
       <TextBox key="button" frame={{ x: "11cm", y: "9cm", width: "9cm", height: "2cm" }}>Button</TextBox>
       <Picture key="tone" src="img/logo.png" audio={{ src: "media/tone.mp3", duration: 1.044 }} descr="Tone" frame={{ x: "18cm", y: "12cm", width: "1.5cm", height: "1.5cm" }} />"#;
 
+/// A sound with two bookmarks.
+const RAIN: &str = r#"      <Sound key="rain" src="media/tone.mp3" bookmarks={[{ name: "Here", at: 0.2 }, { name: "There", at: 0.4 }]} />"#;
+
 /// The strokes of a recording, one drawn 1.2 seconds in.
 const STROKES: &[u8] = br##"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <iact:actions xmlns:iact="http://schemas.microsoft.com/office/powerpoint/2014/inkAction" lengthUnit="cm" timeUnit="ms"><inkml:definitions xmlns:inkml="http://www.w3.org/2003/InkML"><inkml:context xml:id="ctx0"><inkml:inkSource xml:id="inkSrc0"><inkml:traceFormat><inkml:channel name="X" type="integer" units="cm"/><inkml:channel name="Y" type="integer" units="cm"/></inkml:traceFormat></inkml:inkSource></inkml:context><inkml:brush xml:id="br0"><inkml:brushProperty name="width" value="0.05292" units="cm"/><inkml:brushProperty name="height" value="0.05292" units="cm"/><inkml:brushProperty name="color" value="#FF0000"/></inkml:brush></inkml:definitions><iact:action type="add" startTime="1200"><iact:property name="dataType"/><iact:actionData xml:id="d0"><inkml:trace xmlns:inkml="http://www.w3.org/2003/InkML" xml:id="stk0" contextRef="#ctx0" brushRef="#br0">1000 1000, 3000 2000</inkml:trace></iact:actionData></iact:action></iact:actions>"##;
@@ -34,16 +37,18 @@ fn deck(body: &str) -> Files {
     let mut files = quarterly();
     let slide = format!(
         "// typecore: imported\n\
-         import {{ Animate, Appear, Fade, FadeOut, Narration, P, Picture, Slide, Spin, TextBox, Wipe, Zoom }} from \"@typeslides/components\";\n\
+         import {{ Animate, Appear, Fade, FadeOut, Narration, P, Picture, Slide, Sound, Spin, TextBox, Wipe, Zoom }} from \"@typeslides/components\";\n\
          import {{ Kept }} from \"@typeslides/components/preserved\";\n\n\
          export default function Plan() {{\n  return (\n    <Slide layout=\"title-content\" key=\"plan\">{SHAPES}\n{body}\n    </Slide>\n  );\n}}\n"
     );
     files.insert(PLAN.into(), slide.into_bytes());
     files.insert("media/strokes.xml".into(), STROKES.to_vec());
-    files.insert(
-        "media/narration/icon.png".into(),
-        include_bytes!("../../../testing/decks/quarterly/img/logo.png").to_vec(),
-    );
+    for icon in ["media/narration/icon.png", "media/sound/icon.png"] {
+        files.insert(
+            icon.into(),
+            include_bytes!("../../../testing/decks/quarterly/img/logo.png").to_vec(),
+        );
+    }
     files
 }
 
@@ -113,18 +118,21 @@ fn every_effect_of_the_timing_names_the_child_that_writes_it() {
 
 #[test]
 fn effects_of_a_bookmark_are_written_by_the_children_that_name_it() {
-    let (animate, rows) = effects(&deck(
-        r#"      <Animate>
-        <Fade target="note" trigger={{ media: "tone", bookmark: "Here" }} />
-        <Zoom target="list" trigger="tone" />
+    let (animate, rows) = effects(&deck(&format!(
+        r#"{RAIN}
+      <Animate>
+        <Fade target="note" trigger={{{{ media: "rain", bookmark: "Here" }}}} />
+        <Zoom target="list" trigger="rain" />
         <Spin target="note" />
-        <Wipe target="button" trigger={{ media: "tone", bookmark: "Here" }} start="withPrevious" />
-        <Appear target="button" trigger={{ media: "tone", bookmark: "There" }} />
+        <Wipe target="button" trigger={{{{ media: "rain", bookmark: "Here" }}}} start="withPrevious" />
+        <Appear target="button" trigger={{{{ media: "rain", bookmark: "There" }}}} />
       </Animate>"#,
-    ));
+    )));
     let child = |component: &str, place: usize| Some((component.to_string(), place));
-    // The picture's own click plays its sound after them.
+    // The sound plays with the slide, before them, and the click on the picture that plays one
+    // after them.
     let expected = [
+        None,
         child("Spin", 2),
         child("Fade", 0),
         child("Wipe", 3),
@@ -132,17 +140,52 @@ fn effects_of_a_bookmark_are_written_by_the_children_that_name_it() {
         child("Appear", 4),
     ];
     let writers = written(&animate, &rows).expect("the timing holds what the children write");
-    assert_eq!(writers[..5], expected, "{rows:#?}");
+    assert_eq!(writers[..6], expected, "{rows:#?}");
     assert_eq!(sequence(&animate.effects, 3), [0, 3]);
     let mark = |name: &str| {
-        let media = rows[3].trigger.as_ref().map(Trigger::spid);
+        let media = rows[4].trigger.as_ref().map(Trigger::spid);
         media.map(|spid| Trigger::Bookmark {
             spid: spid.into(),
             name: name.into(),
         })
     };
-    assert_eq!(rows[1].trigger, mark("Here"));
-    assert_eq!(rows[4].trigger, mark("There"));
+    assert_eq!(rows[2].trigger, mark("Here"));
+    assert_eq!(rows[5].trigger, mark("There"));
+}
+
+#[test]
+fn an_effect_that_names_a_bookmark_by_its_old_name_is_told() {
+    let files = deck(&format!(
+        r#"{RAIN}
+      <Animate>
+        <Fade target="note" trigger={{{{ media: "rain", bookmark: "Here" }}}} />
+      </Animate>"#,
+    ));
+    build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let renamed = |from: &str, to: &str| {
+        let text = String::from_utf8(files[PLAN].clone()).unwrap();
+        assert!(text.contains(from), "{text}");
+        let mut files = files.clone();
+        files.insert(PLAN.into(), text.replace(from, to).into_bytes());
+        build(&files, ENTRY, None)
+    };
+    let told = renamed(r#"name: "Here""#, r#"name: "Now""#).expect_err("no bookmark is named so");
+    let told = told.diagnostics();
+    let [told] = &told[..] else {
+        panic!("{told:?}");
+    };
+    assert_eq!(told.code, Code::ReferenceDangling, "{told:?}");
+    assert_eq!(told.actual.as_deref(), Some("Here"));
+    assert_eq!(told.expected, ["Now", "There"]);
+    let at = told.source.as_ref().expect("the call is named");
+    let text = String::from_utf8(files[PLAN].clone()).unwrap();
+    let line = usize::try_from(at.line).unwrap();
+    assert!(
+        text.lines().nth(line - 1).unwrap().contains("<Animate>"),
+        "{at:?}"
+    );
+    // Renamed in both places it starts the effect again.
+    renamed(r#""Here""#, r#""Now""#).unwrap_or_else(|e| panic!("{e}"));
 }
 
 #[test]

@@ -534,7 +534,7 @@ PowerPoint가 같은 슬라이드를 저장한 결과와 같은지 비교한다.
 | `rewind` | 재생이 끝나면 대상을 효과 전 상태로 되돌릴지 여부 | 되돌리면 `fill="remove"`, 아니면 `fill="hold"` |
 | `accel` · `decel` | 한 번 재생하는 길이에서 빨라지는 구간과 느려지는 구간의 비율. 합은 100% 이하 | `accel` · `decel` |
 | `speed` | 재생 속도의 비율 | `spd` |
-| `trigger` | 클릭하면 효과를 시작하는 도형의 키, 또는 효과를 시작하는 책갈피 `{ media, bookmark }`(소리나 비디오의 키와 책갈피의 이름) | 도형의 클릭(`onClick`, `p:spTgt`)이나 책갈피(`onMediaBookmark`, `p14:bmkTgt`)로 시작하는 트리거 시퀀스에 효과를 쓴다 |
+| `trigger` | 클릭하면 효과를 시작하는 도형의 키, 또는 효과를 시작하는 책갈피 `{ media, bookmark }`(소리나 비디오의 키와 책갈피의 이름). 슬라이드에 그 키의 소리나 비디오가 없거나 그 이름의 책갈피가 없으면 `reference-dangling` 진단이고, 그 효과는 타이밍에 쓰지 않는다 | 도형의 클릭(`onClick`, `p:spTgt`)이나 책갈피(`onMediaBookmark`, `p14:bmkTgt`)로 시작하는 트리거 시퀀스에 효과를 쓴다 |
 
 `trigger`가 있는 효과는 주 시퀀스가 아니라 그 트리거의 시퀀스(`nodeType="interactiveSeq"`)에서
 재생한다. 트리거 시퀀스는 도형마다, 책갈피마다 하나이고, 효과가 처음 적힌 차례대로 주 시퀀스 다음에 쓴다.

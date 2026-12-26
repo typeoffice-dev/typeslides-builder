@@ -2,9 +2,11 @@
 
 use std::collections::BTreeMap;
 
+use crate::builds::{Shapes, add_build_list};
 use crate::restructure::LIFTED_COMPONENTS;
+use crate::sound::Sound;
 use crate::{PRESENTATION_COMPONENTS, Registry};
-use typecore_registry::diagnostic::Diagnostic;
+use typecore_registry::diagnostic::{Code, Diagnostic};
 use typecore_registry::node::{Child, Node, Prop, object};
 
 mod emphases;
@@ -32,19 +34,44 @@ fn animate(effects: Vec<Node>) -> Node {
     call
 }
 
+/// Three shapes without text.
+fn shapes() -> Vec<Child> {
+    let keys = ["box", "button", "other"].into_iter();
+    keys.map(|key| {
+        Child::from(
+            Node::new("Shape")
+                .keyed(key)
+                .prop("geometry", "rect".into()),
+        )
+    })
+    .collect()
+}
+
+/// The picture of a sound with the bookmarks `names`, a second apart.
+fn sound(key: &str, names: &[&str]) -> Child {
+    let frame = ["x", "y", "width", "height"].map(|side| (side, "1cm".into()));
+    let marks = names.iter().enumerate();
+    let marks = marks.map(|(i, name)| object([("name", (*name).into()), ("at", n(i as f64))]));
+    let call = Node::new("Sound")
+        .keyed(key)
+        .prop("src", "media/tone.mp3".into())
+        .prop("frame", object(frame))
+        .prop("bookmarks", Prop::List(marks.collect()));
+    let sound = Sound::read(&call).unwrap_or_else(|(prop, why)| panic!("{prop} {why}"));
+    let picture = sound.picture(&registry(), &call, key, None);
+    Child::from(picture.expect("a picture"))
+}
+
+/// Three shapes without text and the sound `tone` with the bookmarks `Here` and `Later`.
+fn shapes_and_a_sound() -> Vec<Child> {
+    let mut out = shapes();
+    out.push(sound("tone", &["Here", "Later"]));
+    out
+}
+
 /// The XML a slide of three shapes without text writes with the call.
 fn slide_xml(call: &Node) -> String {
-    let shapes: Vec<Child> = ["box", "button", "other"]
-        .into_iter()
-        .map(|key| {
-            Child::from(
-                Node::new("Shape")
-                    .keyed(key)
-                    .prop("geometry", "rect".into()),
-            )
-        })
-        .collect();
-    written(&shapes, call, None).unwrap_or_else(|f| panic!("{f:?}"))
+    written(&shapes(), call, None).unwrap_or_else(|f| panic!("{f:?}"))
 }
 
 /// The XML a slide of `shapes` writes with the call, its text in `language` where it states none.
@@ -313,25 +340,26 @@ fn bookmark(media: &str, name: &str) -> Prop {
 #[test]
 fn the_effects_of_a_bookmark_play_in_a_sequence_the_bookmark_starts() {
     let call = animate(vec![
-        effect("Zoom", &[("trigger", bookmark("button", "Here"))]),
+        effect("Zoom", &[("trigger", bookmark("tone", "Here"))]),
         effect("Fade", &[("trigger", "button".into())]),
         effect(
             "Wipe",
             &[
-                ("trigger", bookmark("button", "Here")),
+                ("trigger", bookmark("tone", "Here")),
                 ("start", "withPrevious".into()),
             ],
         ),
     ]);
-    let xml = timing_xml(&call);
+    let slide = written(&shapes_and_a_sound(), &call, None).unwrap_or_else(|f| panic!("{f:?}"));
+    let xml = &slide[slide.find("<p:timing").expect("a timing is written")..];
     let sequences: Vec<&str> = xml.split("<p:seq ").skip(1).collect();
     assert_eq!(sequences.len(), 2, "{xml}");
     let presets = |xml| quoted(xml, "presetID=\"");
     assert_eq!(presets(sequences[0]), ["23", "22"]);
     assert_eq!(presets(sequences[1]), ["10"]);
-    let button = quoted(&slide_xml(&call), "<p:cNvPr id=\"")[2].to_string();
+    let tone = quoted(&slide, "<p:cNvPr id=\"")[4];
     let reached = format!(
-        r#"<p:cond evt="onMediaBookmark" delay="0"><p:tgtEl><p14:bmkTgt spid="{button}" bmkName="Here"/></p:tgtEl></p:cond>"#
+        r#"<p:cond evt="onMediaBookmark" delay="0"><p:tgtEl><p14:bmkTgt spid="{tone}" bmkName="Here"/></p:tgtEl></p:cond>"#
     );
     assert_eq!(
         sequences[0].matches(&reached).count(),
@@ -339,6 +367,52 @@ fn the_effects_of_a_bookmark_play_in_a_sequence_the_bookmark_starts() {
         "{}",
         sequences[0]
     );
+}
+
+/// PowerPoint repairs a slide whose timing names a bookmark its media does not have.
+#[test]
+fn an_effect_no_bookmark_of_the_slide_starts_is_told_and_left_out() {
+    for (trigger, actual, expected) in [
+        (bookmark("tone", "There"), "There", &["Here", "Later"][..]),
+        (bookmark("music", "Here"), "music", &["tone"][..]),
+        // A shape that plays nothing has no bookmarks.
+        (bookmark("button", "Here"), "button", &["tone"][..]),
+    ] {
+        let call = animate(vec![
+            effect("Zoom", &[("trigger", trigger)]),
+            effect("Fade", &[("trigger", bookmark("tone", "Later"))]),
+            effect("Wipe", &[]),
+        ]);
+        let shapes = shapes_and_a_sound();
+        let told = written(&shapes, &call, None).expect_err("the slide lacks the bookmark");
+        let [told] = &told[..] else {
+            panic!("{told:?}");
+        };
+        assert_eq!(told.code, Code::ReferenceDangling, "{told:?}");
+        assert_eq!(told.prop.as_deref(), Some("trigger"));
+        assert_eq!(told.actual.as_deref(), Some(actual));
+        assert_eq!(told.expected, expected);
+
+        // The other effects play, and nothing of it is in the timing.
+        let r = registry();
+        let mut timing = r.expand(&call).unwrap_or_else(|f| panic!("{f}"));
+        assert_eq!(
+            add_build_list(&mut timing, &Shapes::of(&r, &shapes, None)).len(),
+            1
+        );
+        let nodes = format!("{:?}", timing.props);
+        assert!(
+            nodes.contains("Later") && !nodes.contains("There"),
+            "{nodes}"
+        );
+        let call = animate(vec![
+            effect("Fade", &[("trigger", bookmark("tone", "Later"))]),
+            effect("Wipe", &[]),
+        ]);
+        let mut without = r.expand(&call).unwrap_or_else(|f| panic!("{f}"));
+        assert!(add_build_list(&mut without, &Shapes::of(&r, &shapes, None)).is_empty());
+        assert_eq!(timing.props, without.props);
+    }
 }
 
 #[test]
