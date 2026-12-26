@@ -11,12 +11,13 @@
 //! lists (its relationship or the part is lost, or the slide layout was one of a master made again)
 //! keeps its content on a new, empty slide layout of the first master ([`repair_layers`](crate::repair_layers)). A part cut off halfway counts as missing.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::HashSet;
 
 use quick_xml::Reader;
+use quick_xml::escape::escape;
 use quick_xml::events::Event;
 use typecore_ooxml::{attribute_value, write_fragment};
-use typecore_package::limits::{LimitExceeded, Produced, ReadLimits};
+use typecore_package::limits::LimitExceeded;
 use typecore_package::{DECLARATION, RepairDate};
 use typeslides_model::deck::Deck;
 use typeslides_model::page_master::written_notes_master;
@@ -25,10 +26,12 @@ use typeslides_model::read_part;
 use crate::assemble::content_type;
 use crate::assemble::rel::{NOTES_MASTER, SLIDE};
 use crate::default_master::{MasterForm, master_xml, page_master_words};
-use crate::disassemble::{RawRel, parse_rels, rels_name};
-use crate::merge::{CONTENT_TYPES, edit_content_types, relative, write_rels};
-use crate::repair::{SLIDE_LAYOUT, single_relationship, valid_part_name};
-use crate::repair_layers::{SLIDE_MASTER, THEME, free_part};
+use crate::disassemble::{RawRel, rels_name};
+use crate::layout_table::slide_side;
+use crate::merge::{relative, write_rels};
+use crate::repair::{SLIDE_LAYOUT, single_relationship};
+use crate::repair_held::{Added, Parts, relationship_ids};
+use crate::repair_layers::{SLIDE_MASTER, THEME, THEMES};
 use crate::repair_parts::{GROUP, NAMESPACES};
 use crate::repair_text::{RepairLanguage, RepairText};
 
@@ -48,9 +51,10 @@ pub(crate) struct Missing {
     pub notes_master: Option<String>,
     /// The slides whose notes have no part, each with that part.
     pub notes: Vec<(String, String)>,
-    /// The slides that follow no slide layout a master lists, each with the master whose new
-    /// slide layout they follow.
-    pub strays: Vec<(String, String)>,
+    /// The slides that follow no slide layout a master lists.
+    pub strays: Vec<String>,
+    /// The first master the presentation lists, whose new slide layout those slides follow.
+    pub first_master: Option<String>,
     /// The slides and masters the presentation lists by a relationship it does not have: what each
     /// is, and the relationship.
     pub unnamed: Vec<(&'static str, String)>,
@@ -82,7 +86,7 @@ impl Missing {
         let strays = self
             .strays
             .iter()
-            .map(|(slide, _)| format!("the slide {slide} follows no slide layout of a master"));
+            .map(|slide| format!("the slide {slide} follows no slide layout of a master"));
         let unnamed = self
             .unnamed
             .iter()
@@ -95,82 +99,22 @@ impl Missing {
     }
 }
 
-/// The parts of a package by name.
-struct Parts<'a>(HashMap<&'a str, &'a [u8]>);
-
-impl<'a> Parts<'a> {
-    fn new(raw: &'a [(String, Vec<u8>)]) -> Parts<'a> {
-        Parts(
-            raw.iter()
-                .map(|(name, bytes)| (name.as_str(), bytes.as_slice()))
-                .collect(),
-        )
-    }
-
-    fn holds(&self, part: &str) -> bool {
-        self.0.contains_key(part)
-    }
-
-    fn rels(&self, part: &str) -> Vec<RawRel> {
-        self.0
-            .get(rels_name(part).as_str())
-            .and_then(|bytes| parse_rels(part, bytes).ok())
-            .unwrap_or_default()
-    }
-
-    /// The part of the first relationship of `part` whose type ends in `kind`.
-    fn target(&self, part: &str, kind: &str) -> Option<String> {
-        self.rels(part)
-            .into_iter()
-            .find(|r| !r.external && r.kind.ends_with(kind))
-            .map(|r| r.target)
-    }
-
-    /// The parts the elements `item` of `part` name, in their order, each once. One whose
-    /// relationship the package lacks, or whose name no part may have, is left out.
-    fn listed(&self, part: &str, item: &str) -> Vec<String> {
-        let Some(xml) = self.0.get(part) else {
-            return Vec::new();
-        };
-        let targets: HashMap<String, String> = self
-            .rels(part)
-            .into_iter()
-            .filter(|r| !r.external && valid_part_name(&r.target))
-            .map(|r| (r.id, r.target))
-            .collect();
-        let mut seen = HashSet::new();
-        relationship_ids(xml, item)
-            .iter()
-            .filter_map(|id| targets.get(id))
-            .filter(|target| seen.insert(target.as_str()))
-            .cloned()
-            .collect()
-    }
-
-    /// The relationships the presentation part `presentation` lists slides and masters by and does
-    /// not have, each once, with what each is.
-    fn unnamed(&self, presentation: &str) -> Vec<(&'static str, String)> {
-        let Some(xml) = self.0.get(presentation) else {
-            return Vec::new();
-        };
-        let mut known: HashSet<String> =
-            self.rels(presentation).into_iter().map(|r| r.id).collect();
-        let mut unnamed = Vec::new();
-        for lost in &LISTS {
-            for id in relationship_ids(xml, lost.item) {
-                if known.insert(id.clone()) {
-                    unnamed.push((lost.what, id));
-                }
+/// The relationships the presentation part `presentation` of `parts` lists slides and masters by and
+/// does not have, each once, with what each is.
+fn unnamed(parts: &Parts<'_>, presentation: &str) -> Vec<(&'static str, String)> {
+    let Some(xml) = parts.get(presentation) else {
+        return Vec::new();
+    };
+    let mut known: HashSet<String> = parts.rels(presentation).into_iter().map(|r| r.id).collect();
+    let mut unnamed = Vec::new();
+    for lost in &LISTS {
+        for id in relationship_ids(xml, lost.item) {
+            if known.insert(id.clone()) {
+                unnamed.push((lost.what, id));
             }
         }
-        unnamed
     }
-
-    /// The presentation part.
-    fn presentation(&self) -> Option<String> {
-        self.target("", "/officeDocument")
-            .filter(|part| self.holds(part))
-    }
+    unnamed
 }
 
 /// A list of the presentation part: its element, what it lists, and the relationship and the names
@@ -206,10 +150,14 @@ const LISTS: [List; 3] = [
 /// Gives each slide and master the presentation lists by a relationship it does not have a
 /// relationship to a part of its own, which is then missing as any other
 /// (`slide-no-rel`, `master-no-rel`). Returns what was done.
-pub(crate) fn name(raw: &mut Vec<(String, Vec<u8>)>, unnamed: &[(&str, String)]) -> Vec<String> {
+pub(crate) fn name(
+    raw: &mut Vec<(String, Vec<u8>)>,
+    unnamed: &[(&str, String)],
+    added: &mut Added<'_>,
+) -> Result<Vec<String>, LimitExceeded> {
     let parts = Parts::new(raw);
     let Some(presentation) = parts.presentation().filter(|_| !unnamed.is_empty()) else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
     let mut rels = parts.rels(&presentation);
     let mut done = Vec::new();
@@ -231,12 +179,9 @@ pub(crate) fn name(raw: &mut Vec<(String, Vec<u8>)>, unnamed: &[(&str, String)])
             });
         }
     }
-    let (name, bytes) = (rels_name(&presentation), write_rels(&rels));
-    match raw.iter_mut().find(|(part, _)| *part == name) {
-        Some((_, old)) => *old = bytes,
-        None => raw.push((name, bytes)),
-    }
-    done
+    added.edit(&rels_name(&presentation), write_rels(&rels))?;
+    added.put(raw)?;
+    Ok(done)
 }
 
 /// Whether the XML `xml` comes to its end: one that was cut off does not.
@@ -272,10 +217,7 @@ const WIDE: (i64, i64) = (12_192_000, 6_858_000);
 /// (`testing/powerpoint-probes/missing-parts`).
 pub(crate) fn slide_size(raw: &[(String, Vec<u8>)]) -> (i64, i64) {
     let parts = Parts::new(raw);
-    let Some(xml) = parts
-        .presentation()
-        .and_then(|part| parts.0.get(part.as_str()).copied())
-    else {
+    let Some(xml) = parts.presentation().and_then(|part| parts.get(&part)) else {
         return WIDE;
     };
     let mut reader = Reader::from_reader(xml);
@@ -283,36 +225,17 @@ pub(crate) fn slide_size(raw: &[(String, Vec<u8>)]) -> (i64, i64) {
         match reader.read_event() {
             Ok(Event::Start(e) | Event::Empty(e)) if e.local_name().as_ref() == "sldSz" => {
                 let side = |name: &str| {
-                    let stated = e.attributes().flatten().find(|a| a.key.as_ref() == name)?;
+                    let stated = e
+                        .attributes()
+                        .with_checks(false)
+                        .flatten()
+                        .find(|a| a.key.as_ref() == name)?;
                     let emu: i64 = attribute_value(&stated).ok()?.parse().ok()?;
-                    // The least and the greatest side of a slide (`ST_SlideSizeCoordinate`).
-                    let emu = emu.clamp(914_400, 51_206_400);
-                    Some((emu * 2 + 1587) / 3175 * 3175 / 2)
+                    Some((slide_side(emu) * 2 + 1587) / 3175 * 3175 / 2)
                 };
                 return side("cx").zip(side("cy")).unwrap_or(WIDE);
             }
             Ok(Event::Eof) | Err(_) => return WIDE,
-            _ => {}
-        }
-    }
-}
-
-/// The relationships the elements `item` of the part `xml` name (`r:id`), in their order.
-fn relationship_ids(xml: &[u8], item: &str) -> Vec<String> {
-    let mut reader = Reader::from_reader(xml);
-    let mut ids = Vec::new();
-    loop {
-        match reader.read_event() {
-            Ok(Event::Start(e) | Event::Empty(e)) if e.local_name().as_ref() == item => {
-                let id = e
-                    .attributes()
-                    .flatten()
-                    .find(|a| a.key.prefix().is_some() && a.key.local_name().as_ref() == "id");
-                if let Some(Ok(id)) = id.as_ref().map(attribute_value) {
-                    ids.push(id.into_owned());
-                }
-            }
-            Ok(Event::Eof) | Err(_) => return ids,
             _ => {}
         }
     }
@@ -341,26 +264,30 @@ pub(crate) fn survey(raw: &[(String, Vec<u8>)]) -> Missing {
             .listed(&presentation, "notesMasterId")
             .into_iter()
             .find(|m| !parts.holds(m)),
-        unnamed: parts.unnamed(&presentation),
+        unnamed: unnamed(&parts, &presentation),
+        first_master: listed.first().cloned(),
         ..Missing::default()
     };
     for slide in parts.listed(&presentation, "sldId") {
-        if !parts.0.get(slide.as_str()).is_some_and(|xml| ends(xml)) {
+        if !parts.get(&slide).is_some_and(ends) {
             missing.slides.push(slide);
             continue;
         }
-        let notes = parts.target(&slide, NOTES);
-        if let Some(notes) = notes.filter(|notes| !parts.holds(notes)) {
-            missing.notes.push((slide.clone(), notes));
+        let rels = parts.rels(&slide);
+        let target = |kind: &str| {
+            let leads = |r: &&RawRel| !r.external && r.kind.ends_with(kind);
+            rels.iter().find(leads).map(|r| r.target.as_str())
+        };
+        if let Some(notes) = target(NOTES).filter(|notes| !parts.holds(notes)) {
+            missing.notes.push((slide.clone(), notes.to_string()));
         }
-        let layout = parts.target(&slide, "/slideLayout");
-        if layout.is_some_and(|l| laid.contains(&l)) {
+        if target("/slideLayout").is_some_and(|layout| laid.contains(layout)) {
             continue;
         }
         // Whatever master the slide layout names, the slide goes to the first one of the deck
         // (`master2-gone`, `masters-gone`).
-        if let Some(master) = listed.first() {
-            missing.strays.push((slide, master.clone()));
+        if missing.first_master.is_some() {
+            missing.strays.push(slide);
         }
     }
     missing
@@ -368,79 +295,24 @@ pub(crate) fn survey(raw: &[(String, Vec<u8>)]) -> Missing {
 
 /// Takes from each slide of `lost` the relationship to its notes, whose part the package lacks: the
 /// slide stays without notes. Returns what was done.
-pub(crate) fn notes(raw: &mut [(String, Vec<u8>)], lost: &[(String, String)]) -> Vec<String> {
+pub(crate) fn notes(
+    raw: &mut Vec<(String, Vec<u8>)>,
+    lost: &[(String, String)],
+    added: &mut Added<'_>,
+) -> Result<Vec<String>, LimitExceeded> {
+    if lost.is_empty() {
+        return Ok(Vec::new());
+    }
+    let parts = Parts::new(raw);
     let mut done = Vec::new();
     for (slide, notes) in lost {
-        let name = rels_name(slide);
-        let Some((_, bytes)) = raw.iter_mut().find(|(part, _)| *part == name) else {
-            continue;
-        };
-        let Ok(mut rels) = parse_rels(slide, bytes) else {
-            continue;
-        };
+        let mut rels = parts.rels(slide);
         rels.retain(|rel| rel.external || !rel.kind.ends_with(NOTES) || rel.target != *notes);
-        *bytes = write_rels(&rels);
+        added.edit(&rels_name(slide), write_rels(&rels))?;
         done.push(format!("the slide {slide} kept without its notes {notes}"));
     }
-    done
-}
-
-/// Parts a repair adds, bounded by what a package may hold.
-pub(crate) struct Added<'l> {
-    parts: Vec<(String, Vec<u8>)>,
-    content_types: Vec<(String, String)>,
-    produced: Produced<'l>,
-}
-
-impl<'l> Added<'l> {
-    pub fn new(limits: &'l ReadLimits) -> Added<'l> {
-        Added {
-            parts: Vec::new(),
-            content_types: Vec::new(),
-            produced: Produced::new(limits),
-        }
-    }
-
-    /// Adds the part `name` with its content type and its relationships part.
-    pub fn part(
-        &mut self,
-        name: &str,
-        xml: Vec<u8>,
-        content_type: &str,
-        rels: Option<Vec<u8>>,
-    ) -> Result<(), LimitExceeded> {
-        self.content_types
-            .push((format!("/{name}"), content_type.to_string()));
-        self.parts.push((name.to_string(), xml));
-        if let Some(rels) = rels {
-            self.parts.push((rels_name(name), rels));
-        }
-        self.produced.check(&self.parts)
-    }
-
-    /// Puts the parts into `raw`, each in place of one of its name, and states their content types.
-    pub fn put(self, raw: &mut Vec<(String, Vec<u8>)>) {
-        let at: HashMap<String, usize> = raw
-            .iter()
-            .enumerate()
-            .map(|(i, (name, _))| (name.clone(), i))
-            .collect();
-        for (name, bytes) in self.parts {
-            match at.get(&name) {
-                Some(i) => raw[*i].1 = bytes,
-                None => raw.push((name, bytes)),
-            }
-        }
-        if self.content_types.is_empty() {
-            return;
-        }
-        let gone: BTreeSet<String> = self.content_types.iter().map(|(p, _)| p.clone()).collect();
-        if let Some((_, types)) = raw.iter_mut().find(|(name, _)| name == CONTENT_TYPES)
-            && let Ok(edited) = edit_content_types(types, &gone, &[], &self.content_types)
-        {
-            *types = edited;
-        }
-    }
+    added.put(raw)?;
+    Ok(done)
 }
 
 /// Makes each of `masters` again as the default master, with the default theme and no slide
@@ -448,12 +320,13 @@ impl<'l> Added<'l> {
 pub(crate) fn masters(
     raw: &mut Vec<(String, Vec<u8>)>,
     masters: &[String],
-    limits: &ReadLimits,
+    added: &mut Added<'_>,
     language: RepairLanguage,
     today: Option<RepairDate>,
 ) -> Result<Vec<String>, LimitExceeded> {
-    let mut taken: BTreeSet<String> = raw.iter().map(|(name, _)| name.clone()).collect();
-    let mut added = Added::new(limits);
+    if masters.is_empty() {
+        return Ok(Vec::new());
+    }
     let form = MasterForm {
         language,
         today,
@@ -464,7 +337,7 @@ pub(crate) fn masters(
     };
     let mut done = Vec::new();
     for master in masters {
-        let theme = free_part("ppt/theme/theme", &taken);
+        let theme = added.free(THEMES);
         added.part(
             master,
             master_xml(&form, &[]).into_bytes(),
@@ -480,9 +353,8 @@ pub(crate) fn masters(
         done.push(format!(
             "the slide master {master} made again with the theme {theme}"
         ));
-        taken.insert(theme);
     }
-    added.put(raw);
+    added.put(raw)?;
     Ok(done)
 }
 
@@ -491,7 +363,7 @@ pub(crate) fn masters(
 pub(crate) fn notes_master(
     raw: &mut Vec<(String, Vec<u8>)>,
     master: &str,
-    limits: &ReadLimits,
+    added: &mut Added<'_>,
     language: RepairLanguage,
     today: Option<RepairDate>,
 ) -> Result<Option<String>, LimitExceeded> {
@@ -500,16 +372,14 @@ pub(crate) fn notes_master(
     let deck = Deck {
         presentation: parts
             .presentation()
-            .and_then(|part| read_part(parts.0.get(part.as_str())?).ok())
+            .and_then(|part| read_part(parts.get(&part)?).ok())
             .unwrap_or_default(),
         ..Deck::default()
     };
     let Ok(made) = written_notes_master(&deck, &page_master_words(language, today)) else {
         return Ok(None);
     };
-    let taken: BTreeSet<String> = raw.iter().map(|(name, _)| name.clone()).collect();
-    let theme = free_part("ppt/theme/theme", &taken);
-    let mut added = Added::new(limits);
+    let theme = added.free(THEMES);
     added.part(
         master,
         format!(
@@ -526,7 +396,7 @@ pub(crate) fn notes_master(
         content_type::THEME,
         None,
     )?;
-    added.put(raw);
+    added.put(raw)?;
     Ok(Some(format!(
         "the notes master {master} made again with the theme {theme}"
     )))
@@ -537,12 +407,12 @@ pub(crate) fn notes_master(
 pub(crate) fn slides(
     raw: &mut Vec<(String, Vec<u8>)>,
     slides: &[String],
-    limits: &ReadLimits,
+    added: &mut Added<'_>,
     language: RepairLanguage,
 ) -> Result<Vec<String>, LimitExceeded> {
-    if slides.is_empty() {
+    let Some(first) = slides.first() else {
         return Ok(Vec::new());
-    }
+    };
     let parts = Parts::new(raw);
     let Some((layout, xml)) = parts.presentation().and_then(|presentation| {
         let master = parts
@@ -550,16 +420,11 @@ pub(crate) fn slides(
             .into_iter()
             .next()?;
         let layout = parts.listed(&master, "sldLayoutId").into_iter().next()?;
-        let xml = empty_slide(
-            parts.0.get(layout.as_str())?,
-            language,
-            limits.xml_part_bytes,
-        );
+        let xml = empty_slide(parts.get(&layout)?, language, added.most(first));
         Some((layout, xml))
     }) else {
         return Ok(Vec::new());
     };
-    let mut added = Added::new(limits);
     let mut done = Vec::new();
     for slide in slides {
         added.part(
@@ -572,7 +437,7 @@ pub(crate) fn slides(
             "the slide {slide} made again as an empty slide on {layout}"
         ));
     }
-    added.put(raw);
+    added.put(raw)?;
     Ok(done)
 }
 
@@ -591,6 +456,7 @@ pub(crate) fn empty_slide(layout: &[u8], language: RepairLanguage, cap: u64) -> 
         };
         let value = |name: &str| {
             ph.attributes()
+                .with_checks(false)
                 .flatten()
                 .find(|a| a.key.as_ref() == name)
                 .and_then(|a| attribute_value(&a).ok().map(|v| v.into_owned()))
@@ -609,12 +475,7 @@ pub(crate) fn empty_slide(layout: &[u8], language: RepairLanguage, cap: u64) -> 
         };
         let stated: String = ["type", "orient", "sz", "idx"]
             .into_iter()
-            .filter_map(|name| {
-                Some(format!(
-                    " {name}=\"{}\"",
-                    quick_xml::escape::escape(value(name)?)
-                ))
-            })
+            .filter_map(|name| Some(format!(" {name}=\"{}\"", escape(value(name)?))))
             .collect();
         id += 1;
         shapes.push_str(&format!(

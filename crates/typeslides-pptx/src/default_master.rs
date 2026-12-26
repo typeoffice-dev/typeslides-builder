@@ -10,6 +10,7 @@
 use std::fmt::Write as _;
 use std::io::{Cursor, Write};
 
+use quick_xml::escape::escape;
 use typecore_package::DECLARATION;
 use typecore_package::RepairDate;
 use typeslides_model::page_master::PageMasterWords;
@@ -514,7 +515,10 @@ pub(crate) fn master_xml(form: &MasterForm<'_>, layouts: &[(u64, String)]) -> St
     let language = form.language;
     let list: String = layouts
         .iter()
-        .map(|(id, rid)| format!("<p:sldLayoutId id=\"{id}\" r:id=\"{rid}\"/>"))
+        .map(|(id, rid)| {
+            let rid = escape(rid);
+            format!("<p:sldLayoutId id=\"{id}\" r:id=\"{rid}\"/>")
+        })
         .collect();
     let run = language.text(form.run);
     let shape = |id: usize,

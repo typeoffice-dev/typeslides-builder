@@ -284,9 +284,13 @@ fn a_slide_list_that_names_one_sheet_again_writes_it_once() {
 }
 
 fn stored(entries: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    cut_off(entries, zip::CompressionMethod::Stored)
+}
+
+/// A ZIP of `entries`, packed by `method`, that ends before its central directory.
+fn cut_off(entries: &[(&str, Vec<u8>)], method: zip::CompressionMethod) -> Vec<u8> {
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
-    let options =
-        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    let options = zip::write::SimpleFileOptions::default().compression_method(method);
     for (name, data) in entries {
         zip.start_file(*name, options).unwrap();
         zip.write_all(data).unwrap();
@@ -314,6 +318,26 @@ fn limit_of(result: Result<(), PptxError>) -> Limit {
         Err(PptxError::Limit(e)) => e.limit,
         other => panic!("not a limit error: {other:?}"),
     }
+}
+
+/// What is found again stands in memory, the binary parts too, so it is held to what a package may
+/// hold loaded and not to what one may hold on the disk.
+#[test]
+fn recovered_parts_are_held_to_what_stands_in_memory() {
+    let mebibytes = |count: usize| vec![0u8; count << 20];
+    let packed = zip::CompressionMethod::Deflated;
+    let two = cut_off(&[("a.bin", mebibytes(4)), ("b.bin", mebibytes(4))], packed);
+    let limits = |loaded: u64| ReadLimits {
+        loaded_bytes: loaded << 20,
+        ..ReadLimits::default()
+    };
+    assert_eq!(limit_of(recovered(&two, &limits(6))), Limit::TotalBytes);
+    // A part packed as it is takes no more than the file it is in.
+    let one = stored(&[("a.bin", mebibytes(4))]);
+    assert!(!matches!(
+        recovered(&one, &limits(1)),
+        Err(PptxError::Limit(_))
+    ));
 }
 
 fn xml(len: usize) -> Vec<u8> {

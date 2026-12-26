@@ -60,6 +60,7 @@ use document::{Pages, Streams};
 use escher::{Props, blip_store, prop};
 use font::Fonts;
 use held::Held;
+pub(crate) use held::most_loaded;
 use language::Language;
 use links::Hyperlinks;
 use look::fill_xml;
