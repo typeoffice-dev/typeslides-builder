@@ -133,7 +133,7 @@ PowerPoint 16.114 for Mac, macOS 26.6, Korean interface, PNGs by pdftocairo at 9
   at 0.491 on the slice's middle line, one at `inEnd` reaches out to 0.957 with its box (the text and
   4 px on either side, 2 px over and under), one at `outEnd` in to 1.0505 from the top's rim on the far
   half and to 1.0365 from the foot's on the near half. Where labels may stand outside, the plot is
-  0.871 as wide and as high.
+  0.871 as wide and 0.867 as high.
 - **Labels at `bestFit`** (`pie-fit`, `pie-wide`, `pie-labels`, 2026-12-26), a label stating no place
   alike: the outermost corner of its box stands 3.5 pt inside the rim, along the line from the rim's
   middle through it, at rotX 15, 30, 60 and 90. On slices of less than half the disc the corners nearest
