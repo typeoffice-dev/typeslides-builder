@@ -215,7 +215,7 @@ impl Transition {
                 out: s.dir != Some(p::TransitionInOutDirectionType::In),
             },
             p::SlideTransitionChoiceChoice::Zoom(z) => TransitionKind::Zoom {
-                inward: z.dir != Some(p::TransitionInOutDirectionType::Out),
+                inward: inwards(z.dir.as_ref()),
             },
             p::SlideTransitionChoiceChoice::Circle(_) => TransitionKind::Circle,
             p::SlideTransitionChoiceChoice::Diamond(_) => TransitionKind::Diamond,
@@ -338,7 +338,7 @@ impl Transition {
                 })
             }
             p::SlideTransitionChoiceChoice::Warp(t) => TransitionKind::Planes(Planes::Warp {
-                inward: t.dir != Some(p::TransitionInOutDirectionType::Out),
+                inward: inwards(t.dir.as_ref()),
             }),
             p::SlideTransitionChoiceChoice::Pan(t) => TransitionKind::Planes(Planes::Pan {
                 toward: side(t.dir.as_ref()),
@@ -585,6 +585,13 @@ fn side(dir: Option<&p::TransitionSideDirectionType>) -> Toward {
         Some(p::TransitionSideDirectionType::D) => Toward::Down,
         Some(_) | None => Toward::Left,
     }
+}
+
+/// Whether a transition of `CT_InOutTransition`, the zoom and the warp, goes inwards. The type's
+/// default is `out` (ECMA-376), which PowerPoint leaves out as it saves
+/// (`testing/powerpoint-probes/transitions/fallbacks.json`).
+fn inwards(dir: Option<&p::TransitionInOutDirectionType>) -> bool {
+    matches!(dir, Some(p::TransitionInOutDirectionType::In))
 }
 
 fn corner(dir: Option<&p::TransitionCornerDirectionType>) -> Toward {

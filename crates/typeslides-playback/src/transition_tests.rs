@@ -44,6 +44,15 @@ fn a_zoom_in_closes_a_window_on_the_outgoing_slide_unscaled() {
 }
 
 #[test]
+fn a_zoom_and_a_warp_that_state_no_way_go_outwards() {
+    for name in ["p:zoom", "p14:warp"] {
+        let kind = |dir: &str| black_then_white(&format!("<{name}{dir}/>")).2.kind;
+        assert_eq!(kind(""), kind(r#" dir="out""#), "{name}");
+        assert_ne!(kind(""), kind(r#" dir="in""#), "{name}");
+    }
+}
+
+#[test]
 fn a_zoom_out_opens_a_window_on_the_incoming_slide_over_the_second_half() {
     let zoom = r#"<p:zoom dir="out"/>"#;
     let early = shares(zoom, 490, &[(0.5, 0.5)]);
