@@ -19,6 +19,7 @@
 //! with [`PptxError::Limit`], and inflating a part stops at its bound.
 
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::fmt;
 use typecore_package as package;
 use typecore_package::limits::{self, UnzipError, unzip};
@@ -41,7 +42,10 @@ mod ink;
 mod layout_table;
 mod merge;
 mod repair;
+mod repair_held;
 mod repair_layers;
+#[cfg(test)]
+mod repair_limit_tests;
 mod repair_missing;
 mod repair_parts;
 mod repair_text;
@@ -266,6 +270,14 @@ pub fn encrypt(
     crypto::encrypt(zip, password, random).map_err(PptxError::Encryption)
 }
 
+/// `limits` for a file of `file` bytes whose parts, the binary ones too, stand in memory together.
+fn in_memory(limits: &ReadLimits, file: usize) -> ReadLimits {
+    ReadLimits {
+        total_bytes: binary::most_loaded(limits, file),
+        ..*limits
+    }
+}
+
 /// A package's parts by name, in ZIP order.
 type RawParts = Vec<(String, Vec<u8>)>;
 
@@ -287,7 +299,7 @@ fn unzip_repairing(
             if !repair {
                 return Err(PptxError::NeedsRepair(vec![format!("its ZIP: {why}")]));
             }
-            let mut found = recover::recover_zip(zip, limits)?;
+            let mut found = recover::recover_zip(zip, &in_memory(limits, zip.len()))?;
             let mut repaired = vec![repaired_finding(
                 "the ZIP's entries found again from their local headers",
             )];
@@ -342,7 +354,8 @@ pub fn repair_zip<'a>(
     language: RepairLanguage,
     today: Option<RepairDate>,
 ) -> Result<Repaired<'a>, PptxError> {
-    let (raw, findings) = unzip_repairing(zip, limits, true, (language, today))?;
+    let limits = in_memory(limits, zip.len());
+    let (raw, findings) = unzip_repairing(zip, &limits, true, (language, today))?;
     if findings.is_empty() {
         return Ok(Repaired {
             zip: Cow::Borrowed(zip),
@@ -351,16 +364,17 @@ pub fn repair_zip<'a>(
     }
     // A part a repair made again beside one the package kept is one part in the package read: the
     // one made last, standing where the package listed it first.
-    let last: std::collections::BTreeMap<&str, &Vec<u8>> = raw
-        .iter()
-        .map(|(name, data)| (name.as_str(), data))
-        .collect();
-    let mut seen = std::collections::BTreeSet::new();
-    let parts: RawParts = raw
-        .iter()
-        .filter(|(name, _)| seen.insert(name.as_str()))
-        .map(|(name, _)| (name.clone(), last[name.as_str()].clone()))
-        .collect();
+    let mut places: HashMap<String, usize> = HashMap::new();
+    let mut parts: RawParts = Vec::with_capacity(raw.len());
+    for (name, data) in raw {
+        match places.get(&name) {
+            Some(place) => parts[*place].1 = data,
+            None => {
+                places.insert(name.clone(), parts.len());
+                parts.push((name, data));
+            }
+        }
+    }
     Ok(Repaired {
         zip: Cow::Owned(zip_parts(&parts)?),
         findings,

@@ -9,7 +9,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::{Package, PptxError, repair, repaired_finding, unlock_within};
+use crate::{Package, PptxError, in_memory, repair, repaired_finding, unlock_within};
 use typecore_package as package;
 use typecore_package::deferred::{DeferredPart, DeferredParts, PackageOrigin};
 use typecore_package::limits::UnzipError;
@@ -65,11 +65,13 @@ pub fn read_deferred_unlocked(
             if !unlocking.repair {
                 return Err(PptxError::NeedsRepair(vec![format!("its ZIP: {why}")]));
             }
-            let found = recover::recover_zip(&bytes, limits)?;
+            let found = recover::recover_zip(&bytes, &in_memory(limits, bytes.len()))?;
             repaired.push(repaired_finding(
                 "the ZIP's entries found again from their local headers",
             ));
-            let origin = PackageOrigin::Memory(zip_parts(&found)?.into());
+            let zip = zip_parts(&found)?;
+            drop(found);
+            let origin = PackageOrigin::Memory(zip.into());
             let entries = limits::unzip_xml(origin.reader()?, limits)?;
             (origin, entries)
         }
@@ -86,10 +88,13 @@ pub fn read_deferred_unlocked(
         }
     }
     // The parts a repair judges: the XML parts with their bytes and every other part by name.
-    let mut judged: Vec<(String, Vec<u8>)> = xml.clone();
+    let held = xml.len();
+    let mut judged: Vec<(String, Vec<u8>)> = xml;
     judged.extend(parts.keys().map(|n| (n.clone(), Vec::new())));
     let damage = repair::damage(&judged);
-    if !damage.is_empty() {
+    if damage.is_empty() {
+        judged.truncate(held);
+    } else {
         if !unlocking.repair {
             return Err(PptxError::NeedsRepair(damage));
         }
@@ -98,14 +103,14 @@ pub fn read_deferred_unlocked(
             .map_err(PptxError::Limit)?;
         repaired.extend(what.iter().map(|w| repaired_finding(w)));
         // The repair edits XML parts and adds XML parts only, after the others.
-        xml = judged
+        judged = judged
             .into_iter()
             .enumerate()
             .filter(|(i, (n, _))| *i >= before || !parts.contains_key(n))
             .map(|(_, p)| p)
             .collect();
     }
-    let mut package = package::parse(xml);
+    let mut package = package::parse(judged);
     package.findings.extend(repaired);
     package.findings.extend(told);
     Ok(Deferred {

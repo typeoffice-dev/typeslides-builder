@@ -16,23 +16,31 @@
 //! slides that follow no layout a master lists (`testing/powerpoint-probes/missing-parts`,
 //! `layout-gone`, `layouts-gone`, `layout-unnamed`, `layout-no-rel`).
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::rc::Rc;
+
+use quick_xml::Reader;
+use quick_xml::events::Event;
 
 use crate::assemble::content_type;
 use crate::default_master::{MasterForm, master_xml as default_master};
 use crate::disassemble::{RawRel, parse_rels, rels_name};
-use crate::ids::LAYOUT_ID_MIN;
+use crate::ids::{FreeNumbers, LAYOUT_ID_MIN};
 use crate::merge::{relative, write_rels};
 use crate::repair::{SLIDE_LAYOUT, connector_geometry_in, single_relationship, valid_part_name};
-use crate::repair_missing::{Added, slide_size};
+use crate::repair_held::{Added, Parts};
+use crate::repair_missing::slide_size;
 use crate::repair_parts::{empty_layout, empty_master, remade_layout};
 use crate::repair_text::{RepairLanguage, RepairText};
-use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
+use typecore_model::ids::UNSIGNED_INT_MAX;
+use typecore_ooxml::attribute_value;
 use typecore_package::RepairDate;
-use typecore_package::limits::{LimitExceeded, ReadLimits};
+use typecore_package::limits::LimitExceeded;
 
 pub(crate) const THEME: &str =
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme";
+/// What the names of the themes begin with.
+pub(crate) const THEMES: &str = "ppt/theme/theme";
 pub(crate) const SLIDE_MASTER: &str =
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster";
 
@@ -101,18 +109,87 @@ fn followed_layouts(raw: &[(String, Vec<u8>)]) -> BTreeSet<String> {
 #[derive(Default)]
 pub(crate) struct Lost<'a> {
     /// The layouts without a part, each with the master that names it.
-    pub layouts: &'a [(String, String)],
-    /// The slides that follow no layout a master lists, each with the master they stay on.
-    pub strays: &'a [(String, String)],
+    pub layouts: &'a [(Rc<str>, String)],
+    /// The slides that follow no layout a master lists.
+    pub strays: &'a [String],
+    /// The master those slides stay on.
+    pub first_master: Option<&'a str>,
+}
+
+/// What is made again of a master: itself where it is `whole`, and the layouts of its named here.
+#[derive(Default)]
+struct Remade {
+    whole: bool,
+    layouts: BTreeSet<String>,
+}
+
+/// The slides that go to a new layout of each master of a plan, in its order.
+struct Followers {
+    /// Whether some slide followed a layout made again of the master, or stays on it as a stray.
+    followed: Vec<bool>,
+    /// The slides that go to the master's new layout: a slide goes to one, that of the last master
+    /// it followed.
+    slides: Vec<Vec<String>>,
+}
+
+impl Followers {
+    /// Those of the masters of `plan` in the package `parts`, whose parts are `raw` in their order.
+    fn of(
+        plan: &BTreeMap<String, Remade>,
+        lost: &Lost<'_>,
+        parts: &Parts<'_>,
+        raw: &[(String, Vec<u8>)],
+    ) -> Followers {
+        let mut followers = Followers {
+            followed: vec![false; plan.len()],
+            slides: vec![Vec::new(); plan.len()],
+        };
+        // The masters each layout is made again of.
+        let mut of_layout: HashMap<&str, Vec<usize>> = HashMap::new();
+        for (at, remade) in plan.values().enumerate() {
+            for layout in &remade.layouts {
+                of_layout.entry(layout).or_default().push(at);
+            }
+        }
+        let first = lost
+            .first_master
+            .and_then(|master| plan.keys().position(|m| m == master));
+        let strays: HashSet<&str> = lost.strays.iter().map(String::as_str).collect();
+        for (slide, _) in raw {
+            if !slide.starts_with("ppt/slides/")
+                || !slide.ends_with(".xml")
+                || slide.contains("/_rels/")
+            {
+                continue;
+            }
+            let mut last = first.filter(|_| strays.contains(slide.as_str()));
+            for layout in parts.targets(slide, "/slideLayout") {
+                let Some(masters) = of_layout.get_mut(layout.as_str()) else {
+                    continue;
+                };
+                // The first slide of a layout marks its masters; the last of them is the one kept.
+                for master in masters.iter() {
+                    followers.followed[*master] = true;
+                }
+                masters.drain(..masters.len() - 1);
+                last = last.max(masters.first().copied());
+            }
+            if let Some(master) = last {
+                followers.followed[master] = true;
+                followers.slides[master].push(slide.clone());
+            }
+        }
+        followers
+    }
 }
 
 /// Repairs the layouts and masters of `raw` that hold a connector with a custom geometry, and
-/// what is `lost`, as PowerPoint does (see the module), adding parts within `limits`. Returns
-/// what was done.
+/// what is `lost`, as PowerPoint does (see the module), with the parts `added`. Returns what was
+/// done.
 pub(crate) fn repair(
     raw: &mut Vec<(String, Vec<u8>)>,
     lost: &Lost<'_>,
-    limits: &ReadLimits,
+    added: &mut Added<'_>,
     language: RepairLanguage,
     today: Option<RepairDate>,
 ) -> Result<Vec<String>, LimitExceeded> {
@@ -122,126 +199,81 @@ pub(crate) fn repair(
         return Ok(Vec::new());
     }
     let size = slide_size(raw);
-    let parts: HashMap<String, Vec<u8>> = raw.iter().cloned().collect();
-    let targets_of = |part: &str, kind: &str| -> Vec<RawRel> {
-        parts
-            .get(&rels_name(part))
-            .and_then(|b| parse_rels(part, b).ok())
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|r| !r.external && r.kind.ends_with(kind))
-            .collect()
-    };
-    // Each master with what is made again of it: itself, and the layouts it lists.
-    let mut plan: BTreeMap<String, (bool, BTreeSet<String>)> = BTreeMap::new();
-    for master in &masters {
-        let own: BTreeSet<String> = targets_of(master, "/slideLayout")
-            .into_iter()
-            .map(|r| r.target)
-            .collect();
-        plan.insert(master.clone(), (true, own));
+    let parts = Parts::new(raw);
+    let mut plan: BTreeMap<String, Remade> = BTreeMap::new();
+    for master in masters {
+        let layouts = parts.targets(&master, "/slideLayout").collect();
+        plan.insert(
+            master,
+            Remade {
+                whole: true,
+                layouts,
+            },
+        );
     }
-    for layout in &layouts {
-        let Some(master) = targets_of(layout, "/slideMaster")
-            .into_iter()
-            .map(|r| r.target)
-            .next()
-        else {
-            continue;
-        };
-        plan.entry(master)
-            .or_insert((false, BTreeSet::new()))
-            .1
-            .insert(layout.clone());
-    }
-    // A layout several masters name is made for the first of them.
-    let mut absent: BTreeSet<&String> = BTreeSet::new();
-    for (master, layout) in lost.layouts {
-        if valid_part_name(layout) && absent.insert(layout) {
-            plan.entry(master.clone())
-                .or_insert((false, BTreeSet::new()))
-                .1
-                .insert(layout.clone());
+    for layout in layouts {
+        if let Some(master) = parts.target(&layout, "/slideMaster") {
+            plan.entry(master).or_default().layouts.insert(layout);
         }
     }
-    let mut strays: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
-    for (slide, master) in lost.strays {
-        strays.entry(master).or_default().insert(slide);
-        plan.entry(master.clone())
-            .or_insert((false, BTreeSet::new()));
+    // A layout several masters name is made for the first of them.
+    let mut absent: BTreeSet<&str> = BTreeSet::new();
+    for (master, layout) in lost.layouts {
+        if valid_part_name(layout) && absent.insert(layout) {
+            let remade = plan.entry(master.to_string()).or_default();
+            remade.layouts.insert(layout.clone());
+            added.reserve(layout);
+        }
     }
-    // The layouts each slide follows.
-    let followed: Vec<(&String, Vec<String>)> = parts
-        .keys()
-        .filter(|p| p.starts_with("ppt/slides/") && p.ends_with(".xml") && !p.contains("/_rels/"))
-        .map(|slide| {
-            let layouts = targets_of(slide, "/slideLayout");
-            (slide, layouts.into_iter().map(|r| r.target).collect())
-        })
-        .collect();
+    if let Some(master) = lost.first_master.filter(|_| !lost.strays.is_empty()) {
+        plan.entry(master.to_string()).or_default();
+    }
+    let Followers { followed, slides } = Followers::of(&plan, lost, &parts, raw);
     let mut done = Vec::new();
-    let mut used_ids = layout_numbers(&parts);
-    let mut edits: HashMap<String, Vec<u8>> = HashMap::new();
-    let mut added = Added::new(limits);
-    let mut taken: BTreeSet<String> = parts.keys().cloned().collect();
-    taken.extend(absent.iter().map(|l| (*l).clone()));
-    for (master, (whole, remade)) in &plan {
-        let Some(master_xml) = parts.get(master) else {
+    let mut numbers = FreeNumbers::beside(layout_numbers(&parts), LAYOUT_ID_MIN..=UNSIGNED_INT_MAX);
+    let mut second = SecondMasters::of(&parts, language);
+    for ((master, remade), (followed, slides)) in plan.iter().zip(followed.into_iter().zip(slides))
+    {
+        let Some(own) = parts.get(master) else {
             continue;
         };
-        let listed = layout_ids(master_xml);
-        let kinds = placeholder_kinds(master_xml);
-        for layout in remade {
+        let kinds = placeholder_kinds(own);
+        for layout in &remade.layouts {
             let made = remade_layout(language, &kinds).into_bytes();
-            if absent.contains(layout) {
+            if absent.contains(layout.as_str()) {
                 added.part(
                     layout,
                     made,
                     content_type::SLIDE_LAYOUT,
                     Some(single_relationship(layout, SLIDE_MASTER, master)),
                 )?;
+            } else if parts.holds(layout) {
+                added.edit(layout, made)?;
             } else {
-                edits.insert(layout.clone(), made);
+                continue;
             }
             done.push(format!("the slide layout {layout} made again"));
         }
-        // The slides that followed a layout made again follow a new, empty layout of the master.
-        let stray = strays.get(master.as_str());
-        let followers: Vec<&String> = followed
-            .iter()
-            .filter(|(slide, layouts)| {
-                stray.is_some_and(|s| s.contains(slide.as_str()))
-                    || layouts.iter().any(|l| remade.contains(l))
-            })
-            .map(|(slide, _)| *slide)
-            .collect();
-        let mut master_xml = if *whole {
+        let mut master_xml = if remade.whole {
             done.push(format!("the slide master {master} made again"));
-            if let Some(theme) = targets_of(master, "/theme").into_iter().next() {
-                edits.insert(theme.target.clone(), language.default_theme().into_bytes());
-                done.push(format!(
-                    "the theme {} made PowerPoint's default",
-                    theme.target
-                ));
+            let theme = parts.target(master, "/theme");
+            if let Some(theme) = theme.filter(|theme| parts.holds(theme)) {
+                added.edit(&theme, language.default_theme().into_bytes())?;
+                done.push(format!("the theme {theme} made PowerPoint's default"));
             }
             // A master no slide follows is made again alone: PowerPoint 16.114 added no second
             // master and no layout for it (`kind-*-unused-master`).
-            if !followers.is_empty() {
-                let second = SecondMaster {
-                    parts: &parts,
-                    language,
+            if followed {
+                let made = match &mut second {
+                    Some(second) => second.add(added, &mut numbers)?,
+                    None => None,
                 };
-                match second.add(&mut edits, &mut taken, &mut used_ids) {
-                    Some((master2, theme2, files)) => {
-                        done.push(format!(
-                            "the empty slide master {master2} added with the theme {theme2}"
-                        ));
-                        for (name, bytes, content_type, rels) in files {
-                            added.part(&name, bytes, content_type, rels)?;
-                        }
+                done.push(match made {
+                    Some((master, theme)) => {
+                        format!("the empty slide master {master} added with the theme {theme}")
                     }
-                    None => done.push(String::from("no empty second slide master was added")),
-                }
+                    None => String::from("no empty second slide master was added"),
+                });
             }
             default_master(
                 &MasterForm {
@@ -252,176 +284,154 @@ pub(crate) fn repair(
                     run: "run-attributes",
                     marked: false,
                 },
-                &listed,
+                &layout_ids(own),
             )
             .into_bytes()
         } else {
-            master_xml.clone()
+            own.to_vec()
         };
-        if followers.is_empty() {
-            edits.insert(master.clone(), master_xml);
+        if !followed {
+            added.edit(master, master_xml)?;
             continue;
         }
-        let mut master_rels = parts
-            .get(&rels_name(master))
-            .and_then(|b| parse_rels(master, b).ok())
-            .unwrap_or_default();
-        let mut numbers = relationship_numbers(&master_rels);
-        let (Some(id), Some(number)) = (
-            next_free(&used_ids, LAYOUT_ID_MIN, UNSIGNED_INT_MAX),
-            next_free(&numbers, 1, UNSIGNED_INT_MAX),
-        ) else {
+        // The slides that followed a layout made again follow a new, empty layout of the master.
+        let mut rels = parts.rels(master);
+        let relationship = free_relationships(&rels).take();
+        let (Some(id), Some(number)) = (numbers.take(), relationship) else {
             // Every number a layout may take is used: the slides keep the layout made again.
             done.push(format!(
                 "no new layout of the slide master {master} was added: every layout number is used"
             ));
-            edits.insert(master.clone(), master_xml);
+            added.edit(master, master_xml)?;
             continue;
         };
-        used_ids.insert(id);
-        numbers.insert(number);
-        let empty = free_part("ppt/slideLayouts/slideLayout", &taken);
-        taken.insert(empty.clone());
+        let empty = added.free("ppt/slideLayouts/slideLayout");
         let rid = format!("rId{number}");
-        master_rels.push(RawRel {
+        rels.push(RawRel {
             id: rid.clone(),
             kind: SLIDE_LAYOUT.into(),
             target: empty.clone(),
             raw: relative(master, &empty),
             external: false,
         });
-        edits.insert(rels_name(master), write_rels(&master_rels));
+        added.edit(&rels_name(master), write_rels(&rels))?;
         master_xml = add_layout_id(&master_xml, id, &rid);
-        edits.insert(master.clone(), master_xml);
+        added.edit(master, master_xml)?;
         added.part(
             &empty,
             empty_layout().into_bytes(),
             content_type::SLIDE_LAYOUT,
             Some(single_relationship(&empty, SLIDE_MASTER, master)),
         )?;
-        for slide in followers {
-            let mut rels: Vec<RawRel> = parts
-                .get(&rels_name(slide))
-                .and_then(|b| parse_rels(slide, b).ok())
-                .unwrap_or_default();
+        for slide in slides {
+            let mut rels = parts.rels(&slide);
             // A slide follows one layout: whatever it followed gives way to the new one.
             rels.retain(|r| !r.kind.ends_with("/slideLayout"));
-            let number = next_free(&relationship_numbers(&rels), 1, UNSIGNED_INT_MAX);
+            let number = free_relationships(&rels).take();
             rels.push(RawRel {
                 id: format!("rId{}", number.unwrap_or(1)),
                 kind: SLIDE_LAYOUT.into(),
                 target: empty.clone(),
-                raw: relative(slide, &empty),
+                raw: relative(&slide, &empty),
                 external: false,
             });
-            edits.insert(rels_name(slide), write_rels(&rels));
+            added.edit(&rels_name(&slide), write_rels(&rels))?;
         }
         done.push(format!("the slide layout {empty} added for its slides"));
     }
-    for (name, bytes) in raw.iter_mut() {
-        if let Some(edited) = edits.remove(name.as_str()) {
-            *bytes = edited;
-        }
+    if let Some(second) = second {
+        second.list(added)?;
     }
-    // The relationships part of a slide or a master that had none.
-    raw.extend(
-        edits
-            .into_iter()
-            .filter(|(name, _)| name.ends_with(".rels")),
-    );
-    added.put(raw);
+    added.put(raw)?;
     Ok(done)
 }
 
-/// The part name `<prefix><n>.xml` with the smallest `n` not in `taken`.
-pub(crate) fn free_part(prefix: &str, taken: &BTreeSet<String>) -> String {
-    (1u32..)
-        .map(|n| format!("{prefix}{n}.xml"))
-        .find(|n| !taken.contains(n))
-        .unwrap_or_default()
-}
-
-/// The second, empty master PowerPoint adds beside the one it made again: no shape, the default
-/// text styles, a theme of its own that is a copy of the default theme.
-struct SecondMaster<'p> {
-    parts: &'p HashMap<String, Vec<u8>>,
+/// The second, empty masters PowerPoint adds beside those it made again, each with no shape, the
+/// default text styles and a theme of its own that is a copy of the default theme, and what the
+/// presentation lists them by.
+struct SecondMasters {
     language: RepairLanguage,
+    /// The presentation part, and where its list of masters ends.
+    presentation: String,
+    end: usize,
+    /// The masters added to the list.
+    entries: String,
+    /// The presentation's relationships with those to the masters added.
+    rels: Vec<RawRel>,
+    numbers: FreeNumbers,
 }
 
-/// A part to add: its name, bytes, content type and relationships part.
-type NewPart = (String, Vec<u8>, &'static str, Option<Vec<u8>>);
+/// The part that lists the masters.
+const PRESENTATION: &str = "ppt/presentation.xml";
 
-impl SecondMaster<'_> {
-    /// Adds the master and its theme: the parts to add, and the presentation's master list,
-    /// relationships and `edits`. `None` when the presentation lists no masters or a number is
-    /// not to be had.
-    fn add(
-        &self,
-        edits: &mut HashMap<String, Vec<u8>>,
-        taken: &mut BTreeSet<String>,
-        used_ids: &mut BTreeSet<u64>,
-    ) -> Option<(String, String, Vec<NewPart>)> {
-        let presentation = "ppt/presentation.xml";
-        let list = String::from_utf8_lossy(
-            edits
-                .get(presentation)
-                .or_else(|| self.parts.get(presentation))?,
-        )
-        .into_owned();
-        let at = list.find("</p:sldMasterIdLst>")?;
-        let rels_part = rels_name(presentation);
-        let mut rels = parse_rels(
+impl SecondMasters {
+    /// None when the presentation of the package `parts` lists no masters.
+    fn of(parts: &Parts<'_>, language: RepairLanguage) -> Option<SecondMasters> {
+        let presentation = String::from_utf8_lossy(parts.get(PRESENTATION)?).into_owned();
+        let end = presentation.find("</p:sldMasterIdLst>")?;
+        let rels = parse_rels(PRESENTATION, parts.get(&rels_name(PRESENTATION))?).ok()?;
+        Some(SecondMasters {
+            language,
             presentation,
-            edits
-                .get(&rels_part)
-                .or_else(|| self.parts.get(&rels_part))?,
-        )
-        .ok()?;
-        let id = next_free(used_ids, LAYOUT_ID_MIN, UNSIGNED_INT_MAX)?;
-        let number = next_free(&relationship_numbers(&rels), 1, UNSIGNED_INT_MAX)?;
-        used_ids.insert(id);
-        let master = free_part("ppt/slideMasters/slideMaster", taken);
-        taken.insert(master.clone());
-        let theme = free_part("ppt/theme/theme", taken);
-        taken.insert(theme.clone());
-        let rid = format!("rId{number}");
-        rels.push(RawRel {
-            id: rid.clone(),
+            end,
+            entries: String::new(),
+            numbers: free_relationships(&rels),
+            rels,
+        })
+    }
+
+    /// Adds a master and its theme, and returns their names; none when `ids`, the numbers of
+    /// masters and layouts, or those of the relationships are all used.
+    fn add(
+        &mut self,
+        added: &mut Added<'_>,
+        ids: &mut FreeNumbers,
+    ) -> Result<Option<(String, String)>, LimitExceeded> {
+        let (Some(id), Some(number)) = (ids.take(), self.numbers.take()) else {
+            return Ok(None);
+        };
+        let master = added.free("ppt/slideMasters/slideMaster");
+        let theme = added.free(THEMES);
+        self.rels.push(RawRel {
+            id: format!("rId{number}"),
             kind: SLIDE_MASTER.into(),
             target: master.clone(),
-            raw: relative(presentation, &master),
+            raw: relative(PRESENTATION, &master),
             external: false,
         });
-        edits.insert(rels_part, write_rels(&rels));
-        let entry = format!("<p:sldMasterId id=\"{id}\" r:id=\"{rid}\"/>");
-        edits.insert(
-            presentation.to_string(),
-            format!("{}{entry}{}", &list[..at], &list[at..]).into_bytes(),
-        );
-        let files = vec![
-            (
-                master.clone(),
-                empty_master().into_bytes(),
-                content_type::SLIDE_MASTER,
-                Some(single_relationship(&master, THEME, &theme)),
-            ),
-            (
-                theme.clone(),
-                self.language.default_theme().into_bytes(),
-                content_type::THEME,
-                None,
-            ),
-        ];
-        Some((master, theme, files))
+        self.entries += &format!("<p:sldMasterId id=\"{id}\" r:id=\"rId{number}\"/>");
+        added.part(
+            &master,
+            empty_master().into_bytes(),
+            content_type::SLIDE_MASTER,
+            Some(single_relationship(&master, THEME, &theme)),
+        )?;
+        added.part(
+            &theme,
+            self.language.default_theme().into_bytes(),
+            content_type::THEME,
+            None,
+        )?;
+        Ok(Some((master, theme)))
+    }
+
+    /// Lists the masters added, where there are any.
+    fn list(mut self, added: &mut Added<'_>) -> Result<(), LimitExceeded> {
+        if self.entries.is_empty() {
+            return Ok(());
+        }
+        added.edit(&rels_name(PRESENTATION), write_rels(&self.rels))?;
+        self.presentation.insert_str(self.end, &self.entries);
+        added.edit(PRESENTATION, self.presentation.into_bytes())
     }
 }
 
 /// The numbers the presentation's masters and the masters' layouts take (`p:sldMasterId@id`,
 /// `p:sldLayoutId@id`): one set, since a deck's masters and layouts do not share a number.
-fn layout_numbers(parts: &HashMap<String, Vec<u8>>) -> BTreeSet<u64> {
+fn layout_numbers(parts: &Parts<'_>) -> BTreeSet<u64> {
     let mut used = BTreeSet::new();
-    for (name, bytes) in parts {
-        if name != "ppt/presentation.xml" && !name.starts_with("ppt/slideMasters/") {
+    for (name, bytes) in parts.iter() {
+        if name != PRESENTATION && !name.starts_with("ppt/slideMasters/") {
             continue;
         }
         let text = String::from_utf8_lossy(bytes);
@@ -442,21 +452,26 @@ fn layout_numbers(parts: &HashMap<String, Vec<u8>>) -> BTreeSet<u64> {
 
 /// The `(id, relationship id)` pairs of a master's `p:sldLayoutIdLst`.
 fn layout_ids(master: &[u8]) -> Vec<(u64, String)> {
-    String::from_utf8_lossy(master)
-        .split("<p:sldLayoutId ")
-        .skip(1)
-        .filter_map(|piece| {
-            let id = piece
-                .split("id=\"")
-                .nth(1)?
-                .split('"')
-                .next()?
-                .parse()
-                .ok()?;
-            let rid = piece.split("r:id=\"").nth(1)?.split('"').next()?;
-            Some((id, rid.to_string()))
-        })
-        .collect()
+    let mut reader = Reader::from_reader(master);
+    let mut ids = Vec::new();
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(e) | Event::Empty(e)) if e.local_name().as_ref() == "sldLayoutId" => {
+                let value = |prefixed: bool| {
+                    let stated = e.attributes().with_checks(false).flatten().find(|a| {
+                        a.key.local_name().as_ref() == "id" && a.key.prefix().is_some() == prefixed
+                    })?;
+                    attribute_value(&stated).ok().map(|v| v.into_owned())
+                };
+                if let (Some(Ok(id)), Some(rid)) = (value(false).map(|id| id.parse()), value(true))
+                {
+                    ids.push((id, rid));
+                }
+            }
+            Ok(Event::Eof) | Err(_) => return ids,
+            _ => {}
+        }
+    }
 }
 
 /// The placeholder types a master holds among the date, footer and slide number.
@@ -465,11 +480,13 @@ fn placeholder_kinds(master: &[u8]) -> [bool; 3] {
     ["dt", "ftr", "sldNum"].map(|t| text.contains(&format!("<p:ph type=\"{t}\"")))
 }
 
-/// The numbers of the `rIdN` relationship identifiers of `rels`.
-fn relationship_numbers(rels: &[RawRel]) -> BTreeSet<u64> {
-    rels.iter()
+/// The numbers free for a relationship identifier `rIdN` beside `rels`.
+fn free_relationships(rels: &[RawRel]) -> FreeNumbers {
+    let used = rels
+        .iter()
         .filter_map(|r| r.id.strip_prefix("rId")?.parse::<u64>().ok())
-        .collect()
+        .collect();
+    FreeNumbers::beside(used, 1..=UNSIGNED_INT_MAX)
 }
 
 /// `master` with a layout of `id` and relationship `rid` listed after the others.
@@ -484,6 +501,8 @@ fn add_layout_id(master: &[u8], id: u64, rid: &str) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
+    use typecore_package::limits::ReadLimits;
+
     use super::*;
 
     fn rels(items: &[(&str, &str, &str)]) -> Vec<u8> {
@@ -560,6 +579,20 @@ mod tests {
             .into_owned()
     }
 
+    /// Repairs the layouts and masters of `raw`, of which none is lost.
+    fn repaired(raw: &mut Vec<(String, Vec<u8>)>) -> Vec<String> {
+        let limits = ReadLimits::default();
+        let mut added = Added::new(raw, &limits);
+        repair(
+            raw,
+            &Lost::default(),
+            &mut added,
+            RepairLanguage::English,
+            None,
+        )
+        .unwrap()
+    }
+
     /// An identifier past what the type holds, or the largest one it holds, in the deck leaves
     /// the new layout a number the type allows and nothing used.
     #[test]
@@ -570,14 +603,7 @@ mod tests {
             vec!["4294967295", "18446744073709551615", "2147483648"],
         ] {
             let mut raw = deck(&ids, "rId1");
-            let done = repair(
-                &mut raw,
-                &Lost::default(),
-                &ReadLimits::default(),
-                RepairLanguage::English,
-                None,
-            )
-            .unwrap();
+            let done = repaired(&mut raw);
             assert!(
                 done.iter().any(|d| d.contains("added")),
                 "{ids:?}: {done:?}"
@@ -605,14 +631,7 @@ mod tests {
     #[test]
     fn a_relationship_number_at_the_edge_gives_the_new_layout_a_free_relationship() {
         let mut raw = deck(&["2147483649"], "rId18446744073709551615");
-        let done = repair(
-            &mut raw,
-            &Lost::default(),
-            &ReadLimits::default(),
-            RepairLanguage::English,
-            None,
-        )
-        .unwrap();
+        let done = repaired(&mut raw);
         assert!(done.iter().any(|d| d.contains("added")), "{done:?}");
         let rels = text(&raw, "ppt/slideMasters/_rels/slideMaster1.xml.rels");
         assert_eq!(

@@ -17,17 +17,19 @@
 
 use quick_xml::Reader;
 use quick_xml::events::Event;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
+use std::rc::Rc;
 use typecore_ooxml::attribute_value;
 
 use crate::assemble::content_type;
 use crate::disassemble::{RawRel, parse_rels, rels_name};
-use crate::merge::{CONTENT_TYPES, ContentTypes, edit_content_types, relative, write_rels};
+use crate::merge::{CONTENT_TYPES, ContentTypes, relative, write_rels};
+use crate::repair_held::{Added, Parts};
 use crate::repair_layers;
-use crate::repair_missing::{self, Added, Missing, empty_slide};
+use crate::repair_missing::{self, Missing, empty_slide};
 use crate::repair_text::RepairLanguage;
 use typecore_package::RepairDate;
-use typecore_package::limits::{LimitExceeded, ReadLimits};
+use typecore_package::limits::{LimitExceeded, NAME_BYTES, ReadLimits};
 
 /// The relationship types whose targets must take one content type, with it.
 const REQUIRED: [(&str, &str); 11] = [
@@ -106,6 +108,7 @@ fn unknown_frame_in(xml: &[u8]) -> Option<String> {
             Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == "graphicData" => {
                 let uri = e
                     .attributes()
+                    .with_checks(false)
                     .flatten()
                     .find(|a| a.key.local_name().as_ref() == "uri")
                     .and_then(|a| attribute_value(&a).ok().map(|v| v.into_owned()))?;
@@ -168,7 +171,7 @@ pub(crate) fn damage(raw: &[(String, Vec<u8>)]) -> Vec<String> {
 
 /// The parts a relationship requires another content type of, with the one it requires, and
 /// the slide layouts masters name that the package lacks, with the master that names each.
-type Survey = (Vec<(String, String)>, Vec<(String, String)>);
+type Survey = (Vec<(String, &'static str)>, Vec<(Rc<str>, String)>);
 
 fn survey(raw: &[(String, Vec<u8>)]) -> Survey {
     let parts: BTreeMap<&str, &[u8]> = raw
@@ -181,8 +184,8 @@ fn survey(raw: &[(String, Vec<u8>)]) -> Survey {
     else {
         return (Vec::new(), Vec::new());
     };
-    let mut wrong: BTreeMap<String, String> = BTreeMap::new();
-    let mut missing: Vec<(String, String)> = Vec::new();
+    let mut wrong: BTreeMap<String, &'static str> = BTreeMap::new();
+    let mut missing: Vec<(Rc<str>, String)> = Vec::new();
     for (name, bytes) in &parts {
         let Some(source) = name
             .strip_suffix(".rels")
@@ -194,6 +197,7 @@ fn survey(raw: &[(String, Vec<u8>)]) -> Survey {
         let Ok(rels) = parse_rels(&source, bytes) else {
             continue;
         };
+        let source: Rc<str> = source.into();
         for rel in rels.iter().filter(|r| !r.external) {
             let Some((_, want)) = REQUIRED.iter().find(|(t, _)| rel.kind.ends_with(t)) else {
                 continue;
@@ -202,12 +206,12 @@ fn survey(raw: &[(String, Vec<u8>)]) -> Survey {
                 if rel.kind.ends_with("/slideLayout")
                     && types.of(&source) == Some(content_type::SLIDE_MASTER)
                 {
-                    missing.push((source.clone(), rel.target.clone()));
+                    missing.push((Rc::clone(&source), rel.target.clone()));
                 }
                 continue;
             }
             if types.of(&rel.target) != Some(*want) {
-                wrong.insert(rel.target.clone(), (*want).to_string());
+                wrong.insert(rel.target.clone(), want);
             }
         }
     }
@@ -215,15 +219,17 @@ fn survey(raw: &[(String, Vec<u8>)]) -> Survey {
 }
 
 /// The parts `raw` repaired as PowerPoint repairs them: each part given the content type its
-/// relationship requires, each missing slide layout, master and slide made again, each within
-/// `limits`. Returns what was repaired.
+/// relationship requires, each missing slide layout, master and slide made again, all within
+/// `limits` with what the package holds. Returns what was repaired.
 pub(crate) fn repair(
     raw: &mut Vec<(String, Vec<u8>)>,
     limits: &ReadLimits,
     language: RepairLanguage,
     today: Option<RepairDate>,
 ) -> Result<Vec<String>, LimitExceeded> {
-    let mut named = repair_missing::name(raw, &repair_missing::survey(raw).unnamed);
+    let mut added = Added::new(raw, limits);
+    let unnamed = repair_missing::survey(raw).unnamed;
+    let mut named = repair_missing::name(raw, &unnamed, &mut added)?;
     let Missing {
         slides,
         mut masters,
@@ -231,37 +237,33 @@ pub(crate) fn repair(
         notes_master,
         notes,
         strays,
+        first_master,
         unnamed: _,
     } = repair_missing::survey(raw);
     masters.extend(bare);
     named.extend(repair_missing::masters(
-        raw, &masters, limits, language, today,
+        raw, &masters, &mut added, language, today,
     )?);
     if let Some(master) = notes_master {
         named.extend(repair_missing::notes_master(
-            raw, &master, limits, language, today,
+            raw, &master, &mut added, language, today,
         )?);
     }
-    named.extend(repair_missing::notes(raw, &notes));
-    let emptied = empty_unreadable_slides(raw, limits, language)?;
+    named.extend(repair_missing::notes(raw, &notes, &mut added)?);
+    let emptied = empty_unreadable_slides(raw, &mut added, language)?;
     let (wrong_types, missing_layouts) = survey(raw);
     let lost = repair_layers::Lost {
         layouts: &missing_layouts,
         strays: &strays,
+        first_master: first_master.as_deref(),
     };
-    let layers = repair_layers::repair(raw, &lost, limits, language, today)?;
-    let slides = repair_missing::slides(raw, &slides, limits, language)?;
+    let layers = repair_layers::repair(raw, &lost, &mut added, language, today)?;
+    let slides = repair_missing::slides(raw, &slides, &mut added, language)?;
     let overrides: Vec<(String, String)> = wrong_types
         .iter()
-        .map(|(part, want)| (format!("/{part}"), want.clone()))
+        .map(|(part, want)| (format!("/{part}"), (*want).to_string()))
         .collect();
-    let gone: BTreeSet<String> = overrides.iter().map(|(p, _)| p.clone()).collect();
-    if !overrides.is_empty()
-        && let Some((_, types)) = raw.iter_mut().find(|(n, _)| n == CONTENT_TYPES)
-        && let Ok(edited) = edit_content_types(types, &gone, &[], &overrides)
-    {
-        *types = edited;
-    }
+    added.state(raw, &overrides)?;
     Ok(wrong_types
         .iter()
         .map(|(part, want)| format!("{part} given the content type {want}"))
@@ -272,11 +274,12 @@ pub(crate) fn repair(
         .collect())
 }
 
-/// Whether `name` can be the name of a part: no control character and none of the characters a
-/// part name's path may not hold (the quote, the angle brackets, the backslash, `^`, the grave
-/// accent, the braces, the bar, `#` and `?`).
+/// Whether `name` can be the name of a part: no longer than a package that is read may name one, no
+/// control character and none of the characters a part name's path may not hold (the quote, the
+/// angle brackets, the backslash, `^`, the grave accent, the braces, the bar, `#` and `?`).
 pub(crate) fn valid_part_name(name: &str) -> bool {
     !name.is_empty()
+        && name.len() as u64 <= NAME_BYTES
         && !name.chars().any(|c| {
             c.is_control()
                 || matches!(
@@ -370,23 +373,16 @@ fn plan_empty_slides(raw: &[(String, Vec<u8>)]) -> (Vec<Emptied>, usize) {
 /// Returns what was done.
 fn empty_unreadable_slides(
     raw: &mut Vec<(String, Vec<u8>)>,
-    limits: &ReadLimits,
+    added: &mut Added<'_>,
     language: RepairLanguage,
 ) -> Result<Vec<String>, LimitExceeded> {
     let (plan, _) = plan_empty_slides(raw);
     if plan.is_empty() {
         return Ok(Vec::new());
     }
-    let taken: BTreeSet<&str> = plan.iter().map(|e| e.layout.as_str()).collect();
-    let empty: HashMap<String, Vec<u8>> = raw
-        .iter()
-        .filter(|(name, _)| taken.contains(name.as_str()))
-        .map(|(name, xml)| {
-            let slide = empty_slide(xml, language, limits.xml_part_bytes);
-            (name.clone(), slide.into_bytes())
-        })
-        .collect();
-    let mut added = Added::new(limits);
+    let parts = Parts::new(raw);
+    // The empty slide on each slide layout, made with the first slide that follows it.
+    let mut empty: HashMap<String, Vec<u8>> = HashMap::new();
     let mut done = Vec::new();
     for Emptied {
         slide,
@@ -394,18 +390,17 @@ fn empty_unreadable_slides(
         layout,
     } in plan
     {
-        let Some(xml) = empty.get(&layout) else {
+        let Some(own) = parts.get(&layout) else {
             continue;
         };
-        added.part(
-            &slide,
-            xml.clone(),
-            content_type::SLIDE,
-            Some(single_relationship(&slide, SLIDE_LAYOUT, &layout)),
-        )?;
+        let relationship = single_relationship(&slide, SLIDE_LAYOUT, &layout);
+        let xml = empty
+            .entry(layout)
+            .or_insert_with(|| empty_slide(own, language, added.most(&slide)).into_bytes());
+        added.part(&slide, xml.clone(), content_type::SLIDE, Some(relationship))?;
         done.push(format!("the slide {slide} made empty: it held {what}"));
     }
-    added.put(raw);
+    added.put(raw)?;
     Ok(done)
 }
 
@@ -502,6 +497,13 @@ mod tests {
         parse_rels(part, bytes).expect("a well-formed relationships part")
     }
 
+    /// Makes the slides of `raw` that cannot be read empty.
+    fn emptied(raw: &mut Vec<(String, Vec<u8>)>) -> Vec<String> {
+        let limits = ReadLimits::default();
+        let mut added = Added::new(raw, &limits);
+        empty_unreadable_slides(raw, &mut added, RepairLanguage::default()).unwrap()
+    }
+
     #[test]
     fn many_slides_on_one_master_resolve_it_once() {
         let raw = deck(300, "own.xml", &["first.xml", "second.xml", "own.xml"]);
@@ -518,9 +520,7 @@ mod tests {
     fn a_layout_name_with_xml_characters_stays_one_well_formed_relationship() {
         let name = "a&b'c.xml";
         let mut raw = deck(2, "own.xml", &[name, "own.xml"]);
-        let made =
-            empty_unreadable_slides(&mut raw, &ReadLimits::default(), RepairLanguage::default())
-                .unwrap();
+        let made = emptied(&mut raw);
         assert_eq!(made.len(), 2);
         for slide in ["ppt/slides/slide1.xml", "ppt/slides/slide2.xml"] {
             let found = rels_of(&raw, slide);
@@ -533,8 +533,7 @@ mod tests {
     fn a_layout_name_that_is_no_part_name_is_not_taken() {
         let name = "a\"b<c.xml";
         let mut raw = deck(1, "own.xml", &[name, "own.xml"]);
-        empty_unreadable_slides(&mut raw, &ReadLimits::default(), RepairLanguage::default())
-            .unwrap();
+        emptied(&mut raw);
         let found = rels_of(&raw, "ppt/slides/slide1.xml");
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].target, "ppt/slideLayouts/own.xml");

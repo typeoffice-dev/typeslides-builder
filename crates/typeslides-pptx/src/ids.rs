@@ -5,12 +5,49 @@
 //! number its type allows.
 
 use std::collections::BTreeSet;
+use std::ops::RangeInclusive;
 
 use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
 
 /// The first number of a slide layout or slide master identifier (`ST_SlideLayoutId`,
 /// `ST_SlideMasterId`: at least 2147483648).
 pub(crate) const LAYOUT_ID_MIN: u64 = 2_147_483_648;
+
+/// The numbers of a range that something states already, and free ones handed out one after another:
+/// each as [`next_free`] finds it, in a time that does not grow with the numbers used.
+pub(crate) struct FreeNumbers {
+    used: BTreeSet<u64>,
+    range: RangeInclusive<u64>,
+    /// Every number of the range below it is used.
+    from: u64,
+}
+
+impl FreeNumbers {
+    /// Those of `range` beside `used`.
+    pub(crate) fn beside(used: BTreeSet<u64>, range: RangeInclusive<u64>) -> Self {
+        FreeNumbers {
+            used,
+            from: *range.start(),
+            range,
+        }
+    }
+
+    /// The next free number, taken; none when the range is full.
+    pub(crate) fn take(&mut self) -> Option<u64> {
+        let last = *self.range.end();
+        let number = match self.used.range(self.range.clone()).next_back() {
+            None => self.from,
+            Some(largest) if *largest < last => largest + 1,
+            Some(_) => {
+                while self.from < last && self.used.contains(&self.from) {
+                    self.from += 1;
+                }
+                self.from
+            }
+        };
+        (self.range.contains(&number) && self.used.insert(number)).then_some(number)
+    }
+}
 
 /// The shape numbers of one part of a converted binary presentation: the numbers the drawing
 /// gives its shapes (those past 1: 1 is the shape tree's own), each taken by one shape, and
@@ -82,7 +119,30 @@ impl ShapeNumbers {
 
 #[cfg(test)]
 mod tests {
+    use typecore_model::ids::next_free;
+
     use super::*;
+
+    #[test]
+    fn free_numbers_are_those_the_rule_finds_one_by_one() {
+        let (first, last) = (10, 20);
+        for used in [
+            vec![],
+            vec![3, 25],
+            vec![10, 12],
+            vec![12, 20],
+            vec![10, 11, 13, 19, 20, 40],
+            (10..=20).collect(),
+        ] {
+            let mut used: BTreeSet<u64> = used.into_iter().collect();
+            let mut numbers = FreeNumbers::beside(used.clone(), first..=last);
+            for _ in 0..13 {
+                let next = next_free(&used, first, last);
+                assert_eq!(numbers.take(), next, "{used:?}");
+                used.extend(next);
+            }
+        }
+    }
 
     #[test]
     fn a_shape_with_no_number_takes_the_first_one_no_shape_holds() {

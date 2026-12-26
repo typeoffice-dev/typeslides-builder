@@ -400,8 +400,6 @@ fn a_missing_notes_master_is_made_again_as_the_default_one() {
     assert_eq!(notes(&package), notes(&whole));
 }
 
-/// PowerPoint 16.114 makes the master again as its default one, and the slides that were on it
-/// follow a new layout with no shape (`testing/powerpoint-probes/missing-parts`, `master-gone`).
 /// PowerPoint 16.114 asks to repair a slide whose notes have no part, and keeps the slide without
 /// them (`testing/powerpoint-probes/missing-parts`, `notes-gone`).
 #[test]
@@ -436,6 +434,8 @@ fn a_slide_whose_notes_are_missing_is_kept_without_notes() {
     assert_eq!(deck(&package).slides.len(), deck(&whole).slides.len());
 }
 
+/// PowerPoint 16.114 makes the master again as its default one, and the slides that were on it
+/// follow a new layout with no shape (`testing/powerpoint-probes/missing-parts`, `master-gone`).
 #[test]
 fn a_missing_slide_master_is_made_again_as_the_default_one() {
     let whole = read(&original()).unwrap();
