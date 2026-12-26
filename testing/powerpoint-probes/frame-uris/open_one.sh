@@ -5,7 +5,8 @@
 # PowerPoint 16.114 started hidden draws the repair prompt for these decks inside the document
 # window, where accessibility lists neither its text nor its buttons, and holds the open's
 # AppleEvent until the prompt is answered; Escape does not close it. So the open is sent without
-# waiting, PowerPoint's modal state is read every second, and a prompt is answered with
+# waiting, PowerPoint's modal state is read every second, and for SETTLED seconds more once the
+# presentation has a name, since the prompt can come after it; a prompt is answered with
 # ../cancel-dialog.applescript, then, if PowerPoint is still modal, with its 취소 button: PowerPoint
 # is shown for that moment, the screen is captured, and the button is clicked where
 # cancel_place.py finds it on the capture (a display of 2 pixels a point). The deck is closed and
@@ -22,15 +23,25 @@ typeslides_ppt_launch
 typeslides_ppt_refuse_if_blocked "$name" || exit 3
 typeslides_ppt_watch "$name"
 modal() { osascript "$here/../hidden-modal.applescript" 2>/dev/null; }
+# The same of a presentation that has opened: a PowerPoint busy drawing it may be slow to answer.
+prompting() { modal | grep -v "does not answer"; }
+# How long an opened presentation is watched for a prompt.
+SETTLED=12
 osascript -e "tell application \"Microsoft PowerPoint\" to ignoring application responses
 open POSIX file \"$deck\"
 end ignoring" >/dev/null 2>&1
 answer=""
+named=
 for _ in $(seq 1 40); do
   sleep 1
   names="$(osascript -e 'tell application "Microsoft PowerPoint" to return name of every presentation' 2>/dev/null)"
-  case "$names" in *"${name%.pptx}"*) answer=CLEAN; break;; esac
+  case "$names" in *"${name%.pptx}"*) named=$(date +%s); break;; esac
   if [ -n "$(modal)" ]; then sleep 2; [ -n "$(modal)" ] && { answer=PROMPT; break; }; fi
+done
+while [ -n "$named" ] && [ -z "$answer" ]; do
+  if [ -n "$(prompting)" ]; then sleep 2; [ -n "$(prompting)" ] && { answer=PROMPT; break; }; fi
+  [ $(( $(date +%s) - named )) -ge "$SETTLED" ] && answer=CLEAN
+  sleep 1
 done
 if [ "$answer" = PROMPT ]; then
   osascript "$here/../cancel-dialog.applescript" "$name" >/dev/null 2>&1

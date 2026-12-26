@@ -11,7 +11,8 @@
 # screen lock too) PowerPoint keeps its usual speed meanwhile (`typeslides_ppt_keep_awake`).
 # Prints EXPORTED and exits 0 when the movie exists and is not empty. A deck that does not exist
 # prints NO DECK and exits 5. A dialog already up prints BLOCKED and exits 3; one the deck brought up
-# prints DIALOG with its text, is cancelled (../cancel-dialog.applescript) and exits 1; a missing or
+# prints DIALOG with its text, is cancelled (../cancel-dialog.applescript) and exits 1, a dialog
+# without text only when no movie file grows meanwhile (`read_dialog`); a missing or
 # empty movie prints FAILED and exits 2; an export still running after 600 s prints TIMEOUT and exits
 # 124. After a timeout (osascript stopped, or -1712) the export goes on in PowerPoint: the run
 # waits until the movie stops growing or the deck closes, then closes the deck, before the lock is
@@ -40,19 +41,35 @@ shown=$(typeslides_ppt_screen | grep -c .)
 rm -f -- "$movie"
 typeslides_ppt_watch "$deck"
 out=$(mktemp)
-opened=
-# A dialog that asks for something. A deck with sound shows a panel without text while its movie is
-# made, which goes by itself; the repair prompt reads the same, but holds the deck from opening.
-prompted() {
-  local said
+# PowerPoint's folder for the working file it fills before the movie's path.
+working="$HOME/Library/Containers/com.microsoft.Powerpoint/Data/tmp"
+working_bytes() {
+  find "$working" -maxdepth 1 -name 'videx-*.mov' -exec stat -f %z {} + 2>/dev/null | awk '{ s += $1 } END { print s + 0 }'
+}
+said=
+since=
+bytes=
+grew=
+# Reads the dialog that is up into `said`, nothing for none that asks for something. A deck with sound
+# shows a panel without text while its movie is made, which goes by itself; the repair prompt, which
+# can come after the deck has a name, reads the same. The panel stands while a movie file grows, the
+# prompt while none does: it is the prompt after 120 s in which none has grown at all, and after 900 s
+# without growth on a busy machine.
+read_dialog() {
+  local now made
   said=$(typeslides_ppt_dialog)
-  if [ "$said" = EMBEDDED ]; then
-    [ -n "$opened" ] || opened=$(osascript -e 'on run argv' -e 'with timeout of 10 seconds' \
-      -e 'tell application "Microsoft PowerPoint" to return (name of every presentation) contains (item 1 of argv)' \
-      -e 'end timeout' -e 'end run' "$name" 2>/dev/null | grep true)
-    [ -n "$opened" ] && said=
+  [ "$said" = EMBEDDED ] || { since=; bytes=; grew=; return; }
+  now=$(date +%s)
+  made=$(( $(working_bytes) + $(stat -f %z "$movie" 2>/dev/null || echo 0) ))
+  if [ -z "$since" ]; then
+    since=$now
+  elif [ "$made" -ne "$bytes" ]; then
+    since=$now
+    grew=1
   fi
-  echo "$said"
+  bytes=$made
+  panel=1
+  [ $((now - since)) -lt $([ -n "$grew" ] && echo 900 || echo 120) ] && said=
 }
 start=$(date +%s)
 osascript "$here/export_movie.applescript" "$deck" "$movie" "$name" "${args[@]:1}" > "$out" 2>&1 &
@@ -68,9 +85,13 @@ while [ $(( $(date +%s) - start )) -lt 600 ]; do
   fi
   # A dialog seen twice in a row is the deck's answer; the deck's own window, a text-less dialog
   # titled with its name in a PowerPoint started hidden, is not one.
-  if [ $((i % 2)) -eq 0 ] && [ -n "$(prompted)" ]; then
-    sleep 1
-    [ -n "$(prompted)" ] && break
+  if [ $((i % 2)) -eq 0 ]; then
+    read_dialog
+    if [ -n "$said" ]; then
+      sleep 1
+      read_dialog
+      [ -n "$said" ] && break
+    fi
   fi
   sleep 1
 done
@@ -80,10 +101,13 @@ if kill -0 $pid 2>/dev/null; then
 fi
 grep -q -e '-1712' "$out" && typeslides_ppt_pending "$movie"
 # The panel of a deck with sound stands no longer than the movie is being made.
-for _ in $(seq 1 150); do
-  state=$(typeslides_ppt_dialog)
-  { [ "$status" -eq 0 ] && [ "$state" = EMBEDDED ]; } || break
-  sleep 2
+state=$said
+while [ -z "$state" ]; do
+  panel=
+  read_dialog
+  state=$said
+  [ -n "$panel" ] || break
+  [ -n "$state" ] || sleep 2
 done
 if [ -n "$state" ]; then
   osascript "$here/../cancel-dialog.applescript" "$name" >/dev/null 2>&1
@@ -107,7 +131,6 @@ if [ "$status" -ne 0 ] && ! grep -q -e '-1712' "$out"; then
 fi
 # The movie is written after the save returns: wait for the size to hold across two reads, for as
 # long as PowerPoint's working file still grows.
-working="$HOME/Library/Containers/com.microsoft.Powerpoint/Data/tmp"
 last=-1
 size=0
 written=-1
@@ -117,7 +140,7 @@ while [ $(( $(date +%s) - begun )) -lt 5400 ]; do
   size=$(stat -f %z "$movie" 2>/dev/null || echo 0)
   [ "$size" -gt 0 ] && [ "$size" -eq "$last" ] && break
   last=$size
-  sum=$(find "$working" -maxdepth 1 -name 'videx-*.mov' -exec stat -f %z {} + 2>/dev/null | awk '{ s += $1 } END { print s + 0 }')
+  sum=$(working_bytes)
   if [ "$sum" != "$written" ]; then
     written=$sum
     grown=$(date +%s)
