@@ -220,16 +220,19 @@ def dir_light(angular=None):
 
 def row_groups():
     """The base model and the same one stating one more row, a group a deck: a light's size, a light of
-    no known kind, where the model came from, and who drew its stored picture. A directional light's
-    size has a deck a value, since PowerPoint may refuse one of them."""
+    no known kind, where the model came from, and who drew its stored picture. A directional light
+    stating no size has a deck of its own, which PowerPoint asks to repair."""
     at = (M, M, 2 * M)
     point = point_light(6, at)
     groups = {
         "point": [dict(name=f"point rad {r} m", lights=point_light(6, at, round(r * M))) for r in (0, 0.1, 1)],
         "spot": [dict(name=f"spot rad {r} m", lights=spot_light(40, at, round(r * M))) for r in (0, 0.1, 1)],
         "directional": [dict(name="directional, no angularRad", lights=dir_light())],
-        "directional-0": [dict(name="directional angularRad 0", lights=dir_light(0))],
-        "directional-60": [dict(name="directional angularRad 60 degrees", lights=dir_light(60 * 60000))],
+        "directional-sizes": [dict(name=f"directional angularRad {a / 60000:g} degrees, roughness {r}", roughness=r,
+                                   lights=dir_light(a))
+                              for r, angles in ((0.2, (0, 1, 60, 600, 6000, 30000, 60000, 300000, 1200000, 2700000,
+                                                       3600000, 5400000)), (0.5, (0, 1, 60000, 2700000)))
+                              for a in angles],
         "unknown-light": [dict(name="point", lights=point),
                           dict(name="point and unkLight", lights=point + "<am3d:unkLight/>")],
         "source": [dict(name="point", lights=point), dict(name="point, attrSrcUrl", lights=point, source=True)],
@@ -237,7 +240,8 @@ def row_groups():
                    dict(name="point, raster of another renderer", lights=point, raster=("Another", "1.0"))],
     }
     for c in (c for group in groups.values() for c in group):
-        c.update(model=dict(sphere=True, colour=(0.5, 0.5, 0.5, 1), roughness=0.2, rings=48, segments=96),
+        c.update(model=dict(sphere=True, colour=(0.5, 0.5, 0.5, 1), roughness=c.pop("roughness", 0.2), rings=48,
+                            segments=96),
                  camera=camera(pos=(0, 0, 2 * M), ortho=1100000), trans=trans(), viewport=objvp(3657600),
                  box=(3, 1.75, 4, 4))
     return groups
