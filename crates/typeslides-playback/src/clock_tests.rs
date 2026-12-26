@@ -603,8 +603,8 @@ fn a_command_to_a_bookmark_plays_the_medium_from_there() {
         let mut clock = clock_on(&d, 0);
         let mut now = 0;
         for step in 2..=commands.len() {
-            clock.advance(now);
             now += 1000;
+            clock.advance(now);
             clock.step(step, now);
         }
         let sent: Vec<PlayerCommand> = player(&clock.advance(now)).into_iter().cloned().collect();
@@ -631,10 +631,7 @@ fn a_command_to_a_bookmark_plays_the_medium_from_there() {
 
     // It has played out by then: the file is 10 s long.
     let (over, at) = after(&["playFrom(9.5)", "playFromBookmark(two)"]);
-    assert!(
-        matches!(over[..], [PlayerCommand::Stop { .. }, PlayerCommand::Start { from, .. }] if from == 2000.0),
-        "{over:?}"
-    );
+    assert!(matches!(over[..], [PlayerCommand::Start { from, .. }] if from == 2000.0));
     assert_eq!(at, Some((2500.0, false)));
 
     // A name is a bookmark's only as it is written, letter case included.
