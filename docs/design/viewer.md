@@ -1361,7 +1361,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 `checkmark_circle`, `error_circle`, `warning`, `notebook`, `comment`, `zoom_fit`, `zoom_in`, `eye_off`, `image_off`, `text_font`,
 `font_increase`, `font_decrease`, `edit`, `desktop`, `pen`, `cursor`, `more_horizontal`, `accessibility`, `speaker_2`,
 `speaker_mute`, `highlight`, `eraser`, `eraser_segment`, `lasso`, `shapes`, `arrow_undo`, `arrow_redo`, `re_order_dots_vertical`,
-`re_order_dots_horizontal`, `line_horizontal_1`, `delete`, `inking_tool`, `ruler`, `zoom_out`, `eraser_tool`, `clock`, `star`, `star_emphasis`, `star_off`, `cursor_click`, `arrow_flow_up_right`이다.
+`re_order_dots_horizontal`, `line_horizontal_1`, `delete`, `inking_tool`, `ruler`, `zoom_out`, `eraser_tool`, `clock`, `star`, `star_emphasis`, `star_off`, `cursor_click`, `arrow_flow_up_right`, `print`이다.
 
 편집기가 더 쓰는 아이콘은 `save`, `save_edit`, `home`, `position_to_front`, `position_to_back`, `align_left`, `group`,
 `rotate_right`, `flip_horizontal`, `flip_vertical`, `layer`,
@@ -1372,7 +1372,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 `cut`, `copy`, `textbox`, `slide_add`, `lock_closed`, `lock_open`, `eye`, `text_effects`, `text_paragraph`, `link`,
 `comment_add`, `add`, `subtract`, `arrow_autofit_height`, `arrow_autofit_width`, `arrow_sort`, `sparkle`, `board`, `accessibility_checkmark`, `image_alt_text`, `table`, `group_list`, `style_guide`, `notepad`, `code_block`, `branch_fork`, `arrow_up`,
 `rename`, `pin`, `globe`, `mic`, `timer`, `shape_union`, `slide_hide`, `star_settings`, `apps_add_in`, `grid`,
-`list_bar_tree`, `slide_link`, `text_bullet_list_square`, `text_bullet_list_tree`, `text_footnote`이다. 두 앱이 함께
+`list_bar_tree`, `slide_link`, `text_bullet_list_square`, `text_bullet_list_tree`, `text_footnote`, `add_square`, `color`, `design_ideas`, `slide_transition`이다. 두 앱이 함께
 쓰는 아이콘 모음이므로 편집기의 아이콘도 `typecore-look`에 넣는다. 편집기 리본의 큰 단추는 아이콘을 32 pt(`IconSize::S32`)로
 그린다(목업 `.big .bi svg`).
 
@@ -1442,6 +1442,9 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 - **덱은 「프레젠테이션」이다.** 화면 문구에 「덱」을 쓰지 않는다. 「문서 변형」은 그대로 쓴다.
 - **다른 회사의 제품 이름을 쓰지 않는다.** PowerPoint, Office, Word, Microsoft, MS를 화면 문구에 쓰지 않는다. 테마 이름 「Office 테마」는
   「기본 테마」로 표시한다. Excel은 데이터 파일 형식의 이름으로 쓸 수 있다. 운영 체제의 이름과 기능(macOS, Finder)은 쓸 수 있다.
+- **효과와 선택지의 이름은 영어에서도 PowerPoint의 표기를 따른다.** 「By」 뒤의 Word(「By Word」)는 제품이 아니라 글자를 나누는
+  단위이고, 대문자로 시작하는 두 단어를 빗금으로 이은 이름(「Grow/Shrink」)은 경로가 아니다. 둘은 위의 제품 이름 규칙과 경로 표기
+  규칙의 예외다.
 - **원문 파일 이름, 원문 위치, 코드 이름을 메시지에 쓰지 않는다.** 오류는 사람이 읽는 문장과 슬라이드 위치(「슬라이드 3 · 차트」)로
   보인다. `slides/03.tsx`, `16:4`, 진단 코드, 타입 이름, Rust 오류의 원문(`Display` 문자열)을 보이지 않는다. 빌더 오류는 종류마다
   현지화한 문장으로 바꿔 보인다.
