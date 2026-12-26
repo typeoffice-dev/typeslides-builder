@@ -1,6 +1,6 @@
 """Reads the dials of a movie PowerPoint exported of a deck of dials.py: the angle and the opacity of
-each dial, the colour of each sampled point and the middle of what each marked area shows over the
-slide's time, told by the slide's clock.
+each dial, the colour of each sampled point and, of what each marked area shows beside the clock, the
+middle and the amount over the slide's time, told by the slide's clock.
 
 A slide's frames are those whose lower right corner has its background's colour. Its time runs from
 the clock dial, which turns steadily from CLOCK_AT ms: a line is fitted through the clock's angles
@@ -91,14 +91,18 @@ def sample(frame, place):
 
 def middle(frame, place, back):
     """The middle, across and down, of what the area `place` shows over the background, in points of
-    the slide; not a number for an area that shows nothing."""
+    the slide, and how much it shows, a white point being 1; not a number for an area that shows
+    nothing. The clock's cell is left out."""
     x, y, w, h = (round(v) for v in place)
     shown = abs(frame[y:y + h, x:x + w].astype(float) - back).max(axis=2)
     shown[shown < 24] = 0
-    if shown.sum() < 24 * 20:
-        return math.nan, math.nan
     rows, cols = np.mgrid[y:y + h, x:x + w]
-    return (shown * cols).sum() / shown.sum(), (shown * rows).sum() / shown.sum()
+    left, top = CELLS[CLOCK]
+    shown[(cols >= left) & (cols < left + CELL[0]) & (rows >= top) & (rows < top + CELL[1])] = 0
+    amount = shown.sum()
+    if amount < 24 * 20:
+        return math.nan, math.nan, 0.0
+    return (shown * cols).sum() / amount, (shown * rows).sum() / amount, amount / (255 - back.min())
 
 
 def slides(movie, plan):
@@ -233,6 +237,9 @@ def report(entry, read, rows):
         for axis, letter in enumerate("xy"):
             if np.nanmax(values[:, axis]) - np.nanmin(values[:, axis]) > 1:
                 print(f"  {name} {letter}  {course(timed, values[:, axis], '')}")
+        share = 100 * values[:, 2] / values[0, 2] if values[0, 2] else values[:, 2]
+        if share.max() - share.min() > 5:
+            print(f"  {name} shown  {course(timed, share, '%')}")
 
 
 def main(args):

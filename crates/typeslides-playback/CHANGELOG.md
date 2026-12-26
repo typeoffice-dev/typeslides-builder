@@ -74,10 +74,16 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
   slide without effects, `Some(0)`.
 - `SlideTimeline` holds the slide's `p:timing`: a crate that shares one between threads states
   `#![recursion_limit = "256"]`, as one that shares a `Deck` does.
+- `formula::Inputs` holds the `Measures` of the shape at rest (`#ppt_x`) and as the behaviour begins
+  (`ppt_x`).
 
 ### Fixed
 
 - A zoom and a warp that state no `dir` go outwards, the default PowerPoint leaves out as it saves.
+- An exit by movement, turn or size leaves from where the shape stands. A behaviour that states no
+  start begins at the value the shape has then, one that adds keeps what others set, and a motion path
+  is measured from where the shape rests. `Played::approximated` names a shape on which too many
+  changes play together to tell where each begins.
 - A slide with an effect on a paragraph, a word or a letter of a shape that has an outer shadow, a
   perspective preset shadow or a reflection is drawn. The shadow, the reflection and the glow of the
   shape stand whole and in place while its parts come, go and move.

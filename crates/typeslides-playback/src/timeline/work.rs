@@ -43,7 +43,7 @@ impl Copies {
 
 /// What a position goes through to play `behaviour`: one unit, and one for each value of its list,
 /// each point of its path and each part of its formulas.
-fn weight(behaviour: &Behaviour) -> usize {
+pub(crate) fn weight(behaviour: &Behaviour) -> usize {
     let of = |value: &Value| match value {
         Value::Formula(formula) => formula.parts(),
         Value::Text(text) => text.len() / CHARS,

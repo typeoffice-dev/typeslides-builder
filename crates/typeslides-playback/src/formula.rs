@@ -2,7 +2,8 @@
 //! 19.5.2, `ST_TLTimeAnimateValue`).
 //!
 //! A formula is numbers, the target's properties (`#ppt_x`, `#ppt_y`, `#ppt_w`, `#ppt_h`
-//! as fractions of the slide, `#ppt_r` in degrees), `$` (the progress of the value being
+//! as fractions of the slide, `#ppt_r` in degrees) as they are at rest, the same without their
+//! mark (`ppt_x`) as they stand when the behaviour begins, `$` (the progress of the value being
 //! formed), the constants `pi` and `e`, the operators `+ - * / ^` and the functions the
 //! standard lists. `rand(x)` is `x` times a fraction the caller's [`Draws`] gives, never
 //! read from a clock. Transcendental functions are `libm`'s, so a formula gives the same value on every
@@ -32,14 +33,24 @@ impl fmt::Display for FormulaError {
 
 impl std::error::Error for FormulaError {}
 
+/// The numbers of a shape a formula reads: its middle and its size as fractions of the slide, and its
+/// turn in degrees.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Measures {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub r: f64,
+}
+
 /// What a formula reads besides its own numbers.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Inputs {
-    pub ppt_x: f64,
-    pub ppt_y: f64,
-    pub ppt_w: f64,
-    pub ppt_h: f64,
-    pub ppt_r: f64,
+    /// What the shape is at rest (`#ppt_x`).
+    pub rest: Measures,
+    /// What it stands at as the behaviour begins (`ppt_x`).
+    pub start: Measures,
     /// `$`.
     pub progress: f64,
 }
@@ -62,14 +73,57 @@ enum Expr {
     Call(Function, Vec<Expr>),
 }
 
+impl Expr {
+    /// Whether `is` holds for this or for a part of it.
+    fn any(&self, is: &impl Fn(&Self) -> bool) -> bool {
+        is(self)
+            || match self {
+                Self::Number(_) | Self::Var(_) => false,
+                Self::Neg(e) => e.any(is),
+                Self::Binary(_, a, b) => a.any(is) || b.any(is),
+                Self::Call(_, args) => args.iter().any(|e| e.any(is)),
+            }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Var {
+    Rest(Measure),
+    Start(Measure),
+    Progress,
+}
+
+/// One of the [`Measures`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Measure {
     X,
     Y,
     W,
     H,
     R,
-    Progress,
+}
+
+impl Measure {
+    fn named(name: &str) -> Option<Self> {
+        Some(match name {
+            "ppt_x" => Self::X,
+            "ppt_y" => Self::Y,
+            "ppt_w" => Self::W,
+            "ppt_h" => Self::H,
+            "ppt_r" => Self::R,
+            _ => return None,
+        })
+    }
+
+    fn of(self, measures: &Measures) -> f64 {
+        match self {
+            Self::X => measures.x,
+            Self::Y => measures.y,
+            Self::W => measures.w,
+            Self::H => measures.h,
+            Self::R => measures.r,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -161,15 +215,13 @@ impl Formula {
     /// Whether the formula calls `rand`.
     #[must_use]
     pub fn draws(&self) -> bool {
-        fn walk(e: &Expr) -> bool {
-            match e {
-                Expr::Number(_) | Expr::Var(_) => false,
-                Expr::Neg(e) => walk(e),
-                Expr::Binary(_, a, b) => walk(a) || walk(b),
-                Expr::Call(f, args) => *f == Function::Rand || args.iter().any(walk),
-            }
-        }
-        walk(&self.0)
+        self.0.any(&|e| matches!(e, Expr::Call(Function::Rand, _)))
+    }
+
+    /// Whether the formula reads what the shape stands at as the behaviour begins (`ppt_x`).
+    #[must_use]
+    pub fn follows_on(&self) -> bool {
+        self.0.any(&|e| matches!(e, Expr::Var(Var::Start(_))))
     }
 
     /// How many numbers, properties, operators and functions the formula holds.
@@ -196,11 +248,8 @@ fn evaluate(e: &Expr, i: &Inputs, d: &mut dyn Draws) -> f64 {
     match e {
         Expr::Number(n) => *n,
         Expr::Var(v) => match v {
-            Var::X => i.ppt_x,
-            Var::Y => i.ppt_y,
-            Var::W => i.ppt_w,
-            Var::H => i.ppt_h,
-            Var::R => i.ppt_r,
+            Var::Rest(measure) => measure.of(&i.rest),
+            Var::Start(measure) => measure.of(&i.start),
             Var::Progress => i.progress,
         },
         Expr::Neg(e) => -evaluate(e, i, d),
@@ -292,24 +341,22 @@ fn tokens(text: &str) -> Result<Vec<Token>, FormulaError> {
                 i += 1;
             }
             let name: String = chars[start..i].iter().collect();
-            let var = match name.as_str() {
-                "ppt_x" => Var::X,
-                "ppt_y" => Var::Y,
-                "ppt_w" => Var::W,
-                "ppt_h" => Var::H,
-                "ppt_r" => Var::R,
-                _ => return Err(FormulaError(format!("unknown property #{name}"))),
-            };
-            out.push(Token::Var(var));
+            let measure = Measure::named(&name)
+                .ok_or_else(|| FormulaError(format!("unknown property #{name}")))?;
+            out.push(Token::Var(Var::Rest(measure)));
         } else if c == '$' {
             out.push(Token::Var(Var::Progress));
             i += 1;
         } else if c.is_ascii_alphabetic() {
             let start = i;
-            while i < chars.len() && chars[i].is_ascii_alphanumeric() {
+            while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '_') {
                 i += 1;
             }
-            out.push(Token::Name(chars[start..i].iter().collect()));
+            let name: String = chars[start..i].iter().collect();
+            out.push(match Measure::named(&name) {
+                Some(measure) => Token::Var(Var::Start(measure)),
+                None => Token::Name(name),
+            });
         } else {
             out.push(match c {
                 '+' | '-' | '*' | '/' | '^' => Token::Op(c),
@@ -458,11 +505,20 @@ mod tests {
 
     fn inputs() -> Inputs {
         Inputs {
-            ppt_x: 0.25,
-            ppt_y: 0.5,
-            ppt_w: 0.2,
-            ppt_h: 0.4,
-            ppt_r: 30.0,
+            rest: Measures {
+                x: 0.25,
+                y: 0.5,
+                w: 0.2,
+                h: 0.4,
+                r: 30.0,
+            },
+            start: Measures {
+                x: 0.75,
+                y: 0.6,
+                w: 0.1,
+                h: 0.3,
+                r: 90.0,
+            },
             progress: 0.75,
         }
     }
@@ -479,6 +535,22 @@ mod tests {
         assert!((value("0-#ppt_w/2") + 0.1).abs() < 1e-12);
         assert!((value("1+#ppt_h/2") - 1.2).abs() < 1e-12);
         assert!((value("#ppt_y+.1") - 0.6).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_property_without_its_mark_is_what_the_shape_stands_at() {
+        for (text, stands) in [
+            ("ppt_x", 0.75),
+            ("ppt_y+.1", 0.7),
+            ("1+ppt_w/2", 1.05),
+            ("ppt_h*2", 0.6),
+            ("ppt_r-#ppt_r", 60.0),
+        ] {
+            assert!((value(text) - stands).abs() < 1e-12, "{text}");
+            assert!(Formula::parse(text).expect("reads").follows_on(), "{text}");
+        }
+        assert!(!Formula::parse("1+#ppt_w/2").expect("reads").follows_on());
+        assert!(Formula::parse("ppt_z").is_err() && Formula::parse("#ppt_z").is_err());
     }
 
     #[test]

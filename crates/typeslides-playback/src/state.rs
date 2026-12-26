@@ -2,12 +2,12 @@
 //! 상태」): every shape starts at rest, hidden when its first effect is an entrance; the
 //! steps before the current one are evaluated at their end, but for one that had none when the
 //! show moved on, which plays on; the current one is evaluated at its time, and each trigger
-//! sequence played so far at its own. Of two behaviours writing one property, the one that
-//! started later wins, and `additive="sum"` adds to the value beneath.
+//! sequence played so far at its own. What two behaviours do to one property is [`Numbers`]'.
 //!
 //! The state depends on the position alone, what has come on the slide included ([`Course`]).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 use typecore_color::ResolvedColor;
 
@@ -15,13 +15,12 @@ use crate::clock::MediaCall;
 use crate::colour::{ColourSpace, ColourStep, colour};
 use crate::course::{Course, Run};
 use crate::filter::FilterSpec;
-use crate::formula::{Draws, Inputs};
+use crate::formula::{Draws, Inputs, Measures};
 use crate::path::{along, leaving};
+use crate::standing::{Earlier, Numbers, Replays};
 use crate::targets::{Rest, Target, pieces};
 use crate::time::{NEXT_CLICK, Phase};
-use crate::timeline::{
-    Action, Behaviour, Calc, Key, Pair, Property, Step, Timeline, Unplayed, Value,
-};
+use crate::timeline::{Action, Behaviour, Calc, Key, Property, Step, Timeline, Unplayed, Value};
 
 /// A position in a slide's playback.
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -147,7 +146,7 @@ impl Style {
 }
 
 impl ShapeState {
-    fn at_rest(rest: &Rest) -> Self {
+    pub(crate) fn at_rest(rest: &Rest) -> Self {
         Self {
             visible: true,
             opacity: 1.0,
@@ -189,10 +188,10 @@ pub struct SlideState {
 }
 
 /// One behaviour to evaluate: its sequence's rank, its time and the behaviour.
-struct Pending<'t> {
+pub(crate) struct Pending<'t> {
     rank: usize,
     t: f64,
-    behaviour: &'t Behaviour,
+    pub behaviour: &'t Behaviour,
     /// What it plays on: a range over several lines is a target a line, each played alike.
     id: &'t str,
     target: &'t Target,
@@ -348,6 +347,18 @@ pub(crate) fn state(
     seed: u64,
     at: &At,
 ) -> SlideState {
+    replayed(timeline, targets, size, seed, at, &mut Replays::default())
+}
+
+/// [`state`], what its changes without a start took counted in `replays`.
+pub(crate) fn replayed(
+    timeline: &Timeline,
+    targets: &BTreeMap<String, Target>,
+    size: (f64, f64),
+    seed: u64,
+    at: &At,
+    replays: &mut Replays,
+) -> SlideState {
     let steps = started(timeline, at);
     let mut pending: Vec<Pending<'_>> = steps
         .iter()
@@ -369,203 +380,250 @@ pub(crate) fn state(
             .partial_cmp(&(b.rank, b.behaviour.time.begin(), b.behaviour.order))
             .unwrap_or(std::cmp::Ordering::Equal)
     });
-    let mut out = SlideState::default();
+    // The shapes some of whose changes set out from what the shape stands at.
+    let following: BTreeSet<&str> = pending
+        .iter()
+        .filter(|p| p.behaviour.action.follows_on())
+        .map(|p| p.id)
+        .collect();
+    let mut earlier: BTreeMap<&str, Earlier<'_>> = BTreeMap::new();
+    let mut shapes: BTreeMap<&str, (ShapeState, Numbers)> = BTreeMap::new();
+    let mut approximated = Vec::new();
+    let at_rest = |target: &Target| {
+        let rest = target.rest;
+        (ShapeState::at_rest(&rest), Numbers::at_rest(rest, size))
+    };
     for spid in timeline.entering.iter().chain(&timeline.unshown) {
         for (id, target) in pieces(targets, spid) {
-            let mut s = ShapeState::at_rest(&target.rest);
-            s.visible = false;
-            out.shapes.insert(id.to_owned(), s);
+            let mut hidden = at_rest(target);
+            hidden.0.visible = false;
+            shapes.insert(id, hidden);
         }
     }
-    let (sw, sh) = size;
-    for p in pending {
+    for p in &pending {
         let b = p.behaviour;
         if b.action == Action::Nothing {
             continue;
         }
-        let (id, target) = (p.id, p.target);
+        let phase = b.time.phase(p.t);
         if let Action::Command(call) = &b.action {
             // A media object hidden while stopped is drawn while its play command plays
             // (`showWhenStopped="0"`, ECMA-376 Part 1, 19.5.29).
             let plays = matches!(call, MediaCall::PlayFrom(_) | MediaCall::TogglePause);
             if plays
-                && timeline.unshown.contains(id)
-                && matches!(b.time.phase(p.t), Phase::Active(_))
-                && let Some(shape) = out.shapes.get_mut(id)
+                && timeline.unshown.contains(p.id)
+                && matches!(phase, Phase::Active(_))
+                && let Some((shape, _)) = shapes.get_mut(p.id)
             {
                 shape.visible = true;
             }
             continue;
         }
-        let progress = match b.time.phase(p.t) {
-            Phase::Active(x) | Phase::Held(x) => x,
-            Phase::Before | Phase::Gone => continue,
-        };
-        let rest = target.rest;
-        let shape = out
-            .shapes
-            .entry(id.to_owned())
-            .or_insert_with(|| ShapeState::at_rest(&rest));
-        let inputs = Inputs {
-            ppt_x: rest.cx / sw,
-            ppt_y: rest.cy / sh,
-            ppt_w: rest.w / sw,
-            ppt_h: rest.h / sh,
-            ppt_r: rest.rot,
-            progress,
-        };
-        let mut draws = Sequence::seeded(seed, &target.key, b.order);
-        // How far past its end the behaviour's bounce carries what comes there by `slope` a play.
-        let bouncing = b.time.bouncing(p.t);
-        let past = |slope: f64| bouncing.map_or(0.0, |bouncing| bouncing.past(slope));
-        match &b.action {
-            Action::Set { property, value } => {
-                apply(
-                    shape,
-                    *property,
-                    value_of(value, &inputs, &mut draws),
-                    false,
-                    (sw, sh),
-                );
-            }
-            Action::Colour {
-                property,
-                space,
-                from,
-                to,
-                by,
-            } => {
-                let step = match (to, by) {
-                    (Some(to), _) => ColourStep::Toward {
-                        from: *from,
-                        to: *to,
-                        space: *space,
-                        progress,
-                    },
-                    (None, Some(by)) => ColourStep::By {
-                        by: *by,
-                        space: *space,
-                        progress,
-                    },
-                    (None, None) => continue,
-                };
-                recolour(&mut shape.style, *property, step);
-            }
-            Action::Animate {
-                property,
-                calc,
-                keys,
-                sum,
-            } => {
-                let underlying = current(shape, *property, (sw, sh));
-                let mut at = |progress: f64| {
-                    interpolate(keys, *calc, progress, &inputs, &mut draws, underlying)
-                };
-                let mut v = at(progress);
-                // It bounces by the whole change, however the last stretch between two values goes.
-                if bouncing.is_some()
-                    && *calc != Calc::Discrete
-                    && let [first, .., last] = &keys[..]
-                    && let (Computed::Number(from), Computed::Number(to)) =
-                        (at(first.at), at(last.at))
-                    && let Computed::Number(v) = &mut v
-                {
-                    *v += past(to - from);
-                }
-                apply(shape, *property, v, *sum, (sw, sh));
-            }
-            // A filter that has ended stays where it ended: one stopped halfway shows half
-            // (PowerPoint 16.114, `testing/powerpoint-probes/time-dials`), an entrance that ran
-            // to its end the shape whole, through no filter.
-            Action::Filter { filter, entering } => {
-                let progress = progress.max(0.0);
-                let whole = *entering && progress >= 1.0;
-                if !whole || matches!(b.time.phase(p.t), Phase::Active(_)) {
-                    shape.filters.push(ActiveFilter {
-                        spec: *filter,
-                        progress,
-                        leaving: !*entering,
-                    });
-                }
-            }
-            Action::Motion { path, from_slide } => {
-                let at = along(path, progress);
-                if *from_slide {
-                    // `origin="parent"`: the centre on the path's point from the slide's top
-                    // left (`testing/vrt/cases/playback-motion`).
-                    shape.cx = at.x * sw;
-                    shape.cy = at.y * sh;
-                } else {
-                    let start = path.first().copied().unwrap_or(Pair { x: 0.0, y: 0.0 });
-                    shape.cx += (at.x - start.x) * sw;
-                    shape.cy += (at.y - start.y) * sh;
-                }
-                if bouncing.is_some() {
-                    let slope = leaving(path);
-                    shape.cx += past(slope.x) * sw;
-                    shape.cy += past(slope.y) * sh;
-                }
-            }
-            Action::Rotate { from, to, by } => {
-                let start = from.unwrap_or(0.0);
-                let (start, change) = match (to, by) {
-                    (Some(to), _) => (start, to - start),
-                    (None, Some(by)) => (start, *by),
-                    (None, None) => (0.0, 0.0),
-                };
-                shape.rot += start + change * progress + past(change);
-            }
-            Action::Command(_) | Action::Nothing => {}
-            Action::Scale { from, to, by } => {
-                let axis = |f: Option<f64>, t: Option<f64>, b: Option<f64>| {
-                    let start = f.unwrap_or(1.0);
-                    let end = match (t, b) {
-                        (Some(t), _) => t,
-                        (None, Some(b)) => start * b,
-                        (None, None) => return 1.0,
-                    };
-                    start + (end - start) * progress + past(end - start)
-                };
-                shape.scale.0 *= axis(from.map(|p| p.x), to.map(|p| p.x), by.map(|p| p.x));
-                shape.scale.1 *= axis(from.map(|p| p.y), to.map(|p| p.y), by.map(|p| p.y));
-            }
+        if phase == Phase::Before {
+            continue;
         }
+        let mut start = None;
+        if following.contains(p.id) && b.action.moves() {
+            let stands = || {
+                let numbers = shapes.get(p.id).map(|(_, numbers)| numbers.clone());
+                numbers.unwrap_or_else(|| Numbers::at_rest(p.target.rest, size))
+            };
+            let earlier = earlier
+                .entry(p.id)
+                .and_modify(|earlier| {
+                    if !earlier.of(p.rank) {
+                        *earlier = Earlier::new(p.rank, stands());
+                    }
+                })
+                .or_insert_with(|| Earlier::new(p.rank, stands()));
+            if b.action.follows_on() {
+                start = earlier.at(b.time.begin(), seed, replays);
+                if start.is_none() {
+                    approximated.push(Unplayed {
+                        target: Some(b.target.clone()),
+                        what: "a change without a start beside too many others of its shape",
+                    });
+                    start = Some(Rc::new(stands()));
+                }
+            }
+            earlier.keep(p, start.clone());
+        }
+        if phase == Phase::Gone {
+            continue;
+        }
+        let (shape, numbers) = shapes.entry(p.id).or_insert_with(|| at_rest(p.target));
+        change(p, p.t, start.as_deref(), numbers, Some(shape), seed);
     }
-    out.approximated.sort();
-    out.approximated.dedup();
-    out
+    approximated.sort();
+    approximated.dedup();
+    SlideState {
+        shapes: shapes
+            .into_iter()
+            .map(|(id, (mut shape, numbers))| {
+                numbers.give(&mut shape);
+                (id.to_owned(), shape)
+            })
+            .collect(),
+        approximated,
+    }
 }
 
-/// A property's value as it stands, in the units the timing tree writes it in.
-fn current(shape: &ShapeState, property: Property, (sw, sh): (f64, f64)) -> Option<f64> {
-    Some(match property {
-        Property::X => shape.cx / sw,
-        Property::Y => shape.cy / sh,
-        Property::W => shape.w / sw,
-        Property::H => shape.h / sh,
-        Property::Rotation => shape.rot,
-        Property::ShearX => shape.shear.0,
-        Property::ShearY => shape.shear.1,
-        Property::Opacity => shape.opacity,
-        Property::FontSize => shape.style.size.unwrap_or(1.0),
-        Property::Embedded(n) => shape
-            .style
-            .embedded
-            .filter(|(at, _)| *at == n)
-            .map_or(0.0, |(_, v)| v),
-        Property::Visibility
-        | Property::FillColour
-        | Property::LineColour
-        | Property::TextColour
-        | Property::Colours
-        | Property::FillOn
-        | Property::FillType
-        | Property::LineOn
-        | Property::FontWeight
-        | Property::FontStyle
-        | Property::Underline
-        | Property::FontFamily => return None,
-    })
+/// Plays the behaviour of `p` as it stands `t` ms into its step: over the shape's `numbers`, one that
+/// states no start from `start`, and over what else of its `shape` it changes, where that is asked for.
+pub(crate) fn change(
+    p: &Pending<'_>,
+    t: f64,
+    start: Option<&Numbers>,
+    numbers: &mut Numbers,
+    shape: Option<&mut ShapeState>,
+    seed: u64,
+) {
+    let b = p.behaviour;
+    let phase = b.time.phase(t);
+    let (Phase::Active(progress) | Phase::Held(progress)) = phase else {
+        return;
+    };
+    let rest = measures(|property| numbers.resting(property));
+    let inputs = Inputs {
+        rest,
+        start: start.map_or(rest, |start| measures(|property| start.value(property))),
+        progress,
+    };
+    let mut draws = Sequence::seeded(seed, &p.target.key, b.order);
+    // How far past its end the behaviour's bounce carries what comes there by `slope` a play.
+    let bouncing = b.time.bouncing(t);
+    let past = |slope: f64| bouncing.map_or(0.0, |bouncing| bouncing.past(slope));
+    match &b.action {
+        Action::Set { property, value } => {
+            let value = value_of(value, &inputs, &mut draws);
+            apply(numbers, shape, *property, value, false);
+        }
+        Action::Colour {
+            property,
+            space,
+            from,
+            to,
+            by,
+        } => {
+            let step = match (to, by) {
+                (Some(to), _) => ColourStep::Toward {
+                    from: *from,
+                    to: *to,
+                    space: *space,
+                    progress,
+                },
+                (None, Some(by)) => ColourStep::By {
+                    by: *by,
+                    space: *space,
+                    progress,
+                },
+                (None, None) => return,
+            };
+            if let Some(shape) = shape {
+                recolour(&mut shape.style, *property, step);
+            }
+        }
+        Action::Animate {
+            property,
+            calc,
+            keys,
+            sum,
+        } => {
+            let stood = start.and_then(|start| start.value(*property));
+            let mut at =
+                |progress: f64| interpolate(keys, *calc, progress, &inputs, &mut draws, stood);
+            let mut v = at(progress);
+            // It bounces by the whole change, however the last stretch between two values goes.
+            if bouncing.is_some()
+                && *calc != Calc::Discrete
+                && let [first, .., last] = &keys[..]
+                && let (Computed::Number(from), Computed::Number(to)) = (at(first.at), at(last.at))
+                && let Computed::Number(v) = &mut v
+            {
+                *v += past(to - from);
+            }
+            apply(numbers, shape, *property, v, *sum);
+        }
+        // A filter that has ended stays where it ended: one stopped halfway shows half
+        // (PowerPoint 16.114, `testing/powerpoint-probes/time-dials`), an entrance that ran
+        // to its end the shape whole, through no filter.
+        Action::Filter { filter, entering } => {
+            let progress = progress.max(0.0);
+            let whole = *entering && progress >= 1.0;
+            if let Some(shape) = shape
+                && (!whole || matches!(phase, Phase::Active(_)))
+            {
+                shape.filters.push(ActiveFilter {
+                    spec: *filter,
+                    progress,
+                    leaving: !*entering,
+                });
+            }
+        }
+        Action::Motion { path, from_slide } => {
+            let mut at = along(path, progress);
+            if bouncing.is_some() {
+                let slope = leaving(path);
+                at.x += past(slope.x);
+                at.y += past(slope.y);
+            }
+            // `origin="parent"` puts the centre on the path's point from the slide's top left
+            // (`testing/vrt/cases/playback-motion`).
+            let from = if *from_slide {
+                (0.0, 0.0)
+            } else {
+                (rest.x, rest.y)
+            };
+            numbers.put(Property::X, from.0 + at.x);
+            numbers.put(Property::Y, from.1 + at.y);
+        }
+        Action::Rotate { from, to, by } => {
+            let through =
+                |start: f64, end: f64| start + (end - start) * progress + past(end - start);
+            match (from, to, by) {
+                (from, Some(to), _) => {
+                    let stood = || start.and_then(|start| start.value(Property::Rotation));
+                    let from = from.or_else(stood).unwrap_or(0.0);
+                    numbers.put(Property::Rotation, through(from, *to));
+                }
+                (Some(from), None, Some(by)) => {
+                    numbers.put(Property::Rotation, through(*from, from + by));
+                }
+                (None, None, Some(by)) => numbers.add(Property::Rotation, through(0.0, *by)),
+                (_, None, None) => {}
+            }
+        }
+        Action::Scale { from, to, by } => {
+            let stood = start.map_or((1.0, 1.0), |start| start.scale);
+            let axis =
+                |now: &mut f64, stood: f64, f: Option<f64>, t: Option<f64>, b: Option<f64>| {
+                    let through =
+                        |start: f64, end: f64| start + (end - start) * progress + past(end - start);
+                    match (f, t, b) {
+                        (f, Some(to), _) => *now = through(f.unwrap_or(stood), to),
+                        (Some(from), None, Some(by)) => *now = through(from, from * by),
+                        (None, None, Some(by)) => *now *= through(1.0, by),
+                        (_, None, None) => {}
+                    }
+                };
+            let scale = &mut numbers.scale;
+            axis(
+                &mut scale.0,
+                stood.0,
+                from.map(|p| p.x),
+                to.map(|p| p.x),
+                by.map(|p| p.x),
+            );
+            axis(
+                &mut scale.1,
+                stood.1,
+                from.map(|p| p.y),
+                to.map(|p| p.y),
+                by.map(|p| p.y),
+            );
+        }
+        Action::Command(_) | Action::Nothing => {}
+    }
 }
 
 /// What a computed value is: a number, a word or a colour.
@@ -574,6 +632,18 @@ enum Computed {
     Number(f64),
     Word(String),
     Colour(ResolvedColor),
+}
+
+/// The numbers a formula reads, as `of` tells them.
+fn measures(of: impl Fn(Property) -> Option<f64>) -> Measures {
+    let of = |property| of(property).unwrap_or_default();
+    Measures {
+        x: of(Property::X),
+        y: of(Property::Y),
+        w: of(Property::W),
+        h: of(Property::H),
+        r: of(Property::Rotation),
+    }
 }
 
 fn value_of(value: &Value, inputs: &Inputs, draws: &mut dyn Draws) -> Computed {
@@ -598,10 +668,6 @@ fn recolour(style: &mut Style, property: Property, step: ColourStep) {
         style.text.push(step);
     }
 }
-
-/// The largest factor `style.fontSize` takes: a 1 pt run made the largest size `a:rPr@sz`
-/// allows, 4000 pt.
-const MAX_SIZE_FACTOR: f64 = 4000.0;
 
 /// Whether a word reads as true (`true`, `on`, `1`).
 fn truth(word: &str) -> bool {
@@ -681,14 +747,28 @@ fn interpolate(
     }
 }
 
-/// Writes `value` into `property`, or adds it for `sum`.
+/// Puts `property` at `value`, or adds it for `sum`: a number of the shape's, else what its `shape`
+/// shows.
 fn apply(
-    shape: &mut ShapeState,
+    numbers: &mut Numbers,
+    shape: Option<&mut ShapeState>,
     property: Property,
     value: Computed,
     sum: bool,
-    (sw, sh): (f64, f64),
 ) {
+    if let Computed::Number(v) = value
+        && numbers.resting(property).is_some()
+    {
+        if sum {
+            numbers.add(property, v);
+        } else {
+            numbers.put(property, v);
+        }
+        return;
+    }
+    let Some(shape) = shape else {
+        return;
+    };
     let style = &mut shape.style;
     match (property, value) {
         (Property::Visibility, Computed::Word(w)) => shape.visible = w != "hidden",
@@ -706,44 +786,9 @@ fn apply(
         (Property::Underline, Computed::Word(w)) => style.underline = Some(truth(&w)),
         (Property::Underline, Computed::Number(n)) => style.underline = Some(n != 0.0),
         (Property::FontFamily, Computed::Word(w)) => style.family = Some(w),
-        (Property::Embedded(n), Computed::Number(v)) if v.is_finite() => {
-            let base = match style.embedded {
-                Some((at, b)) if sum && at == n => b,
-                _ => 0.0,
-            };
-            style.embedded = Some((n, base + v));
-        }
-        // A factor that is not a number is left out, and one past the largest text size a
-        // run states (4000 pt) of the smallest (1 pt) is held there.
-        (Property::FontSize, Computed::Number(v)) if v.is_finite() => {
-            let base = if sum { style.size.unwrap_or(1.0) } else { 0.0 };
-            style.size = Some((base + v).clamp(0.0, MAX_SIZE_FACTOR));
-        }
-        // A fill drawn as solid is what a fill colour draws: the fill type changes nothing more.
-        (Property::FillType, _) => {}
-        (_, Computed::Word(_) | Computed::Colour(_)) => {}
-        (property, Computed::Number(v)) => {
-            let slot = match property {
-                Property::X => (&mut shape.cx, sw),
-                Property::Y => (&mut shape.cy, sh),
-                Property::W => (&mut shape.w, sw),
-                Property::H => (&mut shape.h, sh),
-                Property::Rotation => (&mut shape.rot, 1.0),
-                Property::ShearX => (&mut shape.shear.0, 1.0),
-                Property::ShearY => (&mut shape.shear.1, 1.0),
-                Property::Opacity => (&mut shape.opacity, 1.0),
-                _ => return,
-            };
-            let (field, unit) = slot;
-            if sum {
-                *field += v * unit;
-            } else {
-                *field = v * unit;
-            }
-            if property == Property::Opacity {
-                shape.opacity = shape.opacity.clamp(0.0, 1.0);
-            }
-        }
+        // Neither a word for a number nor a number for a word changes anything, and a fill drawn as
+        // solid is what a fill colour draws: the fill type changes nothing more.
+        _ => {}
     }
 }
 
