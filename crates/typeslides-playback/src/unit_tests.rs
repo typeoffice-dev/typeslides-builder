@@ -333,6 +333,29 @@ fn an_iterate_over_too_many_units_plays_once_and_is_reported() {
     );
 }
 
+/// A copy for a letter holds every value of its behaviour.
+#[test]
+fn an_iterate_whose_copies_hold_too_many_values_plays_once_and_is_reported() {
+    let letters = "a".repeat(1000);
+    let value = r#"<p:tav tm="50000"><p:val><p:fltVal val="1"/></p:val></p:tav>"#;
+    let list = value.repeat(2000);
+    let effect = format!(
+        r#"<p:par><p:cTn id="10" presetID="8" presetClass="emph" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:iterate type="lt"><p:tmAbs val="10"/></p:iterate><p:childTnLst><p:anim calcmode="lin" valueType="num"><p:cBhvr><p:cTn id="11" dur="500" fill="hold"/><p:tgtEl><p:spTgt spid="2"/></p:tgtEl><p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst>{list}</p:tavLst></p:anim></p:childTnLst></p:cTn></p:par>"#
+    );
+    let d = slide(&[letters.as_str()], &effect);
+    let tl = SlideTimeline::read(&d, 0).expect("reads");
+    assert_eq!(
+        tl.step_end(1),
+        Some(500),
+        "played once over the whole shape"
+    );
+    assert!(
+        tl.unplayed().iter().any(|u| u.what.contains("more units")),
+        "{:?}",
+        tl.unplayed()
+    );
+}
+
 #[test]
 fn the_copies_of_a_slides_iterates_are_bounded_together() {
     // Each click fades 2000 letters in, two behaviours a letter: eight clicks make 32000 copies,

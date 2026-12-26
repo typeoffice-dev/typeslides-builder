@@ -8,6 +8,7 @@ use std::sync::Arc;
 use typecore_model::resolve::Palette;
 use typeslides_model::schema::p;
 
+use super::again::LOOKED;
 use super::conditions::{Standing, Strand, delay_of, never_comes};
 use super::iterate::Turns;
 use super::starts::{fill_of, repeats_of, simple_ms, starts_with_slide, stays_with_parent};
@@ -116,12 +117,14 @@ enum Names {
     Read,
 }
 
-/// The most time nodes one reading of a slide starts, those it starts anew each time something
-/// comes and those it reads for their names included. A child started anew has its own children
-/// started anew, so containers inside one another multiply what one click starts, and a start that a
-/// later one takes away counts all the same. The largest slide of the test corpus holds 82 nodes:
-/// this is all of them started 400 times over, and still read well before the next input.
-pub(super) const MAX_STARTED: usize = 1 << 15;
+/// A target's first effect.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct First {
+    /// Whether it is an entrance.
+    pub entering: bool,
+    /// How many effects had named their target before it.
+    pub after: usize,
+}
 
 /// What an effect node tells the behaviours under it.
 #[derive(Clone, Default)]
@@ -137,8 +140,10 @@ pub(super) struct Reader<'t> {
     /// The after effects of the step being read that start on the next click
     /// (`masterRel="nextClick"`), which that click's step plays from its start.
     next_click: Vec<Behaviour>,
-    /// Each target's first effect, in sequence order, and whether it is an entrance.
-    pub(super) first_effects: BTreeMap<String, bool>,
+    /// Each target's first effect, in sequence order.
+    pub(super) first_effects: BTreeMap<String, First>,
+    /// How many times an effect has named its target.
+    named_targets: usize,
     pub(super) ranges: BTreeMap<String, TextRange>,
     pub(super) units: BTreeMap<String, UnitTarget>,
     pub(super) graphics: BTreeMap<String, GraphicTarget>,
@@ -170,16 +175,19 @@ pub(super) struct Reader<'t> {
     pub(super) start: Option<f64>,
     /// Nothing that came from this time on the slide's clock on is heard.
     pub(super) until: Option<u32>,
-    /// What came on the slide that its nodes wait for.
-    pub(super) events: &'t [Came],
+    /// When each thing its nodes wait for came on the slide.
+    pub(super) came: BTreeMap<&'t Awaited, Vec<u32>>,
     /// What its nodes wait for.
     pub(super) awaits: BTreeSet<Awaited>,
     /// Whether the strand being read holds a container open for a child that has not started.
     open: bool,
     names_read: Names,
-    /// How many nodes were to start; none past [`MAX_STARTED`] does.
-    started: usize,
-    /// How many the readings before this one were to.
+    /// Whether what is being read has been read before: it starts again with something that came.
+    pub(super) again: bool,
+    /// The work done again so far, none of it given back; past
+    /// [`MAX_AGAIN`](super::again::MAX_AGAIN) nothing starts again.
+    pub(super) work: usize,
+    /// What of it the readings before this one did.
     before: usize,
 
     /// Where the reading before this one found the slide's nodes.
@@ -201,8 +209,8 @@ pub(super) struct Found {
     pub standing: Standing,
     /// Whether another reading that knows where the nodes stand may time some of them anew.
     pub again: bool,
-    /// How many nodes this reading and those before it were to start.
-    pub started: usize,
+    /// The work this reading and those before it did again.
+    pub work: usize,
 }
 
 impl<'t> Reader<'t> {
@@ -215,11 +223,16 @@ impl<'t> Reader<'t> {
         events: &'t [Came],
         before: Found,
     ) -> Self {
+        let mut came: BTreeMap<&Awaited, Vec<u32>> = BTreeMap::new();
+        for event in events {
+            came.entry(&event.what).or_default().push(event.at);
+        }
         Self {
             order: 0,
             copies: 0,
             next_click: Vec::new(),
             first_effects: BTreeMap::new(),
+            named_targets: 0,
             ranges: BTreeMap::new(),
             units: BTreeMap::new(),
             graphics: BTreeMap::new(),
@@ -238,12 +251,13 @@ impl<'t> Reader<'t> {
             strand: Strand::Slide,
             start: Some(0.0),
             until: None,
-            events,
+            came,
             awaits: BTreeSet::new(),
             open: false,
             names_read: Names::ToRead,
-            started: 0,
-            before: before.started,
+            again: false,
+            work: 0,
+            before: before.work,
             standing: before.standing,
             found: Standing::default(),
             lasting: BTreeSet::new(),
@@ -272,14 +286,14 @@ impl<'t> Reader<'t> {
 
     /// Ends the reading: what the next one starts from, and this reader's own findings.
     pub(super) fn found(&mut self) -> Found {
-        if self.started > MAX_STARTED {
+        if self.spent() {
             self.unplayed(None, "effects started more often than a slide plays them");
         }
         let standing = std::mem::take(&mut self.found);
         Found {
             texts: std::mem::take(&mut self.texts),
             again: self.missed && standing != self.standing,
-            started: self.before + self.started,
+            work: self.before.saturating_add(self.work),
             standing,
         }
     }
@@ -291,6 +305,16 @@ impl Reader<'_> {
             target: target.map(str::to_owned),
             what,
         });
+    }
+
+    /// Keeps the effect being read as the first on `target` where none was before it.
+    pub(super) fn first_effect(&mut self, target: &str, entering: bool) {
+        let after = self.named_targets;
+        self.named_targets += 1;
+        if !self.first_effects.contains_key(target) {
+            let first = First { entering, after };
+            self.first_effects.insert(target.to_owned(), first);
+        }
     }
 
     /// Whether nothing but the names the nodes give their targets is being read.
@@ -550,8 +574,8 @@ impl Reader<'_> {
     }
 
     /// The time node `node`, started at `begin` in a container that starts at `parent`, and when
-    /// it starts and ends; `None` for one its container does not count, and for every one past
-    /// [`MAX_STARTED`].
+    /// it starts and ends; `None` for one its container does not count, and for one that starts
+    /// again when the reading has done all it does again.
     pub(super) fn started(
         &mut self,
         node: &p::TimeNodeListChoiceChoice,
@@ -561,8 +585,7 @@ impl Reader<'_> {
         context: &Context,
     ) -> Option<NodeTime> {
         use p::TimeNodeListChoiceChoice as N;
-        self.started += 1;
-        if self.started > MAX_STARTED {
+        if !self.may_start(node) {
             return None;
         }
         let kind = match node {
@@ -648,7 +671,7 @@ impl Reader<'_> {
             || children(ctn)
                 .iter()
                 .any(|child| ends::container(child).is_some_and(stays_with_parent));
-        let entrances_before = ctn.iterate.as_deref().map(|_| self.first_effects.clone());
+        let named_before = self.named_targets;
         let first = out.len();
         let start = if own_clock {
             times.enter(begin);
@@ -678,11 +701,9 @@ impl Reader<'_> {
             }
             play = end.or(play);
         }
-        let turns = match (ctn.iterate.as_deref(), &entrances_before) {
-            (Some(iterate), Some(before)) => {
-                self.iterate(iterate, play, &mut timing, out, first, before)
-            }
-            _ => Turns::once(play),
+        let turns = match ctn.iterate.as_deref() {
+            Some(iterate) => self.iterate(iterate, play, &mut timing, out, first, named_before),
+            None => Turns::once(play),
         };
         play = turns.play;
         timing.simple = timing.simple.or(play);
@@ -753,7 +774,7 @@ impl Reader<'_> {
                 if kind == Kind::Sequence
                     && out.len() == from
                     && ends::time_node(node).is_some()
-                    && self.started <= MAX_STARTED
+                    && !(self.again && self.spent())
                 {
                     self.unplayed(
                         None,
@@ -811,12 +832,22 @@ impl Reader<'_> {
         // The children in the order they started last.
         let mut order: Vec<usize> = Vec::new();
         let mut copies = vec![0; nodes.len()];
+        let last_timed = asks.iter().rposition(|(ask, _)| ask.timed);
+        let mut asked = vec![false; nodes.len()];
+        let again = self.again;
         for (k, (ask, i)) in asks.iter().enumerate() {
             let (at, i) = (ask.at, *i);
+            let asked_again = std::mem::replace(&mut asked[i], true);
+            if asked_again {
+                self.spend(nodes.len() / LOOKED);
+            }
+            if (again || asked_again) && self.spent() {
+                continue;
+            }
             let open = lasts.is_none_or(|until| ask.came < until)
                 || order.is_empty()
                 || plays.iter().flatten().any(|play| play.plays_at(ask.came))
-                || asks[k..].iter().any(|(later, _)| later.timed);
+                || last_timed.is_some_and(|last| k <= last);
             if !open {
                 continue;
             }
@@ -829,10 +860,19 @@ impl Reader<'_> {
                 }
             }
             // What a child started again changed before is gone, and its copies with it.
-            self.copies -= std::mem::take(&mut copies[i]);
+            let held = std::mem::take(&mut copies[i]);
+            self.copies -= held;
             let copied = self.copies;
             let mut behaviours = Vec::new();
+            self.again = again || asked_again;
             let started = self.started(nodes[i], (start, at), times, &mut behaviours, context);
+            self.again = again;
+            if plays[i].is_some() && self.spent() {
+                // The new start was cut short: the child goes on from the last one read whole.
+                self.copies = copied + held;
+                copies[i] = held;
+                continue;
+            }
             copies[i] = self.copies - copied;
             let Some(time) = started else {
                 // An effect's sound, which its container does not wait for.

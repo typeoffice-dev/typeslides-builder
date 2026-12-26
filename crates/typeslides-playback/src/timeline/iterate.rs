@@ -1,7 +1,6 @@
 //! Effects played over their target's text unit by unit (`p:iterate`), and the letters a
 //! character range covers.
 
-use std::collections::BTreeMap;
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -9,8 +8,9 @@ use typecore_text::units::TextUnit;
 use typeslides_model::plays::pass_in_turns;
 use typeslides_model::schema::p;
 
+use super::again::{CHARS, COPY, LOOKED, MAX_AGAIN};
 use super::reader::Reader;
-use super::work::Copies;
+use super::work::{Copies, weight};
 use super::{Behaviour, UnitTarget};
 use crate::targets::ShapeText;
 use crate::time::Timing;
@@ -75,7 +75,7 @@ impl Reader<'_> {
         timing: &mut Timing,
         out: &mut Vec<Behaviour>,
         first: usize,
-        entrances_before: &BTreeMap<String, bool>,
+        named_before: usize,
     ) -> Turns {
         let once = Turns::once(play);
         let unit = match iterate.type_ {
@@ -113,25 +113,35 @@ impl Reader<'_> {
         };
         // Each word takes a turn, and so does each break between two paragraphs; each letter
         // but white space takes one (PowerPoint 16.114, `testing/vrt/cases/playback-units`).
-        let mut each: Vec<Option<(usize, usize)>> = Vec::new();
-        let mut started = false;
-        for (p, units) in text.paragraphs.iter().enumerate() {
-            if paragraphs.as_ref().is_none_or(|r| r.contains(&p)) {
-                if unit == TextUnit::Word && started {
-                    each.push(None);
-                }
-                started = true;
-                each.extend((0..units.count(unit)).map(|i| Some((p, i))));
-            }
-        }
+        let looked = text.paragraphs.len() / LOOKED;
+        let counts: Vec<(usize, usize)> = text
+            .paragraphs
+            .iter()
+            .enumerate()
+            .filter(|(p, _)| paragraphs.as_ref().is_none_or(|r| r.contains(p)))
+            .map(|(p, units)| (p, units.count(unit)))
+            .collect();
+        self.spend_again(looked + counts.len() / CHARS);
+        let units: usize = counts.iter().map(|(_, count)| count).sum();
         // Without a letter there is nothing to take turns: the effect plays on the shape as one
         // (PowerPoint 16.114, `testing/vrt/cases/playback-exits`).
-        if each.iter().all(Option::is_none) {
+        if units == 0 {
             out.extend(inner);
             return once;
         }
-        let copies = each.len().saturating_mul(inner.len());
-        if each.len() > MAX_ITERATED_UNITS || self.copies.saturating_add(copies) > MAX_COPIES {
+        let breaks = match unit {
+            TextUnit::Word => counts.len() - 1,
+            TextUnit::Letter => 0,
+        };
+        let turns = units + breaks;
+        let copies = turns.saturating_mul(inner.len());
+        // Each copy holds the values of its behaviour.
+        let values: usize = inner.iter().map(|b| COPY + weight(b)).sum();
+        let work = self.work.saturating_add(turns.saturating_mul(values));
+        if turns > MAX_ITERATED_UNITS
+            || self.copies.saturating_add(copies) > MAX_COPIES
+            || work > MAX_AGAIN
+        {
             self.unplayed(
                 Some(&shape),
                 "p:iterate over more units than the playback copies an effect for, played as one",
@@ -140,6 +150,14 @@ impl Reader<'_> {
             return once;
         }
         self.copies += copies;
+        self.work = work;
+        let mut each: Vec<Option<(usize, usize)>> = Vec::with_capacity(turns);
+        for (nth, (p, count)) in counts.into_iter().enumerate() {
+            if unit == TextUnit::Word && nth > 0 {
+                each.push(None);
+            }
+            each.extend((0..count).map(|i| Some((p, i))));
+        }
         if iterate.backwards == Some(true) {
             each.reverse();
         }
@@ -157,12 +175,10 @@ impl Reader<'_> {
             None => (0.0, false),
         };
         // The shape's own first effect was read from the behaviours; each unit takes it instead.
-        let entering = self.first_effects.get(&target).copied();
-        if !entrances_before.contains_key(&target) {
+        let shown = self.first_effects.get(&target).copied();
+        if shown.is_some_and(|shown| shown.after >= named_before) {
             self.first_effects.remove(&target);
         }
-        let turns = each.len();
-        let breaks = each.iter().filter(|turn| turn.is_none()).count();
         let level = timing.take_unit(play).map(Arc::new);
         for (i, turn) in each.into_iter().enumerate() {
             let Some((paragraph, index)) = turn else {
@@ -176,8 +192,8 @@ impl Reader<'_> {
             };
             let id = unit_target.id();
             self.units.insert(id.clone(), unit_target);
-            if let Some(entering) = entering {
-                self.first_effects.entry(id.clone()).or_insert(entering);
+            if let Some(shown) = shown {
+                self.first_effect(&id, shown.entering);
             }
             let shift = i as f64 * gap;
             out.extend(inner.iter().map(|b| {
@@ -200,13 +216,12 @@ impl Reader<'_> {
     }
 
     /// The text of the shape `spid`, asked once.
-    pub(super) fn text_of(&mut self, spid: &str) -> Option<ShapeText> {
-        if let Some(text) = self.texts.get(spid) {
-            return text.clone();
+    pub(super) fn text_of(&mut self, spid: &str) -> Option<&ShapeText> {
+        if !self.texts.contains_key(spid) {
+            let text = (self.text)(spid);
+            self.texts.insert(spid.to_owned(), text);
         }
-        let text = (self.text)(spid);
-        self.texts.insert(spid.to_owned(), text.clone());
-        text
+        self.texts.get(spid)?.as_ref()
     }
 
     /// How many letters [`Self::letters_in`] lists for `spid` and `chars`, counted without

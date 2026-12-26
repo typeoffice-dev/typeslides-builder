@@ -8,6 +8,7 @@
 //! with its time, its target and what it changes. What the timeline reads and does not play
 //! is reported ([`Unplayed`]), never dropped silently.
 
+mod again;
 mod behaviours;
 mod conditions;
 mod iterate;
@@ -35,10 +36,11 @@ use crate::graphic::GraphicTarget;
 use crate::input::TriggerEvent;
 use crate::targets::ShapeText;
 use crate::time::Nested;
+use again::MAX_AGAIN;
 use conditions::Standing;
 #[cfg(test)]
 pub(crate) use iterate::MAX_COPIES;
-use reader::{Found, MAX_STARTED, Reader, children, hidden_when_stopped};
+use reader::{Found, Reader, children, hidden_when_stopped};
 pub(crate) use spans::Span;
 pub(crate) use work::{Copies, weight};
 
@@ -559,7 +561,7 @@ pub(crate) fn read(
         texts: BTreeMap::new(),
         standing: Standing::default(),
         again: false,
-        started: 0,
+        work: 0,
     };
     let mut readings = 1;
     loop {
@@ -567,8 +569,8 @@ pub(crate) fn read(
         let mut reader = Reader::new(text, palette, events, before);
         let mut out = read_once(parts, course, &mut reader);
         let found = reader.found();
-        // A slide of many nodes is not read over and over either.
-        if found.again && readings < MOST_READINGS && found.started <= MAX_STARTED {
+        // A slide that takes much work is not read over and over either.
+        if found.again && readings < MOST_READINGS && found.work <= MAX_AGAIN {
             before = found;
             readings += 1;
             continue;
@@ -576,7 +578,7 @@ pub(crate) fn read(
         out.entering = reader
             .first_effects
             .into_iter()
-            .filter_map(|(spid, entr)| entr.then_some(spid))
+            .filter_map(|(spid, first)| first.entering.then_some(spid))
             .collect();
         out.awaits = reader.awaits;
         out.linked = reader.linked;

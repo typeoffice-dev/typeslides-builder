@@ -9,7 +9,7 @@ use typeslides_model::schema::p;
 
 use super::iterate::MAX_COPIES;
 use super::reader::{Context, Reader};
-use super::work::Copies;
+use super::work::{Copies, weight};
 use super::{Action, Behaviour, Calc, Key, Pair, Property, TextRange, UnitTarget, Value};
 use crate::clock::MediaCall;
 use crate::colour::{ColourBy, ColourSpace};
@@ -71,7 +71,7 @@ impl Reader<'_> {
         };
         if context.class.is_some() {
             let entering = context.class == Some(p::TLTimeNodePresetClassType::Entr);
-            self.first_effects.entry(target.clone()).or_insert(entering);
+            self.first_effect(&target, entering);
         }
         let action = match node {
             N::Set(b) => self.set(b, &target, context),
@@ -85,12 +85,14 @@ impl Reader<'_> {
             N::Par(_) | N::Seq(_) | N::Excl(_) | N::Audio(_) | N::Video(_) => None,
         };
         self.order += 1;
-        out.push(Behaviour {
+        let behaviour = Behaviour {
             time: Nested::new(timing),
             target,
             action: action.unwrap_or(Action::Nothing),
             order: self.order,
-        });
+        };
+        self.spend_again(weight(&behaviour));
+        out.push(behaviour);
         Some(time)
     }
 
@@ -250,7 +252,7 @@ impl Reader<'_> {
         if property == Property::Visibility && context.class.is_none() {
             // An effect of no class that first shows its target is an entrance.
             let shows = matches!(&value, Some(Value::Text(t)) if t == "visible");
-            self.first_effects.entry(target.to_owned()).or_insert(shows);
+            self.first_effect(target, shows);
         }
         Some(Action::Set {
             property,
