@@ -224,6 +224,27 @@ fn a_shape_without_a_key_keeps_its_number() {
     );
 }
 
+/// A shape an export numbered by its key states nothing but its two identifiers: without them
+/// nothing is left to write.
+#[test]
+fn a_shape_that_states_its_identifiers_alone_is_left_without_props() {
+    let r = Registry::new(&PRESENTATION_COMPONENTS);
+    let created = object([
+        (
+            "creationId",
+            object([("id", "{0B0D4F2B-1C4E-4F5A-9A53-3E9D3C1F2A10}".into())]),
+        ),
+        ("uri", ELEMENT_CREATION_ID_URI.into()),
+    ]);
+    let listed = object([("ext", Prop::List(vec![created]))]);
+    let c_nv_pr = object([("id", n(2.0)), ("extLst", listed)]);
+    let shape = Node::new("Shape")
+        .keyed("k")
+        .prop("nvSpPr", object([("cNvPr", c_nv_pr)]));
+    let out = r.drop_shape_id(&shape).expect("drops");
+    assert!(out.props.is_empty(), "{:?}", out.props);
+}
+
 /// A run of `text` with run properties `rpr`, as the literal import prints it.
 fn run(text: &str, rpr: Prop) -> Prop {
     object([("rPr", rpr), ("t", text.into())])

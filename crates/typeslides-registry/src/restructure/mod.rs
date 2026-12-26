@@ -571,7 +571,7 @@ impl Registry {
 }
 
 /// Takes the `a16:creationId` extension out of the extension list of the `cNvPr` under `nv`,
-/// and the list with it when nothing else is left in it.
+/// and with it whatever around it nothing else is left in.
 fn drop_element_creation_id(props: &mut BTreeMap<String, Prop>, nv: &str) -> bool {
     let is_creation_id = |ext: &Prop| {
         matches!(ext, Prop::Object(o)
@@ -607,7 +607,7 @@ fn drop_element_creation_id(props: &mut BTreeMap<String, Prop>, nv: &str) -> boo
         }
     }
     if list.is_empty() {
-        c_nv_pr.remove("extLst");
+        remove(props, &[nv, "cNvPr", "extLst"]);
     }
     true
 }
