@@ -1,20 +1,25 @@
 //! What a slide's previews say of its transition and effects.
 
+use typeslides_model::deck::{Deck, Slide};
 use typeslides_model::schema::p;
 
-/// Whether `slide` has a transition of a kind or an effect in its own order, which the slide list
-/// marks beside the slide's number. As PowerPoint 16.114 marks its slides (measured): a transition
-/// that states only when the slide advances is none, and neither are effects that another shape's
-/// click starts.
+use crate::transition::stated;
+
+/// Whether `slide` of `deck` comes in by a transition of a kind or has an effect in its own order,
+/// which the slide list marks beside the slide's number. As PowerPoint 16.114 marks its slides
+/// (measured): the transition is the slide's own, else its layout's, else its master's; one that
+/// states only when the slide advances is none, and neither are effects that another shape's click
+/// starts.
 #[must_use]
-pub fn has_motion(slide: &p::Slide) -> bool {
-    let transition = slide.transition.as_deref();
-    transition.is_some_and(|t| t.choice.is_some())
-        || slide.timing.as_deref().is_some_and(plays_in_order)
+pub fn has_motion(deck: &Deck, slide: &Slide) -> bool {
+    stated(deck, slide).is_some_and(|(t, _)| t.choice.is_some())
+        || slide.slide.timing.as_deref().is_some_and(plays_in_order)
 }
 
-/// How long after it came `slide` moves on by itself, in milliseconds, by its own transition;
-/// `None` where that leaves it to a click.
+/// How long after it came `slide` moves on by itself, in milliseconds, by its own transition, as the
+/// overview of the slides says it below each; `None` where that leaves it to a click. A time that only
+/// the layout's or the master's transition gives moves the show on too, but PowerPoint 16.114 does
+/// not write it there (measured).
 #[must_use]
 pub fn advances_after(slide: &p::Slide) -> Option<u32> {
     slide.transition.as_deref().and_then(moves_on_after)
@@ -76,7 +81,7 @@ mod tests {
         ];
         for (xml, expected) in slides {
             let deck = deck(slice::from_ref(&xml));
-            assert_eq!(has_motion(&deck.slides[0].slide), expected, "{xml}");
+            assert_eq!(has_motion(&deck, &deck.slides[0]), expected, "{xml}");
         }
     }
 

@@ -41,8 +41,8 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
   and the shred; they left `TransitionKind::Fitted`, whose `Cells` is now `Honeycomb` alone.
 - `TransitionKind::Ripple`: the ripple, from the slide's middle or to a corner; it left
   `TransitionKind::Fitted`.
-- `has_motion` and `advances_after`: whether a slide has a transition or animations, and after how
-  long it moves on by itself, read without the rest of the deck.
+- `has_motion` and `advances_after`: whether a slide has animations or a transition, its own, its
+  layout's or its master's, and after how long its own transition moves on by itself.
 - The bounce a behaviour ends with (`p14:bounceEnd`) is played.
 - An effect on a shape's background (`p:bg`) plays on the shape's fill and line and leaves its words. A
   frame at rest holds them apart when it is drawn as `SlideTimeline::drawing` asks.

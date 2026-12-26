@@ -13,7 +13,7 @@ use std::fmt::{self, Write as _};
 
 use sha2::{Digest, Sha256};
 use typeslides_model::deck::Deck;
-use typeslides_playback::transition::Transition;
+use typeslides_playback::transition::{Transition, stated};
 use typeslides_playback::{
     At, Frame, PlaybackError, SlidePicture, SlideRedraw, SlideTimeline, play_redrawn,
     transition_into_redrawn,
@@ -43,11 +43,12 @@ impl fmt::Display for Position {
     }
 }
 
-/// Whether any slide of `deck` has timing or a transition, so a show has something to play.
+/// Whether any slide of `deck` has timing or a transition, its own or the one its layout or
+/// master states, so a show has something to play.
 pub fn has_playback(deck: &Deck) -> bool {
     deck.slides
         .iter()
-        .any(|s| s.slide.timing.is_some() || s.slide.transition.is_some())
+        .any(|s| s.slide.timing.is_some() || stated(deck, s).is_some())
 }
 
 /// `0`, the middle and the end of a span of `end` ms, each once.
@@ -82,10 +83,8 @@ pub fn positions(deck: &Deck) -> Result<Vec<Position>, PlaybackError> {
                     .map(|t| Position::Step { slide, step, t }),
             );
         }
-        if let Some(transition) = Transition::of(
-            deck.slides[slide].slide.transition.as_deref(),
-            &deck.slides[slide].key,
-        ) && slide > 0
+        if let Some(transition) = Transition::into_slide(deck, &deck.slides[slide])
+            && slide > 0
         {
             out.extend(
                 quarters(transition.duration)

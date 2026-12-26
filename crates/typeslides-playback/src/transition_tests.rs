@@ -11,7 +11,7 @@ use crate::tests::{black_then_white, deck, raster, rest, share_of_b, slide_xml};
 use crate::transition::Toward;
 use crate::{
     MediaSource, SlidePicture, SlideSound, SlideSummary, SlideTimeline, Transition, TransitionKind,
-    TransitionSound, transition, transition_into,
+    TransitionSound, advances_after, has_motion, transition, transition_into,
 };
 
 /// The share of the incoming (white) slide over the outgoing (black) one at points given as
@@ -369,6 +369,34 @@ fn over_layout(own: &str, above: Option<&str>, top: Option<&str>) -> Deck {
         }
     }
     d
+}
+
+#[test]
+fn a_transition_of_the_layout_or_the_master_marks_the_slide_but_gives_it_no_time() {
+    const NS: &str = r#"xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main""#;
+    let above = format!(r#"<p:transition {NS} advTm="800"><p:push dir="u"/></p:transition>"#);
+    let bare = r#"<p:transition advTm="1500"/>"#;
+    for (own, layout, master, marked, after) in [
+        ("", Some(above.as_str()), None, true, None),
+        ("", None, Some(above.as_str()), true, None),
+        (
+            bare,
+            Some(above.as_str()),
+            Some(above.as_str()),
+            false,
+            Some(1500),
+        ),
+        ("", None, None, false, None),
+    ] {
+        let d = over_layout(own, layout, master);
+        let slide = &d.slides[1];
+        assert_eq!(has_motion(&d, slide), marked, "{own} {layout:?} {master:?}");
+        assert_eq!(
+            advances_after(&slide.slide),
+            after,
+            "{own} {layout:?} {master:?}"
+        );
+    }
 }
 
 #[test]

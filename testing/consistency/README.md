@@ -37,10 +37,10 @@ backend's premultiplied RGBA at scale 1) and `playback-next-change` (what the pl
 viewer asking when to draw next). Each is one hash over the positions in order, each position's
 label hashed before its picture. The positions follow from the deck: every step of every slide at
 its start, its middle and the time it settles at (a step that plays until something ends it is
-sampled over one second), and the change into every slide with a transition (the first slide has
-none to draw) at the start, the quarters and the end of the transition. Time is an input of the
-playback and nothing reads a clock, so every platform gives the same hashes
-(`docs/design/playback.md`, 「시간은 입력이다」). `decks.txt` holds the playback VRT decks
+sampled over one second), and the change into every slide with a transition, its own, its layout's
+or its master's (the first slide has none to draw) at the start, the quarters and the end of the
+transition. Time is an input of the playback and nothing reads a clock, so every platform gives the
+same hashes (`docs/design/playback.md`, 「시간은 입력이다」). `decks.txt` holds the playback VRT decks
 `playback-authoring`, `playback-filters`, `playback-builds`, `playback-transitions` and
 `playback-morph` (`testing/vrt/cases/<name>/deck.pptx`), which carry every authored effect,
 build, transition and morph the playback draws.
