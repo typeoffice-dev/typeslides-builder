@@ -13,7 +13,7 @@
       "last_pts": 2376,
       "length_ms": 1000,
       "slide": 2,
-      "start_half_pts": 3598,
+      "start_half_pts": 3586,
       "step": null
     },
     {
@@ -29,7 +29,7 @@
       "last_pts": 4792,
       "length_ms": 1000,
       "slide": 3,
-      "start_half_pts": 8449,
+      "start_half_pts": 8442,
       "step": null
     },
     {
@@ -45,7 +45,7 @@
       "last_pts": 7227,
       "length_ms": 1000,
       "slide": 4,
-      "start_half_pts": 13339,
+      "start_half_pts": 13318,
       "step": null
     },
     {
@@ -61,7 +61,7 @@
       "last_pts": 9682,
       "length_ms": 1000,
       "slide": 5,
-      "start_half_pts": 18210,
+      "start_half_pts": 18198,
       "step": null
     },
     {
@@ -73,13 +73,13 @@
       "step": 1
     }
   ],
-  "commit": "9d99a3c6f111f2cceea73318ad57dab1001226fa",
+  "commit": "6e267df7119baaf87823ddced7b53914ffd1deb8",
   "deck": {
     "path": "testing/vrt/cases/playback-filters/deck.pptx",
     "sha256": "4f07a865e0c286a4ccd756aec93f5d662c349fa065676999cd9bca85dd827647"
   },
   "decode": "scale=in_color_matrix=bt709:in_range=tv",
-  "dirty": true,
+  "dirty": false,
   "export": "save as movie (testing/powerpoint-probes/playback/run.sh)",
   "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
   "frames": [
@@ -129,39 +129,39 @@
       "transition": false
     },
     {
-      "file": "s2-tr-t235.png",
+      "file": "s2-tr-t245.png",
       "moving": true,
       "pts": 1940,
       "slide": 2,
       "step": null,
-      "t": 235,
+      "t": 245,
       "transition": true
     },
     {
-      "file": "s2-tr-t500.png",
+      "file": "s2-tr-t510.png",
       "moving": true,
       "pts": 2099,
       "slide": 2,
       "step": null,
-      "t": 500,
+      "t": 510,
       "transition": true
     },
     {
-      "file": "s2-tr-t763.png",
+      "file": "s2-tr-t740.png",
       "moving": true,
-      "pts": 2257,
+      "pts": 2237,
       "slide": 2,
       "step": null,
-      "t": 763,
+      "t": 740,
       "transition": true
     },
     {
-      "file": "s2-k0-t588.png",
+      "file": "s2-k0-t598.png",
       "moving": false,
       "pts": 2752,
       "slide": 2,
       "step": 0,
-      "t": 588,
+      "t": 598,
       "transition": false
     },
     {
@@ -201,39 +201,39 @@
       "transition": false
     },
     {
-      "file": "s3-tr-t253.png",
+      "file": "s3-tr-t258.png",
       "moving": true,
       "pts": 4376,
       "slide": 3,
       "step": null,
-      "t": 253,
+      "t": 258,
       "transition": true
     },
     {
-      "file": "s3-tr-t516.png",
+      "file": "s3-tr-t488.png",
       "moving": true,
-      "pts": 4534,
+      "pts": 4514,
       "slide": 3,
       "step": null,
-      "t": 516,
+      "t": 488,
       "transition": true
     },
     {
-      "file": "s3-tr-t748.png",
+      "file": "s3-tr-t753.png",
       "moving": true,
       "pts": 4673,
       "slide": 3,
       "step": null,
-      "t": 748,
+      "t": 753,
       "transition": true
     },
     {
-      "file": "s3-k0-t573.png",
+      "file": "s3-k0-t578.png",
       "moving": false,
       "pts": 5168,
       "slide": 3,
       "step": 0,
-      "t": 573,
+      "t": 578,
       "transition": false
     },
     {
@@ -273,39 +273,39 @@
       "transition": false
     },
     {
-      "file": "s4-tr-t236.png",
+      "file": "s4-tr-t253.png",
       "moving": true,
       "pts": 6811,
       "slide": 4,
       "step": null,
-      "t": 236,
+      "t": 253,
       "transition": true
     },
     {
-      "file": "s4-tr-t501.png",
+      "file": "s4-tr-t485.png",
       "moving": true,
-      "pts": 6970,
+      "pts": 6950,
       "slide": 4,
       "step": null,
-      "t": 501,
+      "t": 485,
       "transition": true
     },
     {
-      "file": "s4-tr-t764.png",
+      "file": "s4-tr-t748.png",
       "moving": true,
-      "pts": 7128,
+      "pts": 7108,
       "slide": 4,
       "step": null,
-      "t": 764,
+      "t": 748,
       "transition": true
     },
     {
-      "file": "s4-k0-t556.png",
+      "file": "s4-k0-t573.png",
       "moving": false,
       "pts": 7603,
       "slide": 4,
       "step": 0,
-      "t": 556,
+      "t": 573,
       "transition": false
     },
     {
@@ -345,39 +345,39 @@
       "transition": false
     },
     {
-      "file": "s5-tr-t237.png",
+      "file": "s5-tr-t247.png",
       "moving": true,
       "pts": 9247,
       "slide": 5,
       "step": null,
-      "t": 237,
+      "t": 247,
       "transition": true
     },
     {
-      "file": "s5-tr-t500.png",
+      "file": "s5-tr-t510.png",
       "moving": true,
       "pts": 9405,
       "slide": 5,
       "step": null,
-      "t": 500,
+      "t": 510,
       "transition": true
     },
     {
-      "file": "s5-tr-t763.png",
+      "file": "s5-tr-t742.png",
       "moving": true,
-      "pts": 9563,
+      "pts": 9544,
       "slide": 5,
       "step": null,
-      "t": 763,
+      "t": 742,
       "transition": true
     },
     {
-      "file": "s5-k0-t557.png",
+      "file": "s5-k0-t567.png",
       "moving": false,
       "pts": 10039,
       "slide": 5,
       "step": 0,
-      "t": 557,
+      "t": 567,
       "transition": false
     },
     {
@@ -417,7 +417,7 @@
       "transition": false
     }
   ],
-  "generated_at": "2026-10-20T21:53:32Z",
+  "generated_at": "2026-12-26T03:13:09Z",
   "inputs": [
     "crates",
     "packages",
@@ -434,7 +434,7 @@
   "movie": {
     "frames": 583,
     "height": 1080,
-    "sha256": "97fc062c64ab488aa60ae58c1cf4bd0453c8a4827d090f31451c99e817785718",
+    "sha256": "4b0453bb0442ee80bad189421000139c56a74857647f69729ff96e9c6559e534",
     "ticks_per_second": 600,
     "width": 1920
   },
@@ -445,6 +445,7 @@
   "reading": {
     "background": 40,
     "blip": 6,
+    "blip_frames": 12,
     "cell": 8,
     "detect": 4,
     "min_run": 4,
