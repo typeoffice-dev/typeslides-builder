@@ -15,7 +15,7 @@ use typecore_lang::ast::lower;
 use typeslides_doc::{DeckModel, ENTRY, read_folder};
 use typeslides_lang::{
     FillRequest, UnitChoice, UnitKind, UnitTo, built, describe_deck, pattern_candidates,
-    pattern_fill, run, slide_content_units,
+    pattern_fill, patterns_by_name, run, slide_content_units,
 };
 use typeslides_registry::Registry;
 use typeslides_registry::contract::{Level, RoleKind, SampleSpec};
@@ -165,6 +165,65 @@ fn a_pattern_chosen_by_name_holds_its_sample_where_no_unit_fills_a_required_role
         refused.to_string().contains("requires the role picture"),
         "{refused}"
     );
+}
+
+/// An element that stands at a place of the slide goes into a pattern as an item its design lays
+/// out, which states no place of its own.
+#[test]
+fn an_element_goes_into_a_pattern_without_its_place_on_the_slide() {
+    let files = quarterly();
+    let (deck, tree) = built(run(&files, ENTRY, None)).expect("the deck builds");
+    let registry = Registry::shared();
+    let context = describe_deck(&deck, &tree, &files, None);
+    let patterns: Vec<_> = registry
+        .contracts()
+        .filter(|c| c.level == Level::Slide)
+        .filter(|c| c.roles.iter().any(|r| r.kind == RoleKind::Component))
+        .map(|c| c.id)
+        .collect();
+    assert!(
+        !patterns.is_empty(),
+        "the library has patterns of an element"
+    );
+    let slides = [
+        ("charts", "<BarChart"),
+        ("media", "<Picture"),
+        ("motion", "<Picture"),
+    ];
+    for (key, tag) in slides {
+        let module = format!("slides/{key}.tsx");
+        let slide = path_of(&tree, "Slide", key);
+        let named = patterns_by_name(registry, &files, &deck, &tree, &context, &slide);
+        let named = named.expect("the patterns of the slide");
+        for candidate in named.iter().filter(|c| patterns.contains(&&*c.pattern)) {
+            let id = format!(
+                "{key} as {} drawn by {}",
+                candidate.pattern, candidate.design
+            );
+            let request = FillRequest {
+                slide: slide.clone(),
+                pattern: candidate.pattern.clone(),
+                design: Some(candidate.design.clone()),
+                units: candidate.mapping.clone(),
+            };
+            let sample = SampleSpec::default();
+            let fill = pattern_fill(registry, &files, &deck, &tree, &request, &sample);
+            let fill = fill.unwrap_or_else(|e| panic!("{id}: {e}"));
+            let edits = lower(&SLIDES_LANG, &files, Some(&tree), &fill.edits).expect("they lower");
+            let after = common::applied(&files, &edits);
+            let text = String::from_utf8(after[&module].clone()).expect("UTF-8");
+            let call = text.split(&format!("<{}", candidate.pattern)).nth(1);
+            let call =
+                call.and_then(|rest| rest.split(&format!("</{}>", candidate.pattern)).next());
+            let call = call.unwrap_or_else(|| panic!("{id}: {text}"));
+            assert!(
+                call.contains(tag) && call.contains("descr="),
+                "{id}: {text}"
+            );
+            assert!(!call.contains("frame="), "{id}: {text}");
+            built(run(&after, ENTRY, None)).unwrap_or_else(|e| panic!("{id}: {e:?}\n{text}"));
+        }
+    }
 }
 
 #[test]

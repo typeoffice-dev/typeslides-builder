@@ -14,9 +14,10 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use typecore_author::edit::{jsx_attribute, value_code};
-use typecore_author::element_at;
+use typecore_author::{ElementRanges, element_at};
 use typecore_doc::Built;
 use typecore_doc::Files;
+use typecore_registry::layout::ITEM_PROPS;
 use typecore_registry::{Child, Node, Prop};
 use typeslides_author::print_element_with;
 use typeslides_doc::DeckModel;
@@ -26,6 +27,7 @@ use typeslides_registry::contract::{DESIGN_PROP, DeckComponents, RoleKind, Sampl
 use crate::ast::SLIDES_LANG;
 use crate::calls::{entering, new_call};
 use crate::component_swap::{ComponentSwap, swap_component_edits};
+use crate::frames::FRAME;
 use crate::pattern_fit::place;
 use crate::pattern_sources::{PatternSources, PatternView, RoleView};
 use crate::previews::{SampleDeck, deck_picture};
@@ -131,6 +133,21 @@ fn slide_of<'t>(tree: &'t Node, path: &str) -> Option<&'t Node> {
     walk(tree, path, None)
 }
 
+/// The element `ranges` finds in `module` as an item of a design, which lays it out: without what
+/// it states of its place on the slide.
+fn as_an_item(module: &str, ranges: &ElementRanges) -> String {
+    let places = |name: &str| name == FRAME || ITEM_PROPS.contains(&name);
+    let mut out = String::new();
+    let mut from = ranges.range.start;
+    for attribute in ranges.attributes.iter().filter(|a| places(&a.name)) {
+        out.push_str(&module[from..attribute.range.start]);
+        let after = &module[attribute.range.end..];
+        from = attribute.range.end + (after.len() - after.trim_start().len());
+    }
+    out.push_str(&module[from..ranges.range.end]);
+    out
+}
+
 /// A design of a pattern with the slide layout type it is placed by.
 #[derive(Clone, Copy)]
 pub(crate) struct DesignRef<'d> {
@@ -231,7 +248,7 @@ pub(crate) fn fill_with(
                         .ok_or_else(|| {
                             QueryError::edit(format!("no element starts at {}", unit.element))
                         })?;
-                    children.push(module[ranges.range.clone()].to_string());
+                    children.push(as_an_item(module, &ranges));
                 } else {
                     let whole_table = meta.kind == RoleKind::Table && unit.path.is_empty();
                     let v = if whole_table {
