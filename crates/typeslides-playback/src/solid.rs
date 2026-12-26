@@ -30,16 +30,47 @@ impl Point3 {
         )
     }
 
-    fn minus(self, other: Self) -> Self {
+    pub(crate) fn minus(self, other: Self) -> Self {
         Self::new(self.x - other.x, self.y - other.y, self.z - other.z)
     }
 
-    fn cross(self, other: Self) -> Self {
+    pub(crate) fn plus(self, other: Self) -> Self {
+        Self::new(self.x + other.x, self.y + other.y, self.z + other.z)
+    }
+
+    pub(crate) fn times(self, k: f64) -> Self {
+        Self::new(self.x * k, self.y * k, self.z * k)
+    }
+
+    /// Its distance from the origin.
+    pub(crate) fn length(self) -> f64 {
+        libm::sqrt(self.dot(self))
+    }
+
+    fn dot(self, other: Self) -> f64 {
+        self.x * other.x + self.y * other.y + self.z * other.z
+    }
+
+    pub(crate) fn cross(self, other: Self) -> Self {
         Self::new(
             self.y * other.z - self.z * other.y,
             self.z * other.x - self.x * other.z,
             self.x * other.y - self.y * other.x,
         )
+    }
+
+    /// This point turned about the line through the origin along `turn`, by the length of `turn` in
+    /// radians, from x towards y about the z axis.
+    pub(crate) fn turned_by(self, turn: Self) -> Self {
+        let angle = turn.length();
+        if angle < 1e-12 {
+            return self;
+        }
+        let axis = turn.times(1.0 / angle);
+        let (s, c) = libm::sincos(angle);
+        self.times(c)
+            .plus(axis.cross(self).times(s))
+            .plus(axis.times(axis.dot(self) * (1.0 - c)))
     }
 
     /// This point turned by `degrees` about the line through `centre` along x (positive turns

@@ -1,0 +1,258 @@
+//! The `p15:prstTrans` presets in which a slide moves as a sheet of paper: toppling, unrolling,
+//! peeling, turning as a page and folded into an airplane (`docs/design/playback.md`, 「종이로 움직이는
+//! 전환」).
+//!
+//! A sheet bends or folds without stretching. Where each of its points stands follows from a few
+//! numbers over the transition's length, read from the frames of PowerPoint 16.114's movies on slides
+//! of 16:9; the sheet is cut into a grid, seen through the camera of the other transitions of planes
+//! and drawn as the cells of a warp, what lies nearer the viewer later. The number of cells depends
+//! on the sheet alone, not on what the slide holds.
+
+use std::f64::consts::PI;
+
+use typecore_draw::{Group, Item, Point, Rect, Warp, WarpCell};
+
+use crate::error::PlaybackError;
+use crate::solid::{Camera, Point3};
+
+mod airplane;
+mod curl;
+mod page;
+
+use self::airplane::airplane_cells;
+use self::curl::{DRAPE_SEEN, drape, peel};
+use self::page::{SLIDING, page, slide_off};
+
+/// A preset drawn as a sheet, as `prst` names it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sheet {
+    /// The outgoing slide topples backwards over its lower edge.
+    FallOver,
+    /// The incoming slide unrolls downwards over the outgoing one.
+    Drape,
+    /// The outgoing slide is peeled off from its lower right corner.
+    PeelOff,
+    /// The right half of the outgoing slide turns as a page, the left half of the incoming one on its
+    /// back.
+    PageCurlDouble,
+    /// The outgoing slide is drawn off to the left, its left part raised.
+    PageCurlSingle,
+    /// The outgoing slide is folded into an airplane that flies away.
+    Airplane,
+}
+
+/// How far before the slide the camera stands, in slide heights.
+const CAMERA: f64 = 1.5;
+
+/// The light on a sheet seen edge on, and what is added to it as its face turns to the viewer.
+const LIGHT_EDGE_ON: f64 = 0.6;
+const LIGHT_FACING: f64 = 0.4;
+
+/// The light left on a sheet whose front leans from the viewer by the angle of cosine `lean`.
+fn light(lean: f64) -> f64 {
+    LIGHT_EDGE_ON + LIGHT_FACING * lean
+}
+
+/// A point of a sheet: its place on the slide, in shares of its width and height, and where it
+/// stands, in slide heights from the slide's middle.
+#[derive(Clone, Copy, Debug)]
+struct Spot {
+    on: (f64, f64),
+    at: Point3,
+}
+
+/// A triangle of a sheet as the camera sees it.
+#[derive(Clone, Copy, Debug)]
+struct Facet {
+    from: [Point; 3],
+    to: [Point; 3],
+    /// The middle of its place on the slide, in shares.
+    on: (f64, f64),
+    /// How near the viewer its middle stands, in slide heights.
+    near: f64,
+    /// The cosine of the angle its front leans from the viewer, below 0 past a right angle.
+    lean: f64,
+    /// Whether the camera sees its front.
+    front: bool,
+}
+
+impl Facet {
+    fn cell(&self, light: f64) -> WarpCell {
+        WarpCell {
+            from: self.from,
+            to: self.to,
+            shade: (1.0 - light).clamp(0.0, 1.0),
+        }
+    }
+}
+
+/// `count` even steps from 0 to 1, both ends included.
+fn steps(count: u32) -> Vec<f64> {
+    (0..=count)
+        .map(|i| f64::from(i) / f64::from(count))
+        .collect()
+}
+
+/// The slide the sheets stand before, seen by the camera.
+struct Stage {
+    bounds: Rect,
+    camera: Camera,
+}
+
+impl Stage {
+    fn new(bounds: Rect) -> Self {
+        Self {
+            bounds,
+            camera: Camera {
+                centre: Point::new(
+                    bounds.x + bounds.width / 2.0,
+                    bounds.y + bounds.height / 2.0,
+                ),
+                distance: CAMERA * bounds.height,
+            },
+        }
+    }
+
+    fn aspect(&self) -> f64 {
+        self.bounds.width / self.bounds.height
+    }
+
+    /// The triangles of the sheet `spot` places, cut at `across` and `down`, column by column. One the
+    /// camera stands within, or without an area on the slide, is left out.
+    fn facets(&self, across: &[f64], down: &[f64], spot: impl Fn(f64, f64) -> Spot) -> Vec<Facet> {
+        let (r, h) = (self.bounds, self.bounds.height);
+        let grid: Vec<Vec<(Spot, Option<Point>)>> = across
+            .iter()
+            .map(|&s| {
+                down.iter()
+                    .map(|&t| {
+                        let spot = spot(s, t);
+                        let at = Point3::new(
+                            self.camera.centre.x + spot.at.x * h,
+                            self.camera.centre.y + spot.at.y * h,
+                            spot.at.z * h,
+                        );
+                        (spot, self.camera.project(at))
+                    })
+                    .collect()
+            })
+            .collect();
+        let mut out = Vec::with_capacity(2 * across.len() * down.len());
+        for (left, right) in grid.iter().zip(grid.iter().skip(1)) {
+            for (l, r_) in left.windows(2).zip(right.windows(2)) {
+                for corners in [[l[0], r_[0], r_[1]], [l[0], r_[1], l[1]]] {
+                    let [(a, Some(pa)), (b, Some(pb)), (c, Some(pc))] = corners else {
+                        continue;
+                    };
+                    let from = [a, b, c]
+                        .map(|q| Point::new(r.x + q.on.0 * r.width, r.y + q.on.1 * r.height));
+                    if twice_area(from) <= 1e-9 * r.width * r.height {
+                        continue;
+                    }
+                    let normal = b.at.minus(a.at).cross(c.at.minus(a.at));
+                    let to = [pa, pb, pc];
+                    out.push(Facet {
+                        from,
+                        to,
+                        on: (
+                            (a.on.0 + b.on.0 + c.on.0) / 3.0,
+                            (a.on.1 + b.on.1 + c.on.1) / 3.0,
+                        ),
+                        near: (a.at.z + b.at.z + c.at.z) / 3.0,
+                        lean: normal.z / normal.length().max(1e-12),
+                        front: twice_area(to) > 0.0,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// `slide` laid on `cells`, `None` when there are none.
+    fn laid(&self, slide: Group, cells: Vec<WarpCell>) -> Result<Option<Item>, PlaybackError> {
+        if cells.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(Item::Warp(Warp::new(slide, self.bounds, cells)?)))
+    }
+}
+
+/// Twice the area of a triangle, positive when its corners run clockwise on the slide.
+fn twice_area([a, b, c]: [Point; 3]) -> f64 {
+    (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)
+}
+
+/// The slides `a` and `b` at `u` of the length of `sheet`.
+pub(crate) fn draw(
+    sheet: Sheet,
+    a: &[Item],
+    b: &[Item],
+    bounds: Rect,
+    u: f64,
+) -> Result<Vec<Item>, PlaybackError> {
+    let stage = Stage::new(bounds);
+    let aspect = stage.aspect();
+    let lit = |facets: Vec<Facet>| -> Vec<WarpCell> {
+        facets.iter().map(|f| f.cell(light(f.lean.abs()))).collect()
+    };
+    let (under, sheet) = match sheet {
+        Sheet::FallOver => {
+            let facets = stage.facets(&steps(24), &steps(16), topple(aspect, u));
+            // Its back stays in the dark.
+            let cells = facets.iter().map(|f| f.cell(light(f.lean))).collect();
+            (b, stage.laid(Group::new(a.to_vec()), cells)?)
+        }
+        Sheet::Drape => {
+            if u < DRAPE_SEEN {
+                return Ok(vec![Item::Group(Group::new(a.to_vec()))]);
+            }
+            let curl = drape(u);
+            let mut facets = stage.facets(&steps(32), &steps(48), |s, t| curl.spot(aspect, s, t));
+            curl.sort(aspect, &mut facets);
+            (a, stage.laid(Group::new(b.to_vec()), lit(facets))?)
+        }
+        Sheet::PeelOff => {
+            let curl = peel(aspect, u);
+            let mut facets = stage.facets(&steps(48), &steps(27), |s, t| curl.spot(aspect, s, t));
+            curl.sort(aspect, &mut facets);
+            (b, stage.laid(Group::new(a.to_vec()), lit(facets))?)
+        }
+        Sheet::PageCurlSingle => {
+            let facets = stage.facets(&steps(SLIDING), &steps(2), slide_off(aspect, u));
+            (b, stage.laid(Group::new(a.to_vec()), lit(facets))?)
+        }
+        Sheet::Airplane => {
+            let cells = airplane_cells(&stage, u);
+            (b, stage.laid(Group::new(a.to_vec()), cells)?)
+        }
+        Sheet::PageCurlDouble => return page(&stage, a, b, u),
+    };
+    let mut out = vec![Item::Group(Group::new(under.to_vec()))];
+    out.extend(sheet);
+    Ok(out)
+}
+
+/// The toppling sheet: it stands on its lower edge and falls as a rod pushed from upright does, slowly at
+/// first and ever faster by [`TOPPLE_PACE`], until it hangs below at [`TOPPLE_WHEN`] of the length. Its
+/// left side goes before its right one by [`TOPPLE_LAG`].
+const TOPPLE_PACE: f64 = 6.04;
+const TOPPLE_WHEN: f64 = 0.996;
+const TOPPLE_LAG: f64 = 0.054;
+
+fn topple(aspect: f64, u: f64) -> impl Fn(f64, f64) -> Spot {
+    move |s, t| {
+        let when = TOPPLE_WHEN + TOPPLE_LAG * (s - 0.5);
+        // Upright and at rest at the start: the second term takes away what the first has there.
+        let fallen = libm::exp(TOPPLE_PACE * (u - when)) - libm::exp(-TOPPLE_PACE * (u + when));
+        let angle = (4.0 * libm::atan(fallen)).min(PI);
+        let (sin, cos) = libm::sincos(angle);
+        let up = 1.0 - t;
+        Spot {
+            on: (s, t),
+            at: Point3::new((s - 0.5) * aspect, 0.5 - up * cos, -up * sin),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

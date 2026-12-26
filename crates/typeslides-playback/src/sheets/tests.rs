@@ -1,0 +1,143 @@
+//! The sheets: at rest and gone at the ends, never stretched, and drawn within bounds.
+
+use typecore_draw::{Item, Point, Rect, WarpCell};
+
+use super::airplane::airplane;
+use super::curl::{drape, peel};
+use super::page::{PAGE_STEPS, page_places};
+use super::{Sheet, Spot, draw, twice_area};
+
+const SLIDES: [Rect; 2] = [
+    Rect::new(0.0, 0.0, 960.0, 540.0),
+    Rect::new(0.0, 0.0, 720.0, 540.0),
+];
+const SHEETS: [Sheet; 6] = [
+    Sheet::FallOver,
+    Sheet::Drape,
+    Sheet::PeelOff,
+    Sheet::PageCurlDouble,
+    Sheet::PageCurlSingle,
+    Sheet::Airplane,
+];
+
+/// The cells of every warp drawn at `u`.
+fn cells(sheet: Sheet, bounds: Rect, u: f64) -> Vec<WarpCell> {
+    draw(sheet, &[], &[], bounds, u)
+        .expect("a sheet drawn")
+        .into_iter()
+        .filter_map(|item| match item {
+            Item::Warp(w) => Some(w.cells().to_vec()),
+            _ => None,
+        })
+        .flatten()
+        .collect()
+}
+
+#[test]
+fn a_sheet_lies_on_the_slide_at_the_start() {
+    for bounds in SLIDES {
+        for sheet in SHEETS {
+            let cells = cells(sheet, bounds, 0.0);
+            // The draped slide has not come into view yet.
+            assert_eq!(cells.is_empty(), sheet == Sheet::Drape, "{sheet:?}");
+            for (from, to) in cells.iter().flat_map(|c| c.from.iter().zip(&c.to)) {
+                let off = libm::hypot(from.x - to.x, from.y - to.y) / bounds.height;
+                assert!(off < 1e-6, "{sheet:?} {off} at {from:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_sheet_shows_only_the_incoming_slide_at_the_end() {
+    for bounds in SLIDES {
+        for sheet in SHEETS {
+            let cells = cells(sheet, bounds, 1.0);
+            let inside = |p: &Point| {
+                p.x > bounds.x && p.x < bounds.right() && p.y > bounds.y && p.y < bounds.bottom()
+            };
+            match sheet {
+                // The incoming slide itself, whole and lit, on the slide or on the page's back.
+                Sheet::Drape | Sheet::PageCurlDouble => {
+                    for c in &cells {
+                        assert!(c.shade < 1e-6, "{sheet:?} {}", c.shade);
+                        for (from, to) in c.from.iter().zip(&c.to) {
+                            assert!(
+                                libm::hypot(from.x - to.x, from.y - to.y) < 1e-6 * bounds.width,
+                                "{sheet:?} {from:?} {to:?}"
+                            );
+                        }
+                    }
+                }
+                _ => assert!(
+                    !cells.iter().flat_map(|c| &c.to).any(inside),
+                    "{sheet:?} is still in view"
+                ),
+            }
+        }
+    }
+}
+
+#[test]
+fn a_sheet_bends_without_stretching() {
+    let apart = |p: Spot, q: Spot| p.at.minus(q.at).length();
+    for aspect in [16.0 / 9.0, 4.0 / 3.0] {
+        for i in 0..=20 {
+            let u = f64::from(i) / 20.0;
+            let curls = [peel(aspect, u), drape(u)];
+            let plane = airplane(aspect, u);
+            for (s, t) in [(0.2, 0.3), (0.5, 0.5), (0.7, 0.9)] {
+                // Two points close together keep their distance along the bend and across it.
+                let near = 1e-5;
+                for curl in &curls {
+                    for (ds, dt) in [(near, 0.0), (0.0, near)] {
+                        let rest = libm::hypot(ds * aspect, dt);
+                        let now = apart(curl.spot(aspect, s, t), curl.spot(aspect, s + ds, t + dt));
+                        assert!((now / rest - 1.0).abs() < 1e-3, "{curl:?} {now} {rest}");
+                    }
+                }
+                // A fold keeps every point's distance from the airplane's nose.
+                let on = plane(s, t).on;
+                let rest = libm::hypot((on.0 - 0.5) * aspect, on.1);
+                let now = apart(plane(s, t), plane(0.0, 0.0));
+                assert!((now / rest - 1.0).abs() < 1e-9, "{now} {rest} at {u}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_page_keeps_its_width_and_turns_over() {
+    let aspect = 16.0 / 9.0;
+    let step = aspect / 2.0 / f64::from(PAGE_STEPS);
+    for i in 0..=10 {
+        let places = page_places(aspect, f64::from(i) / 10.0);
+        for pair in places.windows(2) {
+            assert!((pair[1].minus(pair[0]).length() - step).abs() < 1e-9);
+        }
+    }
+    let edge = |u: f64| page_places(aspect, u).last().expect("an edge").x;
+    assert!((edge(0.0) - aspect / 2.0).abs() < 1e-9);
+    assert!((edge(1.0) + aspect / 2.0).abs() < 1e-9);
+}
+
+#[test]
+fn what_a_curl_lays_over_the_rest_is_drawn_later() {
+    let bounds = SLIDES[0];
+    // Halfway the lower right corner has turned over: its cells come last and are seen from behind.
+    let cells = cells(Sheet::PeelOff, bounds, 0.5);
+    let last = cells.last().expect("cells");
+    assert!(
+        last.from
+            .iter()
+            .any(|p| p.x > 0.95 * bounds.width && p.y > 0.95 * bounds.height)
+    );
+    assert!(twice_area(last.to) < 0.0, "seen from behind: {:?}", last.to);
+    let first = cells.first().expect("cells");
+    for (from, to) in first.from.iter().zip(&first.to) {
+        assert!(
+            libm::hypot(from.x - to.x, from.y - to.y) < 1e-6,
+            "the flat part comes first: {from:?} {to:?}"
+        );
+    }
+}

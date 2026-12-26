@@ -72,6 +72,7 @@ mod redraw;
 mod ripple;
 mod route;
 mod settings;
+mod sheets;
 mod show;
 mod shred;
 mod slide_timing;
