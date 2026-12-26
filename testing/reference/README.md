@@ -36,7 +36,9 @@ and writes into `<dir>` the movie as `movie.mp4`, the frames it keeps as PNG and
 plan (`testing/vrt/playback/make_deck.py` writes one beside its deck) names each slide's flat
 background, the length of each click step and of the transition into the slide, the gap around
 each click step (`gap_ms`), and may state the still threshold below (`"still"`) for a deck whose
-still frames flicker past it.
+still frames flicker past it. A slide without a transition may state when its steps start
+(`starts`, in ms into the slide), for steps whose pictures do not tell: an exit that has left the
+slide before its time, an effect that rests on its way.
 
 Every case's deck is `deck.pptx`, and the export addresses the presentation by its file name, so the
 job's copy is named after the case folder, the deck and the process (`playback-graphics-deck-4242.pptx`):
@@ -56,7 +58,9 @@ between still states, and each still state's slide is checked by its background 
 change's first frame is the first past 4 levels from the state before it and its last the last
 past 4 from the state after; its start is half a frame before its first frame, less half of what
 it shows short of its planned length, since an eased change stays under that threshold for as long
-at each end.
+at each end. The steps of slides that state `starts` start there, all as much later as the movie
+plays them (the middle one of how much later each would start by what it shows), and a still state
+within such a step is part of its change.
 
 The frames kept are each still state's middle frame and, in each change, the frames nearest a
 quarter, a half and three quarters of its planned length. `movie.json` records the header keys of

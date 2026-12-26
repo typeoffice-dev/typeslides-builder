@@ -275,6 +275,7 @@ fn a_movie_is_checked_against_the_plans_slides_and_length() {
         transition_ms: Some(100),
         transition: None,
         length_ms: None,
+        starts: None,
     });
     let refused = verify_movie(&frames, &longer, gap, STILL).expect_err("a slide is missing");
     assert!(refused.contains("slides [1, 2]"), "{refused}");
@@ -286,6 +287,56 @@ fn a_movie_is_checked_against_the_plans_slides_and_length() {
     swapped.swap(0, 1);
     assert!(verify_movie(&frames, &swapped, gap, STILL).is_err());
     assert!(read_gap_ms(r#"{"slides": []}"#).is_err());
+}
+
+/// A slide of two steps of 300 ms, planned to start at 300 and 900 ms and played a frame later: the
+/// first shows from its start to its end, `second` is what the frames of the other show.
+fn two_steps(second: [u8; 9], starts: Option<[u32; 2]>) -> Result<Vec<i64>, String> {
+    let mut levels = vec![(0, RED); 10];
+    levels.extend((1..=9).map(|k| (10 * k, RED)));
+    levels.extend(vec![(100, RED); 9]);
+    levels.extend(second.map(|v| (v, RED)));
+    levels.extend(vec![(200, RED); 10]);
+    let mut slide =
+        json!({"name": "a", "background": "D03030", "steps": [300, 300], "transition_ms": null});
+    if let Some(starts) = starts {
+        slide["starts"] = json!(starts);
+    }
+    let plan = read_plan(&json!({ "slides": [slide] }).to_string())?;
+    let timeline = read_timeline(&movie(&levels), &plan)?;
+    // In ms: 1200 half ticks to a second.
+    Ok(timeline
+        .changes
+        .iter()
+        .map(|c| c.start * 1000 / 1200)
+        .collect())
+}
+
+#[test]
+fn a_step_that_ends_early_or_rests_on_its_way_starts_when_its_plan_says() {
+    let whole = [110, 120, 130, 140, 150, 160, 170, 180, 190];
+    assert_eq!(two_steps(whole, None), Ok(vec![316, 916]));
+    assert_eq!(two_steps(whole, Some([300, 900])), Ok(vec![316, 916]));
+    // What shows is over after four of its frames: by itself it seems to start earlier.
+    let early = [125, 150, 175, 200, 200, 200, 200, 200, 200];
+    assert_eq!(two_steps(early, None), Ok(vec![316, 816]));
+    assert_eq!(two_steps(early, Some([300, 900])), Ok(vec![316, 916]));
+    let rests = [120, 140, 140, 140, 140, 140, 140, 160, 180];
+    assert!(two_steps(rests, None).is_err(), "a state too many");
+    assert_eq!(two_steps(rests, Some([300, 900])), Ok(vec![316, 916]));
+}
+
+#[test]
+fn a_plan_that_states_starts_states_one_for_each_step_of_a_slide_without_a_transition() {
+    let plan = |starts: serde_json::Value, transition: serde_json::Value| {
+        let slide = json!({"background": "D03030", "steps": [200, 200], "transition_ms": transition, "starts": starts});
+        read_plan(&json!({ "slides": [slide] }).to_string())
+    };
+    let read = plan(json!([100, 400]), json!(null)).expect("the plan reads");
+    assert_eq!(read[0].starts.as_deref(), Some([100, 400].as_slice()));
+    assert!(plan(json!([100]), json!(null)).is_err());
+    assert!(plan(json!([100, "x"]), json!(null)).is_err());
+    assert!(plan(json!([100, 400]), json!(100)).is_err());
 }
 
 #[test]
