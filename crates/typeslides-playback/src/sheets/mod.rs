@@ -1,8 +1,8 @@
-//! The `p15:prstTrans` presets in which a slide moves as a sheet of paper: toppling, unrolling,
-//! peeling, turning as a page and folded into an airplane (`docs/design/playback.md`, 「종이로 움직이는
-//! 전환」).
+//! The `p15:prstTrans` presets in which a slide moves as a sheet of paper or a cloth: toppling, unrolling,
+//! peeling, turning as a page, folded into an airplane and drawn aside (`docs/design/playback.md`,
+//! 「종이로 움직이는 전환」).
 //!
-//! A sheet bends or folds without stretching. Where each of its points stands follows from a few
+//! A sheet bends or folds without stretching; a cloth moves within the slide's plane. Where each of its points stands follows from a few
 //! numbers over the transition's length, read from the frames of PowerPoint 16.114's movies on slides
 //! of 16:9; the sheet is cut into a grid, seen through the camera of the other transitions of planes
 //! and drawn as the cells of a warp, what lies nearer the viewer later. The number of cells depends
@@ -17,10 +17,12 @@ use crate::solid::{Camera, Point3};
 
 mod airplane;
 mod curl;
+mod curtains;
 mod page;
 
 use self::airplane::airplane_cells;
 use self::curl::{DRAPE_SEEN, drape, peel};
+use self::curtains::{CURTAIN_STEPS, curtain, curtain_light};
 use self::page::{SLIDING, page, slide_off};
 
 /// A preset drawn as a sheet, as `prst` names it.
@@ -39,6 +41,8 @@ pub enum Sheet {
     PageCurlSingle,
     /// The outgoing slide is folded into an airplane that flies away.
     Airplane,
+    /// The outgoing slide parts in the middle and its halves are drawn aside.
+    Curtains,
 }
 
 /// How far before the slide the camera stands, in slide heights.
@@ -223,6 +227,17 @@ pub(crate) fn draw(
         }
         Sheet::Airplane => {
             let cells = airplane_cells(&stage, u);
+            (b, stage.laid(Group::new(a.to_vec()), cells)?)
+        }
+        Sheet::Curtains => {
+            let (across, down) = CURTAIN_STEPS;
+            let mut cells = Vec::new();
+            for right in [false, true] {
+                let from = if right { 0.5 } else { 0.0 };
+                let across: Vec<f64> = steps(across).iter().map(|s| from + s / 2.0).collect();
+                let facets = stage.facets(&across, &steps(down), curtain(aspect, right, u));
+                cells.extend(facets.iter().map(|f| f.cell(curtain_light(right, u, f))));
+            }
             (b, stage.laid(Group::new(a.to_vec()), cells)?)
         }
         Sheet::PageCurlDouble => return page(&stage, a, b, u),

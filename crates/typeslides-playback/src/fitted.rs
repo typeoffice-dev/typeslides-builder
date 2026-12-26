@@ -25,7 +25,6 @@ use crate::flip::Draws;
 use crate::layers::{Parts, Plane, black, flat, laid, layer, mirrored};
 use crate::sheets::{self, Sheet};
 use crate::solid::{Camera, Point3};
-use typecore_render::merge::prefixed;
 
 /// A fitted transition and the direction it was asked for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,15 +42,12 @@ pub enum Fitted {
         inv_x: bool,
         inv_y: bool,
     },
-    /// A preset in which a slide moves as a sheet of paper, mirrored the same way.
+    /// A preset in which a slide moves as a sheet of paper or a cloth, mirrored the same way.
     Sheet {
         sheet: Sheet,
         inv_x: bool,
         inv_y: bool,
     },
-    /// `p15:prstTrans prst="curtains"`: the model is its own mirror both ways, so `invX` and `invY`
-    /// change nothing in it.
-    Curtains,
 }
 
 /// The `p15:prstTrans` presets in which the outgoing slide leaves by a fitted model.
@@ -113,12 +109,12 @@ pub(crate) fn preset(name: &str, inv_x: bool, inv_y: bool) -> Option<Fitted> {
         "pageCurlDouble" => return sheet(Sheet::PageCurlDouble),
         "pageCurlSingle" => return sheet(Sheet::PageCurlSingle),
         "airplane" => return sheet(Sheet::Airplane),
+        "curtains" => return sheet(Sheet::Curtains),
         "wind" => Preset::Wind,
         "prestige" => Preset::Prestige,
         "fracture" => Preset::Fracture,
         "crush" => Preset::Crush,
         "origami" => Preset::Origami,
-        "curtains" => return Some(Fitted::Curtains),
         _ => return None,
     };
     Some(Fitted::Leave {
@@ -276,30 +272,6 @@ fn draw(
         Fitted::Honeycomb => honeycomb(a, b, bounds, u)?,
         Fitted::Leave { preset, .. } => leave_over(preset_model(preset), a, b, bounds, u)?,
         Fitted::Sheet { sheet, .. } => sheets::draw(sheet, a, b, bounds, u)?,
-        Fitted::Curtains => {
-            // A parts at its centre line, each half gathered to its outer edge on a cosine over
-            // [-0.06, 1.0], uncovering B (mean error 0.076).
-            let wf = 1.0 - (1.0 - 0.0024) * cos_over(u, -0.0569, 1.0024);
-            let half = w / 2.0;
-            let mut out = vec![Item::Group(Group::new(b.to_vec()))];
-            let second = prefixed(a, "curtain/")?;
-            for (x0, anchor, img) in [
-                (bounds.x, bounds.x, a),
-                (bounds.x + half, bounds.right(), second.as_slice()),
-            ] {
-                let mut g = Group::new(img.to_vec());
-                g.clip = Some(typecore_draw::Clip {
-                    path: Path::rect(Rect::new(x0, bounds.y, half, h))?,
-                    rule: FillRule::NonZero,
-                    edges: EdgeMode::Smooth,
-                });
-                let t = Affine::translate(anchor, 0.0)
-                    .then(Affine::scale(wf.max(1e-6), 1.0))
-                    .then(Affine::translate(-anchor, 0.0));
-                out.push(layer(vec![Item::Group(g)], t, 1.0)?);
-            }
-            out
-        }
     })
 }
 

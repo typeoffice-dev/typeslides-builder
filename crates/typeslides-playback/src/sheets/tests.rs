@@ -4,6 +4,7 @@ use typecore_draw::{Item, Point, Rect, WarpCell};
 
 use super::airplane::airplane;
 use super::curl::{drape, peel};
+use super::curtains::curtain;
 use super::page::{PAGE_STEPS, page_places};
 use super::{Sheet, Spot, draw, twice_area};
 
@@ -11,13 +12,14 @@ const SLIDES: [Rect; 2] = [
     Rect::new(0.0, 0.0, 960.0, 540.0),
     Rect::new(0.0, 0.0, 720.0, 540.0),
 ];
-const SHEETS: [Sheet; 6] = [
+const SHEETS: [Sheet; 7] = [
     Sheet::FallOver,
     Sheet::Drape,
     Sheet::PeelOff,
     Sheet::PageCurlDouble,
     Sheet::PageCurlSingle,
     Sheet::Airplane,
+    Sheet::Curtains,
 ];
 
 /// The cells of every warp drawn at `u`.
@@ -139,5 +141,30 @@ fn what_a_curl_lays_over_the_rest_is_drawn_later() {
             libm::hypot(from.x - to.x, from.y - to.y) < 1e-6,
             "the flat part comes first: {from:?} {to:?}"
         );
+    }
+}
+
+#[test]
+fn a_curtain_follows_from_the_top_and_swings_past() {
+    let aspect = 16.0 / 9.0;
+    // How far from its side of the slide the inner edge stands, at the top and the bottom.
+    let edge = |right: bool, u: f64| {
+        let hang = curtain(aspect, right, u);
+        let from_side = |t: f64| {
+            let x = hang(0.5, t).at.x / aspect;
+            if right { 0.5 - x } else { 0.5 + x }
+        };
+        (from_side(0.0), from_side(1.0))
+    };
+    for right in [false, true] {
+        let (top, bottom) = edge(right, 0.15);
+        assert!(
+            top < bottom - 0.05,
+            "the bottom comes later: {top} {bottom}"
+        );
+        let (top, bottom) = edge(right, 0.4);
+        assert!(bottom < top - 0.05, "and swings past: {top} {bottom}");
+        let (top, bottom) = edge(right, 0.67);
+        assert!(bottom > top + 0.05, "and back: {top} {bottom}");
     }
 }
