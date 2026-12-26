@@ -76,7 +76,7 @@ use walker::Walker;
 
 pub use typecore_render::renderer::{
     Approximated, ChartPart, GraphicPartBox, NotDrawn, Rendered, TextRangeBox, TextUnitPlace,
-    Undrawn, Unported, chart_point_key, letter_key, paragraph_key, word_key,
+    Undrawn, Unported, background_key, chart_point_key, letter_key, paragraph_key, word_key,
 };
 pub(crate) use typecore_render::renderer::{GroupScene, Part, Place, Renderer};
 
@@ -116,9 +116,11 @@ pub struct RenderOptions<'a> {
     /// with the paragraph groups off, no word or letter is grouped.
     pub text_units: bool,
     /// Whether each chart's points and the runs of its background are drawn as groups of their
-    /// own, keyed [`chart_point_key`] and `<frame>#bg<n>` inside the chart's group: what a chart
-    /// build in the slide show targets (`docs/design/playback.md`, 「차트와 다이어그램의 빌드」).
-    /// Off, a chart is drawn as before.
+    /// own, keyed [`chart_point_key`] and `<frame>#bg<n>` inside the chart's group, and each
+    /// shape's fill and line as one keyed [`background_key`] under its words: what a chart build
+    /// and an effect on a shape's background target in the slide show
+    /// (`docs/design/playback.md`, 「차트와 다이어그램의 빌드」, 「도형의 배경」). Off, a chart and
+    /// a shape are each drawn as one group, which draws the same pixels.
     pub graphic_parts: bool,
     /// Where the files the deck's pictures link are read from, each when a drawn picture
     /// needs it ([`typecore_model::linked`]); `None` reaches no linked file, which draws

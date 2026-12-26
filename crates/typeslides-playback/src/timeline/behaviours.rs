@@ -171,8 +171,10 @@ impl Reader<'_> {
                         }
                     }
                     Some(p::TLShapeTargetElementChoiceChoice::Bg(_)) => {
-                        self.unplayed(Some(&spid), "a shape's background (p:bg target)");
-                        return None;
+                        let part = GraphicTarget::background(&spid);
+                        let id = part.id();
+                        self.graphics.insert(id.clone(), part);
+                        id
                     }
                     Some(p::TLShapeTargetElementChoiceChoice::GraphicEl(element)) => {
                         match element.choice.as_ref() {

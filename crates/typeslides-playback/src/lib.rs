@@ -92,6 +92,8 @@ mod vortex;
 #[cfg(test)]
 mod axis_tests;
 #[cfg(test)]
+mod background_tests;
+#[cfg(test)]
 mod behaviour_tests;
 #[cfg(test)]
 mod clips_tests;
@@ -217,9 +219,9 @@ pub struct Frame {
     ///
     /// [`RenderOptions::text_ranges`]: typeslides_render::RenderOptions::text_ranges
     pub text_ranges: Vec<TextRangeBox>,
-    /// The groups each chart's points and background runs are drawn in
-    /// ([`RenderOptions::graphic_parts`]): what a chart build shows part by part. Empty for a
-    /// picture the playback composed.
+    /// The groups each chart's points and background runs and each shape's background are drawn in
+    /// ([`RenderOptions::graphic_parts`]): what a build shows part by part. Empty for a picture
+    /// the playback composed.
     ///
     /// [`RenderOptions::graphic_parts`]: typeslides_render::RenderOptions::graphic_parts
     pub graphic_parts: Vec<GraphicPartBox>,
@@ -573,8 +575,8 @@ impl SlideTimeline {
         sequence.map(|t| t.clicks.len())
     }
 
-    /// Whether an effect of the slide targets a part of a chart: its slide at rest is then
-    /// drawn with [`RenderOptions::graphic_parts`], which the part is drawn by.
+    /// Whether an effect of the slide targets a part of a chart or a shape's background: its slide
+    /// at rest is then drawn with [`RenderOptions::graphic_parts`], which the part is drawn by.
     ///
     /// [`RenderOptions::graphic_parts`]: typeslides_render::RenderOptions::graphic_parts
     #[must_use]
@@ -707,8 +709,8 @@ impl SlideTimeline {
                 }
                 None => missing.push(Unplayed {
                     target: Some(part.shape.clone()),
-                    what: "a part of a chart its drawing does not hold apart (drawn without \
-                           graphic parts, or a part it does not draw)",
+                    what: "a part of a chart or the background of a shape its drawing does not hold \
+                           apart (drawn without graphic parts, or a part it does not draw)",
                 }),
             }
         }

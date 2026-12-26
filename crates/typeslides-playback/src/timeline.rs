@@ -402,7 +402,7 @@ pub(crate) struct Timeline {
     pub units: BTreeMap<String, UnitTarget>,
     /// The texts of the shapes whose words and letters behaviours target, by `p:cNvPr@id`.
     pub texts: BTreeMap<String, ShapeText>,
-    /// The chart and diagram parts behaviours target, by their id.
+    /// The chart parts and the shape backgrounds behaviours target, by their id.
     pub graphics: BTreeMap<String, GraphicTarget>,
     /// The slide's own containers, by `p:cTn@id`: ids name a node within its part, so what plays
     /// from the layout and the master is not among them.

@@ -21,6 +21,7 @@ use typeslides_render::{
 use crate::Frame;
 use crate::colour::{ColourStep, colour};
 use crate::error::{PlaybackError, Skipped};
+use crate::graphic::GraphicTarget;
 use crate::state::{SlideState, Style};
 use crate::targets::{Target, is_piece};
 use crate::timeline::{TextRange, Timeline, UnitTarget};
@@ -61,11 +62,14 @@ fn element_key(key: &str) -> &str {
     key.split('#').next().unwrap_or(key)
 }
 
-/// What changes the style of one element: the element's own state, and the states of the
-/// ranges of its paragraphs and of its words and letters.
+/// What changes the style of one element: the element's own state, that of its background, and
+/// the states of the ranges of its paragraphs and of its words and letters.
 #[derive(Default)]
 struct Styled<'s> {
     own: Option<&'s Style>,
+    /// What an effect on the shape's background gives its fill and its line. Its words are none
+    /// of the background's.
+    background: Option<&'s Style>,
     parts: Vec<(Part, &'s Style)>,
     /// The parts of the text in a format of their own.
     formats: Vec<FormatPart<'s>>,
@@ -76,6 +80,21 @@ enum Part {
     Paragraphs(usize, usize),
     /// Runs of units, `(paragraph, unit, indices)`.
     Units(Vec<(usize, TextUnit, Range<usize>)>),
+}
+
+impl<'s> Styled<'s> {
+    /// The steps the colour `of` names passes through, the element's before its background's.
+    fn steps(&self, of: impl Fn(&'s Style) -> &'s [ColourStep]) -> Vec<ColourStep> {
+        let styles = self.own.into_iter().chain(self.background);
+        styles.flat_map(of).copied().collect()
+    }
+
+    /// The value `of` names, the background's before the element's.
+    fn set<T>(&self, of: impl Fn(&'s Style) -> Option<T>) -> Option<T> {
+        self.background
+            .and_then(&of)
+            .or_else(|| self.own.and_then(of))
+    }
 }
 
 impl Part {
@@ -119,6 +138,11 @@ pub(crate) fn redrawn(
         };
         let element = element_key(&target.key).to_owned();
         let styled = elements.entry(element).or_default();
+        let background = timeline.graphics.get(id);
+        if background.is_some_and(GraphicTarget::is_background) {
+            styled.background = Some(&shape.style);
+            continue;
+        }
         let part = match (timeline.ranges.get(id), timeline.units.get(id)) {
             (Some(TextRange { first, last, .. }), _) => Some(Part::Paragraphs(*first, *last)),
             (None, Some(UnitTarget { units, .. })) => Some(Part::Units(units.clone())),
@@ -171,22 +195,19 @@ pub(crate) fn redrawn(
             }
             c
         };
-        let fill = own
-            .filter(|s| !s.fill.is_empty())
-            .map(|s| recolour(&s.fill));
-        let line = own
-            .filter(|s| !s.line.is_empty())
-            .map(|s| recolour(&s.line));
+        let (fill, line) = (styled.steps(|s| &s.fill), styled.steps(|s| &s.line));
+        let fill = (!fill.is_empty()).then(|| recolour(&fill));
+        let line = (!line.is_empty()).then(|| recolour(&line));
         let colours_text = own.is_some_and(|s| !s.text.is_empty()) || !styled.parts.is_empty();
         let style = ElementStyle {
             fill: fill
                 .as_ref()
                 .map(|f| f as &dyn Fn(ResolvedColor) -> ResolvedColor),
-            fill_on: own.and_then(|s| s.fill_on),
+            fill_on: styled.set(|s| s.fill_on),
             line: line
                 .as_ref()
                 .map(|f| f as &dyn Fn(ResolvedColor) -> ResolvedColor),
-            line_on: own.and_then(|s| s.line_on),
+            line_on: styled.set(|s| s.line_on),
             text: colours_text.then_some(&text as &dyn Fn(TextAt, ResolvedColor) -> ResolvedColor),
             bold: own.and_then(|s| s.bold),
             italic: own.and_then(|s| s.italic),

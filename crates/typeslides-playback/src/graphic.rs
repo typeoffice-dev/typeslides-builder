@@ -1,9 +1,10 @@
 //! Effects on parts of a chart (`p:graphicEl`/`a:chart`): the chart builds (`p:bldGraphic`,
 //! `a:bldChart`), which play one effect per series, category or point
-//! (`docs/design/playback.md`, 「차트와 다이어그램의 빌드」).
+//! (`docs/design/playback.md`, 「차트와 다이어그램의 빌드」), and on a shape's background (`p:bg`),
+//! its fill and its line without its words (「도형의 배경」).
 //!
-//! A chart part is drawn by the groups the render keys per point and per run of the chart's
-//! background when [`RenderOptions::graphic_parts`] asks for them. A diagram's element
+//! A chart part and a shape's background are drawn by the groups the render keys per point, per
+//! run of the chart's background and per shape when [`RenderOptions::graphic_parts`] asks for them. A diagram's element
 //! (`a:dgm`) is not a target: PowerPoint 16.114 plays a SmartArt built by element as the diagram
 //! at rest, which the timeline reports.
 //!
@@ -20,7 +21,7 @@ const BACKGROUND: i64 = -3;
 const EVERY: i64 = -4;
 
 /// A part of a graphic frame's chart: the frame (`p:spTgt@spid`), `series` and `category` as
-/// `a:chart` states them, and its build step.
+/// `a:chart` states them, and its build step. The background of a shape is named as a chart's.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GraphicTarget {
     pub shape: String,
@@ -40,10 +41,25 @@ impl GraphicTarget {
         })
     }
 
+    /// The background of `shape` (`p:bg`).
+    pub fn background(shape: &str) -> Self {
+        Self {
+            shape: shape.to_owned(),
+            series: BACKGROUND,
+            category: BACKGROUND,
+            step: a::ChartBuildStep::GridLegend,
+        }
+    }
+
+    /// Whether the part is what stands under the others.
+    pub fn is_background(&self) -> bool {
+        self.step == a::ChartBuildStep::GridLegend
+    }
+
     /// The id behaviours name the part by, never a shape's `p:cNvPr@id`.
     pub fn id(&self) -> String {
         format!(
-            "{}#chart:{}:{}:{:?}",
+            "{}#part:{}:{}:{:?}",
             self.shape, self.series, self.category, self.step
         )
     }
@@ -62,7 +78,7 @@ impl GraphicTarget {
         })
     }
 
-    /// Whether a drawn chart part is one this target names.
+    /// Whether a drawn part is one this target names.
     fn covers(&self, drawn: &ChartPart) -> bool {
         let (series, category, step) = (&self.series, &self.category, &self.step);
         let matches = |want: i64, got: Option<usize>| {
