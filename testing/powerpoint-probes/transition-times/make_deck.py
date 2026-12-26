@@ -2,8 +2,9 @@
 ../time-dials, one turned by the slide's own first step and one by a recorded click, so the dials of
 the slide before a transition stop when it starts and those of the slide after it start when it ends.
 
-Usage: python3 -I make_deck.py <out.pptx> spans|lengths
+Usage: python3 -I make_deck.py <out.pptx> spans|options|lengths
 - `spans`: each transition of the playback VRT decks once, 2 s long, between slides of 1 s;
+- `options`: the same of the deck of the PowerPoint 2010 transitions' other options;
 - `lengths`: fades, wipes and pushes of 500 to 1700 ms between slides of 700 to 1300 ms, whose times
   are no whole number of the movie's frames.
 Beside the deck a JSON file names each slide, its background, the transition into it, that one's
@@ -41,6 +42,10 @@ def spans(vrt):
     return [(body, 2000, 1000) for name, body in kept.items() if name.split("(")[0] not in ("random", "cut")]
 
 
+def options(vrt):
+    return [(body, 2000, 1000) for _, body in vrt.P14_OPTIONS]
+
+
 def lengths():
     bodies = ("<p:fade/>", '<p:wipe dir="r"/>', "<p:fade/>", '<p:push dir="u"/>')
     times = ((500, 700), (750, 1000), (1000, 1234), (1010, 850), (1300, 1111), (1700, 1300), (1000, 1000), (990, 990))
@@ -50,7 +55,8 @@ def lengths():
 def main(path, mode):
     vrt = vrt_decks()
     cases = []
-    for i, (body, ms, stays) in enumerate([("", 0, 1000), *{"spans": lambda: spans(vrt), "lengths": lengths}[mode]()]):
+    written = {"spans": lambda: spans(vrt), "options": lambda: options(vrt), "lengths": lengths}
+    for i, (body, ms, stays) in enumerate([("", 0, 1000), *written[mode]()]):
         tree = Tree()
         main_sequence = tree.main([tree.click([tree.one(A)], auto=True)])
         name = vrt.transition_name(body) if body else "start"

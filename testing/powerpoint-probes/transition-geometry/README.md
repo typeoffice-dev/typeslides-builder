@@ -39,6 +39,11 @@ opacity.
   incoming comes from `0.06 H (1 - u)` to the right and `0.12 H (1 - u)` before the slide. A point fades over 0.4
   of the length along half a wave of the cosine, the far side 0.1 later: across the slide from the right for the
   outgoing one, from the left for the incoming one.
+- `reveal` with `thruBlk` (`options` for the backgrounds, `inverted` and `inverted-tall` for the content): the content
+  moves as above, the backgrounds stay, and both fade together on black. Half a wave of the cosine over 0.443 of the
+  length, the right side 0.11 later than the left while the outgoing slide goes, and as much earlier while the
+  incoming one comes. The slides change at the middle. The fit leaves 0.0013 of the brightness for the backgrounds and
+  0.0037 for the content, on slides of 16:9, 4:3 and 3:4.
 - `flash`: a colour `c` is drawn `c (1 + 3.05 k) + k` in sRGB. `k` rises evenly from 0 at 0.013 to 0.108 at 0.115,
   where the slide turns white; from 0.148 to 0.893 it falls evenly from 1 to 0. The incoming slide stands from
   0.21 on.
@@ -74,6 +79,8 @@ The options (`content-options`, `inverted`):
 
 - `dir="r"` is the mirrored motion (`conveyor`, `ferris`, `pan`, `prism`); `u` and `d` turn the prism about a
   level axis, the slide's height for the size of its faces.
+- PowerPoint offers to repair a deck in which `switch`, `flip`, `ferris`, `gallery` and `conveyor` state no `dir`,
+  so the decks always state one.
 - `prism` with `isContent`: the same motion of the content, the backgrounds cross-fading behind it.
 - `prism` with `isInverted`: the prism from inside. With `F` the size of a face, its axis stands 0.735 F before the
   slide, which leaves a gap of 0.07 F between the faces, and it goes back by `sin^2(pi u)` of
@@ -96,6 +103,11 @@ The options (`content-options`, `inverted`):
   `W / 60` by `H / 30`, the outgoing slide on their front and the incoming one on their back, on black. Each turns
   half way round about its upright middle, the right side going away, evenly over 0.36 of the length from
   `-0.0078 + 0.4569 x + 0.2014 r`: `x` its place across the slide, `r` the next number of the checker's sequence.
+  For the other sides `x` runs from the side `dir` names; the axis and the way to turn stay (`options`).
+  `pattern="hexagon"`: upright hexagons that close the plane, 35 steps across and 32 rows down, every second row
+  half a step to the right; axis, light and times are those of the diamonds. The numbers go to the rows in pairs from
+  the bottom, 70 to a pair, to the lower row and the upper one by turns; then to the hexagons on the right edge from
+  the bottom up, then to the topmost row. Painted by the rule, 95 to 97 % of a frame's points show the slide it says.
   The numbers go to the rows in pairs from the bottom, 62 to a pair, left to right, to the lower row and
   the upper one by turns. The camera and the light are those of the checker.
 - `vortex` (`dir="r"`): cells, 128 across and 100 down, on black, both slides at once in the order of their depth.
@@ -106,6 +118,10 @@ The options (`content-options`, `inverted`):
   direction. The cell shows up to 90 degrees. One of the incoming slide has `1 - u` for `u` and turns the other
   way. Camera and light are the checker's: the light read off cells seen whole lies within 0.01 of it to 65
   degrees. With the clock 0.0025 off the drawing differs from the frames twice as much.
+  To the left `1 - x` stands for `x`, the lines as before. Up and down (`options`) the lines are level, `H (2 r2 - 1)`
+  above the slide's middle, and the delay goes by the cell's middle from the bottom for `u`, from the top for `d`;
+  the lower end goes away where the line stands above it. Where the drawing is even over 7 pixels of 960,
+  97 to 100 % of the points of four frames of each of the three show the slide it says.
 - `shred` (`pattern="strip"`, `dir="in"`): 25 upright strips on black, both slides cut alike, the light unchanged. The
   numbers `r` are the checker's sequence, `R = 0.1 + 0.8 r`.
   - The cuts, 24 down to 1, take three each: the lower part stands at `b = (i - 0.5 + R1) / 25` of the width; the
@@ -121,6 +137,30 @@ The options (`content-options`, `inverted`):
     (rms 0.003 and 0.005), and flies on by its speed times `7.4 x^6 H`, `x` the share of 0.8 to 0.995 of `t`, for the
     incoming slide of 0.6 to 1.
   - Drawn so, the frames of the outgoing slide differ from the movie by 0.0001 to 0.0025 of the range in the mean.
+  - `dir="out"` (`options`): the incoming slide is seen by a camera that stands to the right, `(-0.7, 0.6, 0.35) H`;
+    the rest stays. Painted so, 98.9 % of a frame at 0.75 is right; with the camera to the left, 61 %.
+  - `pattern="rectangle"`: 128 by 100 equal rectangles, which take their two numbers row by row from the bottom, left to
+    right, the first towards the viewer, the second away and so on. Distances, speeds, camera and times are the
+    strips'. At 0.3 to 0.75, 87 to 94 % of a frame is right, the rest edges; 0.004 of `t` off, 61 % while they fly.
+
+### The ripple
+
+`ripple` (`dir="center"`), read off the `content` and the `narrow` movie: both slides stand on one sheet that
+rings of waves run over from the middle. A ring's pixels, in all directions, are fitted as a mix of the two still
+pictures moved along the radius, which gives the share, the light and the way moved at each distance `r`.
+
+- Everything goes by the slide's height `H` alone: the 16:9 and the 4:3 movie give the same shares and light at
+  the same `r` and `u` (`r = 1.0 H u` for the front, rms 0.002 H).
+- With `q = u + 0.0199 - r / H` behind the front: the height is `-0.0651 (1 - u) cos(2 pi q / 0.3337)` of `H` before the
+  camera at 1.5 H; the light lost is `0.298 (1 - u) sin(2 pi q / 0.3337) - 0.0064` where that is above 0; the
+  incoming slide's share is `q / 0.2226` from 0 to 1. Before the front the sheet lies still.
+- Slopes that rise outwards are not lit brighter, and rings further out are as high as those nearer.
+- The six numbers were fitted together to 14 frames of the two movies; drawn by them the frames differ by 0.0023
+  of the range in the mean, 0.0002 to 0.004.
+- To a corner (`dir` names the one the rings run to) they start at the corner across, and every length along the
+  sheet is twice as long: `q = 2 u + 0.040 - r / H`, 0.665 from ring to ring, the share `q / 0.448`; height and light
+  stay. The four directions of `options` differ from it by 0.0033 of the range in the mean (0.0014 to 0.005).
+- At the end the corners of a wide slide still show the outgoing slide in part; the next frame is the incoming one.
 
 ## Courses
 

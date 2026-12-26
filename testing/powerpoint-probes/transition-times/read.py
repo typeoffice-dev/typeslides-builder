@@ -8,8 +8,9 @@ the frames that show it. The time between the dials is about 110 ms longer than 
 whatever that is, and the transition stands in its middle, so the shares count from half of the rest.
 The change is what the reference tool sees (`testing/reference/src/playback.rs`):
 thumbnails of 8 by 8 pixel means, past DETECT levels from the still slide on either side.
-`--spans` writes the shares by the transition's name; `--rows` prints each fade's frames, their time
-since its start and the share of the incoming slide they show. Needs numpy, ffmpeg and ffprobe.
+`--spans` writes the shares into a file by the transition's name, beside those of transitions another
+deck held; `--rows` prints each fade's frames, their time since its start and the share of the incoming
+slide they show. Needs numpy, ffmpeg and ffprobe.
 """
 
 import json
@@ -155,9 +156,14 @@ def main(args):
                 share = ((small[keep].mean(axis=0) - a) @ (b - a)) / ((b - a) @ (b - a))
                 print(f"    {ms - begun:7.1f}  {share:.4f}  {math.acos(max(-1, min(1, 1 - 2 * share))) / math.pi * stated:.1f}")
     if spans_path:
-        kept = {name: [round(float(np.mean([s[k] for s in found])), 3) for k in (0, 1)] for name, found in sorted(spans.items())}
+        kept = {}
+        if os.path.exists(spans_path):
+            with open(spans_path, encoding="utf-8") as f:
+                kept = json.load(f)
+        for name, found in spans.items():
+            kept[name] = [round(float(np.mean([s[k] for s in found])), 3) for k in (0, 1)]
         with open(spans_path, "w", encoding="utf-8") as f:
-            json.dump(kept, f, indent=1)
+            json.dump(dict(sorted(kept.items())), f, indent=1)
             f.write("\n")
 
 
