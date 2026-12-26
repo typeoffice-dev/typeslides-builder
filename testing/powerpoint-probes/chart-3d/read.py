@@ -6,11 +6,13 @@
 - `g0`, `g0-chartex`: per slide, as `flags`, and every filled path's colour and box (`fills`);
 - `dates`: per slide, the x in pt of every vertical stroke, by stroke colour (`verticals`);
 - `view`, `light`, `sides`, `rows`, `rooms`, `bars`, `walls`, `kinds`, `pictures`, `labels`, `pie-labels`,
-  `axes`: per slide, the place in pt of the picture PowerPoint drew the 3D plot as, the vector tick
-  marks drawn over it (each stroke a list of segments `[x1, y1, x2, y2]` in pt), and the most
-  frequent colours of the picture's opaque pixels counted on a quarter-size copy (`solids`);
-- `rooms`, `labels`, `pie-labels`, `axes`: also every line of text (`names`: the text, where its
-  baseline starts and its box in pt, its size, and the degrees it is turned by).
+  `pie-fit`, `pie-wide`, `axes`, `crossed`: per slide, the place in pt of the picture PowerPoint drew the
+  3D plot as, the vector tick marks drawn over it (each stroke a list of segments `[x1, y1, x2, y2]` in
+  pt), and the most frequent colours of the picture's opaque pixels counted on a quarter-size copy
+  (`solids`);
+- `rooms`, `labels`, `pie-labels`, `pie-fit`, `pie-wide`, `axes`, `crossed`: also every line of text
+  (`names`: the text, where its baseline starts and its box in pt, its size, and the degrees it is turned
+  by).
 
 Usage: python3 -I read.py <decks dir> <render root> <readings.json>
 <render root> is what `testing/reference render` wrote: <deck>/slide-N.png and <deck>/deck.pdf.
@@ -30,7 +32,7 @@ from PIL import Image
 
 DECKS, ROOT, OUT = sys.argv[1:4]
 CASES = json.load(open(os.path.join(DECKS, "cases.json")))
-NAMED_DECKS = ("rooms", "labels", "pie-labels", "axes")
+NAMED_DECKS = ("rooms", "labels", "pie-labels", "pie-fit", "pie-wide", "axes", "crossed")
 SOLID_DECKS = ("view", "light", "sides", "rows", "bars", "walls", "kinds", "pictures", *NAMED_DECKS)
 
 
