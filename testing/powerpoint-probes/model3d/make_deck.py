@@ -7,7 +7,11 @@ With --vrt, writes the VRT case instead: <out-dir>/deck.pptx and <out-dir>/slide
 cases VRT_CASES names (lights of every kind, the environment, turns, a texture, both viewports),
 each model at the frame's centre (`am3d:spPr` offset 0).
 
+With --rows, writes a deck a group of rows, <out-dir>/rows-<group>.pptx, and rows.json: on the first
+slide of each a model without the row, on the others the same model stating it (row_groups).
+
 Usage: python3 -I make_deck.py <out-dir>
+       python3 -I make_deck.py --rows <out-dir>
        python3 -I make_deck.py --vrt testing/vrt/cases/model3d
 """
 
@@ -33,6 +37,7 @@ AM3D = "http://schemas.microsoft.com/office/drawing/2017/model3d"
 A3DANIM = "http://schemas.microsoft.com/office/drawing/2018/animation/model3d"
 AANIM = "http://schemas.microsoft.com/office/drawing/2018/animation"
 REL_MODEL = "http://schemas.microsoft.com/office/2017/06/relationships/model3d"
+REL_LINK = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
 IN = 914400
 
 DEFAULT_LIGHTS = (
@@ -59,12 +64,12 @@ def ratio(tag, v):
     return f'<am3d:{tag} n="{round(v * 1000000)}" d="1000000"/>'
 
 
-def model_xml(rid, box, camera, trans, lights, viewport, ext=""):
+def model_xml(rid, box, camera, trans, lights, viewport, ext="", source="", raster=("Office3DRenderer", "16.0.8326")):
     x, y, w, h = (round(v * IN) for v in box)
     return (f'<am3d:model3d xmlns:am3d="{AM3D}" xmlns:a="{A}" xmlns:r="{R}" r:embed="{rid}">'
             f'<am3d:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm>'
-            f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></am3d:spPr>{camera}{trans}'
-            f'<am3d:raster rName="Office3DRenderer" rVer="16.0.8326"><am3d:blip r:embed="{{RASTER}}"/></am3d:raster>'
+            f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></am3d:spPr>{camera}{trans}{source}'
+            f'<am3d:raster rName="{raster[0]}" rVer="{raster[1]}"><am3d:blip r:embed="{{RASTER}}"/></am3d:raster>'
             f'{ext}{viewport}{lights}</am3d:model3d>')
 
 
@@ -196,16 +201,46 @@ AMBIENT_OFF = ('<am3d:ambientLight><am3d:clr><a:scrgbClr r="100000" g="100000" b
                '<am3d:illuminance n="0" d="1000000"/></am3d:ambientLight>')
 
 
-def point_light(intensity, pos):
-    return (AMBIENT_OFF + '<am3d:ptLight rad="0"><am3d:clr><a:scrgbClr r="100000" g="100000" b="100000"/>'
+def point_light(intensity, pos, rad=0):
+    return (AMBIENT_OFF + f'<am3d:ptLight rad="{rad}"><am3d:clr><a:scrgbClr r="100000" g="100000" b="100000"/>'
             f'</am3d:clr>{ratio("intensity", intensity)}<am3d:pos x="{pos[0]}" y="{pos[1]}" z="{pos[2]}"/>'
             '</am3d:ptLight>')
 
 
-def spot_light(angle, pos):
-    return (AMBIENT_OFF + f'<am3d:spotLight rad="0" spotAng="{angle * 60000}"><am3d:clr><a:scrgbClr r="100000" '
+def spot_light(angle, pos, rad=0):
+    return (AMBIENT_OFF + f'<am3d:spotLight rad="{rad}" spotAng="{angle * 60000}"><am3d:clr><a:scrgbClr r="100000" '
             f'g="100000" b="100000"/></am3d:clr>{ratio("intensity", 1)}<am3d:pos x="{pos[0]}" y="{pos[1]}" '
             f'z="{pos[2]}"/><am3d:lookAt x="0" y="0" z="0"/></am3d:spotLight>')
+
+
+def dir_light(angular=None):
+    stated = "" if angular is None else f' angularRad="{angular}"'
+    return DIRECTIONAL.replace("<am3d:dirLight>", f"<am3d:dirLight{stated}>")
+
+
+def row_groups():
+    """The base model and the same one stating one more row, a group a deck: a light's size, a light of
+    no known kind, where the model came from, and who drew its stored picture. A directional light's
+    size has a deck a value, since PowerPoint may refuse one of them."""
+    at = (M, M, 2 * M)
+    point = point_light(6, at)
+    groups = {
+        "point": [dict(name=f"point rad {r} m", lights=point_light(6, at, round(r * M))) for r in (0, 0.1, 1)],
+        "spot": [dict(name=f"spot rad {r} m", lights=spot_light(40, at, round(r * M))) for r in (0, 0.1, 1)],
+        "directional": [dict(name="directional, no angularRad", lights=dir_light())],
+        "directional-0": [dict(name="directional angularRad 0", lights=dir_light(0))],
+        "directional-60": [dict(name="directional angularRad 60 degrees", lights=dir_light(60 * 60000))],
+        "unknown-light": [dict(name="point", lights=point),
+                          dict(name="point and unkLight", lights=point + "<am3d:unkLight/>")],
+        "source": [dict(name="point", lights=point), dict(name="point, attrSrcUrl", lights=point, source=True)],
+        "raster": [dict(name="point", lights=point),
+                   dict(name="point, raster of another renderer", lights=point, raster=("Another", "1.0"))],
+    }
+    for c in (c for group in groups.values() for c in group):
+        c.update(model=dict(sphere=True, colour=(0.5, 0.5, 0.5, 1), roughness=0.2, rings=48, segments=96),
+                 camera=camera(pos=(0, 0, 2 * M), ortho=1100000), trans=trans(), viewport=objvp(3657600),
+                 box=(3, 1.75, 4, 4))
+    return groups
 
 
 def vrt_cases():
@@ -252,8 +287,12 @@ def write(cases_, out_deck, glb_dir=None, centred=False):
         _, raster = slide.part.get_or_add_image_part(png_path)
         box = c["box"]
         sp_box = (0, 0, box[2], box[3]) if centred else box
+        source = ""
+        if c.get("source"):
+            link = slide.part.relate_to("https://example.com/model", REL_LINK, is_external=True)
+            source = f'<am3d:attrSrcUrl r:id="{link}"/>'
         model = model_xml(rid, sp_box, c["camera"], c["trans"], c["lights"], c["viewport"],
-                          anim_ext(c.get("anim")))
+                          anim_ext(c.get("anim")), source, c.get("raster", ("Office3DRenderer", "16.0.8326")))
         xml = frame_xml(2, f"3D Model {k + 1}", box, model).replace("{RASTER}", raster)
         slide.shapes._spTree.append(etree.fromstring(xml))
         info.append({key: v for key, v in c.items() if key in ("name", "box", "anim")})
@@ -274,6 +313,14 @@ def main():
             f.write("section\tkey\tslide\n")
             for k, c in enumerate(info, 1):
                 f.write(f"model3d\tmodel3d/{c['name']}\t{k}\n")
+        return
+    if sys.argv[1] == "--rows":
+        out = sys.argv[2]
+        os.makedirs(out, exist_ok=True)
+        names = {group: [c["name"] for c in write(cases_, f"{out}/rows-{group}.pptx", centred=True)]
+                 for group, cases_ in row_groups().items()}
+        with open(f"{out}/rows.json", "w") as f:
+            json.dump(names, f, indent=0)
         return
     out = f"{sys.argv[1]}/model3d"
     os.makedirs(out, exist_ok=True)
