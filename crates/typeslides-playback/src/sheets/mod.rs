@@ -16,6 +16,7 @@ use crate::error::PlaybackError;
 use crate::solid::{Camera, Point3};
 
 mod airplane;
+mod bird;
 mod blown;
 mod broken;
 mod crumpled;
@@ -25,6 +26,7 @@ mod page;
 mod pulled;
 
 use self::airplane::airplane_cells;
+use self::bird::bird;
 use self::blown::{BLOWN_STEPS, blown, blown_light};
 use self::broken::broken;
 use self::crumpled::{CRUMPLE_STEPS, crumpled, crumpled_light};
@@ -59,6 +61,8 @@ pub enum Sheet {
     Crush,
     /// The outgoing slide is broken into pieces that fly apart and fall.
     Fracture,
+    /// The outgoing slide is folded into a bird that flies away.
+    Origami,
 }
 
 /// How far before the slide the camera stands, in slide heights.
@@ -279,6 +283,10 @@ pub(crate) fn draw(
         }
         Sheet::Fracture => {
             let cells = broken(&stage, u);
+            (b, stage.laid(Group::new(a.to_vec()), cells)?)
+        }
+        Sheet::Origami => {
+            let cells = bird(&stage, u);
             (b, stage.laid(Group::new(a.to_vec()), cells)?)
         }
         Sheet::PageCurlDouble => return page(&stage, a, b, u),

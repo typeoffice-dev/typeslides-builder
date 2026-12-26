@@ -3,6 +3,7 @@
 use typecore_draw::{Item, Point, Rect, WarpCell};
 
 use super::airplane::airplane;
+use super::bird::wing;
 use super::broken::pieces;
 use super::curl::{drape, peel};
 use super::curtains::curtain;
@@ -13,7 +14,7 @@ const SLIDES: [Rect; 2] = [
     Rect::new(0.0, 0.0, 960.0, 540.0),
     Rect::new(0.0, 0.0, 720.0, 540.0),
 ];
-const SHEETS: [Sheet; 11] = [
+const SHEETS: [Sheet; 12] = [
     Sheet::FallOver,
     Sheet::Drape,
     Sheet::PeelOff,
@@ -25,6 +26,7 @@ const SHEETS: [Sheet; 11] = [
     Sheet::Wind,
     Sheet::Crush,
     Sheet::Fracture,
+    Sheet::Origami,
 ];
 
 /// The cells of every warp drawn at `u`.
@@ -102,6 +104,13 @@ fn a_sheet_bends_without_stretching() {
                         let now = apart(curl.spot(aspect, s, t), curl.spot(aspect, s + ds, t + dt));
                         assert!((now / rest - 1.0).abs() < 1e-3, "{curl:?} {now} {rest}");
                     }
+                }
+                // A fold keeps every point of a wing as far from its corner as it is on the slide.
+                for below in [false, true] {
+                    let wing = wing(aspect, below, u);
+                    let (p, q) = (wing(s, t), wing(0.0, 0.0));
+                    let rest = libm::hypot((p.on.0 - q.on.0) * aspect, p.on.1 - q.on.1);
+                    assert!((apart(p, q) / rest - 1.0).abs() < 1e-9, "a wing at {u}");
                 }
                 // A fold keeps every point's distance from the airplane's nose.
                 let on = plane(s, t).on;

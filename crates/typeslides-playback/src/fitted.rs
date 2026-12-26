@@ -1,14 +1,12 @@
-//! The `p14` transitions of PowerPoint 2010 and the `p15:prstTrans` presets of PowerPoint 2013
-//! (`docs/design/playback.md`, 「맞춘 전환」), drawn by models fitted by least squares to
-//! PowerPoint 16.114's movie export (`testing/vrt/cases/playback-p14`, `playback-presets`,
-//! `playback-presets-mirrored`).
+//! The `p14` transitions of PowerPoint 2010 drawn by models fitted by least squares to PowerPoint
+//! 16.114's movie export (`docs/design/playback.md`, 「맞춘 전환」; `testing/vrt/cases/playback-p14`), and
+//! the `p15:prstTrans` presets of PowerPoint 2013, which move as sheets (`crate::sheets`;
+//! `testing/vrt/cases/playback-presets`, `playback-presets-mirrored`).
 //!
-//! Each model moves, turns, scales, fades and cuts the two slides, or their content apart from
-//! their backgrounds, with a few numbers fitted to the movie's frames; the three-dimensional ones
-//! lay the slides on planes through warps (`crate::solid`). The numbers are measured only, so
-//! every one of them but the flash is reported as approximated. The other direction of the ferris and
-//! the presets' `invX` and `invY` mirror the motion and leave the slides the right way round. A
-//! slide's background is the run of items before its first keyed group: what `typeslides-render`
+//! Each model turns, fades and cuts the two slides, or their content apart from their backgrounds, with a
+//! few numbers fitted to the movie's frames. The numbers are measured only, so every one of them but the
+//! flash is reported as approximated. The other direction of the ferris and the presets' `invX` and
+//! `invY` mirror the motion and leave the slides the right way round. A slide's background is the run of items before its first keyed group: what `typeslides-render`
 //! draws for `p:bg`.
 
 use std::collections::BTreeMap;
@@ -16,15 +14,14 @@ use std::collections::BTreeMap;
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
     Affine, EdgeMode, Fill, FillRule, Filter, FilterSpace, Group, Input, Item, Mask, MaskKind,
-    Paint, Path, PathEl, PathItem, Point, Primitive, Rect, Transfer,
+    Paint, Path, PathEl, PathItem, Primitive, Rect, Transfer,
 };
 
 use crate::ease::Ease;
 use crate::error::PlaybackError;
 use crate::flip::Draws;
-use crate::layers::{Parts, Plane, black, flat, laid, layer, mirrored};
+use crate::layers::{Parts, black, layer, mirrored};
 use crate::sheets::{self, Sheet};
-use crate::solid::{Camera, Point3};
 
 /// A fitted transition and the direction it was asked for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,14 +32,8 @@ pub enum Fitted {
         mirror: bool,
     },
     Honeycomb,
-    /// A `p15:prstTrans` preset in which the outgoing slide leaves over the incoming one,
-    /// mirrored left to right with `inv_x` and top to bottom with `inv_y`.
-    Leave {
-        preset: Preset,
-        inv_x: bool,
-        inv_y: bool,
-    },
-    /// A preset in which a slide moves as a sheet of paper or a cloth, mirrored the same way.
+    /// A `p15:prstTrans` preset: a slide moves as a sheet of paper or a cloth, mirrored left to right with
+    /// `inv_x` and top to bottom with `inv_y`.
     Sheet {
         sheet: Sheet,
         inv_x: bool,
@@ -50,84 +41,28 @@ pub enum Fitted {
     },
 }
 
-/// The `p15:prstTrans` presets in which the outgoing slide leaves by a fitted model.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Preset {
-    Origami,
-}
-
-/// A preset in which A leaves over B: on a cosine over `[s0, s1]` A moves by `(dx, dy)` slide
-/// sizes, scales to `scale`, turns by `rz` degrees and tilts by `rx` degrees about the
-/// horizontal line at `ay` of its height, seen from `camera` slide heights; it fades out from
-/// `fade` to the end.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct LeaveModel {
-    s0: f64,
-    s1: f64,
-    dx: f64,
-    dy: f64,
-    scale: f64,
-    rz: f64,
-    rx: f64,
-    ay: f64,
-    camera: f64,
-    fade: f64,
-}
-
-const fn leave(p: [f64; 10]) -> LeaveModel {
-    LeaveModel {
-        s0: p[0],
-        s1: p[1],
-        dx: p[2],
-        dy: p[3],
-        scale: p[4],
-        rz: p[5],
-        rx: p[6],
-        ay: p[7],
-        camera: p[8],
-        fade: p[9],
-    }
-}
-
 /// The preset `prst` names, mirrored by `invX` and `invY`.
 pub(crate) fn preset(name: &str, inv_x: bool, inv_y: bool) -> Option<Fitted> {
-    let sheet = |sheet| {
-        Some(Fitted::Sheet {
-            sheet,
-            inv_x,
-            inv_y,
-        })
-    };
-    let preset = match name {
-        "fallOver" => return sheet(Sheet::FallOver),
-        "drape" => return sheet(Sheet::Drape),
-        "peelOff" => return sheet(Sheet::PeelOff),
-        "pageCurlDouble" => return sheet(Sheet::PageCurlDouble),
-        "pageCurlSingle" => return sheet(Sheet::PageCurlSingle),
-        "airplane" => return sheet(Sheet::Airplane),
-        "curtains" => return sheet(Sheet::Curtains),
-        "prestige" => return sheet(Sheet::Prestige),
-        "wind" => return sheet(Sheet::Wind),
-        "crush" => return sheet(Sheet::Crush),
-        "fracture" => return sheet(Sheet::Fracture),
-        "origami" => Preset::Origami,
+    let sheet = match name {
+        "fallOver" => Sheet::FallOver,
+        "drape" => Sheet::Drape,
+        "peelOff" => Sheet::PeelOff,
+        "pageCurlDouble" => Sheet::PageCurlDouble,
+        "pageCurlSingle" => Sheet::PageCurlSingle,
+        "airplane" => Sheet::Airplane,
+        "curtains" => Sheet::Curtains,
+        "prestige" => Sheet::Prestige,
+        "wind" => Sheet::Wind,
+        "crush" => Sheet::Crush,
+        "fracture" => Sheet::Fracture,
+        "origami" => Sheet::Origami,
         _ => return None,
     };
-    Some(Fitted::Leave {
-        preset,
+    Some(Fitted::Sheet {
+        sheet,
         inv_x,
         inv_y,
     })
-}
-
-/// A preset's fitted numbers (mean channel error over the movie's frames in the comment).
-fn preset_model(p: Preset) -> LeaveModel {
-    match p {
-        // 0.037
-        Preset::Origami => leave([
-            0.0487, 0.3309, 0.2254, -2.0654, 0.577_25, 475.07, 69.94, 9.3541, 1.2411, 0.296,
-        ]),
-    }
 }
 
 fn clamp(x: f64) -> f64 {
@@ -143,37 +78,6 @@ fn lin(u: f64, a: f64, b: f64) -> f64 {
     }
 }
 
-/// The cosine ease over `[a, b]`.
-fn cos_over(u: f64, a: f64, b: f64) -> f64 {
-    (1.0 - libm::cos(std::f64::consts::PI * lin(u, a, b))) / 2.0
-}
-
-/// `source` laid on the plane `corners` (top left, top right, bottom right, bottom left of
-/// `src`), seen from `camera` slide heights before the slide, darkened by `shade`, through a
-/// warp; `None` where the camera sees none of it.
-fn plane(
-    source: &[Item],
-    b: Rect,
-    src: Rect,
-    corners: [Point3; 4],
-    camera: f64,
-    shade: f64,
-    opacity: f64,
-) -> Result<Option<Item>, PlaybackError> {
-    let cam = Camera {
-        centre: Point::new(b.x + b.width / 2.0, b.y + b.height / 2.0),
-        distance: camera * b.height,
-    };
-    let plane = Plane {
-        from: src,
-        corners,
-        cells: (8, 8),
-        shade: clamp(shade),
-        opacity,
-    };
-    laid(&cam, source, b, &plane)
-}
-
 /// `a` and `b` composed by `model` at progress `u` (linear in time) over the slide `bounds`.
 pub(crate) fn compose(
     model: Fitted,
@@ -183,7 +87,7 @@ pub(crate) fn compose(
     u: f64,
 ) -> Result<Vec<Item>, PlaybackError> {
     let (mirror_x, mirror_y) = match model {
-        Fitted::Leave { inv_x, inv_y, .. } | Fitted::Sheet { inv_x, inv_y, .. } => (inv_x, inv_y),
+        Fitted::Sheet { inv_x, inv_y, .. } => (inv_x, inv_y),
         Fitted::Ferris { mirror } => (mirror, false),
         _ => (false, false),
     };
@@ -250,7 +154,6 @@ fn draw(
             ]
         }
         Fitted::Honeycomb => honeycomb(a, b, bounds, u)?,
-        Fitted::Leave { preset, .. } => leave_over(preset_model(preset), a, b, bounds, u)?,
         Fitted::Sheet { sheet, .. } => sheets::draw(sheet, a, b, bounds, u)?,
     })
 }
@@ -342,39 +245,4 @@ fn levelled(levels: BTreeMap<u8, Vec<PathEl>>) -> Result<Mask, PlaybackError> {
         kind: MaskKind::Alpha,
         items,
     })
-}
-
-/// A leaving over B by `m`.
-fn leave_over(
-    m: LeaveModel,
-    a: &[Item],
-    b: &[Item],
-    bounds: Rect,
-    u: f64,
-) -> Result<Vec<Item>, PlaybackError> {
-    let (w, h) = (bounds.width, bounds.height);
-    let e = cos_over(u, m.s0, m.s1);
-    let (cx, cy) = (
-        bounds.x + w / 2.0 + m.dx * w * e,
-        bounds.y + h / 2.0 + m.dy * h * e,
-    );
-    let s = 1.0 + (m.scale - 1.0) * e;
-    let (sz, cz) = libm::sincos((m.rz * e).to_radians());
-    let anchor = Point3::new(0.0, cy + (m.ay - 0.5) * h * s, 0.0);
-    let corners = flat(bounds, 0.0).map(|p| {
-        let (lx, ly) = (
-            (p.x - bounds.x - w / 2.0) * s,
-            (p.y - bounds.y - h / 2.0) * s,
-        );
-        Point3::new(cx + lx * cz - ly * sz, cy + lx * sz + ly * cz, 0.0)
-            .turned_about_x(anchor, m.rx * e)
-    });
-    let opacity = if m.fade < 1.0 {
-        1.0 - lin(u, m.fade, 1.0)
-    } else {
-        1.0
-    };
-    let mut out = vec![Item::Group(Group::new(b.to_vec()))];
-    out.extend(plane(a, bounds, bounds, corners, m.camera, 0.0, opacity)?);
-    Ok(out)
 }
