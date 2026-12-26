@@ -77,6 +77,7 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
 
 ### Fixed
 
+- A zoom and a warp that state no `dir` go outwards, the default PowerPoint leaves out as it saves.
 - A slide with an effect on a paragraph, a word or a letter of a shape that has an outer shadow, a
   perspective preset shadow or a reflection is drawn. The shadow, the reflection and the glow of the
   shape stand whole and in place while its parts come, go and move.
