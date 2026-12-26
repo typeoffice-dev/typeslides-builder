@@ -370,7 +370,7 @@ fn an_embedded_face_whose_bytes_change_under_the_same_path_is_parsed_again() {
 }
 
 #[test]
-fn an_embedded_face_named_for_another_typeface_is_parsed_again() {
+fn an_embedded_face_named_for_another_typeface_is_registered_under_it() {
     let fonts = common::app_fonts();
     let mut files = embedding(&[(TYPEFACE, BRAND, common::eot(&common::test_face()))]);
     let mut memo = Memo::default();
@@ -386,7 +386,11 @@ fn an_embedded_face_named_for_another_typeface_is_parsed_again() {
         after.unwrap() != named,
         "the text set in the old name is no longer measured by the part"
     );
-    assert_eq!(memo.work().faces_parsed, 2);
+    assert_eq!(
+        memo.work().faces_parsed,
+        1,
+        "the part is unchanged, and its name stands beside it"
+    );
     assert_eq!(memo.held_faces(), 1);
 }
 

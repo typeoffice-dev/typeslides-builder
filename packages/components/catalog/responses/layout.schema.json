@@ -809,7 +809,7 @@
       "description": "A font of the deck that could not be read.",
       "properties": {
         "reason": {
-          "description": "`missing`, `compressed`, `malformed`, `not-a-font`, `not-enabled` or `bare`.",
+          "description": "`missing`, `compressed`, `malformed`, `not-a-font`, `not-enabled`, `bare` or `too-large`.",
           "type": "string"
         },
         "source": {

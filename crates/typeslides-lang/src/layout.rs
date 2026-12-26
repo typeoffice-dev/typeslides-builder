@@ -275,7 +275,8 @@ pub struct UnreadFont {
     pub typeface: Option<String>,
     /// The relationship id of an embedded face, or the deck path of a file under `fonts/`.
     pub source: String,
-    /// `missing`, `compressed`, `malformed`, `not-a-font`, `not-enabled` or `bare`.
+    /// `missing`, `compressed`, `malformed`, `not-a-font`, `not-enabled`, `bare` or
+    /// `too-large`.
     pub reason: String,
 }
 
@@ -569,6 +570,7 @@ fn reason(r: UnreadReason) -> &'static str {
         UnreadReason::NotAFont => "not-a-font",
         UnreadReason::NotEnabled => "not-enabled",
         UnreadReason::Bare => "bare",
+        UnreadReason::TooLarge => "too-large",
     }
 }
 
