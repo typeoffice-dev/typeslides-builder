@@ -319,6 +319,8 @@ place in it; its bookmarks stand at 2000 and 6000 (`two`, `six`). An effect's ow
 
 - `playFromBookmark(six)` at 2000 takes a sound that plays to the bookmark (`seek-playing`), at 2500 plays one
   paused at 1500 on from it (`seek-paused`), and `playFromBookmark(two)` starts a silent one there (`seek-silent`).
+- PowerPoint offers to repair a deck with `playFromBookmark(nine)`, a name the sound has no bookmark of
+  (`unknown`); the same commands with a bookmark's own name open as written.
 - An effect's own sound plays from the effect's start to its end (`chime`), and 「이전 소리 중지」 silences
   it at once (`chime-silenced`).
 - PowerPoint offers to repair a deck whose effects hold commands aimed at the sound of an effect (`p:sndTgt`,

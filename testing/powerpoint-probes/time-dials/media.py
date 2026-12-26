@@ -6,7 +6,7 @@ second, so the pitch heard at a time of the movie tells the place in the sound; 
 PowerPoint takes a file whole or offers to repair it, so each form of target it may refuse has a deck of
 its own.
 
-Usage: python3 -I media.py <out.pptx> bookmarks|names|unknown|effects|sound-commands|sound-turns|mark-commands|mark-turns
+Usage: python3 -I media.py <out.pptx> bookmarks|capitals|ended|unknown|effects|sound-commands|sound-turns|mark-commands|mark-turns
 """
 
 import io
@@ -108,9 +108,13 @@ def bookmarks():
     ])
 
 
-def names():
-    """A bookmark named in capitals, and one a sound is taken to after it has played out."""
+def capitals():
+    """A bookmark named in capitals."""
     yield slide("seek-capitals", lambda t: [call(t, 1000, "playFromBookmark(TWO)")])
+
+
+def ended():
+    """A bookmark a sound is taken to after it has played out."""
     yield slide("seek-ended", lambda t: [call(t, 500, "playFrom(9.0)", ms=1000), call(t, 2500, "playFromBookmark(two)")])
 
 
@@ -159,7 +163,8 @@ def mark_turns():
 
 DECKS = {
     "bookmarks": bookmarks,
-    "names": names,
+    "capitals": capitals,
+    "ended": ended,
     "unknown": unknown,
     "effects": effects,
     "sound-commands": sound_commands,
