@@ -4,9 +4,10 @@ where they start, behaviours that share a property or build on their last play, 
 without the direction ECMA-376 lists with them. With `shadows`, the deck of backgrounds of shapes that
 cast a shadow or have no background to show, and of paragraphs of shapes with a shadow or a reflection;
 with `lit`, the deck of the same aims at shapes with a glow, soft edges or an inner shadow; with
-`names`, the deck of further spellings of the filters' names.
+`names`, the deck of further spellings of the filters' names, and with `lists`, of blanks and empty
+entries in a list of filters.
 
-Usage: python3 -I targets.py <out.pptx> [shadows | lit | names]
+Usage: python3 -I targets.py <out.pptx> [shadows | lit | names | lists]
 """
 
 import os
@@ -320,6 +321,8 @@ SPELLINGS = (
     ("wipe(fromLeft)", "slide(left)", "slide(up)", "slide(fromLeft)", "strips(leftDown)", "strips(downLeft)", "wheel(04)"),
     ("checkerboard(horizontal)", "randombar(across)", "blinds(across)", "barn(in)", "diamond(out)", "wheel(3)", "wheel(-4)"),
 )
+# Lists of filters with blanks beside their names and entries without one.
+LISTS = ((" fade", "image; fade", "image;fade ", "nosuch(in); wipe(left)", "wipe(left);", "image;;fade", "wipe(left) ;fade"),)
 
 
 def filter_names(names):
@@ -339,5 +342,7 @@ if __name__ == "__main__":
         write(list(lit()), sys.argv[1])
     elif sys.argv[2:] == ["names"]:
         write(list(filter_names(SPELLINGS)), sys.argv[1])
+    elif sys.argv[2:] == ["lists"]:
+        write(list(filter_names(LISTS)), sys.argv[1])
     else:
         write([*backgrounds(), *unstated_starts(), *stated_by(), *accumulated(), *filter_names(NAMES)], sys.argv[1])

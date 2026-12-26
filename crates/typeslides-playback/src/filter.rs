@@ -92,7 +92,8 @@ impl FilterSpec {
     /// (ECMA-376 Part 1, 19.5.3). `None` when there is none, and the shape then shows whole:
     /// PowerPoint 16.114 drew nothing for a name it does not know, for a filter that has directions
     /// and names none or one that is not its own, for a direction on a filter that has none, for a
-    /// blank in the name or around the direction and for a bracket left open
+    /// blank after a name without a bracket, before the bracket or around the direction and for a
+    /// bracket left open
     /// (`testing/powerpoint-probes/time-dials`), and for `image`, which its Transparency emphasis
     /// writes beside the `style.opacity` set that does the fading
     /// (`testing/vrt/cases/playback-motion`).
@@ -102,11 +103,12 @@ impl FilterSpec {
     }
 
     /// The one filter `text` names, in any case and as ECMA-376 writes it; `None` for a name it does
-    /// not list, for a direction the filter does not have, stated or left out, and for `image`.
+    /// not list, for a direction the filter does not have, stated or left out, and for `image`. Blanks
+    /// before the name and after the closing bracket count for nothing.
     fn parse(text: &str) -> Option<Self> {
-        let text = text.to_ascii_lowercase();
+        let text = text.trim_start_matches(' ').to_ascii_lowercase();
         let (name, arg) = match text.split_once('(') {
-            Some((name, rest)) => (name, rest.strip_suffix(')')?),
+            Some((name, rest)) => (name, rest.trim_end_matches(' ').strip_suffix(')')?),
             None => (text.as_str(), ""),
         };
         // Which of the two directions a filter has `arg` names: whether it is `one`.
@@ -596,6 +598,22 @@ mod tests {
             Some(FilterSpec::Wipe(Side::Left))
         );
         assert_eq!(FilterSpec::parse("wedge()"), Some(FilterSpec::Wedge));
+    }
+
+    #[test]
+    fn blanks_beside_the_filters_of_a_list_count_for_nothing_but_after_a_bare_name() {
+        let wipe = Some(FilterSpec::Wipe(Side::Left));
+        for (text, first) in [
+            (" fade", Some(FilterSpec::Fade)),
+            ("image; fade", Some(FilterSpec::Fade)),
+            ("image;;fade", Some(FilterSpec::Fade)),
+            ("image;fade ", None),
+            ("nosuch(in); wipe(left)", wipe),
+            ("wipe(left);", wipe),
+            ("wipe(left) ;fade", wipe),
+        ] {
+            assert_eq!(FilterSpec::first(text), first, "{text:?}");
+        }
     }
 
     #[test]

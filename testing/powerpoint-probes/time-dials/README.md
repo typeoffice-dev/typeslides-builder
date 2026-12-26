@@ -199,7 +199,9 @@ with the slide.
   from 0 to the stated one.
 - `prLst` changes nothing on a fade, a wipe or a dissolve, entering or leaving, `opacity: 0` included.
 - Of a list of filters the first one PowerPoint knows plays: `nosuch(in);wipe(left)` wipes,
-  `image;fade` fades. Letter case does not count. A filter plays only in a direction it has: `barn`,
+  `image;fade` fades. A blank before a name and one after a closing bracket count for nothing, and so
+  does an entry without a name: ` fade`, `image; fade`, `image;;fade`, `wipe(left);` and
+  `wipe(left) ;fade` play, `image;fade ` does not (`targets.py lists`). Letter case does not count. A filter plays only in a direction it has: `barn`,
   `barn(vertical)`, `box`, `box(vertical)`, `circle`, `diamond`, `plus`, `strips`, `strips(left)`,
   `blinds`, `blinds(in)`, `checkerboard`, `slide`, `randombar`, `wheel`, `wheel(0)`, `wipe(in)`,
   `fade(in)` and `dissolve(in)` leave their dials whole all the time, while `wedge`, which has none,
