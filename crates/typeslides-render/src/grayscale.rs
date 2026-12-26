@@ -21,6 +21,11 @@
 //! Text is drawn in its colour's `L` whatever the mode (the words of `black` and of `clr`
 //! shapes alike). The slide's background is white unless `p:bg` states a mode of its own.
 //!
+//! The `bwMode` of a graphic frame and of a group changes nothing, `hidden` included: a table is
+//! drawn as `gray` draws a shape, its borders in their `L`, a chart as no mode does, its lines
+//! black, and a group's children by their own modes. Nor does an `a15:backgroundPr` (`bwMode`,
+//! `bwPure`, `bwNormal`) of a picture or of `p:bgPr`.
+//!
 //! Glyph runs and warped text are the element's text; every other path is its fill or line by
 //! the paint it takes. A filter's own colours (a shadow's, a glow's) are kept.
 
@@ -366,5 +371,76 @@ mod tests {
         paints(&colour.list.items, &mut out);
         assert_eq!(hex(&out[0].1), "5B9BD5");
         assert_eq!(out.len(), 9, "four shapes and the background");
+    }
+
+    /// A frame's own `bwMode` changes nothing: a table's fills and borders are in their grey
+    /// under every mode, `hidden` included (`bw-modes`, slide 2 of `frames`).
+    #[test]
+    fn a_table_is_drawn_in_its_greys_whatever_mode_its_frame_states() {
+        use crate::slide::{RenderOptions, render_slide};
+        use crate::table::tests::{frame_at, tbl, tc};
+        use crate::test_support::Fixture;
+        let border = |tag: &str, hex: &str| {
+            format!(
+                r#"<a:{tag} w="38100"><a:solidFill><a:srgbClr val="{hex}"/></a:solidFill></a:{tag}>"#
+            )
+        };
+        let cell = tc(
+            "",
+            &format!(
+                r#"<a:tcPr>{}{}{}{}<a:solidFill><a:srgbClr val="4472C4"/></a:solidFill></a:tcPr>"#,
+                border("lnL", "FF0000"),
+                border("lnR", "FF0000"),
+                border("lnT", "00B050"),
+                border("lnB", "00B050")
+            ),
+        );
+        let table = tbl(">", &[80], &[(40, vec![cell])]);
+        let grey = RenderOptions {
+            colour: ColourMode::Grayscale,
+            ..RenderOptions::default()
+        };
+        for mode in [
+            "",
+            "clr",
+            "invGray",
+            "blackWhite",
+            "black",
+            "white",
+            "hidden",
+        ] {
+            let attr = if mode.is_empty() {
+                String::new()
+            } else {
+                format!(r#" bwMode="{mode}""#)
+            };
+            let f = Fixture {
+                slide: frame_at((10, 10), &table).replacen(
+                    "<p:graphicFrame>",
+                    &format!("<p:graphicFrame{attr}>"),
+                    1,
+                ),
+                ..Fixture::default()
+            };
+            let drawn = render_slide(&f.deck(), 0, &grey).expect("drawn");
+            let mut out = Vec::new();
+            paints(&drawn.list.items, &mut out);
+            let greys = |filled: bool| {
+                let mut greys: Vec<u8> = out
+                    .iter()
+                    .filter(|(fill, _)| *fill == filled)
+                    .map(|(_, c)| grey(*c))
+                    .collect();
+                greys.sort_unstable();
+                greys.dedup();
+                greys
+            };
+            assert_eq!(
+                greys(true),
+                [0x6E, 0xFF],
+                "{mode}: the cell and the background"
+            );
+            assert_eq!(greys(false), [0x36, 0x84], "{mode}: the borders");
+        }
     }
 }
