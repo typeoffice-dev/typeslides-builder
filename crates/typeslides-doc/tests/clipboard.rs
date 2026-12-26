@@ -331,6 +331,19 @@ fn glued_shapes_name_each_other_by_key() {
     assert!(read.findings.is_empty(), "{:?}", read.findings);
 }
 
+/// The names PowerPoint gave the elements it copied stay behind: the elements are named by their
+/// numbers where they are pasted.
+#[test]
+fn names_nobody_wrote_stay_behind() {
+    for name in ["group-linked", "autoshape", "picture", "chart"] {
+        let imported = import_clip(&clip("drawing", name), &ImportOptions::default())
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        for element in &imported.elements {
+            assert!(!element.contains("name="), "{name}: {element}");
+        }
+    }
+}
+
 #[test]
 fn a_clip_brings_the_files_its_elements_name() {
     let picture = import_clip(&clip("drawing", "picture"), &literal()).expect("the clip imports");
@@ -394,4 +407,17 @@ fn the_web_slides_data_imports_as_the_package_it_carries() {
         .expect("UTF-8")
         .replace("\"isDataCompressed\":false", "\"isDataCompressed\":true");
     assert!(import_clip(compressed.as_bytes(), &literal()).is_err());
+}
+
+#[test]
+fn a_slide_jump_names_a_slide_that_stands_for_its_number() {
+    let read = import_clip(&clip("drawing", "hyperlinks"), &literal()).expect("the clip imports");
+    let (key, number) = read.jumps.first_key_value().expect("a slide jumped to");
+    assert_eq!((read.jumps.len(), *number), (1, 1));
+    let code = read.elements.concat();
+    assert!(code.contains(&format!("\"slide:{key}\"")), "{code}");
+    let built = build(&read.imported.files, ENTRY, None).expect("the clip's deck builds");
+    let deck = &DeckModel::of(&built).deck;
+    assert_eq!(deck.slides[1].key, *key);
+    assert!(tree(&deck.slides[1].slide).is_empty());
 }

@@ -5,11 +5,12 @@
 
 use crate::DeckError;
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use base64::Engine;
 use serde::Deserialize;
 use typecore_registry::{Child, Node};
-use typeslides_pptx::clipboard::{ClipError, ClipKind, read_clip_with};
+use typeslides_pptx::clipboard::{ClipError, ClipKind, read_clip_into};
 
 use super::{ImportOptions, Imported, import_tree};
 use typecore_doc::DocError;
@@ -33,10 +34,10 @@ struct WebSlides {
 pub struct ImportedClip {
     pub kind: ClipKind,
     /// The deck folder the clip imports as: for slides, the copied slides with their layouts,
-    /// masters and the files they refer to; for shapes and a table, a deck of one slide on a
-    /// blank layout holding them, its master's theme the source's colors and fonts.
+    /// masters and the files they refer to; for shapes and a table, a deck whose first slide
+    /// holds them, on a blank layout whose master's theme takes the source's colors and fonts.
     pub imported: Imported,
-    /// For shapes and a table, the JSX of each element of that one slide, in order, keyed as
+    /// For shapes and a table, the JSX of each element of that slide, in order, keyed as
     /// the import keys every element (unique within the clip; a key the target slide already
     /// uses is the inserting editor's to change). Empty for slides.
     pub elements: Vec<String>,
@@ -44,6 +45,10 @@ pub struct ImportedClip {
     pub imports: String,
     /// The files `elements` refer to, by deck path: pictures, chart workbooks, diagram parts.
     pub files: Files,
+    /// The slides of the presentation the clip was copied from that `elements` jump to: the key
+    /// each jump names (`slide:<key>`), and that slide's number there. In the deck the clip
+    /// imports as a blank slide stands for each.
+    pub jumps: BTreeMap<String, i64>,
     /// What reading the clip found and left out, one line each: a connector's glue to a shape
     /// the clip does not hold.
     pub findings: Vec<String>,
@@ -55,7 +60,17 @@ pub struct ImportedClip {
 /// The JSON a browser gives a page under [`WEB_SLIDES`] is read as the slides package it
 /// carries. The kind is read from the package, not taken from the type's name.
 pub fn import_clip(bytes: &[u8], options: &ImportOptions) -> Result<ImportedClip, DocError> {
-    let clip = read_clip_with(&package_bytes(bytes)?, &options.limits)
+    import_clip_into(bytes, options, None)
+}
+
+/// As [`import_clip`], for a paste into a presentation of `slides` slides (none: of any number):
+/// a jump of the elements to a later one goes nowhere.
+pub fn import_clip_into(
+    bytes: &[u8],
+    options: &ImportOptions,
+    slides: Option<usize>,
+) -> Result<ImportedClip, DocError> {
+    let clip = read_clip_into(&package_bytes(bytes)?, &options.limits, slides)
         .map_err(|e| DocError::from(DeckError::Clip(e)))?;
     // Shapes and a table go into a slide of another deck, whose shared styles and components
     // they cannot name: their elements share no value among them (R12 off). Slides arrive
@@ -67,6 +82,8 @@ pub fn import_clip(bytes: &[u8], options: &ImportOptions) -> Result<ImportedClip
         } else {
             usize::MAX
         },
+        // The deck a clip goes to has none of the components made of repeated elements.
+        form_repeat: usize::MAX,
         ..options.clone()
     };
     let (mut imported, root) = import_tree(&clip.package, &options)?;
@@ -78,21 +95,23 @@ pub fn import_clip(bytes: &[u8], options: &ImportOptions) -> Result<ImportedClip
             elements: Vec::new(),
             imports: String::new(),
             files: Files::new(),
+            jumps: BTreeMap::new(),
             findings: clip.findings,
         });
     }
-    let slide = root
-        .children
-        .iter()
-        .find_map(|c| match c {
-            Child::Node(n) if n.component == "Slide" => Some(n),
-            _ => None,
-        })
-        .ok_or_else(|| {
-            DocError::from(DeckError::Clip(ClipError::NotAClip(
-                "the clip's deck holds no slide".into(),
-            )))
-        })?;
+    let mut slides = root.children.iter().filter_map(|c| match c {
+        Child::Node(n) if n.component == "Slide" => Some(n),
+        _ => None,
+    });
+    let slide = slides.next().ok_or_else(|| {
+        DocError::from(DeckError::Clip(ClipError::NotAClip(
+            "the clip's deck holds no slide".into(),
+        )))
+    })?;
+    let jumps = slides
+        .zip(&clip.jumps)
+        .filter_map(|(slide, number)| Some((slide.key.clone()?, *number)))
+        .collect();
     let nodes: Vec<Node> = slide
         .children
         .iter()
@@ -119,6 +138,7 @@ pub fn import_clip(bytes: &[u8], options: &ImportOptions) -> Result<ImportedClip
         elements,
         imports,
         files,
+        jumps,
         findings: clip.findings,
     })
 }

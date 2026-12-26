@@ -5,10 +5,13 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use typecore_model::relationship::{ProductTarget, RelTarget};
 use typecore_model::schema::a;
+use typecore_package::ReadLimits;
+use typeslides_model::deck::SLIDE_RELATIONSHIP;
 use typeslides_model::read_part;
 use typeslides_model::schema::p;
-use typeslides_pptx::clipboard::{ClipKind, read_clip};
+use typeslides_pptx::clipboard::{ClipKind, read_clip, read_clip_into};
 
 fn clips() -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/powerpoint-probes/clipboard/clips")
@@ -187,9 +190,8 @@ fn glue(elements: &mut [p::GroupShapeChoiceChoice], map: &BTreeMap<i64, i64>) {
 }
 
 /// The drawing clips whose paste PowerPoint changes only by placement, numbering and names.
-/// `group` is left out: PowerPoint fits a pasted group's box to its members, and the copied
-/// group's box was larger. `hyperlinks` is left out: PowerPoint resolves a slide jump's
-/// `num` to a slide of the deck it pastes into, which a clip read alone has none of.
+/// `hyperlinks` is left out: PowerPoint resolves a slide jump's `num` to a slide of the deck it
+/// pastes into, which a clip read alone has none of.
 const AS_PASTED: &[&str] = &[
     "text",
     "autoshape",
@@ -201,6 +203,7 @@ const AS_PASTED: &[&str] = &[
     "chart",
     "smartart",
     "connector",
+    "group",
     "group-linked",
 ];
 
@@ -256,6 +259,38 @@ fn glue_to_a_shape_outside_the_clip_is_left_out_and_said() {
         "{slide}"
     );
     assert!(inside.findings.is_empty(), "{:?}", inside.findings);
+}
+
+#[test]
+fn a_blank_slide_stands_for_each_slide_the_elements_jump_to() {
+    let read = read_clip(&clip("drawing", "hyperlinks")).expect("the clip reads");
+    assert_eq!(read.jumps, [1]);
+    let deck = typeslides_pptx::disassemble(&typeslides_pptx::read(&read.package).unwrap())
+        .unwrap()
+        .deck;
+    let [elements, jumped] = deck.slides.as_slice() else {
+        panic!("two slides: {}", deck.slides.len());
+    };
+    let to: Vec<&RelTarget> = elements
+        .rels
+        .iter()
+        .filter(|r| r.kind == SLIDE_RELATIONSHIP)
+        .map(|r| &r.target)
+        .collect();
+    let named = RelTarget::Product(ProductTarget::Unit(jumped.key.clone()));
+    assert_eq!(to, [&named]);
+
+    // A presentation without the slide: the jump goes nowhere.
+    let limits = ReadLimits::default();
+    let later =
+        read_clip_into(&clip("drawing", "hyperlinks"), &limits, Some(0)).expect("the clip reads");
+    assert!(later.jumps.is_empty(), "{:?}", later.jumps);
+    let parts = parts(&later.package);
+    let slide = String::from_utf8_lossy(&parts["ppt/slides/slide1.xml"]).into_owned();
+    assert!(slide.contains("ppaction://noaction"), "{slide}");
+
+    let none = read_clip(&clip("drawing", "text")).expect("the clip reads");
+    assert!(none.jumps.is_empty(), "{:?}", none.jumps);
 }
 
 #[test]

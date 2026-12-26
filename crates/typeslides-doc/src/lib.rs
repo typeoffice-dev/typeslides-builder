@@ -67,8 +67,9 @@ pub use hidden::{HiddenError, slides_hidden_patches};
 pub use import::{
     ImportForm, ImportMetrics, ImportOptions, ImportReport, Imported, ImportedClip, Normalisations,
     RewriteCount, WEB_SLIDES, default_master, default_page_master, default_page_placeholder,
-    default_placeholder, import_against, import_clip, import_pptx, import_pptx_deferred,
-    import_pptx_with, import_pptx_with_options, inserted_layout_name, inserted_theme_name,
+    default_placeholder, import_against, import_clip, import_clip_into, import_pptx,
+    import_pptx_deferred, import_pptx_with, import_pptx_with_options, inserted_layout_name,
+    inserted_theme_name,
 };
 pub use ink::{INK_FOLDER, InkChange, InkEdit, InkEditError, ink_box, ink_part, slide_ink_edit};
 pub use layout::{
