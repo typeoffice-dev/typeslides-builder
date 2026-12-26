@@ -352,7 +352,7 @@ pub(crate) fn state(
     let mut pending: Vec<Pending<'_>> = steps
         .iter()
         .flat_map(|started| {
-            started.times().flat_map(|(behaviour, t)| {
+            started.times().flat_map(move |(behaviour, t)| {
                 pieces(targets, &behaviour.target).map(move |(id, target)| Pending {
                     rank: started.rank,
                     t,
