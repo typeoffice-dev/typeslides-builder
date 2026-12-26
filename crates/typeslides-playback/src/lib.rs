@@ -412,7 +412,8 @@ impl SlideTimeline {
             step.behaviours
                 .iter()
                 .filter_map(move |b| match &b.action {
-                    // A play command lasts the file's length as PowerPoint writes it; the
+                    // A play command lasts the file's length as PowerPoint writes it, and a ms
+                    // where it does not know it, as in a recording of PowerPoint for Mac; the
                     // others last a ms (`togglePause`, `pause`, `stop`).
                     timeline::Action::Command(call) => Some(TimedCall {
                         place,
@@ -420,7 +421,7 @@ impl SlideTimeline {
                         spid: b.target.clone(),
                         call: *call,
                         length: match call {
-                            MediaCall::PlayFrom(_) => b.time.own().simple,
+                            MediaCall::PlayFrom(_) => b.time.own().simple.filter(|ms| *ms > 1.0),
                             _ => None,
                         },
                     }),

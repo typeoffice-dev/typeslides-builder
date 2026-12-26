@@ -668,6 +668,45 @@ fn a_narration_plays_only_when_the_show_plays_narrations() {
 }
 
 #[test]
+fn a_narration_whose_play_command_states_a_millisecond_plays_to_the_end_of_its_file() {
+    // The play command PowerPoint for Mac writes for a recording.
+    let nodes = r#"<p:audio isNarration="1"><p:cMediaNode vol="80000" showWhenStopped="0"><p:cTn id="90" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="4"/></p:tgtEl></p:cMediaNode></p:audio>"#;
+    let play = call(10, 4, "playFrom(0.0)", 1, "afterEffect");
+    let d = media_deck(
+        &video(4, r#"<p14:trim end="500"/>"#, ""),
+        "",
+        &timing(&[play], nodes),
+    );
+    let tl = SlideTimeline::read(&d, 0).expect("reads");
+    let playing = || {
+        let mut clock = MediaClock::new(true);
+        clock.enter(0, SlideSound::read(&d, 0), tl.media_calls(), 0);
+        clock.step(1, 0);
+        assert!(
+            matches!(
+                player(&clock.advance(100))[..],
+                [PlayerCommand::Start { .. }]
+            ),
+            "it starts, and nothing stops it"
+        );
+        clock
+    };
+    // Its file ends where its player says.
+    let mut clock = playing();
+    assert!(player(&clock.advance(3000)).is_empty());
+    clock.ended(&id("4"), 3400);
+    assert!(clock.states(3400).is_empty());
+    // The length the player reports ends it less its trim.
+    let mut clock = playing();
+    clock.set_length(&id("4"), 4000.0);
+    assert!(player(&clock.advance(3400)).is_empty());
+    assert!(matches!(
+        player(&clock.advance(3500))[..],
+        [PlayerCommand::Stop { .. }]
+    ));
+}
+
+#[test]
 fn a_media_object_hidden_while_stopped_is_drawn_while_its_play_command_plays() {
     let d = media_deck(
         &video(4, "", ""),

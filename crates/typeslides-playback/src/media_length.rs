@@ -132,9 +132,8 @@ pub fn narration_end(deck: &Deck, index: usize) -> Option<u32> {
             let length = file
                 .and_then(|bytes| wav_length_ms(&bytes).or_else(|| mp4_length_ms(&bytes)))
                 .or_else(|| {
-                    // PowerPoint for Mac states 1 ms for a recording whatever its length.
-                    let stated = calls.iter().filter(|call| call.spid == narration.spid);
-                    stated.filter_map(|call| call.length).find(|ms| *ms > 1.0)
+                    let mut stated = calls.iter().filter(|call| call.spid == narration.spid);
+                    stated.find_map(|call| call.length)
                 })?;
             Some(length - narration.trim.0 - narration.trim.1)
         })
