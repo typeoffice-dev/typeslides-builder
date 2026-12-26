@@ -127,11 +127,31 @@ fn a_position_where_no_element_starts_answers_none_and_a_broken_source_its_synta
 
 #[test]
 fn the_runtime_positions_of_a_transformed_source_find_their_elements() {
-    // The position the transform hands the runtime for each element is where it starts.
+    // The table the transform hands the runtime holds the line and column each element starts and
+    // ends at, in the order of the source.
     let js = crate::find::transform("deck.tsx", DECK).unwrap();
-    for (needle, line) in [("<Slide", 4), ("<Shape frame", 5), ("<Shape>", 6)] {
-        assert!(js.contains(&format!("lineNumber: {line}")), "{js}");
-        let found = element_at("deck.tsx", DECK, &at(DECK, needle)).unwrap();
-        assert!(found.is_some(), "{needle}");
+    let table = js
+        .split_once("_positionsOf(\"deck.tsx\", [")
+        .and_then(|(_, rest)| rest.split_once(']'))
+        .expect("the table of positions")
+        .0;
+    let numbers: Vec<u32> = table
+        .split(',')
+        .map(|number| number.trim().parse().unwrap())
+        .collect();
+    let (rows, rest) = numbers.as_chunks::<4>();
+    assert!(rest.is_empty(), "{js}");
+    let needles = ["<Slide", "<Shape frame", "<Shape>"];
+    assert_eq!(rows.len(), needles.len(), "{js}");
+    for (&[line, column, end_line, end_column], needle) in rows.iter().zip(needles) {
+        let source = Source {
+            file: "deck.tsx".into(),
+            line,
+            column,
+            end_line,
+            end_column,
+        };
+        let found = element_at("deck.tsx", DECK, &source).unwrap().unwrap();
+        assert_eq!(found.range.start, DECK.find(needle).unwrap(), "{needle}");
     }
 }
