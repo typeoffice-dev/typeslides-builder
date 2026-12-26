@@ -80,6 +80,7 @@ mod soft;
 mod solid;
 mod sound;
 mod stage;
+mod standing;
 mod state;
 mod summary;
 mod targets;

@@ -309,6 +309,330 @@ fn a_change_played_again_starts_over_whatever_it_says_of_building_on_its_last_pl
     }
 }
 
+/// A behaviour of 2000 ms, starting `begin` ms into its effect: `name` the element, `values` its
+/// attributes, `inside` what follows its `p:cBhvr`, on the property `property`.
+fn over_two_seconds(name: &str, values: &str, property: &str, inside: &str, begin: u32) -> String {
+    format!(
+        r#"<p:{name} {values}><p:cBhvr><p:cTn id="{}" dur="2000" fill="hold"><p:stCondLst><p:cond delay="{begin}"/></p:stCondLst></p:cTn>{TARGET}<p:attrNameLst><p:attrName>{property}</p:attrName></p:attrNameLst></p:cBhvr>{inside}</p:{name}>"#,
+        20 + begin
+    )
+}
+
+/// What a turn states, in degrees (`from`, `to`, `by`), as `p:animRot` or as `p:anim`.
+type Turn<'a> = (&'a str, &'a [(&'a str, i64)]);
+
+/// Two turns, and what the shape stands at with the second after the first, as the second starts and
+/// at the end, and with both at once, at the start and at the end.
+type Turns<'a> = (Turn<'a>, Turn<'a>, (f64, f64), (f64, f64));
+
+fn turning((name, values): Turn<'_>, begin: u32) -> String {
+    let unit = if name == "animRot" { 60_000 } else { 1 };
+    let values: String = values
+        .iter()
+        .map(|(which, degrees)| format!(r#" {which}="{}""#, degrees * unit))
+        .collect();
+    over_two_seconds(name, &values, "style.rotation", "", begin)
+}
+
+#[test]
+fn of_two_turns_the_later_says_where_the_shape_stands_and_what_is_added_stays_on_top() {
+    // Each read from PowerPoint 16.114's movie (`testing/powerpoint-probes/time-dials`).
+    let rows: [Turns<'_>; 10] = [
+        (
+            ("animRot", &[("by", 60)]),
+            ("animRot", &[("to", 90)]),
+            (120.0, 150.0),
+            (0.0, 150.0),
+        ),
+        (
+            ("animRot", &[("to", 60)]),
+            ("animRot", &[("to", 90)]),
+            (60.0, 90.0),
+            (0.0, 90.0),
+        ),
+        (
+            ("animRot", &[("to", 60)]),
+            ("animRot", &[("by", 30)]),
+            (60.0, 90.0),
+            (0.0, 90.0),
+        ),
+        (
+            ("animRot", &[("by", 60)]),
+            ("animRot", &[("from", 10), ("to", 40)]),
+            (70.0, 100.0),
+            (10.0, 100.0),
+        ),
+        (
+            ("animRot", &[("to", 60)]),
+            ("animRot", &[("from", 10), ("by", 30)]),
+            (10.0, 40.0),
+            (10.0, 40.0),
+        ),
+        (
+            ("anim", &[("from", 0), ("to", 60)]),
+            ("animRot", &[("to", 90)]),
+            (60.0, 90.0),
+            (0.0, 90.0),
+        ),
+        (
+            ("animRot", &[("by", 60)]),
+            ("anim", &[("to", 90)]),
+            (120.0, 150.0),
+            (0.0, 150.0),
+        ),
+        (
+            ("anim", &[("from", 0), ("to", 60)]),
+            ("anim", &[("by", 30)]),
+            (60.0, 90.0),
+            (0.0, 90.0),
+        ),
+        (
+            ("anim", &[("by", 60)]),
+            ("anim", &[("to", 90)]),
+            (120.0, 150.0),
+            (0.0, 150.0),
+        ),
+        (
+            ("animRot", &[("from", 20), ("to", 60)]),
+            ("anim", &[("from", 10), ("to", 40)]),
+            (10.0, 40.0),
+            (10.0, 40.0),
+        ),
+    ];
+    for (first, second, after, together) in rows {
+        let turns = |begin: u32, ms: u32| {
+            let behaviours = turning(first, 0) + &turning(second, begin);
+            at(&played("emph", HOLD, &behaviours), ms).rot
+        };
+        let middle = |(from, to): (f64, f64)| (from + to) / 2.0;
+        for (begin, ms, turn) in [
+            (2000, 2000, after.0),
+            (2000, 3000, middle(after)),
+            (2000, 4000, after.1),
+            (0, 0, together.0),
+            (0, 1000, middle(together)),
+            (0, 2000, together.1),
+        ] {
+            let shown = turns(begin, ms);
+            assert!(
+                (shown - turn).abs() < 1e-9,
+                "{first:?}, {second:?} from {begin} at {ms}: {shown}, not {turn}"
+            );
+        }
+    }
+}
+
+#[test]
+fn of_two_stretches_the_later_says_the_size_and_a_factor_grows_what_stands() {
+    let stretch = |values: &[(&str, u32)], begin: u32| {
+        let points: String = values
+            .iter()
+            .map(|(name, percent)| format!(r#"<p:{name} x="{0}" y="{0}"/>"#, percent * 1000))
+            .collect();
+        over_two_seconds("animScale", "", "ppt_w", &points, begin)
+    };
+    for (first, second, after, together) in [
+        (
+            &[("by", 50)][..],
+            &[("to", 100)][..],
+            (0.5, 1.0),
+            (1.0, 1.0),
+        ),
+        (&[("to", 50)], &[("to", 100)], (0.5, 1.0), (1.0, 1.0)),
+        (&[("to", 50)], &[("by", 150)], (0.5, 0.75), (1.0, 0.75)),
+        (
+            &[("by", 50)],
+            &[("from", 80), ("to", 100)],
+            (0.8, 1.0),
+            (0.8, 1.0),
+        ),
+        (
+            &[("to", 50)],
+            &[("by", 125), ("from", 80)],
+            (0.8, 1.0),
+            (0.8, 1.0),
+        ),
+        (
+            &[("from", 80), ("to", 50)],
+            &[("to", 70)],
+            (0.5, 0.7),
+            (1.0, 0.7),
+        ),
+        (
+            &[("from", 80), ("to", 50)],
+            &[("from", 100), ("to", 70)],
+            (1.0, 0.7),
+            (1.0, 0.7),
+        ),
+    ] {
+        for (begin, ms, size) in [
+            (2000, 2000, after.0),
+            (2000, 4000, after.1),
+            (0, 0, together.0),
+            (0, 2000, together.1),
+        ] {
+            let behaviours = stretch(first, 0) + &stretch(second, begin);
+            let shown = at(&played("emph", HOLD, &behaviours), ms).scale;
+            assert!(
+                (shown.0 - size).abs() < 1e-9 && (shown.1 - size).abs() < 1e-9,
+                "{first:?}, {second:?} from {begin} at {ms}: {shown:?}, not {size}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_motion_path_counts_from_where_the_shape_rests_whatever_moved_it_before() {
+    let moving =
+        |(name, values): (&str, &str), begin| over_two_seconds(name, values, "ppt_x", "", begin);
+    let path_to_30 = ("animMotion", r#"origin="layout" path="M 0 0 L 0.3 0""#);
+    let path_to_40 = ("animMotion", r#"origin="layout" path="M 0 0 L 0.4 0""#);
+    let to_40 = ("anim", r#"to="0.4" calcmode="lin" valueType="num""#);
+    let to_60 = ("anim", r#"to="0.6" calcmode="lin" valueType="num""#);
+    let by_20 = ("anim", r#"by="0.2" calcmode="lin" valueType="num""#);
+    let place = |behaviours: &str, ms| {
+        let tl = played("emph", HOLD, behaviours);
+        at(&tl, ms).cx / tl.size.0
+    };
+    let rest = place(&moving(to_40, 0), 0);
+    // Where the middle stands, as a share of the slide's width: with the second move after the
+    // first, as it starts and at its end, and with both at once.
+    for (first, second, after, together) in [
+        (
+            path_to_30,
+            path_to_40,
+            (rest, rest + 0.4),
+            (rest, rest + 0.4),
+        ),
+        (to_40, path_to_30, (rest, rest + 0.3), (rest, rest + 0.3)),
+        (path_to_30, to_60, (rest + 0.3, 0.6), (rest, 0.6)),
+        (to_40, by_20, (0.4, 0.6), (rest, 0.6)),
+    ] {
+        for (begin, ms, stands) in [
+            (2000, 2000, after.0),
+            (2000, 4000, after.1),
+            (0, 0, together.0),
+            (0, 2000, together.1),
+        ] {
+            let shown = place(&(moving(first, 0) + &moving(second, begin)), ms);
+            assert!(
+                (shown - stands).abs() < 1e-9,
+                "{first:?}, {second:?} from {begin} at {ms}: {shown}, not {stands}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_property_without_its_mark_counts_from_where_the_shape_stands_as_the_change_begins() {
+    let through = |from: &str, to: &str, begin: u32| {
+        let points = format!(
+            r#"<p:tavLst><p:tav tm="0"><p:val><p:strVal val="{from}"/></p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="{to}"/></p:val></p:tav></p:tavLst>"#
+        );
+        let how = r#"calcmode="lin" valueType="num""#;
+        over_two_seconds("anim", how, "ppt_x", &points, begin)
+    };
+    let along = r#"origin="layout" path="M 0 0 L 0.3 0""#;
+    let path = over_two_seconds("animMotion", along, "ppt_x", "", 0);
+    let place = |behaviours: &str, ms| {
+        let tl = played("exit", HOLD, behaviours);
+        let shape = at(&tl, ms);
+        (shape.cx / tl.size.0, shape.w / tl.size.0)
+    };
+    let (rest, width) = place(&through("#ppt_x", "#ppt_x", 0), 0);
+    // The second is how PowerPoint writes a way out of the slide (`presetClass="exit"`).
+    for (from, to, starts, ends) in [
+        ("#ppt_x", "#ppt_x+0.1", rest, rest + 0.1),
+        ("ppt_x", "1+ppt_w/2", rest + 0.3, 1.0 + width / 2.0),
+        ("ppt_x", "ppt_x+0.2", rest + 0.3, rest + 0.5),
+    ] {
+        // After a path along three tenths of the slide, and halfway through it.
+        for (begin, starts) in [
+            (2000, starts),
+            (1000, starts - 0.15 * f64::from(starts > rest)),
+        ] {
+            let ends = if to.starts_with("ppt_x") {
+                starts + 0.2
+            } else {
+                ends
+            };
+            for (ms, stands) in [
+                (begin, starts),
+                (begin + 1000, (starts + ends) / 2.0),
+                (begin + 2000, ends),
+            ] {
+                let shown = place(&(path.clone() + &through(from, to, begin)), ms).0;
+                assert!(
+                    (shown - stands).abs() < 1e-9,
+                    "{from} to {to} from {begin} at {ms}: {shown}, not {stands}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_change_that_begins_as_another_ends_sets_out_from_its_end() {
+    // The widths of a boomerang's way out as PowerPoint writes them, neither kept once it is over.
+    let to = |width: &str, begin: u32| {
+        format!(
+            r#"<p:anim calcmode="lin" valueType="num"><p:cBhvr><p:cTn id="{}" dur="500"><p:stCondLst><p:cond delay="{begin}"/></p:stCondLst></p:cTn>{TARGET}<p:attrNameLst><p:attrName>ppt_w</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:strVal val="ppt_w"/></p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="{width}"/></p:val></p:tav></p:tavLst></p:anim>"#,
+            20 + begin
+        )
+    };
+    let tl = played("exit", HOLD, &(to("ppt_w*.05", 0) + &to("ppt_w/.05", 500)));
+    let whole = at(&tl, 0).w;
+    for (ms, share) in [(250, 0.525), (500, 0.05), (750, 0.525)] {
+        let shown = at(&tl, ms).w / whole;
+        assert!((shown - share).abs() < 1e-9, "{shown} at {ms}, not {share}");
+    }
+}
+
+#[test]
+fn a_turn_counts_from_the_one_the_shape_rests_at() {
+    let turned =
+        rect(2, (40, 40, 90, 90), "FFFFFF").replace("<a:xfrm>", r#"<a:xfrm rot="1800000">"#);
+    let points = r##"<p:tavLst><p:tav tm="0"><p:val><p:strVal val="#ppt_r"/></p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="#ppt_r+60"/></p:val></p:tav></p:tavLst>"##;
+    let set = r#"<p:to><p:strVal val="90"/></p:to>"#;
+    // As PowerPoint 16.114 showed one that rests at 30 degrees.
+    for (behaviour, start, end) in [
+        (turning(("animRot", &[("to", 90)]), 0), 30.0, 120.0),
+        (
+            turning(("anim", &[("from", 90), ("to", 0)]), 0),
+            120.0,
+            30.0,
+        ),
+        (
+            over_two_seconds(
+                "anim",
+                r#"calcmode="lin" valueType="num""#,
+                "ppt_r",
+                points,
+                0,
+            ),
+            30.0,
+            90.0,
+        ),
+        (
+            over_two_seconds("set", "", "style.rotation", set, 0),
+            120.0,
+            120.0,
+        ),
+    ] {
+        let effect = effect(10, 0, "emph", "clickEffect", &behaviour);
+        let timing = timing(&[vec![effect]]);
+        let deck = deck(&[slide_xml(&turned, "308080", "", &timing)]);
+        let tl = SlideTimeline::read(&deck, 0).expect("reads");
+        for (ms, turn) in [(0, start), (2000, end)] {
+            let shown = at(&tl, ms).rot;
+            assert!(
+                (shown - turn).abs() < 1e-9,
+                "{behaviour} at {ms}: {shown}, not {turn}"
+            );
+        }
+    }
+}
+
 /// The entrance numbered 34 as PowerPoint writes it: the shape comes from the left for 600 ms, then
 /// overshoots, leaning back and pressed together, and returns over 400 ms.
 #[test]

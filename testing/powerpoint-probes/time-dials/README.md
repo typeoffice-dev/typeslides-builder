@@ -339,6 +339,35 @@ paths, slants and changes of three values.
 - `accumulate="always"` changes nothing: a turn by 60 played twice goes from 0 to 60 both times, and with
   a reversal back to 0. Stretches, paths and `ppt_x` start over in the same way.
 
+### Two on one property
+
+`pairs.py` plays two behaviours of 2000 ms on one property, the second after the first, which holds, and
+both at once. `pairs.py --places` does so with paths, places and sizes, starts the second halfway
+through the first too, and plays paths, an entrance and an exit of one shape on clicks.
+
+- Values of a turn count from the shape's own, as `style.rotation`, `r`, `ppt_r` and `p:animRot` alike:
+  one that stands at 30 goes from 30 to 120 through 0 to 90, and `#ppt_r` is 0 (`turned-values`).
+- Turns: by 60 then to 90 goes from 120 to 150, by 60 then from 10 to 40 from 70 to 100, to 60 then to 90
+  from 60 to 90, from 20 to 60 then from 10 to 40 from 10 to 40. So one value is put, by the behaviour
+  that started last, and what `by` gives is added to it whichever came first. One that states only its
+  end sets out from the whole value at its start, the added part included; begun halfway through the
+  first, from the value just then.
+- At once, by 60 and to 90 go from 0 to 150, and of two with an end the later one alone shows. Neither
+  sets out from the other's start: a stretch from 80 to 50 % beside one to 70 % leaves 100 to 70 %.
+- Stretches: `by` multiplies the size there is (to 50 % then by 150 % ends at 75 %); one with an end
+  replaces it, a `by` before it included (by 50 % then to 100 % ends at 100 %).
+- Sizes and opacity go by the same rules. `ppt_w` states the size `p:animScale` stretches: stretched to
+  200 %, a change of `ppt_w` to 0.1 ends at 0.2 of the slide's width.
+- A motion path counts from where the shape rests, whatever moved it before: after one by 0.3 of the
+  slide's width, one by 0.4 goes from 0 to 0.4. That holds for `pathEditMode` `relative` and `fixed`,
+  for a second and a third click, after an entrance that moved `ppt_x` and with a turn in between.
+  `ppt_x` after a path sets out from where the path left the shape, and a path replaces `ppt_x`.
+- In a value, `#ppt_x` is where the shape rests and `ppt_x` where it stands as the behaviour begins:
+  after a path by 0.3, `ppt_x` to `1+ppt_w/2` leaves the slide from 0.3 on, and `ppt_x` to `ppt_x+0.2`
+  goes from 0.3 to 0.5, evenly. The movie shows the start one frame early while the shape moves.
+- A path and a change that puts `ppt_x`, begun at the same time, leave the shape with its middle on the
+  slide's upper edge. The playback leaves it at its height.
+
 ### Ranges of characters
 
 `letters.py` aims turns, growths, moves, fades and colours at `p:charRg` ranges of a text; `pieces`

@@ -40,7 +40,7 @@ use conditions::Standing;
 pub(crate) use iterate::MAX_COPIES;
 use reader::{Found, Reader, children, hidden_when_stopped};
 pub(crate) use spans::Span;
-pub(crate) use work::Copies;
+pub(crate) use work::{Copies, weight};
 
 /// Something of a slide's timing the playback reads and does not play.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -59,6 +59,18 @@ pub(crate) enum Value {
     Text(String),
     /// `p:clrVal`, resolved in the slide's palette.
     Colour(ResolvedColor),
+}
+
+impl Value {
+    /// Whether the value is told from what the shape stands at as the behaviour begins: it is that
+    /// itself, which stands for a start the behaviour does not state, or a formula that reads it.
+    fn follows_on(&self) -> bool {
+        match self {
+            Self::Number(n) => n.is_nan(),
+            Self::Formula(formula) => formula.follows_on(),
+            Self::Text(_) | Self::Colour(_) => false,
+        }
+    }
 }
 
 /// How an `p:anim` moves between its values.
@@ -186,6 +198,36 @@ pub(crate) struct Pair {
     pub y: f64,
 }
 
+impl Action {
+    /// Whether the behaviour reads what the shape stands at as it begins: it says where it ends and
+    /// not where it starts, or names a property without its mark (`ppt_x`).
+    pub(crate) fn follows_on(&self) -> bool {
+        match self {
+            Self::Set { value, .. } => value.follows_on(),
+            Self::Animate { keys, .. } => keys.iter().any(|k| {
+                let formula = k.formula.as_ref();
+                k.value.follows_on() || formula.is_some_and(Formula::follows_on)
+            }),
+            Self::Rotate { from, to, .. } => from.is_none() && to.is_some(),
+            Self::Scale { from, to, .. } => from.is_none() && to.is_some(),
+            _ => false,
+        }
+    }
+
+    /// Whether the behaviour changes a number of the shape: its place, its size, its turn, its
+    /// opacity.
+    pub(crate) fn moves(&self) -> bool {
+        matches!(
+            self,
+            Self::Set { .. }
+                | Self::Animate { .. }
+                | Self::Motion { .. }
+                | Self::Rotate { .. }
+                | Self::Scale { .. }
+        )
+    }
+}
+
 /// What a behaviour changes.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Action {
@@ -202,7 +244,7 @@ pub(crate) enum Action {
     /// for `transition="in"`, which shows the target as the filter runs, else it hides it.
     Filter { filter: FilterSpec, entering: bool },
     /// `p:animMotion`: the target moved along `path`, its curves flattened into points, in
-    /// slide fractions from where it stands, or (`from_slide`, `origin="parent"`) its centre
+    /// slide fractions from where it rests, or (`from_slide`, `origin="parent"`) its centre
     /// placed on the path's points measured from the slide's top left.
     Motion { path: Vec<Pair>, from_slide: bool },
     /// `p:animRot`: a turn from `from` to `to` or, without `to`, on by `by`, in degrees.
