@@ -10,7 +10,7 @@ use typecore_draw::{
     Affine, DisplayList, Filter, Group, ImageData, Input, Item, Mask, MaskKind, Opacity, Picture,
     Primitive, Rect, Stroke, Transfer,
 };
-use typecore_render::renderer::{copied_key, is_part_key};
+use typecore_render::renderer::copied_key;
 
 use crate::error::{PlaybackError, Skipped};
 use crate::filter::Reveal;
@@ -53,69 +53,23 @@ pub(crate) fn apply(
     if wraps.is_empty() {
         return Ok((out, skipped));
     }
-    let mut own = BTreeMap::new();
-    if wraps.keys().any(|key| is_part_key(key)) {
-        places(&list.items, Affine::IDENTITY, &wraps, &mut own);
-    }
     out.items = items(
         &list.items,
         Affine::IDENTITY,
-        &Wraps { wraps, own },
+        &wraps,
         &mut out,
         &mut skipped,
     )?;
     Ok((out, skipped))
 }
 
-/// What wraps the groups of a list.
-struct Wraps<'s> {
-    /// By the key of the group.
-    wraps: BTreeMap<&'s str, Wrap<'s>>,
-    /// The space each part of an element stands in, to the slide.
-    own: BTreeMap<&'s str, Affine>,
-}
-
-impl<'s> Wraps<'s> {
-    /// What wraps the group keyed `key`, standing in the space `at`, and the space its change is
-    /// worked out in. A copy of a part, which a shadow or a reflection draws, changes as the part
-    /// does in the part's own space: the shadow or the reflection then lays the changed part, a word
-    /// rising in the shape sinks in the reflection.
-    fn of(&self, key: &str, at: Affine) -> Option<(&Wrap<'s>, Affine)> {
-        let part = copied_key(key);
-        let wrap = self.wraps.get(part)?;
-        let space = match part == key {
-            true => at,
-            false => self.own.get(part).copied().unwrap_or(at),
-        };
-        Some((wrap, space))
-    }
-}
-
-/// The space each group of `items`, placed by `at`, stands in, of the parts `wraps` names.
-fn places<'s>(
-    items: &[Item],
-    at: Affine,
-    wraps: &BTreeMap<&'s str, Wrap<'s>>,
-    out: &mut BTreeMap<&'s str, Affine>,
-) {
-    for item in items {
-        let Item::Group(group) = item else { continue };
-        if let Some(key) = &group.key
-            && is_part_key(key.as_str())
-            && let Some((key, _)) = wraps.get_key_value(key.as_str())
-        {
-            out.insert(key, at);
-        }
-        places(&group.items, at.then(group.transform), wraps, out);
-    }
-}
-
 /// `items`, placed by `at` (their space to the slide), with each keyed group `wraps` names
-/// wrapped or left out; a mask image a filter draws goes into `images`' table.
+/// wrapped or left out, each copy of it an element drawn more than once holds too; a mask image a
+/// filter draws goes into `images`' table.
 fn items(
     items: &[Item],
     at: Affine,
-    wraps: &Wraps<'_>,
+    wraps: &BTreeMap<&str, Wrap<'_>>,
     images: &mut DisplayList,
     skipped: &mut Vec<Skipped>,
 ) -> Result<Vec<Item>, PlaybackError> {
@@ -128,11 +82,11 @@ fn items(
         let mut group = group.clone();
         let inner = at.then(group.transform);
         group.items = self::items(&group.items, inner, wraps, images, skipped)?;
-        let wrap = (group.key.as_ref()).and_then(|k| wraps.of(k.as_str(), at));
+        let wrap = (group.key.as_ref()).and_then(|k| wraps.get(copied_key(k.as_str())));
         match wrap {
             None => out.push(Item::Group(group)),
-            Some((w, _)) if !w.state.visible => {}
-            Some((w, at)) => {
+            Some(w) if !w.state.visible => {}
+            Some(w) => {
                 let key = (group.key.as_ref()).map(|k| copied_key(k.as_str()).to_owned());
                 match wrapped(Item::Group(group), at, w, images) {
                     Ok(item) => out.extend(item),

@@ -1,7 +1,8 @@
-//! Effects played on a part of an element whose drawing holds the part more than once: a shadow and
-//! a reflection are copies of a shape's body, its paragraphs, words and letters in them.
+//! Effects played on a part of an element that casts a shadow, a reflection or a glow, or that is
+//! drawn more than once.
 
-use typecore_draw::{Affine, DisplayList, Item, Point};
+use std::ops::Range;
+
 use typecore_render::renderer::copy_key;
 use typeslides_model::deck::Deck;
 use typeslides_model::read_part;
@@ -35,7 +36,7 @@ fn slide(tree: &str, clicks: &[Vec<String>]) -> Deck {
     deck(&[slide_xml(tree, "308080", "", &timing(clicks))])
 }
 
-/// Each way a shape's effects draw it, by name, and how many copies of its words it makes.
+/// Each way a shape's effects draw it, by name, and how many times its words are drawn again.
 fn dressed() -> Vec<(&'static str, String, usize)> {
     let shadow = |attributes: &str| {
         format!(r#"<a:outerShdw dist="127000" {attributes}>{BLACK}</a:outerShdw>"#)
@@ -45,19 +46,19 @@ fn dressed() -> Vec<(&'static str, String, usize)> {
     };
     let plain = shadow(r#"dir="0""#);
     vec![
-        ("outer shadow", text_with(&plain), 1),
+        ("outer shadow", text_with(&plain), 0),
         (
             "perspective shadow",
             text_with(&shadow(r#"dir="0" sy="23000" kx="-1200000" algn="bl""#)),
-            1,
+            0,
         ),
-        ("perspective preset shadow", text_with(&preset("shdw3")), 1),
+        ("perspective preset shadow", text_with(&preset("shdw3")), 0),
         ("preset shadow", text_with(&preset("shdw14")), 0),
-        ("reflection", text_with(REFLECTION), 1),
+        ("reflection", text_with(REFLECTION), 0),
         (
             "shadow and reflection",
             text_with(&format!("{plain}{REFLECTION}")),
-            2,
+            0,
         ),
         ("glow", text_with(GLOW), 0),
         ("soft edge", text_with(r#"<a:softEdge rad="63500"/>"#), 0),
@@ -71,7 +72,7 @@ fn dressed() -> Vec<(&'static str, String, usize)> {
         (
             "a group's shadow",
             grouped(&text_box(2, &["Alpha bravo", "Charlie"]), &plain),
-            1,
+            0,
         ),
         (
             "a group's glow and the shape's own",
@@ -81,13 +82,13 @@ fn dressed() -> Vec<(&'static str, String, usize)> {
         (
             "a group's shadow and the shape's own",
             grouped(&text_with(&plain), &plain),
-            3,
+            1,
         ),
     ]
 }
 
 #[test]
-fn a_part_of_a_text_comes_with_its_copies_in_a_shadow_and_a_reflection() {
+fn a_part_of_a_text_plays_once_and_once_more_where_the_shape_is_drawn_twice() {
     let by = |kind: &str| {
         fade_by(
             10,
@@ -111,7 +112,7 @@ fn a_part_of_a_text_comes_with_its_copies_in_a_shadow_and_a_reflection() {
                 "word" => word_key(shape, 0, 0, 0),
                 _ => letter_key(shape, 0, 0),
             };
-            // Its own group and as many copies of it as the effects make, and none past them.
+            // Its own group, and a copy only where the shape and its group have effects of their own.
             let shown = |step| {
                 let played = play(&frame, &tl, &At::step(step, 1000)).expect("plays");
                 assert!(
@@ -129,86 +130,106 @@ fn a_part_of_a_text_comes_with_its_copies_in_a_shadow_and_a_reflection() {
     }
 }
 
-/// The change laid on the group of `list` keyed `key`, in the space the group stands in.
-fn change(list: &DisplayList, key: &str) -> Affine {
-    let mut found = None;
-    for item in &list.items {
-        item.visit(&mut |i| {
-            if let Item::Group(outer) = i
-                && let [Item::Group(inner)] = outer.items.as_slice()
-                && inner.key.as_ref().is_some_and(|k| k.as_str() == key)
-            {
-                found = Some(outer.transform);
-            }
-            Ok(())
-        })
-        .expect("visits");
-    }
-    found.expect("the group is held")
+/// The slide of `d` drawn whole, its text in no groups for playback.
+fn whole(d: &Deck) -> (Vec<u8>, u32, u32) {
+    let frame = paragraph_tests::rest(d, 0, false);
+    let r = typecore_raster::render(&frame.list, &frame.faces, 1.0).expect("rasters");
+    (r.premultiplied().to_vec(), r.width(), r.height())
+}
+
+/// The pixels of `(rows, columns)` of a picture.
+fn cut((pixels, width, _): &(Vec<u8>, u32, u32), rows: Range<u32>, columns: Range<u32>) -> Vec<u8> {
+    let at = |y: u32, x: u32| ((y * width + x) * 4) as usize;
+    let row = |y| &pixels[at(y, columns.start)..at(y, columns.end)];
+    rows.flat_map(row).copied().collect()
+}
+
+/// A text box low enough that its reflection lies on the slide, two paragraphs in it, with `effects`.
+/// The words stand left of `LEFT` and above `MIRROR`.
+fn low(effects: &str) -> String {
+    let height = |points: i32| format!(r#"cy="{}""#, points * 12_700);
+    text_with(effects).replace(&height(420), &height(180))
+}
+
+const LEFT: u32 = 700;
+const MIRROR: u32 = 320;
+
+/// A shadow clear to the right of the words, sharp.
+fn aside() -> String {
+    format!(r#"<a:outerShdw blurRad="0" dist="6350000" dir="0">{BLACK}</a:outerShdw>"#)
 }
 
 #[test]
-fn a_paragraph_moves_in_its_reflection_as_it_moves_in_the_shape() {
+fn a_shadow_and_a_reflection_stand_whole_while_the_paragraphs_come() {
+    let clicks = [
+        vec![fade_paragraph(10, 2, 0)],
+        vec![fade_paragraph(20, 2, 1)],
+    ];
+    let blank = whole(&slide("", &[]));
+    for (name, effects) in [("shadow", aside()), ("reflection", REFLECTION.to_owned())] {
+        let d = slide(&low(&effects), &clicks);
+        let tl = SlideTimeline::read(&d, 0).expect("reads");
+        let frame = rest(&d, 0, &tl);
+        let at = |step, ms| raster(&play(&frame, &tl, &At::step(step, ms)).expect("plays"));
+        let all = whole(&d);
+        let (width, height) = (all.1, all.2);
+        // Where the words stand, and where their shadow or their reflection does.
+        let (words, cast) = match name {
+            "shadow" => ((0..height, 0..LEFT), (0..height, LEFT..width)),
+            _ => ((0..MIRROR, 0..width), (MIRROR..height, 0..width)),
+        };
+        let of = |picture: &_, (rows, columns): &(Range<u32>, Range<u32>)| {
+            cut(picture, rows.clone(), columns.clone())
+        };
+        assert!(of(&all, &cast) != of(&blank, &cast), "{name} is drawn");
+        for (step, ms) in [(0, 0), (1, 400), (1, 1000), (2, 700)] {
+            let here = at(step, ms);
+            assert!(of(&here, &cast) == of(&all, &cast), "{name}, {step} {ms}");
+        }
+        assert!(of(&at(0, 0), &words) == of(&blank, &words), "{name}");
+        assert!(at(2, 1000) == all, "{name}, the slide at rest");
+    }
+}
+
+#[test]
+fn a_paragraph_moves_away_from_its_reflection() {
     let target = paragraphs(2, 0, 0);
-    let down = effect(
+    let up = effect(
         10,
         42,
         "path",
         "clickEffect",
         &format!(
-            r#"<p:animMotion origin="layout" path="M 0 0 L 0 0.25 E" pathEditMode="relative"><p:cBhvr><p:cTn id="11" dur="1000" fill="hold"/>{target}<p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr></p:animMotion>"#
+            r#"<p:animMotion origin="layout" path="M 0 0 L 0.2 0 E" pathEditMode="relative"><p:cBhvr><p:cTn id="11" dur="1000" fill="hold"/>{target}<p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr></p:animMotion>"#
         ),
     );
-    let d = slide(&text_with(REFLECTION), &[vec![down]]);
+    let d = slide(&low(REFLECTION), &[vec![up]]);
     let tl = SlideTimeline::read(&d, 0).expect("reads");
     let frame = rest(&d, 0, &tl);
-    let own = paragraph_key(&tl.targets()["2"].key, 0);
-    let played = play(&frame, &tl, &At::step(1, 1000)).expect("plays");
-    let list = played.frame.list;
-    let moved = change(&list, &own);
-    assert!(
-        (moved.apply(Point::new(0.0, 0.0)).y - 0.25 * list.bounds().height).abs() < 0.01,
-        "{moved:?}"
-    );
-    // The reflection turns the shape over, so the same change in it is a move up on the slide.
-    assert_eq!(change(&list, &copy_key(&own, 1)), moved);
+    let moved = raster(&play(&frame, &tl, &At::step(1, 1000)).expect("plays"));
+    let all = whole(&d);
+    let below = |picture| cut(picture, MIRROR..all.2, 0..all.1);
+    let above = |picture| cut(picture, 0..MIRROR, 0..all.1);
+    assert!(above(&moved) != above(&all), "the words move");
+    assert!(below(&moved) == below(&all), "their reflection stays");
 }
 
-/// The pixels of the only slide of `d` drawn whole, its text in no groups for playback.
-fn whole(d: &Deck) -> Vec<u8> {
-    let frame = paragraph_tests::rest(d, 0, false);
-    let r = typecore_raster::render(&frame.list, &frame.faces, 1.0).expect("rasters");
-    r.premultiplied().to_vec()
+/// The most a channel of two pictures differs.
+fn furthest(a: &(Vec<u8>, u32, u32), b: &(Vec<u8>, u32, u32)) -> u8 {
+    let far = a.0.iter().zip(&b.0).map(|(a, b)| a.abs_diff(*b));
+    far.max().unwrap_or_default()
 }
 
 #[test]
-fn a_list_by_paragraph_draws_the_words_that_have_come_and_their_shadows_alone() {
-    let shadow = format!(r#"<a:outerShdw dist="127000" dir="0">{BLACK}</a:outerShdw>"#);
-    let list = |lines: &[&str], effects: &str| {
-        text_box(2, lines).replace(
-            "</p:spPr>",
-            &format!("<a:effectLst>{effects}</a:effectLst></p:spPr>"),
-        )
-    };
-    for effects in [shadow.as_str(), REFLECTION] {
-        let clicks = [
-            vec![fade_paragraph(10, 2, 0)],
-            vec![fade_paragraph(20, 2, 1)],
-        ];
-        let d = slide(&list(&["Alpha", "Bravo"], effects), &clicks);
+fn a_shape_drawn_in_parts_is_the_shape_drawn_whole() {
+    let come = || vec![fade_paragraph(10, 2, 0)];
+    for (name, tree, _) in dressed() {
+        let d = slide(&tree, &[come()]);
         let tl = SlideTimeline::read(&d, 0).expect("reads");
         let frame = rest(&d, 0, &tl);
-        let pixels = |step| raster(&play(&frame, &tl, &At::step(step, 1000)).expect("plays")).0;
-        assert!(
-            pixels(0) == whole(&slide("", &[])),
-            "no word and no shadow before the first click"
-        );
-        assert!(pixels(2) == whole(&d), "the slide at rest after the last");
-        // A reflection fades over the whole text's height, the lines still to come included.
-        if effects == shadow {
-            let first = whole(&slide(&list(&["Alpha", ""], effects), &[]));
-            assert!(pixels(1) == first, "the first line and its shadow alone");
-        }
+        let last = raster(&play(&frame, &tl, &At::step(1, 1000)).expect("plays"));
+        let far = furthest(&last, &whole(&d));
+        assert!(far <= 1, "{name}: {far} levels");
     }
 }
 
@@ -226,8 +247,7 @@ fn a_shadowed_shape_stands_while_a_paragraph_of_another_comes() {
         .frame
         .list;
     assert!(!holds(&list, &paragraph_key(shape, 0)));
-    let other = paragraph_key("slides/slide1/1", 0);
-    assert!(holds(&list, &other) && holds(&list, &copy_key(&other, 1)));
+    assert!(holds(&list, &paragraph_key("slides/slide1/1", 0)));
 }
 
 #[test]
