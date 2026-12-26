@@ -644,12 +644,15 @@ impl Builder<'_> {
     fn check<T: Element>(&mut self, node: &Node, key: &str, value: &T, xml: &str) {
         let mut missing = Vec::new();
         value.missing_required(&mut missing);
-        for waived in formula_refs(xml) {
-            if let Some(i) = missing.iter().position(|m| m == waived) {
-                missing.remove(i);
-            }
+        let mut waived: BTreeMap<&str, usize> = BTreeMap::new();
+        for entry in formula_refs(xml) {
+            *waived.entry(entry).or_default() += 1;
         }
         for m in missing {
+            if let Some(left) = waived.get_mut(m.as_str()).filter(|left| **left > 0) {
+                *left -= 1;
+                continue;
+            }
             self.finding(
                 Code::RequiredMissing,
                 node,

@@ -15,10 +15,11 @@ const CUSTOM_SHOW: &str = "ppaction://customshow?id=";
 /// The custom show ids the links of a part written as `xml` name, in order, each once.
 pub(crate) fn show_ids_in(xml: &str) -> Vec<i64> {
     let mut out = Vec::new();
+    let mut met = BTreeSet::new();
     for rest in xml.split(CUSTOM_SHOW).skip(1) {
         let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
         if let Ok(id) = digits.parse::<i64>()
-            && !out.contains(&id)
+            && met.insert(id)
         {
             out.push(id);
         }
