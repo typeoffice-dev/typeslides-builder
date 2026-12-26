@@ -6,6 +6,7 @@ use typecore_ooxml::read_fragment;
 use typeslides_model::deck::Deck;
 use typeslides_model::schema::p;
 
+use crate::planes_tests::{self, boxed};
 use crate::tests::{black_then_white, deck, raster, rest, share_of_b, slide_xml};
 use crate::transition::Toward;
 use crate::{
@@ -70,6 +71,21 @@ fn the_measured_curves_and_the_fitted_models_report_as_measured() {
     ] {
         assert!(!black_then_white(body).2.approximated(), "{body}");
     }
+}
+
+#[test]
+fn a_combs_bands_move_off_an_incoming_slide_that_stands_still() {
+    // Half way the middle band has gone 0.288 of the width to the left: the incoming slide's box,
+    // from a quarter to three quarters of the width, shows from there to its own right side.
+    let shown = boxed(r#"<p:comb/>"#);
+    let found = planes_tests::shares(&shown, 500, &[(0.73, 0.5), (0.7, 0.5), (0.97, 0.5)]);
+    assert!(
+        found[0] > 0.98 && found[1] < 0.02 && found[2] < 0.02,
+        "{found:?}"
+    );
+    // No line between two bands that have not moved.
+    let still = shares(r#"<p:comb/>"#, 10, &[(0.5, 1.0 / 7.0), (0.5, 3.0 / 7.0)]);
+    assert!(still.iter().all(|&s| s < 0.02), "{still:?}");
 }
 
 #[test]

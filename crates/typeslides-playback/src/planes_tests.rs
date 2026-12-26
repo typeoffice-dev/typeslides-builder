@@ -25,7 +25,11 @@ fn whites_across(
 }
 
 /// The same of a transition that may be reported as approximated, which its picture then says too.
-fn shares((a, b, t): &(Frame, Frame, Transition), ms: u32, points: &[(f64, f64)]) -> Vec<f64> {
+pub(crate) fn shares(
+    (a, b, t): &(Frame, Frame, Transition),
+    ms: u32,
+    points: &[(f64, f64)],
+) -> Vec<f64> {
     let played = transition(a, b, t, ms).expect("composes");
     played.frame.list.validate().expect("a valid list");
     assert_eq!(
@@ -52,7 +56,7 @@ fn near(found: &[f64], expected: &[f64]) {
 }
 
 /// A black slide, then a black one with a white box over its middle half each way.
-fn boxed(body: &str) -> (Frame, Frame, Transition) {
+pub(crate) fn boxed(body: &str) -> (Frame, Frame, Transition) {
     let tree = r#"<p:sp><p:nvSpPr><p:cNvPr id="2" name="box"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="3048000" y="1714500"/><a:ext cx="6096000" cy="3429000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>"#;
     let d = deck(&[
         slide_xml("", "000000", "", ""),

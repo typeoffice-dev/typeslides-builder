@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
     Affine, DisplayList, EdgeMode, Fill, FillRule, Group, Item, Mask, MaskKind, Opacity, Paint,
-    Path, PathEl, PathItem, Rect,
+    Path, PathEl, PathItem, Point, Rect, Warp, WarpCell,
 };
 use typecore_model::relationship::Relationship;
 use typeslides_model::deck::{Deck, Slide};
@@ -25,7 +25,6 @@ use typeslides_model::schema::{p, p14, p159};
 
 use crate::apply::picture_mask;
 use crate::error::PlaybackError;
-use crate::filter::Reveal;
 use crate::fitted::{self, Fitted};
 use crate::flip;
 use crate::layers::{black, layer};
@@ -38,7 +37,7 @@ use crate::targets::made_from;
 use crate::timeline::Unplayed;
 use crate::travel;
 use crate::{Frame, Played};
-use typecore_render::merge::{absorb, prefixed};
+use typecore_render::merge::absorb;
 
 /// A side a transition moves towards.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -985,9 +984,9 @@ fn soft_wipe(bounds: Rect, d: Toward, u: f64) -> Mask {
     mask_along(bounds, from, to, &points)
 }
 
-/// The comb: the slide in bands across (`horizontal`) or down, each pushing A out and B in as
-/// [`travel::comb`] says, the bands alternating in direction. Every band draws its own copies of
-/// the two slides, their keys prefixed with the band's.
+/// The comb: the outgoing slide in bands across (`horizontal`) or down, each moving off the
+/// incoming one, which stands in its place, as [`travel::comb`] says; the bands alternate in
+/// direction.
 fn comb(
     a: &[Item],
     b: &[Item],
@@ -996,52 +995,38 @@ fn comb(
     u: f64,
 ) -> Result<Vec<Item>, PlaybackError> {
     let count = travel::comb_bands(horizontal);
-    let mut items = Vec::new();
+    let n = f64::from(count);
+    let mut cells = Vec::with_capacity(2 * count as usize);
     for k in 0..count {
-        let n = f64::from(count);
-        let i = f64::from(k);
-        let (band, q, sign) = if horizontal {
-            let q = travel::comb(true, count - 1 - k, u);
-            let band = Rect::new(
-                bounds.x,
-                bounds.y + i * bounds.height / n,
-                bounds.width,
-                bounds.height / n,
-            );
-            (band, q, if k % 2 == 0 { 1.0 } else { -1.0 })
+        let rank = if horizontal { count - 1 - k } else { k };
+        let gone = travel::comb(horizontal, rank, u);
+        if gone >= 1.0 {
+            continue;
+        }
+        let (start, end) = (f64::from(k) / n, f64::from(k + 1) / n);
+        let onwards = (k % 2 == 0) == horizontal;
+        let by = if onwards { gone } else { -gone };
+        let ((left, right, top, bottom), (dx, dy)) = if horizontal {
+            ((0.0, 1.0, start, end), (by * bounds.width, 0.0))
         } else {
-            let q = travel::comb(false, k, u);
-            let band = Rect::new(
-                bounds.x + i * bounds.width / n,
-                bounds.y,
-                bounds.width / n,
-                bounds.height,
-            );
-            (band, q, if k % 2 == 1 { 1.0 } else { -1.0 })
+            ((start, end, 0.0, 1.0), (0.0, by * bounds.height))
         };
-        let (along, extent) = if horizontal {
-            ((1.0, 0.0), bounds.width)
-        } else {
-            ((0.0, 1.0), bounds.height)
-        };
-        let prefix = format!("band{k}/");
-        let copy = |items: &[Item], tag: &str| -> Result<Vec<Item>, PlaybackError> {
-            if k == 0 {
-                Ok(items.to_vec())
-            } else {
-                Ok(prefixed(items, &format!("{prefix}{tag}"))?)
-            }
-        };
-        let shift = |by: f64| Affine::translate(along.0 * by * extent, along.1 * by * extent);
-        let mut ga = Group::new(copy(a, "a/")?);
-        ga.transform = shift(sign * q);
-        let mut gb = Group::new(copy(b, "b/")?);
-        gb.transform = shift(-sign * (1.0 - q));
-        let g = Group {
-            clip: Some(Reveal::clip(Path::rect(band)?)),
-            ..Group::new(vec![Item::Group(ga), Item::Group(gb)])
-        };
-        items.push(Item::Group(g));
+        let from = [(left, top), (right, top), (right, bottom), (left, bottom)]
+            .map(|(x, y)| Point::new(bounds.x + x * bounds.width, bounds.y + y * bounds.height));
+        let to = from.map(|p| Point::new(p.x + dx, p.y + dy));
+        for [i, j, l] in [[0, 1, 2], [0, 2, 3]] {
+            cells.push(WarpCell {
+                from: [from[i], from[j], from[l]],
+                to: [to[i], to[j], to[l]],
+                shade: 0.0,
+            });
+        }
+    }
+    let mut items = b.to_vec();
+    if !cells.is_empty() {
+        // Cells of one warp leave no line between two bands, wherever their edges fall.
+        let bands = Warp::new(Group::new(a.to_vec()), bounds, cells)?;
+        items.push(Item::Warp(bands));
     }
     Ok(items)
 }
