@@ -138,6 +138,10 @@ pub(crate) fn draw<'a>(
     }
 
     let rows = grid.cells(table);
+    let (row_count, column_count) = (rows.len(), grid.columns.len());
+    // A file can state a span past the end of its table: the cell reaches to that end.
+    let held =
+        |of: Option<i64>, at: usize, count: usize| span(of).min(count.saturating_sub(at)).max(1);
     walker.record_cells(r, key, || {
         rows.iter()
             .flatten()
@@ -145,13 +149,12 @@ pub(crate) fn draw<'a>(
             .map(|c| CellFrame {
                 row: c.row,
                 column: c.column,
-                rows: span(c.cell.row_span),
-                columns: span(c.cell.grid_span),
+                rows: held(c.cell.row_span, c.row, row_count),
+                columns: held(c.cell.grid_span, c.column, column_count),
                 rect: Rect::new(c.x, c.y, c.w, c.h),
             })
             .collect()
     });
-    let (row_count, column_count) = (rows.len(), grid.columns.len());
     let stroke_scale = place.stroke_scale;
     for row in &rows {
         let mut end_edges = Vec::new();

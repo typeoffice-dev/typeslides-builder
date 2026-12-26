@@ -644,6 +644,33 @@ fn a_table_frame_answers_its_cells_merges_spanning_and_turned_with_it() {
 }
 
 #[test]
+fn a_cell_whose_span_reaches_past_its_table_is_recorded_up_to_the_end_of_it() {
+    let most = r#"rowSpan="2147483647" gridSpan="2147483647""#;
+    let table = tbl(
+        ">",
+        &[100, 60],
+        &[
+            (40, vec![tc("", &words("", "a")), tc(most, &words("", "b"))]),
+            (30, vec![tc("", &words("", "c")), tc("", &words("", "d"))]),
+        ],
+    );
+    let r = slide(frame_at((50, 60), &table));
+    let cells = only(&r).cells.iter();
+    let spans: Vec<_> = cells
+        .map(|c| ((c.row, c.column), (c.rows, c.columns)))
+        .collect();
+    assert_eq!(
+        spans,
+        vec![
+            ((0, 0), (1, 1)),
+            ((0, 1), (2, 1)),
+            ((1, 0), (1, 1)),
+            ((1, 1), (1, 1)),
+        ]
+    );
+}
+
+#[test]
 fn a_picture_states_its_locks() {
     let pic = pic_xml((10, 10, 40, 20), BLIP, STRETCH, RECT).replace(
         "<p:cNvPicPr/>",
