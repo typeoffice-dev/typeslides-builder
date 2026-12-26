@@ -336,6 +336,30 @@ to letters both cover; `turns` plays ranges one after another.
 - A range whose `end` comes before its `st` plays on the whole text as one piece, over two lines too. Equal
   ends and a range that starts past the text do nothing; one that runs over its end stops at the last letter.
 
+### Targets
+
+`targets.py` aims effects at a shape's background (`p:spTgt` with `p:bg`), read in the show of PowerPoint
+16.114, and with `shadows` and `lit` at the background and at the first paragraph of shapes with a shadow, a
+reflection, a glow, soft edges or an inner shadow, read in its movie.
+
+- The background is the shape's fill and its line. Its words stand from the slide's start while an entrance
+  has not brought the background in, and stay after an exit has taken it away.
+- A turn and a motion path carry the fill and the line, about the middle of the shape and by the path's own
+  way; the words stay where they are, neither turned nor moved.
+- A change of `fillcolor` colours the fill alone. One of `style.color` changes nothing, neither the shape
+  nor its words.
+- An effect on the first paragraph (`p:pRg`) beside one on the background brings in that paragraph alone; the
+  second one, which no effect aims at, stands from the start.
+- The shadow and the glow of a shape belong to its background: they fade in and out with it, and as one
+  picture with the fill, no shadow showing through a shape half faded in. The shadow of the words of a shape
+  with neither fill nor line comes with the background too, while the words stand from the start.
+- An effect on a paragraph leaves the shadow and the reflection of its shape as they are: both stand whole
+  from the slide's start, the parts of paragraphs that have not come yet included, and stay in place while
+  a paragraph moves away.
+- The glow, the soft edges and the inner shadow of a shape with a fill or a line come with its background and
+  stand whole while a paragraph fades in, as the shadow does. In a shape with neither they change nothing,
+  neither its words nor what a paragraph's effect shows of them.
+
 ### Words
 
 `words.py`. A text of three words moves down word by word (`p:iterate`), 600 ms a word and 400 ms from
