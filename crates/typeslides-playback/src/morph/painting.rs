@@ -145,11 +145,20 @@ pub(super) fn met_between(
     let path = met.path.transformed(to_nib);
     if met.still && !one_kind(a, b) {
         let drawn = |item: &PathItem, other: &PathItem, rest: &Rest| {
-            Group::new(vec![nib.placed(Item::Path(PathItem {
+            let by = nib.around(at.now) / around(rest);
+            let item = PathItem {
                 path: path.clone(),
-                stroke: carried_line(item, other, nib.width, nib.around(at.now) / around(rest)),
+                stroke: carried_line(item, other, nib.width, by),
                 ..item.clone()
-            }))])
+            };
+            // A line that has gone leaves nothing of a shape without a fill.
+            let drawn = item.fill.is_some() || item.stroke.is_some();
+            Group::new(
+                drawn
+                    .then(|| nib.placed(Item::Path(item)))
+                    .into_iter()
+                    .collect(),
+            )
         };
         return Ok(added(
             faded(drawn(x, y, at.a), 1.0 - q)?,
