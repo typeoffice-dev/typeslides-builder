@@ -35,16 +35,30 @@ def inner(tree, steps, onward="", attrs='concurrent="1" nextAc="seek"', back="")
     )
 
 
-def waiting(name, events, onward="", beside=6000, **rest):
-    """A slide whose first step holds a sequence of three turns, A, B and D, the last two waiting for
-    a click, beside a turn of C of `beside` ms, and whose second step turns E. The sequence stands
-    inside the effect of C: PowerPoint opens a tree only if each node on the level of the effects has a
-    behaviour among its own children ([MS-OI29500], the note on `tnLst`)."""
+def holding(tree, onward="", beside=6000, first=None, **rest):
+    """A group that holds a sequence of three turns, A, B and D, the last two waiting for a click, A
+    starting by `first`, beside a turn of C of `beside` ms. The sequence stands inside the effect of C:
+    PowerPoint opens a tree only if each node on the level of the effects has a behaviour among its own
+    children ([MS-OI29500], the note on `tnLst`)."""
+    steps = [turned(tree, A, start=first), turned(tree, B, start=WAITS), turned(tree, D, start=WAITS)]
+    return tree.group([tree.effect(tree.turn(C, 300, beside) + inner(tree, steps, onward, **rest))])
+
+
+def waiting(name, events, onward="", auto=True, **rest):
+    """A slide whose first step holds the sequence of `holding` and starts with the slide, or on a click
+    where not `auto`, and whose second step turns E."""
     tree = Tree()
-    steps = [turned(tree, A), turned(tree, B, start=WAITS), turned(tree, D, start=WAITS)]
-    group = tree.group([tree.effect(tree.turn(C, 300, beside) + inner(tree, steps, onward, **rest))])
-    clicks = [tree.click([group], auto=True), tree.click([tree.group([turned(tree, E)])])]
+    clicks = [tree.click([holding(tree, onward, **rest)], auto=auto), tree.click([tree.group([turned(tree, E)])])]
     return Case(name, tree.timing(tree.main(clicks)), events=events, dials=(A, B, C, D, E))
+
+
+def triggered(name, events, onward):
+    """A slide whose main sequence turns E on a click, beside a trigger sequence on a shape whose first
+    step holds the sequence of `holding`."""
+    tree = Tree()
+    main = tree.main([tree.click([tree.group([turned(tree, E)])])])
+    begun = tree.trigger(FIRST, [holding(tree, onward)])
+    return Case(name, tree.timing(main, begun), events=events, dials=(A, B, C, D, E))
 
 
 def sequences(name, starts, events, length=5000):
@@ -73,6 +87,13 @@ def cases():
     yield waiting("seq-none", clicked)
     # Without a recorded click the export plans the steps itself.
     yield waiting("seq-planned", [], NEXT)
+    # The step that holds the sequence starts on a click; every step of the sequence waits; a click comes
+    # while its first step turns; the show goes back a step; the sequence stands in a trigger sequence.
+    yield waiting("seq-clicked", [("onNext", 2000, A), ("onNext", 3500, A), ("onNext", 5000, A)], NEXT, auto=False)
+    yield waiting("seq-first", clicked, NEXT, first=WAITS)
+    yield waiting("seq-early", [("onNext", 500, A), ("onNext", 3500, A)], NEXT)
+    yield waiting("seq-back", [("onNext", 2000, A), ("onPrev", 3500, A), ("onNext", 5000, A)], NEXT, back=PREV)
+    yield triggered("seq-trigger", [("onClick", 1000, FIRST), ("onNext", 2500, A), ("onNext", 4000, A)], NEXT)
     # Sequences beside the main one started by a time, by nothing and by the next and previous clicks.
     yield sequences("started-by-time", ('<p:cond delay="0"/>', '<p:cond delay="1500"/>', WAITS), [("onNext", 3000, A)])
     yield sequences("started-by-next", (NEXT, PREV, on_node("onEnd", 5)), [("onNext", 3000, A)])
