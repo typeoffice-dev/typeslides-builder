@@ -143,7 +143,9 @@ impl Reader<'_> {
                                 // The id comes from the range's bounds, so a range named again
                                 // is the same target and its letters are counted once.
                                 let id = format!("{spid}#c{first}-{end}");
-                                if !self.units.contains_key(&id) {
+                                if let Some(known) = self.units.get_mut(&id) {
+                                    known.named += 1;
+                                } else {
                                     let count = self.letters_count(&spid, chars.clone())?;
                                     // Each letter is a target of its own: a range counts against
                                     // the budget iterated effects copy into.
@@ -160,6 +162,7 @@ impl Reader<'_> {
                                         shape: spid,
                                         units,
                                         by_line,
+                                        named: 1,
                                     };
                                     self.units.insert(id.clone(), target);
                                 }

@@ -21,8 +21,9 @@ use crate::time::Timing;
 const MAX_ITERATED_UNITS: usize = 2048;
 
 /// The most behaviour copies the iterates of one slide's timeline make together: 16 effects of
-/// 2048 letters with one behaviour, or fewer with more behaviours each.
-pub(super) const MAX_COPIES: usize = 32_768;
+/// 2048 letters with one behaviour, or fewer with more behaviours each. The lines the ranges of
+/// characters of a slide play apart, counted once for each behaviour, stay within it as well.
+pub(crate) const MAX_COPIES: usize = 32_768;
 
 /// How long the words or the letters an effect plays over take together, in ms.
 #[derive(Clone, Copy, Debug)]
@@ -164,6 +165,7 @@ impl Reader<'_> {
                 shape: shape.clone(),
                 units: vec![(paragraph, unit, index..index + 1)],
                 by_line: false,
+                named: 1,
             };
             let id = unit_target.id();
             self.units.insert(id.clone(), unit_target);

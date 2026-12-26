@@ -13,9 +13,9 @@ use typeslides_render::{
 };
 
 use crate::paragraph_tests::{text_box, with_fonts};
-use crate::targets::{BoxIndex, Rest, Target, unit_targets};
+use crate::targets::{BoxIndex, Rest, Target, pieces, unit_targets};
 use crate::tests::{deck, holds, slide_xml, timing};
-use crate::timeline::UnitTarget;
+use crate::timeline::{MAX_COPIES, UnitTarget};
 use crate::{At, Frame, SlideTimeline, play};
 
 /// The slide at `index` drawn at rest as its timeline asks, with the app font set.
@@ -174,6 +174,68 @@ fn a_character_range_that_ends_before_it_starts_is_the_whole_text_and_one_past_i
     }
 }
 
+/// One effect of `turns` turns on each range of `ranges`, over `lines` paragraphs of a letter.
+fn turned_often(lines: usize, turns: usize, ranges: &[(u32, u32)]) -> (SlideTimeline, Frame) {
+    let mut turn = String::new();
+    for (r, (st, end)) in ranges.iter().enumerate() {
+        for t in 0..turns {
+            let id = 11 + r * turns + t;
+            turn.push_str(&format!(
+                r#"<p:animRot by="60000"><p:cBhvr><p:cTn id="{id}" dur="1000" fill="hold"/><p:tgtEl><p:spTgt spid="2"><p:txEl><p:charRg st="{st}" end="{end}"/></p:txEl></p:spTgt></p:tgtEl><p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>"#
+            ));
+        }
+    }
+    let effect = format!(
+        r#"<p:par><p:cTn id="10" presetID="8" presetClass="emph" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{turn}</p:childTnLst></p:cTn></p:par>"#
+    );
+    let d = slide(&vec!["a"; lines], &effect);
+    let tl = SlideTimeline::read(&d, 0).expect("reads");
+    assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
+    let frame = rest(&d, 0, &tl);
+    (tl, frame)
+}
+
+/// How many pieces each range of the slide plays as, and how many plays of a behaviour on a piece
+/// they make together.
+fn pieces_of(tl: &SlideTimeline, frame: &Frame) -> (Vec<usize>, usize) {
+    let (targets, _) = tl.targets_in(frame.parts());
+    let units = &tl.timing.timeline.units;
+    let each = |id: &String| pieces(&targets, id).count();
+    let plays = units.iter().map(|(id, unit)| each(id) * unit.named).sum();
+    (units.keys().map(each).collect(), plays)
+}
+
+#[test]
+fn many_effects_on_ranges_of_many_lines_play_on_a_bounded_number_of_pieces() {
+    let whole = u32::try_from(2 * 200).expect("a small number");
+    // 200 lines by 200 turns is past the bound: the range turns as one piece.
+    let (tl, frame) = turned_often(200, 200, &[(0, whole)]);
+    assert_eq!(pieces_of(&tl, &frame), (vec![1], 200));
+    let state = tl.state_in(&frame, &At::step(1, 500));
+    assert_eq!(state.shapes.len(), 1);
+    assert!(
+        state
+            .approximated
+            .iter()
+            .any(|u| u.what.contains("more lines than its effects play apart")),
+        "{:?}",
+        state.approximated
+    );
+    // Each of two ranges is within it and the two together are not: the bound is the slide's.
+    let (tl, frame) = turned_often(200, 100, &[(0, whole), (2, whole)]);
+    let (each, plays) = pieces_of(&tl, &frame);
+    assert_eq!(each, [200, 1]);
+    assert!(plays <= MAX_COPIES, "{plays}");
+}
+
+#[test]
+fn several_effects_on_a_text_of_several_lines_keep_every_line_a_piece() {
+    let (tl, frame) = turned_often(12, 10, &[(0, 24), (2, 10)]);
+    assert_eq!(pieces_of(&tl, &frame).0, [12, 4]);
+    let state = tl.state_in(&frame, &At::step(1, 500));
+    assert!(state.approximated.is_empty(), "{:?}", state.approximated);
+}
+
 #[test]
 fn text_units_drawn_without_paragraph_groups_leave_the_drawing_as_it_rests() {
     let d = slide(&["Alpha bravo", "charlie"], "");
@@ -312,6 +374,7 @@ fn units_are_found_by_lookup_not_by_scanning_every_box() {
             shape: "2".into(),
             units: vec![(0, TextUnit::Letter, i..i + 1)],
             by_line: false,
+            named: 1,
         };
         let found = unit_targets(&unit, &shape, &index);
         assert_eq!(found.len(), 1);

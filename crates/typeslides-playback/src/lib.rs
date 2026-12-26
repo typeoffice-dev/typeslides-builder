@@ -193,6 +193,7 @@ pub use state::{ActiveFilter, At, ShapeState, SlideState, Style, TriggerAt};
 pub use summary::SlideSummary;
 pub use targets::{DrawnParts, Rest, Target};
 use time::NEVER;
+use timeline::MAX_COPIES;
 pub use timeline::Unplayed;
 use transition::Transition;
 pub use transition::{
@@ -634,12 +635,28 @@ impl SlideTimeline {
         let mut targets = self.targets.clone();
         let mut missing = Vec::new();
         let boxes = targets::BoxIndex::of(parts.text);
+        // What the behaviours of the slide play on, line by line.
+        let mut played = 0_usize;
         for (id, unit) in &timeline.units {
-            let found = self
-                .targets
-                .get(&unit.shape)
+            let shape = self.targets.get(&unit.shape);
+            let mut found = shape
                 .map(|shape| targets::unit_targets(unit, shape, &boxes))
                 .unwrap_or_default();
+            if let (Some(shape), 2..) = (shape, found.len()) {
+                let more = played.saturating_add(found.len().saturating_mul(unit.named));
+                if more > MAX_COPIES {
+                    found = targets::unit_target(unit, shape, &boxes)
+                        .into_iter()
+                        .collect();
+                    missing.push(Unplayed {
+                        target: Some(unit.shape.clone()),
+                        what: "a character range over more lines than its effects play apart, \
+                               played as one piece",
+                    });
+                } else {
+                    played = more;
+                }
+            }
             if found.is_empty() {
                 missing.push(Unplayed {
                     target: Some(unit.shape.clone()),
