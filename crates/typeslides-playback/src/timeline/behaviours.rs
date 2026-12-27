@@ -514,8 +514,8 @@ impl Reader<'_> {
         self.resolved(c?.choice.as_ref()?)
     }
 
-    /// `colour` in the slide's palette; black in a timeline read without one, which is asked for
-    /// its times alone and keeps the changes of a colour for theirs.
+    /// `colour` in the slide's palette; black on a slide whose palette cannot be read, which keeps
+    /// the changes of a colour for their times.
     fn resolved<'c>(&self, colour: impl Into<SchemaColor<'c>>) -> Option<ResolvedColor> {
         match self.palette {
             Some(palette) => palette.resolve(colour).ok(),

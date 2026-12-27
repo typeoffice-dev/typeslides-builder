@@ -2,8 +2,9 @@
 //! own) as one timeline, and that timeline read again with what has come on the slide when its
 //! nodes wait for something (`docs/design/playback.md`, 「슬라이드에서 일어난 일」).
 //!
-//! Bound: a slide whose nodes wait for something keeps a copy of its timing trees and the two
-//! timelines read last; any other slide keeps its one timeline.
+//! Bound: a slide whose nodes wait for something keeps a copy of its timing trees and the
+//! [`KEPT`] timelines read last, once for all that hold the slide's timing; any other slide keeps
+//! its one timeline.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -12,6 +13,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use typecore_model::resolve::Palette;
 use typeslides_model::deck::Deck;
+use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
 
 use crate::course::Course;
@@ -21,9 +23,10 @@ use crate::sound::effect_sounds;
 use crate::targets::{Inherited, ShapeText, inherited, shape_text, timings_above};
 use crate::timeline::{self, Level, Part, Timeline, Unplayed};
 
-/// The most timelines a slide keeps for what has come on it: the one of the position shown and
-/// the one of a position previewed beside it.
-const KEPT: usize = 2;
+/// The most timelines a slide keeps for what has come on it: two for the drawing, the position
+/// shown and one previewed beside it, and two for the show, where it stands and where an input
+/// would bring it.
+const KEPT: usize = 4;
 
 /// The timing of one part, with what the slide knows the part's shapes by (`None` for the slide's
 /// own).
@@ -50,11 +53,12 @@ impl PartialEq for Source {
     }
 }
 
-/// One slide's timing.
+/// One slide's timing. A copy shares what is read of it as things come: a show and the timeline
+/// its slide is drawn from read a position once.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SlideTiming {
     /// As it plays before anything its nodes wait for has come.
-    pub timeline: Timeline,
+    pub timeline: Arc<Timeline>,
     /// What it is read from again; `None` for a slide whose nodes wait for nothing.
     source: Option<Arc<Source>>,
 }
@@ -77,16 +81,11 @@ impl Deref for AtCourse<'_> {
 }
 
 impl SlideTiming {
-    /// The timing of the slide at `index` of `deck`, its colours resolved in `palette`. `shapes`
-    /// is what the slide shows of its layout and master, when it has been read.
-    pub(crate) fn read(
-        deck: &Deck,
-        index: usize,
-        palette: Option<Palette>,
-        shapes: Option<&Inherited>,
-    ) -> Self {
+    /// The timing of the slide at `index` of `deck`. `shapes` is what the slide shows of its layout
+    /// and master, when it has been read.
+    pub(crate) fn read(deck: &Deck, index: usize, shapes: Option<&Inherited>) -> Self {
         let Some(slide) = deck.slides.get(index) else {
-            return Self::of(deck, index, &[], palette);
+            return Self::of(deck, index, &[], Vec::new());
         };
         let (master, layout) = timings_above(deck, slide);
         let read = (shapes.is_none() && (master.is_some() || layout.is_some()))
@@ -118,33 +117,29 @@ impl SlideTiming {
                 names: *names,
             })
             .collect();
-        let mut out = Self::of(deck, index, &parts, palette);
-        if left {
-            out.timeline.unplayed.push(Unplayed {
-                target: None,
-                what: "more builds of a layout by paragraph than a slide's text is given",
-            });
-            out.timeline.unplayed.sort();
-        }
-        out
+        let left = left.then_some(Unplayed {
+            target: None,
+            what: "more builds of a layout by paragraph than a slide's text is given",
+        });
+        Self::of(deck, index, &parts, Vec::from_iter(left))
     }
 
     /// The timing `timing` alone on the slide at `index` of `deck`.
-    pub(crate) fn alone(
-        deck: &Deck,
-        index: usize,
-        timing: &p::SlideTiming,
-        palette: Option<Palette>,
-    ) -> Self {
+    pub(crate) fn alone(deck: &Deck, index: usize, timing: &p::SlideTiming) -> Self {
         let part = Part {
             level: Level::Slide,
             timing,
             names: None,
         };
-        Self::of(deck, index, &[part], palette)
+        Self::of(deck, index, &[part], Vec::new())
     }
 
-    fn of(deck: &Deck, index: usize, parts: &[Part<'_>], palette: Option<Palette>) -> Self {
+    /// The timing of `parts` on the slide at `index` of `deck`; `left` is what was not taken into
+    /// them.
+    fn of(deck: &Deck, index: usize, parts: &[Part<'_>], left: Vec<Unplayed>) -> Self {
+        let palette = timeline::changes_colours(parts)
+            .then(|| Scope::slide(deck, index).ok()?.palette().ok())
+            .flatten();
         let mut timeline = timeline::read(
             parts,
             None,
@@ -161,6 +156,10 @@ impl SlideTiming {
             })
             .collect();
         timeline::hold_for_sounds(&mut timeline, &sounds);
+        if !left.is_empty() {
+            timeline.unplayed.extend(left);
+            timeline.unplayed.sort();
+        }
         let source = timeline.waits().then(|| {
             Arc::new(Source {
                 parts: parts
@@ -173,7 +172,10 @@ impl SlideTiming {
                 read: Mutex::default(),
             })
         });
-        Self { timeline, source }
+        Self {
+            timeline: Arc::new(timeline),
+            source,
+        }
     }
 
     /// Whether something of the slide waits for what comes while the show runs.

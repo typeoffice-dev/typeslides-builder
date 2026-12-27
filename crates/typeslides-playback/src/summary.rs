@@ -175,9 +175,8 @@ impl SlideSummary {
     #[must_use]
     pub fn of(deck: &Deck, index: usize) -> Option<Self> {
         let slide = deck.slides.get(index)?;
-        // The steps' ends do not depend on colours: the palette is not read.
-        let timing = SlideTiming::read(deck, index, None, None);
-        let read = &timing.timeline;
+        let timing = SlideTiming::read(deck, index, None);
+        let read = &*timing.timeline;
         let lengths = Lengths::of(read);
         let t = stated(deck, slide).map(|(t, _)| t);
         let Recorded {
@@ -229,6 +228,12 @@ impl SlideSummary {
             });
         }
         Some(out)
+    }
+
+    /// The slide's timing where something of it waits for what comes, to be shared with what draws
+    /// the slide.
+    pub(crate) fn timing(&self) -> Option<&SlideTiming> {
+        self.timing.as_ref()
     }
 
     /// Whether something of the slide waits for an input on a shape: a trigger sequence, or a node
@@ -313,7 +318,7 @@ impl SlideSummary {
 
     /// The slide before anything its nodes wait for has come; `None` where they wait for nothing.
     pub(crate) fn at_rest(&self) -> Option<&Timeline> {
-        self.timing.as_ref().map(|timing| &timing.timeline)
+        self.timing.as_ref().map(|timing| &*timing.timeline)
     }
 
     /// Whether the step after the last one `runs` started of `steps`, the main sequence's or a trigger

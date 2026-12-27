@@ -61,7 +61,7 @@ impl PlannedSound {
         if sounds.is_empty() {
             return Vec::new();
         }
-        let timing = SlideTiming::read(deck, index, None, None);
+        let timing = SlideTiming::read(deck, index, None);
         media_calls(&timing.timeline)
             .into_iter()
             .filter_map(|call| {

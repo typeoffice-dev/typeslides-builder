@@ -4,8 +4,8 @@
 
 use typeslides_model::schema::p;
 
-use super::Part;
-use super::reader::{Reader, children};
+use super::reader::Reader;
+use super::{Part, nodes};
 use crate::ends;
 
 /// The most work one reading of a slide does again, what a later start takes away included: a node
@@ -31,18 +31,10 @@ pub(super) const LOOKED: usize = 256;
 
 /// What reading `parts` once takes, every node started once, in the units of [`MAX_AGAIN`].
 pub(super) fn once(parts: &[Part<'_>]) -> usize {
-    let mut ahead: Vec<&p::TimeNodeListChoiceChoice> =
-        parts.iter().flat_map(|part| part.roots()).collect();
-    let mut units = 0_usize;
-    while let Some(node) = ahead.pop() {
-        units = units.saturating_add(START + stated(node));
-        if let Some(ctn) = ends::time_node(node) {
-            units = units.saturating_add(looked_at(ctn.st_cond_lst.as_deref()));
-            ahead.extend(children(ctn));
-            ahead.extend(ctn.sub_tn_lst.as_deref().map_or(&[][..], |l| &l.choice[..]));
-        }
-    }
-    units
+    nodes(parts).fold(0, |units: usize, node| {
+        let starts = ends::time_node(node).and_then(|ctn| ctn.st_cond_lst.as_deref());
+        units.saturating_add(START + stated(node) + looked_at(starts))
+    })
 }
 
 impl Reader<'_> {

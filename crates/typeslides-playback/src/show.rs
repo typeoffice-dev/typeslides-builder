@@ -22,7 +22,7 @@ use crate::route::Route;
 use crate::settings::ShowSetup;
 use crate::stage::{Heard, MediaCue, Rules, Stage};
 use crate::summary::SlideSummary;
-use crate::{NextChange, SlideTimeline};
+use crate::{NextChange, PlaybackError, SlideTimeline};
 use custom::{custom_show, custom_shows};
 
 /// How the show runs (`p:present`, `p:browse`, `p:kiosk`).
@@ -246,6 +246,20 @@ impl ShowPlan {
                 self.custom_shows = custom_shows(deck, &self.slides, self.hidden_shown);
             }
         }
+    }
+
+    /// The timeline of the slide at `index` of `deck`, the deck this show was read from last. What the
+    /// show and the timeline read of the slide as things come on it is read once for both: draw a show
+    /// from these ([`Timelines::planned`](crate::Timelines::planned)) and not from
+    /// [`SlideTimeline::read`].
+    ///
+    /// # Errors
+    ///
+    /// [`PlaybackError::NoSlide`] when the deck has no slide at `index`.
+    pub fn timeline(&self, deck: &Deck, index: usize) -> Result<SlideTimeline, PlaybackError> {
+        let key = deck.slides.get(index).map(|slide| &slide.key);
+        let summary = self.slides.get(index).filter(|s| Some(&s.key) == key);
+        SlideTimeline::with_timing(deck, index, summary.and_then(SlideSummary::timing))
     }
 
     /// The slides the show plays, by deck index, in order.

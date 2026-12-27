@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use typeslides_model::deck::Deck;
 
-use crate::{PlaybackError, SlideTimeline};
+use crate::{PlaybackError, ShowPlan, SlideTimeline};
 
 /// The most timelines [`Timelines`] holds.
 pub const HELD: usize = 4;
@@ -52,6 +52,31 @@ impl Timelines {
     ///
     /// [`PlaybackError::NoSlide`] when the deck has no slide at `index`.
     pub fn get(&mut self, deck: &Deck, index: usize) -> Result<Arc<SlideTimeline>, PlaybackError> {
+        self.held_or(deck, index, || SlideTimeline::read(deck, index))
+    }
+
+    /// [`Timelines::get`] for a show that plays by `plan`, read with it when not held
+    /// ([`ShowPlan::timeline`]).
+    ///
+    /// # Errors
+    ///
+    /// [`PlaybackError::NoSlide`] when the deck has no slide at `index`.
+    pub fn planned(
+        &mut self,
+        deck: &Deck,
+        plan: &ShowPlan,
+        index: usize,
+    ) -> Result<Arc<SlideTimeline>, PlaybackError> {
+        self.held_or(deck, index, || plan.timeline(deck, index))
+    }
+
+    /// The timeline held for the slide at `index` of `deck`, else the one `read` answers.
+    fn held_or(
+        &mut self,
+        deck: &Deck,
+        index: usize,
+        read: impl FnOnce() -> Result<SlideTimeline, PlaybackError>,
+    ) -> Result<Arc<SlideTimeline>, PlaybackError> {
         let key = deck
             .slides
             .get(index)
@@ -64,7 +89,7 @@ impl Timelines {
             self.held.push(entry);
             return Ok(timeline);
         }
-        let read = SlideTimeline::read(deck, index)?.with_seed(self.seed);
+        let read = read()?.with_seed(self.seed);
         let timeline = Arc::new(match self.recorded {
             true => read.with_recorded_ink(deck, index),
             false => read,

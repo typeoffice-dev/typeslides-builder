@@ -53,6 +53,8 @@ The embedding API of `typeslides-playback` (the crate documentation's 「Embeddi
 - A morph pairs the lines and curves of two outlines as PowerPoint does, opens a hole only one of them
   has, and mixes shapes of several figures or paths. `Played::approximated` no longer names a morph
   between outlines of different elements.
+- `ShowPlan::timeline` and `Timelines::planned`: a slide's timeline that shares with the show what is read
+  of the slide as things come on it, so a position is read once for both.
 
 ### Changed
 

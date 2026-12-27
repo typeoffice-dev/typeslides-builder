@@ -19,6 +19,7 @@ mod starts;
 mod work;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 use std::ops::Range;
 
 use typecore_color::ResolvedColor;
@@ -548,6 +549,37 @@ impl<'t> Part<'t> {
             .as_deref()
             .map_or(&[][..], |l| &l.choice[..])
     }
+}
+
+/// Every time node of `parts`, those inside others and their after effects included.
+fn nodes<'t>(parts: &[Part<'t>]) -> impl Iterator<Item = &'t p::TimeNodeListChoiceChoice> {
+    let mut ahead: Vec<_> = parts.iter().flat_map(Part::roots).collect();
+    iter::from_fn(move || {
+        let node = ahead.pop()?;
+        if let Some(ctn) = ends::time_node(node) {
+            ahead.extend(children(ctn));
+            ahead.extend(ctn.sub_tn_lst.as_deref().map_or(&[][..], |l| &l.choice[..]));
+        }
+        Some(node)
+    })
+}
+
+/// Whether an effect of `parts` changes a colour, which the slide's palette resolves.
+pub(crate) fn changes_colours(parts: &[Part<'_>]) -> bool {
+    use p::TimeNodeListChoiceChoice as N;
+    let colour = |value: Option<&p::TLAnimVariant>| {
+        let choice = value.and_then(|value| value.choice.as_ref());
+        matches!(choice, Some(p::TLAnimVariantChoiceChoice::ClrVal(_)))
+    };
+    nodes(parts).any(|node| match node {
+        N::AnimClr(_) => true,
+        N::Set(b) => colour(b.to.as_deref()),
+        N::Anim(b) => {
+            let list = b.tav_lst.as_deref().map_or(&[][..], |l| &l.tav[..]);
+            list.iter().any(|tav| colour(tav.val.as_deref()))
+        }
+        _ => false,
+    })
 }
 
 /// The most times a slide's parts are read for the nodes timed by ones read after them. Each

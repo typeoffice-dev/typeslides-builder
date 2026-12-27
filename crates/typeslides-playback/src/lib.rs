@@ -155,6 +155,8 @@ mod route_tests;
 #[cfg(test)]
 mod sequence_start_tests;
 #[cfg(test)]
+mod shared_tests;
+#[cfg(test)]
 mod stage_tests;
 #[cfg(test)]
 mod started_tests;
@@ -181,7 +183,6 @@ use typecore_draw::DisplayList;
 use typecore_font::FontFace;
 use typeslides_model::deck::Deck;
 use typeslides_model::effects::{self, EffectStep};
-use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
 use typeslides_render::{GraphicPartBox, RenderOptions, Rendered, TextRangeBox, slide_size};
 
@@ -337,17 +338,25 @@ impl SlideTimeline {
     ///
     /// [`PlaybackError::NoSlide`] when the deck has no slide at `index`.
     pub fn read(deck: &Deck, index: usize) -> Result<Self, PlaybackError> {
+        Self::with_timing(deck, index, None)
+    }
+
+    /// The timeline of the slide at `index` of `deck`, its timing taken from `timing` where the show
+    /// has read it.
+    pub(crate) fn with_timing(
+        deck: &Deck,
+        index: usize,
+        timing: Option<&SlideTiming>,
+    ) -> Result<Self, PlaybackError> {
         let slide = deck
             .slides
             .get(index)
             .ok_or(PlaybackError::NoSlide(index))?;
-        let palette = Scope::slide(deck, index)
-            .ok()
-            .and_then(|s| s.palette().ok());
         let mut targets = targets::targets(deck, index);
         let elements = morph::elements(deck, index, &targets);
         let inherited = targets::inherited(deck, index);
-        let timing = SlideTiming::read(deck, index, palette, inherited.as_ref());
+        let timing = timing.cloned();
+        let timing = timing.unwrap_or_else(|| SlideTiming::read(deck, index, inherited.as_ref()));
         targets.extend(inherited.map(|shown| shown.targets).unwrap_or_default());
         let morph_units = matches!(
             Transition::into_slide(deck, slide).map(|t| t.kind),
@@ -390,11 +399,8 @@ impl SlideTimeline {
         else {
             return Ok(None);
         };
-        let palette = Scope::slide(deck, index)
-            .ok()
-            .and_then(|s| s.palette().ok());
         let effects = effect_steps(Some(&timing));
-        let timing = SlideTiming::alone(deck, index, &timing, palette);
+        let timing = SlideTiming::alone(deck, index, &timing);
         let targets = targets::targets(deck, index);
         let elements = morph::elements(deck, index, &targets);
         Ok(Some(Self {
