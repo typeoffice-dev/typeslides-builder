@@ -54,13 +54,16 @@ use typecore_registry::write::{
 };
 
 mod alone;
+mod authors;
+pub(crate) use authors::AuthorIndex;
+use authors::ListedAuthors;
 mod auxiliary;
 mod build;
 mod chart_parts;
 mod checks;
 mod comments;
 use comments::AuthorCall;
-pub(crate) use comments::{COMPLETE, is_braced_guid, listed_author};
+pub(crate) use comments::{COMPLETE, is_braced_guid};
 mod corrected;
 mod graphics;
 mod index;
@@ -271,7 +274,7 @@ struct Builder<'r> {
     diagrams: Vec<Held<Diagram>>,
     /// The comment authors the deck lists as written (an imported deck's authors part), whom a
     /// comment's author name resolves to first.
-    imported_authors: Arc<[p188::Author]>,
+    imported_authors: Arc<ListedAuthors>,
     /// The comment authors met so far, in the order they first comment.
     authors: Vec<p188::Author>,
     /// The legacy comment authors met so far, and the index each one's next comment takes.
@@ -368,7 +371,7 @@ impl<'r> Builder<'r> {
             charts: Vec::new(),
             extended_charts: Vec::new(),
             diagrams: Vec::new(),
-            imported_authors: Arc::from([]),
+            imported_authors: Arc::default(),
             authors: Vec::new(),
             legacy_authors: Vec::new(),
             plan: LayoutPlan::default(),

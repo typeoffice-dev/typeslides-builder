@@ -14,15 +14,7 @@ impl Registry {
 
     /// As [`Registry::deck_nodes`], with the shape keys given as `rules` decide.
     pub fn deck_nodes_with(&self, deck: &Deck, rules: &KeyRules) -> DeckNodes {
-        let mut w = Printer {
-            registry: self,
-            deck,
-            rules,
-            problems: Vec::new(),
-            files: BTreeMap::new(),
-            part: "presentation".into(),
-            manifest: Vec::new(),
-        };
+        let mut w = Printer::new(self, deck, rules);
         let mut root = w.node(
             &deck.presentation,
             "p:presentation",

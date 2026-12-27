@@ -220,7 +220,7 @@ async fn build(
     }
     b.imported_authors = match slides.as_mut() {
         Some(slides) => slides.listed_authors(imported_authors),
-        None => Arc::from(imported_authors),
+        None => Arc::new(ListedAuthors::of(imported_authors)),
     };
     for (slot, child) in slotted {
         let Child::Node(n) = child else { continue };
@@ -560,7 +560,7 @@ async fn build(
     deck.charts = std::mem::take(&mut b.charts);
     deck.extended_charts = std::mem::take(&mut b.extended_charts);
     deck.diagrams = std::mem::take(&mut b.diagrams);
-    deck.authors = b.imported_authors.to_vec();
+    deck.authors = b.imported_authors.list.clone();
     deck.authors.append(&mut b.authors);
     deck.tags = tags::parts_mut(&mut b.writer)
         .map(|parts| std::mem::take(&mut parts.tags))

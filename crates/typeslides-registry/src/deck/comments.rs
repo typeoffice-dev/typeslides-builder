@@ -65,7 +65,7 @@ impl Builder<'_> {
     /// (with `initials`, when given), or else the author made from the name, added when first
     /// met.
     pub(super) fn author(&mut self, name: &str, initials: Option<String>) -> String {
-        let call = match listed_author(&self.imported_authors, name, initials.as_deref()) {
+        let call = match self.imported_authors.id_of(name, initials.as_deref()) {
             Some(id) => AuthorCall {
                 name: Arc::from(name),
                 initials: initials.map(Arc::from),
@@ -376,24 +376,6 @@ pub(super) struct AuthorCall {
 /// The `complete` of a resolved comment: 100% in thousandths of a percent.
 pub(crate) const COMPLETE: i64 = 100_000;
 
-/// The ID of the one author of `authors` named `name`, with `initials` when given; none when
-/// no author or more than one is.
-pub(crate) fn listed_author<'a>(
-    authors: &'a [p188::Author],
-    name: &str,
-    initials: Option<&str>,
-) -> Option<&'a str> {
-    let mut found = authors.iter().filter(|a| {
-        a.name.as_deref() == Some(name) && initials.is_none_or(|i| a.initials.as_deref() == Some(i))
-    });
-    let one = found.next()?;
-    found
-        .next()
-        .is_none()
-        .then_some(one.id.as_deref())
-        .flatten()
-}
-
 /// Whether `id` is a braced GUID: `{`, then hexadecimal groups of 8, 4, 4, 4 and 12 digits
 /// joined by hyphens, then `}`.
 pub(crate) fn is_braced_guid(id: &str) -> bool {
@@ -406,4 +388,36 @@ pub(crate) fn is_braced_guid(id: &str) -> bool {
             .iter()
             .zip([8, 4, 4, 4, 12])
             .all(|(g, n)| g.len() == n && g.chars().all(|c| c.is_ascii_hexdigit()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::PRESENTATION_COMPONENTS;
+    use crate::growth::{grows_with_its_size, time_of};
+
+    #[test]
+    fn comments_do_not_each_go_through_the_listed_authors() {
+        let registry = Registry::new(&PRESENTATION_COMPONENTS);
+        grows_with_its_size("comments by listed authors of their own", |count| {
+            let listed: Vec<p188::Author> = (0..count)
+                .map(|n| p188::Author {
+                    id: Some(format!("{{{n}}}")),
+                    name: Some(format!("Author {n:06}")),
+                    ..Default::default()
+                })
+                .collect();
+            time_of(|| {
+                let writer = Writer::new(&registry, &registry);
+                let mut builder = Builder::new(&registry, writer, (1, 1), None);
+                builder.imported_authors = Arc::new(ListedAuthors::of(listed.clone()));
+                for n in 0..count {
+                    assert_eq!(
+                        builder.author(&format!("Author {n:06}"), None),
+                        format!("{{{n}}}")
+                    );
+                }
+            })
+        });
+    }
 }

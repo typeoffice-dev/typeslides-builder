@@ -13,6 +13,10 @@
 //!
 //! [`Deck`]: typeslides_model::deck::Deck
 
+// The authors' extension lists nest deep enough that the compiler checks a shared list is `Send` and
+// `Sync` past its default depth.
+#![recursion_limit = "256"]
+
 use std::ops::Deref;
 use std::sync::{LazyLock, OnceLock};
 
@@ -31,6 +35,8 @@ mod deck;
 mod deck_components;
 mod deck_records;
 mod emit;
+#[cfg(test)]
+mod growth;
 pub mod kinds;
 pub mod kits;
 pub mod layout;
