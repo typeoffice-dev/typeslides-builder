@@ -8,7 +8,7 @@ use std::path::Path;
 use typecore_model::ink::{InkBrush, InkPoint, InkTrace};
 use typecore_ooxml::write_fragment;
 use typeslides_doc::{
-    DeckModel, ENTRY, InkEdit, Narration, NarrationAudio, build, import_pptx, ink_part,
+    DeckModel, ENTRY, InkEdit, Narration, NarrationAudio, build, evaluate, import_pptx, ink_part,
     narration_edit, slide_ink_edit,
 };
 
@@ -115,8 +115,10 @@ fn an_ink_part_takes_a_shape_number_the_type_allows_past_the_largest_the_deck_st
     let imported = import_pptx(&package).unwrap();
     let files = imported.files;
     let built = build(&files, ENTRY, None).unwrap();
+    let root = evaluate(&files, ENTRY).unwrap().root;
     let change = slide_ink_edit(
         &built,
+        &root,
         &files,
         0,
         &[InkEdit::Add {

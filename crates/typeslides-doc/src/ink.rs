@@ -24,11 +24,15 @@ use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
 use typecore_model::ink::{EMU_PER_INK_UNIT, InkTrace, write_inkml};
 use typecore_ooxml::write_fragment;
 use typecore_registry::profile::is_marked;
+use typecore_registry::{Child, Node, Prop};
 use typeslides_author::edit::{InkBox, add_ink, move_ink, remove_ink};
+use typeslides_author::print_value;
 use typeslides_model::schema::p;
 use typeslides_pptx::{InkFrame, InkPartEdit};
+use typeslides_registry::shape_names::{NameTaken, without_shapes};
 
 use crate::DeckModel;
+use crate::timings::{removal, remove_prop, set_prop};
 
 /// The folder the ink files a viewer adds go in.
 pub const INK_FOLDER: &str = "ink";
@@ -151,12 +155,75 @@ fn shape_ids(slide: &p::Slide) -> BTreeSet<u64> {
         .collect()
 }
 
+/// What names a content part of `page`, the slide as evaluated: the InkML file its `rId` states.
+fn ink_named(node: &Node) -> Option<&str> {
+    match node.props.get("rId") {
+        Some(Prop::String(asset)) if node.component == "ContentPart" => Some(asset),
+        _ => None,
+    }
+}
+
+/// Adds to `keys` the keys of the content parts in `node` that name a file of `assets`.
+fn keys_of_ink<'n>(node: &'n Node, assets: &BTreeSet<&str>, keys: &mut BTreeSet<&'n str>) {
+    if ink_named(node).is_some_and(|asset| assets.contains(asset)) {
+        keys.extend(node.key.as_deref());
+    }
+    for child in &node.children {
+        if let Child::Node(node) = child {
+            keys_of_ink(node, assets, keys);
+        }
+    }
+}
+
+/// The patches, the last in `text` first, after which the slide `page`, written in `text` at the
+/// deck path `path`, names none of its content parts of `assets`: they leave with those files.
+fn names_taken(
+    path: &str,
+    text: &str,
+    page: &Node,
+    assets: &BTreeSet<&str>,
+) -> Result<Vec<Patch>, String> {
+    let mut gone = BTreeSet::new();
+    keys_of_ink(page, assets, &mut gone);
+    if gone.is_empty() {
+        return Ok(Vec::new());
+    }
+    let leaves = |node: &Node| ink_named(node).is_some_and(|asset| assets.contains(asset));
+    let mut patches = Vec::new();
+    for name in without_shapes(page, &gone, &leaves)? {
+        let (NameTaken::Element(node) | NameTaken::Prop(node, _) | NameTaken::Value(node, _, _)) =
+            &name;
+        let node: &Node = node;
+        let not_here = || format!("{} is not written in the slide's module", node.path);
+        let at = node
+            .source
+            .as_ref()
+            .filter(|at| at.file == path)
+            .ok_or_else(not_here)?;
+        let element = element_at(path, text, at)
+            .map_err(|d| d.first().map(ToString::to_string).unwrap_or_default())?
+            .ok_or_else(not_here)?;
+        patches.push(match name {
+            NameTaken::Element(_) => removal(path, text, &element.range),
+            NameTaken::Prop(_, prop) => {
+                remove_prop(path, text, &element, prop).ok_or_else(not_here)?
+            }
+            NameTaken::Value(_, prop, value) => {
+                set_prop(path, &element, prop, &print_value(&value))
+            }
+        });
+    }
+    patches.sort_by_key(|p| std::cmp::Reverse(p.range.start));
+    Ok(patches)
+}
+
 /// The change that applies `edits` in order to the ink of the slide at `slide` of `built`, in
-/// `files`, the sources `built` was built from. A part added takes the first
-/// `ink/inkN.xml` neither `files` nor `taken` (the package's own part names, by deck path)
-/// holds.
+/// `files`, the sources `built` was built from, `root` the tree they were evaluated to. A part
+/// added takes the first `ink/inkN.xml` neither `files` nor `taken` (the package's own part
+/// names, by deck path) holds. A part taken out leaves with every effect on it.
 pub fn slide_ink_edit(
     built: &Built,
+    root: &Node,
     files: &dyn DocumentFiles,
     slide: usize,
     edits: &[InkEdit],
@@ -193,6 +260,25 @@ pub fn slide_ink_edit(
             .ok_or_else(|| fail(format!("{source}: no slide element starts here")))?;
         element.range.start
     };
+    let removed: BTreeSet<&str> = edits
+        .iter()
+        .filter_map(|edit| match edit {
+            InkEdit::Remove { asset } => Some(asset.as_str()),
+            InkEdit::Add { .. } | InkEdit::Replace { .. } => None,
+        })
+        .collect();
+    if !removed.is_empty() {
+        let page = site.element.as_ref().and_then(|e| root.at(&e.path.0));
+        let page = page.ok_or(InkEditError::NoSource(slide))?;
+        for patch in names_taken(&source.file, &text, page, &removed).map_err(fail)? {
+            // Each lies inside the slide element, which starts where it did.
+            if patch.range.start < slide_start {
+                let message = String::from("what names the ink stands outside the slide");
+                return Err(fail(message));
+            }
+            text.replace_range(patch.range, &patch.text);
+        }
+    }
     let mut change = InkChange::default();
     let mut used: BTreeSet<String> = BTreeSet::new();
     let mut shape_ids_taken = shape_ids(&model.slide);

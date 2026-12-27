@@ -13,7 +13,7 @@ use typecore_doc::Files;
 use typecore_model::ink::{InkBrush, InkPoint, InkRasterOp, InkTip, InkTrace, read_inkml};
 use typecore_package::ReadLimits;
 use typeslides_doc::{
-    DeckModel, ENTRY, InkEdit, WriteBack, build, import_pptx, ink_part, slide_ink_edit,
+    DeckModel, ENTRY, InkEdit, WriteBack, build, evaluate, import_pptx, ink_part, slide_ink_edit,
 };
 use typeslides_pptx::{MergeError, set_slide_ink};
 
@@ -182,8 +182,10 @@ fn check(deck: &Path, limits: ReadLimits, t: &mut Tally) {
     }
     let names = entries(&original);
     let taken = |asset: &str| names.contains_key(&ink_part(asset));
+    let root = evaluate(&files, ENTRY).unwrap().root;
     let change = match slide_ink_edit(
         &built,
+        &root,
         &files,
         0,
         &[InkEdit::Add { traces: strokes() }],
@@ -255,8 +257,10 @@ fn check(deck: &Path, limits: ReadLimits, t: &mut Tally) {
     }
 
     // Taking it out again writes the package back as it was.
+    let root = evaluate(&edited, ENTRY).unwrap().root;
     let removal = match slide_ink_edit(
         &built_edited,
+        &root,
         &edited,
         0,
         &[InkEdit::Remove {

@@ -27,6 +27,7 @@ pub mod slide_ids;
 pub mod table_styles;
 pub mod theme_variants;
 pub mod timing;
+pub mod timing_shapes;
 
 /// Reads a part whose root element is `T` with the presentation's reader
 /// ([`schema::PRESENTATION_READER`]): every `mc:Choice` whose required namespaces the model

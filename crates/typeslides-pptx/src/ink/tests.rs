@@ -380,14 +380,20 @@ fn inking_a_signed_slide_drops_the_signature_with_a_warning() {
 
 /// The deck with the first shape number of its slide written as `id`.
 fn with_first_shape_number(original: &[u8], id: &str) -> Vec<u8> {
+    with_slide(original, |xml| {
+        let at = xml.find("<p:cNvPr id=\"").unwrap() + "<p:cNvPr id=\"".len();
+        let end = at + xml[at..].find('"').unwrap();
+        format!("{}{id}{}", &xml[..at], &xml[end..])
+    })
+}
+
+/// The deck with its first slide written as `change` makes it.
+fn with_slide(original: &[u8], change: impl Fn(&str) -> String) -> Vec<u8> {
     use std::io::Write;
     let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
     for (name, data) in entries(original) {
         let data = if name == "ppt/slides/slide1.xml" {
-            let xml = String::from_utf8(data).unwrap();
-            let at = xml.find("<p:cNvPr id=\"").unwrap() + "<p:cNvPr id=\"".len();
-            let end = at + xml[at..].find('"').unwrap();
-            format!("{}{id}{}", &xml[..at], &xml[end..]).into_bytes()
+            change(str::from_utf8(&data).unwrap()).into_bytes()
         } else {
             data
         };
@@ -430,4 +436,65 @@ fn a_shape_number_at_the_edge_leaves_the_part_a_free_number() {
         assert_eq!(new.len(), 1, "{id}: {new:?}");
         assert!((1..=u64::from(u32::MAX)).contains(&new[0]), "{id}: {new:?}");
     }
+}
+
+/// The timing appears two shapes, and the slide states it for a reader of PowerPoint 2010's
+/// extensions and for another: the ink's effect leaves both, the other shape's stays.
+#[test]
+fn an_effect_on_a_removed_part_leaves_the_slide_s_timing() {
+    let appear = |shape: u64| {
+        format!(
+            "<p:set><p:cBhvr><p:cTn dur=\"1\"/><p:tgtEl><p:spTgt spid=\"{shape}\"/></p:tgtEl>\
+             </p:cBhvr><p:to><p:strVal val=\"visible\"/></p:to></p:set>"
+        )
+    };
+    let timing = |shapes: &[u64]| {
+        let effects: String = shapes.iter().map(|s| appear(*s)).collect();
+        format!(
+            "<p:timing><p:tnLst><p:par><p:cTn id=\"1\" nodeType=\"tmRoot\"><p:childTnLst>{effects}\
+             </p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>"
+        )
+    };
+    let stated = |shapes: &[u64]| {
+        let timing = timing(shapes);
+        format!(
+            "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">\
+             <mc:Choice xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" Requires=\"p14\">\
+             {timing}</mc:Choice><mc:Fallback>{timing}</mc:Fallback></mc:AlternateContent>"
+        )
+    };
+    let part = "ppt/ink/ink9.xml".to_string();
+    let limits = ReadLimits::default();
+    let add = InkPartEdit::Add {
+        part: part.clone(),
+        inkml: b"<x/>".to_vec(),
+        frame: FRAME,
+        shape: 99,
+    };
+    let bare = deck("ink-bare.pptx");
+    let slide = slide_at(&bare, 0);
+    let inked = set_slide_ink(&bare, slide, &[add], &limits, None)
+        .unwrap()
+        .bytes;
+    let slide_of = |package: &[u8]| {
+        String::from_utf8(entries(package)["ppt/slides/slide1.xml"].clone()).unwrap()
+    };
+    let removed = |shapes: &[u64]| {
+        let timed = with_slide(&inked, |xml| {
+            let end = xml.rfind("</p:sld>").unwrap();
+            format!("{}{}{}", &xml[..end], stated(shapes), &xml[end..])
+        });
+        let remove = InkPartEdit::Remove { part: part.clone() };
+        slide_of(
+            &set_slide_ink(&timed, slide, &[remove], &limits, None)
+                .unwrap()
+                .bytes,
+        )
+    };
+    let xml = removed(&[2, 99]);
+    assert!(!xml.contains("spid=\"99\""), "{xml}");
+    assert_eq!(xml.matches("spid=\"2\"").count(), 2, "{xml}");
+    // A timing that names no shape removed keeps its bytes.
+    assert!(removed(&[2]).contains(&stated(&[2])));
+    assert!(!removed(&[99]).contains("p:timing"));
 }

@@ -11,7 +11,9 @@ use std::process::ExitCode;
 
 use typecore_model::ink::{InkBrush, InkEffect, InkPoint, InkRasterOp, InkTip, InkTrace};
 use typecore_package::ReadLimits;
-use typeslides_doc::{DeckModel, ENTRY, InkEdit, build, import_pptx, ink_part, slide_ink_edit};
+use typeslides_doc::{
+    DeckModel, ENTRY, InkEdit, build, evaluate, import_pptx, ink_part, slide_ink_edit,
+};
 use typeslides_pptx::{SlideId, part_names, set_slide_ink};
 
 fn main() -> ExitCode {
@@ -124,7 +126,14 @@ fn keep(
         });
     }
     let taken = |asset: &str| names.iter().any(|n| *n == ink_part(asset));
-    let change = slide_ink_edit(&built, &files, slide, &edits, &taken)?;
+    let change = slide_ink_edit(
+        &built,
+        &evaluate(&files, ENTRY)?.root,
+        &files,
+        slide,
+        &edits,
+        &taken,
+    )?;
     let id = DeckModel::of(&built)
         .deck
         .slides

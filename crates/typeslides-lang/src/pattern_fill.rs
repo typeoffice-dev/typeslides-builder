@@ -19,10 +19,11 @@ use typecore_doc::Built;
 use typecore_doc::Files;
 use typecore_registry::layout::ITEM_PROPS;
 use typecore_registry::{Child, Node, Prop};
-use typeslides_author::print_element_with;
+use typeslides_author::{print_element_with, print_value};
 use typeslides_doc::DeckModel;
 use typeslides_registry::Registry;
 use typeslides_registry::contract::{DESIGN_PROP, DeckComponents, RoleKind, SampleSpec};
+use typeslides_registry::shape_names::{NameTaken, keys_in, without_shapes};
 
 use crate::ast::SLIDES_LANG;
 use crate::calls::{entering, new_call};
@@ -31,10 +32,28 @@ use crate::frames::FRAME;
 use crate::pattern_fit::place;
 use crate::pattern_sources::{PatternSources, PatternView, RoleView};
 use crate::previews::{SampleDeck, deck_picture};
-use crate::shape_names::{keys_in, without_shapes};
 use typecore_lang::QueryError;
 use typecore_lang::ast::ops::param_range;
 use typecore_lang::ast::{AstEdit, ParamValue, Target, node_at, text};
+
+/// The edit that takes the name `name` of a shape out of the slide.
+fn taken(name: NameTaken<'_>) -> AstEdit {
+    let at = |node: &Node| Target::Path {
+        element: node.path.to_string(),
+    };
+    match name {
+        NameTaken::Element(node) => AstEdit::Remove { target: at(node) },
+        NameTaken::Prop(node, prop) => AstEdit::RemoveProp {
+            target: at(node),
+            prop: prop.to_string(),
+        },
+        NameTaken::Value(node, prop, value) => AstEdit::SetProp {
+            target: at(node),
+            prop: prop.to_string(),
+            value: print_value(&value),
+        },
+    }
+}
 
 /// What becomes of one content unit of the slide.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -407,8 +426,8 @@ pub(crate) fn fill_with(
         .flat_map(keys_in)
         .collect();
     gone.retain(|key| !carried.contains(key));
-    let names = without_shapes(slide_node, &gone, &taken_out);
-    edits.extend(names.into_iter().map(AstEdit::from));
+    let names = without_shapes(slide_node, &gone, &taken_out).map_err(QueryError::edit)?;
+    edits.extend(names.into_iter().map(taken));
     for element in &outermost {
         edits.push(AstEdit::Remove {
             target: at(element),

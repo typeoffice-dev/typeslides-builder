@@ -56,6 +56,7 @@ mod presentation;
 mod print;
 mod references;
 pub mod restructure;
+pub mod shape_names;
 mod shows;
 mod smartart_map;
 pub mod sound;

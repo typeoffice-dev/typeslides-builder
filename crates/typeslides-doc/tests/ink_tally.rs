@@ -9,7 +9,7 @@ use std::path::Path;
 use typecore_doc::{Changed, Files};
 use typecore_model::ink::{InkBrush, InkPoint, InkTrace};
 use typeslides_doc::{
-    DeckModel, ENTRY, InkChange, InkEdit, Memo, build, import_pptx, slide_ink_edit,
+    DeckModel, ENTRY, InkChange, InkEdit, Memo, build, evaluate, import_pptx, slide_ink_edit,
 };
 use typeslides_registry::SlideTally;
 
@@ -81,8 +81,10 @@ fn ink_given_and_taken_out_is_counted_on_the_slide_rebuilt() {
     assert_eq!(before.inked, 0);
 
     let built = build(&files, ENTRY, None).unwrap();
+    let root = evaluate(&files, ENTRY).unwrap().root;
     let added = slide_ink_edit(
         &built,
+        &root,
         &files,
         0,
         &[InkEdit::Add { traces: stroke() }],
@@ -95,8 +97,16 @@ fn ink_given_and_taken_out_is_counted_on_the_slide_rebuilt() {
     assert_eq!(step(&mut memo, &files, &Changed::Files(touched)).inked, 1);
 
     let built = build(&files, ENTRY, None).unwrap();
-    let removed = slide_ink_edit(&built, &files, 0, &[InkEdit::Remove { asset }], &|_| false)
-        .expect("ink is taken out");
+    let root = evaluate(&files, ENTRY).unwrap().root;
+    let removed = slide_ink_edit(
+        &built,
+        &root,
+        &files,
+        0,
+        &[InkEdit::Remove { asset }],
+        &|_| false,
+    )
+    .expect("ink is taken out");
     let (without, touched) = apply(&files, &removed);
     files = without;
     assert_eq!(step(&mut memo, &files, &Changed::Files(touched)), before);

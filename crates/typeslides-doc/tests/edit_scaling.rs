@@ -6,6 +6,7 @@ use crate::common;
 
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::slice;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -613,9 +614,15 @@ fn ink_edit_build(
         .expect("the deck was built before the edit");
     let deck_model = DeckModel::of(&built);
     let middle = deck_model.deck.slides.len() / 2;
-    let change = slide_ink_edit(&built, &*files, middle, std::slice::from_ref(edit), &|_| {
-        false
-    })
+    let root = &memo.evaluated().expect("the build keeps its tree").root;
+    let change = slide_ink_edit(
+        &built,
+        root,
+        &*files,
+        middle,
+        slice::from_ref(edit),
+        &|_| false,
+    )
     .expect("the middle slide takes the ink edit");
     let mut changed = BTreeSet::new();
     for p in &change.patches {

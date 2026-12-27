@@ -10,7 +10,8 @@
 //! element uses are declared on it, so it reads the same whatever prefixes the slide's root
 //! declares. A part rewritten keeps its name, relationship and element; only its bytes and the
 //! element's frame change. A part taken out loses its element (with the `mc:AlternateContent`
-//! that holds it), its relationship, its content type override and its entry.
+//! that holds it), its relationship, its content type override and its entry, and the slide's
+//! timing names it no more.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -28,6 +29,8 @@ use crate::{PptxError, signature};
 use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
 use typecore_package::limits::{Entries, ReadLimits, UnzipError};
 use typecore_package::{DECLARATION, compound};
+
+mod timing;
 
 /// The content type of an InkML part.
 pub const INKML_CONTENT_TYPE: &str = "application/inkml+xml";
@@ -173,6 +176,7 @@ pub fn set_slide_ink(
     let mut overrides: Vec<(String, String)> = Vec::new();
     let mut gone: BTreeSet<String> = BTreeSet::new();
     let mut taken: BTreeSet<String> = names.clone();
+    let mut shapes_gone: BTreeSet<String> = BTreeSet::new();
 
     for edit in edits {
         let related = parse_rels(&part, &rels).map_err(|e| xml_error(&rels_part, e))?;
@@ -231,6 +235,9 @@ pub fn set_slide_ink(
                 let found = find_content_part(&xml, &id)
                     .map_err(|e| xml_error(&part, e))?
                     .ok_or_else(|| InkError::NoInk(ink.clone()))?;
+                let numbers =
+                    shape_ids(&xml[found.outer.clone()]).map_err(|e| xml_error(&part, e))?;
+                shapes_gone.extend(numbers.iter().map(u64::to_string));
                 xml.drain(found.outer);
                 rels = without_relationship(&rels, &id)
                     .ok_or_else(|| xml_error(&rels_part, "the relationship is not written"))?;
@@ -244,6 +251,11 @@ pub fn set_slide_ink(
                 }
             }
         }
+    }
+    // A part added since may take the number of one taken out: what named that one named it.
+    if !shapes_gone.is_empty() {
+        let shapes = shapes_gone.iter().map(String::as_str).collect();
+        xml = timing::without_shapes(xml, &shapes).map_err(|e| xml_error(&part, e))?;
     }
     let changed = !rewritten.is_empty() || !removed.is_empty() || xml != stood.0 || rels != stood.1;
     let types = edit_content_types(&types, &gone, &[], &overrides).map_err(|e| match e {
