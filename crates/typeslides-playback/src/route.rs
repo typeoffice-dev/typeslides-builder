@@ -103,7 +103,7 @@ impl Route {
             .iter()
             .filter_map(|(sequence, runs)| {
                 Some(TriggerAt {
-                    sequence: *sequence,
+                    sequence,
                     click: runs.len().checked_sub(1)?,
                     t: runs.last()?.since(shown)? as u32,
                 })

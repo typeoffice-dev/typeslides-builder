@@ -3,13 +3,14 @@
 //! recorded with it.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use typeslides_model::deck::Deck;
 use typeslides_model::schema::p;
 
 use crate::clock::{CallPlace, MediaCall, TimedCall};
 use crate::course::{Awaited, Came, Course, Run};
-use crate::input::TriggerEvent;
+use crate::input::{Fired, TriggerEvent};
 use crate::motion::moves_on_after;
 use crate::ms;
 use crate::recorded::Recorded;
@@ -96,6 +97,19 @@ impl Restart {
     }
 }
 
+/// The first trigger sequence of `timeline` each event starts.
+fn heard_by(timeline: &Timeline) -> BTreeMap<Fired, usize> {
+    let mut heard = BTreeMap::new();
+    for (sequence, trigger) in timeline.triggers.iter().enumerate() {
+        let fired = Fired {
+            spid: trigger.shape.clone(),
+            event: trigger.event.clone(),
+        };
+        heard.entry(fired).or_insert(sequence);
+    }
+    heard
+}
+
 /// What the plan keeps of one slide. The lengths are those the slide plays before anything its
 /// nodes wait for has come.
 #[derive(Clone, Debug, PartialEq)]
@@ -132,6 +146,8 @@ pub struct SlideSummary {
     /// The recorded inputs in time order: the next clicks of `recorded`, the steps back and the
     /// inputs on shapes.
     pub(crate) records: Vec<Came>,
+    /// The first trigger sequence each event starts.
+    pub(crate) heard_by: BTreeMap<Fired, usize>,
     /// What each trigger sequence's event does once it has started.
     pub(crate) restarts: Vec<Restart>,
     /// Whether going back plays the last step a click started again
@@ -181,6 +197,7 @@ impl SlideSummary {
             recorded_media: Vec::new(),
             unplayed,
             records: inputs,
+            heard_by: heard_by(read),
             restarts: read
                 .triggers
                 .iter()
@@ -279,11 +296,8 @@ impl SlideSummary {
         let mut course = course.clone();
         let steps = course.steps.len().max(self.steps());
         course.steps.resize(steps, Run::from(at));
-        for (sequence, runs) in &mut course.triggers {
-            let clicks = self
-                .triggers
-                .get(*sequence)
-                .map_or(0, |(_, clicks)| *clicks);
+        for (sequence, runs) in course.triggers.iter_mut() {
+            let clicks = self.triggers.get(sequence).map_or(0, |(_, clicks)| *clicks);
             runs.resize(runs.len().max(clicks), Run::from(at));
         }
         course

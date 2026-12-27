@@ -284,3 +284,53 @@ fn recorded_inputs_do_not_each_go_through_those_before_them() {
         })
     });
 }
+
+/// A slide of `count` trigger sequences on shapes of their own, each of a step that another one follows by
+/// itself, and `clicks` recorded on them, one each millisecond.
+fn sequences(count: u32, clicks: u32) -> String {
+    let tree = Tree::default();
+    let held: String = (0..count)
+        .map(|k| {
+            let steps = tree.step(NOW, &tree.turn(2 + k % 4, 20, "", ""))
+                + &tree.step(&after(k % 5), &tree.turn(2 + k % 3, 30, "", ""));
+            tree.trigger(100 + k, "", &steps)
+        })
+        .collect();
+    let records: String = (0..clicks)
+        .map(|at| {
+            let shape = 100 + at * 7 % count;
+            format!(r#"<p14:triggerEvt type="onClick" time="{at}" objId="{shape}"/>"#)
+        })
+        .collect();
+    with_events(&dials("", &held), &records)
+}
+
+#[test]
+fn sequences_started_in_one_go_move_on_as_they_do_one_after_another() {
+    let deck = deck(&[sequences(11, 200)]);
+    let mut show = Running::on(&deck);
+    show.wait(300);
+    let mut slowly = Running::on(&deck);
+    for _ in 0..300 {
+        slowly.wait(1);
+    }
+    let place = show.place();
+    assert_eq!(slowly.place(), place);
+    assert_eq!(place.triggers.len(), 11);
+    assert!(place.triggers.iter().all(|started| started.click == 1));
+}
+
+#[test]
+fn clicks_on_many_sequences_do_not_each_go_through_all_of_them() {
+    let decks = [1000, 3000].map(|count| (count, deck(&[sequences(count, count)])));
+    grows_with_its_size(|_| {
+        decks.each_ref().map(|(count, deck)| {
+            let mut show = Running::on(deck);
+            let from = Instant::now();
+            show.wait(count + 1000);
+            let took = from.elapsed();
+            assert_eq!(show.place().triggers.len(), *count as usize);
+            took
+        })
+    });
+}
