@@ -71,12 +71,12 @@ pub(crate) struct Lengths {
 impl Lengths {
     fn of(timeline: &Timeline) -> Self {
         Self {
-            steps: timeline.steps.iter().map(Length::of).collect(),
+            steps: timeline.steps.iter().map(|step| Length::of(step)).collect(),
             beside: Length::of(&timeline.beside),
             triggers: timeline
                 .triggers
                 .iter()
-                .map(|t| t.clicks.iter().map(Length::of).collect())
+                .map(|t| t.clicks.iter().map(|step| Length::of(step)).collect())
                 .collect(),
             linked: timeline.linked,
         }

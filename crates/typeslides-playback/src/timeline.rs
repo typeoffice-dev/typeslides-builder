@@ -11,7 +11,9 @@
 mod again;
 mod behaviours;
 mod conditions;
+mod given;
 mod iterate;
+mod kept;
 mod onward;
 mod reader;
 mod spans;
@@ -22,6 +24,7 @@ mod work;
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 use std::ops::Range;
+use std::sync::Arc;
 
 use typecore_color::ResolvedColor;
 use typecore_model::resolve::Palette;
@@ -39,11 +42,13 @@ use crate::graphic::GraphicTarget;
 use crate::input::TriggerEvent;
 use crate::targets::ShapeText;
 use crate::time::Nested;
-use again::{MAX_AGAIN, once};
+use again::MAX_AGAIN;
 use conditions::Standing;
 #[cfg(test)]
 pub(crate) use iterate::MAX_COPIES;
-use reader::{Found, Reader, children, hidden_when_stopped};
+use kept::Left;
+pub(crate) use kept::Memo;
+use reader::{Found, Reader, children, hidden_when_stopped, join, stop};
 pub(crate) use spans::Span;
 pub(crate) use work::{Copies, weight};
 
@@ -288,8 +293,18 @@ pub(crate) struct Behaviour {
     /// `p:spTgt@spid`.
     pub target: String,
     pub action: Action,
-    /// The behaviour's place in the timing tree, in document order: of two behaviours that
-    /// start together, the later one's value wins.
+    /// The behaviour's place in the timing tree: of two behaviours that start together, the later
+    /// one's value wins.
+    pub order: Place,
+}
+
+/// A behaviour's place in the timing tree, in document order.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Place {
+    /// The step, the trigger click or what plays beside them it stands in, in reading order.
+    pub strand: usize,
+    /// Its number in it, from that of the strand's first behaviour before anything had come on the
+    /// slide. What random effects draw hangs on it, so nothing that comes changes that.
     pub order: usize,
 }
 
@@ -308,6 +323,13 @@ pub(crate) struct Step {
     pub runs_on: bool,
 }
 
+impl Behaviour {
+    /// When it stops the sounds playing, for one that does.
+    fn stops_sounds(&self) -> Option<f64> {
+        (self.action == Action::Command(MediaCall::StopSounds)).then(|| self.time.begin())
+    }
+}
+
 impl Step {
     /// Takes the end of the step's behaviours; `open` when a node may still start. One that lasts
     /// until the next click ends at no time the step knows.
@@ -321,9 +343,24 @@ impl Step {
         };
     }
 
+    /// The step as its sequence leaves it.
+    fn leave(&mut self, left: Left) {
+        self.after = left.after;
+        self.runs_on = left.runs_on;
+        if let Some((at, fill)) = left.stopped {
+            stop(&mut self.behaviours, at, fill);
+            self.end = Some(at);
+        }
+    }
+
+    /// Whether it is the step of a slide nothing starts with.
+    fn plays_nothing(&self) -> bool {
+        self.behaviours.is_empty() && self.end == Some(0.0) && !self.runs_on
+    }
+
     /// Plays `other` with this step.
-    fn join(&mut self, other: Step) {
-        self.behaviours.extend(other.behaviours);
+    fn join(&mut self, other: &Step) {
+        self.behaviours.extend(other.behaviours.iter().cloned());
         self.end = self.end.zip(other.end).map(|(a, b)| a.max(b));
         self.runs_on |= other.runs_on;
     }
@@ -336,13 +373,15 @@ impl Step {
 /// relationship; a sound of no known length holds nothing.
 pub(crate) fn hold_for_sounds(timeline: &mut Timeline, lengths: &BTreeMap<String, f64>) {
     for step in timeline.each_step_mut() {
-        for b in &step.behaviours {
-            if b.action == Action::Command(MediaCall::Sound)
-                && let Some(len) = lengths.get(&b.target)
-            {
-                let end = b.time.begin() + len;
-                step.end = step.end.map(|e| e.max(end));
-            }
+        let sounds = step.behaviours.iter().filter_map(|b| {
+            let sounds = b.action == Action::Command(MediaCall::Sound);
+            Some(b.time.begin() + lengths.get(&b.target).filter(|_| sounds)?)
+        });
+        let last = sounds.reduce(f64::max);
+        if let (Some(end), Some(last)) = (step.end, last)
+            && last > end
+        {
+            Arc::make_mut(step).end = Some(last);
         }
     }
 }
@@ -357,7 +396,7 @@ pub(crate) struct Trigger {
     pub event: TriggerEvent,
     /// What the event does once the sequence has started.
     pub restart: Option<p::TLTimeNodeRestartType>,
-    pub clicks: Vec<Step>,
+    pub clicks: Vec<Arc<Step>>,
 }
 
 /// Paragraphs `first` to `last` (from 0) of the text of shape `shape` (`p:txEl`, `p:pRg`):
@@ -421,12 +460,12 @@ impl UnitTarget {
 pub(crate) struct Timeline {
     /// `steps[0]` plays when the slide starts (empty when nothing does); `steps[k]` for `k`
     /// from 1 is the k-th click.
-    pub steps: Vec<Step>,
+    pub steps: Vec<Arc<Step>>,
     /// How many of the clicks are of the master and the layout, which come before the slide's own.
     pub inherited_clicks: usize,
     pub triggers: Vec<Trigger>,
     /// What plays beside the sequences, from the slide's start for as long as it is shown.
-    pub beside: Step,
+    pub beside: Arc<Step>,
     /// What nodes of the slide wait for while the show runs: the timeline is read again with
     /// what came of it.
     pub awaits: BTreeSet<Awaited>,
@@ -476,6 +515,7 @@ impl Timeline {
             .iter()
             .chain(self.triggers.iter().flat_map(|t| &t.clicks))
             .chain(std::iter::once(&self.beside))
+            .map(Arc::as_ref)
     }
 
     /// `units` with the behaviours of the steps that name those that play line by line.
@@ -493,7 +533,7 @@ impl Timeline {
     }
 
     /// Every step, click of a trigger sequence and what plays beside them.
-    fn each_step_mut(&mut self) -> impl Iterator<Item = &mut Step> {
+    fn each_step_mut(&mut self) -> impl Iterator<Item = &mut Arc<Step>> {
         self.steps
             .iter_mut()
             .chain(self.triggers.iter_mut().flat_map(|t| t.clicks.iter_mut()))
@@ -600,6 +640,7 @@ pub(crate) fn read(
     course: Option<&Course>,
     text: &mut dyn FnMut(&str) -> Option<ShapeText>,
     palette: Option<&Palette>,
+    memo: &mut Memo,
 ) -> Timeline {
     let mut before = Found {
         texts: BTreeMap::new(),
@@ -609,8 +650,8 @@ pub(crate) fn read(
     };
     let mut readings = 1;
     loop {
-        let events = course.map_or(&[][..], |c| &c.events[..]);
-        let mut reader = Reader::new(text, palette, events, before);
+        let events = course.map(|c| &c.events[..]);
+        let mut reader = Reader::new(text, palette, events, before, memo);
         reader.cut = course.is_some_and(|course| course.hurried);
         let mut out = read_once(parts, course, &mut reader);
         let found = reader.found();
@@ -622,21 +663,23 @@ pub(crate) fn read(
         }
         match course {
             Some(_) => {
-                let once = once(parts).saturating_mul(readings);
+                let once = reader.memo.once(parts).saturating_mul(readings);
                 out.took = once.saturating_add(found.work);
             }
             None => (out.awaits_all, out.awaits_in_steps) = reader.named_by_all(parts),
         }
         out.entering = reader
-            .first_effects
+            .given
+            .entering
+            .into_all()
             .into_iter()
-            .filter_map(|(spid, first)| first.entering.then_some(spid))
+            .filter_map(|(spid, entering)| entering.then_some(spid))
             .collect();
         out.awaits = reader.awaits;
         out.linked = reader.linked;
-        out.ranges = reader.ranges;
-        out.units = out.named(reader.units);
-        out.graphics = reader.graphics;
+        out.ranges = reader.given.ranges.into_all();
+        out.units = out.named(reader.given.units.into_all());
+        out.graphics = reader.given.graphics.into_all();
         out.spans = reader.spans;
         out.texts = found
             .texts
@@ -651,15 +694,10 @@ pub(crate) fn read(
 }
 
 fn read_once<'t>(parts: &[Part<'t>], course: Option<&Course>, reader: &mut Reader<'t>) -> Timeline {
+    let nothing = reader.memo.nothing();
     let mut out = Timeline {
-        steps: vec![Step {
-            end: Some(0.0),
-            ..Step::default()
-        }],
-        beside: Step {
-            end: Some(0.0),
-            ..Step::default()
-        },
+        steps: vec![Arc::clone(&nothing)],
+        beside: nothing,
         ..Timeline::default()
     };
     for (index, part) in parts.iter().enumerate() {
@@ -712,7 +750,7 @@ fn read_once<'t>(parts: &[Part<'t>], course: Option<&Course>, reader: &mut Reade
                 }
             }
         }
-        out.beside.join(reader.beside(&beside));
+        join(&mut out.beside, reader.beside(&beside));
         if part.names.is_some() {
             out.inherited_clicks = out.steps.len() - 1;
         }

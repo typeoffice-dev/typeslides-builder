@@ -6,6 +6,9 @@
 //! [`KEPT`] timelines read last, once for all that hold the slide's timing; any other slide keeps
 //! its one timeline.
 
+#[cfg(test)]
+mod tests;
+
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::ops::Deref;
@@ -21,7 +24,7 @@ use crate::media_length::sound_length;
 use crate::placeholders;
 use crate::sound::effect_sounds;
 use crate::targets::{Inherited, ShapeText, inherited, shape_text, timings_above};
-use crate::timeline::{self, Level, Part, Timeline, Unplayed};
+use crate::timeline::{self, Level, Memo, Part, Timeline, Unplayed};
 
 /// The most timelines a slide keeps for what has come on it: two for the drawing, the position
 /// shown and one previewed beside it, and two for the show, where it stands and where an input
@@ -40,8 +43,16 @@ struct Source {
     palette: Option<Palette>,
     /// How long the sounds its effects play last, as [`Level::sound`] names them.
     sounds: BTreeMap<String, f64>,
+    read: Mutex<Readings>,
+}
+
+/// What has been read of a slide as things came on it.
+#[derive(Debug, Default)]
+struct Readings {
     /// The timelines read last, the latest at the end, and what had come for each.
-    read: Mutex<Vec<(Course, Arc<Timeline>)>>,
+    timelines: Vec<(Course, Arc<Timeline>)>,
+    /// The strands of the slide as they were read.
+    strands: Memo,
 }
 
 impl PartialEq for Source {
@@ -140,11 +151,13 @@ impl SlideTiming {
         let palette = timeline::changes_colours(parts)
             .then(|| Scope::slide(deck, index).ok()?.palette().ok())
             .flatten();
+        let mut strands = Memo::default();
         let mut timeline = timeline::read(
             parts,
             None,
             &mut |spid| shape_text(deck, index, spid),
             palette.as_ref(),
+            &mut strands,
         );
         // The files are looked up only for a slide whose effects play some.
         let mut files = None;
@@ -169,7 +182,10 @@ impl SlideTiming {
                 texts: timeline.texts.clone(),
                 palette,
                 sounds,
-                read: Mutex::default(),
+                read: Mutex::new(Readings {
+                    timelines: Vec::new(),
+                    strands,
+                }),
             })
         });
         Self {
@@ -195,30 +211,37 @@ impl SlideTiming {
 }
 
 impl Source {
+    fn parts(&self) -> Vec<Part<'_>> {
+        let parts = self.parts.iter();
+        parts
+            .map(|(level, timing, names)| Part {
+                level: *level,
+                timing,
+                names: names.as_ref(),
+            })
+            .collect()
+    }
+
     /// The timeline with what `course` holds; `known` is what the slide reports before anything has
     /// come, sorted.
     fn read(&self, course: &Course, known: &[Unplayed]) -> Arc<Timeline> {
         let mut read = self.read.lock().unwrap_or_else(PoisonError::into_inner);
+        let Readings {
+            timelines: read,
+            strands,
+        } = &mut *read;
         if let Some(at) = read.iter().position(|(of, _)| of.same_as(course)) {
             let entry = read.remove(at);
             let timeline = Arc::clone(&entry.1);
             read.push(entry);
             return timeline;
         }
-        let parts: Vec<Part<'_>> = self
-            .parts
-            .iter()
-            .map(|(level, timing, names)| Part {
-                level: *level,
-                timing,
-                names: names.as_ref(),
-            })
-            .collect();
         let mut timeline = timeline::read(
-            &parts,
+            &self.parts(),
             Some(course),
             &mut |spid| self.texts.get(spid).cloned(),
             self.palette.as_ref(),
+            strands,
         );
         timeline::hold_for_sounds(&mut timeline, &self.sounds);
         let arisen = timeline

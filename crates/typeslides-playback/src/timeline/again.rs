@@ -26,9 +26,6 @@ pub(super) const COPY: usize = 8;
 /// How many characters of a text are read in one unit.
 pub(super) const CHARS: usize = 16;
 
-/// How many times are looked through in one unit.
-pub(super) const LOOKED: usize = 256;
-
 /// What reading `parts` once takes, every node started once, in the units of [`MAX_AGAIN`].
 pub(super) fn once(parts: &[Part<'_>]) -> usize {
     nodes(parts).fold(0, |units: usize, node| {

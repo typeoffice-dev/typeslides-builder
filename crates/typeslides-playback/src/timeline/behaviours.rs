@@ -88,7 +88,7 @@ impl Reader<'_> {
             time: Nested::new(timing),
             target,
             action: action.unwrap_or(Action::Nothing),
-            order: self.order,
+            order: self.place(),
         };
         self.spend_again(weight(&behaviour));
         out.push(behaviour);
@@ -125,7 +125,7 @@ impl Reader<'_> {
                                     last,
                                 };
                                 let id = range.id();
-                                self.ranges.insert(id.clone(), range);
+                                self.given.ranges.insert(id.clone(), range);
                                 id
                             }
                             Some(p::TLTextTargetElementChoiceChoice::CharRg(range)) => {
@@ -156,7 +156,7 @@ impl Reader<'_> {
                     Some(p::TLShapeTargetElementChoiceChoice::Bg(_)) => {
                         let part = GraphicTarget::background(&spid);
                         let id = part.id();
-                        self.graphics.insert(id.clone(), part);
+                        self.given.graphics.insert(id.clone(), part);
                         id
                     }
                     Some(p::TLShapeTargetElementChoiceChoice::GraphicEl(element)) => {
@@ -167,7 +167,7 @@ impl Reader<'_> {
                                     return None;
                                 };
                                 let id = part.id();
-                                self.graphics.insert(id.clone(), part);
+                                self.given.graphics.insert(id.clone(), part);
                                 id
                             }
                             // PowerPoint 16.114 plays a SmartArt built by element as the diagram
@@ -378,7 +378,7 @@ impl Reader<'_> {
             time: Nested::new(Timing::once(begin, 1.0)),
             target: sound,
             action: Action::Command(call),
-            order: self.order,
+            order: self.place(),
         });
     }
 

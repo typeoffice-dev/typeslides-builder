@@ -3,11 +3,12 @@
 //! the end of another node wherever that stands, or something that comes while the show runs.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use typeslides_model::schema::p;
 
 use super::Part;
-use super::again::{LOOKED, MAX_AGAIN, looked_at};
+use super::again::{MAX_AGAIN, looked_at};
 use super::reader::{Reader, children};
 use crate::clock::CallPlace;
 use crate::course::Awaited;
@@ -39,57 +40,74 @@ impl Strand {
 
 /// A node's time, or the time of a call that stops the sounds, in the strand it was read in.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Stood<T> {
-    strand: Strand,
+pub(super) struct Stood<T> {
+    pub(super) strand: Strand,
     /// When the strand started, on the slide's clock.
     start: Option<f64>,
     time: T,
 }
 
+/// Where the nodes of one strand stand, as one reading found them.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct StandingStrand {
+    /// The part whose nodes they are: `p:cTn@id` names a node within it.
+    pub(super) part: usize,
+    pub(super) strand: Strand,
+    /// When the strand started, on the slide's clock.
+    pub(super) start: Option<f64>,
+    pub(super) times: Arc<BTreeMap<i64, NodeTime>>,
+    /// When its effects stop the sounds playing.
+    pub(super) stops: Arc<[f64]>,
+}
+
 /// Where the nodes of the whole slide stand, as one reading found them: what the next reading
 /// times a node by that names one read after it.
 #[derive(Debug, Default, PartialEq)]
-pub(super) struct Standing {
-    /// By part and `p:cTn@id`, which names a node within its part.
-    nodes: BTreeMap<(usize, i64), Stood<NodeTime>>,
-    /// The effects that stop the sounds playing.
-    stops: Vec<Stood<f64>>,
-}
+pub(super) struct Standing(Vec<StandingStrand>);
 
 impl Standing {
-    pub(super) fn note(&mut self, part: usize, id: i64, at: (Strand, Option<f64>), time: NodeTime) {
-        let (strand, start) = at;
-        self.nodes.insert(
-            (part, id),
-            Stood {
-                strand,
-                start,
-                time,
-            },
-        );
+    /// Keeps what the strand `nth` in reading order came to; of one read twice, what the second
+    /// reading found of a node.
+    pub(super) fn note(&mut self, nth: usize, mut stands: StandingStrand) {
+        let Some(before) = self.0.get_mut(nth) else {
+            self.0.push(stands);
+            return;
+        };
+        if before.times.keys().any(|id| !stands.times.contains_key(id)) {
+            let mut times = BTreeMap::clone(&before.times);
+            times.extend(stands.times.iter());
+            stands.times = Arc::new(times);
+        }
+        *before = stands;
     }
 
-    pub(super) fn note_stop(&mut self, (strand, start): (Strand, Option<f64>), time: f64) {
-        self.stops.push(Stood {
-            strand,
-            start,
-            time,
-        });
+    /// Where the node `id` stands, which the strands `places` hold.
+    fn of(&self, places: &[usize], id: i64) -> Option<Stood<NodeTime>> {
+        places.iter().rev().find_map(|nth| {
+            let stands = self.0.get(*nth)?;
+            Some(Stood {
+                strand: stands.strand,
+                start: stands.start,
+                time: *stands.times.get(&id)?,
+            })
+        })
     }
 }
 
 /// When effects stop the sounds playing, in order: each strand's in its own time, and those of every
 /// strand that has started on the slide's clock under `None`.
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub(super) struct Stops(BTreeMap<Option<Strand>, Vec<f64>>);
 
 impl Stops {
     pub(super) fn of(standing: &Standing) -> Self {
         let mut stops: BTreeMap<Option<Strand>, Vec<f64>> = BTreeMap::new();
-        for stop in &standing.stops {
-            stops.entry(Some(stop.strand)).or_default().push(stop.time);
-            if let Some(start) = stop.start {
-                stops.entry(None).or_default().push(start + stop.time);
+        for stands in standing.0.iter().filter(|stands| !stands.stops.is_empty()) {
+            let own = stops.entry(Some(stands.strand)).or_default();
+            own.extend(stands.stops.iter());
+            if let Some(start) = stands.start {
+                let all = stops.entry(None).or_default();
+                all.extend(stands.stops.iter().map(|time| start + time));
             }
         }
         for times in stops.values_mut() {
@@ -302,6 +320,16 @@ impl<'t> Reader<'t> {
         came
     }
 
+    /// When `what` came, as far as the strand being read can hear it: in order, for nothing comes
+    /// earlier on the slide's clock than what came before it.
+    pub(super) fn came_until(&self, what: &Awaited) -> &[u32] {
+        let came = self.came.get(what).map_or(&[][..], |came| came);
+        match self.until {
+            Some(until) => &came[..came.partition_point(|at| *at < until)],
+            None => came,
+        }
+    }
+
     /// The first `most` times `what` came at or after `from`, in the time of the container being
     /// read.
     fn came(&mut self, what: &Awaited, from: f64, times: &NodeTimes, most: usize) -> Vec<f64> {
@@ -309,21 +337,15 @@ impl<'t> Reader<'t> {
             self.awaits.insert(what.clone());
         }
         let Some(start) = self.start.map(|start| start + times.inside()) else {
+            self.looked.hear(what, f64::INFINITY);
             return Vec::new();
         };
-        let Some(came) = self.came.get(what) else {
-            return Vec::new();
-        };
-        let looked = came.len() / LOOKED;
-        let since = came
-            .iter()
-            .filter(|at| self.until.is_none_or(|until| **at < until))
-            .map(|at| f64::from(*at) - start)
-            .filter(|at| *at >= from)
-            .take(most)
-            .collect();
-        self.spend_again(looked);
-        since
+        // A millisecond before it: what is looked from is counted from another start there.
+        self.looked.hear(what, start + from - 1.0);
+        let came = self.came_until(what);
+        let first = came.partition_point(|at| f64::from(*at) - start < from);
+        let since = came[first..].iter().take(most);
+        since.map(|at| f64::from(*at) - start).collect()
     }
 
     /// How much later than the strand being read the strand `strand`, started at `start`, is;
@@ -342,7 +364,9 @@ impl<'t> Reader<'t> {
             return Some(time);
         }
         self.missed = true;
-        let Some(stood) = self.standing.nodes.get(&(self.part, id)).copied() else {
+        let stood = self.stood(id);
+        self.looked.node(id, stood);
+        let Some(stood) = stood else {
             self.linked |= self.holds(id);
             return None;
         };
@@ -352,6 +376,11 @@ impl<'t> Reader<'t> {
             begin: stood.time.begin + shift,
             end: stood.time.end.map(|e| e + shift),
         })
+    }
+
+    /// Where the reading before this one found the node `id` of the part being read.
+    pub(super) fn stood(&self, id: i64) -> Option<Stood<NodeTime>> {
+        self.standing.of(self.memo.places(self.part, id), id)
     }
 
     /// When the node `id` starts, for a node of a container that starts at `parent`. The root,
@@ -493,6 +522,7 @@ impl<'t> Reader<'t> {
     /// effect alone, not for a sound that had played out.
     fn stopped(&mut self, from: f64, times: &NodeTimes) -> Option<f64> {
         self.missed = true;
+        self.looked.stops(&self.stops);
         self.linked |= self.stops.beside(self.strand);
         let inside = times.inside();
         let own = self.stops.after(Some(self.strand), from + inside);

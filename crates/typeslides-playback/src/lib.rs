@@ -876,7 +876,10 @@ fn played(
 pub fn last_position(timeline: &SlideTimeline) -> At {
     let read = &timeline.timing.timeline;
     let step = timeline.steps().saturating_sub(1);
-    let settled = read.steps.get(step).map_or(0.0, state::settled);
+    let settled = read
+        .steps
+        .get(step)
+        .map_or(0.0, |step| state::settled(step));
     // What plays beside the sequences started with step 0.
     let beside = match step {
         0 => state::settled(&read.beside),

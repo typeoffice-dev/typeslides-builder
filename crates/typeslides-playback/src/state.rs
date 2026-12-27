@@ -487,7 +487,7 @@ pub(crate) fn change(
         start: start.map_or(rest, |start| measures(|property| start.value(property))),
         progress,
     };
-    let mut draws = Sequence::seeded(seed, &p.target.key, b.order);
+    let mut draws = Sequence::seeded(seed, &p.target.key, b.order.order);
     // How far past its end the behaviour's bounce carries what comes there by `slope` a play.
     let bouncing = b.time.bouncing(t);
     let past = |slope: f64| bouncing.map_or(0.0, |bouncing| bouncing.past(slope));

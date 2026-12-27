@@ -9,19 +9,16 @@ use typecore_model::resolve::Palette;
 use typeslides_model::schema::p;
 
 use super::conditions::{Standing, Stops, Strand, delay_of, never_comes};
+use super::given::Given;
 use super::iterate::Turns;
+use super::kept::{GivenState, Left, Looked, Memo};
 use super::started::{Play, Started};
 use super::starts::{fill_of, repeats_of, simple_ms, starts_with_slide, stays_with_parent};
-use super::{
-    Behaviour, Level, Part, Span, Step, TextRange, Timeline, Trigger, UnitTarget, Unplayed, spans,
-};
-use crate::clock::MediaCall;
+use super::{Behaviour, Level, Part, Place, Span, Step, Timeline, Trigger, Unplayed, spans};
 use crate::course::{Awaited, Came, Course, Run};
 use crate::ends::{self, NodeTime, NodeTimes};
-use crate::graphic::GraphicTarget;
 use crate::targets::ShapeText;
 use crate::time::{Fill, Reverse, TimeFilter, Timing};
-use crate::timeline::Action;
 
 pub(super) fn children(ctn: &p::TLCommonTimeNodeData) -> &[p::TimeNodeListChoiceChoice] {
     ctn.child_tn_lst
@@ -78,6 +75,22 @@ pub(super) fn stop(behaviours: &mut [Behaviour], at: f64, fill: Fill) {
     }
 }
 
+/// Puts the after effects `carried` from the step before it at the start of `step`.
+fn carry(step: &mut Arc<Step>, carried: Vec<Behaviour>) {
+    if !carried.is_empty() {
+        Arc::make_mut(step).behaviours.splice(0..0, carried);
+    }
+}
+
+/// Plays `other` with `step`.
+pub(super) fn join(step: &mut Arc<Step>, other: Arc<Step>) {
+    if step.plays_nothing() && other.end.is_none_or(|end| end >= 0.0) {
+        *step = other;
+    } else {
+        Arc::make_mut(step).join(&other);
+    }
+}
+
 /// What a container's children came to.
 #[derive(Default)]
 pub(super) struct Children {
@@ -97,15 +110,6 @@ pub(super) enum Names {
     Read,
 }
 
-/// A target's first effect.
-#[derive(Clone, Copy, Debug)]
-pub(super) struct First {
-    /// Whether it is an entrance.
-    pub entering: bool,
-    /// How many effects had named their target before it.
-    pub after: usize,
-}
-
 /// What an effect node tells the behaviours under it.
 #[derive(Clone, Default)]
 pub(super) struct Context {
@@ -120,16 +124,13 @@ pub(super) struct Reader<'t> {
     /// The after effects of the step being read that start on the next click
     /// (`masterRel="nextClick"`), which that click's step plays from its start.
     pub(super) next_click: Vec<Behaviour>,
-    /// Each target's first effect, in sequence order.
-    pub(super) first_effects: BTreeMap<String, First>,
+    /// The names the effects give their targets.
+    pub(super) given: Given,
+    /// Of the targets whose first effect the strand being read holds, how many times an effect had
+    /// named its target before it.
+    pub(super) first_at: BTreeMap<String, usize>,
     /// How many times an effect has named its target.
     named_targets: usize,
-    pub(super) ranges: BTreeMap<String, TextRange>,
-    pub(super) units: BTreeMap<String, UnitTarget>,
-    /// The character ranges that play nothing, by the id they would have in `units`, and what is
-    /// reported of each: nothing of one that covers no letter.
-    pub(super) no_units: BTreeMap<String, Option<&'static str>>,
-    pub(super) graphics: BTreeMap<String, GraphicTarget>,
     pub(super) unplayed: Vec<Unplayed>,
     /// The containers of the step being read.
     pub(super) read: Vec<spans::Read>,
@@ -163,7 +164,7 @@ pub(super) struct Reader<'t> {
     /// What its nodes wait for.
     pub(super) awaits: BTreeSet<Awaited>,
     /// Whether the strand being read holds a container open for a child that has not started.
-    open: bool,
+    pub(super) open: bool,
     pub(super) names_read: Names,
     /// Whether what is being read has been read before: it starts again with something that came.
     pub(super) again: bool,
@@ -178,9 +179,9 @@ pub(super) struct Reader<'t> {
     /// Where the reading before this one found the slide's nodes.
     pub(super) standing: Standing,
     /// The calls of it that stop the sounds.
-    pub(super) stops: Stops,
+    pub(super) stops: Arc<Stops>,
     /// Where this one finds them.
-    found: Standing,
+    pub(super) found: Standing,
     /// The nodes that play from the slide's start for as long as it is shown: each part's root
     /// and main sequence.
     pub(super) lasting: BTreeSet<(usize, i64)>,
@@ -188,6 +189,21 @@ pub(super) struct Reader<'t> {
     pub(super) missed: bool,
     /// Whether a node is timed by one of another strand.
     pub(super) linked: bool,
+
+    /// Whether nothing has come on the slide: what it is read for before a show runs.
+    pub(super) at_rest: bool,
+    /// The strands as they were read before.
+    pub(super) memo: &'t mut Memo,
+    /// The place in reading order of the strand being read; `None` before the first.
+    pub(super) nth: Option<usize>,
+    /// The names given before it.
+    pub(super) state: GivenState,
+    /// What its reading took from outside it.
+    pub(super) looked: Looked,
+    /// Whether something of it was refused for how many copies the slide holds.
+    pub(super) refused: bool,
+    /// The most copies held at once while it was read.
+    pub(super) most_copies: usize,
 }
 
 /// What one reading of the slide's parts found, but for the timeline.
@@ -203,27 +219,26 @@ pub(super) struct Found {
 impl<'t> Reader<'t> {
     /// A reader that has read nothing, asking `text` for the texts of the shapes effects play
     /// word by word or letter by letter and resolving colours in `palette`. `events` came on the
-    /// slide; `before` is what the reading before this one found.
+    /// slide, or nothing has for `None`; `before` is what the reading before this one found, and
+    /// `memo` what it and those of other positions kept.
     pub(super) fn new(
         text: &'t mut dyn FnMut(&str) -> Option<ShapeText>,
         palette: Option<&'t Palette>,
-        events: &'t [Came],
+        events: Option<&'t [Came]>,
         before: Found,
+        memo: &'t mut Memo,
     ) -> Self {
         let mut came: BTreeMap<&Awaited, Vec<u32>> = BTreeMap::new();
-        for event in events {
+        for event in events.unwrap_or_default() {
             came.entry(&event.what).or_default().push(event.at);
         }
         Self {
             order: 0,
             copies: 0,
             next_click: Vec::new(),
-            first_effects: BTreeMap::new(),
+            given: Given::default(),
+            first_at: BTreeMap::new(),
             named_targets: 0,
-            ranges: BTreeMap::new(),
-            units: BTreeMap::new(),
-            no_units: BTreeMap::new(),
-            graphics: BTreeMap::new(),
             unplayed: Vec::new(),
             read: Vec::new(),
             spans: BTreeMap::new(),
@@ -247,12 +262,19 @@ impl<'t> Reader<'t> {
             work: 0,
             cut: false,
             before: before.work,
-            stops: Stops::of(&before.standing),
+            stops: memo.stops(Stops::of(&before.standing)),
             standing: before.standing,
             found: Standing::default(),
             lasting: BTreeSet::new(),
             missed: false,
             linked: false,
+            at_rest: events.is_none(),
+            memo,
+            nth: None,
+            state: GivenState::default(),
+            looked: Looked::default(),
+            refused: false,
+            most_copies: 0,
         }
     }
 
@@ -301,9 +323,17 @@ impl Reader<'_> {
     pub(super) fn first_effect(&mut self, target: &str, entering: bool) {
         let after = self.named_targets;
         self.named_targets += 1;
-        if !self.first_effects.contains_key(target) {
-            let first = First { entering, after };
-            self.first_effects.insert(target.to_owned(), first);
+        if !self.given.entering.contains(target) {
+            self.given.entering.insert(target.to_owned(), entering);
+            self.first_at.insert(target.to_owned(), after);
+        }
+    }
+
+    /// The place of the behaviour just counted in the timing tree.
+    pub(super) fn place(&self) -> Place {
+        Place {
+            strand: self.nth.unwrap_or_default(),
+            order: self.order,
         }
     }
 
@@ -334,12 +364,12 @@ impl Reader<'_> {
                 Some(course) => course.steps.get(k).copied(),
                 None => (k == 0).then(|| Run::from(0)),
             };
-            let mut step = self.strand(child, Strand::Step(k), run, leaving);
-            step.behaviours.splice(0..0, carried);
+            let after = if auto { None } else { self.follows(child) };
+            let mut step = self.strand(child, Strand::Step(k), run, (leaving, after));
+            carry(&mut step, carried);
             if auto {
-                out.steps[0].join(step);
+                join(&mut out.steps[0], step);
             } else {
-                step.after = self.follows(child);
                 out.steps.push(step);
             }
         }
@@ -385,15 +415,13 @@ impl Reader<'_> {
         out.leaves_steps |= leaving != Leaving::Ends;
         let sequence = out.triggers.len();
         self.next_click.clear();
-        let mut clicks: Vec<Step> = Vec::new();
+        let mut clicks: Vec<Arc<Step>> = Vec::new();
         for (c, child) in children(ctn).iter().enumerate() {
             let carried = std::mem::take(&mut self.next_click);
             let run = course.and_then(|course| course.clicks(sequence).get(c).copied());
-            let mut click = self.strand(child, Strand::Click(sequence, c), run, leaving);
-            click.behaviours.splice(0..0, carried);
-            if c > 0 {
-                click.after = self.follows(child);
-            }
+            let after = if c > 0 { self.follows(child) } else { None };
+            let mut click = self.strand(child, Strand::Click(sequence, c), run, (leaving, after));
+            carry(&mut click, carried);
             clicks.push(click);
         }
         self.next_click.clear();
@@ -431,110 +459,79 @@ impl Reader<'_> {
         child: &p::TimeNodeListChoiceChoice,
         strand: Strand,
         run: Option<Run>,
-        leaving: Leaving,
-    ) -> Step {
+        (leaving, after): (Leaving, Option<f64>),
+    ) -> Arc<Step> {
+        self.next_strand();
         self.strand = strand;
         self.start = run.and_then(|run| run.start).map(|start| start as f64);
+        let mut left = Left {
+            after,
+            ..Left::default()
+        };
         let Some(passed) = run.and_then(|run| run.passed) else {
-            return self.step(child);
+            let step = self.step(child);
+            return self.left(step, left);
         };
         if leaving != Leaving::PlaysOn {
-            let before = (self.order, self.copies);
+            let copies = self.copies;
             self.until = Some(passed);
-            let mut step = self.step(child);
+            let step = self.step(child);
             self.until = None;
             if leaving == Leaving::Stops
                 && let Some(at) = run.and_then(|run| run.since(passed))
             {
                 let fill = ends::time_node(child).map_or(Fill::Hold, fill_of);
-                stop(&mut step.behaviours, at, fill);
-                step.end = Some(at);
+                left.stopped = Some((at, fill));
             }
-            if step.end.is_some() {
-                return step;
+            if step.end.is_some() || left.stopped.is_some() {
+                return self.left(step, left);
             }
-            (self.order, self.copies) = before;
+            self.copies = copies;
             self.next_click.clear();
         }
-        let mut step = self.step(child);
-        step.runs_on = true;
-        step
+        let step = self.step(child);
+        left.runs_on = true;
+        self.left(step, left)
+    }
+
+    /// `step`, the strand being read, as its sequence leaves it.
+    fn left(&mut self, step: Arc<Step>, left: Left) -> Arc<Step> {
+        self.memo.left(self.nth.unwrap_or_default(), step, left)
     }
 
     /// One child of a sequence, read as a step that starts at 0.
-    fn step(&mut self, child: &p::TimeNodeListChoiceChoice) -> Step {
-        let mut step = Step::default();
-        let mut times = NodeTimes::default();
-        let context = Context::default();
-        self.open = false;
-        self.read.clear();
-        // The step's own start is the click; its content is timed from it.
-        let end = if let p::TimeNodeListChoiceChoice::Par(par) = child {
-            par.c_tn.as_deref().and_then(|ctn| {
-                self.container(
-                    ctn,
-                    (0.0, 0.0),
-                    Kind::Click,
-                    &mut times,
-                    &mut step.behaviours,
-                    &context,
-                )
-            })
-        } else {
-            self.started(
-                child,
-                (0.0, 0.0),
-                &mut times,
-                &mut step.behaviours,
-                &context,
-            )
-            .and_then(|time| time.end)
-        };
-        self.leave_strand(times, &step.behaviours);
-        step.settle(self.open && end.is_none());
-        step
+    fn step(&mut self, child: &p::TimeNodeListChoiceChoice) -> Arc<Step> {
+        self.strand_read(|reader, times, out| {
+            let context = Context::default();
+            // The step's own start is the click; its content is timed from it.
+            let end = if let p::TimeNodeListChoiceChoice::Par(par) = child {
+                par.c_tn.as_deref().and_then(|ctn| {
+                    reader.container(ctn, (0.0, 0.0), Kind::Click, times, out, &context)
+                })
+            } else {
+                reader
+                    .started(child, (0.0, 0.0), times, out, &context)
+                    .and_then(|time| time.end)
+            };
+            reader.open && end.is_none()
+        })
     }
 
     /// The children `nodes` of the root that stand beside the sequences, which play from the
     /// slide's start and wait for as long as it is shown.
-    pub(super) fn beside(&mut self, nodes: &[&p::TimeNodeListChoiceChoice]) -> Step {
-        let mut step = Step::default();
-        let mut times = NodeTimes::default();
+    pub(super) fn beside(&mut self, nodes: &[&p::TimeNodeListChoiceChoice]) -> Arc<Step> {
+        self.next_strand();
         self.strand = Strand::Slide;
         self.start = Some(0.0);
-        self.open = false;
-        self.read.clear();
-        let context = Context::default();
-        let read = if nodes.iter().any(|node| self.node_waits(node)) {
-            self.play_out(
-                nodes,
-                (0.0, None),
-                Kind::Parallel,
-                &mut times,
-                &mut step.behaviours,
-                &context,
-            )
-        } else {
-            self.in_order(nodes, 0.0, &mut times, &mut step.behaviours, &context)
-        };
-        self.leave_strand(times, &step.behaviours);
-        step.settle(read.open || (self.open && read.ends.contains(&None)));
-        step
-    }
-
-    /// Keeps where the nodes of the strand just read stand.
-    fn leave_strand(&mut self, times: NodeTimes, behaviours: &[Behaviour]) {
-        let at = (self.strand, self.start);
-        let times = times.into_read();
-        self.settle(&times);
-        for (id, time) in times {
-            self.found.note(self.part, id, at, time);
-        }
-        for b in behaviours {
-            if b.action == Action::Command(MediaCall::StopSounds) {
-                self.found.note_stop(at, b.time.begin());
-            }
-        }
+        self.strand_read(|reader, times, out| {
+            let context = Context::default();
+            let read = if nodes.iter().any(|node| reader.node_waits(node)) {
+                reader.play_out(nodes, (0.0, None), Kind::Parallel, times, out, &context)
+            } else {
+                reader.in_order(nodes, 0.0, times, out, &context)
+            };
+            read.open || (reader.open && read.ends.contains(&None))
+        })
     }
 
     /// A time node of a container that starts at `parent`, and when it starts and ends; `None`

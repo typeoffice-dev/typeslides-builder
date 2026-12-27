@@ -106,7 +106,7 @@ impl Reader<'_> {
             out.extend(inner);
             return once;
         }
-        let (shape, paragraphs) = match self.ranges.get(&target) {
+        let (shape, paragraphs) = match self.given.ranges.get(&target) {
             Some(range) => (range.shape.clone(), Some(range.first..=range.last)),
             None => (target.clone(), None),
         };
@@ -154,11 +154,12 @@ impl Reader<'_> {
             || self.copies.saturating_add(copies) > MAX_COPIES
             || work > MAX_AGAIN
         {
+            self.refused = true;
             self.unplayed(Some(&shape), TOO_MANY_UNITS);
             out.extend(inner);
             return once;
         }
-        self.copies += copies;
+        self.hold_copies(copies);
         self.work = work;
         let mut each: Vec<Option<(usize, usize)>> = Vec::with_capacity(turns);
         for (nth, (p, count)) in counts.into_iter().enumerate() {
@@ -184,9 +185,14 @@ impl Reader<'_> {
             None => (0.0, false),
         };
         // The shape's own first effect was read from the behaviours; each unit takes it instead.
-        let shown = self.first_effects.get(&target).copied();
-        if shown.is_some_and(|shown| shown.after >= named_before) {
-            self.first_effects.remove(&target);
+        let shown = self.given.entering.get(&target).copied();
+        if self
+            .first_at
+            .get(&target)
+            .is_some_and(|at| *at >= named_before)
+        {
+            self.given.entering.remove(&target);
+            self.first_at.remove(&target);
         }
         let level = timing.take_unit(play).map(Arc::new);
         for (i, turn) in each.into_iter().enumerate() {
@@ -200,9 +206,9 @@ impl Reader<'_> {
                 named: Copies::default(),
             };
             let id = unit_target.id();
-            self.units.insert(id.clone(), unit_target);
-            if let Some(shown) = shown {
-                self.first_effect(&id, shown.entering);
+            self.given.units.insert(id.clone(), unit_target);
+            if let Some(entering) = shown {
+                self.first_effect(&id, entering);
             }
             let shift = i as f64 * gap;
             out.extend(inner.iter().map(|b| {
@@ -224,8 +230,15 @@ impl Reader<'_> {
         }
     }
 
+    /// Holds `more` copies of behaviours beside those the slide holds already.
+    fn hold_copies(&mut self, more: usize) {
+        self.copies += more;
+        self.most_copies = self.most_copies.max(self.copies);
+    }
+
     /// The text of the shape `spid`, asked once.
     pub(super) fn text_of(&mut self, spid: &str) -> Option<&ShapeText> {
+        self.looked.text(spid);
         if !self.texts.contains_key(spid) {
             let text = (self.text)(spid);
             self.texts.insert(spid.to_owned(), text);
@@ -243,10 +256,10 @@ impl Reader<'_> {
         chars: Range<usize>,
         by_line: bool,
     ) -> bool {
-        if self.units.contains_key(id) {
+        if self.given.units.contains(id) {
             return true;
         }
-        let nothing = match self.no_units.get(id) {
+        let nothing = match self.given.no_units.get(id) {
             Some(nothing) => *nothing,
             None => match self.letters_apart(spid, chars) {
                 Ok(units) => {
@@ -256,11 +269,11 @@ impl Reader<'_> {
                         by_line,
                         named: Copies::default(),
                     };
-                    self.units.insert(id.to_owned(), target);
+                    self.given.units.insert(id.to_owned(), target);
                     return true;
                 }
                 Err(nothing) => {
-                    self.no_units.insert(id.to_owned(), nothing);
+                    self.given.no_units.insert(id.to_owned(), nothing);
                     nothing
                 }
             },
@@ -296,11 +309,12 @@ impl Reader<'_> {
         };
         let count: usize = units.iter().map(|(_, _, run)| run.len()).sum();
         if self.copies.saturating_add(count) > MAX_COPIES {
+            self.refused = true;
             return Err(Some(
                 "a character range over more letters than the playback draws apart",
             ));
         }
-        self.copies += count;
+        self.hold_copies(count);
         Ok(units)
     }
 

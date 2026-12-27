@@ -82,14 +82,16 @@ impl Reader<'_> {
         });
     }
 
-    /// Settles the containers kept of the strand just read, whose nodes `times` timed. Those of
-    /// the layout and the master are none of the slide's own.
-    pub(super) fn settle(&mut self, times: &BTreeMap<i64, NodeTime>) {
+    /// The containers of the strand just read, whose nodes `times` timed. Those of the layout and
+    /// the master are none of the slide's own, and the axes are laid out by the slide before
+    /// anything has come on it.
+    pub(super) fn settle(&mut self, times: &BTreeMap<i64, NodeTime>) -> Vec<(i64, Span)> {
         let read = std::mem::take(&mut self.read);
-        if self.names.is_some() {
-            return;
+        if self.names.is_some() || !self.at_rest {
+            return Vec::new();
         }
         let place = self.strand.place();
+        let mut spans = Vec::new();
         for read in read {
             let Read {
                 id,
@@ -105,7 +107,7 @@ impl Reader<'_> {
                 end: time.end.filter(|_| !open),
                 ..time
             };
-            self.spans.insert(
+            spans.push((
                 id,
                 Span {
                     place,
@@ -114,7 +116,8 @@ impl Reader<'_> {
                     gaps,
                     counted,
                 },
-            );
+            ));
         }
+        spans
     }
 }
