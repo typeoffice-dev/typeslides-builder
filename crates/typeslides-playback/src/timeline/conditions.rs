@@ -15,7 +15,7 @@ use crate::input::{Fired, TriggerEvent};
 use crate::time::NEXT_CLICK;
 
 /// What of the slide's timing starts at one time of its own.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Strand {
     /// What plays beside the sequences, from the slide's start.
     Slide,
@@ -74,6 +74,38 @@ impl Standing {
             start,
             time,
         });
+    }
+}
+
+/// When effects stop the sounds playing, in order: each strand's in its own time, and those of every
+/// strand that has started on the slide's clock under `None`.
+#[derive(Debug)]
+pub(super) struct Stops(BTreeMap<Option<Strand>, Vec<f64>>);
+
+impl Stops {
+    pub(super) fn of(standing: &Standing) -> Self {
+        let mut stops: BTreeMap<Option<Strand>, Vec<f64>> = BTreeMap::new();
+        for stop in &standing.stops {
+            stops.entry(Some(stop.strand)).or_default().push(stop.time);
+            if let Some(start) = stop.start {
+                stops.entry(None).or_default().push(start + stop.time);
+            }
+        }
+        for times in stops.values_mut() {
+            times.sort_by(f64::total_cmp);
+        }
+        Self(stops)
+    }
+
+    /// Whether a strand other than `strand` has one.
+    fn beside(&self, strand: Strand) -> bool {
+        self.0.keys().flatten().any(|of| *of != strand)
+    }
+
+    /// The first of the list `of` at or after `from`.
+    fn after(&self, of: Option<Strand>, from: f64) -> Option<f64> {
+        let times = self.0.get(&of)?;
+        times.get(times.partition_point(|at| *at < from)).copied()
     }
 }
 
@@ -414,15 +446,14 @@ impl Reader<'_> {
     /// effect alone, not for a sound that had played out.
     fn stopped(&mut self, from: f64, times: &NodeTimes) -> Option<f64> {
         self.missed = true;
-        self.spend_again(self.standing.stops.len());
-        self.linked |= self.standing.stops.iter().any(|s| s.strand != self.strand);
-        self.standing
-            .stops
-            .iter()
-            .filter_map(|stop| {
-                Some(stop.time + self.later(stop.strand, stop.start)? - times.inside())
-            })
-            .filter(|at| *at >= from)
-            .reduce(f64::min)
+        self.linked |= self.stops.beside(self.strand);
+        let inside = times.inside();
+        let own = self.stops.after(Some(self.strand), from + inside);
+        let other = self.start.and_then(|start| {
+            let at = self.stops.after(None, from + inside + start)?;
+            Some(at - start)
+        });
+        let first = own.into_iter().chain(other).reduce(f64::min)?;
+        Some(first - inside)
     }
 }

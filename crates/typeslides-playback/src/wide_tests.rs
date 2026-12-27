@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use typeslides_model::schema::p;
 
 use crate::course::{Awaited, Came, Course};
+use crate::growth_tests::grows_with_its_size;
 use crate::stage_tests::{NOW, Tree, WITH_SLIDE, after, dials, on};
 use crate::tests::deck;
 use crate::{At, Fired, SlideTimeline, TriggerEvent};
@@ -100,22 +101,13 @@ fn clicked(timeline: &SlideTimeline, came: u32, since: u32) -> (f64, Duration) {
 /// dial 2 stands at `angle` 10 ms after it.
 fn grows_with_its_children(kind: &str, inside: bool, ms: u32, angle: f64) {
     let shows = [20_000, 60_000].map(|count| (count, wide(kind, inside, count, ms)));
-    // Three times the children take three times as long; going through all of them for each would take
-    // nine times. The machine may be busy, so one round of several is enough.
-    let mut rounds = Vec::new();
-    for round in 0..5 {
-        let [few, many] = shows.each_ref().map(|(count, timeline)| {
+    grows_with_its_size(|round| {
+        shows.each_ref().map(|(count, timeline)| {
             let (stands, took) = clicked(timeline, 2 * count + 10 + round, 10);
             assert_eq!(stands, angle, "{count}");
             took
-        });
-        rounds.push([few, many]);
-        if many < few * 6 {
-            println!("{kind}, inside {inside}, {ms} ms: {rounds:?}");
-            return;
-        }
-    }
-    panic!("{rounds:?}");
+        })
+    });
 }
 
 #[test]

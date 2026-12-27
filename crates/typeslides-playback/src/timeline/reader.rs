@@ -8,7 +8,7 @@ use std::sync::Arc;
 use typecore_model::resolve::Palette;
 use typeslides_model::schema::p;
 
-use super::conditions::{Standing, Strand, delay_of, never_comes};
+use super::conditions::{Standing, Stops, Strand, delay_of, never_comes};
 use super::iterate::Turns;
 use super::started::{Play, Started};
 use super::starts::{fill_of, repeats_of, simple_ms, starts_with_slide, stays_with_parent};
@@ -177,6 +177,8 @@ pub(super) struct Reader<'t> {
 
     /// Where the reading before this one found the slide's nodes.
     pub(super) standing: Standing,
+    /// The calls of it that stop the sounds.
+    pub(super) stops: Stops,
     /// Where this one finds them.
     found: Standing,
     /// The nodes that play from the slide's start for as long as it is shown: each part's root
@@ -245,6 +247,7 @@ impl<'t> Reader<'t> {
             work: 0,
             cut: false,
             before: before.work,
+            stops: Stops::of(&before.standing),
             standing: before.standing,
             found: Standing::default(),
             lasting: BTreeSet::new(),
@@ -359,7 +362,8 @@ impl Reader<'_> {
                 .any(|cond| never_comes(cond) || delay_of(cond).is_none())
             {
                 // It never starts, and the shapes it would bring in stay hidden.
-                let (awaits, unplayed) = (self.awaits.clone(), self.unplayed.len());
+                let awaits = self.awaits.clone();
+                let unplayed = self.unplayed.len();
                 let nodes: Vec<&p::TimeNodeListChoiceChoice> = children(ctn).iter().collect();
                 self.read_names(&nodes, 0.0, &Context::default());
                 self.names_read = Names::ToRead;
