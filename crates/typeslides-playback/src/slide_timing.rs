@@ -124,6 +124,7 @@ impl SlideTiming {
                 target: None,
                 what: "more builds of a layout by paragraph than a slide's text is given",
             });
+            out.timeline.unplayed.sort();
         }
         out
     }
@@ -183,14 +184,18 @@ impl SlideTiming {
     /// The timeline with what has come on the slide, or as it plays before anything has.
     pub(crate) fn at(&self, course: Option<&Course>) -> AtCourse<'_> {
         match (&self.source, course) {
-            (Some(source), Some(course)) => AtCourse::Read(source.read(course)),
+            (Some(source), Some(course)) => {
+                AtCourse::Read(source.read(course, &self.timeline.unplayed))
+            }
             _ => AtCourse::Rest(&self.timeline),
         }
     }
 }
 
 impl Source {
-    fn read(&self, course: &Course) -> Arc<Timeline> {
+    /// The timeline with what `course` holds; `known` is what the slide reports before anything has
+    /// come, sorted.
+    fn read(&self, course: &Course, known: &[Unplayed]) -> Arc<Timeline> {
         let mut read = self.read.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(at) = read.iter().position(|(of, _)| of.same_as(course)) {
             let entry = read.remove(at);
@@ -214,6 +219,11 @@ impl Source {
             self.palette.as_ref(),
         );
         timeline::hold_for_sounds(&mut timeline, &self.sounds);
+        let arisen = timeline
+            .unplayed
+            .iter()
+            .filter(|what| known.binary_search(what).is_err());
+        timeline.arisen = arisen.cloned().collect();
         let timeline = Arc::new(timeline);
         read.push((course.clone(), Arc::clone(&timeline)));
         if read.len() > KEPT {

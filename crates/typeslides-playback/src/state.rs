@@ -179,7 +179,7 @@ impl ShapeState {
 }
 
 /// Every targeted shape's state at a position, by `p:spTgt@spid`, and what of it is drawn
-/// approximately.
+/// approximately or, with what has come on the slide, not played.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SlideState {
     pub shapes: BTreeMap<String, ShapeState>,

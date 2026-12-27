@@ -2,8 +2,9 @@
 //! what comes on it.
 
 use crate::paragraph_tests::text_box;
+use crate::play;
 use crate::stage_tests::{NOW, Running, Tree, WITH_SLIDE, dials, on, running};
-use crate::tests::deck;
+use crate::tests::{deck, rest};
 
 const TOO_OFTEN: &str = "effects started more often than a slide plays them";
 
@@ -172,4 +173,54 @@ fn the_ranges_of_a_long_text_count_the_text_each() {
         assert_eq!(read.units.len() == 300, !too_many, "{letters} letters");
         assert!(read.units.len() > 100, "{}", read.units.len());
     }
+}
+
+/// The answer to a position holds what the slide does not play once something has come on it; what it
+/// does not play from its start is asked of the timeline.
+#[test]
+fn a_position_reports_what_arose_with_what_came() {
+    let tree = Tree::default();
+    let start = NOW.to_owned() + &on("onClick", 7, 0);
+    let turn = tree.turn(2, 1000, "", "");
+    let held = (0..20).fold(turn, |held, _| tree.node("par", &start, "", "", &held));
+    let deck = deck(&[dials(
+        &tree.step(WITH_SLIDE, &tree.turn(3, 1000, "", "")),
+        &held,
+    )]);
+    let frame = rest(&deck, 0);
+    let mut show = Running::on(&deck);
+    let answers = |show: &Running| {
+        let at = show.place();
+        let drawn = play(&frame, &show.timeline, &at)
+            .expect("draws")
+            .approximated;
+        [show.timeline.state(&at).approximated, drawn]
+            .map(|said| said.iter().map(|u| u.what).collect::<Vec<_>>())
+    };
+    show.wait(100);
+    assert_eq!(answers(&show), [[""; 0]; 2]);
+    show.press(7);
+    show.wait(100);
+    assert_eq!(answers(&show), [[TOO_OFTEN]; 2]);
+    assert!(show.timeline.unplayed().is_empty());
+}
+
+/// The ranges of a long text use up the work of a reading; a node that starts for the first time with a
+/// click after that plays, and nothing is said of starts.
+#[test]
+fn a_first_start_past_the_work_of_a_reading_is_not_reported() {
+    let tree = Tree::default();
+    let turns: String = (0..300)
+        .map(|k| turned_letters(9000 + k, k as usize, k as usize + 1))
+        .collect();
+    let step = tree.step(WITH_SLIDE, &tree.node("par", NOW, "", "", &turns));
+    let turn = tree.turn(2, 1000, "", "");
+    let clicked = tree.node("par", &on("onClick", 7, 0), "", "", &turn);
+    let mut show = beside_a_text(100_000, &step, &clicked);
+    show.press(7);
+    show.wait(500);
+    assert_eq!(show.angles([2]), [25.0]);
+    assert!(!reported(&show).contains(&TOO_OFTEN));
+    let place = show.place();
+    assert!(show.timeline.state(&place).approximated.is_empty());
 }

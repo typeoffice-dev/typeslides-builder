@@ -406,9 +406,10 @@ impl<'t> Reader<'t> {
                 Counted::SoundsStopped => self.stopped(parent, times),
                 Counted::Comes(what) => {
                     // The first is there once for the condition; each one more takes work.
-                    let left = MAX_AGAIN.saturating_sub(self.work);
-                    let came = self.came(&what, parent, times, left.saturating_add(1));
-                    self.cut |= came.len() > left;
+                    let most = MAX_AGAIN.saturating_sub(self.work).saturating_add(1);
+                    let mut came = self.came(&what, parent, times, most.saturating_add(1));
+                    self.cut |= came.len() > most;
+                    came.truncate(most);
                     self.spend(came.len());
                     asks.extend(came.into_iter().map(|came| Ask {
                         came,

@@ -573,7 +573,9 @@ impl SlideTimeline {
         &self.targets
     }
 
-    /// What of the slide's timing the playback reads and does not play.
+    /// What of the slide's timing the playback reads and does not play. What it does not play only
+    /// once something has come on the slide is in the state of the positions after that
+    /// ([`SlideState::approximated`]).
     #[must_use]
     pub fn unplayed(&self) -> &[Unplayed] {
         &self.timing.timeline.unplayed
@@ -584,7 +586,7 @@ impl SlideTimeline {
     #[must_use]
     pub fn state(&self, at: &At) -> SlideState {
         let timeline = self.timing.at(at.course.as_ref());
-        state::state(&timeline, &self.targets, self.size, self.seed, at)
+        self.state_over(&timeline, &self.targets, Vec::new(), at)
     }
 
     /// The state at `at` of the slide's shapes and of the ranges of their paragraphs `rest`,
@@ -596,8 +598,8 @@ impl SlideTimeline {
         self.state_over(&timeline, &targets, missing, at)
     }
 
-    /// The state at `at` of `targets`, which `timeline` names, with `missing` reported among what is
-    /// approximated.
+    /// The state at `at` of `targets`, which `timeline` names, with `missing` and what `timeline`
+    /// reports of what has come on the slide among what is approximated.
     fn state_over(
         &self,
         timeline: &Timeline,
@@ -606,8 +608,9 @@ impl SlideTimeline {
         at: &At,
     ) -> SlideState {
         let mut state = state::state(timeline, targets, self.size, self.seed, at);
-        if !missing.is_empty() {
+        if !(missing.is_empty() && timeline.arisen.is_empty()) {
             state.approximated.extend(missing);
+            state.approximated.extend(timeline.arisen.iter().cloned());
             state.approximated.sort();
             state.approximated.dedup();
         }

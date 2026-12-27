@@ -463,6 +463,8 @@ pub(crate) struct Timeline {
     /// Of what is waited for, what nodes in the steps of its sequences wait for, whatever has come: how long
     /// a step plays hangs on nothing else that comes. Read before anything came.
     pub awaits_in_steps: BTreeSet<Awaited>,
+    /// What of `unplayed` the slide reports only with what has come on it.
+    pub arisen: Vec<Unplayed>,
 }
 
 impl Timeline {

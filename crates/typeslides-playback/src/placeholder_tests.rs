@@ -10,6 +10,7 @@ use typeslides_model::schema::p;
 
 use crate::growth_tests::grows_with_its_size;
 use crate::paragraph_tests::rest;
+use crate::stage_tests::Running;
 use crate::tests::{NS, deck, slide_xml, timing};
 use crate::{At, Frame, SlideTimeline};
 
@@ -316,4 +317,24 @@ fn many_builds_of_a_layout_do_not_each_go_through_its_sequence() {
             took
         })
     });
+}
+
+/// What a slide does not play from its start, on the layout's part and on its own, is no news of what
+/// comes on it.
+#[test]
+fn a_position_does_not_report_again_what_the_builds_of_a_layout_leave_out() {
+    let turned = r#"<p:txEl><p:pRg st="1" end="0"/></p:txEl>"#;
+    let own = timing(&[vec![entrance(CLICK, 0, r#"id="10""#, &shown(12, turned))]]);
+    let mut show = Running::on(&laid_out(slide(FLAT, &own), &groups(1000), ""));
+    let known: Vec<_> = show.timeline.unplayed().iter().map(|u| u.what).collect();
+    assert_eq!(
+        known,
+        [
+            "more builds of a layout by paragraph than a slide's text is given",
+            "a paragraph range out of bounds"
+        ]
+    );
+    show.click();
+    show.wait(10);
+    assert!(show.timeline.state(&show.place()).approximated.is_empty());
 }
