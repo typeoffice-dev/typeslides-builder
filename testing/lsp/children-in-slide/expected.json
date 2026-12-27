@@ -1985,6 +1985,42 @@
       {
         "additionalTextEdits": [
           {
+            "newText": ", Sound",
+            "range": {
+              "end": {
+                "character": 21,
+                "line": 0
+              },
+              "start": {
+                "character": 21,
+                "line": 0
+              }
+            }
+          }
+        ],
+        "detail": "authoring",
+        "filterText": "Sound",
+        "insertTextFormat": 2,
+        "kind": 7,
+        "label": "Sound",
+        "sortText": "0Sound",
+        "textEdit": {
+          "newText": "Sound src=\"$1\" />",
+          "range": {
+            "end": {
+              "character": 7,
+              "line": 6
+            },
+            "start": {
+              "character": 7,
+              "line": 6
+            }
+          }
+        }
+      },
+      {
+        "additionalTextEdits": [
+          {
             "newText": ", SourceList",
             "range": {
               "end": {
