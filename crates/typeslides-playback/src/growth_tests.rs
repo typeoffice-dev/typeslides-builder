@@ -262,3 +262,25 @@ fn many_recorded_inputs_do_not_each_read_the_slide_where_its_media_is_recorded_t
         })
     });
 }
+
+#[test]
+fn recorded_inputs_do_not_each_go_through_those_before_them() {
+    let decks = [4000, 12000].map(|count| {
+        let tree = Tree::default();
+        let step = tree.step(WITH_SLIDE, &tree.turn(4, 1000, "", ""));
+        let records: String = (1..=count)
+            .map(|at| format!(r#"<p14:triggerEvt type="onClick" time="{at}" objId="6"/>"#))
+            .collect();
+        (count, deck(&[with_events(&dials(&step, ""), &records)]))
+    });
+    grows_with_its_size(|_| {
+        decks.each_ref().map(|(count, deck)| {
+            let mut show = Running::on(deck);
+            let from = Instant::now();
+            show.wait(count + 1000);
+            let took = from.elapsed();
+            assert_eq!(show.angles([4]), [50.0]);
+            took
+        })
+    });
+}
