@@ -12,15 +12,22 @@ python3 -I make_decks.py base.pptx <dir> \
 # PowerPoint opens each deck and saves it as a PowerPoint 97-2003 presentation (.ppt).
 python3 -I older_animations.py <dir>/<entrances>.ppt <dir>
 python3 -I clean.py --without-copies <dir>/*.ppt
+python3 -I outline_texts.py <dir>/<bullets>.ppt <dir>/<bullets in the outline>.ppt
+python3 -I number_fonts.py <dir>/<bullets>.ppt <dir>/<fonts of numbers>.ppt
+python3 -I carried_fonts.py <dir>/<faces>.ppt <dir>/<faces it carries>.ppt \
+    ../../fixtures/embedded-fonts/powerpoint-{crimson-styles,gowun}-used.pptx
 ./run.sh ~/Library/Containers/com.microsoft.Powerpoint/Data/tmp/<work-dir> <dir>/*.ppt
 python3 -I clean.py <work-dir>/*.pptx
 ```
 
 `make_decks.py` writes the decks, and `older_animations.py` those animated the way versions before
-PowerPoint 2002 animate them, from one of entrance effects. `run.sh` has PowerPoint open each binary
-presentation and save it as a PPTX and as a PDF. `clean.py` takes the name of the person who saved a
-file out of it, and with `--without-copies` also the copies PowerPoint 2007 and later put beside the
-shapes they save in the older format, which they would read in place of the shapes.
+PowerPoint 2002 animate them, from one of entrance effects. `outline_texts.py` moves the texts of the
+placeholders to the outline, where versions before PowerPoint 2007 keep them, `number_fonts.py` gives
+the numbers other bullet fonts, and `carried_fonts.py` puts the faces of the fonts into the file, as
+PowerPoint for Windows saves them on request. `run.sh` has PowerPoint open each binary presentation
+and save it as a PPTX and as a PDF. `clean.py` takes the name of the person who saved a file out of
+it, and with `--without-copies` also the copies PowerPoint 2007 and later put beside the shapes they
+save in the older format, which they would read in place of the shapes.
 
 ## What PowerPoint 16.114 makes of a table
 
@@ -73,6 +80,49 @@ From the deck `old-shadowed`. A run names one font for East Asian and complex sc
 | --- | --- |
 | Fonts of PowerPoint 2002 | `a:ea` and `a:cs` are those; the older font is not used |
 | The older font alone | `a:ea` where its character set is East Asian (128, 129, 130, 134, 136), else `a:cs` |
+
+PowerPoint for Mac neither draws with the fonts a `.ppt` carries nor writes them into the package.
+
+## What it makes of numbers and pictures before a paragraph
+
+From the deck `old-bullets`, with the texts at their shapes and in the outline. The character of a
+bullet stands with the paragraph; a number or a picture in the tags of the text (`StyleTextProp9Atom`,
+[MS-PPT] 2.9.67), the outline (`OutlineTextProps9`) or a master's style (`TextMasterStyle9Atom`).
+
+| Part | Rule |
+| --- | --- |
+| Which entry | The runs of characters name it by a number of 0 to 15. Runs side by side that name one number share an entry; the next take the next entry whose place counts to their number |
+| Number | `a:buAutoNum` of the scheme, `startAt` where it is above 1 |
+| Font of a number | The bullet's own where the paragraph turns it on, else `a:buFontTx`. In a placeholder it is `a:buFontTx` too where the font is the one the level names while it leaves its bullets in the text's font (`number-fonts`) |
+| Picture | `a:buBlip` of the picture bullet the entry names; a picture goes before a number, a number before the character |
+| A bullet turned on that states no mark | That of its level in the master's style |
+
+## What it makes of the colour of a text's shadow
+
+From the decks `old-shades`, `old-grounds`, `old-shadowed` and `old-looks`, saved without the copies.
+The file says only that a text has a shadow. A colour counts as white when each channel is 240 or more
+and as black when each is below 16.
+
+| Behind the text | Letters | Shadow |
+| --- | --- | --- |
+| White | any | C0C0C0 |
+| Black | white | the third colour of the scheme |
+| Black | any other | FFFFFF |
+| Any other | black | FFFFFF |
+| Any other | any other | 000000 |
+
+What stands behind a text is the fill colour of its shape, of a gradient too and whatever its opacity,
+and the back colour of a pattern; behind a shape without a fill it is the ground of the page.
+
+## What it takes from the copy of a text
+
+From the deck `old-words`. The copy beside a shape holds its text with every letter blanked out.
+
+| Part | Rule |
+| --- | --- |
+| Look of the letters | From the copy where the older text is unaltered: fill, line, effects, highlight, underline, strike, capitals, spacing, half points, the size kerning begins at, the theme's fonts |
+| A frame that shrinks its text | `a:normAutofit` with the sizes and spacings of the copy: the older text holds what the frame left of them |
+| A shape the older format cannot show | Stands there as a picture; its copy holds the whole text |
 
 ## What it makes of a timeline
 

@@ -648,6 +648,176 @@ def grounds(base):
     return deck
 
 
+def faces(base):
+    """Words in fonts of which another package holds the faces (`testing/fixtures/embedded-fonts`), in each style."""
+    deck = Deck(base)
+    run = lambda text, font, style="": f'<a:r><a:rPr lang="en-US" sz="2800"{style}><a:latin typeface="{font}"/><a:ea typeface="{font}"/></a:rPr><a:t>{text}</a:t></a:r>'
+    styles = [("Regular ", ""), ("Bold ", ' b="1"'), ("Italic ", ' i="1"'), ("Both", ' b="1" i="1"')]
+    lines = "".join(run(text, "Crimson Text", style) for text, style in styles), run("한글 임베드 가나다 Hangul", "Gowun Dodum")
+    deck.slide(title("Fonts of its own") + "".join(
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{4 + i}" name="Box {4 + i}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(600_000, 1_600_000 + 1_000_000 * i, 9_000_000, 700_000)}'
+        f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/><a:p>{line}</a:p></p:txBody></p:sp>' for i, line in enumerate(lines)
+    ))
+    return deck
+
+
+def words(base):
+    """Words that look as versions before 2007 cannot have them look, alone and beside plain ones: in several paragraphs
+    and lines, with a field, with a link and in a placeholder."""
+    deck = Deck(base)
+    lit = lambda body: f"<a:effectLst>{body}</a:effectLst>"
+    glow = lit('<a:glow rad="101600"><a:srgbClr val="FF8000"/></a:glow>')
+    shadow = lit('<a:outerShdw blurRad="50800" dist="76200" dir="2700000" algn="tl"><a:srgbClr val="C00000"><a:alpha val="60000"/></a:srgbClr></a:outerShdw>')
+    mirror = lit('<a:reflection stA="60000" endPos="60000" dist="12700" dir="5400000" sy="-100000" algn="bl" rotWithShape="0"/>')
+    mix = '<a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="C00000"/></a:gs><a:gs pos="100000"><a:srgbClr val="0040C0"/></a:gs></a:gsLst><a:lin ang="0" scaled="0"/></a:gradFill>'
+    edge = '<a:ln w="12700"><a:solidFill><a:srgbClr val="C00000"/></a:solidFill></a:ln>'
+    looks = {
+        "glow": ("", glow), "shadow": ("", shadow), "mirror": ("", mirror), "mix": ("", mix), "edge": ("", edge), "edge alone": ("", edge + "<a:noFill/>"),
+        "struck": (' strike="sngStrike"', ""), "struck twice": (' strike="dblStrike"', ""), "capitals": (' cap="all"', ""), "small capitals": (' cap="small"', ""),
+        "spread": (' spc="600"', ""), "tight": (' spc="-150"', ""), "raised": (' baseline="30000"', ""), "wavy": (' u="wavy"', ""), "lined": (' u="sng"', '<a:uFill><a:solidFill><a:srgbClr val="00A040"/></a:solidFill></a:uFill>'),
+        "marked": ("", '<a:highlight><a:srgbClr val="FFFF00"/></a:highlight>'), "theme": ("", '<a:solidFill><a:schemeClr val="accent3"><a:lumMod val="75000"/></a:schemeClr></a:solidFill>'), "clear": ("", '<a:solidFill><a:srgbClr val="C00000"><a:alpha val="40000"/></a:srgbClr></a:solidFill>'),
+        "half a point": (' sz="1450"', ""), "unkerned": (' kern="0"', ""),
+    }
+    size = lambda look: "" if "sz=" in look[0] else ' sz="1800"'
+    run = lambda text, look=("", ""), more="": f'<a:r><a:rPr lang="en-US"{size(look)}{look[0]}>{look[1]}{more}</a:rPr><a:t>{text}</a:t></a:r>'
+    box = lambda i, place, body, frame='<a:bodyPr wrap="square"/>': (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{i}" name="Box {i}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(*place)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>'
+        f'<p:txBody>{frame}<a:lstStyle/>{body}</p:txBody></p:sp>'
+    )
+    place = lambda n: (400_000 + n % 4 * 2_900_000, 1_300_000 + n // 4 * 900_000, 2_800_000, 700_000)
+    deck.slide(title("Whole texts") + "".join(box(3 + n, place(n), f"<a:p>{run(name, look)}</a:p>") for n, (name, look) in enumerate(looks.items())))
+    deck.slide(title("Among plain words") + "".join(box(3 + n, place(n), f"<a:p>{run('plain ')}{run(name, look)}{run(' plain')}</a:p>") for n, (name, look) in enumerate(looks.items())))
+    lines = f"<a:p>{run('First ')}{run('glowing', looks['glow'])}</a:p><a:p>{run('Second')}<a:br><a:rPr lang=\"en-US\" sz=\"1800\"/></a:br>{run('spread', looks['spread'])}</a:p><a:p/><a:p>{run('Fourth', looks['mix'])}</a:p>"
+    field = f'<a:p>{run("Page ")}<a:fld id="{{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}}" type="slidenum"><a:rPr lang="en-US" sz="1800">{glow}</a:rPr><a:t>3</a:t></a:fld>{run(" ends", looks["glow"])}</a:p>'
+    link = f'<a:p>{run("A link ")}{run("that glows", looks["glow"], "<a:hlinkClick r:id=\"rId31\"/>")}{run(" here", looks["struck"])}</a:p>'
+    held = '<p:sp><p:nvSpPr><p:cNvPr id="9" name="Content 8"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>' + f"<a:p>{run('In a placeholder ')}{run('glowing', looks['glow'])}</a:p><a:p>{run('capitals', looks['capitals'])}</a:p></p:txBody></p:sp>"
+    deck.layout = "../slideLayouts/slideLayout1.xml"
+    deck.slide(title("Lines, a field, a link and a placeholder") + held + box(4, (6_500_000, 1_500_000, 5_000_000, 2_000_000), lines) + box(5, (6_500_000, 3_700_000, 5_000_000, 700_000), field) + box(6, (6_500_000, 4_600_000, 5_000_000, 700_000), link),
+               [("rId31", "hyperlink", "https://example.com/words", True)])
+    frames = {
+        "columns": '<a:bodyPr wrap="square" numCol="2" spcCol="180000"/>', "smaller": '<a:bodyPr wrap="square"><a:normAutofit fontScale="62500" lnSpcReduction="20000"/></a:bodyPr>',
+        "turned": '<a:bodyPr wrap="square" rot="1800000"/>', "upright": '<a:bodyPr wrap="square" upright="1"/>', "letters below": '<a:bodyPr wrap="square" vert="wordArtVert"/>',
+        "waved": '<a:bodyPr wrap="square"><a:prstTxWarp prst="textWave1"><a:avLst/></a:prstTxWarp></a:bodyPr>', "raised": '<a:bodyPr wrap="square"><a:sp3d extrusionH="57150"><a:bevelT w="38100" h="38100"/></a:sp3d></a:bodyPr>',
+        "clipped": '<a:bodyPr wrap="square" vertOverflow="clip" horzOverflow="clip"/>',
+    }
+    words = "".join(f"<a:p>{run(line)}</a:p>" for line in ("one", "two", "three", "four"))
+    deck.layout = "../slideLayouts/slideLayout2.xml"
+    deck.slide(title("Frames of a text") + "".join(box(3 + n, (400_000 + n % 4 * 2_900_000, 1_400_000 + n // 4 * 2_500_000, 2_600_000, 2_100_000), f"<a:p>{run(name)}</a:p>{words}", frame) for n, (name, frame) in enumerate(frames.items())))
+    return deck
+
+
+def shades(base):
+    """Words in shadow under a scheme whose colours all differ from black and white: on black, on grounds near black and
+    near white, on fills of several colours, and in colours near black."""
+    deck = Deck(base)
+    name = "ppt/theme/theme1.xml"
+    theme = deck.parts[name].decode("utf8")
+    for role, value in (("dk1", "102030"), ("lt1", "F4E8C8"), ("dk2", "305070"), ("lt2", "88AACC")):
+        theme = re.sub(f"<a:{role}>.*?</a:{role}>", f'<a:{role}><a:srgbClr val="{value}"/></a:{role}>', theme)
+    deck.parts[name] = theme.encode("utf8")
+    greys = [f"{v:02X}" * 3 for v in range(0, 256, 17)] + ["010101", "040404", "080808", "0C0C0C", "202020", "303030", "7F7F7F", "808080"]
+    colours = "FF0000 00FF00 0000FF FFFF00 00FFFF FF00FF 800000 008000 000080 808000 008080 800080 FF8000 80FF00 0080FF FF8080 80FF80 8080FF F4E8C8 88AACC 102030 305070 EDEFF2 1A1A1A".split()
+    light = [f"{v:02X}" * 3 for v in range(0xE1, 0xF0)] + "FFFFE0 FFE0FF E0FFFF FFFFC0 FFC0FF C0FFFF FFFF80 FFF0C0 F0FFC0 E0E0FF E0FFE0 FFE0E0 F0F0C0 C0F0F0 FFF8F0 F4E8C8 FFFFA0 F8F8E0 E0F8F8 F8E0F8 FFEEDD DDFFEE EEDDFF".split()
+    shade = '<a:effectLst><a:outerShdw dist="38100" dir="2700000" algn="tl"><a:srgbClr val="123456"/></a:outerShdw></a:effectLst>'
+    scheme = lambda value: f'<a:solidFill><a:schemeClr val="{value}"/></a:solidFill>'
+    box = lambda n, name, look, colour: (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{3 + n}" name="{name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(300_000 + n % 8 * 1_450_000, 1_300_000 + n // 8 * 800_000, 1_300_000, 600_000)}'
+        f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>{look}<a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1400">{colour}{shade}</a:rPr><a:t>{name}</a:t></a:r></a:p></p:txBody></p:sp>'
+    )
+    page = lambda heading, shapes, ground="": deck.slide(title(heading) + "".join(box(n, *s) for n, s in enumerate(shapes)), ground=ground and f"<p:bg><p:bgPr>{ground}<a:effectLst/></p:bgPr></p:bg>")
+    page("On black shapes", [(c, rgb("000000"), rgb(c)) for c in greys + colours])
+    page("On a black slide", [(c, "<a:noFill/>", rgb(c)) for c in greys + colours], rgb("000000"))
+    page("Near white", [(c, rgb(c), rgb("202020")) for c in light])
+    page("Near black", [(c, rgb(c), rgb("F0F0F0")) for c in greys[:1] + [f"{v:02X}" * 3 for v in range(1, 16)]])
+    page("Words near black", [(c, rgb("102040"), rgb(c)) for c in ["000000"] + [f"{v:02X}" * 3 for v in range(1, 16)] + ["000001", "000100", "010000", "00000F", "000F00", "0F0000"]])
+    mix = lambda a, b: f'<a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="{a}"/></a:gs><a:gs pos="100000"><a:srgbClr val="{b}"/></a:gs></a:gsLst><a:lin ang="5400000" scaled="0"/></a:gradFill>'
+    dots = lambda a, b: f'<a:pattFill prst="pct50"><a:fgClr><a:srgbClr val="{a}"/></a:fgClr><a:bgClr><a:srgbClr val="{b}"/></a:bgClr></a:pattFill>'
+    clear = lambda c, share: f'<a:solidFill><a:srgbClr val="{c}"><a:alpha val="{share}"/></a:srgbClr></a:solidFill>'
+    mixed = [("dark to light", mix("102040", "FFFFFF")), ("light to dark", mix("FFFFFF", "102040")), ("dark on light", dots("102040", "FFFFFF")), ("light on dark", dots("FFFFFF", "102040")),
+             ("dark, clear", clear("102040", 10_000)), ("light, clear", clear("FFFFFF", 10_000)), *((n, scheme(n)) for n in ("tx1", "bg1", "tx2", "bg2", "accent1"))]
+    for heading, ground in (("On a slide of the master", ""), ("On a dark slide", rgb("102040")), ("On a mixed slide", mix("102040", "FFFFFF")), ("On another mixed slide", mix("FFFFFF", "102040"))):
+        page(heading, [("none", "<a:noFill/>", rgb("202020"))] + [(n, look, rgb("202020")) for n, look in mixed] + [(n, "<a:noFill/>", scheme(n)) for n in ("tx1", "bg1", "tx2", "bg2")], ground)
+    return deck
+
+
+def cast(base):
+    """Words in shadow by the styles of the master, on slides of several grounds, and words of their own on fills that are
+    pictures and in the cells of a table."""
+    deck = Deck(base)
+    shade = '<a:effectLst><a:outerShdw blurRad="38100" dist="38100" dir="2700000" algn="tl"><a:srgbClr val="123456"/></a:outerShdw></a:effectLst>'
+    name = "ppt/slideMasters/slideMaster1.xml"
+    master = deck.parts[name].decode("utf8").replace('<a:latin typeface="+mj-lt"/>', shade + '<a:latin typeface="+mj-lt"/>')
+    levels = "".join(f'<a:lvl{i}pPr><a:defRPr sz="{2000 - 200 * i}">{look}</a:defRPr></a:lvl{i}pPr>' for i, look in ((1, shade), (2, rgb("F0F0F0") + shade), (3, "")))
+    deck.parts[name] = master.replace("</p:titleStyle>", f"</p:titleStyle><p:bodyStyle>{levels}</p:bodyStyle>").encode("utf8")
+    for n, colour in ((1, (16, 32, 64)), (2, (255, 255, 255))):
+        deck.part(f"ppt/media/image{n}.png", png(16, 16, colour))
+    deck.defaults = {"png": "image/png"}
+    pictures = [("rId21", "image", "../media/image1.png"), ("rId22", "image", "../media/image2.png")]
+    picture = lambda n, how="<a:stretch><a:fillRect/></a:stretch>": f'<a:blipFill dpi="0" rotWithShape="1"><a:blip r:embed="rId2{n}"/><a:srcRect/>{how}</a:blipFill>'
+    line = lambda text, level=0, more="": f'<a:p><a:pPr lvl="{level}"/><a:r><a:rPr lang="en-US">{more}</a:rPr><a:t>{text}</a:t></a:r></a:p>'
+    held = lambda look="": (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="4" name="Content 3"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr>{look}</p:spPr>'
+        f'<p:txBody><a:bodyPr/><a:lstStyle/>{line("First level")}{line("Second level", 1)}{line("Third level", 2)}{line("In red", 0, rgb("FF0000"))}{line("In black", 0, rgb("000000"))}{line("In white", 0, rgb("FFFFFF"))}{line("Of its own", 2, shade)}</p:txBody></p:sp>'
+    )
+    box = lambda i, name, look: (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{i}" name="{name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(700_000 + (i - 10) % 4 * 2_700_000, 5_200_000, 2_400_000, 600_000)}'
+        f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>{look}<a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/>{line(name, 0, rgb("202020") + shade)}</p:txBody></p:sp>'
+    )
+    ground = lambda fill: f"<p:bg><p:bgPr>{fill}<a:effectLst/></p:bgPr></p:bg>"
+    tiled = '<a:tile tx="0" ty="0" sx="100000" sy="100000" flip="none" algn="tl"/>'
+    boxes = box(10, "dark picture", picture(1)) + box(11, "light picture", picture(2)) + box(12, "dark tiles", picture(1, tiled)) + box(13, "no fill", "<a:noFill/>")
+    deck.layout = "../slideLayouts/slideLayout1.xml"
+    for heading, back in (("On white", ""), ("On blue", ground(rgb("102040"))), ("On black", ground(rgb("000000"))), ("On a dark picture", ground(picture(1))), ("On a light picture", ground(picture(2)))):
+        deck.slide(title(heading) + held() + boxes, pictures, ground=back)
+    deck.slide(title("On a fill of its own") + held(rgb("102040")), pictures)
+    said = lambda name: f'<a:p><a:r><a:rPr lang="en-US" sz="1400">{rgb("202020")}{shade}</a:rPr><a:t>{name}</a:t></a:r></a:p>'
+    cells = [cell("", "", look, "", said(name)) for name, look in (("blue", rgb("102040")), ("white", rgb("FFFFFF")), ("black", rgb("000000")), ("none", "<a:noFill/>"))]
+    deck.layout = "../slideLayouts/slideLayout2.xml"
+    for heading, back in (("Cells on white", ""), ("Cells on blue", ground(rgb("102040")))):
+        deck.slide(title(heading) + frame(4, "Table 3", (900000, 1800000, 8000000, 600000), TABLE, table([2000000] * 4, [(600000, cells)])), ground=back)
+    return deck
+
+
+def fitted(base):
+    """Placeholders whose frames shrink their text, and letters shown as capitals or kerned from several sizes."""
+    deck = Deck(base)
+    deck.layout = "../slideLayouts/slideLayout1.xml"
+    run = lambda text, more="": f'<a:r><a:rPr lang="en-US"{more}/><a:t>{text}</a:t></a:r>'
+    line = lambda runs, level=0, more="": f'<a:p><a:pPr lvl="{level}">{more}</a:pPr>{runs}</a:p>'
+    spaced = '<a:lnSpc><a:spcPct val="90000"/></a:lnSpc><a:spcBef><a:spcPts val="1200"/></a:spcBef><a:spcAft><a:spcPct val="50000"/></a:spcAft>'
+    texts = line(run("First level")) + line(run("Second level"), 1) + line(run("Of 24 points", ' sz="2400"')) + line(run("Of 14.5 points ", ' sz="1450"') + run("and of its level")) + line(run("With spacing"), 0, spaced) + "<a:p/>" + line(run("After an empty one"))
+    held = lambda fit: (
+        '<p:sp><p:nvSpPr><p:cNvPr id="4" name="Content 3"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/>'
+        f'<p:txBody><a:bodyPr>{fit}</a:bodyPr><a:lstStyle/>{texts}</p:txBody></p:sp>'
+    )
+    for heading, fit in (
+        ("Not shrunk", "<a:normAutofit/>"),
+        ("Letters", '<a:normAutofit fontScale="92500"/>'),
+        ("Lines", '<a:normAutofit lnSpcReduction="10000"/>'),
+        ("Letters and lines", '<a:normAutofit fontScale="62500" lnSpcReduction="20000"/>'),
+        ("A quarter", '<a:normAutofit fontScale="25000" lnSpcReduction="20000"/>'),
+        ("None", "<a:noAutofit/>"),
+    ):
+        deck.slide(title(heading) + held(fit))
+    box = lambda i, runs: (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{i}" name="Box {i}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(700_000 + (i - 10) % 2 * 5_000_000, 1_700_000 + (i - 10) // 2 * 700_000, 4_800_000, 500_000)}'
+        f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>{line(runs)}</p:txBody></p:sp>'
+    )
+    words = [
+        run("Mixed Case Of Words", ' cap="all"'),
+        run("Mixed Case Of Words", ' cap="small"'),
+        run("ALL UPPER", ' cap="all"'),
+        run("Plain Words ") + run("Then Capitals", ' cap="all"') + run(" And Plain"),
+        run("stra\u00dfe \u00c4pfel \u0130stanbul", ' cap="all"'),
+        run("Kerned from none", ' kern="0"'),
+        run("Kerned from 24", ' kern="2400"'),
+        run("Kerned from 12", ' kern="1200"'),
+    ]
+    deck.layout = "../slideLayouts/slideLayout2.xml"
+    deck.slide(title("Capitals and kerning") + "".join(box(10 + i, runs) for i, runs in enumerate(words)))
+    return deck
+
+
 def bullets(base):
     """Numbers, pictures as bullets and fonts of further scripts, stated by the master for the levels of its texts, by
     the paragraphs of a placeholder and by those of a text box."""
@@ -838,6 +1008,11 @@ def main():
     looks(base).write(out / "old-looks.pptx")
     shadowed(base).write(out / "old-shadowed.pptx")
     grounds(base).write(out / "old-grounds.pptx")
+    words(base).write(out / "old-words.pptx")
+    faces(base).write(out / "old-faces.pptx")
+    cast(base).write(out / "old-cast.pptx")
+    fitted(base).write(out / "old-fitted.pptx")
+    shades(base).write(out / "old-shades.pptx")
     bullets(base).write(out / "old-bullets.pptx")
     kinds(base).write(out / "old-kinds.pptx")
     played(base).write(out / "old-played.pptx")
