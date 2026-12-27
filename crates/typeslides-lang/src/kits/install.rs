@@ -217,7 +217,7 @@ fn master_findings(
         .iter()
         .map(|(folder, _)| format!("{KITS}/{name}/{folder}/"))
         .collect();
-    let of_master = |d: &&Diagnostic| {
+    let of_master = |d: &Diagnostic| {
         d.severity == Severity::Error
             && !d
                 .source
@@ -228,12 +228,12 @@ fn master_findings(
         Ok(built) => built
             .diagnostics
             .iter()
-            .find(of_master)
+            .find(|d| of_master(d))
             .map(|d| d.message.clone()),
         Err(e) => Some(
             e.diagnostics()
                 .iter()
-                .find(of_master)
+                .find(|d| of_master(d))
                 .map_or_else(|| e.to_string(), |d| d.message.clone()),
         ),
     };

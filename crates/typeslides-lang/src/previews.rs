@@ -163,11 +163,12 @@ pub(crate) fn build_scratch(
         calls.into_iter().map(|call| Node::new("Slide").child(call)),
     );
     let built = build_evaluated(&evaluated, files, fonts).map_err(|e| stopped(&e))?;
-    let mut found = built.diagnostics.clone();
-    {
+    let reviewed = {
         let inventory = Inventory::read_with(&built, files, fonts, &mut DocumentFaces::default());
-        found.extend(review_of(&inventory));
-    }
+        review_of(&inventory)
+    };
+    let mut found = built.into_diagnostics();
+    found.extend(reviewed);
     let mut deck = Vec::new();
     let mut slides = vec![Vec::new(); count];
     for d in found {

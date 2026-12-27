@@ -780,6 +780,7 @@ fn dangling(built: &Built) -> Vec<&Diagnostic> {
     built
         .diagnostics
         .iter()
+        .map(Arc::as_ref)
         .filter(|d| d.code == Code::ReferenceDangling)
         .collect()
 }
@@ -1244,9 +1245,8 @@ fn highlighting(section: &str) -> Files {
 
 fn highlight_findings(files: &Files) -> Vec<Diagnostic> {
     let built = build(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
-    built
-        .diagnostics
-        .into_iter()
+    let found = built.into_diagnostics().into_iter();
+    found
         .filter(|d| d.code == Code::AgendaHighlightUnknown)
         .collect()
 }

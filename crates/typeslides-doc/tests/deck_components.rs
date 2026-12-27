@@ -5,6 +5,7 @@
 
 use crate::common;
 
+use std::borrow::Borrow;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
@@ -222,13 +223,14 @@ fn built(files: &Files) -> Built {
 
 fn findings(files: &Files) -> Vec<Diagnostic> {
     match build(files, ENTRY, Some(&fonts())) {
-        Ok(b) => b.diagnostics,
+        Ok(b) => b.into_diagnostics(),
         Err(e) => e.diagnostics(),
     }
 }
 
-fn of(code: Code, found: &[Diagnostic]) -> Vec<&Diagnostic> {
-    found.iter().filter(|d| d.code == code).collect()
+fn of<D: Borrow<Diagnostic>>(code: Code, found: &[D]) -> Vec<&Diagnostic> {
+    let found = found.iter().map(Borrow::borrow);
+    found.filter(|d: &&Diagnostic| d.code == code).collect()
 }
 
 #[test]

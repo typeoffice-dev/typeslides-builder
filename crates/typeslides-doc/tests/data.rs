@@ -5,6 +5,7 @@
 
 use crate::common;
 
+use std::borrow::Borrow;
 use std::collections::BTreeSet;
 use std::io::{Cursor, Write};
 use std::path::Path;
@@ -148,7 +149,7 @@ fn find<'n>(node: &'n Node, key: &str) -> Option<&'n Node> {
 /// Every diagnostic of a build, whether it built or not.
 fn diagnostics(files: &Files) -> Vec<Diagnostic> {
     match build(files, ENTRY, None) {
-        Ok(built) => built.diagnostics,
+        Ok(built) => built.into_diagnostics(),
         Err(DocError::Model(found)) => found,
         Err(e) => panic!("the deck does not evaluate: {e}"),
     }
@@ -163,8 +164,9 @@ fn line_of(files: &Files, path: &str, needle: &str) -> u32 {
         .unwrap_or_else(|| panic!("{path} has no {needle:?}"))
 }
 
-fn of(found: &[Diagnostic], code: Code) -> Vec<&Diagnostic> {
-    found.iter().filter(|d| d.code == code).collect()
+fn of<D: Borrow<Diagnostic>>(found: &[D], code: Code) -> Vec<&Diagnostic> {
+    let found = found.iter().map(Borrow::borrow);
+    found.filter(|d: &&Diagnostic| d.code == code).collect()
 }
 
 #[test]

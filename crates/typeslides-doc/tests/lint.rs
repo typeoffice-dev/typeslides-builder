@@ -43,7 +43,7 @@ fn with_plan(extra: &str) -> Files {
 /// information of one that builds.
 fn diagnostics(files: &Files) -> Vec<Diagnostic> {
     match build(files, ENTRY, None) {
-        Ok(built) => built.diagnostics,
+        Ok(built) => built.into_diagnostics(),
         Err(e) => {
             let found = e.diagnostics();
             assert!(!found.is_empty(), "{e}");

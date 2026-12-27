@@ -748,7 +748,7 @@ fn an_edit_beside_a_reference_to_no_slide_builds_as_the_full_build() {
                 .build(&files, ENTRY, Some(&fonts), &changed(&[path]))
                 .expect("the edited deck builds");
             assert!(is_the_full_build(&built, &files, &fonts), "{to}");
-            let dangling = |d: &Diagnostic| d.code == Code::ReferenceDangling;
+            let dangling = |d: &Arc<Diagnostic>| d.code == Code::ReferenceDangling;
             let stands = files[&referring].windows(9).any(|w| w == b"to=\"none\"");
             assert_eq!(built.diagnostics.iter().any(dangling), stands, "{to}");
             let patched = common::slides_work(&memo).builds_patched - before;

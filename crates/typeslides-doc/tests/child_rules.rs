@@ -236,7 +236,7 @@ fn host(registry: &Registry, parent: &str) -> Option<(Files, Evaluated)> {
 /// What building `evaluated` reports.
 fn reported(files: &Files, evaluated: &Evaluated) -> Vec<Diagnostic> {
     match build_evaluated(evaluated, files, None) {
-        Ok(built) => built.diagnostics,
+        Ok(built) => built.into_diagnostics(),
         Err(e) => e.diagnostics(),
     }
 }

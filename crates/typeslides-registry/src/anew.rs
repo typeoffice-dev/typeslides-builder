@@ -4,6 +4,8 @@
 //! places alone ([`ChildAnew::records`], [`ChildAnew::put`]), so an edit costs what the slides
 //! it wrote cost and not what the deck holds.
 
+use std::borrow::Borrow;
+
 use typecore_registry::node::{Child, FastBuild, Node, PathMap, PathSet, Shared};
 
 /// A slide or a section among the root's children, written otherwise than the last build met it
@@ -211,26 +213,27 @@ impl<T: PartialEq> Swap<T> {
 
     /// Where the run as it was stands in `list`: `None` where it stands at no place or at
     /// more than one, as an empty run does.
-    fn place(&self, list: &[T]) -> Option<usize> {
+    fn place<L: Borrow<T>>(&self, list: &[L]) -> Option<usize> {
         if self.was.is_empty() {
             return None;
         }
+        let stands = |run: &[L]| run.iter().zip(&self.was).all(|(a, b)| a.borrow() == b);
         let mut places = list.windows(self.was.len()).enumerate();
-        let (at, _) = places.find(|(_, run)| *run == self.was)?;
-        let again = places.any(|(_, run)| *run == self.was);
+        let (at, _) = places.find(|(_, run)| stands(run))?;
+        let again = places.any(|(_, run)| stands(run));
         (!again).then_some(at)
     }
 
-    /// Puts the run as it is where it stood in `list`. `false`, with nothing changed, where
-    /// the two differ and the place cannot be told.
-    pub fn put(self, list: &mut Vec<T>) -> bool {
+    /// Puts the run as it is where it stood in `list`, whose entries hold the findings or share
+    /// them. `false`, with nothing changed, where the two differ and the place cannot be told.
+    pub fn put<L: Borrow<T> + From<T>>(self, list: &mut Vec<L>) -> bool {
         if self.settled() {
             return true;
         }
         let Some(at) = self.place(list) else {
             return false;
         };
-        list.splice(at..at + self.was.len(), self.is);
+        list.splice(at..at + self.was.len(), self.is.into_iter().map(L::from));
         true
     }
 }

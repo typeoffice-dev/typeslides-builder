@@ -122,7 +122,7 @@ fn built(files: &Files) -> Built {
 
 fn findings(files: &Files) -> Vec<Diagnostic> {
     match build(files, ENTRY, Some(&fonts())) {
-        Ok(b) => b.diagnostics,
+        Ok(b) => b.into_diagnostics(),
         Err(e) => e.diagnostics(),
     }
 }

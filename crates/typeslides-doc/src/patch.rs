@@ -129,7 +129,10 @@ pub(crate) async fn patched(
 /// `last`, the last build's findings, with each run of `swaps` as it is now where it stood.
 /// `None` where a place cannot be told, or a run holds an error now, which keeps the deck from
 /// being built.
-fn with_findings(last: &[Diagnostic], swaps: Vec<Swap<Diagnostic>>) -> Option<Vec<Diagnostic>> {
+fn with_findings(
+    last: &[Arc<Diagnostic>],
+    swaps: Vec<Swap<Diagnostic>>,
+) -> Option<Vec<Arc<Diagnostic>>> {
     if swaps
         .iter()
         .any(|swap| swap.is.iter().any(Diagnostic::is_error))

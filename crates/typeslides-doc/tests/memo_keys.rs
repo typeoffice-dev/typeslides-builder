@@ -51,7 +51,7 @@ fn assert_same(
 
 fn unit_missing(result: &Result<Built, DocError>) -> usize {
     let found = match result {
-        Ok(built) => built.diagnostics.clone(),
+        Ok(built) => built.clone().into_diagnostics(),
         Err(e) => e.diagnostics(),
     };
     found.iter().filter(|d| d.code == Code::UnitMissing).count()

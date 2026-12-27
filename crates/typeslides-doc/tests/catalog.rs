@@ -158,7 +158,7 @@ fn found(label: &str, source: &str) -> Result<Vec<String>, String> {
     let files = deck_of(source);
     let fonts = common::app_fonts();
     let built = build(&files, ENTRY, Some(&fonts)).map_err(|e| format!("{label}: {e}"))?;
-    let mut all = built.diagnostics.clone();
+    let mut all = built.clone().into_diagnostics();
     all.extend(review(&built, &files, Some(&fonts)));
     let alias = Registry::new(&PRESENTATION_COMPONENTS)
         .alias(label)
