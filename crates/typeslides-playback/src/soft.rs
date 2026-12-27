@@ -21,8 +21,8 @@
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
-    Affine, Fill, FillRule, GradientStop, Group, Item, LinearGradient, Mask, MaskKind, Paint, Path,
-    PathBuilder, PathEl, PathItem, Point, RadialGradient, Rect, Spread, Stops,
+    Affine, Compose, Fill, FillRule, GradientStop, Group, Item, LinearGradient, Mask, MaskKind,
+    Paint, Path, PathBuilder, PathEl, PathItem, Point, RadialGradient, Rect, Spread, Stops,
 };
 
 use crate::filter::fan_spokes;
@@ -127,6 +127,16 @@ fn unit_mask(bounds: Rect, items: Vec<Item>) -> Mask {
     }
 }
 
+/// One of the parts that lie side by side in a mask, added to the others. A backend smooths the
+/// edge of each part by itself: of a pixel two of them share, one covers `c` and the other
+/// `1 - c`, and the two added show the whole of the mask there, where one laid over the other
+/// would show `c (1 - c)` less and leave a line along the edge.
+fn beside(part: Item) -> Item {
+    let mut g = Group::new(vec![part]);
+    g.compose = Compose::Plus;
+    Item::Group(g)
+}
+
 /// A triangle of the unit square and the points its gradient runs from (s 0) and to (s 1).
 type Triangle = ([(f64, f64); 3], (f64, f64), (f64, f64));
 
@@ -135,7 +145,8 @@ fn triangles(u: f64, phi: f64, parts: &[Triangle]) -> Vec<Item> {
     parts
         .iter()
         .filter_map(|(corners, from, to)| {
-            Some(filled(polygon(corners)?, linear(u, phi, *from, *to)?))
+            let part = filled(polygon(corners)?, linear(u, phi, *from, *to)?);
+            Some(beside(part))
         })
         .collect()
 }
@@ -180,7 +191,7 @@ pub(crate) fn diamond(bounds: Rect, u: f64) -> Mask {
         ];
         if let (Some(path), Some(paint)) = (polygon(&quarter), linear(u, SHAPE_FEATHER, c, corner))
         {
-            items.push(filled(path, paint));
+            items.push(beside(filled(path, paint)));
         }
     }
     unit_mask(bounds, items)
@@ -371,6 +382,89 @@ pub(crate) fn wheel(bounds: Rect, u: f64, n: u32, clockwise: bool) -> Mask {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use typecore_draw::DisplayList;
+
+    /// The alpha a slide of `opacity`, seen through `mask` over an opaque one, gives each pixel of a
+    /// picture of `size`, as the red it brings to the black one; no mask is the whole slide.
+    fn brought(mask: Option<Mask>, opacity: f64, size: (u32, u32)) -> Vec<f64> {
+        let bounds = Rect::new(0.0, 0.0, f64::from(size.0), f64::from(size.1));
+        let whole = |rgb: Rgb, alpha: f64| {
+            let paint = Paint::Solid(ResolvedColor::new(rgb, alpha));
+            filled(Path::rect(bounds).unwrap(), paint)
+        };
+        let mut seen = Group::new(vec![whole(Rgb::new(255, 0, 0), opacity)]);
+        seen.mask = mask.map(Box::new);
+        let drawn = typecore_raster::render_items(
+            &DisplayList::new(bounds.width, bounds.height).unwrap(),
+            &[],
+            &[whole(Rgb::new(0, 0, 0), 1.0), Item::Group(seen)],
+            Affine::IDENTITY,
+            size.0,
+            size.1,
+        )
+        .unwrap();
+        let pixels = drawn.premultiplied().chunks(4);
+        pixels
+            .map(|p| {
+                assert_eq!(p[3], 255, "nothing shows through the two slides");
+                f64::from(p[0])
+            })
+            .collect()
+    }
+
+    /// A shape's name, its mask and its measure of a place.
+    type Shape = (&'static str, fn(Rect, f64) -> Mask, fn(f64, f64) -> f64);
+
+    /// The parts of a shape meet inside pixels: along the diagonals of the slide, and on its middle
+    /// lines where the picture has an odd size. An opaque slide and one half as opaque show there
+    /// what the shape's own measure gives, and never more or less than the two slides do.
+    #[test]
+    fn the_parts_of_a_shape_leave_no_line_where_they_meet() {
+        let diamond_s = |x: f64, y: f64| x + y;
+        let plus_s = |x: f64, y: f64| 2.0 * x.min(y);
+        let shapes: [Shape; 2] = [("diamond", diamond, diamond_s), ("plus", plus, plus_s)];
+        let mut wrong = Vec::new();
+        for (w, h) in [(333_u32, 187_u32), (320, 180)] {
+            let bounds = Rect::new(0.0, 0.0, f64::from(w), f64::from(h));
+            // A part's gradient is drawn on past its edge in the pixel it shares, where the mask
+            // changes by no more than half of what it does from one pixel to the next, and a level
+            // is rounded.
+            let steepest = std::f64::consts::FRAC_PI_2 / SHAPE_FEATHER * 2.0 / f64::from(h);
+            let most = 255.0 * steepest / 2.0 + 1.0;
+            for (name, shape, s) in shapes {
+                for opacity in [1.0, 0.5] {
+                    let full = brought(None, opacity, (w, h));
+                    for u in [0.15, 0.5, 0.85, 1.0] {
+                        let drawn = brought(Some(shape(bounds, u)), opacity, (w, h));
+                        let mut worst = (0.0_f64, 0, 0);
+                        for (n, (got, full)) in drawn.iter().zip(&full).enumerate() {
+                            let (x, y) = (n as u32 % w, n as u32 / w);
+                            let off = |at: u32, of: u32| {
+                                ((f64::from(at) + 0.5) / f64::from(of) - 0.5).abs()
+                            };
+                            let shows = alpha(s(off(x, w), off(y, h)), u, SHAPE_FEATHER);
+                            // Whole, the shape shows the slide itself, to a level's rounding.
+                            let held = if u == 1.0 { 1.0 } else { most };
+                            let short = shows * full - got;
+                            if short.abs() > held || got > full {
+                                wrong.push((name, (w, h), opacity, u, (x, y)));
+                            }
+                            if short.abs() > worst.0.abs() {
+                                worst = (short, x, y);
+                            }
+                        }
+                        println!("{name} {w}x{h}, opacity {opacity}, at {u}: most off {worst:?}");
+                    }
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "{} pixels, first {:?}",
+            wrong.len(),
+            wrong[0]
+        );
+    }
 
     #[test]
     fn the_edge_runs_past_the_far_end_by_the_feather() {
