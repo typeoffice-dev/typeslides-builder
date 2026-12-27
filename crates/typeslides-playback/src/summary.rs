@@ -267,11 +267,6 @@ impl SlideSummary {
         (1..=step).rev().find(|step| self.on_click(*step))
     }
 
-    /// The lengths of the slide's steps with what has come on it.
-    pub(crate) fn lengths(&self, course: &Course) -> Cow<'_, Lengths> {
-        self.read(course).1
-    }
-
     /// The slide with what has come on it, `None` where its nodes wait for nothing, and the lengths of
     /// its steps.
     pub(crate) fn read(&self, course: &Course) -> (Option<AtCourse<'_>>, Cow<'_, Lengths>) {
@@ -285,9 +280,25 @@ impl SlideSummary {
         }
     }
 
-    /// What reading the slide once more takes.
-    pub(crate) fn weight(&self) -> usize {
-        self.timing.as_ref().map_or(0, SlideTiming::weight)
+    /// The lengths of the slide's steps before anything has come on it.
+    pub(crate) fn lengths_at_rest(&self) -> &Lengths {
+        &self.lengths
+    }
+
+    /// The slide before anything its nodes wait for has come; `None` where they wait for nothing.
+    pub(crate) fn at_rest(&self) -> Option<&Timeline> {
+        self.timing.as_ref().map(|timing| &timing.timeline)
+    }
+
+    /// Whether the step after the last one `runs` started of `steps`, the main sequence's or a trigger
+    /// sequence's, starts by itself, whatever has come.
+    pub(crate) fn chained(&self, sequence: Option<usize>, runs: &[Run]) -> bool {
+        let steps = match sequence {
+            Some(sequence) => self.lengths.triggers.get(sequence),
+            None => Some(&self.lengths.steps),
+        };
+        let next = steps.and_then(|steps| steps.get(runs.len()));
+        next.is_some_and(|step| step.after.is_some())
     }
 
     /// `course` with every step that has not started, of the main sequence and of the trigger

@@ -4,8 +4,8 @@
 
 use typeslides_model::schema::p;
 
+use super::Part;
 use super::reader::{Reader, children};
-use super::{MOST_READINGS, Part};
 use crate::ends;
 
 /// The most work one reading of a slide does again, what a later start takes away included: a node
@@ -29,9 +29,8 @@ pub(super) const CHARS: usize = 16;
 /// How many times are looked through in one unit.
 pub(super) const LOOKED: usize = 256;
 
-/// The most that reading `parts` takes, over as many readings as the nodes timed by later ones may need,
-/// in the units of [`MAX_AGAIN`].
-pub(crate) fn reading_weight(parts: &[Part<'_>]) -> usize {
+/// What reading `parts` once takes, every node started once, in the units of [`MAX_AGAIN`].
+pub(super) fn once(parts: &[Part<'_>]) -> usize {
     let mut ahead: Vec<&p::TimeNodeListChoiceChoice> =
         parts.iter().flat_map(|part| part.roots()).collect();
     let mut units = 0_usize;
@@ -43,7 +42,7 @@ pub(crate) fn reading_weight(parts: &[Part<'_>]) -> usize {
             ahead.extend(ctn.sub_tn_lst.as_deref().map_or(&[][..], |l| &l.choice[..]));
         }
     }
-    units.saturating_mul(MOST_READINGS)
+    units
 }
 
 impl Reader<'_> {

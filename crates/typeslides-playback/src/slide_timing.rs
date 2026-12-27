@@ -57,8 +57,6 @@ pub(crate) struct SlideTiming {
     pub timeline: Timeline,
     /// What it is read from again; `None` for a slide whose nodes wait for nothing.
     source: Option<Arc<Source>>,
-    /// What reading it again takes ([`timeline::reading_weight`]).
-    weight: usize,
 }
 
 /// A slide's timeline at a position.
@@ -163,19 +161,7 @@ impl SlideTiming {
                 read: Mutex::default(),
             })
         });
-        let weight = source
-            .as_ref()
-            .map_or(0, |_| timeline::reading_weight(parts));
-        Self {
-            timeline,
-            source,
-            weight,
-        }
-    }
-
-    /// What reading the slide again with what has come on it takes.
-    pub(crate) fn weight(&self) -> usize {
-        self.weight
+        Self { timeline, source }
     }
 
     /// Whether something of the slide waits for what comes while the show runs.
