@@ -32,6 +32,8 @@ use crate::library::versions::ContractUse;
 
 mod anew;
 pub(crate) use anew::{Rewalked, put_runs};
+mod restated;
+use restated::Restated;
 
 /// What the walks over the written tree found under a node ([`Registry::written`]), each
 /// in the order the walk met it.
@@ -262,25 +264,6 @@ fn shared_children(node: &Node) -> impl Iterator<Item = &Shared> {
     })
 }
 
-/// Whether `a` and `b` state the same numbers at the same sources, in any order. An element
-/// that states none is asked for none, wherever it stands.
-fn same_numbers(a: &[(Source, Vec<f64>)], b: &[(Source, Vec<f64>)]) -> bool {
-    let stated = |all: &[(Source, Vec<f64>)]| {
-        let mut out: Vec<(Source, Vec<u64>)> = all
-            .iter()
-            .filter(|(_, numbers)| !numbers.is_empty())
-            .map(|(source, numbers)| {
-                let mut bits: Vec<u64> = numbers.iter().map(|n| n.to_bits()).collect();
-                bits.sort_unstable();
-                (source.clone(), bits)
-            })
-            .collect();
-        out.sort_unstable();
-        out
-    };
-    stated(a) == stated(b)
-}
-
 fn children(node: &Node) -> impl Iterator<Item = &Node> {
     node.children.iter().filter_map(|c| match c {
         Child::Node(n) => Some(&**n),
@@ -469,15 +452,14 @@ impl Registry {
         memo.repointed.clear();
         memo.children.clear();
         let index = Arc::make_mut(&mut memo.index);
-        // The numbers this build took out of the index and put in, to tell whether it holds
+        // The numbers this build takes out of the index and puts in, to tell whether it holds
         // what it held.
-        let mut removed: Vec<(Source, Vec<f64>)> = Vec::new();
-        let mut added: Vec<(Source, Vec<f64>)> = Vec::new();
+        let mut restated = Restated::default();
         index.remove(&memo.root.numbers);
-        removed.extend(memo.root.numbers.iter().cloned());
+        restated.take_out(&memo.root.numbers);
         for loose in std::mem::take(&mut memo.loose) {
             index.remove(&loose.numbers);
-            removed.extend(loose.numbers.iter().cloned());
+            restated.take_out(&loose.numbers);
         }
         let mut slots = std::mem::take(&mut memo.slots);
         // Children standing where the children kept stood are found by their place, and no
@@ -509,7 +491,7 @@ impl Registry {
         let mut root_own = Written::default();
         self.own_written(root, profiles, &mut root_own);
         index.add(&root_own.numbers);
-        added.extend(root_own.numbers.iter().cloned());
+        restated.put_in(&root_own.numbers);
         out.append_findings(&root_own);
         memo.root = root_own;
         let mut next: Vec<Option<KeptChild>> = Vec::with_capacity(slots.len());
@@ -607,12 +589,12 @@ impl Registry {
                     for written in std::iter::once(&before.own).chain(&before.found) {
                         index.remove(&written.numbers);
                     }
-                    removed.extend(numbers(&before.own, &before.found).cloned());
+                    restated.take_out(numbers(&before.own, &before.found));
                 }
                 for written in std::iter::once(&own).chain(&found_all) {
                     index.add(&written.numbers);
                 }
-                added.extend(numbers(&own, &found_all).cloned());
+                restated.put_in(numbers(&own, &found_all));
             }
             memo.shared.extend(shared.iter().cloned());
             // The first run of a section is its own; its slides' follow by place.
@@ -667,11 +649,11 @@ impl Registry {
             for written in std::iter::once(&gone.own).chain(&gone.found) {
                 index.remove(&written.numbers);
             }
-            removed.extend(numbers(&gone.own, &gone.found).cloned());
+            restated.take_out(numbers(&gone.own, &gone.found));
         }
         memo.slots = next;
         memo.profiles = Some(checked);
-        memo.settled = memo.settled && same_numbers(&removed, &added);
+        memo.settled = memo.settled && restated.same();
         memo.builds = now;
         (out, Arc::clone(&memo.index))
     }

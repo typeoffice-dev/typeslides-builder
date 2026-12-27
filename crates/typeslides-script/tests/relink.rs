@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::pin::pin;
 use std::sync::Arc;
 
-use typecore_registry::steps::step;
+use typecore_registry::steps::{block_on, step};
 use typecore_script::ModuleSources;
 use typeslides_author::transform;
 use typeslides_script::{Evaluator, evaluate};
@@ -574,8 +574,8 @@ fn an_edit_of_every_slide_holds_nothing_of_the_document_before_it() {
 }
 
 /// An evaluation let go between two of its steps is gone on with by the next, of the same modules
-/// or of the next edit's: whatever was under way, the answer is the full evaluation's, and nothing
-/// starts a new engine.
+/// or of the next edit's, told what that edit changed or nothing: whatever was under way, the
+/// answer is the full evaluation's, and nothing starts a new engine.
 #[test]
 fn an_evaluation_let_go_between_two_of_its_steps_is_gone_on_with() {
     let edits = slides_of_a_component();
@@ -583,38 +583,45 @@ fn an_evaluation_let_go_between_two_of_its_steps_is_gone_on_with() {
         .iter()
         .map(|modules| Some(evaluate(modules.clone(), DECK).expect("the document evaluates")))
         .collect();
+    let changed = |edit: usize, next: usize| -> BTreeSet<String> {
+        edits[next]
+            .iter()
+            .filter(|(path, source)| edits[edit].get(*path) != Some(*source))
+            .map(|(path, _)| path.clone())
+            .collect()
+    };
+    let nexts = |edit: usize| edit..edits.len().min(edit + 2);
+    let cases = (0..edits.len())
+        .flat_map(|edit| nexts(edit).map(move |next| (edit, next)))
+        .flat_map(|(edit, next)| [(edit, next, false), (edit, next, true)]);
     let mut let_go = 0;
-    for edit in 0..edits.len() {
-        for next in edit..edits.len().min(edit + 2) {
-            for steps in 1.. {
-                let mut kept = Evaluator::default();
-                for before in &edits[..edit] {
-                    kept.evaluate(before.clone(), DECK, true)
-                        .expect("the document evaluates");
-                }
-                let ended = {
-                    let again = BTreeSet::new();
-                    let now = edits[edit].clone();
-                    let mut evaluation =
-                        pin!(kept.evaluate_changed_stepping(now, DECK, true, &again, None));
-                    (0..steps).any(|_| step(evaluation.as_mut()).is_some())
-                };
-                if ended {
-                    break;
-                }
-                let_go += 1;
-                let answer = kept.evaluate(edits[next].clone(), DECK, true).ok();
-                assert_eq!(
-                    answer, full[next],
-                    "edit {next} after edit {edit} let go after {steps} steps"
-                );
-                assert_eq!(
-                    kept.reuse().full,
-                    1,
-                    "edit {next} after edit {edit} let go after {steps} steps"
-                );
+    for (edit, next, told) in cases {
+        let told = told.then(|| changed(edit, next));
+        let again = BTreeSet::new();
+        for steps in 1.. {
+            let mut kept = Evaluator::default();
+            for before in &edits[..edit] {
+                kept.evaluate(before.clone(), DECK, true)
+                    .expect("the document evaluates");
             }
+            let now = edits[edit].clone();
+            let ended = {
+                let mut evaluation =
+                    pin!(kept.evaluate_changed_stepping(now, DECK, true, &again, None));
+                (0..steps).any(|_| step(evaluation.as_mut()).is_some())
+            };
+            if ended {
+                break;
+            }
+            let_go += 1;
+            let now = edits[next].clone();
+            let answer =
+                block_on(kept.evaluate_changed_stepping(now, DECK, true, &again, told.as_ref()));
+            let what =
+                format!("edit {next} after edit {edit} let go after {steps} steps: {told:?}");
+            assert_eq!(answer.ok(), full[next], "{what}");
+            assert_eq!(kept.reuse().full, 1, "{what}");
         }
     }
-    assert!(let_go > 40, "{let_go} evaluations were let go");
+    assert!(let_go > 80, "{let_go} evaluations were let go");
 }

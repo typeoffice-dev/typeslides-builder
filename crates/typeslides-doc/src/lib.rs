@@ -32,6 +32,7 @@ mod placed;
 mod plan;
 mod properties;
 mod recorded_ink;
+mod replaced;
 mod review;
 mod same;
 mod slide_stub;

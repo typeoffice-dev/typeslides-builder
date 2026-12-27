@@ -42,7 +42,7 @@ use typecore_doc::{
 use typecore_model::assets::{AssetSource, DocumentFiles};
 use typecore_registry::part::PartChanges;
 use typecore_registry::variants::VariantSelection;
-use typecore_registry::{Bakes, BuildPhase, Child, Diagnostic, Node, Profiles};
+use typecore_registry::{Bakes, BuildPhase, Child, Diagnostic, Node, Profiles, Replaced};
 use typecore_script::{ModuleSources, ProductModules};
 use typeslides_author::presentation;
 use typeslides_script::PRESENTATION_MODULES;
@@ -51,6 +51,7 @@ use crate::changes::changes_between;
 use crate::components::{self, is_component_record};
 use crate::patch::patched;
 use crate::placed::place_diagnostics;
+use crate::replaced::hold_replaced;
 use crate::same::HashBasis;
 use crate::slide_stub::slide_stub;
 use crate::slides_memo::{SlidesMemo, SlidesWork};
@@ -305,6 +306,14 @@ impl Product for Slides {
             };
             built
         })
+    }
+
+    fn hold_replaced(&self, memo: &dyn PartMemo, was: &Built, is: &Built, replaced: &mut Replaced) {
+        let memo = memo
+            .as_any()
+            .downcast_ref::<SlidesMemo>()
+            .expect("the memo hands the presentation's step the memo it made");
+        hold_replaced(was, is, memo.fresh_slides(), replaced);
     }
 
     fn changes(&self, old: &Built, new: &Built) -> PartChanges {
