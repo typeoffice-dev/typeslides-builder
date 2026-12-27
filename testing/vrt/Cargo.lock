@@ -2020,6 +2020,7 @@ dependencies = [
  "hmac",
  "libm",
  "quick-xml",
+ "roxmltree",
  "sha1",
  "sha2",
  "typecore-color",
