@@ -13,7 +13,7 @@ use crate::input::TriggerEvent;
 use crate::motion::moves_on_after;
 use crate::ms;
 use crate::recorded::Recorded;
-use crate::slide_timing::SlideTiming;
+use crate::slide_timing::{AtCourse, SlideTiming};
 use crate::stage::{Rules, Stage};
 use crate::timeline::{Step, Timeline, Unplayed};
 use crate::transition::{Transition, stated};
@@ -191,7 +191,14 @@ impl SlideSummary {
             timing: None,
         };
         out.timing = timing.waits().then_some(timing);
-        out.recorded_media = out.placed(&media);
+        let (media, hurried) = out.placed(&media);
+        out.recorded_media = media;
+        if hurried {
+            out.unplayed.push(Unplayed {
+                target: None,
+                what: "more recorded inputs than a slide follows",
+            });
+        }
         Some(out)
     }
 
@@ -245,13 +252,23 @@ impl SlideSummary {
 
     /// The lengths of the slide's steps with what has come on it.
     pub(crate) fn lengths(&self, course: &Course) -> Cow<'_, Lengths> {
+        self.read(course).1
+    }
+
+    /// The slide with what has come on it, `None` where its nodes wait for nothing, and the lengths of
+    /// its steps.
+    pub(crate) fn read(&self, course: &Course) -> (Option<AtCourse<'_>>, Cow<'_, Lengths>) {
         match &self.timing {
-            Some(timing) => Cow::Owned(Lengths::of(&timing.at(Some(course)))),
-            None => Cow::Borrowed(&self.lengths),
+            Some(timing) => {
+                let timeline = timing.at(Some(course));
+                let lengths = Lengths::of(&timeline);
+                (Some(timeline), Cow::Owned(lengths))
+            }
+            None => (None, Cow::Borrowed(&self.lengths)),
         }
     }
 
-    /// What reading the lengths once more takes.
+    /// What reading the slide once more takes.
     pub(crate) fn weight(&self) -> usize {
         self.timing.as_ref().map_or(0, SlideTiming::weight)
     }
@@ -272,18 +289,12 @@ impl SlideSummary {
         course
     }
 
-    /// Whether a node of the slide waits for `what`, with what has come on it.
-    pub(crate) fn awaits(&self, course: &Course, what: &Awaited) -> bool {
-        self.timing
-            .as_ref()
-            .is_some_and(|timing| timing.at(Some(course)).awaits.contains(what))
-    }
-
     /// The recorded media events `media` as media calls: an event falls in the step the recorded
     /// inputs have started by its time, timed from that step's start, so a click that comes
     /// earlier than the recorded one keeps the media with its step. Where the record steps back,
-    /// a step may start twice, and the events keep their times on the slide.
-    fn placed(&self, media: &[(u32, String, MediaCall)]) -> Vec<TimedCall> {
+    /// a step may start twice, and the events keep their times on the slide. With them, whether the
+    /// inputs were too many to read the slide for each of them.
+    fn placed(&self, media: &[(u32, String, MediaCall)]) -> (Vec<TimedCall>, bool) {
         let on_slide = self
             .records
             .iter()
@@ -293,13 +304,15 @@ impl SlideSummary {
             animations: true,
         };
         let mut stage = Stage::standing(0, self, 0, 0, 0);
-        media
+        let mut ahead = None;
+        let calls = media
             .iter()
             .map(|(at, spid, call)| {
                 let (place, from) = if on_slide {
                     (CallPlace::Slide, 0)
                 } else {
-                    stage.elapse(self, rules, at.saturating_sub(stage.now()));
+                    let ahead = ahead.get_or_insert_with(|| stage.ahead(self));
+                    stage.pass(ahead, rules, at.saturating_sub(stage.now()));
                     (CallPlace::Step(stage.step()), stage.started())
                 };
                 TimedCall {
@@ -310,6 +323,7 @@ impl SlideSummary {
                     length: None,
                 }
             })
-            .collect()
+            .collect();
+        (calls, stage.hurried())
     }
 }
