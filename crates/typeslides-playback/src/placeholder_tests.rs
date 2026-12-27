@@ -2,10 +2,13 @@
 //! slide on its empty ones (`placeholders.rs`), as PowerPoint 16.114 played them in the movies of
 //! `testing/powerpoint-probes/layout-text`.
 
+use std::time::Instant;
+
 use typecore_ooxml::read_fragment;
 use typeslides_model::deck::Deck;
 use typeslides_model::schema::p;
 
+use crate::growth_tests::grows_with_its_size;
 use crate::paragraph_tests::rest;
 use crate::tests::{NS, deck, slide_xml, timing};
 use crate::{At, Frame, SlideTimeline};
@@ -268,4 +271,49 @@ fn an_effect_put_on_an_empty_placeholder_is_no_step_until_the_placeholder_is_fil
     assert_eq!((shown.timeline.steps(), shown.comes("13")), (2, (1, 0)));
     let shown = played(slide(&[], &own("")), "", "");
     assert_eq!((shown.timeline.steps(), shown.comes("13")), (3, (2, 0)));
+}
+
+/// `count` groups of effects on the body's first paragraph in a layout, each in a step of its own, and
+/// the build of each by paragraph.
+fn groups(count: u32) -> String {
+    let range = r#"<p:txEl><p:pRg st="0" end="0"/></p:txEl>"#;
+    let clicks: Vec<Vec<String>> = (0..count)
+        .map(|k| {
+            let attrs = format!(r#"id="{}" grpId="{k}""#, 100_000 + k);
+            vec![entrance(CLICK, 0, &attrs, &shown(2, range))]
+        })
+        .collect();
+    let builds: String = (0..count)
+        .map(|k| format!(r#"<p:bldP spid="2" grpId="{k}" build="p"/>"#))
+        .collect();
+    timing(&clicks).replace(
+        "</p:timing>",
+        &format!("<p:bldLst>{builds}</p:bldLst></p:timing>"),
+    )
+}
+
+#[test]
+fn many_builds_of_a_layout_do_not_each_go_through_its_sequence() {
+    let few = laid_out(slide(FLAT, ""), &groups(20), "");
+    let read = SlideTimeline::read(&few, 0).expect("reads");
+    assert_eq!(read.steps(), 1 + 20 * FLAT.len());
+    assert!(read.unplayed().is_empty());
+    let decks = [1000, 3000].map(|count| laid_out(slide(FLAT, ""), &groups(count), ""));
+    grows_with_its_size(|_| {
+        decks.each_ref().map(|deck| {
+            let from = Instant::now();
+            let read = SlideTimeline::read(deck, 0).expect("reads");
+            let took = from.elapsed();
+            let said: Vec<_> = read
+                .unplayed()
+                .iter()
+                .map(|unplayed| unplayed.what)
+                .collect();
+            assert_eq!(
+                said,
+                ["more builds of a layout by paragraph than a slide's text is given"]
+            );
+            took
+        })
+    });
 }
