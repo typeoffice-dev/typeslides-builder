@@ -6,7 +6,7 @@ use std::io::{Cursor, Read};
 use std::path::Path;
 
 use typecore_package::ReadLimits;
-use typeslides_pptx::{ShownError, set_slides_hidden};
+use typeslides_pptx::{ShownError, SlideId, disassemble, read, set_slides_hidden};
 use zip::ZipArchive;
 
 fn fixture() -> Vec<u8> {
@@ -14,6 +14,12 @@ fn fixture() -> Vec<u8> {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/fixtures/embedded-objects.pptx"),
     )
     .unwrap()
+}
+
+/// The identifier of the slide a deck read from `package` holds at `at`.
+fn slide_at(package: &[u8], at: usize) -> SlideId {
+    let back = disassemble(&read(package).expect("reads")).expect("a deck");
+    SlideId(back.slide_ids[&back.deck.slides[at].key])
 }
 
 /// Every entry's name, compression and stored (compressed) bytes, in ZIP order.
@@ -85,7 +91,7 @@ fn hiding_writes_show_0_on_that_slide_and_copies_every_other_entry_as_stored() {
     let slide = second_slide(&original);
     let hidden = set_slides_hidden(
         &original,
-        &BTreeSet::from([1]),
+        &BTreeSet::from([slide_at(&original, 1)]),
         true,
         &ReadLimits::default(),
     )
@@ -117,10 +123,11 @@ fn showing_again_removes_the_attribute_and_gives_the_part_back_as_read() {
     let original = fixture();
     let slide = second_slide(&original);
     let limits = ReadLimits::default();
-    let hidden = set_slides_hidden(&original, &BTreeSet::from([1]), true, &limits)
+    let second = BTreeSet::from([slide_at(&original, 1)]);
+    let hidden = set_slides_hidden(&original, &second, true, &limits)
         .unwrap()
         .bytes;
-    let shown = set_slides_hidden(&hidden, &BTreeSet::from([1]), false, &limits)
+    let shown = set_slides_hidden(&hidden, &second, false, &limits)
         .unwrap()
         .bytes;
     assert!(!root_tag(&part(&shown, &slide)).contains("show="));
@@ -137,7 +144,7 @@ fn a_slide_already_so_gives_the_package_back_unchanged() {
     let original = fixture();
     let same = set_slides_hidden(
         &original,
-        &BTreeSet::from([0, 2]),
+        &BTreeSet::from([0, 2].map(|at| slide_at(&original, at))),
         false,
         &ReadLimits::default(),
     )
@@ -149,12 +156,12 @@ fn a_slide_already_so_gives_the_package_back_unchanged() {
 fn a_slide_the_presentation_does_not_list_is_refused() {
     let err = set_slides_hidden(
         &fixture(),
-        &BTreeSet::from([9]),
+        &BTreeSet::from([SlideId(9)]),
         true,
         &ReadLimits::default(),
     )
     .unwrap_err();
-    assert!(matches!(err, ShownError::NoSlide(9)), "{err}");
+    assert!(matches!(err, ShownError::NoSlide(SlideId(9))), "{err}");
 }
 
 /// POI's signed presentation, whose signature signs every slide.
@@ -170,7 +177,7 @@ fn signed() -> Vec<u8> {
 fn hiding_a_signed_slide_drops_the_signature_with_a_warning() {
     let shown = set_slides_hidden(
         &signed(),
-        &BTreeSet::from([0]),
+        &BTreeSet::from([slide_at(&signed(), 0)]),
         true,
         &ReadLimits::default(),
     )

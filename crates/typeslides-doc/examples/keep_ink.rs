@@ -11,8 +11,8 @@ use std::process::ExitCode;
 
 use typecore_model::ink::{InkBrush, InkEffect, InkPoint, InkRasterOp, InkTip, InkTrace};
 use typecore_package::ReadLimits;
-use typeslides_doc::{ENTRY, InkEdit, build, import_pptx, ink_part, slide_ink_edit};
-use typeslides_pptx::{part_names, set_slide_ink};
+use typeslides_doc::{DeckModel, ENTRY, InkEdit, build, import_pptx, ink_part, slide_ink_edit};
+use typeslides_pptx::{SlideId, part_names, set_slide_ink};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
@@ -61,7 +61,8 @@ fn keep(
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
     let original = std::fs::read(input)?;
     let limits = ReadLimits::default();
-    let files = import_pptx(&original)?.files;
+    let imported = import_pptx(&original)?;
+    let files = imported.files;
     let built = build(&files, ENTRY, None)?;
     let names = part_names(&original, &limits)?;
     let at = |x: f64, y: f64, pressure: Option<f64>| InkPoint { x, y, pressure };
@@ -124,7 +125,13 @@ fn keep(
     }
     let taken = |asset: &str| names.iter().any(|n| *n == ink_part(asset));
     let change = slide_ink_edit(&built, &files, slide, &edits, &taken)?;
-    let written = set_slide_ink(&original, slide, &change.package, &limits)?.bytes;
+    let id = DeckModel::of(&built)
+        .deck
+        .slides
+        .get(slide)
+        .and_then(|s| imported.slide_ids.get(&s.key))
+        .ok_or("the slide list gives the slide no identifier")?;
+    let written = set_slide_ink(&original, SlideId(*id), &change.package, &limits)?.bytes;
     std::fs::write(output, written)?;
     Ok(change.added.iter().map(|a| ink_part(a)).collect())
 }

@@ -22,6 +22,18 @@ use crate::{PptxError, signature};
 use typecore_package::compound;
 use typecore_package::limits::{Entries, ReadLimits, UnzipError};
 
+/// A slide of a package by its identifier in the presentation's slide list (`p:sldId@id`), which
+/// stays the slide's own when the list is put in another order or the package is saved again. A
+/// slide's place in a deck read from the package is no name for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct SlideId(pub u32);
+
+impl fmt::Display for SlideId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
 /// Why the slides of a package could not be hidden or shown.
 #[derive(Debug)]
 pub enum ShownError {
@@ -30,8 +42,8 @@ pub enum ShownError {
     /// The package names no presentation part, or its presentation part or a relationships
     /// part is not XML that can be read.
     Presentation(String),
-    /// The presentation lists no slide at this index.
-    NoSlide(usize),
+    /// The presentation lists no slide with this identifier, or more than one.
+    NoSlide(SlideId),
     /// The slide part has no root element that can be rewritten.
     SlidePart(String),
 }
@@ -41,7 +53,12 @@ impl fmt::Display for ShownError {
         match self {
             ShownError::Package(e) => write!(f, "{e}"),
             ShownError::Presentation(m) => write!(f, "presentation: {m}"),
-            ShownError::NoSlide(i) => write!(f, "the presentation has no slide {}", i + 1),
+            ShownError::NoSlide(id) => {
+                write!(
+                    f,
+                    "the presentation does not list one slide with the identifier {id}"
+                )
+            }
             ShownError::SlidePart(part) => write!(f, "{part}: no slide root element to rewrite"),
         }
     }
@@ -63,12 +80,12 @@ pub struct Written {
     pub warnings: Vec<String>,
 }
 
-/// `package` with the slides at `slides` (indexes in the presentation's slide list) hidden
-/// from the slide show (`hidden`) or shown in it again, read within `limits`. A slide already
-/// so is left as it is; when no slide changes, the package's own bytes come back.
+/// `package` with `slides` hidden from the slide show (`hidden`) or shown in it again, read
+/// within `limits`. A slide already so is left as it is; when no slide changes, the package's
+/// own bytes come back. Nothing is written when the presentation does not list one of them.
 pub fn set_slides_hidden(
     package: &[u8],
-    slides: &BTreeSet<usize>,
+    slides: &BTreeSet<SlideId>,
     hidden: bool,
     limits: &ReadLimits,
 ) -> Result<Written, ShownError> {
@@ -78,8 +95,8 @@ pub fn set_slides_hidden(
     let mut entries = Entries::open(package, limits)?;
     let parts = slide_parts(&mut entries)?;
     let mut rewritten = BTreeMap::new();
-    for &index in slides {
-        let part = parts.get(index).ok_or(ShownError::NoSlide(index))?;
+    for &slide in slides {
+        let part = parts.of(slide).ok_or(ShownError::NoSlide(slide))?;
         let xml = entries
             .xml(part)?
             .ok_or_else(|| ShownError::SlidePart(part.clone()))?;
@@ -109,8 +126,22 @@ pub fn set_slides_hidden(
     Ok(Written { bytes, warnings })
 }
 
-/// The slide parts of the presentation, in the order of its slide list.
-pub(crate) fn slide_parts(entries: &mut Entries<'_>) -> Result<Vec<String>, ShownError> {
+/// The slide parts of a presentation by the identifiers its slide list gives them.
+#[derive(Default)]
+pub(crate) struct SlideParts {
+    /// None for an identifier two entries of the list have, which names no slide.
+    by_id: HashMap<SlideId, Option<String>>,
+}
+
+impl SlideParts {
+    /// The part of `slide`, when one entry of the slide list has its identifier.
+    pub(crate) fn of(&self, slide: SlideId) -> Option<&String> {
+        self.by_id.get(&slide)?.as_ref()
+    }
+}
+
+/// The slide parts of the presentation, by the identifiers of its slide list.
+pub(crate) fn slide_parts(entries: &mut Entries<'_>) -> Result<SlideParts, ShownError> {
     let bad = |m: String| ShownError::Presentation(m);
     let root_rels = entries
         .get("_rels/.rels")?
@@ -134,7 +165,7 @@ pub(crate) fn slide_parts(entries: &mut Entries<'_>) -> Result<Vec<String>, Show
     }
     let mut reader = Reader::from_reader(xml.as_slice());
     let mut buf = Vec::new();
-    let mut parts = Vec::new();
+    let mut parts = SlideParts::default();
     // The slide list is the root's own `p:sldIdLst`; a section list in an extension lists
     // `p14:sldId` elements of its own, which name no relationship.
     let mut depth = 0usize;
@@ -162,12 +193,15 @@ pub(crate) fn slide_parts(entries: &mut Entries<'_>) -> Result<Vec<String>, Show
             Event::Start(e) | Event::Empty(e)
                 if in_list && depth <= 3 && e.local_name().as_ref() == "sldId" =>
             {
-                let mut id = None;
+                let (mut slide, mut id) = (None, None);
                 for a in e.attributes() {
                     let a = a.map_err(|e| bad(e.to_string()))?;
-                    if a.key.local_name().as_ref() == "id" && a.key.prefix().is_some() {
+                    if a.key.local_name().as_ref() == "id" {
                         let value = attribute_value(&a).map_err(|e| bad(e.to_string()))?;
-                        id = Some(value.into_owned());
+                        match a.key.prefix() {
+                            Some(_) => id = Some(value.into_owned()),
+                            None => slide = value.trim().parse().ok().map(SlideId),
+                        }
                     }
                 }
                 let id = id.ok_or_else(|| {
@@ -176,7 +210,13 @@ pub(crate) fn slide_parts(entries: &mut Entries<'_>) -> Result<Vec<String>, Show
                 let target = targets
                     .get(id.as_str())
                     .ok_or_else(|| bad(format!("relationship {id} is missing")))?;
-                parts.push((*target).to_owned());
+                if let Some(slide) = slide {
+                    parts
+                        .by_id
+                        .entry(slide)
+                        .and_modify(|part| *part = None)
+                        .or_insert_with(|| Some((*target).to_owned()));
+                }
             }
             Event::Eof => break,
             _ => {}

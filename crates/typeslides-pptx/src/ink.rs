@@ -22,7 +22,7 @@ use typecore_ooxml::attribute_value;
 
 use crate::disassemble::{parse_rels, rels_name};
 use crate::merge::{CONTENT_TYPES, FreeIds, MergeError, edit_content_types, relative, write_over};
-use crate::shown::{Written, slide_parts};
+use crate::shown::{SlideId, Written, slide_parts};
 use crate::{PptxError, signature};
 use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
 use typecore_package::limits::{Entries, ReadLimits, UnzipError};
@@ -75,8 +75,8 @@ pub enum InkError {
     /// The package names no presentation part, or a part the edit reads is not XML that can be
     /// read.
     Xml { part: String, message: String },
-    /// The presentation lists no slide at this index.
-    NoSlide(usize),
+    /// The presentation lists no slide with this identifier, or more than one.
+    NoSlide(SlideId),
     /// The slide holds no content part related to this ink part.
     NoInk(String),
     /// An entry of the package takes the name of the part to add.
@@ -88,7 +88,12 @@ impl fmt::Display for InkError {
         match self {
             InkError::Package(e) => write!(f, "{e}"),
             InkError::Xml { part, message } => write!(f, "{part}: {message}"),
-            InkError::NoSlide(i) => write!(f, "the presentation has no slide {}", i + 1),
+            InkError::NoSlide(id) => {
+                write!(
+                    f,
+                    "the presentation does not list one slide with the identifier {id}"
+                )
+            }
             InkError::NoInk(part) => write!(f, "the slide holds no content part of {part}"),
             InkError::Taken(part) => write!(f, "the package holds {part} already"),
         }
@@ -118,14 +123,13 @@ pub fn part_names(package: &[u8], limits: &ReadLimits) -> Result<Vec<String>, In
     Ok(Entries::open(package, limits)?.names())
 }
 
-/// `package` with the ink of the slide at `slide` (an index in the presentation's slide list)
-/// changed by `edits` in order, read within `limits`. Only the slide part, its relationships,
+/// `package` with the ink of `slide` changed by `edits` in order, read within `limits`. Only the slide part, its relationships,
 /// the content types and the ink parts the edits name are written; with no edit, the
 /// package's own bytes come back. A digital signature that signs a part the edits change is
 /// dropped with a warning.
 pub fn set_slide_ink(
     package: &[u8],
-    slide: usize,
+    slide: SlideId,
     edits: &[InkPartEdit],
     limits: &ReadLimits,
 ) -> Result<Written, InkError> {
@@ -141,7 +145,7 @@ pub fn set_slide_ink(
     let mut entries = Entries::open(package, limits)?;
     let names: BTreeSet<String> = entries.names().into_iter().collect();
     let parts = slide_parts(&mut entries).map_err(|e| xml_error("ppt/presentation.xml", e))?;
-    let part = parts.get(slide).ok_or(InkError::NoSlide(slide))?.clone();
+    let part = parts.of(slide).ok_or(InkError::NoSlide(slide))?.clone();
     let rels_part = rels_name(&part);
     let mut xml = entries
         .xml(&part)?

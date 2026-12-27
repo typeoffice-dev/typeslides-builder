@@ -11,6 +11,7 @@ use typecore_doc::Work;
 use typecore_font::{AppFonts, DirectorySource};
 use typecore_registry::{Node, Prop, object};
 use typeslides_doc::{DeckModel, Memo, SlidesMemo, SlidesWork, lay_out};
+use typeslides_pptx::{SlideId, disassemble, read};
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::{Registry, build_deck};
 
@@ -274,8 +275,24 @@ pub fn pin(files: &mut Files) {
     );
 }
 
+/// The identifier of the slide a deck read from `package` holds at `at`.
+pub fn slide_at(package: &[u8], at: usize) -> SlideId {
+    let back = disassemble(&read(package).expect("reads")).expect("a deck");
+    SlideId(back.slide_ids[&back.deck.slides[at].key])
+}
+
 /// `package` with every slide part `edit` gives new text for replaced.
 pub fn rewrite_slides(package: &[u8], edit: impl Fn(&str) -> String) -> Vec<u8> {
+    let slide = |name: &str| name.starts_with("ppt/slides/slide") && name.ends_with(".xml");
+    rewrite_parts(package, slide, edit)
+}
+
+/// `package` with every part `of` accepts given the new text `edit` makes of it.
+pub fn rewrite_parts(
+    package: &[u8],
+    of: impl Fn(&str) -> bool,
+    edit: impl Fn(&str) -> String,
+) -> Vec<u8> {
     let mut archive = zip::ZipArchive::new(Cursor::new(package)).expect("a zip");
     let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
     for i in 0..archive.len() {
@@ -283,7 +300,7 @@ pub fn rewrite_slides(package: &[u8], edit: impl Fn(&str) -> String) -> Vec<u8> 
         let name = entry.name().expect("a UTF-8 name").into_owned();
         let mut bytes = Vec::new();
         entry.read_to_end(&mut bytes).expect("reads");
-        if name.starts_with("ppt/slides/slide") && name.ends_with(".xml") {
+        if of(&name) {
             bytes = edit(std::str::from_utf8(&bytes).expect("UTF-8")).into_bytes();
         }
         out.start_file(name, zip::write::SimpleFileOptions::default())

@@ -160,8 +160,9 @@ pub struct Imported<F = Files> {
     /// The TSX sources (`deck.tsx`, `masters/`, `slides/`) and every file the deck's parts
     /// refer to, by deck path.
     pub files: F,
-    /// What reading the package found and kept as read: invalid XML, required values the
-    /// package lacks, one line each with the part it was found in.
+    /// What reading the package found and kept as read (invalid XML, required values the
+    /// package lacks) or put right (a section list that leaves out a slide), one line each with
+    /// the part it was found in.
     pub findings: Vec<String>,
     /// What in the package the deck has no place for.
     pub dropped: Vec<String>,
@@ -438,6 +439,7 @@ fn import_read(
         .iter()
         .map(|f| format!("{}: {}", f.part, f.message))
         .collect();
+    findings.extend(back.findings);
     findings.extend(dangling_references(&back.deck));
     findings.extend(missing_custom_shows(&back.deck));
     let imported = Imported {

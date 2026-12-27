@@ -104,6 +104,7 @@ mod relink_values;
 mod review;
 mod review_memo;
 mod same_deck;
+mod section_lists;
 mod shape_ids;
 mod shared_parts;
 mod shared_slides;

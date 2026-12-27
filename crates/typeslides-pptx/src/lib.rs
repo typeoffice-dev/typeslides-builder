@@ -50,6 +50,7 @@ mod repair_missing;
 mod repair_parts;
 mod repair_text;
 mod roots;
+mod sections;
 mod shown;
 mod signature;
 pub mod xlsx;
@@ -75,7 +76,7 @@ pub type Package = package::Package<Root>;
 pub type Part = package::Part<Root>;
 /// A presentation part's content.
 pub type Content = package::Content<Root>;
-pub use shown::{ShownError, Written, set_slides_hidden};
+pub use shown::{ShownError, SlideId, Written, set_slides_hidden};
 
 /// A failure to read or write a package.
 #[derive(Debug)]
