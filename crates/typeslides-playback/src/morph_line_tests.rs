@@ -97,11 +97,12 @@ fn the_dashes_of_both_lines_grow_with_the_box_and_cross_over() {
 }
 
 #[test]
-fn the_line_of_a_box_without_a_height_grows_from_width_to_width() {
+fn the_line_of_a_box_lower_than_it_goes_from_width_to_width() {
+    // The box is 52 pt high.
     let found = half_way(
-        &lined((200, 0), 8, ""),
+        &lined((200, 4), 8, ""),
         &lined((200, 100), 8, ""),
-        &[(0.0, 20.0), (0.0, 22.0), (0.0, 28.0), (0.0, 30.0)],
+        &[(0.0, 20.0), (0.0, 24.0), (0.0, 28.0), (0.0, 32.0)],
     );
     assert_near(&found, &[WHITE, RED, RED, BLACK]);
 }
@@ -130,7 +131,8 @@ fn casting(prst: &str, effect: &str) -> String {
     )
 }
 
-/// The place `share` of the way from the middle to the lower right corner of that box.
+/// The place `share` of the way from the middle to the lower right corner of that box. The outline half
+/// way between the rectangle and the ellipse reaches to 0.7 of it.
 fn corner(share: f64) -> (f64, f64) {
     (80.0 * share, 60.0 * share)
 }
@@ -145,7 +147,7 @@ fn a_shadow_follows_the_outline_between_a_rectangle_and_an_ellipse() {
     let found = half_way(
         &casting("rect", shadow),
         &casting("ellipse", shadow),
-        &[corner(0.78), corner(0.95), cast(0.78), cast(0.95)],
+        &[corner(0.6), corner(0.85), cast(0.6), cast(0.85)],
     );
     assert_near(&found, &[WHITE, BLACK, BLUE, BLACK]);
 }
@@ -157,7 +159,7 @@ fn an_inner_shadow_lies_in_the_outline_between_a_rectangle_and_an_ellipse() {
     let found = half_way(
         &casting("rect", shadow),
         &casting("ellipse", shadow),
-        &[(0.0, 0.0), corner(0.78), corner(0.95)],
+        &[(0.0, 0.0), corner(0.6), corner(0.85)],
     );
     assert_near(&found, &[WHITE, WHITE, BLACK]);
 }

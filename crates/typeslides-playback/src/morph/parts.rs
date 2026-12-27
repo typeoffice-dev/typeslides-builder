@@ -130,7 +130,10 @@ fn collect<'a>(items: &'a [Item], at: Affine, out: &mut Vec<Part<'a>>) {
                 if let Some(s) = p.stroke.take() {
                     p.stroke = widened(&s, s.width() * scale, s.paint.clone());
                 }
-                out.push(Part::Path(p, face));
+                match out.last_mut() {
+                    Some(Part::Path(last, _)) if is_line_of(&p, last) => last.stroke = p.stroke,
+                    _ => out.push(Part::Path(p, face)),
+                }
             }
             // A text stays one part, its underlines and highlights with its letters.
             Item::Group(g) if plain(g) && !is_lettered(item) => {
@@ -142,6 +145,12 @@ fn collect<'a>(items: &'a [Item], at: Affine, out: &mut Vec<Part<'a>>) {
             }),
         }
     }
+}
+
+/// Whether `line` is the line around the outline that `fill` fills. A shape of upright and level edges
+/// draws the two as two paths, and is one outline as any other.
+fn is_line_of(line: &PathItem, fill: &PathItem) -> bool {
+    line.fill.is_none() && fill.stroke.is_none() && line.path == fill.path
 }
 
 /// The outlines of an element drawn as `parts`: those it draws as they are, else those in the filter
@@ -172,7 +181,12 @@ pub(super) fn faces<'a>(parts: &[Part<'a>]) -> Vec<Face<'a>> {
 fn bodies<'a>(items: &'a [Item], at: Affine, out: &mut Vec<Face<'a>>) {
     for item in items {
         match item {
-            Item::Path(p) if is_plain(p) => out.push(Face { path: &p.path, at }),
+            Item::Path(p) if is_plain(p) => {
+                // The fill and the line of one outline are one.
+                if out.last().is_none_or(|last| *last.path != p.path) {
+                    out.push(Face { path: &p.path, at });
+                }
+            }
             Item::Group(g) if plain(g) && !is_lettered(item) => {
                 bodies(&g.items, at.then(g.transform), out);
             }
