@@ -3,7 +3,6 @@
 
 use std::fmt::Write as _;
 
-use sha2::{Digest, Sha256};
 use typecore_model::relationship::{RelTarget, Relationship};
 use typecore_ooxml::write_fragment;
 use typecore_registry::part::PartHash;
@@ -21,7 +20,7 @@ use super::diff::{Hashing, target};
 ///
 /// One master is written and read: work of the master, not of the deck.
 pub fn design_hash(deck: &Deck, master: &Master) -> PartHash {
-    let mut h = Hashing(Sha256::new());
+    let mut h = Hashing::new();
     let mut part = master.master.clone();
     part.sld_layout_id_lst = None;
     canonical_part(&mut h, &write_fragment(&part, "p:sldMaster"));
@@ -45,7 +44,7 @@ pub fn design_hash(deck: &Deck, master: &Master) -> PartHash {
             by_content(&mut h, deck, &rel.target);
         }
     }
-    PartHash(h.0.finalize().into())
+    h.finish()
 }
 
 /// Feeds the canonical form of the part `xml` to `h`.

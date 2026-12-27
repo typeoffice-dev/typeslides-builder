@@ -3047,6 +3047,7 @@ name = "typeslides-doc"
 version = "0.1.0-preview.17"
 dependencies = [
  "base64",
+ "blake3",
  "cfb",
  "encoding_rs",
  "flate2",

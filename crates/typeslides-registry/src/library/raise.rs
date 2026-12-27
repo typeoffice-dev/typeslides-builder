@@ -6,14 +6,31 @@
 //! is offered, the default design first among equals (`docs/design/component-model.md`,
 //! import).
 
-use std::collections::BTreeMap;
+#[cfg(test)]
+use std::cell::Cell;
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, HashMap};
 
 use super::merge::residue;
+use super::raise_chart::chart_call;
+use super::raise_table::table;
 use crate::Registry;
 use crate::contract::DESIGN_PROP;
 use crate::convenience;
 use crate::meta::{PropSource, Record, library_records};
-use typecore_registry::node::{Child, ElementPath, Node, Prop};
+use serde_json::Value;
+use typecore_registry::node::{Child, ElementPath, FastBuild, Node, Prop};
+
+/// A library component a node may be raised to, with the values its expansion fixes in the
+/// form a node is compared in.
+pub(crate) struct Candidate {
+    record: &'static Record,
+    fixed: BTreeMap<String, Prop>,
+}
+
+/// The candidates of each component a library call expands to, the one that fixes the most
+/// first.
+pub(crate) type Candidates = HashMap<&'static str, Vec<Candidate>, FastBuild>;
 
 impl Registry {
     /// The library call that expands to `node`, with the residue that makes it equal,
@@ -22,34 +39,73 @@ impl Registry {
     /// offered only when its expansion equals `node` once both have their convenience props
     /// resolved.
     pub fn raise(&self, node: &Node) -> Option<Node> {
-        let records: Vec<&Record> = library_records()
-            .iter()
-            .filter(|r| r.expands_to == Some(node.component.as_str()) && !r.fixes.is_empty())
-            // An alias tag names a component a deck writes under its own tag.
-            .filter(|r| self.is_library(r.name) && self.alias(r.name).is_none())
-            .collect();
-        // A component no library call expands to is offered none, its tree left unread.
-        if records.is_empty() && node.component != "Chart" && node.component != "GraphicFrame" {
+        let candidates = self.candidates(&node.component);
+        let (chart, frame) = (node.component == "Chart", node.component == "GraphicFrame");
+        // A component no library call expands to is offered none, its props left unread.
+        if candidates.is_empty() && !chart && !frame {
             return None;
         }
-        let target = self.normalized(node);
-        if node.component == "Chart" {
-            let (record, lifted) = chart_call(&target)?;
+        // The node's own props tell whether a call may stand for it: its children are read
+        // only where one may.
+        let props = self.props_as(node, true);
+        if chart {
+            let (record, lifted) = chart_call(&props)?;
+            let target = self.with_props(node, props, true);
             return self.raise_with(record, node, &target, lifted);
         }
-        if node.component == "GraphicFrame"
-            && let Some(call) = self.raise_table(node, &target)
-        {
+        let is_table = frame && table(&props).is_some();
+        let stated: Vec<&Candidate> = candidates
+            .iter()
+            .filter(|c| contains(&props, &c.fixed))
+            .collect();
+        if !is_table && stated.is_empty() {
+            return None;
+        }
+        let target = self.with_props(node, props, true);
+        if is_table && let Some(call) = self.raise_table(node, &target) {
             return Some(call);
         }
-        let mut candidates: Vec<&Record> = records
+        stated
             .into_iter()
-            .filter(|r| self.states_fixes(r, &target))
-            .collect();
-        candidates.sort_by_key(|r| std::cmp::Reverse(r.fixes.len()));
-        candidates
-            .into_iter()
-            .find_map(|r| self.raise_as(r, node, &target))
+            .find_map(|c| self.raise_as(c.record, node, &target))
+    }
+
+    /// The library components whose expansion is a `component` that fixes a value, the one
+    /// that fixes the most first; read from the library's records on first use.
+    fn candidates(&self, component: &str) -> &[Candidate] {
+        let all = self.candidates.get_or_init(|| {
+            let mut all = Candidates::default();
+            for record in library_records() {
+                // An alias tag names a component a deck writes under its own tag.
+                if self.is_library(record.name)
+                    && self.alias(record.name).is_none()
+                    && let Some(component) = record.expands_to
+                    && let Some(fixed) = self.fixed_by(record, component)
+                {
+                    let of = all.entry(component).or_default();
+                    of.push(Candidate { record, fixed });
+                }
+            }
+            for of in all.values_mut() {
+                of.sort_by_key(|c| Reverse(c.record.fixes.len()));
+            }
+            all
+        });
+        all.get(component).map_or(&[], Vec::as_slice)
+    }
+
+    /// The values `record` fixes in its expansion, a `component`, their conveniences
+    /// resolved; `None` where it fixes none.
+    fn fixed_by(&self, record: &Record, component: &str) -> Option<BTreeMap<String, Prop>> {
+        if record.fixes.is_empty() {
+            return None;
+        }
+        let mut fixed = BTreeMap::new();
+        for (path, json) in record.fixes {
+            let value = serde_json::from_str::<Value>(json).ok()?;
+            insert(&mut fixed, path, json_prop(&value));
+        }
+        convenience::expand(self.ct_of(component)?, &fixed).ok()
     }
 
     /// `node` as `record` with its residue, when that expands back to `target`.
@@ -151,24 +207,6 @@ impl Registry {
         }
     }
 
-    /// Whether `target`, normalized, states every value `record` fixes.
-    fn states_fixes(&self, record: &Record, target: &Node) -> bool {
-        let mut fixed = BTreeMap::new();
-        for (path, json) in record.fixes {
-            let Ok(value) = serde_json::from_str::<serde_json::Value>(json) else {
-                return false;
-            };
-            insert(&mut fixed, path, json_prop(&value));
-        }
-        let Some(ct) = self.ct_of(&target.component) else {
-            return false;
-        };
-        let Ok(fixed) = convenience::expand(ct, &fixed) else {
-            return false;
-        };
-        contains(&target.props, &fixed)
-    }
-
     /// `node` and its children with their convenience props resolved, `null`s taken out
     /// and their schema props in one of the forms that write the same XML
     /// ([`Registry::canonical_props`]); where a node was written is not part of what it is.
@@ -183,10 +221,16 @@ impl Registry {
     }
 
     fn normalized_as(&self, node: &Node, canonical: bool) -> Node {
+        self.with_props(node, self.props_as(node, canonical), canonical)
+    }
+
+    /// The props of `node` as [`normalized`](Self::normalized) states them, or as
+    /// [`resolved`](Self::resolved) does where they are not `canonical`.
+    fn props_as(&self, node: &Node, canonical: bool) -> BTreeMap<String, Prop> {
         #[cfg(test)]
         NODES_NORMALISED.with(|n| n.set(n.get() + 1));
         let props = super::strip_nulls(node.props.clone());
-        let props = match self.ct_of(&node.component) {
+        match self.ct_of(&node.component) {
             Some(ct) => {
                 let mut props = convenience::expand(ct, &props).unwrap_or(props);
                 if canonical {
@@ -204,7 +248,11 @@ impl Registry {
                 }
                 _ => props,
             },
-        };
+        }
+    }
+
+    /// `node` with `props`, its own in the form asked for, and its children in that form.
+    fn with_props(&self, node: &Node, props: BTreeMap<String, Prop>, canonical: bool) -> Node {
         Node {
             component: node.component.clone(),
             key: node.key.clone(),
@@ -231,7 +279,7 @@ pub(super) fn without_values(
     values: &[(&str, &str)],
 ) -> BTreeMap<String, Prop> {
     for (name, json) in values {
-        let Ok(value) = serde_json::from_str::<serde_json::Value>(json) else {
+        let Ok(value) = serde_json::from_str::<Value>(json) else {
             continue;
         };
         if props.get(*name) == Some(&json_prop(&value)) {
@@ -254,142 +302,6 @@ fn stated(call: &Node) -> usize {
         .filter(|(name, _)| name.as_str() != DESIGN_PROP)
         .map(|(name, value)| name.len() + format!("{value:?}").len())
         .sum()
-}
-
-/// The library chart a chart node is a candidate for, with the props its data gives: the
-/// one chart group of its plot area names the component (`barChart` a `BarChart`), the
-/// first series' categories its `categories`, each series' name and values its `series`,
-/// and the bar direction and grouping, the title and the legend side its props of those
-/// names. The residue holds the rest; [`Registry::raise`] offers the call only when it
-/// expands back to the node.
-fn chart_call(target: &Node) -> Option<(&'static Record, BTreeMap<String, Prop>)> {
-    let Some(Prop::Object(plot)) = at(&target.props, &["chart", "plotArea"]) else {
-        return None;
-    };
-    let groups: Vec<(&String, &Prop)> = plot.iter().filter(|(k, _)| k.ends_with("Chart")).collect();
-    let [(kind, group)] = groups[..] else {
-        return None;
-    };
-    let name = match kind.as_str() {
-        "barChart" => "BarChart",
-        "lineChart" => "LineChart",
-        "pieChart" | "doughnutChart" => "PieChart",
-        "areaChart" => "AreaChart",
-        _ => return None,
-    };
-    let record = library_records().iter().find(|r| r.name == name)?;
-    // An import reads a chart group, which may repeat, as a list.
-    let group = match group {
-        Prop::List(items) if items.len() == 1 => &items[0],
-        one => one,
-    };
-    let Prop::Object(group) = group else {
-        return None;
-    };
-    let list = match group.get("ser")? {
-        Prop::List(items) => items.iter().collect::<Vec<_>>(),
-        one => vec![one],
-    };
-    let mut series = Vec::new();
-    let mut categories = None;
-    for ser in list {
-        let Prop::Object(ser) = ser else { return None };
-        if categories.is_none() {
-            categories = Some(cache(ser.get("cat")?)?);
-        }
-        let name = cache(ser.get("tx")?)?.into_iter().next()?;
-        let values = cache(ser.get("val")?)?
-            .into_iter()
-            .map(|v| match v {
-                Prop::String(s) => match s.parse::<f64>() {
-                    Ok(n) if typecore_registry::units::number(n) == s => Prop::Number(n),
-                    _ => Prop::String(s),
-                },
-                other => other,
-            })
-            .collect();
-        let mut one = BTreeMap::from([
-            ("name".to_string(), name),
-            ("values".to_string(), Prop::List(values)),
-        ]);
-        if let Some(color) = ser.get("spPr").and_then(series_color) {
-            one.insert("color".into(), color);
-        }
-        series.push(Prop::Object(one));
-    }
-    let mut lifted = BTreeMap::from([
-        ("categories".to_string(), Prop::List(categories?)),
-        ("series".to_string(), Prop::List(series)),
-    ]);
-    let value = |path: &[&str]| -> Option<Prop> {
-        match at(group, path)? {
-            Prop::Object(o) => o.get("val").cloned(),
-            other => Some(other.clone()),
-        }
-    };
-    if name == "BarChart" {
-        if let Some(d) = value(&["barDir"]) {
-            lifted.insert("direction".into(), d);
-        }
-        if let Some(g) = value(&["grouping"]) {
-            lifted.insert("grouping".into(), g);
-        }
-    }
-    // Data labels as the library writes them for `dataLabels`: on for a pie unless it
-    // has none, off for the others unless they are written so.
-    let labels_on = group.get("dLbls") == Some(&library_labels());
-    let pie = name == "PieChart";
-    if labels_on != pie || (pie && group.contains_key("dLbls") && !labels_on) {
-        lifted.insert("dataLabels".into(), Prop::Bool(labels_on));
-    }
-    if kind == "doughnutChart" {
-        lifted.insert("doughnut".into(), Prop::Bool(true));
-        if let Some(h) = value(&["holeSize"]) {
-            lifted.insert("holeSize".into(), h);
-        }
-    }
-    let chart = match target.props.get("chart") {
-        Some(Prop::Object(c)) => c,
-        _ => return None,
-    };
-    let title = at(chart, &["title", "tx", "rich", "p"]).and_then(|p| {
-        let p = match p {
-            Prop::List(items) if items.len() == 1 => &items[0],
-            Prop::List(_) => return None,
-            one => one,
-        };
-        let Prop::Object(p) = p else { return None };
-        let runs = match p.get("r")? {
-            Prop::List(items) => items.clone(),
-            one => vec![one.clone()],
-        };
-        let text: Option<String> = runs
-            .iter()
-            .map(|r| match r {
-                Prop::Object(o) => match o.get("t") {
-                    Some(Prop::String(t)) => Some(t.clone()),
-                    _ => None,
-                },
-                _ => None,
-            })
-            .collect();
-        text
-    });
-    if let Some(t) = title {
-        lifted.insert("title".into(), Prop::String(t));
-    }
-    match at(chart, &["legend", "legendPos"]) {
-        Some(Prop::Object(o)) => {
-            if let Some(v) = o.get("val") {
-                lifted.insert("legend".into(), v.clone());
-            }
-        }
-        _ if !chart.contains_key("legend") => {
-            lifted.insert("legend".into(), Prop::Bool(false));
-        }
-        _ => {}
-    }
-    Some((record, lifted))
 }
 
 /// `rest`, a residue of canonical values, as it merges into `raw`: an object merges key by
@@ -444,106 +356,6 @@ fn merged(raw: &Prop, rest: Prop) -> Prop {
     }
 }
 
-/// A series' shape properties as the color the library writes them from (`spPr: { fill }`):
-/// a solid fill of a scheme slot or of an RGB color and nothing else.
-fn series_color(sp_pr: &Prop) -> Option<Prop> {
-    let Prop::Object(sp) = sp_pr else { return None };
-    let [(kind, fill)] = sp.iter().collect::<Vec<_>>()[..] else {
-        return None;
-    };
-    let Prop::Object(fill) = fill else {
-        return None;
-    };
-    if kind != "solidFill" {
-        return None;
-    }
-    let [(model, value)] = fill.iter().collect::<Vec<_>>()[..] else {
-        return None;
-    };
-    let Prop::Object(value) = value else {
-        return None;
-    };
-    let [(attr, Prop::String(v))] = value.iter().collect::<Vec<_>>()[..] else {
-        return None;
-    };
-    match (model.as_str(), attr.as_str()) {
-        ("schemeClr", "val") => Some(Prop::Object(BTreeMap::from([(
-            "scheme".to_string(),
-            Prop::String(v.clone()),
-        )]))),
-        ("srgbClr", "val") => Some(Prop::String(format!("#{v}"))),
-        _ => None,
-    }
-}
-
-/// The data labels the library writes for `dataLabels`, in canonical form.
-fn library_labels() -> Prop {
-    let off = || Prop::Object(BTreeMap::from([("val".to_string(), Prop::Bool(false))]));
-    Prop::Object(BTreeMap::from([
-        ("showBubbleSize".to_string(), off()),
-        ("showCatName".to_string(), off()),
-        ("showLegendKey".to_string(), off()),
-        ("showPercent".to_string(), off()),
-        ("showSerName".to_string(), off()),
-        (
-            "showVal".to_string(),
-            Prop::Object(BTreeMap::from([("val".to_string(), Prop::Bool(true))])),
-        ),
-    ]))
-}
-
-/// The points of a series reference's cache (`strRef.strCache`, `numRef.numCache`) or
-/// literal (`strLit`, `numLit`), or its plain value (`v`), in index order, as strings.
-fn cache(reference: &Prop) -> Option<Vec<Prop>> {
-    let Prop::Object(r) = reference else {
-        return None;
-    };
-    if let Some(v) = r.get("v") {
-        return Some(vec![v.clone()]);
-    }
-    let points = [
-        &["strRef", "strCache"][..],
-        &["numRef", "numCache"],
-        &["strLit"],
-        &["numLit"],
-    ]
-    .iter()
-    .find_map(|path| at(r, path))?;
-    let Prop::Object(points) = points else {
-        return None;
-    };
-    let list = match points.get("pt") {
-        Some(Prop::List(items)) => items.iter().collect::<Vec<_>>(),
-        Some(one) => vec![one],
-        None => Vec::new(),
-    };
-    let mut indexed: Vec<(i64, Prop)> = Vec::new();
-    for pt in list {
-        let Prop::Object(pt) = pt else { return None };
-        let idx = match pt.get("idx")? {
-            Prop::Number(n) => *n as i64,
-            Prop::String(s) => s.parse().ok()?,
-            _ => return None,
-        };
-        let v = match pt.get("v")? {
-            Prop::String(s) => Prop::String(s.clone()),
-            Prop::Number(n) => Prop::String(typecore_registry::units::number(*n)),
-            _ => return None,
-        };
-        indexed.push((idx, v));
-    }
-    indexed.sort_by_key(|(i, _)| *i);
-    // A gap in the cache is a point the library cannot leave out.
-    if indexed
-        .iter()
-        .enumerate()
-        .any(|(i, (idx, _))| *idx != i as i64)
-    {
-        return None;
-    }
-    Some(indexed.into_iter().map(|(_, v)| v).collect())
-}
-
 /// Whether `record` declares the prop `name`.
 fn declares(record: &Record, name: &str) -> bool {
     match record.props {
@@ -576,7 +388,7 @@ fn lifted_props(record: &Record, target: &Node) -> BTreeMap<String, Prop> {
     out
 }
 
-fn at<'p>(props: &'p BTreeMap<String, Prop>, path: &[&str]) -> Option<&'p Prop> {
+pub(super) fn at<'p>(props: &'p BTreeMap<String, Prop>, path: &[&str]) -> Option<&'p Prop> {
     let (first, rest) = path.split_first()?;
     let here = props.get(*first)?;
     if rest.is_empty() {
@@ -615,14 +427,14 @@ fn contains(props: &BTreeMap<String, Prop>, wanted: &BTreeMap<String, Prop>) -> 
 }
 
 /// A JSON value as a prop.
-pub(crate) fn json_prop(value: &serde_json::Value) -> Prop {
+pub(crate) fn json_prop(value: &Value) -> Prop {
     match value {
-        serde_json::Value::Null => Prop::Null,
-        serde_json::Value::Bool(b) => Prop::Bool(*b),
-        serde_json::Value::Number(n) => Prop::Number(n.as_f64().unwrap_or_default()),
-        serde_json::Value::String(s) => Prop::String(s.clone()),
-        serde_json::Value::Array(a) => Prop::List(a.iter().map(json_prop).collect()),
-        serde_json::Value::Object(o) => {
+        Value::Null => Prop::Null,
+        Value::Bool(b) => Prop::Bool(*b),
+        Value::Number(n) => Prop::Number(n.as_f64().unwrap_or_default()),
+        Value::String(s) => Prop::String(s.clone()),
+        Value::Array(a) => Prop::List(a.iter().map(json_prop).collect()),
+        Value::Object(o) => {
             Prop::Object(o.iter().map(|(k, v)| (k.clone(), json_prop(v))).collect())
         }
     }
@@ -632,5 +444,5 @@ pub(crate) fn json_prop(value: &serde_json::Value) -> Prop {
 thread_local! {
     /// How many nodes [`Registry::normalized`] and [`Registry::resolved`] visited on this
     /// thread, for the tests that hold the work of a rewrite's proof to the size of the tree.
-    pub(crate) static NODES_NORMALISED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static NODES_NORMALISED: Cell<usize> = const { Cell::new(0) };
 }

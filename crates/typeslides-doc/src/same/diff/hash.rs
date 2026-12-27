@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::fmt::{self, Write as _};
 use std::sync::Arc;
 
-use sha2::{Digest, Sha256};
+use blake3::Hasher;
 use typecore_layout::NodeKind;
 use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
 use typecore_registry::layout::{PartPlan, PlanNode};
@@ -18,13 +18,47 @@ use typecore_registry::part::{PartHash, PartIndex};
 
 use crate::DeckModel;
 
-/// What is written into it fed to a SHA-256, so a model's `Debug` text is hashed without
-/// being held.
-pub(in crate::same) struct Hashing(pub(in crate::same) Sha256);
+/// How much text is gathered before it is hashed: the hash reads several of its chunks at a
+/// time, and `Debug` writes a few letters at a time.
+const GATHERED: usize = 16 * 1024;
+
+/// What is written into it fed to a BLAKE3, so a model's `Debug` text is hashed without being
+/// held whole.
+pub(in crate::same) struct Hashing {
+    hasher: Hasher,
+    text: String,
+}
+
+impl Hashing {
+    pub(in crate::same) fn new() -> Self {
+        Hashing {
+            hasher: Hasher::new(),
+            text: String::with_capacity(GATHERED),
+        }
+    }
+
+    /// Hashes the text gathered so far.
+    fn take_in(&mut self) {
+        self.hasher.update(self.text.as_bytes());
+        self.text.clear();
+    }
+
+    pub(in crate::same) fn finish(mut self) -> PartHash {
+        self.take_in();
+        PartHash(*self.hasher.finalize().as_bytes())
+    }
+}
 
 impl fmt::Write for Hashing {
     fn write_str(&mut self, s: &str) -> fmt::Result {
-        self.0.update(s.as_bytes());
+        if self.text.len() + s.len() > GATHERED {
+            self.take_in();
+        }
+        if s.len() > GATHERED {
+            self.hasher.update(s.as_bytes());
+        } else {
+            self.text.push_str(s);
+        }
         Ok(())
     }
 }
@@ -33,7 +67,7 @@ impl fmt::Write for Hashing {
 /// tree is hashed with it (each node's style, a leaf's location), its keys left out, which
 /// name sources and move with the lines above them.
 pub(crate) fn slide_hash(deck: &Deck, index: usize, plan: Option<&PartPlan>) -> PartHash {
-    let mut h = Hashing(Sha256::new());
+    let mut h = Hashing::new();
     if let Some(plan) = plan {
         tree_shape(&mut h, &plan.root);
     }
@@ -55,7 +89,7 @@ pub(crate) fn slide_hash(deck: &Deck, index: usize, plan: Option<&PartPlan>) -> 
             targets(&mut h, deck, &notes.rels);
         }
     }
-    PartHash(h.0.finalize().into())
+    h.finish()
 }
 
 /// The styles of a layout tree's nodes and the locations of its leaves, in tree order.

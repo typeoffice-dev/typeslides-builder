@@ -58,8 +58,10 @@ mod merge;
 mod palette;
 pub mod pins;
 mod raise;
+pub(crate) use raise::Candidates;
 #[cfg(test)]
 pub(crate) use raise::NODES_NORMALISED;
+mod raise_chart;
 mod raise_table;
 pub(crate) mod sample;
 mod structure;

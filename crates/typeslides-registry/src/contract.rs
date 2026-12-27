@@ -591,6 +591,7 @@ impl Registry {
         self.library = library;
         self.newest = OnceLock::new();
         self.tag_index = OnceLock::new();
+        self.candidates = OnceLock::new();
         self
     }
 

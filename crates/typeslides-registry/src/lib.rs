@@ -92,6 +92,7 @@ pub use transition_presets::{
     transition_shown,
 };
 
+use library::Candidates;
 use meta::Tier;
 
 /// Components the design names, and the type each one is.
@@ -265,6 +266,8 @@ pub struct Registry {
     tag_index: OnceLock<contract::TagIndex>,
     /// The paths each convenience prop writes, made on first use (`lint`).
     convenience_paths: OnceLock<Vec<(&'static str, &'static str, Vec<String>)>>,
+    /// The library components a node may be raised to, made on first use (`library/raise.rs`).
+    candidates: OnceLock<Candidates>,
 }
 
 impl Deref for Registry {
@@ -300,6 +303,7 @@ impl Registry {
             newest: OnceLock::new(),
             tag_index: OnceLock::new(),
             convenience_paths: OnceLock::new(),
+            candidates: OnceLock::new(),
         }
     }
 

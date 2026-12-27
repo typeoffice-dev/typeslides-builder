@@ -216,7 +216,7 @@ pub(super) fn look_of(pr: &Props) -> Props {
 }
 
 /// A graphic frame's table, from its props in canonical form.
-fn table(props: &Props) -> Option<&Props> {
+pub(super) fn table(props: &Props) -> Option<&Props> {
     let Prop::Object(graphic) = props.get("graphic")? else {
         return None;
     };
