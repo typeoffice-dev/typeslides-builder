@@ -389,16 +389,37 @@ impl SlideTimeline {
         index: usize,
         node: i64,
     ) -> Result<Option<Self>, PlaybackError> {
+        Self::cut(deck, index, |timing| alone::alone(timing, node))
+    }
+
+    /// The timeline of the sequence the effect whose time node is `node` plays in, whole, on the
+    /// slide at `index`, as PowerPoint 16.114 plays from an effect a trigger starts (measured):
+    /// the slide's own sequence and those of other triggers are left out, so a shape one of them
+    /// takes out or brings in stands as the slide draws it without effects. `None` when the
+    /// slide's timing has no such effect.
+    ///
+    /// # Errors
+    ///
+    /// [`PlaybackError::NoSlide`] when the deck has no slide at `index`.
+    pub fn sequence_alone(
+        deck: &Deck,
+        index: usize,
+        node: i64,
+    ) -> Result<Option<Self>, PlaybackError> {
+        Self::cut(deck, index, |timing| alone::sequence(timing, node))
+    }
+
+    /// The timeline of what `part` leaves of the timing of the slide at `index`.
+    fn cut(
+        deck: &Deck,
+        index: usize,
+        part: impl Fn(&p::SlideTiming) -> Option<p::SlideTiming>,
+    ) -> Result<Option<Self>, PlaybackError> {
         let slide = deck
             .slides
             .get(index)
             .ok_or(PlaybackError::NoSlide(index))?;
-        let Some(timing) = slide
-            .slide
-            .timing
-            .as_deref()
-            .and_then(|t| alone::alone(t, node))
-        else {
+        let Some(timing) = slide.slide.timing.as_deref().and_then(part) else {
             return Ok(None);
         };
         let effects = effect_steps(Some(&timing));

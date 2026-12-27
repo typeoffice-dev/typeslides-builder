@@ -35,7 +35,8 @@ pub struct TransitionPreset {
     /// The name it is looked up by, for its text and in a command.
     pub name: &'static str,
     pub group: TransitionGroup,
-    /// The duration it takes when it is picked, in milliseconds.
+    /// The duration it takes when it is picked, in milliseconds, which its options share but for
+    /// those of a duration of their own ([`TransitionPreset::length`]).
     pub duration: u32,
     /// What it can draw, in the order the options menu lists them: one for a transition
     /// with nothing to choose.
@@ -51,6 +52,17 @@ pub struct TransitionOption {
     pub name: &'static str,
     /// The element `p:transition` holds for it, as PowerPoint writes it.
     xml: &'static str,
+    /// The duration it brings when it is picked, where that is not its transition's.
+    duration: Option<u32>,
+}
+
+impl TransitionPreset {
+    /// How long its option at `option` plays when it is picked, in milliseconds.
+    #[must_use]
+    pub fn length(&self, option: usize) -> u32 {
+        let own = self.options.get(option).and_then(|o| o.duration);
+        own.unwrap_or(self.duration)
+    }
 }
 
 impl TransitionOption {
@@ -72,7 +84,20 @@ impl TransitionOption {
 }
 
 const fn option(name: &'static str, xml: &'static str) -> TransitionOption {
-    TransitionOption { name, xml }
+    TransitionOption {
+        name,
+        xml,
+        duration: None,
+    }
+}
+
+/// An option that brings a duration of its own.
+const fn timed(name: &'static str, xml: &'static str, duration: u32) -> TransitionOption {
+    TransitionOption {
+        name,
+        xml,
+        duration: Some(duration),
+    }
 }
 
 /// The gallery's transitions but its first, which takes a transition away, in its order.
@@ -94,7 +119,7 @@ const PRESETS: &[TransitionPreset] = &[
         duration: 700,
         options: &[
             option("smoothly", "<p:fade/>"),
-            option("throughBlack", r#"<p:fade thruBlk="1"/>"#),
+            timed("throughBlack", r#"<p:fade thruBlk="1"/>"#, 1000),
         ],
         usual: 0,
     },
@@ -159,7 +184,7 @@ const PRESETS: &[TransitionPreset] = &[
         duration: 100,
         options: &[
             option("cut", "<p:cut/>"),
-            option("throughBlack", r#"<p:cut thruBlk="1"/>"#),
+            timed("throughBlack", r#"<p:cut thruBlk="1"/>"#, 500),
         ],
         usual: 0,
     },
@@ -176,29 +201,29 @@ const PRESETS: &[TransitionPreset] = &[
     TransitionPreset {
         name: "shape",
         group: Subtle,
-        duration: 2000,
+        duration: 800,
         options: &[
             option("circle", "<p:circle/>"),
             option("diamond", "<p:diamond/>"),
-            option("plus", "<p:plus/>"),
-            option("in", r#"<p:zoom dir="in"/>"#),
-            option("out", "<p:zoom/>"),
+            timed("plus", "<p:plus/>", 1000),
+            timed("in", r#"<p:zoom dir="in"/>"#, 1200),
+            timed("out", "<p:zoom/>", 1200),
         ],
         usual: 0,
     },
     TransitionPreset {
         name: "uncover",
         group: Subtle,
-        duration: 1000,
+        duration: 750,
         options: &[
             option("fromRight", "<p:pull/>"),
             option("fromTop", r#"<p:pull dir="d"/>"#),
             option("fromLeft", r#"<p:pull dir="r"/>"#),
             option("fromBottom", r#"<p:pull dir="u"/>"#),
-            option("fromTopRight", r#"<p:pull dir="ld"/>"#),
-            option("fromBottomRight", r#"<p:pull dir="lu"/>"#),
-            option("fromTopLeft", r#"<p:pull dir="rd"/>"#),
-            option("fromBottomLeft", r#"<p:pull dir="ru"/>"#),
+            timed("fromTopRight", r#"<p:pull dir="ld"/>"#, 1000),
+            timed("fromBottomRight", r#"<p:pull dir="lu"/>"#, 1000),
+            timed("fromTopLeft", r#"<p:pull dir="rd"/>"#, 1000),
+            timed("fromBottomLeft", r#"<p:pull dir="ru"/>"#, 1000),
         ],
         usual: 0,
     },
@@ -228,7 +253,7 @@ const PRESETS: &[TransitionPreset] = &[
     TransitionPreset {
         name: "fallOver",
         group: Exciting,
-        duration: 1250,
+        duration: 2000,
         options: &[
             option("left", r#"<p15:prstTrans prst="fallOver"/>"#),
             option("right", r#"<p15:prstTrans prst="fallOver" invX="1"/>"#),
@@ -238,7 +263,7 @@ const PRESETS: &[TransitionPreset] = &[
     TransitionPreset {
         name: "drape",
         group: Exciting,
-        duration: 2250,
+        duration: 2000,
         options: &[
             option("left", r#"<p15:prstTrans prst="drape"/>"#),
             option("right", r#"<p15:prstTrans prst="drape" invX="1"/>"#),
@@ -324,7 +349,7 @@ const PRESETS: &[TransitionPreset] = &[
     TransitionPreset {
         name: "origami",
         group: Exciting,
-        duration: 1250,
+        duration: 3250,
         options: &[
             option("left", r#"<p15:prstTrans prst="origami"/>"#),
             option("right", r#"<p15:prstTrans prst="origami" invX="1"/>"#),
@@ -354,14 +379,14 @@ const PRESETS: &[TransitionPreset] = &[
         duration: 1600,
         options: &[
             option("vertical", r#"<p:blinds dir="vert"/>"#),
-            option("horizontal", "<p:blinds/>"),
+            timed("horizontal", "<p:blinds/>", 1400),
         ],
         usual: 0,
     },
     TransitionPreset {
         name: "clock",
         group: Exciting,
-        duration: 2000,
+        duration: 1000,
         options: &[
             option("clockwise", r#"<p:wheel spokes="1"/>"#),
             option("counterclockwise", r#"<p14:wheelReverse spokes="1"/>"#),
@@ -375,10 +400,10 @@ const PRESETS: &[TransitionPreset] = &[
         duration: 1400,
         options: &[
             option("fromCenter", "<p14:ripple/>"),
-            option("fromTopRight", r#"<p14:ripple dir="ld"/>"#),
-            option("fromBottomRight", r#"<p14:ripple dir="lu"/>"#),
-            option("fromTopLeft", r#"<p14:ripple dir="rd"/>"#),
-            option("fromBottomLeft", r#"<p14:ripple dir="ru"/>"#),
+            timed("fromTopRight", r#"<p14:ripple dir="ld"/>"#, 1500),
+            timed("fromBottomRight", r#"<p14:ripple dir="lu"/>"#, 1500),
+            timed("fromTopLeft", r#"<p14:ripple dir="rd"/>"#, 1500),
+            timed("fromBottomLeft", r#"<p14:ripple dir="ru"/>"#, 1500),
         ],
         usual: 0,
     },
@@ -429,7 +454,7 @@ const PRESETS: &[TransitionPreset] = &[
     TransitionPreset {
         name: "shred",
         group: Exciting,
-        duration: 2000,
+        duration: 3000,
         options: &[
             option("stripsIn", "<p14:shred/>"),
             option("stripsOut", r#"<p14:shred dir="out"/>"#),
@@ -454,7 +479,7 @@ const PRESETS: &[TransitionPreset] = &[
     TransitionPreset {
         name: "flip",
         group: Exciting,
-        duration: 1200,
+        duration: 1250,
         options: &[
             option("right", r#"<p14:flip dir="r"/>"#),
             option("left", r#"<p14:flip dir="l"/>"#),
@@ -518,11 +543,11 @@ const PRESETS: &[TransitionPreset] = &[
     TransitionPreset {
         name: "zoom",
         group: Exciting,
-        duration: 2000,
+        duration: 900,
         options: &[
             option("in", r#"<p14:warp dir="in"/>"#),
             option("out", "<p14:warp/>"),
-            option("zoomAndRotate", "<p:newsflash/>"),
+            timed("zoomAndRotate", "<p:newsflash/>", 1500),
         ],
         usual: 0,
     },
@@ -536,7 +561,7 @@ const PRESETS: &[TransitionPreset] = &[
     TransitionPreset {
         name: "pan",
         group: Dynamic,
-        duration: 1200,
+        duration: 1300,
         options: &[
             option("fromBottom", r#"<p14:pan dir="u"/>"#),
             option("fromLeft", r#"<p14:pan dir="r"/>"#),
@@ -548,7 +573,7 @@ const PRESETS: &[TransitionPreset] = &[
     TransitionPreset {
         name: "ferrisWheel",
         group: Dynamic,
-        duration: 1500,
+        duration: 2000,
         options: &[
             option("fromRight", r#"<p14:ferris dir="l"/>"#),
             option("fromLeft", r#"<p14:ferris dir="r"/>"#),
@@ -568,19 +593,19 @@ const PRESETS: &[TransitionPreset] = &[
     TransitionPreset {
         name: "rotate",
         group: Dynamic,
-        duration: 1200,
+        duration: 2000,
         options: &[
             option("fromRight", r#"<p14:prism isContent="1"/>"#),
             option("fromBottom", r#"<p14:prism dir="u" isContent="1"/>"#),
-            option("fromLeft", r#"<p14:prism dir="r" isContent="1"/>"#),
-            option("fromTop", r#"<p14:prism dir="d" isContent="1"/>"#),
+            timed("fromLeft", r#"<p14:prism dir="r" isContent="1"/>"#, 1600),
+            timed("fromTop", r#"<p14:prism dir="d" isContent="1"/>"#, 1600),
         ],
         usual: 0,
     },
     TransitionPreset {
         name: "window",
         group: Dynamic,
-        duration: 1600,
+        duration: 1500,
         options: &[
             option("vertical", r#"<p14:window dir="vert"/>"#),
             option("horizontal", "<p14:window/>"),
@@ -615,10 +640,11 @@ const PRESETS: &[TransitionPreset] = &[
         options: &[
             option("in", "<p14:flythrough/>"),
             option("out", r#"<p14:flythrough dir="out"/>"#),
-            option("inWithBounce", r#"<p14:flythrough hasBounce="1"/>"#),
-            option(
+            timed("inWithBounce", r#"<p14:flythrough hasBounce="1"/>"#, 900),
+            timed(
                 "outWithBounce",
                 r#"<p14:flythrough dir="out" hasBounce="1"/>"#,
+                900,
             ),
         ],
         usual: 0,

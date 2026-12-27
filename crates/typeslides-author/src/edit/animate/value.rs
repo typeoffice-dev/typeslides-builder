@@ -23,6 +23,19 @@ pub enum EffectValue {
 }
 
 impl EffectValue {
+    /// The `trigger` that names the element keyed `key`: a click on it, or its media reaching
+    /// `bookmark`.
+    pub fn trigger(key: &str, bookmark: Option<&str>) -> Self {
+        let text = |s: &str| Prop::String(s.to_string());
+        match bookmark {
+            None => EffectValue::Text(key.to_string()),
+            Some(name) => EffectValue::Data(Prop::Object(BTreeMap::from([
+                ("media".to_string(), text(key)),
+                ("bookmark".to_string(), text(name)),
+            ]))),
+        }
+    }
+
     /// The value an attribute writes as literals in `source`; none where a part of it is
     /// computed.
     pub(super) fn of(source: &str, value: Option<&Value>) -> Option<Self> {

@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use serde_json::Value;
 use typecore_ooxml::read_fragment;
 use typecore_registry::{Node, Prop};
 use typeslides_model::schema::p;
@@ -68,6 +69,34 @@ fn every_transition_and_every_option_of_one_has_a_name_of_its_own() {
             transition_preset(preset.name).map(|p| p.name),
             Some(preset.name)
         );
+    }
+}
+
+/// What PowerPoint 16.114 wrote for each tile of its gallery and each row of a tile's options
+/// (`testing/powerpoint-probes/transition-gallery`).
+const READINGS: &str =
+    include_str!("../../../testing/powerpoint-probes/transition-gallery/readings.json");
+
+#[test]
+fn every_option_lasts_as_long_as_powerpoint_plays_it_once_picked() {
+    let readings: Vec<Value> = serde_json::from_str(READINGS).expect("readings");
+    let mut read = BTreeSet::new();
+    for reading in &readings {
+        let xml = reading["xml"].as_str().expect("an element");
+        let (preset, option) = transition_shown(&transition(xml)).expect(xml);
+        let length = reading["duration"].as_u64();
+        assert_eq!(length, Some(u64::from(preset.length(option))), "{xml}");
+        // A tile alone brings its transition's usual option.
+        if reading["row"].is_null() {
+            assert_eq!(option, preset.usual, "{xml}");
+        }
+        read.insert((preset.name, option));
+    }
+    for preset in transition_presets() {
+        for (place, option) in preset.options.iter().enumerate() {
+            let is_read = read.contains(&(preset.name, place));
+            assert!(is_read, "{} {}", preset.name, option.name);
+        }
     }
 }
 

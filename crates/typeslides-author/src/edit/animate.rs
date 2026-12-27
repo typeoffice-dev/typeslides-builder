@@ -210,6 +210,51 @@ pub fn add_effect_for_shape(
     paste_effects(path, source, slide, index, &[], &[effect], &on)
 }
 
+/// How a slide's source names what starts an effect.
+#[derive(Debug, Clone, PartialEq)]
+pub enum WrittenTrigger {
+    /// As the value of the effect's `trigger`.
+    Value(EffectValue),
+    /// By the place of an element written without a key, and the bookmark of its media: the
+    /// edit gives the element a key first, so the `trigger` can name it.
+    ByShape {
+        shape: Source,
+        bookmark: Option<String>,
+    },
+}
+
+/// Has `by` start the effects at `indices`: each names it as its `trigger`, and the first of
+/// them starts by itself whatever it waited for before, as PowerPoint 16.114 writes an effect
+/// that started with the one before it (measured); the key of a shape without one is part of
+/// the same change of the source.
+fn trigger_effects(
+    path: &str,
+    source: &str,
+    slide: &Source,
+    by: &WrittenTrigger,
+    indices: &[usize],
+) -> Result<Vec<Patch>, EditError> {
+    let (keyed_source, trigger) = match by {
+        WrittenTrigger::Value(value) => (None, value.clone()),
+        WrittenTrigger::ByShape { shape, bookmark } => {
+            let (keyed_source, key) = keyed(path, source, slide, shape)?;
+            let trigger = EffectValue::trigger(&key, bookmark.as_deref());
+            (Some(keyed_source), trigger)
+        }
+    };
+    let set = |index: &usize| (*index, "trigger".to_string(), Some(trigger.clone()));
+    let own_start = indices.first().map(|first| (*first, "start".into(), None));
+    let change = EffectChange {
+        sets: indices.iter().map(set).chain(own_start).collect(),
+        ..EffectChange::default()
+    };
+    let Some(keyed_source) = keyed_source else {
+        return change_effects(path, source, slide, &change);
+    };
+    let patches = change_effects(path, &keyed_source, slide, &change)?;
+    Ok(diff(path, source, &apply(&keyed_source, &patches)))
+}
+
 /// `source` with a key on the element of the slide's own source that starts at `shape`, and that
 /// key. The element must stand in the slide element's source, after its start, so the slide's
 /// position holds.
@@ -252,6 +297,11 @@ pub enum EffectEdit {
         name: String,
         value: Option<EffectValue>,
     },
+    /// Has `by` start the effects at `indices`, as one change.
+    Trigger {
+        indices: Vec<usize>,
+        by: WrittenTrigger,
+    },
     /// Adds `component` for the shape keyed `target` at `index` (last for none).
     Add {
         index: Option<usize>,
@@ -290,6 +340,7 @@ pub fn edit_effects(
         EffectEdit::Set { index, name, value } => {
             set_effect_prop(path, source, slide, *index, name, value.as_ref())
         }
+        EffectEdit::Trigger { indices, by } => trigger_effects(path, source, slide, by, indices),
         EffectEdit::Add {
             index,
             component,

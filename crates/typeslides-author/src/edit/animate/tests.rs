@@ -104,6 +104,29 @@ fn a_flag_and_a_trigger_are_written_on_the_effect() {
     assert!(set_effect_prop("deck.tsx", PLAYED, &at, 1, "accel", None).is_err());
 }
 
+/// The first effect a trigger starts no longer waits for the one before it; the others keep how
+/// they start.
+#[test]
+fn the_first_effect_a_trigger_starts_starts_by_itself() {
+    let src = "<Slide>\n  <Animate>\n    <Fade target=\"a\" />\n    <Wipe target=\"b\" start=\"withPrevious\" />\n    <Zoom target=\"c\" start=\"withPrevious\" />\n  </Animate>\n</Slide>\n";
+    let edit = EffectEdit::Trigger {
+        indices: vec![1, 2],
+        by: WrittenTrigger::Value(EffectValue::Text("d".into())),
+    };
+    let edited = run(
+        src,
+        edit_effects("deck.tsx", src, &slide(src), &edit).unwrap(),
+    );
+    assert_eq!(
+        edited,
+        src.replace("\"b\" start=\"withPrevious\"", "\"b\" trigger=\"d\"")
+            .replace(
+                "\"c\" start=\"withPrevious\"",
+                "\"c\" start=\"withPrevious\" trigger=\"d\""
+            )
+    );
+}
+
 const KEPT_SLIDE: &str = "<Slide>\n  <Animate>\n    <Fade target=\"a\" />\n    <Kept effect={{ cTn: { presetClass: \"emph\", presetId: 8 } }} start=\"withPrevious\" />\n  </Animate>\n</Slide>\n";
 
 #[test]
@@ -577,4 +600,50 @@ fn the_attributes_of_an_effect_are_written_on_others() {
     // A fly-in and a wipe last the same unwritten.
     assert_eq!(after[2].duration, None);
     assert!(given(Attributes::default(), &[0]).is_ok());
+}
+
+#[test]
+fn a_click_on_a_keyless_shape_starts_effects_with_its_key_in_the_same_patch() {
+    let src = "export default (\n<Slide>\n  <Shape name=\"Total\" />\n  <Shape key=\"a\" />\n  <Animate>\n    <Fade target=\"a\" start=\"afterPrevious\" />\n    <Wipe target=\"a\" />\n    <Fade target=\"a\" />\n  </Animate>\n</Slide>\n);\n";
+    let edited = |source: &str, starts: &str, bookmark: Option<&str>| {
+        let (line, column) = position(source, source.find(starts).unwrap());
+        let shape = Source {
+            file: "deck.tsx".into(),
+            line,
+            column,
+            end_line: line,
+            end_column: column,
+        };
+        let bookmark = bookmark.map(str::to_string);
+        let edit = EffectEdit::Trigger {
+            indices: vec![0, 1],
+            by: WrittenTrigger::ByShape { shape, bookmark },
+        };
+        let patches = edit_effects("deck.tsx", source, &slide(source), &edit).unwrap();
+        assert_eq!(patches.len(), 1);
+        run(source, patches)
+    };
+    let keyless = edited(src, "<Shape name", None);
+    assert_eq!(
+        keyless,
+        src.replace("<Shape name", "<Shape key=\"total\" name")
+            .replace(" start=\"afterPrevious\" />", " trigger=\"total\" />")
+            .replace(
+                "<Wipe target=\"a\" />",
+                "<Wipe target=\"a\" trigger=\"total\" />"
+            )
+    );
+    // The element that has a key is named by it, and another click takes the first one's place.
+    assert_eq!(
+        edited(&keyless, "<Shape key=\"a\"", None),
+        keyless.replace("trigger=\"total\"", "trigger=\"a\"")
+    );
+    // A bookmark names the element that plays the media and the bookmark.
+    let marked = edited(src, "<Shape name", Some("HERE"));
+    let trigger = "trigger={{ bookmark: \"HERE\", media: \"total\" }}";
+    assert_eq!(
+        marked,
+        keyless.replace("trigger=\"total\"", trigger),
+        "{marked}"
+    );
 }

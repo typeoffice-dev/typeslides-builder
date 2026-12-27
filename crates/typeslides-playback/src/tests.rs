@@ -1226,6 +1226,47 @@ fn an_effect_alone_plays_at_once_over_the_other_shapes_as_drawn() {
     );
 }
 
+/// A sequence alone (PowerPoint 16.114's play from an effect a trigger starts, measured): the
+/// shape the slide's own sequence takes out and the one another trigger brings in stand as the
+/// slide draws them, and the effects of the sequence itself start hidden.
+#[test]
+fn a_sequence_alone_plays_over_the_shapes_other_sequences_change_as_drawn() {
+    let on_click = |id: i64, spid: i64, effect: String| {
+        format!(
+            r#"<p:seq concurrent="1" nextAc="seek"><p:cTn id="{id}" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq"><p:stCondLst><p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cond></p:stCondLst><p:childTnLst><p:par><p:cTn id="{}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="{}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{effect}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:seq>"#,
+            id + 1,
+            id + 2,
+        )
+    };
+    let slide = |other: &str| {
+        let own = timing(&[vec![fade(20, 2, 500)]]);
+        let end = own.rfind("</p:childTnLst>").expect("the root's children");
+        let triggered = on_click(50, 2, fade(70, 3, 500));
+        let xml = format!("{}{triggered}{other}{}", &own[..end], &own[end..]);
+        deck(&[two_boxes("", &xml)])
+    };
+    let alone = |d: &Deck, node: i64| SlideTimeline::sequence_alone(d, 0, node).expect("reads");
+    let seen = |tl: &SlideTimeline, spid: &str| {
+        let state = tl.state(&At::step(0, 0));
+        state.shapes.get(spid).is_none_or(|s| s.visible)
+    };
+    let d = slide("");
+    let whole = SlideTimeline::read(&d, 0).expect("reads");
+    assert!(!seen(&whole, "2") && !seen(&whole, "3"));
+    let triggered = alone(&d, 70).expect("the slide has the effect");
+    assert_eq!(triggered.trigger_shapes(), ["2"]);
+    assert!(seen(&triggered, "2") && !seen(&triggered, "3"));
+    let own = alone(&d, 20).expect("the slide has the effect");
+    assert!(own.trigger_shapes().is_empty());
+    assert!(!seen(&own, "2") && seen(&own, "3"));
+    assert!(alone(&d, 999).is_none());
+
+    let d = slide(&on_click(80, 3, fade(90, 2, 500)));
+    let other = alone(&d, 90).expect("the slide has the effect");
+    assert_eq!(other.trigger_shapes(), ["3"]);
+    assert!(!seen(&other, "2") && seen(&other, "3"));
+}
+
 /// The canvas draws a slide's timeline on its workers.
 #[test]
 fn a_timeline_is_shared_between_threads() {

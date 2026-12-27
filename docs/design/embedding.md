@@ -401,14 +401,14 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
 
 뷰어의 애니메이션 표시(viewer.md 「보기」)는 슬라이드 위의 순서 태그와 오른쪽의 애니메이션 창이다. 틀 없는 뷰어는 창을 그리지 않으므로 태그는
 캔버스가 그리고, 창의 행과 단추는 바깥 앱이 호출로 읽고 누른다. 태그는 뷰어의 `AnimationTag` 위젯이 그리고 행은 뷰어의 창이 읽는
-`effect_rows`가 읽으므로, 같은 슬라이드에서 두 화면의 순서와 번호가 같다. `animations` 명령은 표의 행이며 임베드에서 실행된다.
+`slide_rows`가 읽으므로, 같은 슬라이드에서 두 화면의 순서와 번호가 같다. `animations` 명령은 표의 행이며 임베드에서 실행된다.
 
 ### 호출
 
-- `view.setAnimationTags(on)`은 보이는 슬라이드 위에 애니메이션이 있는 도형마다 왼쪽 위에 클릭 단계의 번호를 단 상자(태그)를 그리거나 거둔다.
+- `view.setAnimationTags(on)`은 보이는 슬라이드 위에 애니메이션이 있는 도형마다 왼쪽 위에 클릭 단계의 번호를 단 상자(태그)를 그리거나 거둔다. 트리거로 시작하는 효과의 태그는 번호 대신 번개를 단다.
   `view.run("animations")`는 같은 설정을 뒤바꾼다. 선택은 덱을 바꿔 열어도 유지되고 상태의 `animationTags`가 읽는다. 태그는 기본 보기에서만 보인다.
-- `await view.effects(slide?)`는 슬라이드(기본은 보이는 슬라이드)의 효과를 순서대로 `[{ index, shape, key, name, step, tag, start, class, playable,
-  selected }]`로 돌려준다.
+- `await view.effects(slide?)`는 슬라이드(기본은 보이는 슬라이드)의 효과를 `[{ index, shape, key, name, step, tag, trigger, bookmark, start, class, playable,
+  selected }]`로 돌려준다. 슬라이드의 주 순서에 있는 효과가 순서대로 먼저 오고, 도형을 클릭하거나 미디어의 책갈피에 이르면 시작하는 효과가 트리거마다 뒤따른다.
 
   | 필드 | 내용 |
   | --- | --- |
@@ -416,7 +416,10 @@ wasm SIMD 경로도 없어서 미리 보기도 사진 전체를 디코드한다.
   | `shape` | 효과가 겨냥하는 도형의 `p:cNvPr` 번호, 파일에 적힌 그대로 |
   | `key` | 도형의 그림 안 키. 상태의 `selection`과 같은 값이고, 슬라이드에 없는 도형이면 `null` |
   | `name` | 창이 도형에 쓰는 이름: 도형의 글, 없으면 도형 이름, 둘 다 없으면 도형 번호를 넣은 문구(`language`로 고른 언어) |
-  | `step`, `tag` | 클릭 단계(슬라이드와 함께 시작하는 효과는 0)와 태그가 보이는 번호. 두 값은 같다 |
+  | `step` | 클릭 단계. 슬라이드와 함께 시작하는 효과는 0이고, `trigger`가 있으면 그 트리거가 일어난 횟수다 |
+  | `tag` | 태그가 보이는 번호로 `step`과 같다. 번호 대신 번개를 그리는 태그(`trigger`가 있는 효과)는 `null` |
+  | `trigger` | 클릭하면 효과가 시작하는 도형, 또는 `bookmark`가 있는 미디어의 `p:cNvPr` 번호. 주 순서의 효과면 `null` |
+  | `bookmark` | 재생이 이르면 효과가 시작하는 책갈피의 이름. 클릭으로 시작하는 효과와 주 순서의 효과면 `null` |
   | `start` | `"click"`, `"with"`, `"after"` |
   | `class` | `"entrance"`, `"emphasis"`, `"exit"`, `"path"`, `"media"`, `"other"` |
   | `playable` | 뷰어가 그릴 수 있는 효과인지. 그리지 못하는 효과는 창이 흐리게 보이며, 재생이 그 효과를 만난 뒤에 거짓이 된다 |
