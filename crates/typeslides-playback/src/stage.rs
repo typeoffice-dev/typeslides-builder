@@ -615,8 +615,7 @@ impl Stage {
         let s = ahead.s;
         self.replayed = Some(at);
         let first = s.records.partition_point(|came| came.at < at);
-        let before = s.records[..first].iter();
-        let mut clicks = before.filter(|came| came.what == Awaited::Next).count();
+        let mut clicks = s.recorded.partition_point(|click| *click < at);
         for came in s.records[first..].iter().take_while(|came| came.at == at) {
             match &came.what {
                 Awaited::Next => {
