@@ -95,25 +95,25 @@ fn least_times(few: &Deck, many: &Deck) -> [Duration; 2] {
     least
 }
 
-/// A slide showing `shape`, with `count` relationships to slides of the deck, which holds `count`
+/// A slide showing `shape`, with `rels` relationships to slides of the deck, which holds `slides`
 /// slides beside it. Two more are named: `last` leads to the last of them, `gone` to a slide the
 /// deck does not hold.
-fn linked_deck(shape: &str, count: usize) -> Deck {
+fn linked_deck(shape: &str, rels: usize, slides: usize) -> Deck {
     let to = |id: String, key: usize| Relationship {
         id,
         kind: RelKind::Hyperlink,
         target: RelTarget::Product(ProductTarget::Unit(format!("other {key}"))),
     };
-    let mut slide_rels: Vec<Relationship> = (1..count).map(|n| to(format!("rId{n}"), n)).collect();
+    let mut slide_rels: Vec<Relationship> = (1..=rels).map(|n| to(format!("rId{n}"), n)).collect();
     slide_rels.push(to("gone".to_owned(), 0));
-    slide_rels.push(to("last".to_owned(), count));
+    slide_rels.push(to("last".to_owned(), slides));
     let mut deck = Fixture {
         slide: shape.to_owned(),
         slide_rels,
         ..Fixture::default()
     }
     .deck();
-    deck.slides.extend((1..=count).map(|n| {
+    deck.slides.extend((1..=slides).map(|n| {
         Slide::shared(Slide {
             key: format!("other {n}"),
             ..Slide::default()
@@ -122,26 +122,35 @@ fn linked_deck(shape: &str, count: usize) -> Deck {
     deck
 }
 
-/// A slide showing `shape` with a thousand times the relationships and slides takes the time of
-/// going through them a few times more, not once for each of its hundreds of runs or letters.
-fn assert_read_once(shape: &str) {
-    let [few, many] = least_times(&linked_deck(shape, 50), &linked_deck(shape, 50_000));
+/// The first slide of `many`, which holds a thousand times what `few` does of one list, takes the
+/// time of going through that list a few times more, not once for each of the hundreds of runs or
+/// letters.
+fn assert_read_once(few: &Deck, many: &Deck) {
+    let [few, many] = least_times(few, many);
     assert!(
-        many < few * 8,
-        "{many:?} with a thousand times the relationships and slides after {few:?}"
+        many < few * 6,
+        "{many:?} with a thousand times as many after {few:?}"
     );
 }
 
 #[test]
-fn runs_that_link_do_not_each_read_the_relationships_and_the_slides_again() {
-    let words = para(r#"><a:hlinkClick r:id="last"/>"#, "to").repeat(400);
-    assert_read_once(&text_shape("rect", "", &words));
+fn runs_that_link_do_not_each_read_the_slides_again() {
+    let words = para(r#"><a:hlinkClick r:id="last"/>"#, "to").repeat(800);
+    let shape = text_shape("rect", "", &words);
+    assert_read_once(
+        &linked_deck(&shape, 50, 50),
+        &linked_deck(&shape, 50, 50_000),
+    );
 }
 
 #[test]
 fn letters_on_a_path_whose_link_leads_nowhere_do_not_each_read_the_relationships_again() {
-    let words = para(r#"><a:hlinkClick r:id="gone"/>"#, &"letter".repeat(120));
+    let words = para(r#"><a:hlinkClick r:id="gone"/>"#, &"letter".repeat(200));
     let warped =
         r#"<a:bodyPr><a:prstTxWarp prst="textArchUp"><a:avLst/></a:prstTxWarp></a:bodyPr>"#;
-    assert_read_once(&text_shape("rect", "", &words).replace("<a:bodyPr />", warped));
+    let shape = text_shape("rect", "", &words).replace("<a:bodyPr />", warped);
+    assert_read_once(
+        &linked_deck(&shape, 50, 50),
+        &linked_deck(&shape, 50_000, 50),
+    );
 }
