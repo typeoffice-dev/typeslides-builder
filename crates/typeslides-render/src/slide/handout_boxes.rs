@@ -1,6 +1,6 @@
 //! The boxes the slides of a handout stand in, as the handout master view marks them on its page
 //! (PowerPoint 16.114, measured on upright and on wide pages, with slides of 16:9, of 4:3 and of
-//! forty other sizes).
+//! sixty other sizes).
 //!
 //! A box is no element of the handout master: where it stands follows from the sizes of the page
 //! and of the slides alone, so the view paints it over the page's picture. The boxes are shares of
