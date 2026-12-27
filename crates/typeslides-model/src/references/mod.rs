@@ -90,6 +90,106 @@ mod tests {
         assert_eq!(found, ["6", "Ink"]);
     }
 
+    /// The rule [`dangling`] answers by, with the content parts looked through for each reference.
+    fn looked_through(xml: &str) -> Vec<Dangling> {
+        dangling_in(xml, "<p:cNvPr ", SHAPE_REFERENCES)
+            .into_iter()
+            .filter(|reference| {
+                let stated = format!("id=\"{}\"", reference.id);
+                !xml.split("<p14:cNvPr ").skip(1).any(|tag| {
+                    tag[..tag.find('>').unwrap_or(tag.len())]
+                        .split_whitespace()
+                        .any(|attribute| attribute.trim_end_matches('/') == stated)
+                })
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_reference_is_dangling_by_the_same_rule_wherever_its_id_stands() {
+        let shape = r#"<p:sp><p:nvSpPr><p:cNvPr id="4" name="a"/></p:nvSpPr></p:sp>"#;
+        let ink = r#"<p:contentPart><p14:nvContentPartPr><p14:cNvPr id="4" name="Ink"/></p14:nvContentPartPr></p:contentPart>"#;
+        // What the shape tree holds, and whether a reference to 4 dangles beside it.
+        let cases: [(&str, String, bool); 19] = [
+            ("nowhere", String::new(), true),
+            ("in ink alone", ink.into(), false),
+            ("in a shape alone", shape.into(), false),
+            ("in both", format!("{shape}{ink}"), false),
+            ("in two inks", format!("{ink}{ink}"), false),
+            ("in a group", format!("<p:grpSp>{ink}</p:grpSp>"), false),
+            (
+                "in the choice of alternate content",
+                format!(
+                    r#"<mc:AlternateContent><mc:Choice Requires="p14">{ink}</mc:Choice><mc:Fallback/></mc:AlternateContent>"#
+                ),
+                false,
+            ),
+            (
+                "in its fallback",
+                format!(
+                    r#"<mc:AlternateContent><mc:Choice Requires="x"/><mc:Fallback>{ink}</mc:Fallback></mc:AlternateContent>"#
+                ),
+                false,
+            ),
+            (
+                "in single quotes",
+                "<p14:cNvPr id='4' name=''/>".into(),
+                true,
+            ),
+            (
+                "with blanks",
+                r#"<p14:cNvPr id = "4" name=""/>"#.into(),
+                true,
+            ),
+            (
+                "after the name",
+                r#"<p14:cNvPr name="Ink" id="4"/>"#.into(),
+                false,
+            ),
+            (
+                "on a line of its own",
+                "<p14:cNvPr \n\tid=\"4\"\n/>".into(),
+                false,
+            ),
+            (
+                "in an open tag",
+                r#"<p14:cNvPr id="4"></p14:cNvPr>"#.into(),
+                false,
+            ),
+            ("in no id", r#"<p14:cNvPr name="4"/>"#.into(), true),
+            (
+                "in an empty id",
+                r#"<p14:cNvPr id="" name="4"/>"#.into(),
+                true,
+            ),
+            (
+                "in the name's words",
+                r#"<p14:cNvPr id="9" name="an id=4"/>"#.into(),
+                true,
+            ),
+            (
+                "in an id that holds it",
+                r#"<p14:cNvPr id="44"/>"#.into(),
+                true,
+            ),
+            (
+                "in a tag that never ends",
+                r#"<p14:cNvPr id="4" "#.into(),
+                false,
+            ),
+            ("against the next tag", r#"<p14:cNvPr id="4""#.into(), true),
+        ];
+        for (at, tree, dangles) in cases {
+            // The references stand before the tree, where a tag that never ends leaves them whole.
+            let xml = format!(
+                r#"<p:sld><p:spTgt spid="4"/><p:bldP spid="4" grpId="0"/><p:spTgt spid=""/><p:spTgt spid="none"/>{tree}</p:sld>"#
+            );
+            let found = dangling(&xml);
+            assert_eq!(found, looked_through(&xml), "{at}");
+            assert_eq!(found.iter().any(|d| d.id == "4"), dangles, "{at}");
+        }
+    }
+
     /// The shortest of three readings of a slide with `count` ink parts and twice as many
     /// references, every second of which names no shape.
     fn time_of_reading(count: u32) -> Duration {
