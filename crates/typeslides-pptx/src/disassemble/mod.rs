@@ -23,18 +23,20 @@ use typecore_model::schema::a;
 use typecore_ooxml::{Unknown, attribute_value};
 use typeslides_model::deck::{
     CustomXmlItem, Deck, DocumentFile, HandoutMaster, Layout, Master, Notes, NotesMaster,
-    PackageKind, PreservedPart, PreservedRel, Section, Slide,
+    PackageKind, PreservedPart, PreservedRel, Slide,
 };
 use typeslides_model::theme_variants::ThemeVariantManager;
 
-use crate::assemble::{COMMENT_REL_URI, SECTION_LIST_URI, content_type, rel};
+use crate::assemble::{COMMENT_REL_URI, content_type, rel};
 use crate::diagram_drawing;
 use crate::{Content, Deferred, Package, Root};
 use typecore_package::deferred::DeferredParts;
 
 mod deck_reader;
 mod dropped;
+mod keys;
 mod reading;
+mod sections;
 mod types;
 
 pub(crate) use reading::parse_rels;
@@ -85,6 +87,9 @@ pub struct Disassembled {
     /// What the deck leaves out on purpose and the person should know before writing it back,
     /// one line each: a digital signature, which a rewritten package would invalidate.
     pub warnings: Vec<String>,
+    /// What the package says that no deck can, put right as it was read, one line each with the
+    /// part it stands in: a section list that leaves out a slide or names one twice.
+    pub findings: Vec<String>,
     /// Each slide's identifier in the presentation's slide list (`p:sldId@id`), by the slide's
     /// key: the number PowerPoint keeps for the slide while the package is saved again and the
     /// slides are reordered, which the writer gives again from the deck's order.

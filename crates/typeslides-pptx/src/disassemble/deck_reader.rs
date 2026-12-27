@@ -2,6 +2,7 @@
 
 use super::pointer_links::left_to_a_click;
 use super::*;
+use crate::sections::arrange;
 use typecore_model::relationship::ProductTarget;
 use typecore_package::DrawingRoot;
 use typeslides_model::deck::SLIDE_RELATIONSHIP;
@@ -139,13 +140,15 @@ fn disassemble_from(
     };
 
     // Slides first, so links to them resolve wherever they are.
+    let listed = sections::take(&mut presentation);
     let slide_entries = presentation
         .sld_id_lst
         .take()
         .map(|l| l.sld_id)
         .unwrap_or_default();
     let mut slide_ids: BTreeMap<i64, String> = BTreeMap::new();
-    let mut slide_parts = Vec::new();
+    let mut slide_parts = Vec::with_capacity(slide_entries.len());
+    let mut slide_keys = keys::Keys::default();
     for entry in &slide_entries {
         let Some(name) = target_of(&entry.r_id) else {
             return Err(DisassembleError::MissingPart(format!(
@@ -153,13 +156,24 @@ fn disassemble_from(
                 entry.r_id
             )));
         };
-        let key = stem(&name);
-        reading.slides.insert(name.clone(), key.clone());
+        let key = slide_keys.free(stem(&name));
+        reading
+            .slides
+            .entry(name.clone())
+            .or_insert_with(|| key.clone());
         if let Some(id) = entry.id {
-            slide_ids.insert(id, key.clone());
+            slide_ids.entry(id).or_insert_with(|| key.clone());
         }
         slide_parts.push((name, key));
     }
+    let ids: Vec<Option<i64>> = slide_entries.iter().map(|entry| entry.id).collect();
+    let in_order: Vec<&str> = slide_parts.iter().map(|(_, key)| key.as_str()).collect();
+    let arranged = arrange(&ids, &listed.entries);
+    reading.deck.sections = sections::named(&listed.names, &arranged.runs, &in_order);
+    let findings: Vec<String> = sections::corrections(&arranged, &in_order)
+        .into_iter()
+        .map(|line| format!("{presentation_name}: {line}"))
+        .collect();
 
     // Masters, their layouts and themes.
     let mut layouts_by_part: BTreeMap<String, String> = BTreeMap::new();
@@ -372,32 +386,6 @@ fn disassemble_from(
         warnings.extend(left_to_a_click(&slide.key, xml, &slide.rels));
     });
 
-    // Sections, by the slides' IDs.
-    if let Some(list) = presentation.ext_lst.as_mut() {
-        for ext in list
-            .ext
-            .iter()
-            .filter(|e| e.uri.as_deref() == Some(SECTION_LIST_URI))
-        {
-            for section in ext.section_lst.iter().flat_map(|l| l.section.iter()) {
-                reading.deck.sections.push(Section {
-                    name: section.name.clone().unwrap_or_default(),
-                    slides: section
-                        .sld_id_lst
-                        .iter()
-                        .flat_map(|l| l.sld_id.iter())
-                        .filter_map(|e| e.id.and_then(|id| slide_ids.get(&id).cloned()))
-                        .collect(),
-                });
-            }
-        }
-        list.ext
-            .retain(|e| e.uri.as_deref() != Some(SECTION_LIST_URI));
-        if list.ext.is_empty() {
-            presentation.ext_lst = None;
-        }
-    }
-
     // The presentation's own relationships, and the comment authors.
     let mut own = Vec::new();
     // The slides custom shows name, by the relationship they name each through, and the
@@ -535,6 +523,7 @@ fn disassemble_from(
         deck: reading.deck,
         dropped: reading.dropped.into_lines(),
         warnings,
+        findings,
         slide_ids,
     })
 }

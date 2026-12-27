@@ -2,6 +2,8 @@
 //! or loses it, the deck built again holds `show="0"` for exactly those slides, and showing
 //! them again gives the sources back as written.
 
+use crate::common::slide_at;
+
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -97,7 +99,8 @@ fn an_imported_slide_hidden_in_its_source_builds_as_the_package_hidden_in_place_
     let imported = import_pptx_with_options(&package, &options).unwrap().files;
     let patched = set(&imported, &[1], true);
     let in_source = built(&patched);
-    let rewritten = set_slides_hidden(&package, &BTreeSet::from([1]), true, &ReadLimits::default())
+    let second = BTreeSet::from([slide_at(&package, 1)]);
+    let rewritten = set_slides_hidden(&package, &second, true, &ReadLimits::default())
         .unwrap()
         .bytes;
     let reimported_files = import_pptx_with_options(&rewritten, &options)

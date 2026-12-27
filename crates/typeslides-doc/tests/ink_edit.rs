@@ -17,6 +17,7 @@ use typeslides_doc::{
 };
 use typeslides_pptx::{MergeError, set_slide_ink};
 
+use crate::common::slide_at;
 use crate::merged;
 
 use merged::{touched_by_edit, without_signature};
@@ -198,8 +199,9 @@ fn check(deck: &Path, limits: ReadLimits, t: &mut Tally) {
     let asset = change.added[0].clone();
     let part = ink_part(&asset);
 
+    let id = slide_at(&original, 0);
     // The package: the slide part, its relationships, the content types and the ink part.
-    let (package, signed) = match set_slide_ink(&original, 0, &change.package, &limits) {
+    let (package, signed) = match set_slide_ink(&original, id, &change.package, &limits) {
         Ok(p) => (p.bytes, !p.warnings.is_empty()),
         Err(e) => {
             t.failures.push(format!("{}: package {e}", deck.display()));
@@ -268,7 +270,7 @@ fn check(deck: &Path, limits: ReadLimits, t: &mut Tally) {
             return;
         }
     };
-    let back = match set_slide_ink(&package, 0, &removal.package, &limits) {
+    let back = match set_slide_ink(&package, id, &removal.package, &limits) {
         Ok(b) => b.bytes,
         Err(e) => {
             t.failures

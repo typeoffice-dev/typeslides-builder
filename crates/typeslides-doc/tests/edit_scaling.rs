@@ -787,13 +787,14 @@ fn one_hide_takes() {
             .files;
         let mut memo = Memo::default();
         let middle = count / 2;
+        let id = common::slide_at(&package, middle);
         let mut rewrites = Vec::new();
         for round in 0..rounds {
             let start = Instant::now();
             let bytes = std::fs::read(&file).expect("read");
             let written = set_slides_hidden(
                 &bytes,
-                &BTreeSet::from([middle]),
+                &BTreeSet::from([id]),
                 round % 2 == 0,
                 &ReadLimits::default(),
             )

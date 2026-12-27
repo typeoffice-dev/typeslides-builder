@@ -34,6 +34,12 @@ fn differing(a: &[u8], b: &[u8]) -> BTreeSet<String> {
         .collect()
 }
 
+/// The identifier of the slide a deck read from `package` holds at `at`.
+fn slide_at(package: &[u8], at: usize) -> SlideId {
+    let back = crate::disassemble(&crate::read(package).expect("reads")).expect("a deck");
+    SlideId(back.slide_ids[&back.deck.slides[at].key])
+}
+
 const FRAME: InkFrame = InkFrame {
     x: 2_540_160,
     y: 2_540_160,
@@ -46,7 +52,7 @@ fn an_added_part_writes_the_slide_its_rels_the_content_types_and_the_part() {
     let original = deck("ink-bare.pptx");
     let written = set_slide_ink(
         &original,
-        0,
+        slide_at(&original, 0),
         &[InkPartEdit::Add {
             part: "ppt/ink/ink7.xml".to_string(),
             inkml: b"<inkml:ink xmlns:inkml=\"http://www.w3.org/2003/InkML\"/>".to_vec(),
@@ -104,7 +110,7 @@ fn a_part_added_then_removed_writes_the_package_back_as_it_was_but_the_bytes_of_
     let limits = ReadLimits::default();
     let added = set_slide_ink(
         &original,
-        0,
+        slide_at(&original, 0),
         &[InkPartEdit::Add {
             part: "ppt/ink/ink9.xml".to_string(),
             inkml: b"<x/>".to_vec(),
@@ -117,7 +123,7 @@ fn a_part_added_then_removed_writes_the_package_back_as_it_was_but_the_bytes_of_
     .bytes;
     let removed = set_slide_ink(
         &added,
-        0,
+        slide_at(&added, 0),
         &[InkPartEdit::Remove {
             part: "ppt/ink/ink9.xml".to_string(),
         }],
@@ -142,7 +148,7 @@ fn a_replaced_part_keeps_its_name_and_element_and_takes_the_new_frame() {
         .clone();
     let written = set_slide_ink(
         &original,
-        0,
+        slide_at(&original, 0),
         &[InkPartEdit::Replace {
             part: ink.clone(),
             inkml: b"<y/>".to_vec(),
@@ -183,7 +189,7 @@ fn a_removed_part_takes_its_alternate_content_relationship_type_and_entry() {
         .clone();
     let written = set_slide_ink(
         &original,
-        0,
+        slide_at(&original, 0),
         &[InkPartEdit::Remove {
             part: ink.target.clone(),
         }],
@@ -240,14 +246,19 @@ fn a_slide_part_opening_with_a_byte_order_mark_takes_ink_where_its_tree_ends() {
         frame: FRAME,
         shape: 2,
     };
-    let added = set_slide_ink(&original, 0, &[edit], &ReadLimits::default())
-        .unwrap()
-        .bytes;
+    let added = set_slide_ink(
+        &original,
+        slide_at(&original, 0),
+        &[edit],
+        &ReadLimits::default(),
+    )
+    .unwrap()
+    .bytes;
     let xml = String::from_utf8(entries(&added)[slide].clone()).unwrap();
     assert!(xml.contains("</mc:AlternateContent></p:spTree>"), "{xml}");
     let removed = set_slide_ink(
         &added,
-        0,
+        slide_at(&added, 0),
         &[InkPartEdit::Remove {
             part: "ppt/ink/ink1.xml".to_string(),
         }],
@@ -267,7 +278,7 @@ fn the_slide_list_is_the_presentation_s_own_and_not_a_section_s() {
     assert!(presentation.contains("<p14:sldId "));
     set_slide_ink(
         &original,
-        0,
+        slide_at(&original, 0),
         &[InkPartEdit::Add {
             part: "ppt/ink/ink1.xml".to_string(),
             inkml: b"<x/>".to_vec(),
@@ -279,7 +290,7 @@ fn the_slide_list_is_the_presentation_s_own_and_not_a_section_s() {
     .unwrap();
     crate::set_slides_hidden(
         &original,
-        &BTreeSet::from([0]),
+        &BTreeSet::from([slide_at(&original, 0)]),
         true,
         &ReadLimits::default(),
     )
@@ -291,7 +302,7 @@ fn a_part_whose_name_an_entry_takes_is_refused() {
     let original = deck("ink.pptx");
     let err = set_slide_ink(
         &original,
-        0,
+        slide_at(&original, 0),
         &[InkPartEdit::Add {
             part: "ppt/ink/ink1.xml".to_string(),
             inkml: b"<x/>".to_vec(),
@@ -310,7 +321,7 @@ fn a_part_drawn_with_an_ink_effect_requires_the_ink_effects() {
     let original = deck("ink-bare.pptx");
     let written = set_slide_ink(
         &original,
-        0,
+        slide_at(&original, 0),
         &[InkPartEdit::Add {
             part: "ppt/ink/ink7.xml".to_string(),
             inkml: b"<inkml:ink xmlns:inkml=\"http://www.w3.org/2003/InkML\"><inkml:definitions><inkml:brush xml:id=\"br0\"><inkml:brushProperty name=\"inkEffects\" value=\"pencil\"/></inkml:brush></inkml:definitions></inkml:ink>".to_vec(),
@@ -336,7 +347,7 @@ fn inking_a_signed_slide_drops_the_signature_with_a_warning() {
     .unwrap();
     let written = set_slide_ink(
         &original,
-        0,
+        slide_at(&original, 0),
         &[InkPartEdit::Add {
             part: "ppt/ink/ink1.xml".to_string(),
             inkml: b"<x/>".to_vec(),
@@ -384,7 +395,7 @@ fn a_shape_number_at_the_edge_leaves_the_part_a_free_number() {
         let original = with_first_shape_number(&deck("ink-bare.pptx"), id);
         let written = set_slide_ink(
             &original,
-            0,
+            slide_at(&original, 0),
             &[InkPartEdit::Add {
                 part: "ppt/ink/ink7.xml".to_string(),
                 inkml: b"<inkml:ink xmlns:inkml=\"http://www.w3.org/2003/InkML\"/>".to_vec(),
