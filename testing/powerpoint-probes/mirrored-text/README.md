@@ -19,7 +19,7 @@ python3 -I read.py <out>/cases.json <PowerPoint's PDF of mirrored-text.pptx> rea
 
 ## Results
 
-PowerPoint 16.114 for Mac, macOS 26.1.
+PowerPoint 16.114 for Mac, macOS 26.6.2.
 
 - The text rectangle is mirrored with the outline inside the box: across for `flipH`, down for `flipV`.
   The words of a right triangle 150 by 100 pt begin 12.5 pt from the box's left as it is, and 62.5 pt

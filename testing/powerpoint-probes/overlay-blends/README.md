@@ -17,7 +17,7 @@ python3 -I read.py <out>/cases.json <PowerPoint's pictures slide-N.png> readings
 
 ## Results
 
-PowerPoint 16.114 for Mac, macOS 26.1. `A` and `a` are the opacities of the fill and of the overlay, `f`
+PowerPoint 16.114 for Mac, macOS 26.6.2. `A` and `a` are the opacities of the fill and of the overlay, `f`
 and `o` a channel of their colours from 0 to 1, `p = A f` and `s = a o`.
 
 - The result has the opacity `a + A - a A`: an overlay lies at its own opacity over the whole
@@ -32,6 +32,6 @@ and `o` a channel of their colours from 0 to 1, `p = A f` and `s = a o`.
 - A gradient overlay follows the same rules with its own colour at each point, and so does a fill whose
   opacity changes along it: `over` changes its rule at the place where `p` reaches a half.
 - Largest differences from these rules: 2 of 255 levels on opaque fills and 4 on half transparent ones
-  under solid overlays; under gradients 7, and 1.2 rms at most.
+  under solid overlays; under gradients 7, and 2.7 rms over a box.
 - At the edge of an ellipse PowerPoint's pictures hold one pixel darker than the colour inside, in
   every blend. TypeSlides gives such a pixel the colour inside it at the share the outline covers.
