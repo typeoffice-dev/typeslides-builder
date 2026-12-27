@@ -2,6 +2,7 @@
 //! metafiles), OLE previews and control pictures.
 
 use std::io::Cursor;
+use std::slice;
 use std::sync::Arc;
 
 use image::ExtendedColorType;
@@ -54,7 +55,7 @@ fn the_frames_effects_and_the_blips_chain_apart() {
         panic!("the picture over the frame's glow");
     };
     assert!(frame_filter.filter.is_some());
-    assert_eq!(frame_filter.items, [over.clone()]);
+    assert_eq!(frame_filter.items, slice::from_ref(over));
     let Item::Group(blip) = over else {
         panic!("the blip's group");
     };
