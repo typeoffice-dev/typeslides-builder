@@ -89,8 +89,16 @@ if rendered("scripts-lines"):
         for bx in BOXES["scripts-lines"]
     ]
 
+# The signs: the characters each face drew, by code point.
+for name in [n for n in BOXES if n.startswith("glyph-signs-") and rendered(n)]:
+    faces = {}
+    for s in page(name).get_texttrace():
+        face = s["font"].split("+")[-1]
+        faces.setdefault(face, set()).update(chr(c[0]) for c in s["chars"] if c[0] > 0x7E)
+    readings[name] = {face: "".join(sorted(chars)) for face, chars in sorted(faces.items()) if chars}
+
 # Glyph fallback: the face each character was drawn in.
-for name in [n for n in BOXES if n.startswith("glyph-") and rendered(n)]:
+for name in [n for n in BOXES if n.startswith("glyph-") and not n.startswith("glyph-signs-") and rendered(n)]:
     sp = spans(page(name))
     readings[name] = [{"text": s["text"], "font": s["font"], "x": s["x"], "y": s["y"]} for s in sorted(sp, key=lambda s: (s["x"] // 100, s["y"]))]
 

@@ -27,6 +27,7 @@ from the PDF is its distance below the box's top.
 | `vertical-forms` | an `eaVert` box a face (Malgun Gothic, Yu Gothic, Noto Sans CJK KR and JP, Batang, Microsoft YaHei) of `日「日」日、日。日，日ー日（日）日` at 24 pt | the code point each character's glyph names in the PDF |
 | `latin-breaks` | `writer/34_creative_portfolio.pptx` (master styles stating `latinLnBrk="0"`, no default text style) with 150 pt text boxes of an English and a Korean-and-English paragraph at 18 pt, `latinLnBrk` stated nowhere, `1` and `0` on the paragraph, `0` in the box's list style; and with a default text style stating `0`, `1` and nothing, and the master's styles stating `1` | each box's lines |
 | `glyph-fallback` | `glyph-*`: one character a paragraph (circled and parenthesised numbers, symbols, arrows, math, CJK symbols) in Arial, Calibri and Times New Roman runs, in English, Korean, Japanese and Chinese; numbers `circleNumDbPlain` | the face each character is drawn in |
+| `glyph-signs` | `glyph-signs-*`: 203 geometric shapes, lines and blocks, arrows, technical signs, suits, dingbats and punctuation marks, one a paragraph, in English runs of Arial, Calibri, Cambria, Consolas, Georgia, Times New Roman and Verdana, and in Calibri with Malgun Gothic in the East Asian slot or in Korean | the characters each face drew |
 
 ## Results
 
@@ -67,6 +68,14 @@ took 415 s, PowerPoint and the reference tool's build together.
   PMingLiU), and Cambria Math still for `∀` and `℃`. `circleNumDbPlain` numbers follow the same
   rule in their first run's face: Cambria Math under Arial and Times New Roman, Calibri's own,
   Malgun Gothic in Korean.
+- **Signs** (PowerPoint 16.114): an arrow, a line, a block or a geometric shape the run's face lacks
+  comes from Arial after a face without serifs (Calibri, Verdana) and from Times New Roman after one
+  with them (Cambria, Georgia), where these hold it: `■ ▬ ▲ ► ▼ ◄ ◘ ◙ ═ ║ ▀ █ ░ ▒ ▓`. Cambria Math is
+  next (`⇐` to `⇕`, `⇦`, `↵`, `⌘`, `⏎`, `△`, `▭`, `❶`), then faces of this machine: Apple Color Emoji for the
+  characters that are emoji (`▶ ◀ ◼ ☀ ☑ ➡`), Segoe UI Symbol for the rest (`◆ ▷ ◉ ☒ ✚`). In Korean, or
+  with Malgun Gothic in the East Asian slot, the shapes, suits and `↔` to `↙` are asked of Malgun Gothic
+  first and the run's Latin face is passed over: `■` and `◆` are Malgun Gothic's, `►` and `◦` Arial's
+  though Calibri holds `◦`.
 
 - **Vertical forms**: the faces differ. Malgun Gothic and Microsoft YaHei draw every mark in
   its vertical form (the PDF names U+FE41, U+FE42, U+FE11, U+FE12, U+FE10, U+FE35, U+FE36), Batang

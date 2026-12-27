@@ -253,6 +253,32 @@ glyph_deck("glyph-zh-cn-arial", latin="Arial", lang="zh-CN")
 glyph_deck("glyph-zh-tw-arial", latin="Arial", lang="zh-TW")
 glyph_deck("glyph-ko-malgun", latin="Arial", ea="Malgun Gothic", lang="ko-KR")
 
+# The characters Latin faces hold some of: geometric shapes, boxes and blocks, arrows, technical signs, suits
+# and dingbats, punctuation and letterlike signs, 32 to a column.
+SIGNS = "".join(map(chr, [
+    *range(0x25A0, 0x2600), 0x2500, 0x2502, 0x250C, 0x2550, 0x2551, 0x2580, 0x2588, 0x2591, 0x2592, 0x2593,
+    *range(0x2190, 0x219A), 0x21A8, 0x21B5, *range(0x21D0, 0x21D6), 0x21E6, 0x2302, 0x2310, 0x2318, 0x2320, 0x23CE,
+    0x2600, 0x2601, 0x260E, 0x2611, 0x2612, 0x2615, 0x263A, 0x263B, 0x263C, 0x2640, 0x2642, *range(0x2660, 0x2670),
+    0x2702, 0x2716, 0x271A, 0x2726, 0x2756, 0x2776, 0x278A, 0x2794, 0x27A1, 0x27A4, 0x2B06, 0x2B1B, 0x2B24, 0x2B50,
+    0x2016, 0x2017, 0x2023, 0x2025, 0x2030, 0x2032, 0x2033, 0x203C, 0x203E, 0x2042, 0x2044, 0x2070, 0x207F, 0x2081,
+    0x20A9, 0x20BF, 0x2105, 0x2113, 0x2120, 0x2126, 0x212E, 0x2153, 0x215B, 0x2160, 0x2170, 0x2202, 0x220F, 0x2211,
+]))
+
+
+def signs_deck(name, **kw):
+    columns = [SIGNS[i:i + 32] for i in range(0, len(SIGNS), 32)]
+    text_deck(name, [
+        (f"col{k}", 20 + 100 * k, 10, 90, 520, [para(run("x" + c, 10, **kw)) for c in chars])
+        for k, chars in enumerate(columns)
+    ])
+
+
+for key, face in (("arial", "Arial"), ("calibri", "Calibri"), ("cambria", "Cambria"), ("verdana", "Verdana"),
+                  ("georgia", "Georgia"), ("times", "Times New Roman"), ("consolas", "Consolas")):
+    signs_deck(f"glyph-signs-{key}", latin=face)
+signs_deck("glyph-signs-calibri-malgun", latin="Calibri", ea="Malgun Gothic")
+signs_deck("glyph-signs-calibri-ko", latin="Calibri", lang="ko-KR")
+
 
 def numbered(face, lang="en-US"):
     ppr = '<a:pPr marL="342900" indent="-342900"><a:buAutoNum type="circleNumDbPlain"/></a:pPr>'

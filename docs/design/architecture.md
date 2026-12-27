@@ -1423,10 +1423,16 @@ Macintosh 형식 0 레코드도 없는 글꼴(PT Sans), 올바른 OS/2 표가 �
 - 런(run)의 글꼴에 없는 한·중·일 글자는 글자 모양에 따른 링크 목록에서 찾는다. 고딕 계열은 맑은
   고딕, MS Gothic, Microsoft JhengHei 순서이고 명조 계열은 바탕, MS Mincho 순서이며, 각 이름은
   대체표의 Noto 글꼴로 바뀐다.
-- 런의 글꼴에 없는 문자 모양 기호(U+2100~214F)와 수학 연산자(U+2200~22FF)는 런의 다른 글꼴보다 먼저
+- 런의 글꼴에 없는 화살표(U+2190~21CF), 괘선과 블록(U+2500~259F), 기하 도형(U+25A0~25FF)은 런의 다른 글꼴보다
+  먼저 정해진 글꼴에서 찾는다. 런의 글꼴이 세리프 계열이면 Times New Roman, 그 밖의 계열이면 Arial이며, 각 이름은
+  대체표의 글꼴로 바뀐다. PowerPoint는 Calibri 런의 `■`, `▲`, `►`, `═`를 Arial로, Cambria 런의 같은 글자를 Times New
+  Roman으로 그렸다(16.114, `ppt-findings`의 `glyph-signs-*`). `◐`~`◗`는 두 글꼴에 없으므로 이 순서에서 뺀다.
+- 런의 글꼴에 없는 문자 모양 기호(U+2100~214F), 화살표(U+2190~21FF. 동아시아 글꼴로 그리는 `↔`~`↙`는 제외),
+  수학 연산자(U+2200~22FF), 기술 기호(U+2300~23FF), `△`, `▭`, 검은 원 숫자(U+2776~277F)는 런의 다른 글꼴보다 먼저
   Cambria Math(대체표의 STIX Two Math)에서 찾고, 둘러싼 영숫자(U+2460~24FF)는 런의 언어가 한국어·일본어·
   중국어가 아닐 때 그렇게 찾는다. PowerPoint는 영어 Arial 런의 `①`, `∀`, `℃`와 한국어 런의 `∀`, `℃`를
-  Cambria Math로, 한국어 런의 `①`을 맑은 고딕으로 그렸다(`ppt-findings`의 `glyph-*`). PowerPoint가 그 뒤에
+  Cambria Math로, 한국어 런의 `①`을 맑은 고딕으로 그렸다. `⇐`, `↵`, `⌘`, `▭`, `❶`은 두 언어 모두에서 Cambria
+  Math로 그렸다(`ppt-findings`의 `glyph-*`). PowerPoint가 그 뒤에
   찾는 Segoe UI Symbol, Apple Color Emoji, 사용자가 설치한 글꼴은 기계마다 다르므로 따르지 않는다.
 - 그래도 답이 없으면 마지막 수단 목록(Liberation Sans, Noto Sans CJK KR, Noto Sans Arabic, Noto
   Sans Hebrew, Noto Sans Devanagari, Noto Sans Thai, STIX Two Math, Noto Sans Symbols 2)에서 그 런의 글자를 모두 포함한
