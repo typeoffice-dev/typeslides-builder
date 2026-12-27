@@ -11,6 +11,7 @@
 //! rasterises them again only when another has joined them.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::ops::Range;
 
 use quick_xml::Reader;
@@ -26,6 +27,11 @@ use typeslides_render::{PartStrokes, SLIDE_INK_POINTS};
 /// What the key of the group that draws a part's strokes from the one under way on ends in, under
 /// the part's own.
 const UNDER_WAY: &str = "under-way";
+
+/// The ink action files' text one slide reads for the times of its strokes, whatever number of parts name
+/// however large a file: the points a slide draws take about 10 MB. A part past it stands whole from the
+/// slide's start.
+const MOST_READ: usize = 16 * 1024 * 1024;
 
 /// The recorded strokes of one slide, drawn at any time of its recording.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -100,27 +106,31 @@ impl RecordedInk {
         else {
             return Self::default();
         };
+        let mut files: BTreeMap<&str, &str> = BTreeMap::new();
+        for rel in &slide.rels {
+            if rel.kind == INK_ACTION_RELATIONSHIP
+                && let RelTarget::Asset(path) = &rel.target
+            {
+                files.entry(&rel.id).or_insert(path);
+            }
+        }
         let mut budget = SLIDE_INK_POINTS;
+        let mut left = MOST_READ;
         let mut parts = Vec::new();
         for (place, child) in tree.choice.iter().enumerate() {
             let p::GroupShapeChoiceChoice::ContentPart(part) = child else {
                 continue;
             };
-            let Some(path) = part
-                .r_id
-                .as_deref()
-                .and_then(|id| slide.rels.iter().find(|rel| rel.id == id))
-                .filter(|rel| rel.kind == INK_ACTION_RELATIONSHIP)
-                .and_then(|rel| match &rel.target {
-                    RelTarget::Asset(path) => Some(path),
-                    _ => None,
-                })
-            else {
+            let Some(path) = part.r_id.as_deref().and_then(|id| files.get(id)) else {
                 continue;
             };
             let Ok(bytes) = deck.assets.load(path) else {
                 continue;
             };
+            let Some(rest) = left.checked_sub(bytes.len()) else {
+                break;
+            };
+            left = rest;
             let read = read_timed_inkml(&bytes, budget);
             budget = budget.saturating_sub(read.iter().map(|(_, t)| t.trace.points.len()).sum());
             parts.extend(RecordedPart::of(
@@ -152,31 +162,48 @@ impl RecordedInk {
     /// timeline: one not started is left out and one under way is drawn up to the last of its
     /// points drawn by then. A part all of whose strokes are drawn whole stays as it is.
     pub(crate) fn draw(&self, list: &mut DisplayList, shown: u32) -> Result<(), DrawError> {
+        let mut growing: BTreeMap<&str, &RecordedPart> = BTreeMap::new();
         for part in &self.parts {
-            if part.strokes.iter().all(|s| s.times.next(shown).is_none()) {
-                continue;
-            }
-            let (mut finished, over) = part.items(shown)?;
-            let place = list.items.iter().position(|item| draws(item, &part.key));
-            if let Some(place) = place
-                && !finished.is_empty()
-                && !over.is_empty()
-                && let Item::Group(group) = &mut list.items[place]
-                && draws_apart(group)
-            {
-                group.items = Vec::new();
-                let mut top = group.clone();
-                top.key = Some(NodeKey::new(format!("{}/{UNDER_WAY}", part.key))?);
-                top.items = over;
-                group.items = finished;
-                list.items.insert(place + 1, Item::Group(top));
-            } else if let Some(group) = keyed(&mut list.items, &part.key) {
-                finished.extend(over);
-                group.items = finished;
+            if part.strokes.iter().any(|s| s.times.next(shown).is_some()) {
+                growing.entry(&part.key).or_insert(part);
             }
         }
-        Ok(())
+        if growing.is_empty() {
+            return Ok(());
+        }
+        redraw(&mut list.items, &mut growing, true, shown)
     }
+}
+
+/// Draws the parts `growing` in their groups of `items`, which a position may have wrapped in groups
+/// with no key, and takes them out of it. A growing stroke stands over the group of its part in a group
+/// of its own where the part is one of the slide's own items (`top`).
+fn redraw(
+    items: &mut Vec<Item>,
+    growing: &mut BTreeMap<&str, &RecordedPart>,
+    top: bool,
+    shown: u32,
+) -> Result<(), DrawError> {
+    let mut out = Vec::with_capacity(items.len());
+    for mut item in std::mem::take(items) {
+        let mut over = None;
+        if let Item::Group(group) = &mut item {
+            let part = match &group.key {
+                Some(key) => growing.remove(key.as_str()),
+                None => {
+                    redraw(&mut group.items, growing, false, shown)?;
+                    None
+                }
+            };
+            if let Some(part) = part {
+                over = part.redraw(group, top, shown)?;
+            }
+        }
+        out.push(item);
+        out.extend(over.map(Item::Group));
+    }
+    *items = out;
+    Ok(())
 }
 
 impl RecordedPart {
@@ -229,6 +256,27 @@ impl RecordedPart {
         Some(Self { key, ink, strokes })
     }
 
+    /// Draws the part in its `group`; what stands over it in a group of its own, where `apart` allows it.
+    fn redraw(
+        &self,
+        group: &mut Group,
+        apart: bool,
+        shown: u32,
+    ) -> Result<Option<Group>, DrawError> {
+        let (mut finished, over) = self.items(shown)?;
+        group.items = Vec::new();
+        if apart && !finished.is_empty() && !over.is_empty() && draws_apart(group) {
+            let mut top = group.clone();
+            top.key = Some(NodeKey::new(format!("{}/{UNDER_WAY}", self.key))?);
+            top.items = over;
+            group.items = finished;
+            return Ok(Some(top));
+        }
+        finished.extend(over);
+        group.items = finished;
+        Ok(None)
+    }
+
     /// What the part draws `shown` ms into the slide's timeline: the strokes finished before the
     /// first one that is not, and what is drawn over them.
     fn items(&self, shown: u32) -> Result<(Vec<Item>, Vec<Item>), DrawError> {
@@ -249,11 +297,6 @@ impl RecordedPart {
     }
 }
 
-/// Whether `item` is the group keyed `key`.
-fn draws(item: &Item, key: &str) -> bool {
-    matches!(item, Item::Group(group) if group.key.as_ref().is_some_and(|k| k.as_str() == key))
-}
-
 /// Whether two groups like `group` draw what one of them holding the items of both draws: it does
 /// nothing to its items as one picture.
 fn draws_apart(group: &Group) -> bool {
@@ -261,25 +304,6 @@ fn draws_apart(group: &Group) -> bool {
         && group.clip.is_none()
         && group.mask.is_none()
         && group.filter.is_none()
-}
-
-/// The group keyed `key` of `items`, which a position may have wrapped in groups with no key.
-fn keyed<'i>(items: &'i mut [Item], key: &str) -> Option<&'i mut Group> {
-    for item in items {
-        let Item::Group(group) = item else {
-            continue;
-        };
-        match group.key.as_ref().map(|k| k.as_str() == key) {
-            Some(true) => return Some(group),
-            Some(false) => {}
-            None => {
-                if let Some(found) = keyed(&mut group.items, key) {
-                    return Some(found);
-                }
-            }
-        }
-    }
-    None
 }
 
 /// One `iact:action` of an ink action file: where it stands in the file's bytes, and the ms its
@@ -366,11 +390,16 @@ fn stroke_time(e: &BytesStart<'_>) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use std::fmt::Write as _;
+    use std::time::Instant;
 
+    use typecore_model::relationship::Relationship;
     use typecore_model::schema::a;
     use typecore_ooxml::Emu;
+    use typeslides_model::deck::Slide;
 
     use super::*;
+    use crate::growth_tests::grows_with_its_size;
+    use crate::tests::{deck, slide_xml};
 
     const FILE: &[u8] = br#"<?xml version="1.0"?><iact:actions xmlns:iact="http://schemas.microsoft.com/office/powerpoint/2014/inkAction" timeUnit="ms"><inkml:definitions xmlns:inkml="http://www.w3.org/2003/InkML"/><iact:action type="add" startTime="4200"><iact:actionData><inkml:trace xmlns:inkml="http://www.w3.org/2003/InkML">0 0, 1000 1000</inkml:trace></iact:actionData></iact:action><iact:action type="add" startTime="2643"><iact:actionData><inkml:trace xmlns:inkml="http://www.w3.org/2003/InkML">2000 0, 3000 500</inkml:trace></iact:actionData></iact:action><iact:action type="remove" startTime="10"/></iact:actions>"#;
 
@@ -523,6 +552,60 @@ mod tests {
         };
         let one = drawn(&ink, &[faded], 310);
         assert!(matches!(&one[..], [Item::Group(g)] if g.items.len() == 2));
+    }
+
+    #[test]
+    fn many_parts_growing_do_not_each_go_through_all_items_of_the_slide() {
+        let shows = [3000, 9000].map(|count| {
+            let made = part(TWO, 100);
+            let parts = (0..count).map(|k| {
+                let mut part = made.clone();
+                part.key = format!("s/{k}");
+                part
+            });
+            let groups: Vec<Group> = (0..count).map(|k| group(&format!("s/{k}"))).collect();
+            (
+                RecordedInk {
+                    parts: parts.collect(),
+                },
+                groups,
+            )
+        });
+        grows_with_its_size(|_| {
+            shows.each_ref().map(|(ink, groups)| {
+                let mut list = DisplayList::new(100.0, 100.0).unwrap();
+                list.items = groups.iter().cloned().map(Item::Group).collect();
+                let from = Instant::now();
+                ink.draw(&mut list, 310).unwrap();
+                let took = from.elapsed();
+                assert_eq!(list.items.len(), 2 * groups.len());
+                took
+            })
+        });
+    }
+
+    #[test]
+    fn parts_that_name_one_large_file_are_read_up_to_what_a_slide_reads() {
+        let mut deck = deck(&[slide_xml("", "308080", "", "")]);
+        let mut slide = Slide::clone(&deck.slides[0]);
+        slide.rels.push(Relationship {
+            id: "rIdInk".to_owned(),
+            kind: INK_ACTION_RELATIONSHIP,
+            target: RelTarget::Asset("ppt/ink/inkAction1.xml".to_owned()),
+        });
+        let part = p::ContentPart {
+            r_id: Some("rIdInk".to_owned()),
+            ..framed()
+        };
+        let tree = slide.slide.c_sld.as_deref_mut().unwrap();
+        let tree = tree.sp_tree.as_deref_mut().unwrap();
+        let named = p::GroupShapeChoiceChoice::ContentPart(part.into());
+        tree.choice = vec![named; 6];
+        deck.slides[0] = slide.shared();
+        let mut file = TWO.to_vec();
+        file.resize(MOST_READ / 5, b' ');
+        deck.assets.insert("ppt/ink/inkAction1.xml".into(), file);
+        assert_eq!(RecordedInk::of(&deck, 0).parts.len(), 5);
     }
 
     #[test]
