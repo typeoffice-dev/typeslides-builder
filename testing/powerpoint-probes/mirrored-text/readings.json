@@ -1,0 +1,1122 @@
+[
+ {
+  "slide": 1,
+  "name": "rtTriangle, turned by 0",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     12.5,
+     70.3
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     62.5,
+     70.3
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     87.5,
+     29.8
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     137.5,
+     29.8
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 2,
+  "name": "rtTriangle, turned by 0",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     72.2,
+     89.3
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     122.2,
+     89.3
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     27.1,
+     10.8
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     77.8,
+     10.8
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 3,
+  "name": "rtTriangle, turned by 90",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     12.5,
+     70.3
+    ],
+    "angle": 90
+   },
+   "flipH": {
+    "begins": [
+     62.4,
+     70.3
+    ],
+    "angle": 90
+   },
+   "flipV": {
+    "begins": [
+     87.4,
+     29.7
+    ],
+    "angle": -90
+   },
+   "both": {
+    "begins": [
+     137.6,
+     29.7
+    ],
+    "angle": -90
+   }
+  }
+ },
+ {
+  "slide": 4,
+  "name": "rtTriangle, turned by 90",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     72.3,
+     89.3
+    ],
+    "angle": 90
+   },
+   "flipH": {
+    "begins": [
+     122.2,
+     89.3
+    ],
+    "angle": 90
+   },
+   "flipV": {
+    "begins": [
+     27.2,
+     10.7
+    ],
+    "angle": -90
+   },
+   "both": {
+    "begins": [
+     77.8,
+     10.7
+    ],
+    "angle": -90
+   }
+  }
+ },
+ {
+  "slide": 5,
+  "name": "rtTriangle, turned by 30",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     12.4,
+     70.2
+    ],
+    "angle": 30
+   },
+   "flipH": {
+    "begins": [
+     62.5,
+     70.4
+    ],
+    "angle": 30
+   },
+   "flipV": {
+    "begins": [
+     87.5,
+     29.7
+    ],
+    "angle": -150
+   },
+   "both": {
+    "begins": [
+     137.5,
+     29.6
+    ],
+    "angle": -150
+   }
+  }
+ },
+ {
+  "slide": 6,
+  "name": "rtTriangle, turned by 30",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     72.2,
+     89.2
+    ],
+    "angle": 30
+   },
+   "flipH": {
+    "begins": [
+     122.2,
+     89.2
+    ],
+    "angle": 30
+   },
+   "flipV": {
+    "begins": [
+     27.1,
+     10.8
+    ],
+    "angle": -150
+   },
+   "both": {
+    "begins": [
+     77.7,
+     10.7
+    ],
+    "angle": -150
+   }
+  }
+ },
+ {
+  "slide": 7,
+  "name": "rightArrowCallout, turned by 0",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     0.0,
+     12.0
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     52.5,
+     12.0
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     97.5,
+     88.1
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     150.0,
+     88.1
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 8,
+  "name": "rightArrowCallout, turned by 0",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     82.1,
+     97.7
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     134.7,
+     97.7
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     14.7,
+     2.4
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     67.9,
+     2.4
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 9,
+  "name": "rightArrowCallout, turned by 90",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     0.0,
+     12.0
+    ],
+    "angle": 90
+   },
+   "flipH": {
+    "begins": [
+     52.6,
+     12.0
+    ],
+    "angle": 90
+   },
+   "flipV": {
+    "begins": [
+     97.5,
+     88.0
+    ],
+    "angle": -90
+   },
+   "both": {
+    "begins": [
+     150.0,
+     88.0
+    ],
+    "angle": -90
+   }
+  }
+ },
+ {
+  "slide": 10,
+  "name": "rightArrowCallout, turned by 90",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     82.1,
+     97.6
+    ],
+    "angle": 90
+   },
+   "flipH": {
+    "begins": [
+     134.7,
+     97.6
+    ],
+    "angle": 90
+   },
+   "flipV": {
+    "begins": [
+     14.7,
+     2.4
+    ],
+    "angle": -90
+   },
+   "both": {
+    "begins": [
+     68.0,
+     2.4
+    ],
+    "angle": -90
+   }
+  }
+ },
+ {
+  "slide": 11,
+  "name": "rightArrowCallout, turned by 30",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     0.0,
+     12.0
+    ],
+    "angle": 30
+   },
+   "flipH": {
+    "begins": [
+     52.5,
+     11.9
+    ],
+    "angle": 30
+   },
+   "flipV": {
+    "begins": [
+     97.4,
+     87.9
+    ],
+    "angle": -150
+   },
+   "both": {
+    "begins": [
+     150.0,
+     88.1
+    ],
+    "angle": -150
+   }
+  }
+ },
+ {
+  "slide": 12,
+  "name": "rightArrowCallout, turned by 30",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     82.1,
+     97.6
+    ],
+    "angle": 30
+   },
+   "flipH": {
+    "begins": [
+     134.6,
+     97.5
+    ],
+    "angle": 30
+   },
+   "flipV": {
+    "begins": [
+     14.7,
+     2.4
+    ],
+    "angle": -150
+   },
+   "both": {
+    "begins": [
+     67.9,
+     2.5
+    ],
+    "angle": -150
+   }
+  }
+ },
+ {
+  "slide": 13,
+  "name": "snip1Rect, turned by 0",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     0.0,
+     20.4
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     8.3,
+     20.4
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     141.7,
+     79.7
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     150.0,
+     79.7
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 14,
+  "name": "snip1Rect, turned by 0",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     126.4,
+     97.7
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     134.7,
+     97.7
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     14.7,
+     2.4
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     23.6,
+     2.4
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 15,
+  "name": "snip1Rect, turned by 90",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     0.0,
+     20.3
+    ],
+    "angle": 90
+   },
+   "flipH": {
+    "begins": [
+     8.4,
+     20.3
+    ],
+    "angle": 90
+   },
+   "flipV": {
+    "begins": [
+     141.6,
+     79.7
+    ],
+    "angle": -90
+   },
+   "both": {
+    "begins": [
+     150.0,
+     79.7
+    ],
+    "angle": -90
+   }
+  }
+ },
+ {
+  "slide": 16,
+  "name": "snip1Rect, turned by 90",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     126.3,
+     97.6
+    ],
+    "angle": 90
+   },
+   "flipH": {
+    "begins": [
+     134.7,
+     97.6
+    ],
+    "angle": 90
+   },
+   "flipV": {
+    "begins": [
+     14.7,
+     2.4
+    ],
+    "angle": -90
+   },
+   "both": {
+    "begins": [
+     23.6,
+     2.4
+    ],
+    "angle": -90
+   }
+  }
+ },
+ {
+  "slide": 17,
+  "name": "snip1Rect, turned by 30",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     -0.0,
+     20.3
+    ],
+    "angle": 30
+   },
+   "flipH": {
+    "begins": [
+     8.3,
+     20.3
+    ],
+    "angle": 30
+   },
+   "flipV": {
+    "begins": [
+     141.6,
+     79.6
+    ],
+    "angle": -150
+   },
+   "both": {
+    "begins": [
+     150.0,
+     79.7
+    ],
+    "angle": -150
+   }
+  }
+ },
+ {
+  "slide": 18,
+  "name": "snip1Rect, turned by 30",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     126.4,
+     97.6
+    ],
+    "angle": 30
+   },
+   "flipH": {
+    "begins": [
+     134.6,
+     97.5
+    ],
+    "angle": 30
+   },
+   "flipV": {
+    "begins": [
+     14.7,
+     2.4
+    ],
+    "angle": -150
+   },
+   "both": {
+    "begins": [
+     23.7,
+     2.5
+    ],
+    "angle": -150
+   }
+  }
+ },
+ {
+  "slide": 19,
+  "name": "rtTriangle, insets of 20 and 10 pt at its left and top",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     32.5,
+     80.4
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     82.5,
+     80.4
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     67.5,
+     19.7
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     117.5,
+     19.7
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 20,
+  "name": "rtTriangle, insets of 20 and 10 pt at its left and top",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     72.2,
+     89.3
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     122.2,
+     89.3
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     27.1,
+     10.8
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     77.8,
+     10.8
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 21,
+  "name": "rtTriangle, the body upright",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     24.5,
+     91.7
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     74.4,
+     91.7
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     24.5,
+     41.7
+    ],
+    "angle": 0
+   },
+   "both": {
+    "begins": [
+     74.4,
+     41.7
+    ],
+    "angle": 0
+   }
+  }
+ },
+ {
+  "slide": 22,
+  "name": "rtTriangle, the body upright",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     85.0,
+     73.7
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     135.2,
+     73.7
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     85.0,
+     23.0
+    ],
+    "angle": 0
+   },
+   "both": {
+    "begins": [
+     135.2,
+     23.7
+    ],
+    "angle": 0
+   }
+  }
+ },
+ {
+  "slide": 23,
+  "name": "rtTriangle, the body turned by 90",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     54.7,
+     37.4
+    ],
+    "angle": 90
+   },
+   "flipH": {
+    "begins": [
+     104.7,
+     37.4
+    ],
+    "angle": 90
+   },
+   "flipV": {
+    "begins": [
+     45.3,
+     62.4
+    ],
+    "angle": -90
+   },
+   "both": {
+    "begins": [
+     95.3,
+     62.4
+    ],
+    "angle": -90
+   }
+  }
+ },
+ {
+  "slide": 24,
+  "name": "rtTriangle, the body turned by 90",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     35.7,
+     97.2
+    ],
+    "angle": 90
+   },
+   "flipH": {
+    "begins": [
+     85.7,
+     97.2
+    ],
+    "angle": 90
+   },
+   "flipV": {
+    "begins": [
+     64.3,
+     2.2
+    ],
+    "angle": -90
+   },
+   "both": {
+    "begins": [
+     114.3,
+     2.6
+    ],
+    "angle": -90
+   }
+  }
+ },
+ {
+  "slide": 25,
+  "name": "rtTriangle, vertical words",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     75.5,
+     58.3
+    ],
+    "angle": 90
+   },
+   "flipH": {
+    "begins": [
+     125.5,
+     58.3
+    ],
+    "angle": 90
+   },
+   "flipV": {
+    "begins": [
+     24.5,
+     41.8
+    ],
+    "angle": -90
+   },
+   "both": {
+    "begins": [
+     74.5,
+     41.8
+    ],
+    "angle": -90
+   }
+  }
+ },
+ {
+  "slide": 26,
+  "name": "rtTriangle, vertical words",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     14.9,
+     76.3
+    ],
+    "angle": 90
+   },
+   "flipH": {
+    "begins": [
+     64.9,
+     76.3
+    ],
+    "angle": 90
+   },
+   "flipV": {
+    "begins": [
+     85.1,
+     23.0
+    ],
+    "angle": -90
+   },
+   "both": {
+    "begins": [
+     135.1,
+     23.8
+    ],
+    "angle": -90
+   }
+  }
+ },
+ {
+  "slide": 27,
+  "name": "rtTriangle in a mirrored group",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     12.5,
+     70.3
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     62.5,
+     70.3
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     87.5,
+     29.8
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     137.5,
+     29.8
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 28,
+  "name": "rtTriangle in a mirrored group",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     72.2,
+     89.3
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     122.2,
+     89.3
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     27.1,
+     10.8
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     77.8,
+     10.8
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 29,
+  "name": "a text rectangle of its own",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     0.0,
+     12.0
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     112.5,
+     12.0
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     37.5,
+     88.1
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     150.0,
+     88.1
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 30,
+  "name": "a text rectangle of its own",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     22.2,
+     47.5
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     134.8,
+     47.5
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     14.6,
+     52.3
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     127.8,
+     52.3
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 31,
+  "name": "rtTriangle, a long line cut off",
+  "corner": "first",
+  "words": {
+   "none": {
+    "begins": [
+     22.5,
+     70.3
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     72.5,
+     70.3
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     77.5,
+     29.8
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     127.5,
+     29.8
+    ],
+    "angle": 180
+   }
+  }
+ },
+ {
+  "slide": 32,
+  "name": "rtTriangle, a long line cut off",
+  "corner": "last",
+  "words": {
+   "none": {
+    "begins": [
+     -227.5,
+     89.3
+    ],
+    "angle": 0
+   },
+   "flipH": {
+    "begins": [
+     -177.5,
+     89.3
+    ],
+    "angle": 0
+   },
+   "flipV": {
+    "begins": [
+     315.0,
+     10.8
+    ],
+    "angle": 180
+   },
+   "both": {
+    "begins": [
+     377.5,
+     10.8
+    ],
+    "angle": 180
+   }
+  }
+ }
+]
