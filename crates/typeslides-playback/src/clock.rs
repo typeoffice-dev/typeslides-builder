@@ -336,6 +336,8 @@ struct Pending {
 pub struct MediaClock {
     /// The slide shown, its sound and its media calls.
     slide: Option<(usize, SlideSound, Vec<TimedCall>)>,
+    /// The first length its calls state of each medium, by shape.
+    lengths: BTreeMap<String, f64>,
     /// The slides the show has entered.
     ordinal: u64,
     /// The main sequence step started last, and whether any has.
@@ -396,6 +398,18 @@ impl MediaClock {
             Some(TransitionSound::Stop) => self.stop_sounds(),
             None => {}
         }
+        self.shows(slide, sound, calls);
+    }
+
+    fn shows(&mut self, slide: usize, sound: SlideSound, calls: Vec<TimedCall>) {
+        self.lengths.clear();
+        for call in &calls {
+            if let Some(length) = call.length
+                && !self.lengths.contains_key(&call.spid)
+            {
+                self.lengths.insert(call.spid.clone(), length);
+            }
+        }
         self.slide = Some((slide, sound, calls));
     }
 
@@ -405,7 +419,7 @@ impl MediaClock {
         if self.slide.as_ref().is_some_and(|s| s.0 == slide) {
             self.waiting
                 .retain(|spid, _| sound.media.get(spid).is_some_and(|m| m.source.online()));
-            self.slide = Some((slide, sound, calls));
+            self.shows(slide, sound, calls);
         }
     }
 
@@ -916,16 +930,13 @@ impl MediaClock {
         from: f64,
         at: u64,
     ) {
-        let Some((_, sound, calls)) = &self.slide else {
+        let Some((_, sound, _)) = &self.slide else {
             return;
         };
         // A command other than a play states no length: a play command of the same media does.
-        let length = call.length.or_else(|| {
-            calls
-                .iter()
-                .filter(|c| c.spid == call.spid)
-                .find_map(|c| c.length)
-        });
+        let length = call
+            .length
+            .or_else(|| self.lengths.get(&call.spid).copied());
         let Some(object) = sound.media.get(&call.spid).cloned() else {
             return;
         };

@@ -3,13 +3,13 @@
 
 use std::time::{Duration, Instant};
 
-use crate::SlideSummary;
-use crate::SlideTimeline;
+use crate::clock_tests::{media_deck, video};
 use crate::stage_tests::{
     NEXT, NOW, ON_CLICK, Running, Tree, WITH_SLIDE, after, dials, of_node, on, running,
 };
 use crate::tests::deck;
 use crate::timing_tests::with_events;
+use crate::{CallPlace, MediaCall, MediaClock, SlideSound, SlideSummary, SlideTimeline, TimedCall};
 
 /// Measures something and three times as much of it in several rounds: it takes three times as long,
 /// where work that grows with the square takes nine times. The machine may be busy, so one round is
@@ -405,6 +405,46 @@ fn clicks_on_many_sequences_do_not_each_go_through_all_of_them() {
             show.wait(count + 1000);
             let took = from.elapsed();
             assert_eq!(show.place().triggers.len(), *count as usize);
+            took
+        })
+    });
+}
+
+/// The calls of `media` that come with the slide's first step, each `ms` after the one before it.
+fn calls(ms: f64, media: impl Iterator<Item = (String, MediaCall)>) -> Vec<TimedCall> {
+    (0..)
+        .zip(media)
+        .map(|(nth, (spid, call))| TimedCall {
+            place: CallPlace::Step(0),
+            at: f64::from(nth) * ms,
+            spid,
+            call,
+            length: None,
+        })
+        .collect()
+}
+
+#[test]
+fn recorded_plays_do_not_each_go_through_all_calls_for_the_length_of_their_medium() {
+    let sound = SlideSound::read(&media_deck(&video(7, "", ""), "", ""), 0);
+    let calls = [4000, 12000].map(|count| {
+        let mut calls = calls(
+            1.0,
+            (0..count).map(|_| ("7".to_owned(), MediaCall::PlayFrom(0.0))),
+        );
+        calls.last_mut().expect("a call").length = Some(500.0);
+        calls
+    });
+    grows_with_its_size(|_| {
+        calls.each_ref().map(|calls| {
+            let mut clock = MediaClock::new(false);
+            clock.enter(0, sound.clone(), calls.clone(), 0);
+            let from = Instant::now();
+            clock.step(0, 0);
+            clock.advance(calls.len() as u64);
+            let took = from.elapsed();
+            let states = clock.states(calls.len() as u64);
+            assert_eq!(states[0].span, (0.0, Some(500.0)));
             took
         })
     });
