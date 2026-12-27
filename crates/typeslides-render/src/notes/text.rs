@@ -278,7 +278,7 @@ pub fn render_notes_text(
     let grey = ResolvedColor::new(Rgb::new(RULE_GREY, RULE_GREY, RULE_GREY), 1.0);
     let mut pages = Vec::with_capacity(chunks.len());
     for chunk in chunks {
-        let resources = DeckResources(deck);
+        let resources = DeckResources::of(deck);
         let mut r = deck_renderer(
             deck,
             &resources,

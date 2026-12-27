@@ -99,7 +99,7 @@ fn draw_alone<'b>(
     let scope = Scope::slide(deck, index).map_err(resolve_failure)?;
     let frame_shapes = slide_frame_shapes(deck, index)?;
     let walker = Walker::new(Some(&frame_shapes), options);
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let mut r = deck_renderer(
         deck,
         &resources,

@@ -193,7 +193,7 @@ pub(super) fn draw_notes(
     for (page, body_shape) in bodies.iter().enumerate() {
         // The slide image draws the slide's charts with their user shapes.
         let walker = Walker::new(Some(&slide_shapes), options);
-        let resources = DeckResources(deck);
+        let resources = DeckResources::of(deck);
         let mut r = deck_renderer(
             deck,
             &resources,
@@ -340,7 +340,7 @@ pub(super) fn draw_notes_body<'a>(
         options,
         index,
     )?);
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let mut r = deck_renderer(
         deck,
         &resources,

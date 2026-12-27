@@ -109,7 +109,7 @@ pub fn render_page_master(
         PageMaster::Handout => Vec::new(),
     };
     let pictured = MasterPage::Master(0);
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let mut frame_shapes = FrameDrawings::default();
     if let Some(tree) = tree {
         frame_shapes.collect(&resources, &scope, rels, tree);
@@ -191,7 +191,7 @@ pub fn render_page_master_composing<'a>(
     };
     let rels = held.rels();
     let (width, height) = notes_size(deck);
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let mut frame_shapes = FrameDrawings::default();
     frame_shapes.collect(&resources, &scope, rels, tree);
     let walker = Walker::new(Some(&frame_shapes), options);

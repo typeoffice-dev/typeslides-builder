@@ -204,7 +204,7 @@ pub fn render_master_composing<'a>(
     let Some(tree) = own.tree() else {
         return Ok(None);
     };
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let mut frame_shapes = FrameDrawings::default();
     frame_shapes.collect(&resources, &own.scope, own.rels, tree);
     let walker = Walker::new(Some(&frame_shapes), options);
@@ -238,7 +238,7 @@ fn draw(
     let prompted = own.tree().map_or_else(Vec::new, |t| {
         prompts::prompted(t, PromptPage::Template, options.ui_language)
     });
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let mut frame_shapes = FrameDrawings::default();
     collect_frames(deck, page, &resources, &mut frame_shapes)?;
     let walker = Walker::new(Some(&frame_shapes), options);

@@ -161,7 +161,7 @@ fn a_text_shape_on_its_own_rectangle_becomes_a_shape_of_its_own() {
         + &rect(3, (400, 300, 150, 100), "0070C0", in_rect);
     let frame: p::GraphicalObjectFrame = xml(&frame((600, 450), &shapes));
     let converted = canvas_of(
-        &DeckResources(&Fixture::default().deck()),
+        &DeckResources::of(&Fixture::default().deck()),
         &[],
         &frame,
         &mut CanvasInk::default(),
@@ -195,7 +195,7 @@ fn a_text_shape_on_its_own_rectangle_lays_its_text_at_the_canvas_origin() {
     let shapes = rect(2, (100, 100, 200, 150), "FF0000", text);
     let frame: p::GraphicalObjectFrame = xml(&frame((600, 450), &shapes));
     let converted = canvas_of(
-        &DeckResources(&Fixture::default().deck()),
+        &DeckResources::of(&Fixture::default().deck()),
         &[],
         &frame,
         &mut CanvasInk::default(),
