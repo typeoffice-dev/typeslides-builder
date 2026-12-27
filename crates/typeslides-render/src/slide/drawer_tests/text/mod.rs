@@ -4,6 +4,7 @@
 mod effect_move;
 mod fill;
 mod links;
+mod mirrored;
 mod path_mode;
 
 use std::sync::Arc;
