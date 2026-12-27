@@ -12,6 +12,18 @@ use super::picture::{self, Shown};
 pub(super) struct Face<'a> {
     pub path: &'a Path,
     pub at: Affine,
+    /// The width of the line around it, in slide px; 0 without one.
+    pub line: f64,
+}
+
+impl<'a> Face<'a> {
+    fn of(p: &'a PathItem, at: Affine) -> Self {
+        Self {
+            path: &p.path,
+            at,
+            line: p.stroke.as_ref().map_or(0.0, |s| s.width() * scale_of(at)),
+        }
+    }
 }
 
 /// An outline of an element and the one drawn in its place, both in the element's space: what an
@@ -114,15 +126,18 @@ fn is_lettered(item: &Item) -> bool {
     }
 }
 
+/// How much `at` enlarges, as one number for both directions.
+fn scale_of(at: Affine) -> f64 {
+    let (sx, sy) = at.axis_scales();
+    libm::sqrt((sx * sy).abs())
+}
+
 fn collect<'a>(items: &'a [Item], at: Affine, out: &mut Vec<Part<'a>>) {
     for item in items {
         match item {
             Item::Path(p) if is_plain(p) => {
-                let face = Face { path: &p.path, at };
-                let scale = {
-                    let (sx, sy) = at.axis_scales();
-                    libm::sqrt((sx * sy).abs())
-                };
+                let face = Face::of(p, at);
+                let scale = scale_of(at);
                 let mut p = p.clone();
                 p.path = p.path.transformed(at);
                 p.frame = None;
@@ -131,7 +146,10 @@ fn collect<'a>(items: &'a [Item], at: Affine, out: &mut Vec<Part<'a>>) {
                     p.stroke = widened(&s, s.width() * scale, s.paint.clone());
                 }
                 match out.last_mut() {
-                    Some(Part::Path(last, _)) if is_line_of(&p, last) => last.stroke = p.stroke,
+                    Some(Part::Path(last, of_fill)) if is_line_of(&p, last) => {
+                        last.stroke = p.stroke;
+                        of_fill.line = face.line;
+                    }
                     _ => out.push(Part::Path(p, face)),
                 }
             }
@@ -182,9 +200,11 @@ fn bodies<'a>(items: &'a [Item], at: Affine, out: &mut Vec<Face<'a>>) {
     for item in items {
         match item {
             Item::Path(p) if is_plain(p) => {
+                let face = Face::of(p, at);
                 // The fill and the line of one outline are one.
-                if out.last().is_none_or(|last| *last.path != p.path) {
-                    out.push(Face { path: &p.path, at });
+                match out.last_mut() {
+                    Some(last) if *last.path == p.path => last.line = last.line.max(face.line),
+                    _ => out.push(face),
                 }
             }
             Item::Group(g) if plain(g) && !is_lettered(item) => {

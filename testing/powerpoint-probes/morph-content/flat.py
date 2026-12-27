@@ -31,6 +31,29 @@ PAIRS = [
         connector("!!level", (60, 150, 320, 0), ln(8)),
         connector("!!upright", (480, 60, 0, 180), ln(8)),
     ]),
+    # Upright lines that lean by half of that, about their own place, and in a thin and a thick line: each
+    # differs in one thing from 「upright」 above.
+    ("uprights", "byObject", [
+        connector("!!narrow", (60, 40, 0, 180), ln(8)),
+        connector("!!centred", (640, 40, 0, 180), ln(8)),
+        connector("!!thin", (60, 300, 0, 180), ln(2)),
+        connector("!!thick", (500, 300, 0, 180), ln(16)),
+    ], [
+        connector("!!narrow", (60, 40, 160, 180), ln(8)),
+        connector("!!centred", (480, 40, 320, 180), ln(8)),
+        connector("!!thin", (60, 300, 320, 180), ln(2)),
+        connector("!!thick", (500, 300, 320, 180), ln(16)),
+    ]),
+    # Level lines that lean by more than their width, and two whose middle goes down and up.
+    ("levels", "byObject", [
+        connector("!!steep", (60, 260, 120, 0), ln(8)),
+        connector("!!down", (420, 60, 320, 0), ln(8)),
+        connector("!!up", (420, 480, 320, 0), ln(8)),
+    ], [
+        connector("!!steep", (60, 60, 120, 400), ln(8)),
+        connector("!!down", (420, 60, 320, 180), ln(8)),
+        connector("!!up", (420, 300, 320, 180), ln(8)),
+    ]),
     # Rectangles that open from a line and an ellipse beside a rectangle.
     ("boxes", "byObject", [
         sp("!!low", (60, 120, 320, 0), fill="E02020", line=ln(8)),

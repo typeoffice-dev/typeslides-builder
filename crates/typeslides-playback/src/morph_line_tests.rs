@@ -1,6 +1,6 @@
 //! How wide a morph draws a line while its box grows, and what an effect casts while its outline
 //! changes, by the rules measured on PowerPoint 16.114's movies (`testing/powerpoint-probes/morph-content`,
-//! `lines.py` and `casts.py`).
+//! `lines.py`, `casts.py` and `flat.py`).
 
 use crate::morph_picture_tests::{BLACK, BLUE, WHITE, near};
 use crate::morph_tests::{at, morphed, shape};
@@ -148,6 +148,30 @@ fn a_level_line_leans_about_its_middle() {
     assert_near(&half_way(&level, &slanted, &leaning), &shown);
     assert_near(&half_way(&slanted, &level, &leaning), &shown);
     assert_near(&half_way(&level, &upright, &turning), &shown);
+}
+
+#[test]
+fn a_line_whose_middle_moves_reaches_past_its_box() {
+    let line = |left: i64, width: i64| {
+        let shape = shape(2, "!!box", (left, 210, width, 120), 0, "line", "FFFFFF");
+        shape.replace(
+            "<a:ln><a:noFill/></a:ln>",
+            r#"<a:ln w="101600"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:ln>"#,
+        )
+    };
+    let (upright, slanted) = (line(480, 0), line(480, 200));
+    // Its middle goes 100 pt to the right. Half way the box is 100 pt wide, and the line 48 pt more:
+    // twice a quarter of the way less half its own width.
+    let places = [
+        (0.6, 50.0 + 74.0 * 0.6),
+        (-0.6, 50.0 - 74.0 * 0.6),
+        (0.6, 50.0 + 50.0 * 0.6 - 4.0),
+        (-0.6, 50.0 - 50.0 * 0.6 + 4.0),
+    ]
+    .map(|(down, x)| (x, 60.0 * down));
+    let shown = [RED, RED, BLACK, BLACK];
+    assert_near(&half_way(&upright, &slanted, &places), &shown);
+    assert_near(&half_way(&slanted, &upright, &places), &shown);
 }
 
 /// The box of 160 by 120 pt with the effect `effect`.

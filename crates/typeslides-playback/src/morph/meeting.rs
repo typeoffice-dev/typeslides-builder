@@ -3,7 +3,7 @@
 //! is mixed: both drawings carried into that box, `1 - q` of the outgoing one and `q` of the
 //! incoming one added.
 
-use typecore_draw::{Affine, Compose, DisplayList, Group, Item};
+use typecore_draw::{Affine, Compose, DisplayList, Group, Item, Point};
 
 use super::outline::{self, Met, Unmet};
 use super::painting::{Between, met_between};
@@ -191,26 +191,51 @@ fn met(
 }
 
 /// The outline between `x` of the outgoing element and `y` of the incoming one, in the unit square of
-/// the box between the two. A box without a width or a height says nothing of where in it the outline
-/// stands that way, so that the outline keeps the place it has in the other one: a level line that leans
-/// on the next slide leans about its own middle.
+/// the box between the two, that of a box without a width or a height as [`widened_from_a_line`] says.
 fn met_faces(x: Face, y: Face, boxes: Boxes<'_>, q: f64, budget: &mut usize) -> Result<Met, Unmet> {
     let ux = x.path.transformed(boxes.a_unit.then(x.at));
     let uy = y.path.transformed(boxes.b_unit.then(y.at));
     let met = outline::between(&ux, &uy, q, budget)?;
-    // What stands at 0 in the box without the side is moved a share of the way only.
     let (a, b) = (boxes.rests.a, boxes.rests.b);
-    let whole = |a: f64, b: f64| match (has_side(a), has_side(b)) {
-        (false, true) if q > 0.0 => q.recip(),
-        (true, false) if q < 1.0 => (1.0 - q).recip(),
-        _ => 1.0,
-    };
-    let (across, down) = (whole(a.w, b.w), whole(a.h, b.h));
-    Ok(if across == 1.0 && down == 1.0 {
-        met
-    } else {
-        met.transformed(Affine::scale(across, down))
+    let way =
+        Affine::rotate(-boxes.rests.now.rot, 0.0, 0.0).apply(Point::new(b.cx - a.cx, b.cy - a.cy));
+    let across = widened_from_a_line((a.w, b.w), way.x, (x.line, y.line), q);
+    let down = widened_from_a_line((a.h, b.h), way.y, (x.line, y.line), q);
+    Ok(match (across, down) {
+        (None, None) => met,
+        _ => {
+            let ((sx, dx), (sy, dy)) = (across.unwrap_or((1.0, 0.0)), down.unwrap_or((1.0, 0.0)));
+            met.transformed(Affine::translate(dx, dy).then(Affine::scale(sx, sy)))
+        }
     })
+}
+
+/// How the outline between two boxes is scaled and then moved along one side of the unit square where
+/// one of `sides`, the lengths of that side of the two boxes, is nothing; `None` where neither is.
+///
+/// A box without the side says nothing of where in it the outline stands, so the outline keeps the
+/// place it has in the other box, and leans about the middle of the box between the two. Where that
+/// middle goes further than half the width of the line, `way` along the side in slide px, the outline
+/// reaches past the box by what is left of the way, in the same measure at both ends: most half way,
+/// and not at all on the slides themselves. `lines` are the widths of the two lines.
+fn widened_from_a_line(
+    sides: (f64, f64),
+    way: f64,
+    lines: (f64, f64),
+    q: f64,
+) -> Option<(f64, f64)> {
+    // The share of the way from the box without the side to the one that has it.
+    let (side, line, share) = match (has_side(sides.0), has_side(sides.1)) {
+        (false, true) => (sides.1, lines.0, q),
+        (true, false) => (sides.0, lines.1, 1.0 - q),
+        _ => return None,
+    };
+    if share <= 0.0 {
+        return None;
+    }
+    let past = (way.abs() - line / 2.0).max(0.0) * (1.0 - share) / side.abs();
+    // What stands at 0 in the box without the side was moved a share of the way only.
+    Some(((1.0 + 2.0 * past) / share, -past))
 }
 
 /// How two outlines that do not meet are drawn when that is not PowerPoint's way.

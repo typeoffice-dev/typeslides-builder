@@ -121,8 +121,13 @@ what is drawn under and over an outline that changes. The deck is the VRT case `
 
 `flat.py` morphs lines and shapes whose box has no height or no width on one of the two slides.
 
-- The ends of a level or an upright line go straight to their places on the other slide, so that the line leans
-  about its own middle; a level line that becomes an upright one is half as wide and half as high half way.
+- Half the height (or the width) of a line that leans from a level (or an upright) one is
+  `H·p + (d - w/2)·p(1 - p)`: `H` is that half on the other slide, `d` how far the middle of the box goes that
+  way, `w` the width of the line on the slide where it is level. The middle goes straight. The seven lines of
+  「uprights」 and 「levels」 agree within 0.3 pt in every frame: with `d` of 0, 80, 90 and 160 pt, up and down,
+  lines of 2, 8 and 16 pt, and a line that leans more than its box is wide. A line on its way back takes the same
+  course.
+- A level line that becomes an upright one follows it in both directions, each for itself.
 - A filled rectangle that opens from a box without a height is drawn with smears far outside of it. They are not
   followed: the rectangle opens in its box.
 
