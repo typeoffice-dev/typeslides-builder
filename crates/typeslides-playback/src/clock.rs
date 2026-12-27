@@ -14,7 +14,7 @@
 //! it waiting ([`MediaClock::waiting`]) while its media node goes on as if it played. A transition's,
 //! a hyperlink's or an effect's sound at such an address does not play at all.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::LONGEST_MS;
 use crate::input::{Fired, TriggerEvent};
@@ -347,6 +347,8 @@ pub struct MediaClock {
     narrations: bool,
     pending: Vec<Pending>,
     playing: BTreeMap<PlayerId, Playing>,
+    /// Those of them whose node ends when the sounds stop.
+    ending_with_sounds: BTreeSet<PlayerId>,
     silent: BTreeMap<PlayerId, Silent>,
     /// The online media of the slide shown that wait for a person's press, by shape, with where the
     /// call is that would have played them.
@@ -896,7 +898,7 @@ impl MediaClock {
             }
             MediaCall::StopSounds => {
                 self.stop_sounds();
-                for id in self.playing_with(|ends| ends.sounds_stopped) {
+                for id in std::mem::take(&mut self.ending_with_sounds) {
                     self.silence(&id, at);
                 }
                 return;
@@ -999,6 +1001,9 @@ impl MediaClock {
         self.tell_begin(slide, &call.spid);
         let mut playing = playing;
         playing.last_gain = gain;
+        if playing.object.ends.sounds_stopped {
+            self.ending_with_sounds.insert(id.clone());
+        }
         self.playing.insert(id, playing);
     }
 
@@ -1008,6 +1013,7 @@ impl MediaClock {
         let Some(stopped) = self.playing.remove(id) else {
             return;
         };
+        self.ending_with_sounds.remove(id);
         if stopped.object.source.online()
             && let PlayerId::Media { slide, spid } = id
             && self.slide.as_ref().is_some_and(|s| s.0 == *slide)

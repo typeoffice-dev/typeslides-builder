@@ -449,3 +449,41 @@ fn recorded_plays_do_not_each_go_through_all_calls_for_the_length_of_their_mediu
         })
     });
 }
+
+#[test]
+fn stops_of_the_sounds_do_not_each_go_through_all_media_playing() {
+    let sound = SlideSound::read(&media_deck(&video(7, "", ""), "", ""), 0);
+    let shows = [1000, 3000].map(|count| {
+        let mut sound = sound.clone();
+        let medium = sound.media["7"].clone();
+        sound.media = (0..count)
+            .map(|k| (k.to_string(), medium.clone()))
+            .collect();
+        sound
+            .media
+            .get_mut("0")
+            .expect("a medium")
+            .ends
+            .sounds_stopped = true;
+        let plays = (0..count).map(|k| (k.to_string(), MediaCall::PlayFrom(0.0)));
+        let stops = (0..count).flat_map(|_| {
+            [
+                ("0".to_owned(), MediaCall::StopSounds),
+                ("0".to_owned(), MediaCall::PlayFrom(0.0)),
+            ]
+        });
+        (sound, calls(0.0, plays.chain(stops)))
+    });
+    grows_with_its_size(|_| {
+        shows.each_ref().map(|(sound, calls)| {
+            let mut clock = MediaClock::new(false);
+            clock.enter(0, sound.clone(), calls.clone(), 0);
+            let from = Instant::now();
+            clock.step(0, 0);
+            clock.advance(0);
+            let took = from.elapsed();
+            assert_eq!(clock.states(0).len(), sound.media.len());
+            took
+        })
+    });
+}
