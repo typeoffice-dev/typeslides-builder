@@ -143,13 +143,13 @@ pub struct SlideMemo {
     pub slides_visited: u64,
     /// Builds that followed an edit so far, meeting no other slide ([`patch_deck_stepping`]).
     pub patched: u64,
-    /// Where the builds count the slides they build, while an owner follows them.
+    /// Where the builds count the slides they build or take over, while an owner follows them.
     progress: Option<Arc<BuildProgress>>,
 }
 
 impl SlideMemo {
-    /// Counts the slides the builds from now on build into `progress`, or into nothing
-    /// (`None`): one count a slide, kept or built again.
+    /// Counts the slides the builds from now on make into `progress`, or into nothing (`None`):
+    /// one count a slide of the deck, kept or built again.
     pub fn set_progress(&mut self, progress: Option<Arc<BuildProgress>>) {
         self.progress = progress;
     }

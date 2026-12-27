@@ -157,7 +157,8 @@ pub async fn patch_deck_stepping(
         return None;
     }
     if let Some(progress) = &memo.progress {
-        progress.start_parts(slides.len());
+        progress.start_parts(last.deck.slides.len());
+        progress.parts_taken(last.deck.slides.len() - slides.len());
     }
     let mut deck = last.deck.clone();
     let mut layout = last.layout.clone();

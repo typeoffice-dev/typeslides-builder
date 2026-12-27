@@ -128,6 +128,51 @@ fn a_followed_build_in_steps_counts_its_slides_one_step_after_another() {
     assert_eq!(progress.phase(), BuildPhase::Idle, "finished");
 }
 
+/// A followed build counts the slides it takes over as done, so what is read of it is a slide of
+/// the deck's, also where it builds one slide alone or none.
+#[test]
+fn a_followed_build_counts_the_slides_it_takes_over_as_done() {
+    let fonts = common::app_fonts();
+    let mut files = quarterly();
+    let mut memo = Memo::default();
+    let first = memo
+        .build(&files, ENTRY, Some(&fonts), &Changed::All)
+        .unwrap();
+    let slides = DeckModel::of(&first).deck.slides.len();
+    let summary = changed(&["slides/summary.tsx"]);
+
+    let progress = Arc::new(BuildProgress::default());
+    memo.set_progress(Some(Arc::clone(&progress)));
+    edit(
+        &mut files,
+        "slides/summary.tsx",
+        "요약</Title>",
+        "요약 정리</Title>",
+    );
+    let patched = common::slides_work(&memo).builds_patched;
+    let mut counts = Vec::new();
+    let (edited, _) = stepped(&mut memo, &files, &fonts, &summary, || {
+        if progress.phase() == BuildPhase::BuildingParts {
+            counts.push(progress.parts());
+        }
+    });
+    edited.unwrap();
+    assert_eq!(common::slides_work(&memo).builds_patched, patched + 1);
+    assert!(!counts.is_empty(), "the slide built is a step");
+    assert!(
+        counts.iter().all(|count| *count == (slides, slides)),
+        "{counts:?}"
+    );
+    assert_eq!(progress.parts(), (slides, slides), "one slide built");
+
+    // The same text again gives the build before.
+    let progress = Arc::new(BuildProgress::default());
+    memo.set_progress(Some(Arc::clone(&progress)));
+    memo.build(&files, ENTRY, Some(&fonts), &summary).unwrap();
+    assert_eq!(progress.parts(), (slides, slides), "no slide built");
+    assert_eq!(progress.phase(), BuildPhase::Idle, "finished");
+}
+
 /// A stepped build of an edit its owner drops after any of its steps leaves the memo able to
 /// build: the next build of every file makes what a new memo makes.
 #[test]
