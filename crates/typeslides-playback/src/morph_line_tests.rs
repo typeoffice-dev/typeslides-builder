@@ -106,6 +106,22 @@ fn the_line_of_a_box_without_a_height_grows_from_width_to_width() {
     assert_near(&found, &[WHITE, RED, RED, BLACK]);
 }
 
+#[test]
+fn the_dashed_line_of_a_box_without_a_fill_goes_until_nothing_of_it_is_left() {
+    let dashed = lined((120, 60), 8, r#"<a:prstDash val="dash"/>"#).replacen(
+        r#"<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>"#,
+        "<a:noFill/>",
+        1,
+    );
+    assert!(dashed.contains("<a:noFill/>"));
+    let filled = centred((360, 180), "rect");
+    for (from, into, end) in [(&dashed, &filled, 1000), (&filled, &dashed, 0)] {
+        let (pixels, w, approximated) = morphed(from, into, end);
+        assert_eq!(approximated, vec![]);
+        assert_eq!(at(&pixels, w, 480.0, 270.0), WHITE, "the filled box alone");
+    }
+}
+
 /// The box of 160 by 120 pt with the effect `effect`.
 fn casting(prst: &str, effect: &str) -> String {
     centred((160, 120), prst).replace(
