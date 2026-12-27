@@ -7,9 +7,11 @@ use std::io::{Cursor, Read};
 use std::path::Path;
 
 use typecore_alloc_count::bytes_asked;
+use typecore_package::{ReadLimits, Unlocking};
 use typeslides_model::deck::PreservedPart;
 use typeslides_pptx::{
-    DisassembleError, Disassembled, assemble, disassemble, merge_edit, read, write,
+    DisassembleError, Disassembled, PptxError, Root, assemble, disassemble, merge_edit, read,
+    read_unlocked, write,
 };
 use zip::ZipArchive;
 
@@ -94,6 +96,8 @@ fn refused_again(back: Result<Disassembled, DisassembleError>) {
 
 #[test]
 fn a_slide_listed_many_times_is_not_copied_without_end() {
+    /// The bytes of a name in the slide, which make the slide a megabyte.
+    const NAME: usize = 1 << 20;
     let _one = one_at_a_time();
     let listed = |times: usize| {
         deck(
@@ -104,18 +108,53 @@ fn a_slide_listed_many_times_is_not_copied_without_end() {
                     let entry = t[at..at + len].to_string();
                     t.replacen(&entry, &entry.repeat(times), 1)
                 }),
-                // A name of a megabyte.
                 (SLIDE, &|t| {
-                    t.replacen(" name=\"", &format!(" name=\"{}", "n".repeat(1 << 20)), 1)
+                    t.replacen(" name=\"", &format!(" name=\"{}", "n".repeat(NAME)), 1)
                 }),
             ],
             &[],
         )
     };
-    assert_eq!(deck_of(&listed(4)).0.unwrap().deck.slides.len(), 4);
-    let (back, asked) = deck_of(&listed(400));
-    refused_again(back);
-    assert!(asked < 400 << 20, "{asked} bytes asked for");
+    // Whether to repair is asked in one line, and each further entry is a slide of its own that
+    // holds nothing of the one it names. The bytes the question and the repair ask for:
+    let asked = |times: usize| {
+        let bytes = listed(times);
+        let before = bytes_asked();
+        let refused = read(&bytes).unwrap_err();
+        let question = bytes_asked() - before;
+        let PptxError::NeedsRepair(why) = refused else {
+            panic!("refused, but for another reason: {refused}");
+        };
+        let line = format!("the slide {SLIDE} is listed again, {} times", times - 1);
+        assert_eq!(why, [line]);
+
+        let repairing = Unlocking {
+            repair: true,
+            ..Unlocking::default()
+        };
+        let before = bytes_asked();
+        let package = read_unlocked(&bytes, &ReadLimits::default(), &repairing).unwrap();
+        let back = disassemble(&package).unwrap();
+        let repair = bytes_asked() - before;
+        assert_eq!(back.deck.slides.len(), times);
+        let long = back.deck.slides.iter().filter(|slide| {
+            let slide = Root::Slide(Box::new(slide.slide.clone()));
+            slide.write().len() > NAME
+        });
+        assert_eq!(long.count(), 1);
+        (question, repair)
+    };
+    let (few, many) = (asked(4), asked(400));
+    // However many entries name it, the slide of a megabyte is asked for 3 times over by the
+    // question and 27 times over by the repair with the reading of the deck after it.
+    assert!(few.0 < 6 * NAME, "{} bytes asked for the question", few.0);
+    assert!(few.1 < 40 * NAME, "{} bytes asked for the repair", few.1);
+    // A further entry costs the question some 110 bytes and the repair 98 KB, an empty slide with
+    // its parts. A copy of the slide for each would cost a megabyte.
+    let each = |few: usize, many: usize| many.saturating_sub(few) / (400 - 4);
+    let (question, repair) = (each(few.0, many.0), each(few.1, many.1));
+    assert!(question < 1 << 10, "{question} bytes asked for each entry");
+    assert!(repair < NAME / 4, "{repair} bytes asked for each entry");
 }
 
 #[test]
