@@ -437,7 +437,7 @@ const PRESETS: &[TransitionPreset] = &[
                 r#"<p14:glitter dir="u" pattern="hexagon"/>"#,
             ),
         ],
-        usual: 4,
+        usual: 5,
     },
     TransitionPreset {
         name: "vortex",
