@@ -139,6 +139,8 @@ mod mosaic_tests;
 #[cfg(test)]
 mod online_tests;
 #[cfg(test)]
+mod onward_tests;
+#[cfg(test)]
 mod paragraph_tests;
 #[cfg(test)]
 mod piece_tests;

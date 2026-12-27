@@ -30,12 +30,12 @@ pub(super) fn children(ctn: &p::TLCommonTimeNodeData) -> &[p::TimeNodeListChoice
 }
 
 /// How a container plays its children.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Kind {
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Kind<'n> {
     /// `p:par`: side by side.
     Parallel,
     /// `p:seq`: one after another.
-    Sequence,
+    Sequence(&'n p::TLTimeNodeSequence),
     /// `p:excl`: one at a time.
     Exclusive,
     /// The `p:par` a click starts: its children side by side, played forwards only.
@@ -45,7 +45,7 @@ pub(super) enum Kind {
 /// What moving on from a step of a sequence does to it (`p:seq@nextAc`, `p:seq@concurrent`), as
 /// PowerPoint 16.114 did (`testing/powerpoint-probes/time-dials`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Leaving {
+pub(super) enum Leaving {
     /// `nextAc="seek"`: it takes the step to its end.
     Ends,
     /// `concurrent="1"` alone: the step plays on beside the next one.
@@ -55,7 +55,7 @@ enum Leaving {
 }
 
 impl Leaving {
-    fn of(seq: &p::TLTimeNodeSequence) -> Self {
+    pub(super) fn of(seq: &p::TLTimeNodeSequence) -> Self {
         if seq.next_ac == Some(p::TLNextActionType::Seek) {
             Self::Ends
         } else if seq.concurrent == Some(true) {
@@ -80,18 +80,18 @@ pub(super) fn stop(behaviours: &mut [Behaviour], at: f64, fill: Fill) {
 
 /// What a container's children came to.
 #[derive(Default)]
-struct Children {
+pub(super) struct Children {
     /// The end of each child that started, `None` for one that does not end by itself.
-    ends: Vec<Option<f64>>,
+    pub(super) ends: Vec<Option<f64>>,
     /// Whether the container stays open for a child something may still start.
-    open: bool,
+    pub(super) open: bool,
 }
 
 /// How far the names the nodes of a container give their targets have been read. A container that
 /// plays its children in the order they start reads them once in document order first, so a
 /// child that has not started still hides the shape it brings in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Names {
+pub(super) enum Names {
     ToRead,
     Reading,
     Read,
@@ -119,7 +119,7 @@ pub(super) struct Reader<'t> {
     pub(super) copies: usize,
     /// The after effects of the step being read that start on the next click
     /// (`masterRel="nextClick"`), which that click's step plays from its start.
-    next_click: Vec<Behaviour>,
+    pub(super) next_click: Vec<Behaviour>,
     /// Each target's first effect, in sequence order.
     pub(super) first_effects: BTreeMap<String, First>,
     /// How many times an effect has named its target.
@@ -164,7 +164,7 @@ pub(super) struct Reader<'t> {
     pub(super) awaits: BTreeSet<Awaited>,
     /// Whether the strand being read holds a container open for a child that has not started.
     open: bool,
-    names_read: Names,
+    pub(super) names_read: Names,
     /// Whether what is being read has been read before: it starts again with something that came.
     pub(super) again: bool,
     /// The work done again so far, none of it given back; past
@@ -515,14 +515,7 @@ impl Reader<'_> {
                 &context,
             )
         } else {
-            self.in_order(
-                nodes,
-                0.0,
-                Kind::Parallel,
-                &mut times,
-                &mut step.behaviours,
-                &context,
-            )
+            self.in_order(nodes, 0.0, &mut times, &mut step.behaviours, &context)
         };
         self.leave_strand(times, &step.behaviours);
         step.settle(read.open || (self.open && read.ends.contains(&None)));
@@ -581,7 +574,7 @@ impl Reader<'_> {
         }
         let kind = match node {
             N::Par(_) => Kind::Parallel,
-            N::Seq(_) => Kind::Sequence,
+            N::Seq(seq) => Kind::Sequence(seq),
             N::Excl(_) => Kind::Exclusive,
             // An effect's sound starts with its node; a media node aimed at a shape states how
             // its media plays (`sound`), and the commands play it.
@@ -628,6 +621,7 @@ impl Reader<'_> {
             cut,
             filter,
             bounce: None,
+            skip: None,
         }
     }
 
@@ -652,7 +646,7 @@ impl Reader<'_> {
             context.class = Some(class.clone());
         }
         let mut timing = self.timing(ctn, (parent, begin), times, None);
-        if kind == Kind::Click {
+        if matches!(kind, Kind::Click) {
             timing.reverse = timing.reverse.map(|_| Reverse::Blank);
         } else if stays_with_parent(ctn) {
             timing.fill = Fill::WithParent;
@@ -731,10 +725,16 @@ impl Reader<'_> {
         context: &Context,
     ) -> Children {
         let nodes: Vec<&p::TimeNodeListChoiceChoice> = children(ctn).iter().collect();
-        let plays_out = kind == Kind::Exclusive
-            || kind != Kind::Sequence && nodes.iter().any(|node| self.node_waits(node));
-        if self.names_only() || !plays_out {
-            return self.in_order(&nodes, start, kind, times, out, context);
+        if self.names_only() {
+            return self.in_order(&nodes, start, times, out, context);
+        }
+        if let Kind::Sequence(seq) = kind {
+            return self.play_through(seq, &nodes, start, times, out, context);
+        }
+        let plays_out =
+            matches!(kind, Kind::Exclusive) || nodes.iter().any(|node| self.node_waits(node));
+        if !plays_out {
+            return self.in_order(&nodes, start, times, out, context);
         }
         // A container that states its length waits for its children until it is over.
         let lasts = match &ctn.dur {
@@ -746,40 +746,20 @@ impl Reader<'_> {
     }
 
     /// The nodes of a container that starts at `start` read in document order, each started when
-    /// its conditions say; in a sequence (`p:seq`) one after another, which stops at one whose
-    /// start has not come.
+    /// its conditions say.
     fn in_order(
         &mut self,
         nodes: &[&p::TimeNodeListChoiceChoice],
         start: f64,
-        kind: Kind,
         times: &mut NodeTimes,
         out: &mut Vec<Behaviour>,
         context: &Context,
     ) -> Children {
-        let mut at = start;
         let mut read = Children::default();
         for node in nodes {
-            let from = out.len();
-            let Some(time) = self.node(node, at, times, out, context) else {
-                if kind == Kind::Sequence
-                    && out.len() == from
-                    && ends::time_node(node).is_some()
-                    && !(self.again && self.spent())
-                {
-                    self.unplayed(
-                        None,
-                        "a step of a p:seq inside a group that waits for a click",
-                    );
-                    read.open = true;
-                    break;
-                }
-                continue;
-            };
-            if kind == Kind::Sequence {
-                at = time.end.filter(|e| e.is_finite()).unwrap_or(at).max(at);
+            if let Some(time) = self.node(node, start, times, out, context) {
+                read.ends.push(time.end.filter(|e| e.is_finite()));
             }
-            read.ends.push(time.end.filter(|e| e.is_finite()));
         }
         read
     }
@@ -855,6 +835,7 @@ impl Reader<'_> {
             let started = self.started(nodes[i], (start, at), times, &mut behaviours, context);
             self.again = again;
             if plays.of(i).is_some() && self.spent() {
+                self.cut = true;
                 // The new start was cut short: the child goes on from the last one read whole.
                 self.copies = copied + held;
                 copies[i] = held;
@@ -866,7 +847,7 @@ impl Reader<'_> {
                 out.append(&mut behaviours);
                 continue;
             };
-            if kind == Kind::Exclusive {
+            if matches!(kind, Kind::Exclusive) {
                 plays.stop_before(i, at);
             }
             let fill = ends::time_node(nodes[i]).map_or(Fill::Hold, fill_of);
@@ -900,7 +881,7 @@ impl Reader<'_> {
 
     /// Reads the nodes of a container that starts at `start` once in document order for the names
     /// they give their targets, and leaves everything else as it was.
-    fn read_names(
+    pub(super) fn read_names(
         &mut self,
         nodes: &[&p::TimeNodeListChoiceChoice],
         start: f64,

@@ -111,7 +111,7 @@ impl Stops {
 }
 
 /// What a condition counts its delay from.
-enum Counted {
+pub(super) enum Counted {
     /// The start of the node's container.
     Container,
     /// The start of the node of this id.
@@ -171,7 +171,7 @@ impl<'t> Reader<'t> {
         }
     }
 
-    fn counted(&self, cond: &p::TLTimeCondition) -> Counted {
+    pub(super) fn counted(&self, cond: &p::TLTimeCondition) -> Counted {
         use p::TLTimeConditionChoiceChoice as On;
         use p::TLTriggerEvent as Evt;
         let node = |tn: &p::TLTriggerTimeNodeID, event: TriggerEvent, plain: fn(i64) -> Counted| {
@@ -291,6 +291,17 @@ impl<'t> Reader<'t> {
         })
     }
 
+    /// The times `what` came at or after `from`, in the time of the container being read, as many as
+    /// the reading has work left for.
+    pub(super) fn comes(&mut self, what: &Awaited, from: f64, times: &NodeTimes) -> Vec<f64> {
+        let most = MAX_AGAIN.saturating_sub(self.work).saturating_add(1);
+        let mut came = self.came(what, from, times, most.saturating_add(1));
+        self.cut |= came.len() > most;
+        came.truncate(most);
+        self.spend(came.len());
+        came
+    }
+
     /// The first `most` times `what` came at or after `from`, in the time of the container being
     /// read.
     fn came(&mut self, what: &Awaited, from: f64, times: &NodeTimes, most: usize) -> Vec<f64> {
@@ -406,11 +417,7 @@ impl<'t> Reader<'t> {
                 Counted::SoundsStopped => self.stopped(parent, times),
                 Counted::Comes(what) => {
                     // The first is there once for the condition; each one more takes work.
-                    let most = MAX_AGAIN.saturating_sub(self.work).saturating_add(1);
-                    let mut came = self.came(&what, parent, times, most.saturating_add(1));
-                    self.cut |= came.len() > most;
-                    came.truncate(most);
-                    self.spend(came.len());
+                    let came = self.comes(&what, parent, times);
                     asks.extend(came.into_iter().map(|came| Ask {
                         came,
                         at: came + delay,

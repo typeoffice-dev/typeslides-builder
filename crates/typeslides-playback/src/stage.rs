@@ -193,6 +193,14 @@ impl<'s> Ahead<'s> {
         }
     }
 
+    /// Whether the step `course` stands in plays on with what has come on the slide.
+    fn plays_on(&mut self, course: &mut Course) -> bool {
+        self.read(course);
+        let steps = self.timeline.as_ref().map(|timeline| &timeline.steps);
+        let step = steps.and_then(|steps| steps.get(course.steps.len().saturating_sub(1)));
+        step.is_some_and(|step| step.runs_on)
+    }
+
     /// Whether a node of the slide waits for `what` with `course` on it.
     fn awaits(&mut self, course: &mut Course, what: &Awaited) -> bool {
         if let Some(rest) = self.s.at_rest().filter(|rest| rest.awaits_all) {
@@ -416,7 +424,10 @@ impl Stage {
     }
 
     /// The show's next click, a person's or a recorded one, moves the main sequence on from the
-    /// step it stands in, which one that finds no step left has passed as well.
+    /// step it stands in, which one that finds no step left has passed as well. A last step that had
+    /// no end when a click passed it is passed again by the next: PowerPoint 16.114 took it to its end
+    /// with the click after what kept it open was over (`testing/powerpoint-probes/time-dials`,
+    /// `seq-later`).
     pub(crate) fn click(&mut self, s: &SlideSummary) {
         self.next(&mut self.ahead(s));
     }
@@ -427,8 +438,14 @@ impl Stage {
         self.cue(i64::from(now), MediaCue::Next);
         self.note(ahead, Awaited::Next);
         let left = self.step() + 1 < ahead.s.steps();
+        let passed = self
+            .course
+            .steps
+            .last()
+            .is_some_and(|run| run.passed.is_some());
+        let again = !left && passed && ahead.plays_on(&mut self.course);
         if let Some(run) = self.course.steps.last_mut() {
-            run.passed.get_or_insert(now);
+            run.passed = run.passed.filter(|_| !again).or(Some(now));
         }
         if left {
             self.start_step(i64::from(now));

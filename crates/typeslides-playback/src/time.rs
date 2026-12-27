@@ -77,6 +77,35 @@ pub struct Timing {
     pub filter: Option<TimeFilter>,
     /// The bounce the node's first play ends with, after `simple`.
     pub bounce: Option<Bounce>,
+    /// What a container that lasts as long as its children leaves out of their time.
+    pub skip: Option<Skip>,
+}
+
+/// A part of its children's time a container leaves out: from `at` it goes on at `to`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Skip {
+    pub at: f64,
+    pub to: f64,
+}
+
+impl Skip {
+    /// The children's time where the container's own is `own`.
+    fn shown(self, own: f64) -> f64 {
+        if own < self.at {
+            own
+        } else {
+            own + (self.to - self.at)
+        }
+    }
+
+    /// The container's own time where the children's first comes to `inner`.
+    fn came(self, inner: f64) -> f64 {
+        if inner < self.at {
+            inner
+        } else {
+            (inner - (self.to - self.at)).max(self.at)
+        }
+    }
 }
 
 /// A time filter (`tmFilter`): points `(time, progress)` across one play, both 0 to 1, in
@@ -263,6 +292,7 @@ impl Timing {
             cut: None,
             filter: None,
             bounce: None,
+            skip: None,
         }
     }
 
@@ -459,10 +489,11 @@ impl Timing {
         };
         let earliest = shown.back.map(|back| into(back).clamp(0.0, own.max(0.0)));
         let Some(simple) = self.simple else {
+            let skipped = |own: f64| self.skip.map_or(own, |skip| skip.shown(own));
             return Ok(Shown {
-                at: own,
-                reached: latest,
-                back: earliest,
+                at: skipped(own),
+                reached: skipped(latest),
+                back: earliest.map(skipped),
                 stands,
             });
         };
@@ -569,7 +600,7 @@ impl Timing {
         }
         let own = match self.simple {
             _ if inner <= 0.0 => 0.0,
-            None => inner,
+            None => self.skip.map_or(inner, |skip| skip.came(inner)),
             Some(simple) if inner > simple => return NEVER,
             Some(simple) => {
                 let reached = inner / simple;
@@ -596,6 +627,7 @@ impl Timing {
     pub fn last(&self, inner: Option<f64>) -> Option<f64> {
         let ends = inner
             .filter(|inner| self.straight() && self.simple.is_none_or(|s| *inner <= s))
+            .map(|inner| self.skip.map_or(inner, |skip| skip.came(inner)))
             .map(|inner| self.begin + self.paced(inner));
         match (ends, self.end()) {
             (Some(ends), None) => Some(ends),
