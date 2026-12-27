@@ -8,9 +8,9 @@ use std::sync::Arc;
 use typecore_model::resolve::Palette;
 use typeslides_model::schema::p;
 
-use super::again::LOOKED;
 use super::conditions::{Standing, Strand, delay_of, never_comes};
 use super::iterate::Turns;
+use super::started::{Play, Started};
 use super::starts::{fill_of, repeats_of, simple_ms, starts_with_slide, stays_with_parent};
 use super::{
     Behaviour, Level, Part, Span, Step, TextRange, Timeline, Trigger, UnitTarget, Unplayed, spans,
@@ -67,7 +67,7 @@ impl Leaving {
 }
 
 /// Stops `behaviours` at `at` where they stand, `fill` keeping or removing what they changed.
-fn stop(behaviours: &mut [Behaviour], at: f64, fill: Fill) {
+pub(super) fn stop(behaviours: &mut [Behaviour], at: f64, fill: Fill) {
     let stopped = Arc::new(Timing {
         cut: Some(at),
         fill,
@@ -75,26 +75,6 @@ fn stop(behaviours: &mut [Behaviour], at: f64, fill: Fill) {
     });
     for b in behaviours {
         b.time.put_in(&stopped);
-    }
-}
-
-/// A child that has started in its container: its time and what it changes.
-struct Play {
-    time: NodeTime,
-    fill: Fill,
-    behaviours: Vec<Behaviour>,
-}
-
-impl Play {
-    /// Whether the child still plays at `at`.
-    fn plays_at(&self, at: f64) -> bool {
-        self.time.end.is_none_or(|end| end > at)
-    }
-
-    /// Stops the child at `at` where it stands, its `fill` keeping or removing what it changed.
-    fn stop(&mut self, at: f64) {
-        self.time.end = Some(at);
-        stop(&mut self.behaviours, at, self.fill);
     }
 }
 
@@ -835,9 +815,7 @@ impl Reader<'_> {
             );
         }
         asks.sort_by(|(a, i), (b, j)| a.at.total_cmp(&b.at).then(i.cmp(j)));
-        let mut plays: Vec<Option<Play>> = nodes.iter().map(|_| None).collect();
-        // The children in the order they started last.
-        let mut order: Vec<usize> = Vec::new();
+        let mut plays = Started::among(nodes.len());
         let mut copies = vec![0; nodes.len()];
         let last_timed = asks.iter().rposition(|(ask, _)| ask.timed);
         let mut asked = vec![false; nodes.len()];
@@ -845,22 +823,19 @@ impl Reader<'_> {
         for (k, (ask, i)) in asks.iter().enumerate() {
             let (at, i) = (ask.at, *i);
             let asked_again = std::mem::replace(&mut asked[i], true);
-            if asked_again {
-                self.spend(nodes.len() / LOOKED);
-            }
             if (again || asked_again) && self.spent() {
                 self.cut = true;
                 continue;
             }
             let open = lasts.is_none_or(|until| ask.came < until)
-                || order.is_empty()
-                || plays.iter().flatten().any(|play| play.plays_at(ask.came))
+                || plays.is_empty()
+                || plays.any_plays_at(ask.came)
                 || last_timed.is_some_and(|last| k <= last);
             if !open {
                 continue;
             }
             let restart = ends::time_node(nodes[i]).and_then(|ctn| ctn.restart.as_ref());
-            if let Some(play) = &plays[i] {
+            if let Some(play) = plays.of(i) {
                 match restart {
                     Some(p::TLTimeNodeRestartType::Never) => continue,
                     Some(p::TLTimeNodeRestartType::WhenNotActive) if play.plays_at(at) => continue,
@@ -875,7 +850,7 @@ impl Reader<'_> {
             self.again = again || asked_again;
             let started = self.started(nodes[i], (start, at), times, &mut behaviours, context);
             self.again = again;
-            if plays[i].is_some() && self.spent() {
+            if plays.of(i).is_some() && self.spent() {
                 // The new start was cut short: the child goes on from the last one read whole.
                 self.copies = copied + held;
                 copies[i] = held;
@@ -888,36 +863,33 @@ impl Reader<'_> {
                 continue;
             };
             if kind == Kind::Exclusive {
-                for (j, play) in plays.iter_mut().enumerate() {
-                    if let Some(play) = play.as_mut().filter(|play| j != i && play.plays_at(at)) {
-                        play.stop(at);
-                    }
-                }
+                plays.stop_before(i, at);
             }
-            plays[i] = Some(Play {
-                time,
-                fill: ends::time_node(nodes[i]).map_or(Fill::Hold, fill_of),
-                behaviours,
-            });
-            order.retain(|j| *j != i);
-            order.push(i);
+            let fill = ends::time_node(nodes[i]).map_or(Fill::Hold, fill_of);
+            plays.start(
+                i,
+                Play {
+                    time,
+                    fill,
+                    behaviours,
+                },
+            );
         }
         self.names_read = names_before;
         let waiting = nodes
             .iter()
             .enumerate()
-            .any(|(i, node)| plays[i].is_none() && self.node_waits(node));
+            .any(|(i, node)| plays.of(i).is_none() && self.node_waits(node));
+        let none = plays.is_empty();
         let mut ends = Vec::new();
-        for i in &order {
-            if let Some(play) = plays[*i].take() {
-                ends.push(play.time.end.filter(|e| e.is_finite()));
-                out.extend(play.behaviours);
-            }
+        for play in plays.in_order() {
+            ends.push(play.time.end.filter(|e| e.is_finite()));
+            out.extend(play.behaviours);
         }
         let stays = lasts.is_none_or(|until| until == f64::INFINITY)
             && nodes.iter().any(|node| self.node_waits(node));
         Children {
-            open: stays || (order.is_empty() && waiting),
+            open: stays || (none && waiting),
             ends,
         }
     }

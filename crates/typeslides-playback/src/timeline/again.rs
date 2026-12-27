@@ -25,7 +25,7 @@ pub(super) const COPY: usize = 8;
 /// How many characters of a text are read in one unit.
 pub(super) const CHARS: usize = 16;
 
-/// How many times or children are looked through in one unit.
+/// How many times are looked through in one unit.
 pub(super) const LOOKED: usize = 256;
 
 impl Reader<'_> {

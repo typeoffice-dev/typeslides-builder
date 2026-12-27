@@ -159,6 +159,8 @@ mod transition_tests;
 mod tree_tests;
 #[cfg(test)]
 mod unit_tests;
+#[cfg(test)]
+mod wide_tests;
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
