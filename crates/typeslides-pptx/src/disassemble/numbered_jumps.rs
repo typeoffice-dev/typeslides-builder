@@ -25,7 +25,7 @@ use crate::Root;
 
 /// The elements that state a link: a shape's and words' for a click, a shape's and words' for the
 /// pointer.
-const LINKS: [&str; 3] = ["<a:hlinkClick ", "<a:hlinkHover ", "<a:hlinkMouseOver "];
+pub(super) const LINKS: [&str; 3] = ["<a:hlinkClick ", "<a:hlinkHover ", "<a:hlinkMouseOver "];
 
 /// What the slides of the deck are known by: the keys in their order, and the first slide of each
 /// `p:sldId@id`, of each `p14:creationId` and of each pair of both.

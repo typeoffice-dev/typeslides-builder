@@ -47,6 +47,7 @@ mod chart;
 mod creation_id;
 mod extended_chart;
 mod ink;
+mod lost_links;
 pub(crate) mod numbered_jumps;
 mod pointer_links;
 

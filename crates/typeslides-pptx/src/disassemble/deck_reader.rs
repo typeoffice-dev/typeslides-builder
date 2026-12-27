@@ -1,5 +1,6 @@
 //! Reading a package into a deck.
 
+use super::lost_links::leading_nowhere;
 use super::pointer_links::left_to_a_click;
 use super::*;
 use crate::sections::arrange;
@@ -384,6 +385,7 @@ fn disassemble_from(
     // Slide jumps by number, made relationships now every slide's id is known.
     super::numbered_jumps::resolve(&mut reading.deck.slides, &slide_ids, |slide, xml| {
         warnings.extend(left_to_a_click(&slide.key, xml, &slide.rels));
+        warnings.extend(leading_nowhere(&slide.key, xml, &slide.rels));
     });
 
     // The presentation's own relationships, and the comment authors.

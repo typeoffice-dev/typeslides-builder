@@ -4,12 +4,12 @@
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
-use typecore_draw::{Jump, Link};
+use typecore_draw::{Item, Jump, Link};
 use typecore_model::relationship::{ProductTarget, RelKind, RelTarget, Relationship};
 use typeslides_model::deck::{Deck, Slide};
 
-use super::{Fonts, para, runs, text_shape};
-use crate::slide::render_slide;
+use super::{Fonts, all, para, runs, text_shape};
+use crate::slide::{Rendered, render_slide};
 use crate::test_support::Fixture;
 
 /// The links of the runs of a slide whose words are `paragraphs`, its relationships `rels` naming
@@ -76,6 +76,40 @@ fn words_that_link_to_code_are_drawn_without_a_link() {
             [(None, None)],
             "{url}"
         );
+    }
+}
+
+/// Words whose link names a relationship the slide does not hold are drawn underlined, as those of
+/// any link, and lead nowhere.
+#[test]
+fn words_whose_relationship_is_missing_are_drawn_and_lead_nowhere() {
+    let drawn = |link: &str| {
+        let fixture = Fixture {
+            slide: text_shape("rect", "", &para(link, "site")),
+            ..Fixture::default()
+        };
+        render_slide(&fixture.deck(), 0, &Fonts::new().options()).expect("a slide")
+    };
+    let lines = |drawn: &Rendered| {
+        let paths = all(drawn);
+        paths
+            .iter()
+            .filter(|(_, i)| matches!(i, Item::Path(_)))
+            .count()
+    };
+    let plain = drawn(">");
+    for link in [
+        r#"><a:hlinkClick r:id="rId9"/>"#,
+        r#"><a:hlinkMouseOver r:id="rId9"/>"#,
+    ] {
+        let linked = drawn(link);
+        let words = runs(&linked);
+        assert_eq!(words.len(), runs(&plain).len(), "{link}");
+        assert!(
+            words.iter().all(|r| r.link.is_none() && r.hover.is_none()),
+            "{link}"
+        );
+        assert_eq!(lines(&linked), lines(&plain) + 1, "{link}");
     }
 }
 

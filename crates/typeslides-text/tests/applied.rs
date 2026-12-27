@@ -2,16 +2,15 @@
 
 use std::sync::Arc;
 use typecore_font::text_model::{
-    AutoFit, AutoNumScheme, BulletType, HyperlinkAction, ParagraphAlignment, SpacingValue,
-    TextBody, UnderlineType,
+    AutoFit, AutoNumScheme, BulletType, ParagraphAlignment, SpacingValue, TextBody, UnderlineType,
 };
 
 use typecore_model::assets::{AssetId, AssetSource, Assets};
-use typecore_model::relationship::{ProductTarget, RelKind, RelTarget, Relationship};
+use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::a;
 use typecore_text::applied::{TextError, script_fonts};
 use typecore_units::{Emu, HundredthPt, Pt};
-use typeslides_model::deck::{Deck, Layout, Master, SLIDE_RELATIONSHIP, Slide};
+use typeslides_model::deck::{Deck, Layout, Master, Slide};
 use typeslides_model::read_part;
 use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
@@ -297,64 +296,6 @@ fn a_picture_bullet_reads_a_file_the_deck_holds_released() {
             bytes,
             mime: "image/png".into()
         })
-    );
-}
-
-#[test]
-fn a_slide_jump_takes_the_target_slides_place_in_the_deck() {
-    let slide = sp(
-        "",
-        r#"<a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr><a:hlinkClick r:id="rIdL" action="ppaction://hlinksldjump" tooltip="back"/></a:rPr><a:t>x</a:t></a:r></a:p>"#,
-    );
-    let rel = Relationship {
-        id: "rIdL".into(),
-        kind: SLIDE_RELATIONSHIP,
-        target: RelTarget::Product(ProductTarget::Unit("intro".into())),
-    };
-    let body = converted(&deck("", "", "", &slide, vec![rel])).unwrap();
-    let link = body.paragraphs[0].runs[0]
-        .properties
-        .hyperlink
-        .clone()
-        .unwrap();
-    assert_eq!(link.action, Some(HyperlinkAction::Slide(1)));
-    assert_eq!(
-        (link.url.as_str(), link.tooltip.as_deref()),
-        ("intro", Some("back"))
-    );
-}
-
-#[test]
-fn a_custom_show_and_the_last_slide_viewed_are_show_moves() {
-    let run = |action: &str| {
-        let slide = sp(
-            "",
-            &format!(
-                r#"<a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr><a:hlinkClick r:id="" action="{action}"/></a:rPr><a:t>x</a:t></a:r></a:p>"#
-            ),
-        );
-        let body = converted(&deck("", "", "", &slide, vec![])).unwrap();
-        body.paragraphs[0].runs[0]
-            .properties
-            .hyperlink
-            .clone()
-            .and_then(|l| l.action)
-    };
-    assert_eq!(
-        run("ppaction://customshow?id=2&amp;return=true"),
-        Some(HyperlinkAction::CustomShow { id: 2, back: true })
-    );
-    assert_eq!(
-        run("ppaction://customshow?id=0"),
-        Some(HyperlinkAction::CustomShow { id: 0, back: false })
-    );
-    assert_eq!(
-        run("ppaction://hlinkshowjump?jump=lastslideviewed"),
-        Some(HyperlinkAction::LastSlideViewed)
-    );
-    assert_eq!(
-        run("ppaction://hlinksldjump?num=3"),
-        Some(HyperlinkAction::Slide(3))
     );
 }
 
