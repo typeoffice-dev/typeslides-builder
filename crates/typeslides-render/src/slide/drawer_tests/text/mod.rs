@@ -131,6 +131,17 @@ pub(super) fn fill_colour(run: &GlyphRun) -> Option<ResolvedColor> {
     }
 }
 
+/// How far across the slide the first words of `slide` begin.
+fn begins_across(slide: String) -> f64 {
+    all(&render(slide))
+        .into_iter()
+        .find_map(|(at, item)| match item {
+            Item::Glyphs(run) => Some(at.apply(run.origin()).x),
+            _ => None,
+        })
+        .expect("a run")
+}
+
 #[test]
 fn a_shapes_text_is_drawn_as_glyph_runs_in_the_faces_that_shaped_it() {
     let drawn = render(text_shape("rect", "", &para(">", "Hi")).replace(
@@ -309,10 +320,7 @@ fn a_flipped_shape_draws_its_words_unflipped() {
 /// `a:bodyPr` does, as the layout measured them.
 #[test]
 fn a_rounded_rectangle_insets_its_words_by_its_text_rectangle() {
-    let x_of = |geometry: &str| {
-        let drawn = render(text_shape(geometry, r#"lIns="0""#, &para(">", "x")));
-        runs(&drawn)[0].origin().x
-    };
+    let x_of = |geometry| begins_across(text_shape(geometry, r#"lIns="0""#, &para(">", "x")));
     assert!(x_of("rect").abs() < 1e-9);
     // min(400, 200) * 16667 / 100000 * 0.29289 = 9.76 px.
     assert!(
@@ -327,15 +335,14 @@ fn a_rounded_rectangle_insets_its_words_by_its_text_rectangle() {
 /// place (`testing/powerpoint-probes/sketched-outlines`, `sk-text` slides 1, 2 and 4).
 #[test]
 fn a_sketched_shape_sets_its_words_in_its_stored_geometrys_text_rectangle() {
-    let x_of = |slide: String| runs(&render(slide))[0].origin().x;
     let words = || text_shape("rect", r#"lIns="0""#, &para(">", "x"));
-    let ellipse = x_of(text_shape("ellipse", r#"lIns="0""#, &para(">", "x")));
+    let ellipse = begins_across(text_shape("ellipse", r#"lIns="0""#, &para(">", "x")));
     assert!(ellipse > 50.0, "{ellipse}");
     let stored = r#"<a:ln><a:extLst><a:ext uri="{C807C97D-BFC1-408E-A445-0C87EB9F89A2}"><ask:lineSketchStyleProps xmlns:ask="http://schemas.microsoft.com/office/drawing/2018/sketchyshapes" sd="1219033472"><a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom><ask:type><ask:lineSketchScribble/></ask:type></ask:lineSketchStyleProps></a:ext></a:extLst></a:ln>"#;
     let rect = r#"<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>"#;
     let custom = r#"<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="l" t="t" r="r" b="b"/><a:pathLst><a:path w="100" h="100" fill="none" extrusionOk="0"><a:moveTo><a:pt x="0" y="0"/></a:moveTo><a:lnTo><a:pt x="100" y="0"/></a:lnTo><a:lnTo><a:pt x="100" y="100"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>"#;
     for own in [custom, rect] {
-        let x = x_of(words().replace(rect, &format!("{own}{stored}")));
+        let x = begins_across(words().replace(rect, &format!("{own}{stored}")));
         assert!((x - ellipse).abs() < 1e-9, "{own}: {x} against {ellipse}");
     }
 }

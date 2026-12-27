@@ -36,6 +36,9 @@ fn slide(tree: &str, clicks: &[Vec<String>]) -> Deck {
     deck(&[slide_xml(tree, "308080", "", &timing(clicks))])
 }
 
+/// The end of a shape's effects, and the scene and the depth that make it a solid.
+const SOLID: &str = r#"</a:effectLst><a:scene3d><a:camera prst="orthographicFront"/><a:lightRig rig="threePt" dir="t"/></a:scene3d><a:sp3d extrusionH="127000"/>"#;
+
 /// Each way a shape's effects draw it, by name, and how many times its words are drawn again.
 fn dressed() -> Vec<(&'static str, String, usize)> {
     let shadow = |attributes: &str| {
@@ -77,11 +80,16 @@ fn dressed() -> Vec<(&'static str, String, usize)> {
         (
             "a group's glow and the shape's own",
             grouped(&text_with(GLOW), GLOW),
-            1,
+            0,
         ),
         (
             "a group's shadow and the shape's own",
             grouped(&text_with(&plain), &plain),
+            0,
+        ),
+        (
+            "a group's shadow and a solid's own",
+            grouped(&text_with(&plain).replace("</a:effectLst>", SOLID), &plain),
             1,
         ),
     ]
@@ -112,7 +120,8 @@ fn a_part_of_a_text_plays_once_and_once_more_where_the_shape_is_drawn_twice() {
                 "word" => word_key(shape, 0, 0, 0),
                 _ => letter_key(shape, 0, 0),
             };
-            // Its own group, and a copy only where the shape and its group have effects of their own.
+            // Its own group, and a copy only where a solid is drawn once for its group's effects and
+            // once for its own.
             let shown = |step| {
                 let played = play(&frame, &tl, &At::step(step, 1000)).expect("plays");
                 assert!(
