@@ -27,7 +27,7 @@ use typeslides_registry::effect_presets;
 pub use attributes::{Attributes, Unfit};
 pub use change::{EffectChange, change_effects};
 pub use copy::{EffectCopy, PastedOn, paste_effects};
-pub use source::{AnimateSource, EffectSource, KEPT, animate_source};
+pub use source::{AnimateSource, EffectSource, KEPT, animate_source, animate_source_in};
 pub use value::EffectValue;
 pub use writers::sequence;
 

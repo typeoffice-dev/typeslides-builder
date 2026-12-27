@@ -73,41 +73,7 @@ impl Written {
         slide: &Source,
     ) -> Result<Option<Self>, EditError> {
         let module = module_of(path, source)?;
-        let children = &slide_element(&module, slide)?.parts;
-        let animate = children.iter().find_map(|part| match part {
-            ChildPart::Element(r) => module
-                .element_starting(r.start)
-                .filter(|element| module.ranges(*element).name == ANIMATE),
-            _ => None,
-        });
-        let Some(animate) = animate else {
-            return Ok(None);
-        };
-        let animate = module.ranges(animate);
-        let mut effects = Vec::new();
-        let mut elements = Vec::new();
-        for part in &animate.parts {
-            let element = match part {
-                ChildPart::Text(t) if matches!(&t.value, Literal::String(s) if s.trim().is_empty()) =>
-                {
-                    continue;
-                }
-                ChildPart::Element(r) => module.element_starting(r.start),
-                _ => None,
-            };
-            let Some(element) = element else {
-                return fail(format!(
-                    "{path}: Animate holds a child that is not an effect"
-                ));
-            };
-            effects.push(effect(path, source, module.ranges(element))?);
-            elements.push(element);
-        }
-        let animate = AnimateSource {
-            range: animate.range.clone(),
-            effects,
-        };
-        Ok(Some(Self {
+        Ok(effects_of(&module, slide)?.map(|(animate, elements)| Self {
             module,
             animate,
             elements,
@@ -124,6 +90,49 @@ impl Written {
     pub(super) fn element(&self, index: usize) -> &ElementRanges {
         self.module.ranges(self.elements[index])
     }
+}
+
+/// The `Animate` written directly in the slide element of `module` starting at `slide`, with the
+/// element each effect is written as; none when the slide writes none there.
+fn effects_of(
+    module: &IndexedModule,
+    slide: &Source,
+) -> Result<Option<(AnimateSource, Vec<usize>)>, EditError> {
+    let path = &module.file;
+    let children = &slide_element(module, slide)?.parts;
+    let animate = children.iter().find_map(|part| match part {
+        ChildPart::Element(r) => module
+            .element_starting(r.start)
+            .filter(|element| module.ranges(*element).name == ANIMATE),
+        _ => None,
+    });
+    let Some(animate) = animate else {
+        return Ok(None);
+    };
+    let animate = module.ranges(animate);
+    let mut effects = Vec::new();
+    let mut elements = Vec::new();
+    for part in &animate.parts {
+        let element = match part {
+            ChildPart::Text(t) if matches!(&t.value, Literal::String(s) if s.trim().is_empty()) => {
+                continue;
+            }
+            ChildPart::Element(r) => module.element_starting(r.start),
+            _ => None,
+        };
+        let Some(element) = element else {
+            return fail(format!(
+                "{path}: Animate holds a child that is not an effect"
+            ));
+        };
+        effects.push(effect(path, &module.text, module.ranges(element))?);
+        elements.push(element);
+    }
+    let animate = AnimateSource {
+        range: animate.range.clone(),
+        effects,
+    };
+    Ok(Some((animate, elements)))
 }
 
 /// The module at `path` holding `source`, with the elements it writes.
@@ -216,4 +225,12 @@ pub fn animate_source(
     slide: &Source,
 ) -> Result<Option<AnimateSource>, EditError> {
     Ok(Written::read(path, source, slide)?.map(|written| written.animate))
+}
+
+/// [`animate_source`] of a module read already, whose index a build holds: nothing is parsed.
+pub fn animate_source_in(
+    module: &IndexedModule,
+    slide: &Source,
+) -> Result<Option<AnimateSource>, EditError> {
+    Ok(effects_of(module, slide)?.map(|(animate, _)| animate))
 }
