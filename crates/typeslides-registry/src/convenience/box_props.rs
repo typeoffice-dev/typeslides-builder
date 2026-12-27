@@ -1,5 +1,7 @@
 //! The frame, geometry, line, size, spacing and alignment conveniences.
 
+use typecore_model::geometry::{preset_adjusts, preset_names};
+
 use super::*;
 
 pub(super) fn frame(value: &Prop) -> Result<Prop, Problem> {
@@ -37,7 +39,7 @@ pub(super) fn frame(value: &Prop) -> Result<Prop, Problem> {
 pub(super) fn geometry(value: &Prop) -> Result<Prop, Problem> {
     match value {
         Prop::String(preset) => {
-            preset_definition(preset)?;
+            adjusts_of(preset)?;
             Ok(obj(vec![("prst", s(preset)), ("avLst", Prop::Bool(true))]))
         }
         Prop::Object(g) => {
@@ -48,7 +50,7 @@ pub(super) fn geometry(value: &Prop) -> Result<Prop, Problem> {
             let Prop::String(name) = &preset else {
                 return Err(bad("a geometry's preset is a preset name"));
             };
-            let def = preset_definition(name)?;
+            let adjusts = adjusts_of(name)?;
             let mut given = BTreeMap::new();
             if let Some(Prop::Object(adjust)) = g.get("adjust") {
                 for (name, v) in adjust {
@@ -63,7 +65,7 @@ pub(super) fn geometry(value: &Prop) -> Result<Prop, Problem> {
             let av = if given.is_empty() {
                 Prop::Bool(true)
             } else {
-                let takes: Vec<&str> = def.adjusts().map(|(n, _)| n).collect();
+                let takes: Vec<&str> = adjusts.iter().map(|(n, _)| *n).collect();
                 if let Some(other) = given.keys().find(|n| !takes.contains(n)) {
                     return Err(Problem::new(
                         Code::AdjustUnknown,
@@ -79,10 +81,10 @@ pub(super) fn geometry(value: &Prop) -> Result<Prop, Problem> {
                     .actual(*other)
                     .expected(takes.iter().copied()));
                 }
-                let gd = def
-                    .adjusts()
+                let gd = adjusts
+                    .iter()
                     .map(|(n, default)| {
-                        let fmla = given.get(n).map_or(default, String::as_str);
+                        let fmla = given.get(n).map_or(*default, String::as_str);
                         obj(vec![("name", s(n)), ("fmla", s(fmla))])
                     })
                     .collect();
@@ -94,15 +96,16 @@ pub(super) fn geometry(value: &Prop) -> Result<Prop, Problem> {
     }
 }
 
-/// The preset geometry `name`, or `enum-invalid` naming the nearest presets.
-fn preset_definition(name: &str) -> Result<typecore_model::geometry::Definition, Problem> {
-    typecore_model::geometry::preset(name).ok_or_else(|| {
+/// The adjust values the preset geometry `name` takes, each with its default formula, or
+/// `enum-invalid` naming the nearest presets.
+fn adjusts_of(name: &str) -> Result<&'static [(&'static str, &'static str)], Problem> {
+    preset_adjusts(name).ok_or_else(|| {
         Problem::new(
             Code::EnumInvalid,
             format!("{name} is not a preset geometry"),
         )
         .actual(name)
-        .expected(nearest(name, typecore_model::geometry::preset_names(), 5))
+        .expected(nearest(name, preset_names(), 5))
     })
 }
 
