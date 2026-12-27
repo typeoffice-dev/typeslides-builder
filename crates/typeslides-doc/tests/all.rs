@@ -44,6 +44,7 @@ mod equations;
 mod evaluation;
 mod expansion_keys;
 mod facets;
+mod fill_overlays;
 mod folder_arrival;
 mod folder_faces;
 mod font_groups;
