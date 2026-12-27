@@ -3,7 +3,8 @@
 
 use std::sync::Arc;
 
-use super::further::FurtherFonts;
+use super::further::styles::FurtherStyles;
+use super::further::{FurtherFonts, Mark};
 use super::language::{Language, read_languages};
 use super::links::{TextLink, TextLinks};
 use super::record::{Record, kind, u16_at, u32_at};
@@ -90,9 +91,8 @@ pub(crate) struct Para {
     pub word_breaks: Option<bool>,
     pub hanging: Option<bool>,
     pub right_to_left: Option<bool>,
-    /// The automatic numbering a PowerPoint 2000 extension gives the paragraphs: the scheme
-    /// ([MS-PPT] `TextAutoNumberSchemeEnum`) and the number to start at.
-    pub auto_number: Option<(u16, i16)>,
+    /// What PowerPoint 2000 puts before the paragraphs in place of the bullet's character.
+    pub mark: Option<Mark>,
 }
 
 impl Para {
@@ -120,7 +120,7 @@ impl Para {
             word_breaks: over.word_breaks.or(self.word_breaks),
             hanging: over.hanging.or(self.hanging),
             right_to_left: over.right_to_left.or(self.right_to_left),
-            auto_number: over.auto_number.or(self.auto_number),
+            mark: over.mark.or(self.mark),
         }
     }
 }
@@ -162,11 +162,24 @@ impl Chars {
             font: over.font.or(self.font),
             east_asian_font: over.east_asian_font.or(self.east_asian_font),
             symbol_font: over.symbol_font.or(self.symbol_font),
-            further: over.further.or(self.further),
+            further: self.further_under(over),
             size: over.size.or(self.size),
             color: over.color.or(self.color),
             position: over.position.or(self.position),
             pp9rt: over.pp9rt.or(self.pp9rt),
+        }
+    }
+
+    /// The further fonts under those of `over`, script by script; an older font `over` states on its
+    /// own stands in the place of both.
+    fn further_under(&self, over: &Chars) -> Option<FurtherFonts> {
+        match (self.further, over.further) {
+            (Some(below), Some(fonts)) => Some(FurtherFonts {
+                east_asian: fonts.east_asian.or(below.east_asian),
+                complex: fonts.complex.or(below.complex),
+            }),
+            (_, None) if over.east_asian_font.is_some() => None,
+            (below, fonts) => fonts.or(below),
         }
     }
 }
@@ -454,6 +467,11 @@ impl Defaults {
                 .and_then(|r| Some(read_chars(r.data)?.0))
                 .unwrap_or_default(),
         }
+    }
+
+    /// Adds what later versions state beneath every style.
+    pub fn add(&mut self, further: &FurtherStyles) {
+        further.add_beneath(&mut self.para, &mut self.chars);
     }
 
     /// The master style `style` of text type `ty` over them; the types from the centre body on

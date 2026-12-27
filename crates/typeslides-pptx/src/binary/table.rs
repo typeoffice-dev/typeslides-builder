@@ -355,7 +355,7 @@ fn cell(
     out.push('>');
     let covered = place.after_column || place.after_row;
     match shape.text.as_ref().filter(|_| !covered) {
-        Some(text) => out.push_str(&text_body(shape, text, cx, rels, true)),
+        Some(text) => out.push_str(&text_body(shape, text, None, cx, rels, true)),
         None => out.push_str(
             "<a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\"/></a:p></a:txBody>",
         ),

@@ -276,10 +276,10 @@ impl<'a> ShapeRecord<'a> {
 
 /// A picture of the blip store, as the package will hold it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Picture {
+pub(crate) struct Picture {
     /// The extension of its part: `png`, `jpeg`, `emf`, `wmf`, `pict`, `bmp`, `tiff`.
-    extension: &'static str,
-    bytes: Vec<u8>,
+    pub extension: &'static str,
+    pub bytes: Vec<u8>,
 }
 
 /// The pictures of a blip store.
@@ -318,14 +318,7 @@ pub(crate) fn blip_store(
             out.parts.push((name.clone(), picture.bytes));
             Ok(Some(name))
         };
-        // A blip saved inside the entry follows its fixed fields and name.
-        let inside = bse
-            .data
-            .get(36 + usize::from(bse.u8(33).unwrap_or(0))..)
-            .and_then(Record::read)
-            .map(|(blip, _)| blip)
-            .filter(|blip| (0xF018..=0xF117).contains(&blip.kind));
-        let name = match (bse.kind, bse.u32(28), inside) {
+        let name = match (bse.kind, bse.u32(28), blip_inside(&bse)) {
             (kind::FBSE, Some(_), Some(blip)) => picture(blip)?,
             (kind::FBSE, Some(offset), None) => {
                 let offset = offset as usize;
@@ -346,6 +339,36 @@ pub(crate) fn blip_store(
         out.names.push(name);
     }
     Ok(out)
+}
+
+/// The picture `stored` holds for the part `part`, a blip or an entry of the store with its blip
+/// inside; refuses one past what a part may hold.
+pub(crate) fn stored_blip(
+    stored: &Record<'_>,
+    part: &str,
+    held: &Held,
+) -> Result<Option<Picture>, PptxError> {
+    if is_blip(stored) {
+        return read_blip(stored, part, held);
+    }
+    match blip_inside(stored) {
+        Some(blip) if stored.kind == kind::FBSE => read_blip(&blip, part, held),
+        _ => Ok(None),
+    }
+}
+
+fn is_blip(record: &Record<'_>) -> bool {
+    (0xF018..=0xF117).contains(&record.kind)
+}
+
+/// The blip saved inside the entry `entry` of the store, which follows its fixed fields and name.
+fn blip_inside<'a>(entry: &Record<'a>) -> Option<Record<'a>> {
+    entry
+        .data
+        .get(36 + usize::from(entry.u8(33).unwrap_or(0))..)
+        .and_then(Record::read)
+        .map(|(blip, _)| blip)
+        .filter(is_blip)
 }
 
 /// The picture a blip record ([MS-ODRAW] 2.2.23) holds, taken for the part `part`; refuses one past

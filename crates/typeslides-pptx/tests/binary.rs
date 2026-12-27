@@ -165,7 +165,7 @@ pub(crate) fn conversions(name: &str) -> (Vec<u8>, Vec<u8>) {
 }
 
 /// The `<a:p>` elements of `xml`.
-fn paragraphs(xml: &str) -> Vec<&str> {
+pub(crate) fn paragraphs(xml: &str) -> Vec<&str> {
     xml.split("<a:p>")
         .skip(1)
         .map(|p| p.split("</a:p>").next().unwrap())
@@ -173,7 +173,7 @@ fn paragraphs(xml: &str) -> Vec<&str> {
 }
 
 /// The element of `xml` that starts with `start`, through the end of its start tag.
-fn start_tag<'a>(xml: &'a str, start: &str) -> Option<&'a str> {
+pub(crate) fn start_tag<'a>(xml: &'a str, start: &str) -> Option<&'a str> {
     let at = xml.find(start)?;
     let end = xml[at..].find('>')? + at + 1;
     Some(&xml[at..end])
@@ -337,8 +337,6 @@ fn what_a_deck_holds_that_is_not_read_is_named_for_the_part_it_belongs_to() {
         told(&[(
             presentation,
             &[
-                "the masters' further colour schemes",
-                "the names of slides and designs",
                 "the black and white settings of shapes",
                 "the locks of shapes",
                 "the view settings",
@@ -351,8 +349,6 @@ fn what_a_deck_holds_that_is_not_read_is_named_for_the_part_it_belongs_to() {
             presentation,
             &[
                 "the header and footer settings of masters and notes",
-                "the masters' further colour schemes",
-                "the names of slides and designs",
                 "the print settings",
                 "the black and white settings of shapes",
                 "the locks of shapes",

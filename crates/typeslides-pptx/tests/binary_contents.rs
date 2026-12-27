@@ -46,7 +46,7 @@ fn target(zip: &[u8], name: &str, id: &str) -> String {
 }
 
 /// `xml` of the part `name` with what its relationships lead to in place of their identifiers.
-fn resolved(zip: &[u8], name: &str, xml: &str) -> String {
+pub(crate) fn resolved(zip: &[u8], name: &str, xml: &str) -> String {
     let mut out = String::new();
     let mut rest = xml;
     while let Some(at) = ["r:id=\"", "r:embed=\"", "r:link=\""]

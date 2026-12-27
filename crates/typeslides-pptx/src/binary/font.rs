@@ -18,7 +18,7 @@ pub(crate) struct Font {
 impl Font {
     /// The font the record `atom` states: its typeface of at most 32 characters, its character
     /// set, its flags, its pitch and its family.
-    fn read(atom: &Record<'_>) -> Font {
+    pub fn read(atom: &Record<'_>) -> Font {
         let units: Vec<u16> = atom.data[..atom.data.len().min(64)]
             .as_chunks::<2>()
             .0
@@ -39,16 +39,21 @@ impl Font {
         matches!(self.charset, 128 | 129 | 130 | 134 | 136)
     }
 
-    /// The element `a:tag` that names the font. A pitch and family no package can hold is left
-    /// out, and so is one that states neither.
+    /// The element `a:tag` that names the font.
     pub fn element(&self, tag: &str) -> String {
+        format!("<a:{tag}{}/>", self.attributes())
+    }
+
+    /// The attributes that name the font. A pitch and family no package can hold is left out, and
+    /// so is one that states neither.
+    pub fn attributes(&self) -> String {
         let (pitch, family) = (self.pitch_family & 0x0F, self.pitch_family >> 4);
         let mut stated = String::new();
         if pitch <= 2 && family <= 5 && self.pitch_family != 0 {
             stated = format!(" pitchFamily=\"{}\"", self.pitch_family);
         }
         format!(
-            "<a:{tag} typeface=\"{}\"{stated} charset=\"{}\"/>",
+            " typeface=\"{}\"{stated} charset=\"{}\"",
             esc(&self.typeface),
             self.charset.cast_signed()
         )

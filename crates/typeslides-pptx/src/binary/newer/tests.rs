@@ -8,7 +8,7 @@ use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
 use super::pages::own_shapes;
-use super::{Added, Copies, Copy};
+use super::{Added, Copies, Copy, Older};
 use crate::binary::escher::{Props, prop};
 use crate::binary::held::Held;
 use crate::binary::record::{Record, kind};
@@ -17,10 +17,20 @@ use crate::binary::test_records::{atom, container, record, words};
 use crate::binary::text::Text;
 use crate::binary::xml::Rels;
 
-const MAIN: &str = "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"";
+pub(super) const MAIN: &str = "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"";
 const OFFICE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const COPY: &str = "http://schemas.microsoft.com/office/2006/relationships";
 const PLACE: &str = "<a:xfrm><a:off x=\"1\" y=\"2\"/><a:ext cx=\"3\" cy=\"4\"/></a:xfrm>";
+/// The older shape beside a copy, held whole and as a picture.
+const HELD: Older<'_> = Older {
+    place: PLACE,
+    pictured: false,
+    number: "3",
+};
+const PICTURED: Older<'_> = Older {
+    pictured: true,
+    ..HELD
+};
 
 /// The relationships of a part: the identifier, the type and the target of each.
 fn relationships(rels: &[(&str, String, &str)]) -> Vec<u8> {
@@ -44,7 +54,7 @@ fn package(parts: &[(&str, Vec<u8>)]) -> Vec<u8> {
 
 /// A copy whose main part, of the relationship type `kind`, is `xml`, with the relationships
 /// `rels` and the further parts `parts`.
-fn copy(
+pub(super) fn copy(
     kind: &str,
     xml: &str,
     rels: &[(&str, String, &str)],
@@ -75,7 +85,8 @@ fn a_shape_looks_as_its_copy_does_where_the_older_shape_stands() {
     let Some(Copy::Look {
         properties,
         picture: None,
-    }) = copies.shape(&data, PLACE, false, &mut Rels::default())
+        words: Some(_),
+    }) = copies.shape(&data, &HELD, &mut Rels::default())
     else {
         panic!("no look");
     };
@@ -95,12 +106,31 @@ fn a_picture_that_stands_for_a_shape_becomes_the_shape_with_its_text() {
     let copies = Copies::default();
     let data = copy("shapeXml", &glowing(), &[], &[]);
     let Some(Copy::Shape { properties, text }) =
-        copies.shape(&data, PLACE, true, &mut Rels::default())
+        copies.shape(&data, &PICTURED, &mut Rels::default())
     else {
         panic!("no shape");
     };
     assert!(properties.contains(PLACE), "{properties}");
     assert!(text.contains("<a:t>newer</a:t>"), "{text}");
+}
+
+#[test]
+fn a_field_for_the_number_of_the_slide_shows_that_of_the_page() {
+    let field = |kind: &str| {
+        format!(
+            "<a:fld id=\"{{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}}\" type=\"{kind}\"><a:t>\u{200b}</a:t></a:fld>"
+        )
+    };
+    let fields = [field("slidenum"), field("datetime1")].concat();
+    let shape = glowing().replace("<a:r><a:t>newer</a:t></a:r>", &fields);
+    let data = copy("shapeXml", &shape, &[], &[]);
+    let copy = Copies::default().shape(&data, &PICTURED, &mut Rels::default());
+    let Some(Copy::Shape { text, .. }) = copy else {
+        panic!("no shape");
+    };
+    let (number, date) = text.split_once("datetime1").unwrap();
+    assert!(number.contains("<a:t>3</a:t>"), "{number}");
+    assert!(date.contains("<a:t>\u{200b}</a:t>"), "{date}");
 }
 
 /// The graphic frame of a diagram, and the parts it is made of.
@@ -162,7 +192,7 @@ fn a_picture_that_stands_for_a_diagram_becomes_the_diagram_with_its_parts() {
             false,
         );
     }
-    let Some(Copy::Frame(graphic)) = copies.shape(&diagram(), PLACE, true, &mut rels) else {
+    let Some(Copy::Frame(graphic)) = copies.shape(&diagram(), &PICTURED, &mut rels) else {
         panic!("no frame");
     };
     let named = |kind: &str| {
@@ -229,13 +259,10 @@ fn a_copy_that_cannot_be_read_leaves_the_older_shape() {
         ("a picture without its relationship", unnamed),
         ("more relationships than a copy states", many),
     ] {
-        assert_eq!(copies.shape(&data, PLACE, false, &mut rels), None, "{what}");
+        assert_eq!(copies.shape(&data, &HELD, &mut rels), None, "{what}");
     }
     let sums = copy("downRev", "<a/>", &[], &[]);
-    assert_eq!(
-        copies.shape(&sums, PLACE, false, &mut rels),
-        Some(Copy::Sums)
-    );
+    assert_eq!(copies.shape(&sums, &HELD, &mut rels), Some(Copy::Sums));
     let parts = copies.take().unwrap().parts;
     assert!(parts.is_empty());
 }
@@ -250,7 +277,7 @@ fn the_copies_together_unpack_to_no_more_than_a_package_may_hold() {
     let data = copy("shapeXml", &glowing(), &[], &[]);
     let mut rels = Rels::default();
     let read = (0..10)
-        .take_while(|_| copies.shape(&data, PLACE, false, &mut rels).is_some())
+        .take_while(|_| copies.shape(&data, &HELD, &mut rels).is_some())
         .count();
     assert!((1..10).contains(&read), "{read}");
     let limit = copies.take().unwrap_err();
@@ -282,7 +309,7 @@ fn one_part_named_many_times_is_added_once() {
         &[("drs/colors1.xml", vec![b' '; 10_000])],
     );
     let mut rels = Rels::default();
-    let Some(Copy::Frame(graphic)) = copies.shape(&data, PLACE, true, &mut rels) else {
+    let Some(Copy::Frame(graphic)) = copies.shape(&data, &PICTURED, &mut rels) else {
         panic!("no frame");
     };
     assert_eq!(graphic.matches("r:id=\"rId1\"").count(), 200, "{graphic}");

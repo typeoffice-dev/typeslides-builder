@@ -5,12 +5,16 @@ use std::fmt::Write;
 
 use super::LayoutText;
 use super::escher::{Props, prop};
+use super::further::Mark;
 use super::links::{TextLink, link_index, link_xml};
 use super::look::{fill_xml, line_xml, shadow_xml};
+use super::newer::words::{Look, Words};
 use super::preset::text_warp;
+use super::shade::{Backdrop, Tone};
 use super::sheet::Shape;
-use super::text::{Chars, Field, MasterStyle, Para, Text};
-use super::xml::{Context, Rels, emu, esc, field_id, placeholder_type, rect_type};
+use super::text::{Chars, Field, MasterStyle, Para, Text, TextColor};
+use super::xml::{Context, REL_IMAGE, Rels, emu, esc, field_id, placeholder_type, rect_type};
+use crate::merge::relative;
 
 /// The body properties of a shape's text; `inherited_anchor` is the anchoring
 /// (`ANCHOR_TEXT`) written when the shape states none.
@@ -162,8 +166,26 @@ fn auto_number_type(scheme: u16) -> Option<&'static str> {
     TYPES.get(usize::from(scheme)).copied()
 }
 
+/// The element that puts the picture `number` before a paragraph; none where the presentation has no
+/// such picture.
+fn picture_bullet(number: u16, cx: &Context<'_>, rels: &mut Rels) -> Option<String> {
+    let rid = rels.add(
+        REL_IMAGE,
+        &relative(cx.part, cx.bullets.part(number)?),
+        false,
+    );
+    Some(format!("<a:buBlip><a:blip r:embed=\"{rid}\"/></a:buBlip>"))
+}
+
 /// The paragraph properties of `p` at outline level `level`.
-pub(crate) fn para_props(p: &Para, level: u16, cx: &Context<'_>, tag: &str, chars: &str) -> String {
+pub(crate) fn para_props(
+    p: &Para,
+    level: u16,
+    cx: &Context<'_>,
+    rels: &mut Rels,
+    tag: &str,
+    chars: &str,
+) -> String {
     let mut a = String::new();
     if level > 0 {
         let _ = write!(a, " lvl=\"{}\"", level.min(8));
@@ -233,16 +255,20 @@ pub(crate) fn para_props(p: &Para, level: u16, cx: &Context<'_>, tag: &str, char
     if let Some(v) = p.space_after {
         inner.push_str(&spacing(v, "spcAft"));
     }
-    let number = p
-        .auto_number
-        .and_then(|(scheme, start)| Some((auto_number_type(scheme)?, start)));
-    let number_xml = |(ty, start): (&str, i16)| {
-        let start = if start > 1 {
-            format!(" startAt=\"{start}\"")
-        } else {
-            String::new()
-        };
-        format!("<a:buAutoNum type=\"{ty}\"{start}/>")
+    let number = match p.mark {
+        Some(Mark::Number(scheme, start)) => auto_number_type(scheme).map(|ty| (ty, start)),
+        _ => None,
+    };
+    let mark = match p.mark {
+        Some(Mark::Picture(picture)) => picture_bullet(picture, cx, rels),
+        _ => number.map(|(ty, start)| {
+            let start = if start > 1 {
+                format!(" startAt=\"{start}\"")
+            } else {
+                String::new()
+            };
+            format!("<a:buAutoNum type=\"{ty}\"{start}/>")
+        }),
     };
     // The bullet's colour, size and font, its own or the text's, stand wherever the bullet is
     // not turned off.
@@ -264,35 +290,31 @@ pub(crate) fn para_props(p: &Para, level: u16, cx: &Context<'_>, tag: &str, char
             }
             _ => {}
         }
-        // A number is in the text's font whatever font the bullet takes, as PowerPoint 16.114
-        // converts a numbered paragraph whose bullet has its own (POI's numbers.ppt).
+        // A number that no bullet font is stated for is in the text's font.
         match (
             number,
             p.bullet_has_font,
             p.bullet_font.and_then(|f| cx.fonts.own(f)),
         ) {
-            (Some(_), _, _) | (None, Some(false), _) => inner.push_str("<a:buFontTx/>"),
-            (None, _, Some(f)) => {
+            (_, Some(false), _) => inner.push_str("<a:buFontTx/>"),
+            (None, _, Some(f)) | (Some(_), Some(true), Some(f)) => {
                 inner.push_str(&f.element("buFont"));
             }
+            (Some(_), _, _) => inner.push_str("<a:buFontTx/>"),
             _ => {}
         }
     }
     match p.bullet {
-        Some(true) => match number {
-            Some(n) => inner.push_str(&number_xml(n)),
+        Some(true) => match mark {
+            Some(mark) => inner.push_str(&mark),
             None => {
                 let c = p.bullet_char.unwrap_or('\u{2022}');
                 let _ = write!(inner, "<a:buChar char=\"{}\"/>", esc(&c.to_string()));
             }
         },
         Some(false) => inner.push_str("<a:buNone/>"),
-        // A numbered paragraph whose bullet the style turns on numbers in the style's place.
-        None => {
-            if let Some(n) = number {
-                inner.push_str(&number_xml(n));
-            }
-        }
+        // A mark of a paragraph whose bullet the style turns on stands in the style's place.
+        None => inner.push_str(&mark.unwrap_or_default()),
     }
     if let Some(stops) = &p.tabs {
         inner.push_str("<a:tabLst>");
@@ -324,13 +346,21 @@ pub(crate) fn para_props(p: &Para, level: u16, cx: &Context<'_>, tag: &str, char
 
 /// The character properties of `c` as the content of an `a:rPr` (or `a:defRPr`) element:
 /// its attributes and its children.
-pub(crate) fn char_props(c: &Chars, cx: &Context<'_>) -> (String, String) {
+pub(crate) fn char_props(
+    c: &Chars,
+    look: Option<&Look>,
+    behind: Backdrop,
+    cx: &Context<'_>,
+) -> (String, String) {
     let mut a = String::new();
     if let Some(upright) = c.kumimoji {
         let _ = write!(a, " kumimoji=\"{}\"", u8::from(upright));
     }
     if let Some(sz) = c.size {
-        let _ = write!(a, " sz=\"{}\"", u32::from(sz) * 100);
+        let whole = i64::from(sz) * 100;
+        if let Some(size) = look.map_or(Some(whole), |look| look.size(whole)) {
+            let _ = write!(a, " sz=\"{size}\"");
+        }
     }
     if let Some(b) = c.bold {
         let _ = write!(a, " b=\"{}\"", u8::from(b));
@@ -339,21 +369,36 @@ pub(crate) fn char_props(c: &Chars, cx: &Context<'_>) -> (String, String) {
         let _ = write!(a, " i=\"{}\"", u8::from(i));
     }
     if let Some(u) = c.underline {
-        a.push_str(if u { " u=\"sng\"" } else { " u=\"none\"" });
+        let line = look.and_then(|look| look.underline.as_deref());
+        let line = if u { line.unwrap_or("sng") } else { "none" };
+        let _ = write!(a, " u=\"{line}\"");
     }
     if let Some(p) = c.position.filter(|p| *p != 0) {
-        let _ = write!(a, " baseline=\"{}\"", i64::from(p) * 1000);
+        let whole = i64::from(p) * 1000;
+        let raised = look.and_then(|look| look.raised).unwrap_or(whole);
+        let _ = write!(a, " baseline=\"{raised}\"");
     }
     let mut inner = String::new();
-    if let Some(col) = c.color {
+    if let Some(look) = look {
+        a.push_str(&look.attributes);
+        inner.push_str(&look.line);
+    }
+    if let Some(fill) = look.and_then(|look| look.fill(c.color.is_some())) {
+        inner.push_str(fill);
+    } else if let Some(col) = c.color {
         let _ = write!(
             inner,
             "<a:solidFill>{}</a:solidFill>",
             cx.colors.text_color(col)
         );
     }
-    if c.shadow == Some(true) {
-        inner.push_str("<a:effectLst><a:outerShdw blurRad=\"38100\" dist=\"38100\" dir=\"2700000\" algn=\"tl\"><a:srgbClr val=\"000000\"><a:alpha val=\"43137\"/></a:srgbClr></a:outerShdw></a:effectLst>");
+    if let Some(look) = look.filter(|look| !look.effects.is_empty()) {
+        inner.push_str(&look.effects);
+    } else if c.shadow == Some(true) {
+        inner.push_str(&behind.shadow(c.color, &cx.colors));
+    }
+    if let Some(look) = look {
+        inner.push_str(&look.marks);
     }
     let own = |font: Option<u16>| font.and_then(|f| cx.fonts.own(f));
     let further = |font: Option<u16>| font.and_then(|f| cx.fonts.further(f));
@@ -365,18 +410,28 @@ pub(crate) fn char_props(c: &Chars, cx: &Context<'_>) -> (String, String) {
             font => (font, None),
         },
     };
-    for (font, tag) in [
-        (own(c.font), "latin"),
-        (east_asian, "ea"),
-        (complex, "cs"),
-        (own(c.symbol_font), "sym"),
+    // A font of the theme stands in the older run by its name.
+    let theme = |n: usize| look.and_then(|look| look.theme_fonts[n].as_deref());
+    let of_level = look.is_some_and(|look| look.of_level);
+    for (font, tag, theme) in [
+        (own(c.font), "latin", theme(0)),
+        (east_asian, "ea", theme(1)),
+        (complex, "cs", theme(2)),
+        (own(c.symbol_font), "sym", None),
     ] {
-        if let Some(font) = font {
-            inner.push_str(&font.element(tag));
+        match (font, theme) {
+            (font, Some(theme)) if font.is_some() || of_level => {
+                let _ = write!(inner, "<a:{tag} typeface=\"{theme}\"/>");
+            }
+            (Some(font), _) => inner.push_str(&font.element(tag)),
+            (None, _) => {}
         }
     }
     (a, inner)
 }
+
+/// The colour of letters no style states one for: that of the scheme's text.
+const LETTERS: TextColor = TextColor::Scheme(1);
 
 /// The master style of text type `ty`.
 fn master_style<'a>(cx: &Context<'a>, ty: u32) -> Option<&'a MasterStyle> {
@@ -483,11 +538,15 @@ fn placeholder_style(s: &Shape, t: &Text, cx: &Context<'_>) -> Option<MasterStyl
     Some(MasterStyle { levels })
 }
 
+/// The type of the texts of shapes that are no placeholder ([MS-PPT] 2.13.33 `Tx_TYPE_OTHER`).
+const OTHER: u32 = 4;
+
 /// The text `t` of the shape `s`, or of the table cell `s`, whose place and margins the cell's own
-/// properties state.
+/// properties state. `words` says how it looks by the shape's newer copy.
 pub(crate) fn text_body(
     s: &Shape,
     t: &Text,
+    words: Option<&Words>,
     cx: &Context<'_>,
     rels: &mut Rels,
     cell: bool,
@@ -521,7 +580,10 @@ pub(crate) fn text_body(
     let mut out = if cell {
         String::from("<a:txBody><a:bodyPr/><a:lstStyle/>")
     } else {
-        let body = body_properties(s, "", inherited_anchor);
+        // A frame that grows with its text by the older format does not shrink it.
+        let grows = s.props.flag(prop::TEXT_BOOLEANS, 1) == Some(true);
+        let fit = words.filter(|_| !grows).map_or("", Words::fit);
+        let body = body_properties(s, fit, inherited_anchor);
         format!("<p:txBody>{body}<a:lstStyle/>")
     };
     // A text of more characters than the part may hold bytes is not gone through.
@@ -544,7 +606,13 @@ pub(crate) fn text_body(
             .map_or(cx.language, |run| run.props)
             .attributes(cx.language)
     };
-    let run_of = |at: usize| (run_ends.partition_point(|end| *end <= at), language_run(at));
+    let run_of = |at: usize| {
+        (
+            run_ends.partition_point(|end| *end <= at),
+            language_run(at),
+            words.map(|words| words.stretch(at)),
+        )
+    };
     // Where each paragraph run ends (counts include each paragraph's mark), so finding a
     // paragraph's run is a search too.
     let para_ends = ends_of(&t.paras);
@@ -573,8 +641,11 @@ pub(crate) fn text_body(
     let ((clicks, click_of), (points, point_of)) = (links_of(false), links_of(true));
     // The element of each link, made for the first piece of text it stands on.
     let (mut clicks_made, mut points_made) = (BTreeMap::new(), BTreeMap::new());
+    // Whether a shape that says nothing of its fill has one.
+    let filled = cell || (s.shape_type != 202 && s.placeholder.is_none());
+    let ground = Tone::of_fill(&s.props, filled, &cx.colors).unwrap_or(cx.ground);
     let mut start = 0usize;
-    for chars in paragraphs {
+    for (n, chars) in paragraphs.into_iter().enumerate() {
         if cx.over(out.len()) {
             return out;
         }
@@ -598,15 +669,30 @@ pub(crate) fn text_body(
             Some((p, _)) => p.over(&own),
             None => own,
         };
+        if let Some([lines, before, after]) = words.and_then(|words| words.spacings(n)) {
+            (para.line_spacing, para.space_before, para.space_after) = (lines, before, after);
+        }
         // A paragraph's indent is written from its left margin, so a paragraph that states one
         // of the two states the other at its master's value; a bullet font, colour or size
-        // applies only where the bullet takes its own, which the master may decide.
-        if para.left_margin.is_some() != para.indent.is_some()
+        // applies only where the bullet takes its own, which the master may decide. A paragraph that
+        // turns its bullet on and states no mark or no character has those of its level; one that
+        // states either and leaves the bullet to its level has it where the level does.
+        let (whole, letters) = whole_level(cx, t.text_type, usize::from(level));
+        let marked = para.mark.is_some() || para.bullet_char.is_some();
+        if marked && para.bullet.is_none() && whole.bullet == Some(true) {
+            para.bullet = Some(true);
+        }
+        let unmarked = para.bullet == Some(true) && para.mark.is_none();
+        if unmarked
+            || para.left_margin.is_some() != para.indent.is_some()
             || (para.bullet_font.is_some() && para.bullet_has_font.is_none())
             || (para.bullet_color.is_some() && para.bullet_has_color.is_none())
             || (para.bullet_size.is_some() && para.bullet_has_size.is_none())
         {
-            let (whole, _) = whole_level(cx, t.text_type, usize::from(level));
+            if unmarked {
+                para.mark = whole.mark;
+                para.bullet_char = para.bullet_char.or(whole.bullet_char);
+            }
             if para.left_margin.is_some() != para.indent.is_some() {
                 para.left_margin = para.left_margin.or(whole.left_margin);
                 para.indent = para.indent.or(whole.indent);
@@ -621,9 +707,24 @@ pub(crate) fn text_body(
                 para.bullet_has_size = para.bullet_has_size.or(whole.bullet_has_size);
             }
         }
+        // PowerPoint 16.114 numbers a placeholder's paragraph in the text's font where its bullet
+        // takes the font its level states for bullets it leaves in the text's; a text box keeps it.
+        if matches!(para.mark, Some(Mark::Number(..)))
+            && t.text_type != OTHER
+            && para.bullet_has_font == Some(true)
+            && whole.bullet_has_font != Some(true)
+            && para.bullet_font.is_some()
+            && para.bullet_font == whole.bullet_font
+        {
+            para.bullet_has_font = Some(false);
+        }
         let style_chars = style.map(|(_, c)| c.clone());
+        let behind = Backdrop {
+            ground,
+            letters: letters.color.unwrap_or(LETTERS),
+        };
         out.push_str("<a:p>");
-        out.push_str(&para_props(&para, level, cx, "pPr", ""));
+        out.push_str(&para_props(&para, level, cx, rels, "pPr", ""));
         let mut i = start;
         while i < end {
             if cx.over(out.len()) {
@@ -652,7 +753,8 @@ pub(crate) fn text_body(
             let pointed = made_once(&mut points_made, point, |n| {
                 link_xml("a:hlinkMouseOver", &points[n].action, cx, rels)
             });
-            let (attrs, inner) = char_props(&props, cx);
+            let look = words.and_then(|words| words.look(i));
+            let (attrs, inner) = char_props(&props, look, behind, cx);
             let attrs = language_at(i) + &attrs;
             // A field stands on its own character, which the field's text replaces.
             if let Some((ty, shown)) = shown {
@@ -698,7 +800,8 @@ pub(crate) fn text_body(
             Some(sc) => sc.over(&end_props),
             None => end_props,
         };
-        let (attrs, inner) = char_props(&end_props, cx);
+        let look = words.and_then(|words| words.look(end));
+        let (attrs, inner) = char_props(&end_props, look, behind, cx);
         let attrs = language_at(end) + &attrs;
         let _ = write!(
             out,
@@ -755,17 +858,18 @@ fn char_run_at(t: &Text, run_ends: &[usize], at: usize) -> Chars {
         .unwrap_or_default()
 }
 
-/// A field's type and the text it shows: a slide number field shows the slide's number, or the
-/// number placeholder on a master; a date field shows no stored date, since the binary file
+/// What a slide number field shows: the slide's number, or the number placeholder on a master.
+pub(crate) fn shown_number(cx: &Context<'_>) -> String {
+    cx.slide_number
+        .map_or_else(|| "\u{2039}#\u{203A}".to_string(), |n| n.to_string())
+}
+
+/// A field's type and the text it shows: a date field shows no stored date, since the binary file
 /// stores none and the renderer prints the date of the day it draws; a header or footer field
 /// has no field type and shows nothing.
 fn field_text(field: Field, cx: &Context<'_>) -> Option<(String, String)> {
     match field {
-        Field::SlideNumber => Some((
-            "slidenum".into(),
-            cx.slide_number
-                .map_or_else(|| "\u{2039}#\u{203A}".to_string(), |n| n.to_string()),
-        )),
+        Field::SlideNumber => Some(("slidenum".into(), shown_number(cx))),
         Field::DateTime(index) => {
             Some((format!("datetime{}", u32::from(index) + 1), String::new()))
         }
@@ -775,13 +879,23 @@ fn field_text(field: Field, cx: &Context<'_>) -> Option<(String, String)> {
 }
 
 /// The text style levels of a master text style as `a:lvlNpPr` elements.
-pub(crate) fn style_levels(style: &MasterStyle, cx: &Context<'_>) -> String {
+pub(crate) fn style_levels(
+    style: &MasterStyle,
+    looks: &[Look],
+    cx: &Context<'_>,
+    rels: &mut Rels,
+) -> String {
     let mut out = String::new();
     for (i, (para, chars)) in style.levels.iter().enumerate() {
-        let (attrs, inner) = char_props(chars, cx);
+        let behind = Backdrop {
+            ground: cx.ground,
+            letters: LETTERS,
+        };
+        let look = looks.get(i).filter(|look| look.stands_for(chars));
+        let (attrs, inner) = char_props(chars, look, behind, cx);
         let def = format!("<a:defRPr{attrs}>{inner}</a:defRPr>");
         let tag = format!("lvl{}pPr", i + 1);
-        let mut p = para_props(para, 0, cx, &tag, &def);
+        let mut p = para_props(para, 0, cx, rels, &tag, &def);
         if p.is_empty() {
             p = format!("<a:{tag}>{def}</a:{tag}>");
         }

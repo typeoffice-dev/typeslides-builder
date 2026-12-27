@@ -334,9 +334,8 @@ impl Walk<'_> {
 
             (Within::Document, k) => document_step(k, record),
             (Within::DocInfo, k) => doc_info_step(k, record),
-            // The names of the fonts; the bytes of one embedded follow its name.
-            (Within::Fonts, kind::FONT_ENTITY_ATOM) => Pass,
-            (Within::Fonts, 0x0FB8) => Leave(Left::EmbeddedFont),
+            // The reader counts the faces it cannot read.
+            (Within::Fonts, kind::FONT_ENTITY_ATOM | kind::FONT_EMBED_DATA_BLOB) => Pass,
             (Within::DrawingGroup, kind::DGG_CONTAINER) => into(Within::DrawingGroup),
             // Shape identifier clusters and the pictures.
             (Within::DrawingGroup, 0xF006 | kind::BSTORE_CONTAINER) => Pass,
@@ -701,23 +700,24 @@ fn sheet_step<'r>(k: u16, slide: bool, record: &Record<'r>) -> Step<'r> {
         kind::HEADERS_FOOTERS if slide => Pass,
         kind::HEADERS_FOOTERS => Leave(Left::FooterSettings),
         kind::DRAWING => Into(Within::Drawing, record.children()),
-        // The scheme of the page; the others are what its colours may be changed to.
-        kind::COLOR_SCHEME_ATOM if record.instance == 1 => Pass,
-        kind::COLOR_SCHEME_ATOM => Leave(Left::ColorSchemes),
+        // The scheme of the page, and those a master offers in its place.
+        kind::COLOR_SCHEME_ATOM => Pass,
+        // The name of a master's design; the other one is the page's.
+        kind::CSTRING if record.instance == 2 => Pass,
         kind::CSTRING => Leave(Left::Names),
         0x3714 => Leave(Left::SlideLibrary),
         // The theme and the colour map of a slide of its own.
         kind::THEME | kind::COLOR_MAPPING if slide => Leave(Left::NewerCopy),
-        // The theme, the colour map and the layouts of a master: the reader counts those it cannot
-        // read. The text styles say what the older ones beside them do.
+        // The theme, the colour map, the text styles and the layouts of a master: the reader counts
+        // those it cannot read.
         kind::THEME
         | kind::COLOR_MAPPING
         | kind::ORIGINAL_MASTER_ID
         | kind::COMPOSITE_MASTER_ID
         | kind::CONTENT_MASTER_INFO
         | kind::CONTENT_MASTER_ID
-        | 0x0423
-        | 0x0427 => Pass,
+        | kind::TEXT_STYLES
+        | kind::NOTES_TEXT_STYLES => Pass,
         k => Leave(Left::Record(k)),
     }
 }
@@ -725,17 +725,23 @@ fn sheet_step<'r>(k: u16, slide: bool, record: &Record<'r>) -> Step<'r> {
 /// What becomes of a record of type `k` in what PowerPoint 2000 to 2007 added to a presentation,
 /// a page or a shape.
 fn extension_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
-    use Step::{Into, Leave, Pass};
+    use Step::{Leave, Pass};
     match k {
         // The numbering of a shape's own paragraphs.
         kind::STYLE_TEXT_PROP_9_ATOM => Pass,
         // The further fonts, and the runs that use them.
         kind::FONT_COLLECTION_10 | kind::STYLE_TEXT_PROP_10_ATOM => Pass,
-        0x0FAD | 0x0FB0 => Leave(Left::StyleNumbering),
-        0x0FAE => Leave(Left::OutlineNumbering),
-        0x07F8 => Into(Within::Extension, record.children()),
-        0x07F9 => Leave(Left::PictureBullet),
-        0x0FB2..=0x0FB6 | 0x36B3 => Leave(Left::TextExtras),
+        // What stands before the paragraphs of the outline and of the text styles, and their further
+        // fonts.
+        kind::OUTLINE_TEXT_PROPS_9
+        | kind::OUTLINE_TEXT_PROPS_10
+        | kind::TX_MASTER_STYLE_9_ATOM
+        | kind::TX_MASTER_STYLE_10_ATOM
+        | kind::TEXT_DEFAULTS_9_ATOM
+        | kind::TEXT_DEFAULTS_10_ATOM => Pass,
+        // The reader counts the pictures of bullets it cannot read.
+        kind::BLIP_COLLECTION_9 => Pass,
+        0x0FB5 | 0x0FB6 | 0x36B3 => Leave(Left::TextExtras),
         other::KINSOKU => line_breaking(record),
         // The screen tip of a link.
         kind::EX_HYPERLINK_9 => Pass,

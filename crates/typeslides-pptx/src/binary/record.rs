@@ -188,6 +188,7 @@ pub(crate) mod kind {
     pub const FONT_COLLECTION: u16 = 0x07D5;
     pub const PLACEHOLDER_ATOM: u16 = 0x0BC3;
     pub const OUTLINE_TEXT_REF_ATOM: u16 = 0x0F9E;
+    pub const OUTLINE_TEXT_PROPS_HEADER_ATOM: u16 = 0x0FAF;
     pub const TEXT_HEADER_ATOM: u16 = 0x0F9F;
     pub const TEXT_CHARS_ATOM: u16 = 0x0FA0;
     pub const STYLE_TEXT_PROP_ATOM: u16 = 0x0FA1;
@@ -203,6 +204,8 @@ pub(crate) mod kind {
     pub const TEXT_SI_EXCEPTION_ATOM: u16 = 0x0FA9;
     pub const TEXT_SPECIAL_INFO_ATOM: u16 = 0x0FAA;
     pub const FONT_ENTITY_ATOM: u16 = 0x0FB7;
+    /// A face of the font before it.
+    pub const FONT_EMBED_DATA_BLOB: u16 = 0x0FB8;
     pub const CSTRING: u16 = 0x0FBA;
     pub const SLIDE_LIST_WITH_TEXT: u16 = 0x0FF0;
     pub const USER_EDIT_ATOM: u16 = 0x0FF5;
@@ -231,6 +234,8 @@ pub(crate) mod kind {
     pub const HEADER_FOOTER_PLACEHOLDER: u16 = 0x0420;
     pub const NEW_PLACEHOLDER_ID: u16 = 0x0BDD;
     pub const CONTENT_MASTER_ID: u16 = 0x0422;
+    pub const TEXT_STYLES: u16 = 0x0423;
+    pub const NOTES_TEXT_STYLES: u16 = 0x0427;
     pub const TABLE_STYLES: u16 = 0x0428;
     pub const SHOW_SETTINGS: u16 = 0x0401;
     pub const NAMED_SHOWS: u16 = 0x0410;
@@ -270,6 +275,16 @@ pub(crate) mod kind {
     pub const BINARY_TAG_DATA_BLOB: u16 = 0x138B;
     pub const STYLE_TEXT_PROP_9_ATOM: u16 = 0x0FAC;
     pub const STYLE_TEXT_PROP_10_ATOM: u16 = 0x0FB1;
+    /// What PowerPoint 2000 and 2002 add to the texts of the outline, to the text styles and beneath
+    /// them, and the pictures of bullets.
+    pub const OUTLINE_TEXT_PROPS_9: u16 = 0x0FAE;
+    pub const OUTLINE_TEXT_PROPS_10: u16 = 0x0FB3;
+    pub const TX_MASTER_STYLE_9_ATOM: u16 = 0x0FAD;
+    pub const TX_MASTER_STYLE_10_ATOM: u16 = 0x0FB2;
+    pub const TEXT_DEFAULTS_9_ATOM: u16 = 0x0FB0;
+    pub const TEXT_DEFAULTS_10_ATOM: u16 = 0x0FB4;
+    pub const BLIP_COLLECTION_9: u16 = 0x07F8;
+    pub const BLIP_ENTITY_9_ATOM: u16 = 0x07F9;
     pub const FONT_COLLECTION_10: u16 = 0x07D6;
     pub const HEADERS_FOOTERS_ATOM: u16 = 0x0FDA;
     pub const DATE_TIME_MC_ATOM: u16 = 0x0FF7;

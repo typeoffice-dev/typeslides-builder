@@ -6,7 +6,8 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use super::Placeholder;
-use super::body::{text_body, wordart_body};
+use super::body::{shown_number, text_body, wordart_body};
+use super::bullets::Bullets;
 use super::escher::{Color, prop};
 use super::font::Fonts;
 use super::language::Language;
@@ -14,9 +15,10 @@ use super::links::{Hyperlinks, link_xml};
 use super::look::{fill_xml, geometry_xml, line_xml, recolored, shadow_xml};
 use super::media::Media;
 use super::newer::pages::Place;
-use super::newer::{Copies, Copy};
+use super::newer::{Copies, Copy, Older};
 use super::objects::Objects;
 use super::preset::{preset, text_warp};
+use super::shade::Tone;
 use super::sheet::{EMU_PER_MASTER, Placeholder as Held, Scheme, Shape};
 use super::shows::NamedShows;
 use super::sounds::Sounds;
@@ -27,7 +29,7 @@ use crate::ids::ShapeNumbers;
 
 /// The scheme colour names a binary scheme index is written as, under the colour map every
 /// converted master states.
-const SCHEME_NAMES: [&str; 8] = [
+pub(crate) const SCHEME_NAMES: [&str; 8] = [
     "bg1", "tx1", "bg2", "tx2", "accent1", "accent2", "hlink", "folHlink",
 ];
 
@@ -64,13 +66,32 @@ impl Colors<'_> {
         }
     }
 
+    /// The channels of a drawing colour; a system colour, which no scheme holds, is black.
+    pub fn channels(&self, c: Color) -> [u8; 3] {
+        match c {
+            Color::Rgb(r, g, b) => [r, g, b],
+            Color::Scheme(index) => {
+                (self.scheme().get(usize::from(index)).copied()).unwrap_or([0; 3])
+            }
+            Color::System(_) => [0; 3],
+        }
+    }
+
+    /// The channels of a text's colour.
+    pub fn letters(&self, c: TextColor) -> [u8; 3] {
+        self.channels(match c {
+            TextColor::Rgb(r, g, b) => Color::Rgb(r, g, b),
+            TextColor::Scheme(index) => Color::Scheme(index),
+        })
+    }
+
     fn scheme_color(&self, index: u8, alpha: Option<u32>) -> String {
         match self {
             Colors::Named(_) if (index as usize) < SCHEME_NAMES.len() => {
                 color_xml("a:schemeClr", SCHEME_NAMES[index as usize], alpha)
             }
             _ => {
-                let [r, g, b] = self.scheme().get(index as usize).copied().unwrap_or([0; 3]);
+                let [r, g, b] = self.channels(Color::Scheme(index));
                 rgb_xml(r, g, b, alpha)
             }
         }
@@ -204,9 +225,13 @@ pub(crate) const REL_IMAGE: &str =
 /// What writing a sheet's shapes needs from the document.
 pub(crate) struct Context<'a> {
     pub colors: Colors<'a>,
+    /// What stands behind the shapes of the page.
+    pub ground: Tone,
     pub fonts: &'a Fonts,
     /// The part name of each picture of the blip store, by one-based index.
     pub pictures: &'a [Option<String>],
+    /// The pictures that stand as bullets.
+    pub bullets: &'a Bullets,
     /// Hyperlink targets by `ExHyperlink` identifier, sorted by it: the address and the location.
     pub hyperlinks: &'a Hyperlinks,
     /// The part name of each slide by its slide identifier, sorted by it, for jump links.
@@ -438,6 +463,7 @@ fn write_shape(
     if let Some(Copy::Look {
         properties,
         picture: Some(fill),
+        ..
     }) = &copy
     {
         let played = played.unwrap_or_default();
@@ -470,13 +496,14 @@ fn write_shape(
 
     let connector = is_connector(s);
     let wordart = text_warp(s.shape_type).is_some();
-    let properties = match copy {
-        Some(Copy::Look { properties, .. }) => properties,
-        _ => format!(
-            "<p:spPr>{}{}</p:spPr>",
-            place(s, cx),
-            older_look(s, cx, rels)
-        ),
+    let (properties, words) = match copy {
+        Some(Copy::Look {
+            properties, words, ..
+        }) => (properties, words),
+        _ => {
+            let look = older_look(s, cx, rels);
+            (format!("<p:spPr>{}{look}</p:spPr>", place(s, cx)), None)
+        }
     };
     if connector && s.text.is_none() {
         let mut ends = String::new();
@@ -503,7 +530,10 @@ fn write_shape(
     } else {
         s.text
             .as_ref()
-            .map(|t| text_body(s, t, cx, rels, false))
+            .map(|t| {
+                let words = words.filter(|words| words.agrees(t));
+                text_body(s, t, words.as_ref(), cx, rels, false)
+            })
             .unwrap_or_default()
     };
     let _ = write!(
@@ -528,8 +558,12 @@ fn newer_look(s: &Shape, cx: &Context<'_>, rels: &mut Rels) -> Option<Copy> {
     if text_warp(s.shape_type).is_some() {
         return None;
     }
-    let pictured = s.shape_type == 75;
-    match cx.copies.shape(data, &place(s, cx), pictured, rels) {
+    let older = Older {
+        place: &place(s, cx),
+        pictured: s.shape_type == 75,
+        number: &shown_number(cx),
+    };
+    match cx.copies.shape(data, &older, rels) {
         Some(Copy::Sums) => None,
         Some(copy) => Some(copy),
         None => {

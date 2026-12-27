@@ -9,9 +9,11 @@
 //! deck that comes out is the model's own; writing it gives a `.pptx`.
 
 mod body;
+mod bullets;
 mod comments;
 mod crypt;
 mod document;
+mod embedded_fonts;
 mod escher;
 mod font;
 mod further;
@@ -29,6 +31,7 @@ mod objects;
 mod older_timing;
 mod preset;
 mod record;
+mod shade;
 mod sheet;
 mod shows;
 mod sounds;
@@ -36,6 +39,7 @@ mod table;
 #[cfg(test)]
 mod test_records;
 mod text;
+mod theme;
 mod timing;
 mod transition;
 mod unread;
@@ -55,10 +59,14 @@ use crate::layout_table::{
     FOOTERS, LayoutText, Placeholder, StandardLayout, at, slide_side, styled, unbulleted,
 };
 use body::style_levels;
+use bullets::Bullets;
 use comments::{Authors, comments_xml};
 use document::{Pages, Streams};
+use embedded_fonts::EmbeddedFonts;
 use escher::{Props, blip_store, prop};
 use font::Fonts;
+use further::OutlineTexts;
+use further::styles::FurtherStyles;
 use held::Held;
 pub(crate) use held::most_loaded;
 use language::Language;
@@ -69,12 +77,15 @@ use newer::Copies;
 use newer::pages::{
     LayoutCopy, PLACES, Place, ThemeCopy, footers, master_number, named_layout, own_shapes,
 };
+use newer::styles::StyleLooks;
 use objects::Objects;
 use record::{Record, kind};
+use shade::Tone;
 use sheet::{HeadersFooters, Scheme, Shape, Sheet, program_tag, read_sheet};
 use shows::{NamedShows, settings_xml};
 use sounds::Sounds;
 use text::{Defaults, LAST_TEXT_TYPE, MasterStyle, Styles, Text, read_texts};
+use theme::{Design, color_map, theme_xml};
 use timing::page_timing;
 use unread::{Left, PRESENTATION, Unread};
 use written::{Parts, Written};
@@ -91,8 +102,6 @@ const NS: &str = "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/mai
 const DECL: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n";
 const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const CT: &str = "application/vnd.openxmlformats-officedocument.";
-/// The colour map of a master whose theme is made of the older colour scheme.
-const COLOR_MAP: &str = "<p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/>";
 
 /// The scheme of a sheet that states none: PowerPoint's default colours.
 const DEFAULT_SCHEME: Scheme = [
@@ -114,11 +123,12 @@ struct ListEntry {
     texts: Vec<Arc<Text>>,
 }
 
-/// The list of kind `instance` in `doc`: 0 the slides, 1 the masters, 2 the notes pages. A page
-/// listed again is counted in `unread`.
+/// The list of kind `instance` in `doc`: 0 the slides, 1 the masters, 2 the notes pages, its texts
+/// with what `further` states for them. A page listed again is counted in `unread`.
 fn slide_list(
     doc: &Record<'_>,
     instance: u16,
+    further: &OutlineTexts,
     streams: &Streams,
     pages: &Pages<'_>,
     unread: &mut Unread,
@@ -160,10 +170,9 @@ fn slide_list(
     Ok(entries
         .into_iter()
         .map(|(mut e, records)| {
-            e.texts = read_texts(records.into_iter())
-                .into_iter()
-                .map(Arc::new)
-                .collect();
+            let mut texts = read_texts(records.into_iter());
+            further.add_to(e.slide_id, &mut texts);
+            e.texts = texts.into_iter().map(Arc::new).collect();
             e
         })
         .collect())
@@ -293,25 +302,30 @@ pub(crate) fn convert(
     let first_number = atom.and_then(|a| a.u16(32)).unwrap_or(1);
 
     let environment = doc.child(kind::ENVIRONMENT);
-    let fonts = Fonts::read(
-        environment
-            .and_then(|e| e.child(kind::FONT_COLLECTION))
-            .as_ref(),
+    let font_lists = [
+        environment.and_then(|e| e.child(kind::FONT_COLLECTION)),
         (doc.child(kind::DOC_INFO_LIST))
             .and_then(|list| program_tag(&list, "___PPT10"))
-            .and_then(|tag| tag.held().find(|r| r.kind == kind::FONT_COLLECTION_10))
-            .as_ref(),
-    );
+            .and_then(|tag| tag.held().find(|r| r.kind == kind::FONT_COLLECTION_10)),
+    ];
+    let fonts = Fonts::read(font_lists[0].as_ref(), font_lists[1].as_ref());
     // The first style of each text type, in the order they stand: the lookups find the first.
     let mut document_styles = Styles::new();
-    let defaults = environment.as_ref().map(Defaults::read).unwrap_or_default();
+    let mut defaults = environment.as_ref().map(Defaults::read).unwrap_or_default();
+    // What PowerPoint 2000 and 2002 add to the styles, those of the document under a master's own.
+    let further_styles = doc
+        .child(kind::DOC_INFO_LIST)
+        .map(|list| FurtherStyles::read(&list))
+        .unwrap_or_default();
+    defaults.add(&further_styles);
     for r in environment
         .iter()
         .flat_map(|e| e.children())
         .filter(|r| r.kind == kind::TX_MASTER_STYLE_ATOM && r.instance <= LAST_TEXT_TYPE)
     {
         if !document_styles.iter().any(|(t, _)| *t == r.instance) {
-            let style = text::read_master_style(&r);
+            let mut style = text::read_master_style(&r);
+            further_styles.add_to(r.instance, &mut style);
             document_styles.push((r.instance, Arc::new(defaults.under(r.instance, style))));
         }
     }
@@ -334,15 +348,22 @@ pub(crate) fn convert(
     drop(pictures);
     let media_names = blips.names;
     parts.push_held(blips.parts)?;
+    let marks = Bullets::read(&doc, media_names.len() + 1, &held)?;
+    parts.push_held(marks.parts)?;
     let hyperlinks = Hyperlinks::read(&doc);
 
     let mut unread = Unread::default();
+    for _ in 0..marks.unread {
+        unread.add(PRESENTATION, Left::PictureBullet);
+    }
     // The part each persist object is written as.
     let mut written: BTreeMap<u32, String> = BTreeMap::new();
     let sheets = Pages::new(&streams, &held);
-    let master_list = slide_list(&doc, 1, &streams, &sheets, &mut unread)?;
-    let slide_entries = slide_list(&doc, 0, &streams, &sheets, &mut unread)?;
-    let notes_entries = slide_list(&doc, 2, &streams, &sheets, &mut unread)?;
+    let none = OutlineTexts::default();
+    let outline = OutlineTexts::read(&doc, &held).map_err(PptxError::Limit)?;
+    let master_list = slide_list(&doc, 1, &none, &streams, &sheets, &mut unread)?;
+    let slide_entries = slide_list(&doc, 0, &outline, &streams, &sheets, &mut unread)?;
+    let notes_entries = slide_list(&doc, 2, &none, &streams, &sheets, &mut unread)?;
 
     // Main masters: each a slide master with its theme; title masters become their main
     // master's title layout.
@@ -368,9 +389,12 @@ pub(crate) fn convert(
         copies.join(&mut sheet.shapes);
         if container.kind == kind::MAIN_MASTER {
             let mut styles = document_styles.clone();
-            for (ty, st) in mem::take(&mut sheet.styles) {
+            let own_further = FurtherStyles::read(&container);
+            for (ty, mut style) in mem::take(&mut sheet.styles) {
                 styles.retain(|(t, _)| *t != ty);
-                styles.push((ty, Arc::new(defaults.under(ty, st))));
+                further_styles.add_to(ty, &mut style);
+                own_further.add_to(ty, &mut style);
+                styles.push((ty, Arc::new(defaults.under(ty, style))));
             }
             let (copied, unread) = copies.layouts(&container);
             unread_copies += unread;
@@ -611,12 +635,9 @@ pub(crate) fn convert(
         if theme.is_none() && page.is_some_and(|page| page.child(kind::THEME).is_some()) {
             unread_copies += 1;
         }
-        let color_map = theme
-            .as_ref()
-            .map_or(COLOR_MAP, |theme| &theme.color_map)
-            .to_string();
+        let color_map = color_map_of(theme.as_ref(), &m.scheme);
         push_theme(&mut parts, &mut content_types, &theme_name, theme, || {
-            theme_xml(&m.scheme, &fonts, &m.styles)
+            theme_xml(&m.sheet.design, &m.scheme, &fonts, &m.styles)
         })?;
         let mut rels = Rels::default();
         let mut layout_ids = String::new();
@@ -639,10 +660,14 @@ pub(crate) fn convert(
             false,
         );
         let stop = parts.stop(&name);
+        let colors = Colors::Named(&m.scheme);
+        let ground = Tone::of_page(m.sheet.background.as_ref(), &colors);
         let mut cx = Context {
-            colors: Colors::Named(&m.scheme),
+            colors,
+            ground,
             fonts: &fonts,
             pictures: &media_names,
+            bullets: &marks.bullets,
             hyperlinks: &hyperlinks,
             slide_parts: &slide_parts,
             styles: &m.styles,
@@ -673,11 +698,18 @@ pub(crate) fn convert(
         let motion = motion_xml(pages.get(&name), &m.sheet, &cx, &mut rels);
         stop.refuse(&cx, &name)?;
         unread.take(&name, &cx.left);
-        let style = |types: &[u16]| {
+        let looks = styles_of(
+            page,
+            kind::TEXT_STYLES,
+            &copies,
+            &mut unread_copies,
+            &mut rels,
+        );
+        let mut style = |types: &[u16]| {
             types
                 .iter()
                 .find_map(|t| m.styles.iter().find(|(ty, _)| ty == t))
-                .map(|(_, s)| style_levels(s, &cx))
+                .map(|(ty, s)| style_levels(s, looks.looks(*ty), &cx, &mut rels))
                 .unwrap_or_default()
         };
         let xml = format!(
@@ -709,9 +741,11 @@ pub(crate) fn convert(
                     copy, composite, ..
                 } => {
                     let cx = Context {
-                        colors: Colors::Named(&m.scheme),
+                        colors,
+                        ground,
                         fonts: &fonts,
                         pictures: &media_names,
+                        bullets: &marks.bullets,
                         hyperlinks: &hyperlinks,
                         slide_parts: &slide_parts,
                         styles: m.styles_of(i),
@@ -817,12 +851,9 @@ pub(crate) fn convert(
         let theme = streams
             .object(notes_master_ref)
             .and_then(|page| copies.theme(&page, &scheme));
-        let notes_color_map = theme
-            .as_ref()
-            .map_or(COLOR_MAP, |theme| &theme.color_map)
-            .to_string();
+        let notes_color_map = color_map_of(theme.as_ref(), &scheme);
         push_theme(&mut parts, &mut content_types, &theme_name, theme, || {
-            theme_xml(&scheme, &fonts, &masters[0].styles)
+            theme_xml(&Design::default(), &scheme, &fonts, &masters[0].styles)
         })?;
         let mut rels = Rels::default();
         rels.add(
@@ -831,10 +862,14 @@ pub(crate) fn convert(
             false,
         );
         let stop = parts.stop("ppt/notesMasters/notesMaster1.xml");
+        let colors = Colors::Named(&scheme);
+        let ground = notes_master.as_ref().and_then(|n| n.background.as_ref());
         let cx = Context {
-            colors: Colors::Named(&scheme),
+            colors,
+            ground: Tone::of_page(ground, &colors),
             fonts: &fonts,
             pictures: &media_names,
+            bullets: &marks.bullets,
             hyperlinks: &hyperlinks,
             slide_parts: &slide_parts,
             styles: &masters[0].styles,
@@ -862,11 +897,14 @@ pub(crate) fn convert(
             stop.refuse(&cx, "ppt/notesMasters/notesMaster1.xml")?;
             unread.take("ppt/notesMasters/notesMaster1.xml", &cx.left);
         }
+        let page = streams.object(notes_master_ref);
+        let kind = kind::NOTES_TEXT_STYLES;
+        let looks = styles_of(page.as_ref(), kind, &copies, &mut unread_copies, &mut rels);
         let notes_style = masters[0]
             .styles
             .iter()
             .find(|(t, _)| *t == 2)
-            .map(|(_, s)| style_levels(s, &cx))
+            .map(|(ty, s)| style_levels(s, looks.looks(*ty), &cx, &mut rels))
             .unwrap_or_default();
         let name = "ppt/notesMasters/notesMaster1.xml".to_string();
         if notes_master.is_some() {
@@ -918,11 +956,19 @@ pub(crate) fn convert(
             Some(s) => Colors::Resolved(s),
             None => Colors::Named(&master.scheme),
         };
+        // A slide on its master's ground shows it in the colours of its own scheme.
+        let ground = if slide.follow_master_background {
+            &master.sheet.background
+        } else {
+            &slide.background
+        };
         let stop = parts.stop(&name);
         let mut cx = Context {
             colors,
+            ground: Tone::of_page(ground.as_ref(), &colors),
             fonts: &fonts,
             pictures: &media_names,
+            bullets: &marks.bullets,
             hyperlinks: &hyperlinks,
             slide_parts: &slide_parts,
             styles: master.styles_of(*layout_index),
@@ -1067,10 +1113,13 @@ pub(crate) fn convert(
     }
 
     let stop = parts.stop("ppt/presentation.xml");
+    let colors = Colors::Named(&masters[0].scheme);
     let default_cx = Context {
-        colors: Colors::Named(&masters[0].scheme),
+        colors,
+        ground: Tone::of_page(None, &colors),
         fonts: &fonts,
         pictures: &media_names,
+        bullets: &marks.bullets,
         hyperlinks: &hyperlinks,
         slide_parts: &slide_parts,
         styles: &masters[0].styles,
@@ -1095,7 +1144,7 @@ pub(crate) fn convert(
         .styles
         .iter()
         .find(|(t, _)| *t == 4)
-        .map(|(_, s)| style_levels(s, &default_cx))
+        .map(|(_, s)| style_levels(s, &[], &default_cx, &mut presentation_rels))
         .unwrap_or_default();
     if let Some(tag) = doc
         .child(kind::DOC_INFO_LIST)
@@ -1135,6 +1184,17 @@ pub(crate) fn convert(
     for _ in 0..unread_copies {
         unread.add(PRESENTATION, Left::NewerCopy);
     }
+    let embedded = EmbeddedFonts::read(&font_lists, &mut presentation_rels);
+    for (part, data) in embedded.parts {
+        parts.push(&part, data)?;
+    }
+    for _ in 0..embedded.unread {
+        unread.add(PRESENTATION, Left::EmbeddedFont);
+    }
+    let (font_list, carries_fonts) = match embedded.list {
+        list if list.is_empty() => (list, ""),
+        list => (list, " embedTrueTypeFonts=\"1\""),
+    };
     let custom_shows = shows.xml(&slide_rels, &default_cx);
     stop.refuse(&default_cx, "ppt/presentation.xml")?;
     let first = if first_number == 1 {
@@ -1143,7 +1203,7 @@ pub(crate) fn convert(
         format!(" firstSlideNum=\"{first_number}\"")
     };
     let presentation = format!(
-        "{DECL}<p:presentation {NS}{first} saveSubsetFonts=\"1\"><p:sldMasterIdLst>{master_ids}</p:sldMasterIdLst>{notes_master_ids}{}<p:sldSz cx=\"{width}\" cy=\"{height}\"/><p:notesSz cx=\"{notes_w}\" cy=\"{notes_h}\"/>{custom_shows}<p:defaultTextStyle><a:defPPr><a:defRPr{}/></a:defPPr>{default_style}</p:defaultTextStyle></p:presentation>",
+        "{DECL}<p:presentation {NS}{first}{carries_fonts} saveSubsetFonts=\"1\"><p:sldMasterIdLst>{master_ids}</p:sldMasterIdLst>{notes_master_ids}{}<p:sldSz cx=\"{width}\" cy=\"{height}\"/><p:notesSz cx=\"{notes_w}\" cy=\"{notes_h}\"/>{font_list}{custom_shows}<p:defaultTextStyle><a:defPPr><a:defRPr{}/></a:defPPr>{default_style}</p:defaultTextStyle></p:presentation>",
         if slide_ids.is_empty() {
             String::new()
         } else {
@@ -1174,7 +1234,11 @@ pub(crate) fn convert(
     );
     let mut extensions: Vec<&str> = parts
         .names()
-        .filter(|n| n.starts_with("ppt/media/") || n.starts_with("ppt/embeddings/"))
+        .filter(|n| {
+            ["ppt/media/", "ppt/embeddings/", "ppt/fonts/"]
+                .iter()
+                .any(|folder| n.starts_with(folder))
+        })
         .filter_map(|n| n.rsplit('.').next())
         .collect();
     extensions.sort_unstable();
@@ -1195,6 +1259,7 @@ pub(crate) fn convert(
             "aiff" => "audio/x-aiff",
             "mid" => "audio/mid",
             "mp3" => "audio/mpeg",
+            "fntdata" => "application/x-fontdata",
             "bin" => "application/vnd.openxmlformats-officedocument.oleObject",
             _ => "application/octet-stream",
         };
@@ -1531,6 +1596,32 @@ fn placeholder_rects(sheet: &Sheet) -> Rects {
     rects
 }
 
+/// How the letters of the text styles of the master `page` look by their newer copy, a record of
+/// type `kind`; one that cannot be read is counted in `unread`.
+fn styles_of(
+    page: Option<&Record<'_>>,
+    kind: u16,
+    copies: &Copies,
+    unread: &mut usize,
+    rels: &mut Rels,
+) -> StyleLooks {
+    let Some(atom) = page.and_then(|page| page.child(kind)) else {
+        return StyleLooks::default();
+    };
+    copies.styles(&atom, rels).unwrap_or_else(|| {
+        *unread += 1;
+        StyleLooks::default()
+    })
+}
+
+/// The `p:clrMap` of a master: the copy's, or the one the older colour scheme needs.
+fn color_map_of(copy: Option<&ThemeCopy>, scheme: &Scheme) -> String {
+    copy.map_or_else(
+        || format!("<p:clrMap {}/>", color_map(scheme)),
+        |theme| theme.color_map.clone(),
+    )
+}
+
 /// Adds the theme `name`: the newer copy of it, else the one `made` of the older colour scheme.
 fn push_theme(
     parts: &mut Written<'_>,
@@ -1739,92 +1830,5 @@ fn headers_footers_xml(
             "<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{name} {number}\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"{ty}\" sz=\"{size}\" idx=\"{idx}\"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p>{content}<a:endParaRPr lang=\"en-US\"/></a:p></p:txBody></p:sp>"
         );
         number += 1;
-    }
-}
-
-/// A colour channel in linear light.
-fn linear(c: u8) -> f64 {
-    let v = f64::from(c) / 255.0;
-    if v <= 0.04045 {
-        v / 12.92
-    } else {
-        libm::pow((v + 0.055) / 1.055, 2.4)
-    }
-}
-
-/// A linear-light channel back in sRGB.
-fn encoded(v: f64) -> u8 {
-    let v = v.clamp(0.0, 1.0);
-    let s = if v <= 0.003_130_8 {
-        v * 12.92
-    } else {
-        1.055 * libm::pow(v, 1.0 / 2.4) - 0.055
-    };
-    (s * 255.0).round() as u8
-}
-
-/// The fifth accent PowerPoint derives from a binary scheme's fill colour: 40% of the way to
-/// white in linear light.
-fn toward_white(c: [u8; 3]) -> [u8; 3] {
-    c.map(|v| encoded(linear(v) + 0.4 * (1.0 - linear(v))))
-}
-
-/// The sixth accent PowerPoint derives from a binary scheme's accent colour: 80% of it in
-/// linear light.
-fn darker(c: [u8; 3]) -> [u8; 3] {
-    c.map(|v| encoded(linear(v) * 0.8))
-}
-
-fn hex([r, g, b]: [u8; 3]) -> String {
-    format!("<a:srgbClr val=\"{r:02X}{g:02X}{b:02X}\"/>")
-}
-
-/// A theme with the master's colour scheme and the title and body fonts of its text styles.
-fn theme_xml(scheme: &Scheme, fonts: &Fonts, styles: &[(u16, Arc<MasterStyle>)]) -> String {
-    let c = |i: usize| {
-        let [r, g, b] = scheme[i];
-        format!("<a:srgbClr val=\"{r:02X}{g:02X}{b:02X}\"/>")
-    };
-    let face = |ty: u16, fallback: &str| {
-        styles
-            .iter()
-            .find(|(t, _)| *t == ty)
-            .and_then(|(_, s)| s.levels.first())
-            .and_then(|(_, ch)| ch.font)
-            .and_then(|f| fonts.own(f))
-            .filter(|f| !f.typeface.is_empty())
-            .map_or_else(|| fallback.to_string(), |f| f.typeface.clone())
-    };
-    let major = esc(&face(0, "Arial"));
-    let minor = esc(&face(1, "Arial"));
-    format!(
-        "{DECL}<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Office Theme\"><a:themeElements><a:clrScheme name=\"Converted\"><a:dk1>{}</a:dk1><a:lt1>{}</a:lt1><a:dk2>{}</a:dk2><a:lt2>{}</a:lt2><a:accent1>{}</a:accent1><a:accent2>{}</a:accent2><a:accent3>{}</a:accent3><a:accent4>{}</a:accent4><a:accent5>{}</a:accent5><a:accent6>{}</a:accent6><a:hlink>{}</a:hlink><a:folHlink>{}</a:folHlink></a:clrScheme><a:fontScheme name=\"Converted\"><a:majorFont><a:latin typeface=\"{major}\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/></a:majorFont><a:minorFont><a:latin typeface=\"{minor}\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/></a:minorFont></a:fontScheme><a:fmtScheme name=\"Office\"><a:fillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w=\"9525\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:ln><a:ln w=\"25400\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:ln><a:ln w=\"38100\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>",
-        c(1),
-        c(0),
-        c(3),
-        c(2),
-        c(4),
-        c(5),
-        hex(scheme[0]),
-        hex(scheme[1]),
-        hex(toward_white(scheme[4])),
-        hex(darker(scheme[5])),
-        c(6),
-        c(7),
-    )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_derived_accents_are_the_ones_powerpoint_writes() {
-        // PowerPoint 16.114's own conversions of Apache POI's text_shapes.ppt and
-        // with_textbox.ppt.
-        assert_eq!(toward_white([0xBB, 0xE0, 0xE3]), [0xDA, 0xED, 0xEF]);
-        assert_eq!(toward_white([0x00, 0xCC, 0x99]), [0xAA, 0xE2, 0xCA]);
-        assert_eq!(darker([0x33, 0x33, 0x99]), [0x2D, 0x2D, 0x8A]);
-        assert_eq!(darker([0x33, 0x33, 0xCC]), [0x2D, 0x2D, 0xB9]);
     }
 }

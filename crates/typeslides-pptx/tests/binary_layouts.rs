@@ -166,3 +166,31 @@ fn the_newer_theme_and_layouts_of_a_deck_are_the_ones_powerpoint_reads() {
         assert_eq!(pages(&ours), pages(&powerpoint), "{name}");
     }
 }
+
+/// The names, the colours and the further colour schemes of the theme of the first slide master,
+/// with the colour map of the master.
+fn design(zip: &[u8]) -> [String; 4] {
+    let theme = part(zip, "ppt/theme/theme1.xml");
+    let master = part(zip, "ppt/slideMasters/slideMaster1.xml");
+    let first = |xml: &str, tag: &str| {
+        let found = elements(xml, tag).into_iter().next();
+        found.unwrap_or_default().to_string()
+    };
+    let map = first(&master, "p:clrMap");
+    [
+        attribute(&first(&theme, "a:theme"), "name").to_string(),
+        first(&theme, "a:clrScheme"),
+        first(&theme, "a:extraClrSchemeLst"),
+        map.split('>').next().unwrap_or_default().to_string(),
+    ]
+}
+
+#[test]
+fn a_design_offers_the_colour_schemes_powerpoint_reads_under_the_names_it_gives_them() {
+    for name in ["bullets", "backgrounds", "slide_master", "with_textbox"] {
+        let (ours, theirs) = conversions(name);
+        let expected = design(&theirs);
+        assert!(expected[2].contains("bg1=\"dk2\""), "{name}: {expected:?}");
+        assert_eq!(design(&ours), expected, "{name}");
+    }
+}

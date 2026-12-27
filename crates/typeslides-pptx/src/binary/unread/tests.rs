@@ -226,9 +226,9 @@ fn containers_nested_deeper_than_a_thread_s_stack_are_walked() {
     let mut nested = Vec::new();
     for i in 0..depth {
         nested.extend(0xFu16.to_le_bytes());
-        nested.extend(0x07F8u16.to_le_bytes());
+        nested.extend(kind::DGG_CONTAINER.to_le_bytes());
         nested.extend(u32::try_from((depth - i - 1) * 8).unwrap().to_le_bytes());
     }
     assert!(Record::read(&nested).is_some());
-    assert_eq!(told(&[], &[tagged("___PPT10", &[nested])]), []);
+    assert_eq!(told(&[container(kind::DRAWING_GROUP, &[nested])], &[]), []);
 }

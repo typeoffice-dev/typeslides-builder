@@ -18,12 +18,14 @@ Apache-2.0) that `crates/typeslides-pptx/tests/binary.rs` reads:
 
 Decks PowerPoint for Mac 16.114 saved in the older format, without the copies newer versions put
 beside their shapes. `testing/powerpoint-probes/binary-ppt/make_decks.py` writes the ones of tables,
-objects and shows; those of transitions and animations state their effects as the probes
+marks, objects and shows; those of transitions and animations state their effects as the probes
 `transitions`, `animation-xml`, `layout-text` and `time-dials` do:
 
 | Deck | What it carries |
 | --- | --- |
 | `tables.ppt` | tables: cells merged both ways, borders of their own, a table style, texts in cells |
+| `marks.ppt`, `marks-in-outline.ppt` | numbers of every scheme, pictures and characters before the paragraphs of a slide master, of placeholders and of a text box; in the second the texts of the placeholders stand in the outline (`outline_texts.py` of the probe) |
+| `number-fonts.ppt` | `marks.ppt` with the bullets of the body text left in the text's font and each number given one of three fonts of its own (`number_fonts.py` of the probe) |
 | `transitions.ppt` | every slide transition in every direction, with a sound, by a click and after a time |
 | `builds.ppt` | texts that appear a paragraph at a time, by every level, in reverse and with their shape |
 | `emphases.ppt` | the emphasis effects |

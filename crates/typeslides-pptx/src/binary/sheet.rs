@@ -6,11 +6,12 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use super::escher::{Props, ShapeRecord, prop};
-use super::further::add_further;
+use super::further::Further;
 use super::links::{Interactive, TextLinks};
 use super::older_timing::Animation;
 use super::record::{Record, kind};
 use super::text::{LAST_TEXT_TYPE, MasterStyle, Text, read_master_style, read_texts};
+use super::theme::{self, Design};
 use super::transition::Transition;
 
 /// EMU per master unit: a master unit is 1/576 inch.
@@ -70,6 +71,8 @@ pub(crate) struct Shape {
 pub(crate) struct Sheet {
     pub shapes: Vec<Shape>,
     pub scheme: Option<Scheme>,
+    /// The name and the further colour schemes of a main master.
+    pub design: Design,
     pub background: Option<Props>,
     /// `SlideAtom` fields: layout geometry, master identifier, notes identifier, flags.
     pub geom: i32,
@@ -189,14 +192,8 @@ pub(crate) fn read_sheet(container: &Record<'_>, outline: &[Arc<Text>]) -> Sheet
     sheet.scheme = container
         .children()
         .find(|r| r.kind == kind::COLOR_SCHEME_ATOM && r.instance == 1)
-        .and_then(|r| {
-            let mut s = [[0u8; 3]; 8];
-            for (i, c) in s.iter_mut().enumerate() {
-                let d = r.data.get(i * 4..i * 4 + 3)?;
-                *c = [d[0], d[1], d[2]];
-            }
-            Some(s)
-        });
+        .and_then(|r| theme::scheme(&r));
+    sheet.design = Design::read(container);
     if let Some(info) = container.child(kind::SLIDE_SHOW_SLIDE_INFO_ATOM) {
         let flags = info.u16(10).unwrap_or(0);
         sheet.hidden = flags & 0x4 != 0;
@@ -412,7 +409,12 @@ fn read_shape(
         }
     }
     if let (Some(text), Some(data)) = (text.as_mut(), &s.client_data) {
-        add_further(text, data);
+        let further = Further::of_shape(data);
+        // The text is shared with the outline: the shape changes a copy of its own, the one case a
+        // shared text is copied.
+        if !further.is_empty() {
+            further.add_to(Arc::make_mut(text));
+        }
     }
     let hidden = props.flag(prop::GROUP_BOOLEANS, 1).unwrap_or(false);
     Some(Shape {

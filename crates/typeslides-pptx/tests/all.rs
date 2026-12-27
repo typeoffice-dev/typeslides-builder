@@ -14,6 +14,7 @@ mod binary_contents;
 mod binary_layouts;
 mod binary_limits;
 mod binary_tables;
+mod binary_texts;
 mod chart_parts;
 mod chart_ranges;
 mod chart_workbook;

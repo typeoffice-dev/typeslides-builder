@@ -4,6 +4,7 @@
 use std::cell::{Cell, RefCell};
 
 use super::DEFAULT_SCHEME;
+use super::bullets::Bullets;
 use super::font::Fonts;
 use super::language::Language;
 use super::links::Hyperlinks;
@@ -11,6 +12,7 @@ use super::media::Media;
 use super::newer::Copies;
 use super::objects::Objects;
 use super::record::kind;
+use super::shade::Tone;
 use super::shows::NamedShows;
 use super::sounds::Sounds;
 use super::xml::{Colors, Context};
@@ -65,6 +67,7 @@ pub(crate) fn tagged(name: &str, records: &[Vec<u8>]) -> Vec<u8> {
 #[derive(Default)]
 pub(crate) struct Listed<'a> {
     pub fonts: Fonts,
+    pub bullets: Bullets,
     pub hyperlinks: Hyperlinks,
     pub objects: Objects,
     pub media: Media,
@@ -80,8 +83,10 @@ impl Listed<'_> {
         self.table_steps.set(cap);
         Context {
             colors: Colors::Named(&DEFAULT_SCHEME),
+            ground: Tone::of_page(None, &Colors::Named(&DEFAULT_SCHEME)),
             fonts: &self.fonts,
             pictures: &[],
+            bullets: &self.bullets,
             hyperlinks: &self.hyperlinks,
             slide_parts: &[],
             styles: &[],

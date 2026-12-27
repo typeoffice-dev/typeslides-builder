@@ -25,6 +25,7 @@ fn written(text: &str, more: &[Vec<u8>], language: Language) -> String {
     text_body(
         &Shape::default(),
         &texts[0],
+        None,
         &cx,
         &mut Rels::default(),
         true,

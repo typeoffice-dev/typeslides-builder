@@ -8,7 +8,9 @@
 //! in the picture's place.
 
 pub(crate) mod pages;
+pub(crate) mod styles;
 mod whole;
+pub(crate) mod words;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -29,6 +31,7 @@ use crate::assemble::content_type;
 use crate::diagram_drawing;
 use crate::disassemble::{RawRel, parse_rels, rels_name};
 use crate::merge::rename_ids;
+use words::Words;
 
 /// The most entries of one copy's package: PowerPoint writes a dozen.
 const ENTRIES: u64 = 256;
@@ -57,13 +60,26 @@ const KINDS: [&str; 7] = [
 /// What the types of the relationships of a strict file begin with.
 const STRICT: &str = "http://purl.oclc.org/ooxml/officeDocument/relationships/";
 
+/// What a copy has to be told of the older shape beside it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Older<'a> {
+    /// The place, as its `a:xfrm`.
+    pub place: &'a str,
+    /// Whether the older format holds a picture of the shape.
+    pub pictured: bool,
+    /// What a field for the number of the slide shows on this page.
+    pub number: &'a str,
+}
+
 /// How a shape of the older format looks by its newer copy.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Copy {
-    /// The shape's `p:spPr` with the place it was given, and the fill of a picture.
+    /// The shape's `p:spPr` with the place it was given, the fill of a picture, and how the text
+    /// looks.
     Look {
         properties: String,
         picture: Option<String>,
+        words: Option<Words>,
     },
     /// A shape with its text, which the older format holds as a picture.
     Shape { properties: String, text: String },
@@ -71,6 +87,21 @@ pub(crate) enum Copy {
     Frame(String),
     /// Check sums of the older description alone: the older format holds the shape whole.
     Sums,
+}
+
+/// Gives the slide number fields of `text` the number `shown`: a copy holds blanks for letters.
+fn number_fields(text: &mut a::TextBody, shown: &str) {
+    for piece in text
+        .p
+        .iter_mut()
+        .flat_map(|paragraph| &mut paragraph.choice)
+    {
+        if let a::TextParagraphChoiceChoice::Fld(field) = piece
+            && field.type_.as_deref() == Some("slidenum")
+        {
+            field.t = Some(shown.to_string());
+        }
+    }
 }
 
 /// What the copies add to the package.
@@ -202,10 +233,13 @@ impl Copies {
         self.linked(&opened, &part, write_fragment(&background, "p:bg"), rels)
     }
 
-    /// How the shape whose copy is `data` looks at `place` (its `a:xfrm`), with the parts it names
-    /// added to the package. `pictured` says that the older format holds a picture. None when the
-    /// copy holds no shape a page can hold; the older shape stands then.
-    pub fn shape(&self, data: &[u8], place: &str, pictured: bool, rels: &mut Rels) -> Option<Copy> {
+    /// How the shape whose copy is `data` looks where the older one stands, with the parts it names
+    /// added to the package. None when the copy holds no shape a page can hold; the older shape
+    /// stands then.
+    pub fn shape(&self, data: &[u8], older: &Older<'_>, rels: &mut Rels) -> Option<Copy> {
+        let Older {
+            place, pictured, ..
+        } = *older;
         let opened = self.open(data)?;
         if let Some((part, xml)) = opened.main("/graphicFrameDoc") {
             if !pictured {
@@ -222,6 +256,7 @@ impl Copies {
             return Some(Copy::Look {
                 properties: self.linked(&opened, &part, properties, rels)?,
                 picture: Some(self.linked(&opened, &part, fill, rels)?),
+                words: None,
             });
         }
         if let Some((part, xml)) = opened.main("/connectorXml") {
@@ -230,6 +265,7 @@ impl Copies {
             return Some(Copy::Look {
                 properties: self.linked(&opened, &part, properties, rels)?,
                 picture: None,
+                words: None,
             });
         }
         let Some((part, xml)) = opened.main("/shapeXml") else {
@@ -240,14 +276,25 @@ impl Copies {
         let shape: p::Shape = read_part(xml).ok()?;
         let properties = self.linked(&opened, &part, placed(*shape.sp_pr?, place), rels)?;
         if !pictured {
+            let mut linked = |xml: String| {
+                if named(&xml).is_empty() {
+                    return Some(xml);
+                }
+                self.linked(&opened, &part, xml, rels)
+            };
+            let words = (shape.tx_body.as_deref()).and_then(|text| Words::of(text, &mut linked));
             return Some(Copy::Look {
                 properties,
                 picture: None,
+                words,
             });
         }
         let text = shape
             .tx_body
-            .map(|text| write_fragment(&*text, "p:txBody"))
+            .map(|mut text| {
+                number_fields(&mut text, older.number);
+                write_fragment(&*text, "p:txBody")
+            })
             .unwrap_or_default();
         Some(Copy::Shape {
             properties,
