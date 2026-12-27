@@ -35,8 +35,9 @@ pub(crate) struct Arrangement {
 ///
 /// The slide list's order stands. A section begins at its first slide there; every slide after
 /// it that begins no other section stands in it too, whether the list names it elsewhere or
-/// nowhere. The slides before the first beginning stand in the first section. A section that
-/// names no slide holds none and follows the one before it in the section list. A list that
+/// nowhere. A first slide no section names begins the first section of the list. A section no
+/// slide begins holds none and stays before the section after it in the section list, or last
+/// when no section after it holds a slide. A list that
 /// names one slide twice is no section list: PowerPoint repairs the presentation by taking all
 /// its sections out, and keeps every slide.
 pub(crate) fn arrange(ids: &[Option<i64>], sections: &[Vec<Option<i64>>]) -> Arrangement {
@@ -71,11 +72,15 @@ pub(crate) fn arrange(ids: &[Option<i64>], sections: &[Vec<Option<i64>>]) -> Arr
     // Where each section with slides begins, in the order they begin.
     let mut begun = vec![false; sections.len()];
     let mut begins: Vec<(usize, usize)> = Vec::new();
-    for (place, section) in section_of.iter().enumerate() {
-        let Some(at) = *section else { continue };
+    for (place, named) in section_of.iter().enumerate() {
+        let at = match named {
+            Some(at) => *at,
+            None if begins.is_empty() => 0,
+            None => continue,
+        };
         if !begun[at] {
             begun[at] = true;
-            begins.push((at, if begins.is_empty() { 0 } else { place }));
+            begins.push((at, place));
         }
     }
     let ends = begins.iter().skip(1).map(|(_, from)| *from);
@@ -85,24 +90,26 @@ pub(crate) fn arrange(ids: &[Option<i64>], sections: &[Vec<Option<i64>>]) -> Arr
         arranged.runs.push((at, to - from));
     }
     arranged.reordered = !begins.is_sorted();
-    with_empty_sections(&mut arranged.runs, &begun, ids.len());
+    with_empty_sections(&mut arranged.runs, &begun);
     arranged
 }
 
-/// Puts the sections no slide begins into `runs`, each after the section before it in the
-/// section list; when no section has a slide, the first one holds all `slides`.
-fn with_empty_sections(runs: &mut Vec<(usize, usize)>, begun: &[bool], slides: usize) {
-    if runs.is_empty() {
-        runs.extend((0..begun.len()).map(|at| (at, if at == 0 { slides } else { 0 })));
-        return;
-    }
+/// Puts the sections no slide begins into `runs`, each before the section after it in the
+/// section list, and those behind the last section with slides at the end.
+fn with_empty_sections(runs: &mut Vec<(usize, usize)>, begun: &[bool]) {
+    let empties_before = |at: usize| {
+        let first = begun[..at]
+            .iter()
+            .rposition(|&b| b)
+            .map_or(0, |last| last + 1);
+        (first..at).map(|empty| (empty, 0))
+    };
     let held = std::mem::take(runs);
-    let empties_after = |at: usize| (at..begun.len()).take_while(|&next| !begun[next]);
-    runs.extend(empties_after(0).map(|at| (at, 0)));
     for (at, count) in held {
+        runs.extend(empties_before(at));
         runs.push((at, count));
-        runs.extend(empties_after(at + 1).map(|next| (next, 0)));
     }
+    runs.extend(empties_before(begun.len()));
 }
 
 #[cfg(test)]

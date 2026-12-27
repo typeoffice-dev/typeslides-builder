@@ -22,6 +22,9 @@ fn cut(slides: &[i64], sections: &[&[i64]]) -> (String, Arrangement) {
     (cut.join(" "), arranged)
 }
 
+/// A deck of the probe: its name, its slide list, its sections and what PowerPoint wrote.
+type Case<'a> = (&'a str, &'a [i64], &'a [&'a [i64]], &'a str);
+
 const IN_ORDER: [i64; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /// Every expectation is what PowerPoint 16.114 wrote for the deck of the same name
@@ -104,6 +107,114 @@ fn the_slide_list_gives_the_order_and_a_section_begins_at_its_first_slide() {
         ),
     ] {
         assert_eq!(cut(&slides, &sections).0, expected, "{name}");
+    }
+}
+
+#[test]
+fn an_empty_section_stays_and_a_first_slide_in_none_begins_the_first_section() {
+    let three = [2, 6, 7, 1, 4, 5, 8, 3];
+    let four = [5, 3, 1, 8, 7, 4, 6, 2];
+    let seven = [2, 7, 8, 5, 1, 6, 4, 3];
+    let eight = [6, 3, 4, 5, 1, 8, 2, 7];
+    let nine = [4, 7, 5, 1, 8, 2, 3, 6];
+    let eleven = [3, 7, 1, 2, 6, 5, 4, 8];
+    let cases: &[Case] = &[
+        (
+            "empty-first",
+            &IN_ORDER,
+            &[&[], &[1, 2, 3], &[4, 5, 6], &[7, 8]],
+            "A: B:1,2,3 C:4,5,6 D:7,8",
+        ),
+        (
+            "empty-middle",
+            &IN_ORDER,
+            &[&[1, 2, 3], &[], &[4, 5, 6], &[7, 8]],
+            "A:1,2,3 B: C:4,5,6 D:7,8",
+        ),
+        (
+            "empty-last",
+            &IN_ORDER,
+            &[&[1, 2, 3], &[4, 5, 6], &[7, 8], &[]],
+            "A:1,2,3 B:4,5,6 C:7,8 D:",
+        ),
+        (
+            "unknown-alone",
+            &IN_ORDER,
+            &[&[1, 2, 3], &[99], &[4, 5, 6], &[7, 8]],
+            "A:1,2,3 B: C:4,5,6 D:7,8",
+        ),
+        ("empty-all", &IN_ORDER, &[&[], &[]], "A:1,2,3,4,5,6,7,8 B:"),
+        ("empty-one", &IN_ORDER, &[&[]], "A:1,2,3,4,5,6,7,8"),
+        ("no-slide", &[], &[&[], &[]], "A: B:"),
+        (
+            "mixed-0",
+            &IN_ORDER,
+            &[&[5], &[4, 7], &[3], &[2], &[6], &[8]],
+            "A:1 D:2 C:3 B:4,5 E:6,7 F:8",
+        ),
+        (
+            "mixed-2",
+            &IN_ORDER,
+            &[&[2], &[3, 6, 8], &[7]],
+            "A:1,2 B:3,4,5,6 C:7,8",
+        ),
+        (
+            "mixed-3",
+            &three,
+            &[&[2, 6], &[7], &[1], &[4, 5], &[8, 98], &[]],
+            "A:2,6 B:7 C:1 D:4,5 E:8,3 F:",
+        ),
+        (
+            "mixed-4",
+            &four,
+            &[&[8, 6], &[4, 1, 3], &[2, 91, 7]],
+            "A:5 B:3,1,8 C:7,4,6,2",
+        ),
+        (
+            "mixed-5",
+            &IN_ORDER,
+            &[&[1], &[5, 6], &[8]],
+            "A:1,2,3,4 B:5,6,7 C:8",
+        ),
+        (
+            "mixed-6",
+            &IN_ORDER,
+            &[&[1], &[], &[3], &[], &[5, 8], &[91, 2, 7]],
+            "A:1 F:2 B: C:3,4 D: E:5,6,7,8",
+        ),
+        (
+            "mixed-7",
+            &seven,
+            &[&[8, 91], &[3, 7], &[98, 1, 2]],
+            "C:2 B:7 A:8,5,1,6,4,3",
+        ),
+        (
+            "mixed-8",
+            &eight,
+            &[&[6, 8], &[94], &[5], &[3, 4, 1, 7]],
+            "A:6 D:3,4 B: C:5,1,8,2,7",
+        ),
+        (
+            "mixed-9",
+            &nine,
+            &[&[4, 7], &[1, 8], &[6]],
+            "A:4,7,5 B:1,8,2,3 C:6",
+        ),
+        (
+            "mixed-10",
+            &IN_ORDER,
+            &[&[8, 2, 1], &[7, 3, 6, 4], &[97]],
+            "A:1,2 B:3,4,5,6,7,8 C:",
+        ),
+        (
+            "mixed-11",
+            &eleven,
+            &[&[7, 97, 95], &[1, 2], &[6, 5], &[]],
+            "A:3,7 B:1,2 C:6,5,4,8 D:",
+        ),
+    ];
+    for (name, slides, sections, expected) in cases {
+        assert_eq!(cut(slides, sections).0, *expected, "{name}");
     }
 }
 
