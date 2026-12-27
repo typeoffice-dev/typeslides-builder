@@ -115,6 +115,8 @@ mod follow_tests;
 #[cfg(test)]
 mod graphic_tests;
 #[cfg(test)]
+mod growth_tests;
+#[cfg(test)]
 mod input_tests;
 #[cfg(test)]
 mod link_tests;
