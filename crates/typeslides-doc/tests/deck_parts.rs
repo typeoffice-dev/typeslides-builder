@@ -197,28 +197,36 @@ fn a_command_to_a_bookmark_its_video_does_not_have_is_no_deck_to_write() {
         "<p14:extLst>",
         r#"<p14:bmkLst><p14:bmk name="two" time="2000"/></p14:bmkLst><p14:extLst>"#,
     );
-    let playing_from = |bookmark: &str| {
+    // A slide whose effects a bookmark starts as well is saved with its timing in alternate content.
+    let started = r#"<p:seq concurrent="1" nextAc="seek"><p:cTn id="7" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq"><p:stCondLst><p:cond evt="onMediaBookmark" delay="0"><p:tgtEl><p14:bmkTgt spid="40" bmkName="two"/></p:tgtEl></p:cond></p:stCondLst><p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync><p:childTnLst><p:par><p:cTn id="8" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="9" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="10" presetID="8" presetClass="emph" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:animRot by="21600000"><p:cBhvr><p:cTn id="11" dur="2000" fill="hold"/><p:tgtEl><p:spTgt spid="40"/></p:tgtEl><p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:nextCondLst><p:cond evt="onMediaBookmark" delay="0"><p:tgtEl><p14:bmkTgt spid="40" bmkName="two"/></p:tgtEl></p:cond></p:nextCondLst></p:seq>"#;
+    let playing_from = |bookmark: &str, beside: &str| {
         let mut deck = deck_with(&marked);
         let timing = format!(
-            r#"<p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst><p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="5" presetID="3" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFromBookmark({bookmark})"><p:cBhvr><p:cTn id="6" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="40"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>"#
+            r#"<p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main"><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst><p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="5" presetID="3" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFromBookmark({bookmark})"><p:cBhvr><p:cTn id="6" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="40"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:seq>{beside}</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>"#
         );
         Arc::make_mut(&mut deck.slides[0]).slide.timing =
             Some(Box::new(read_part(timing.as_bytes()).unwrap()));
         deck
     };
-    deck_through_components(&playing_from("two"), "a command to a bookmark");
-
-    let deck = playing_from("Two");
-    let registry = Registry::new(&PRESENTATION_COMPONENTS);
-    let nodes = registry.deck_nodes(&deck);
-    let mut files = deck.assets.to_map();
-    files.extend(nodes.files.clone());
-    let refused = build_deck(&registry, &nodes.root, &files).expect_err("PowerPoint repairs it");
-    let refused = format!("{refused:?}");
-    assert!(
-        refused.contains("PartInvalid") && refused.contains("Two"),
-        "{refused}"
-    );
+    let build = |deck: &Deck| {
+        let registry = Registry::new(&PRESENTATION_COMPONENTS);
+        let nodes = registry.deck_nodes(deck);
+        let mut files = deck.assets.to_map();
+        files.extend(nodes.files.clone());
+        build_deck(&registry, &nodes.root, &files).map_err(|refused| format!("{refused:?}"))
+    };
+    deck_through_components(&playing_from("two", ""), "a command to a bookmark");
+    for beside in ["", started] {
+        let built = build(&playing_from("two", beside)).expect("the video has the bookmark");
+        let timing = built.deck.slides[0].slide.timing.as_deref();
+        assert!(timing.is_some(), "the timing is read from either form");
+        let refused = build(&playing_from("Two", beside));
+        let refused = refused.expect_err("PowerPoint repairs it");
+        assert!(
+            refused.contains("PartInvalid") && refused.contains("Two"),
+            "{refused}"
+        );
+    }
 }
 
 #[test]
