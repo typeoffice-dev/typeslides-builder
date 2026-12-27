@@ -163,8 +163,13 @@ fn pictured_in(xfrm: &str, src_rect: &str, fill_rect: &str) -> Fixture {
         w = 200 * 9525,
         h = 100 * 9525
     );
+    with_image(pic)
+}
+
+/// The slide that holds `slide`, whose `rIdP` names a 2 by 2 px image.
+fn with_image(slide: String) -> Fixture {
     Fixture {
-        slide: pic,
+        slide,
         assets: vec![("media/four.png".into(), four_colour_png())],
         slide_rels: vec![Relationship {
             id: "rIdP".into(),
@@ -175,9 +180,21 @@ fn pictured_in(xfrm: &str, src_rect: &str, fill_rect: &str) -> Fixture {
     }
 }
 
-/// The picture of [`picture`] drawn as `shown` rather than as its deck states it, and its group.
-fn cropping(src_rect: &str, shown: CropShown) -> (Rendered, Group) {
-    let deck = pictured("", src_rect).deck();
+/// The slide of a 200 by 100 px ellipse at (100, 100) filled with the image of [`with_image`],
+/// `laid` the elements after its blip.
+fn filled(xfrm: &str, laid: &str) -> Fixture {
+    let fill = format!(r#"<a:blipFill><a:blip r:embed="rIdP"/>{laid}</a:blipFill>"#);
+    with_image(
+        rect_shape(2, (100, 100, 200, 100), &fill, "")
+            .replace(r#"prst="rect""#, r#"prst="ellipse""#)
+            .replace("<a:xfrm>", &format!("<a:xfrm {xfrm}>")),
+    )
+}
+
+/// The only element of `fixture` drawn as `shown` rather than as its deck states it, and its
+/// group.
+fn cropping(fixture: Fixture, shown: CropShown) -> (Rendered, Group) {
+    let deck = fixture.deck();
     let composing = Composing {
         key: "slide/0",
         cell: None,
@@ -370,7 +387,7 @@ fn a_picture_is_drawn_in_a_crop_its_deck_does_not_hold() {
     };
     let shown = |hidden| {
         let shown = CropShown { frame, src, hidden };
-        cropping(r#"l="25000" r="25000""#, shown)
+        cropping(pictured("", r#"l="25000" r="25000""#), shown)
     };
     let (_, visible) = shown(false);
     let (r, group) = shown(true);
@@ -390,6 +407,86 @@ fn a_picture_is_drawn_in_a_crop_its_deck_does_not_hold() {
     // The page's record keeps what the deck states, which the crop shown is reckoned from.
     let stated = picture(r#"l="25000" r="25000""#);
     assert_eq!(r.elements, stated.elements);
+}
+
+/// A crop is written as PowerPoint 16.114 writes the inset of a picture of 400 by 300 px in a
+/// shape of 288 by 144 pt.
+#[test]
+fn a_crop_is_the_inset_that_lays_the_picture_the_same() {
+    let sixth = 1.0 / 6.0;
+    for (src, inset) in [
+        ([0.0, sixth, 0.0, sixth], Some([0, -25_000, 0, -25_000])),
+        ([-0.25, 0.0, -0.25, 0.0], Some([16_667, 0, 16_667, 0])),
+        ([0.25, 0.0, 0.25, 0.0], Some([-50_000, 0, -50_000, 0])),
+        ([0.5, 0.0, 0.5, 0.0], None),
+    ] {
+        let [left, top, right, bottom] = src;
+        let src = CropRect {
+            left,
+            top,
+            right,
+            bottom,
+        };
+        assert_eq!(src.as_inset().map(|r| r.written()), inset, "{src:?}");
+    }
+}
+
+#[test]
+fn a_shape_filled_with_a_picture_answers_the_part_it_shows() {
+    let stretched = |src: &str, rect: &str| {
+        let laid = format!("<a:srcRect {src}/><a:stretch><a:fillRect {rect}/></a:stretch>");
+        drawn(filled("", &laid), None)
+    };
+    // The inset and the crop of the file that lay the picture in the same place are one crop.
+    for r in [
+        stretched("", r#"l="-50000" r="-50000""#),
+        stretched(r#"l="25000" r="25000""#, ""),
+    ] {
+        let e = &r.elements[0];
+        assert!(e.picture_fill && e.shows_picture());
+        let crop = e.crop.unwrap();
+        assert_eq!(crop.src.written(), [25_000, 0, 25_000, 0]);
+        assert_eq!(crop.fill, CropRect::default());
+        let corners = e.picture_corners().unwrap();
+        assert!(close(corners[0], (0.0, 100.0)) && close(corners[2], (400.0, 200.0)));
+    }
+    // A picture tiled over the shape has no crop, and a colour is no picture.
+    let tiled = drawn(filled("", "<a:tile/>"), None);
+    assert!(tiled.elements[0].picture_fill && tiled.elements[0].crop.is_none());
+    let plain = drawn(pictured("", ""), None);
+    assert!(!plain.elements[0].picture_fill && plain.elements[0].shows_picture());
+}
+
+#[test]
+fn a_filled_shape_is_drawn_in_a_crop_its_deck_does_not_hold() {
+    let frame = ElementFrame {
+        x: 150.0,
+        y: 100.0,
+        width: 100.0,
+        height: 100.0,
+        ..ElementFrame::default()
+    };
+    let src = CropRect {
+        left: 0.25,
+        right: 0.25,
+        ..CropRect::default()
+    };
+    let fixture = || filled("", "<a:stretch><a:fillRect/></a:stretch>");
+    let shown = |hidden| cropping(fixture(), CropShown { frame, src, hidden });
+    let (_, visible) = shown(false);
+    let (r, group) = shown(true);
+    assert_eq!(group.transform, Affine::translate(150.0, 100.0));
+    let [Item::Group(cut), rest @ ..] = group.items.as_slice() else {
+        panic!("{group:?}");
+    };
+    assert_eq!(rest, visible.items);
+    match cut.items.as_slice() {
+        [Item::Picture(whole)] => {
+            assert_eq!(whole.dest(), Rect::new(-50.0, 0.0, 200.0, 100.0));
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(r.elements, drawn(fixture(), None).elements);
 }
 
 #[test]
