@@ -362,7 +362,7 @@ impl Reader<'_> {
                 .any(|cond| never_comes(cond) || delay_of(cond).is_none())
             {
                 // It never starts, and the shapes it would bring in stay hidden.
-                let awaits = self.awaits.clone();
+                let awaits = std::mem::take(&mut self.awaits);
                 let unplayed = self.unplayed.len();
                 let nodes: Vec<&p::TimeNodeListChoiceChoice> = children(ctn).iter().collect();
                 self.read_names(&nodes, 0.0, &Context::default());
