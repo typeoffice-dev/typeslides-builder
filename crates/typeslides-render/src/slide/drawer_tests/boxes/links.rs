@@ -1,6 +1,6 @@
 //! Where the links of a slide's elements answer: on the elements themselves.
 
-use typecore_draw::{Jump, Link};
+use typecore_draw::{Item, Jump, Link, Rect};
 use typecore_render::boxes::edit::HitRule;
 use typecore_render::boxes::links::link_areas;
 
@@ -116,6 +116,53 @@ fn a_link_answers_on_its_element() {
         assert_eq!(at(&element, on), next, "{what}");
         assert_eq!(at(&element, off), None, "{what}: off it");
     }
+}
+
+/// A linked shape that paints neither its inside nor its line says the box its link covers, which
+/// what it draws does not; any other shape says none.
+#[test]
+fn a_linked_shape_that_paints_nothing_says_its_box() {
+    let click = r#"<a:hlinkClick r:id="" action="ppaction://hlinkshowjump?jump=nextslide"/>"#;
+    let grey = r#"<a:solidFill><a:srgbClr val="DDDDDD"/></a:solidFill>"#;
+    let frame = (100, 100, 200, 100);
+    let line = r#"<a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln>"#;
+    let bare = |s: String| s.replace(line, "<a:noFill/></a:ln>");
+    let area = |element: String| {
+        let deck = Fixture {
+            slide: element,
+            ..Fixture::default()
+        }
+        .deck();
+        let drawn = render_slide(&deck, 0, &RenderOptions::default()).expect("a slide");
+        let mut found = Vec::new();
+        for item in &drawn.list.items {
+            item.visit(&mut |i| {
+                if let Item::Group(g) = i
+                    && g.key.as_ref().is_some_and(|k| k.as_str() == "slide/0")
+                {
+                    found.push(g.link_area);
+                }
+                Ok(())
+            })
+            .expect("visited");
+        }
+        assert_eq!(found.len(), 1, "{found:?}");
+        found[0]
+    };
+    let hollow = "<a:noFill/>";
+    let own = Some(Rect::new(0.0, 0.0, 200.0, 100.0));
+    assert_eq!(area(bare(shape("rect", frame, hollow, click))), own);
+    assert_eq!(
+        area(bare(shape("rect", frame, hollow, ""))),
+        None,
+        "no link"
+    );
+    assert_eq!(
+        area(bare(shape("rect", frame, grey, click))),
+        None,
+        "filled"
+    );
+    assert_eq!(area(shape("rect", frame, hollow, click)), None, "outlined");
 }
 
 /// A group's link answers on its elements and not in the gap between them, and an element of the
