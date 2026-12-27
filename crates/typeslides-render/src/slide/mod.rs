@@ -226,6 +226,7 @@ pub(crate) fn deck_renderer<'a>(
     r.text_units = options.text_units;
     r.graphic_parts = options.graphic_parts;
     r.linked = options.linked;
+    r.monochrome = options.colour == ColourMode::BlackAndWhite;
     r
 }
 
