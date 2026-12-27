@@ -5,7 +5,7 @@ use typeslides_model::deck::Slide;
 use typeslides_model::slide_ids::{FIRST_SLIDE_ID, slide_anchor, written_creation_id};
 
 use super::*;
-use crate::deck::{COMPLETE, is_braced_guid, listed_author};
+use crate::deck::{AuthorIndex, COMPLETE, is_braced_guid};
 use crate::restructure::units::length;
 use crate::restructure::{Colors, fold_paragraphs};
 
@@ -158,13 +158,11 @@ impl Printer<'_> {
     /// The name and initials of the author `author_id` of the deck's authors list, when a
     /// `Comment` naming them resolves to that author again.
     fn listed(&self, author_id: &str) -> Option<(String, Option<String>)> {
-        let a = self
-            .deck
-            .authors
-            .iter()
-            .find(|a| a.id.as_deref() == Some(author_id))?;
+        let authors = &self.deck.authors;
+        let index = self.authors.get_or_init(|| AuthorIndex::of(authors));
+        let a = index.author(authors, author_id)?;
         let name = a.name.clone()?;
-        (listed_author(&self.deck.authors, &name, a.initials.as_deref()) == Some(author_id))
+        (index.id_of(authors, &name, a.initials.as_deref()) == Some(author_id))
             .then(|| (name, a.initials.clone()))
     }
 
@@ -184,5 +182,41 @@ impl Printer<'_> {
             return None;
         }
         fold_paragraphs(&p, Colors { scheme: false })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::PRESENTATION_COMPONENTS;
+    use crate::growth::{grows_with_its_size, time_of};
+
+    #[test]
+    fn comments_do_not_each_go_through_the_authors() {
+        grows_with_its_size("comments by authors of their own", |count| {
+            let authors = (0..count)
+                .map(|n| p188::Author {
+                    id: Some(format!("{{{n}}}")),
+                    name: Some(format!("Author {n:06}")),
+                    initials: Some("A".into()),
+                    ..Default::default()
+                })
+                .collect();
+            let deck = Deck {
+                authors,
+                ..Default::default()
+            };
+            let registry = Registry::new(&PRESENTATION_COMPONENTS);
+            let rules = KeyRules::default();
+            time_of(|| {
+                let printer = Printer::new(&registry, &deck, &rules);
+                for n in 0..count {
+                    let (name, _) = printer
+                        .listed(&format!("{{{n}}}"))
+                        .expect("an author listed once");
+                    assert_eq!(name, format!("Author {n:06}"));
+                }
+            })
+        });
     }
 }

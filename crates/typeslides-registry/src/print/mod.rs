@@ -13,6 +13,7 @@
 //! A relationship attribute takes the target its part's relationship names, and a tag list
 //! reference takes the list's names and values.
 
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
 use typecore_model::parts::{Chart, Workbook};
@@ -25,6 +26,7 @@ use typeslides_model::schema::{p, p188};
 use sha2::{Digest, Sha256};
 
 use crate::Registry;
+use crate::deck::AuthorIndex;
 use typecore_registry::keys::{self, KeyRules};
 use typecore_registry::node::{Child, Node, Prop};
 use typecore_registry::rels;
@@ -67,6 +69,24 @@ struct Printer<'r> {
     part: String,
     /// Each preserved file: path, SHA-256, part and the type of the element it sits in.
     manifest: Vec<(String, String, String, String)>,
+    /// The deck's comment authors by ID and by name, made when a comment first asks.
+    authors: OnceCell<AuthorIndex>,
+}
+
+impl<'r> Printer<'r> {
+    /// A printer of `deck` that has printed nothing.
+    fn new(registry: &'r Registry, deck: &'r Deck, rules: &'r KeyRules) -> Self {
+        Printer {
+            registry,
+            deck,
+            rules,
+            problems: Vec::new(),
+            files: BTreeMap::new(),
+            part: "presentation".into(),
+            manifest: Vec::new(),
+            authors: OnceCell::new(),
+        }
+    }
 }
 
 /// The hash `preserved/manifest.json` records for a preserved file: its SHA-256 in

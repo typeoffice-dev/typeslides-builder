@@ -102,7 +102,7 @@ pub struct SlideMemo {
     tally: SlideTally,
     /// The deck's listed comment authors of the last build, taken again while the list stands
     /// as it was, so that a kept slide checks its authors by pointer.
-    listed_authors: Option<Arc<[p188::Author]>>,
+    listed_authors: Option<Arc<ListedAuthors>>,
     /// Slides built so far.
     pub built: u64,
     /// Slides taken from the build before so far.
@@ -281,7 +281,7 @@ pub(super) struct Kept {
     authors: Arc<[AuthorCall]>,
     /// The deck's listed authors its comments' authors resolved against, when it asked for
     /// any: a slide is kept only while the list stands as it was.
-    listed_authors: Option<Arc<[p188::Author]>>,
+    listed_authors: Option<Arc<ListedAuthors>>,
     /// The slide's legacy comments built from components: position, author, initials.
     legacy: Vec<(usize, String, String)>,
     /// Where the slide's comments were written.
@@ -461,10 +461,10 @@ impl<'m> Slides<'m> {
 
     /// `listed` as the last build's list when the two are the same, which this build's slides
     /// then compare by pointer; kept for the next build.
-    pub(super) fn listed_authors(&mut self, listed: Vec<p188::Author>) -> Arc<[p188::Author]> {
+    pub(super) fn listed_authors(&mut self, listed: Vec<p188::Author>) -> Arc<ListedAuthors> {
         let shared = match &self.memo.listed_authors {
-            Some(last) if **last == *listed => Arc::clone(last),
-            _ => Arc::from(listed),
+            Some(last) if last.list == listed => Arc::clone(last),
+            _ => Arc::new(ListedAuthors::of(listed)),
         };
         self.memo.listed_authors = Some(Arc::clone(&shared));
         shared
