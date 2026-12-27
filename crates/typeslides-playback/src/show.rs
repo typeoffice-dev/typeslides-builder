@@ -3,14 +3,16 @@
 //! back, a jump, time passing) moves the show. Nothing here reads a clock: time comes in as
 //! [`Input::Elapsed`].
 
+mod custom;
 mod follow;
 
 use std::collections::BTreeSet;
 
+pub use custom::named_custom_shows;
 pub use follow::Followed;
 
 use typecore_draw::Jump;
-use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
+use typecore_model::relationship::Relationship;
 use typeslides_model::deck::{Deck, SLIDE_RELATIONSHIP};
 use typeslides_model::schema::p;
 
@@ -21,6 +23,7 @@ use crate::settings::ShowSetup;
 use crate::stage::{Heard, MediaCue, Rules, Stage};
 use crate::summary::SlideSummary;
 use crate::{NextChange, SlideTimeline};
+use custom::{custom_show, custom_shows};
 
 /// How the show runs (`p:present`, `p:browse`, `p:kiosk`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -605,9 +608,7 @@ fn order(
                 .filter(|&i| i + 1 >= first && i < last)
                 .collect()
         }
-        Some(p::ShowPropertiesChoice2Choice::CustShow(c)) => {
-            custom_show(deck, c.id).map_or(all, |(_, s)| s)
-        }
+        Some(p::ShowPropertiesChoice2Choice::CustShow(c)) => custom_show(deck, c.id).unwrap_or(all),
         Some(p::ShowPropertiesChoice2Choice::SldAll(_)) | None => all,
     };
     chosen
@@ -653,73 +654,4 @@ fn slide_rels(deck: &Deck) -> impl Iterator<Item = &Relationship> {
     deck.presentation_rels
         .iter()
         .filter(|r| r.kind == SLIDE_RELATIONSHIP)
-}
-
-/// Every custom show of the deck by its `id`, with the slides it plays in order, leaving out
-/// hidden ones as the show order does.
-fn custom_shows(
-    deck: &Deck,
-    slides: &[SlideSummary],
-    hidden_shown: bool,
-) -> Vec<(u32, Vec<usize>)> {
-    let Some(list) = deck.presentation.cust_show_lst.as_deref() else {
-        return Vec::new();
-    };
-    list.cust_show
-        .iter()
-        .filter_map(|show| {
-            let (id, played) = custom_show(deck, show.id)?;
-            let played = played
-                .into_iter()
-                .filter(|&i| slides.get(i).is_some_and(|s| hidden_shown || !s.hidden))
-                .collect();
-            Some((id, played))
-        })
-        .collect()
-}
-
-/// The custom shows of `deck` in their order, each its name and the slides it lists, hidden ones
-/// with them: what a list to choose from names.
-#[must_use]
-pub fn named_custom_shows(deck: &Deck) -> Vec<(String, Vec<usize>)> {
-    let Some(list) = deck.presentation.cust_show_lst.as_deref() else {
-        return Vec::new();
-    };
-    list.cust_show
-        .iter()
-        .filter_map(|show| {
-            let (_, slides) = custom_show(deck, show.id)?;
-            Some((show.name.clone().unwrap_or_default(), slides))
-        })
-        .collect()
-}
-
-/// The custom show `id`, its `id` as a number and its slides, through the presentation's
-/// relationships.
-fn custom_show(deck: &Deck, id: Option<i64>) -> Option<(u32, Vec<usize>)> {
-    let show = deck
-        .presentation
-        .cust_show_lst
-        .as_deref()?
-        .cust_show
-        .iter()
-        .find(|s| s.id == id)?;
-    let number = u32::try_from(show.id?).ok()?;
-    let entries = show.sld_lst.as_deref()?;
-    Some((
-        number,
-        entries
-            .sld
-            .iter()
-            .filter_map(|e| {
-                let rel = deck.presentation_rels.iter().find(|r| {
-                    Some(r.id.as_str()) == e.r_id.as_deref() && r.kind == SLIDE_RELATIONSHIP
-                })?;
-                let RelTarget::Product(ProductTarget::Unit(key)) = &rel.target else {
-                    return None;
-                };
-                deck.slides.iter().position(|s| &s.key == key)
-            })
-            .collect(),
-    ))
 }
