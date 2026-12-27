@@ -17,8 +17,9 @@
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::num::NonZeroU32;
+use std::ptr;
 
-use typecore_draw::{Jump, Link, Run};
+use typecore_draw::{Address, Jump, Link, Run};
 use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
 use typecore_model::schema::a;
 use typeslides_model::deck::Deck;
@@ -99,7 +100,7 @@ fn slide_number(action: &str, deck: &Deck) -> Option<Link> {
 fn run(action: &str) -> Option<Run> {
     if action.starts_with("ppaction://macro?") {
         let name = query(action, "name")?;
-        return (!name.is_empty()).then(|| Run::Macro(name.to_owned()));
+        return (!name.is_empty()).then(|| Run::Macro(name.into()));
     }
     if action.starts_with("ppaction://ole?") {
         return query(action, "verb")?.trim().parse().ok().map(Run::OleVerb);
@@ -114,10 +115,19 @@ const LINKS_WALKED: usize = 16;
 /// A list of relationships by where it stands and its length.
 type ListAt = (*const Relationship, usize);
 
+/// How much of a relationship's target an address is.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Extent {
+    Whole,
+    /// What stands before the first `#`.
+    BeforeHash,
+}
+
 /// Where the links of a deck go, for one drawing of it. From the link after [`LINKS_WALKED`] on, the
 /// relationships of each part whose links are asked for are put in the order of their ids once, and
 /// the slides are read into a map by key once, so that what a drawing's links cost does not grow
-/// with their number times the relationships and the slides.
+/// with their number times the relationships and the slides. The address a relationship names is made
+/// once, and all the links that name it share its text.
 pub(crate) struct LinkIndex<'d> {
     deck: &'d Deck,
     /// The links asked for so far that name a relationship.
@@ -128,6 +138,8 @@ pub(crate) struct LinkIndex<'d> {
     /// order they stand in. The lists asked about are the deck's own, which stands unchanged as
     /// long as it is borrowed here, so no other list comes to stand in the place of one.
     rels: RefCell<HashMap<ListAt, Vec<usize>>>,
+    /// The addresses made so far, by the place of the relationship that names each.
+    addresses: RefCell<HashMap<(*const Relationship, Extent), Address>>,
 }
 
 impl<'d> LinkIndex<'d> {
@@ -137,6 +149,7 @@ impl<'d> LinkIndex<'d> {
             asked: Cell::new(0),
             slides: OnceCell::new(),
             rels: RefCell::default(),
+            addresses: RefCell::default(),
         }
     }
 
@@ -178,6 +191,18 @@ impl<'d> LinkIndex<'d> {
         slides.get(key).copied()
     }
 
+    /// The address `target`, the target of `rel`, is to that extent; `None` for an empty one.
+    fn address(&self, rel: &Relationship, target: &str, extent: Extent) -> Option<Address> {
+        let mut made = self.addresses.borrow_mut();
+        let address = made.entry((ptr::from_ref(rel), extent)).or_insert_with(|| {
+            Address::from(match extent {
+                Extent::Whole => target,
+                Extent::BeforeHash => target.split('#').next().unwrap_or_default(),
+            })
+        });
+        (!address.is_empty()).then(|| address.clone())
+    }
+
     /// Where `link` goes, its relationship found in `rels`, a list of the deck's; `None` for a
     /// link naming no target the drawing can carry (an action other than a show jump with no
     /// relationship, an empty URL, a slide the deck does not hold).
@@ -201,27 +226,21 @@ impl<'d> LinkIndex<'d> {
                 Some(Link::Internal(Jump::Part(self.slide(key)?)))
             }
             RelTarget::External(url) | RelTarget::Asset(url) | RelTarget::Internal(url) => {
-                if url.is_empty() {
-                    return None;
-                }
-                let url = url.clone();
+                let whole = || self.address(rel, url, Extent::Whole);
                 Some(if action == "ppaction://program" {
-                    Link::Run(Run::Program(url))
+                    Link::Run(Run::Program(whole()?))
                 } else if action == "ppaction://hlinkfile" {
-                    Link::File(url)
+                    Link::File(whole()?)
                 } else if action.starts_with("ppaction://hlinkpres") {
                     let slide = query(action, "slideindex")
                         .and_then(|n| n.trim().parse::<u32>().ok())
                         .and_then(NonZeroU32::new);
                     // PowerPoint writes the slide after the path too (`other.pptx#-1,2,`): the
                     // file is the part before it.
-                    let path = url.split('#').next().unwrap_or_default().to_owned();
-                    if path.is_empty() {
-                        return None;
-                    }
+                    let path = self.address(rel, url, Extent::BeforeHash)?;
                     Link::Document { path, part: slide }
                 } else {
-                    Link::Url(url)
+                    Link::Url(whole()?)
                 })
             }
             RelTarget::Chart(_)

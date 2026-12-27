@@ -70,7 +70,7 @@ fn a_url_link_keeps_its_url() {
     )];
     assert_eq!(
         link(&hyperlink(Some("r1"), None), &rels, &deck()),
-        Some(Link::Url("https://example.com".to_owned()))
+        Some(Link::Url("https://example.com".into()))
     );
 }
 
@@ -115,7 +115,7 @@ fn a_file_link_keeps_its_target_as_a_file() {
     let file = hyperlink(Some("r3"), Some("ppaction://hlinkfile"));
     assert_eq!(
         link(&file, &rels, &deck()),
-        Some(Link::File("../embeddings/report.xlsx".to_owned()))
+        Some(Link::File("../embeddings/report.xlsx".into()))
     );
 }
 
@@ -165,7 +165,7 @@ fn a_program_never_becomes_a_url() {
     assert_eq!(
         link(&program, &rels, &deck()),
         Some(Link::Run(Run::Program(
-            "file:///Applications/Calculator.app".to_owned()
+            "file:///Applications/Calculator.app".into()
         )))
     );
 }
@@ -175,7 +175,7 @@ fn a_macro_and_an_ole_verb_are_actions_to_run() {
     let make = |action: &str| hyperlink(Some(""), Some(action));
     assert_eq!(
         link(&make("ppaction://macro?name=Module1.Show"), &[], &deck()),
-        Some(Link::Run(Run::Macro("Module1.Show".to_owned())))
+        Some(Link::Run(Run::Macro("Module1.Show".into())))
     );
     assert_eq!(
         link(&make("ppaction://ole?verb=1"), &[], &deck()),
@@ -197,7 +197,7 @@ fn another_presentation_keeps_its_path_and_slide() {
     assert_eq!(
         link(&pres, &rels, &deck()),
         Some(Link::Document {
-            path: "other.pptx".to_owned(),
+            path: "other.pptx".into(),
             part: NonZeroU32::new(2),
         })
     );
@@ -268,7 +268,7 @@ fn the_first_of_two_relationships_with_one_id_is_followed() {
     let deck = deck();
     let index = LinkIndex::of(&deck);
     let to = |id: Option<&str>| index.link(&hyperlink(id, None), &rels);
-    let web = |url: &str| Some(Link::Url(url.to_owned()));
+    let web = |url: &str| Some(Link::Url(url.into()));
     for _ in 0..=LINKS_WALKED {
         assert_eq!(to(Some("r9")), web("https://nine.example"));
         assert_eq!(to(Some("r5")), web("https://five.example"));
@@ -294,7 +294,7 @@ fn an_id_is_looked_for_in_the_list_it_is_asked_of() {
     let of = |list: usize| {
         [&hyperlink(Some("r1"), None), &jump].map(|stated| index.link(stated, &lists[list]))
     };
-    let web = |url: &str| Some(Link::Url(url.to_owned()));
+    let web = |url: &str| Some(Link::Url(url.into()));
     let slide = |n| Some(Link::Internal(Jump::Part(NonZeroU32::new(n)?)));
     for _ in 0..=LINKS_WALKED {
         assert_eq!(of(0), [web("https://slide.example"), slide(1)]);
@@ -327,5 +327,32 @@ fn an_address_that_runs_code_is_answered_as_it_is_stated() {
     let rels = [url("r1", "javascript:alert(1)")];
     let deck = deck();
     let to = link(&hyperlink(Some("r1"), None), &rels, &deck);
-    assert_eq!(to, Some(Link::Url("javascript:alert(1)".to_owned())));
+    assert_eq!(to, Some(Link::Url("javascript:alert(1)".into())));
+}
+
+/// Links that name one relationship share the text of its address, whichever of them asks first and
+/// however many ask, and one with the same address of its own has its own.
+#[test]
+fn links_through_one_relationship_share_its_address() {
+    let rels = [
+        url("r1", "https://example.com/#top"),
+        url("r2", "https://example.com/#top"),
+    ];
+    let deck = deck();
+    let index = LinkIndex::of(&deck);
+    let web = |id: &str| match index.link(&hyperlink(Some(id), None), &rels) {
+        Some(Link::Url(address)) => address,
+        other => panic!("an address, not {other:?}"),
+    };
+    let first = web("r1");
+    for _ in 0..=LINKS_WALKED {
+        assert_eq!(web("r1").as_ptr(), first.as_ptr());
+        assert_ne!(web("r2").as_ptr(), first.as_ptr());
+    }
+    let shown = hyperlink(Some("r1"), Some("ppaction://hlinkpres?slideindex=1"));
+    let Some(Link::Document { path, .. }) = index.link(&shown, &rels) else {
+        panic!("another presentation");
+    };
+    assert_eq!(path.as_str(), "https://example.com/");
+    assert_eq!(web("r1").as_str(), "https://example.com/#top");
 }

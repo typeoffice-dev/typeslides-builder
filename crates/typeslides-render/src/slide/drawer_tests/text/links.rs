@@ -53,7 +53,7 @@ fn linked_words_carry_their_links_and_the_words_beside_them_none() {
     assert_eq!(
         links("rect", "", &words.concat(), &[("rId1", site)]),
         [
-            (Some(Link::Url(site.to_owned())), None),
+            (Some(Link::Url(site.into())), None),
             (None, Some(Link::Internal(Jump::Next))),
             (None, None),
         ]
