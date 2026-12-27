@@ -202,6 +202,9 @@ AMBIENT_OFF = ('<am3d:ambientLight><am3d:clr><a:scrgbClr r="100000" g="100000" b
                '<am3d:illuminance n="0" d="1000000"/></am3d:ambientLight>')
 
 
+LOOK = '<am3d:lookAt x="0" y="0" z="0"/>'
+
+
 def point_light(intensity, pos, rad=0):
     return (AMBIENT_OFF + f'<am3d:ptLight rad="{rad}"><am3d:clr><a:scrgbClr r="100000" g="100000" b="100000"/>'
             f'</am3d:clr>{ratio("intensity", intensity)}<am3d:pos x="{pos[0]}" y="{pos[1]}" z="{pos[2]}"/>'
@@ -254,6 +257,8 @@ def row_groups():
                  camera=camera(pos=(0, 0, 2 * M), ortho=1100000), trans=trans(), viewport=objvp(3657600),
                  box=(3, 1.75, 4, 4))
     groups["metal"] = metal()
+    groups["several-lights"] = several_lights()
+    groups["light-kinds"] = light_kinds()
     return groups
 
 
@@ -271,6 +276,73 @@ def metal():
                         model=dict(colours=RED, metallic=1.0, roughness=0.3)))
     for c in out:
         c.update(viewport=objvp(3657600), box=(3, 1.75, 4, 4))
+    return out
+
+
+def several_lights():
+    """Which of several point lights light a sphere and a box: the three every model is given, by the
+    camera, their order, how many there are, and the third one's place, strength and company."""
+    dark, points = DEFAULT_LIGHTS.replace('n="500000"', 'n="0"', 1).split("</am3d:ambientLight>", 1)
+    dark += "</am3d:ambientLight>"
+    one, two, three = (f"{light}</am3d:ptLight>" for light in points.split("</am3d:ptLight>")[:3])
+    level = camera(pos=(0, 0, 2 * M), ortho=1100000)
+    ahead = three.replace('z="-34769649"', 'z="34769649"')
+    strong = three.replace('n="3125000"', 'n="12500000"')
+    fourth = point_light(3, (M, -2 * M, M)).removeprefix(AMBIENT_OFF)
+    sphere = dict(sphere=True, colour=RED[0], roughness=0.3, metallic=1.0, rings=48, segments=96)
+    box = dict(colours=RED, metallic=1.0, roughness=0.3)
+    tilt = trans(rot=(20, 30, 0))
+    plain = dict(sphere, metallic=0.0)
+    out = [dict(name=name, model=model, camera=seen, trans=turned, lights=dark + lights)
+           for name, model, seen, turned, lights in (
+               ("sphere, three lights", sphere, level, trans(), one + two + three),
+               ("sphere, three lights, perspective", sphere, camera(), trans(), one + two + three),
+               ("box, three lights, orthographic", box, level, tilt, one + two + three),
+               ("sphere, the third alone", sphere, level, trans(), three),
+               ("sphere, the third first", sphere, level, trans(), three + one + two),
+               ("sphere, the third in the middle", sphere, level, trans(), one + three + two),
+               ("sphere, the first and the third", sphere, level, trans(), one + three),
+               ("sphere, the third ahead", sphere, level, trans(), one + two + ahead),
+               ("sphere, the third four times as strong", sphere, level, trans(), one + two + strong),
+               ("sphere, four lights", sphere, level, trans(), one + two + three + fourth),
+               ("sphere, a fourth ahead for the third", sphere, level, trans(), one + two + fourth),
+               ("dielectric sphere, three lights", plain, level, trans(), one + two + three),
+               ("box, the third alone", box, camera(), tilt, three),
+               ("box, the first two", box, camera(), tilt, one + two))]
+    for c in out:
+        c.update(viewport=objvp(3657600), box=(3, 1.75, 4, 4))
+    return out
+
+
+def light_kinds():
+    """Which of three or four lights of mixed kinds light a sphere: a red one from the upper right, a green
+    one from the upper left, a blue one from below and a yellow one from the right, in this order."""
+    places = ((M, M, 2 * M), (-M, M, 2 * M), (0, -M, 2 * M), (2 * M, 0, M))
+    colours = ("100000 0 0", "0 100000 0", "0 0 100000", "100000 100000 0")
+    shapes = {"point": ('<am3d:ptLight rad="0"{on}>', ratio("intensity", 6), "", "</am3d:ptLight>"),
+              "spot": ('<am3d:spotLight rad="0" spotAng="7200000"{on}>', ratio("intensity", 6), LOOK, "</am3d:spotLight>"),
+              "directional": ('<am3d:dirLight angularRad="0"{on}>', ratio("illuminance", 1), LOOK, "</am3d:dirLight>")}
+    out = []
+    for kinds in (("directional",) * 3, ("spot",) * 3, ("point", "directional", "spot"), ("directional", "point", "point"),
+                  ("spot", "directional", "point"), ("point", "point", "directional", "directional"),
+                  ("point", "point", "spot", "directional"), ("point off", "point", "point"),
+                  ("point", "point off", "point", "point"), ("point dark", "point", "point"),
+                  ("unknown", "point", "point", "point")):
+        lights = ""
+        for kind, place, colour in zip(kinds, places, colours):
+            if kind == "unknown":
+                lights += "<am3d:unkLight/>"
+                continue
+            shape, _, state = kind.partition(" ")
+            head, strength, look, tail = shapes[shape]
+            red, green, blue = colour.split()
+            lights += (head.format(on=' enabled="0"' if state == "off" else "")
+                       + f'<am3d:clr><a:scrgbClr r="{red}" g="{green}" b="{blue}"/></am3d:clr>'
+                       + (ratio("intensity", 0) if state == "dark" else strength)
+                       + f'<am3d:pos x="{place[0]}" y="{place[1]}" z="{place[2]}"/>{look}{tail}')
+        out.append(dict(name=", ".join(kinds), lights=AMBIENT_OFF + lights, camera=camera(pos=(0, 0, 2 * M), ortho=1100000),
+                        trans=trans(), viewport=objvp(3657600), box=(3, 1.75, 4, 4),
+                        model=dict(sphere=True, colour=(0.5, 0.5, 0.5, 1), roughness=0.5, metallic=0.0, rings=48, segments=96)))
     return out
 
 
