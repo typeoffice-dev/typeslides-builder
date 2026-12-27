@@ -1416,6 +1416,11 @@ Macintosh 형식 0 레코드도 없는 글꼴(PT Sans), 올바른 OS/2 표가 �
 | 테마가 아랍 문자, 히브리 문자, 데바나가리, 타이 문자에 지정하는 글꼴(Simplified Arabic, David, Mangal, Angsana New 등) | 문자 체계에 맞는 Noto Sans | 글리프가 있는 글꼴 |
 | Cambria Math | STIX Two Math | OpenType MATH 표가 있는 글꼴 |
 
+대체 글꼴은 글자 폭이 같아도 밑줄과 취소선의 위치와 두께가 지정한 글꼴과 다르다. Carlito, Caladea, Liberation Sans,
+Liberation Serif, Liberation Mono로 그린 런의 선은 각각 Calibri, Cambria, Arial, Times New Roman, Courier New의
+`post`와 `OS/2` 값으로 그린다. PowerPoint 16.114는 Arial 굵은 글꼴 60pt의 밑줄을 기준선 아래 6~12pt에 그렸고, Liberation
+Sans Bold의 값으로는 기준선 바로 아래에 놓인다.
+
 대체표에 없는 글꼴과 글자는 PowerPoint for Mac에서 측정한 순서를 따른다.
 
 - 대체표에 없는 라틴 글꼴은 Calibri로 그린다(PowerPoint 16.113 for Mac 측정). 따라서 Carlito로
