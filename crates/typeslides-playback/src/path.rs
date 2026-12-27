@@ -69,14 +69,10 @@ pub fn path_line(path: &MotionPath) -> Vec<PathPoint> {
 }
 
 /// When the target reaches each point `path` goes through ([`MotionPath::points`]), as a share of a
-/// pass that spends `accel` of itself speeding up and `decel` slowing down, on a slide `width`
-/// wide and `height` high: the target goes by the length of the path.
+/// pass that spends `accel` of itself speeding up and `decel` slowing down: the target goes by the
+/// [`length`] of the path.
 #[must_use]
-pub fn path_moments(
-    path: &MotionPath,
-    (width, height): (f64, f64),
-    (accel, decel): (f64, f64),
-) -> Vec<f64> {
+pub fn path_moments(path: &MotionPath, (accel, decel): (f64, f64)) -> Vec<f64> {
     let Some((points, taken)) = flattened(path) else {
         return vec![0.0; path.reached_by().len()];
     };
@@ -85,7 +81,7 @@ pub fn path_moments(
     let mut lengths = Vec::with_capacity(points.len());
     for (i, p) in points.iter().enumerate() {
         if let Some(before) = i.checked_sub(1).map(|i| points[i]) {
-            long += libm::hypot((p.x - before.x) * width, (p.y - before.y) * height);
+            long += length(before, *p);
         }
         lengths.push(long);
     }
@@ -200,13 +196,17 @@ mod tests {
 
     #[test]
     fn a_point_is_reached_by_the_length_of_the_path_and_the_speed_of_the_pass() {
-        let path = MotionPath::parse("M 0 0 L 0.5 0 L 0.5 0.5 E").expect("reads");
-        // Across by a width of 3 and down by a height of 1: three quarters of the way.
-        let even = path_moments(&path, (3.0, 1.0), (0.0, 0.0));
-        assert_eq!(even, [0.0, 0.75, 1.0]);
-        let slowed = path_moments(&path, (3.0, 1.0), (0.0, 1.0));
+        // Three quarters of the way by the path's own numbers, on a slide of any shape.
+        let path = MotionPath::parse("M 0 0 L 0.6 0 L 0.6 0.2 E").expect("reads");
+        let even = path_moments(&path, (0.0, 0.0));
+        assert!((even[1] - 0.75).abs() < 1e-12, "{even:?}");
+        assert_eq!((even[0], even[2]), (0.0, 1.0));
+        let slowed = path_moments(&path, (0.0, 1.0));
         assert!(slowed[1] < 0.75 && slowed[2] == 1.0, "{slowed:?}");
-        let points = motion_points("M 0 0 L 0.5 0 L 0.5 0.5 E").expect("reads");
+        // The play stands on the point at that moment.
+        let points = motion_points("M 0 0 L 0.6 0 L 0.6 0.2 E").expect("reads");
+        let at = along(&points, even[1]);
+        assert!((at.x - 0.6).abs() < 1e-12 && at.y.abs() < 1e-12);
         assert_eq!(path_line(&path).len(), points.len());
     }
 }
