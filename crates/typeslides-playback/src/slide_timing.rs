@@ -19,7 +19,7 @@ use crate::media_length::sound_length;
 use crate::placeholders;
 use crate::sound::effect_sounds;
 use crate::targets::{Inherited, ShapeText, inherited, shape_text, timings_above};
-use crate::timeline::{self, Level, Part, Timeline};
+use crate::timeline::{self, Level, Part, Timeline, Unplayed};
 
 /// The most timelines a slide keeps for what has come on it: the one of the position shown and
 /// the one of a position previewed beside it.
@@ -94,13 +94,17 @@ impl SlideTiming {
             .flatten();
         let text = &mut |spid: &str| shape_text(deck, index, spid);
         let mut timings = Vec::new();
+        let mut left = false;
         if let Some(shapes) = shapes.or(read.as_ref()) {
             for (level, timing, names) in [
                 (Level::Master, master, &shapes.master),
                 (Level::Layout, layout, &shapes.layout),
             ] {
-                let timing = timing.map(|timing| placeholders::from_above(timing, names, text));
-                timings.extend(timing.map(|timing| (level, Cow::Owned(timing), Some(names))));
+                if let Some(timing) = timing {
+                    let (timing, more) = placeholders::from_above(timing, names, text);
+                    left |= more;
+                    timings.push((level, Cow::Owned(timing), Some(names)));
+                }
             }
         }
         if let Some(timing) = slide.slide.timing.as_deref() {
@@ -114,7 +118,14 @@ impl SlideTiming {
                 names: *names,
             })
             .collect();
-        Self::of(deck, index, &parts, palette)
+        let mut out = Self::of(deck, index, &parts, palette);
+        if left {
+            out.timeline.unplayed.push(Unplayed {
+                target: None,
+                what: "more builds of a layout by paragraph than a slide's text is given",
+            });
+        }
+        out
     }
 
     /// The timing `timing` alone on the slide at `index` of `deck`.

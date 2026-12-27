@@ -18,20 +18,26 @@ type Node = p::TimeNodeListChoiceChoice;
 type Ctn = p::TLCommonTimeNodeData;
 type Target = p::TLTimeTargetElement;
 
+/// The most nodes the builds of a layout or a master go through and make for a slide: what a hundred builds
+/// of a sequence of forty thousand nodes take. Past it the part's own effects play as they are.
+const MOST_REMADE: usize = 1 << 22;
+
 /// The timing of a layout or of a master as the slide plays it. The slide knows the part's shapes
 /// by `names`, and `text` answers the text of a shape by the id the slide knows it by.
 ///
 /// PowerPoint 16.114 made a build by paragraph (`p:bldP build="p"`) anew for the slide's own
 /// paragraphs, whatever paragraphs the part's effects name, and played an effect on a range of a
 /// placeholder without such a build on the whole of it (`testing/powerpoint-probes/layout-text`).
+///
+/// With it, whether the part lists more builds than a slide's paragraphs take ([`MOST_REMADE`]).
 pub(crate) fn from_above(
     timing: &p::SlideTiming,
     names: &BTreeMap<String, String>,
     text: &mut dyn FnMut(&str) -> Option<ShapeText>,
-) -> p::SlideTiming {
+) -> (p::SlideTiming, bool) {
     let mut timing = timing.clone();
-    let listed = timing.bld_lst.as_deref().map_or(&[][..], |l| &l.choice[..]);
-    let builds: Vec<Build> = listed
+    let lists = timing.bld_lst.as_deref().map_or(&[][..], |l| &l.choice[..]);
+    let builds: Vec<Build> = lists
         .iter()
         .filter_map(|build| match build {
             p::BuildListChoiceChoice::BldP(build) => Build::read(build, names, text),
@@ -39,8 +45,9 @@ pub(crate) fn from_above(
         })
         .collect();
     let Some(roots) = timing.tn_lst.as_deref_mut() else {
-        return timing;
+        return (timing, false);
     };
+    let mut work = 0_usize;
     let mut last_id = 0;
     for root in &mut roots.choice {
         each(root, &mut |held| {
@@ -58,13 +65,52 @@ pub(crate) fn from_above(
             if let Node::Seq(seq) = child
                 && let Some(ctn) = seq.c_tn.as_deref_mut()
             {
+                let mut nodes = 0;
+                let mut built = BTreeMap::new();
+                for node in listed(ctn) {
+                    nodes += paragraphs_built(node, &mut built);
+                }
                 for build in &builds {
+                    // One that builds nothing here leaves the sequence as it is.
+                    let Some(size) = built.get(&(build.group, build.spid.clone())) else {
+                        continue;
+                    };
+                    let made = build.size().unwrap_or(*size);
+                    let more =
+                        nodes.saturating_add(made.saturating_mul(build.text.paragraphs.len()));
+                    work = work.saturating_add(more);
+                    if work > MOST_REMADE {
+                        return (timing, true);
+                    }
                     build.remake(ctn, &mut last_id);
+                    nodes = more;
                 }
             }
         }
     }
-    timing
+    (timing, false)
+}
+
+/// The groups of effects in `node` that build paragraphs, by their number and the shape's id in the part,
+/// each with the nodes of the largest of them; how many nodes `node` is.
+fn paragraphs_built(node: &Node, built: &mut BTreeMap<(i64, String), usize>) -> usize {
+    let Some(ctn) = container(node) else {
+        return 1;
+    };
+    let mut nodes = 1;
+    for child in listed(ctn) {
+        nodes += paragraphs_built(child, built);
+    }
+    let changes = listed(ctn).iter().filter_map(behaviour);
+    for change in changes.filter(|change| paragraphs_of(change).is_some()) {
+        if let Some(shape) = shape_of(change) {
+            let size = built
+                .entry((ctn.grp_id.unwrap_or(0), shape.to_owned()))
+                .or_default();
+            *size = nodes.max(*size);
+        }
+    }
+    nodes
 }
 
 /// The slide's own timing as it plays: without the effects marked as put on an empty placeholder
@@ -154,6 +200,14 @@ impl Build {
                 })
                 .collect(),
         })
+    }
+
+    /// The nodes of the largest effect the build lists; `None` when it lists none.
+    fn size(&self) -> Option<usize> {
+        let effects = self.templates.values();
+        effects
+            .map(|effect| paragraphs_built(effect, &mut BTreeMap::new()))
+            .max()
     }
 
     /// Whether `node` is one of the effects that build a paragraph.
