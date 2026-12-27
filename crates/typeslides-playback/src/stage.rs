@@ -6,6 +6,7 @@
 //! taken; an event past them is not kept.
 
 use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::course::{Awaited, Came, Course, Run};
 use crate::input::Fired;
@@ -53,6 +54,17 @@ impl Rules {
         let after = length?.after?;
         Some(if self.animations { after } else { 0 })
     }
+
+    /// When the step after the one `runs` stand in starts by itself. One that something moved on
+    /// from before it had ended was taken to its end then.
+    fn follows(self, runs: &[Run], steps: &[Length]) -> Option<i64> {
+        let run = runs.last()?;
+        let after = self.after(steps.get(runs.len()))?;
+        let end = self.end(steps.get(runs.len() - 1))?;
+        let end = run.start? + i64::from(end);
+        let end = run.passed.map_or(end, |passed| end.min(i64::from(passed)));
+        Some(end + i64::from(after))
+    }
 }
 
 /// The slide as it was read last while the show runs on it: how long its steps play, those still to
@@ -74,6 +86,33 @@ pub(crate) struct Ahead<'s> {
     starting: Option<i64>,
     /// What the readings after the first took.
     work: usize,
+    /// When the next step of each trigger sequence starts by itself, for those that have one.
+    soon: Option<Soon>,
+    /// The sequences that have moved on since `soon` was kept.
+    moved: Vec<usize>,
+}
+
+/// The trigger sequences whose next step starts by itself, the earliest first and of two at one time the
+/// one started first.
+#[derive(Default)]
+struct Soon {
+    due: BTreeSet<(i64, usize, usize)>,
+    of: BTreeMap<usize, (i64, usize)>,
+}
+
+impl Soon {
+    fn put(&mut self, course: &Course, lengths: &Lengths, rules: Rules, sequence: usize) {
+        if let Some((at, place)) = self.of.remove(&sequence) {
+            self.due.remove(&(at, place, sequence));
+        }
+        let runs = course.triggers.runs(sequence);
+        let steps = lengths.triggers.get(sequence);
+        let at = steps.and_then(|steps| rules.follows(runs, steps));
+        if let Some((at, place)) = at.zip(course.triggers.place(sequence)) {
+            self.of.insert(sequence, (at, place));
+            self.due.insert((at, place, sequence));
+        }
+    }
 }
 
 impl<'s> Ahead<'s> {
@@ -86,7 +125,23 @@ impl<'s> Ahead<'s> {
             of: course.clone(),
             starting: None,
             work: 0,
+            soon: None,
+            moved: Vec::new(),
         }
+    }
+
+    /// The trigger sequence whose next step starts by itself first, and when.
+    fn next_trigger(&mut self, course: &Course, rules: Rules) -> Option<(i64, usize)> {
+        let mut soon = self.soon.take().unwrap_or_else(|| {
+            self.moved = course.triggers.iter().map(|(at, _)| at).collect();
+            Soon::default()
+        });
+        for sequence in self.moved.drain(..) {
+            soon.put(course, &self.lengths, rules, sequence);
+        }
+        let first = soon.due.first().map(|(at, _, sequence)| (*at, *sequence));
+        self.soon = Some(soon);
+        first
     }
 
     /// Reads the slide with what has come on it, `course`.
@@ -110,6 +165,7 @@ impl<'s> Ahead<'s> {
         };
         self.of = course.clone();
         self.starting = starting;
+        self.soon = None;
     }
 
     /// The last step of `course`, or of one of its trigger sequences, has just started at `at`.
@@ -410,16 +466,12 @@ impl Stage {
     fn hear(&mut self, ahead: &mut Ahead<'_>, rules: Rules, fired: &Fired) -> Heard {
         let s = ahead.s;
         // The sequence hears it as the slide stood when it came.
-        let sequence = s
-            .triggers
-            .iter()
-            .zip(&s.trigger_events)
-            .position(|((shape, _), event)| *shape == fired.spid && *event == fired.event);
+        let sequence = s.heard_by.get(fired).copied();
         let end = sequence.and_then(|sequence| self.trigger_plays(ahead, rules, sequence));
         let noted = self.note(ahead, Awaited::On(fired.clone()));
         match sequence {
             Some(sequence) => {
-                self.press(s, sequence, end.unwrap_or(false));
+                self.press(ahead, sequence, end.unwrap_or(false));
                 Heard::Taken
             }
             None if noted => Heard::Noted,
@@ -456,7 +508,8 @@ impl Stage {
     /// The event trigger sequence `sequence` waits for came, `plays` telling whether its step
     /// still played: it starts, starts its next step or ends the last, as its `restart` says
     /// (PowerPoint 16.114, `testing/powerpoint-probes/time-dials`).
-    fn press(&mut self, s: &SlideSummary, sequence: usize, plays: bool) {
+    fn press(&mut self, ahead: &mut Ahead<'_>, sequence: usize, plays: bool) {
+        let s = ahead.s;
         let (Some((_, clicks)), Some(restart)) =
             (s.triggers.get(sequence), s.restarts.get(sequence))
         else {
@@ -466,12 +519,8 @@ impl Stage {
             return;
         }
         let now = self.now();
-        let place = self
-            .course
-            .triggers
-            .iter()
-            .position(|(q, _)| *q == sequence);
-        let mut runs = place.map_or_else(Vec::new, |at| self.course.triggers.remove(at).1);
+        let runs = self.course.triggers.runs_mut(sequence);
+        let mut runs = runs.map(std::mem::take).unwrap_or_default();
         let starts = if runs.is_empty() || *restart == Restart::Always {
             runs.clear();
             true
@@ -491,11 +540,11 @@ impl Stage {
             let click = runs.len() - 1;
             self.cue(i64::from(now), MediaCue::Trigger { sequence, click });
             // The sequence started last goes last: its values win over the earlier ones'.
-            self.course.triggers.push((sequence, runs));
-        } else {
-            let place = place.unwrap_or(self.course.triggers.len());
-            self.course.triggers.insert(place, (sequence, runs));
+            self.course.triggers.start(sequence, runs);
+        } else if let Some(stands) = self.course.triggers.runs_mut(sequence) {
+            *stands = runs;
         }
+        ahead.moved.push(sequence);
     }
 
     /// Time passes on the slide: what starts by itself starts at its time. `true` when the
@@ -508,7 +557,7 @@ impl Stage {
     pub(crate) fn pass(&mut self, ahead: &mut Ahead<'_>, rules: Rules, dt: u32) -> bool {
         let s = ahead.s;
         let until = self.now().saturating_add(dt);
-        while let Some((at, due)) = self.due(s, rules, &ahead.lengths)
+        while let Some((at, due)) = self.due(ahead, rules)
             && at <= i64::from(until)
         {
             let recorded = clamped(at);
@@ -522,8 +571,8 @@ impl Stage {
                     self.start_step(at);
                     ahead.started(&mut self.course, at);
                 }
-                Due::Trigger(place) => {
-                    self.follow_trigger(place, at);
+                Due::Trigger(sequence) => {
+                    self.follow_trigger(ahead, sequence, at);
                     ahead.started(&mut self.course, at);
                 }
                 Due::Records => {
@@ -538,36 +587,25 @@ impl Stage {
 
     /// When the slide does something by itself next, on its clock.
     pub(crate) fn wakes(&self, s: &SlideSummary, rules: Rules) -> Option<i64> {
-        let lengths = s.lengths(&self.course);
-        self.due(s, rules, &lengths).map(|(at, _)| at)
+        self.due(&mut self.ahead(s), rules).map(|(at, _)| at)
     }
 
-    /// What the slide does by itself next and when, its steps as long as `lengths` says.
-    fn due(&self, s: &SlideSummary, rules: Rules, lengths: &Lengths) -> Option<(i64, Due)> {
+    /// What the slide does by itself next and when.
+    fn due(&self, ahead: &mut Ahead<'_>, rules: Rules) -> Option<(i64, Due)> {
+        let s = ahead.s;
+        let trigger = ahead.next_trigger(&self.course, rules);
+        let lengths = &ahead.lengths;
         let mut next: Option<(i64, Due)> = None;
         let mut earliest = |at: i64, due: Due| {
             if next.is_none_or(|(before, _)| at < before) {
                 next = Some((at, due));
             }
         };
-        // The step after the one `runs` stand in, when it starts by itself. One that something
-        // moved on from before it had ended was taken to its end then.
-        let follows = |runs: &[Run], steps: &[Length]| -> Option<i64> {
-            let run = runs.last()?;
-            let after = rules.after(steps.get(runs.len()))?;
-            let end = rules.end(steps.get(runs.len() - 1))?;
-            let end = run.start? + i64::from(end);
-            let end = run.passed.map_or(end, |passed| end.min(i64::from(passed)));
-            Some(end + i64::from(after))
-        };
-        if let Some(at) = follows(&self.course.steps, &lengths.steps) {
+        if let Some(at) = rules.follows(&self.course.steps, &lengths.steps) {
             earliest(at, Due::Step);
         }
-        for (place, (sequence, runs)) in self.course.triggers.iter().enumerate() {
-            let steps = lengths.triggers.get(*sequence);
-            if let Some(at) = steps.and_then(|steps| follows(runs, steps)) {
-                earliest(at, Due::Trigger(place));
-            }
+        if let Some((at, sequence)) = trigger {
+            earliest(at, Due::Trigger(sequence));
         }
         if !rules.timings {
             return next;
@@ -597,16 +635,17 @@ impl Stage {
         }
     }
 
-    /// The next step of the trigger sequence at `place` in the course starts by itself at `at`.
-    fn follow_trigger(&mut self, place: usize, at: i64) {
-        let Some((sequence, runs)) = self.course.triggers.get_mut(place) else {
+    /// The next step of the trigger sequence `sequence` starts by itself at `at`.
+    fn follow_trigger(&mut self, ahead: &mut Ahead<'_>, sequence: usize, at: i64) {
+        let Some(runs) = self.course.triggers.runs_mut(sequence) else {
             return;
         };
         if let Some(run) = runs.last_mut() {
             run.passed.get_or_insert(clamped(at));
         }
         runs.push(Run::from(at));
-        let (sequence, click) = (*sequence, runs.len() - 1);
+        let click = runs.len() - 1;
+        ahead.moved.push(sequence);
         self.cue(at, MediaCue::Trigger { sequence, click });
     }
 

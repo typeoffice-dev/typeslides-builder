@@ -310,8 +310,8 @@ pub(crate) fn started<'t>(timeline: &'t Timeline, at: &At) -> Vec<Started<'t>> {
     };
     match course {
         Some(course) => {
-            for (sequence, runs) in &course.triggers {
-                let Some(sequence) = timeline.triggers.get(*sequence) else {
+            for (sequence, runs) in course.triggers.iter() {
+                let Some(sequence) = timeline.triggers.get(sequence) else {
                     continue;
                 };
                 for (step, run) in sequence.clicks.iter().zip(runs) {

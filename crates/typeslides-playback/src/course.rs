@@ -3,6 +3,11 @@
 //! nodes wait for. A position carries it ([`crate::At`]), so what an event starts or ends draws
 //! the same at every position of the slide, however the show got there.
 
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
+use std::fmt;
+use std::hash::{Hash, Hasher};
+
 use crate::input::Fired;
 
 /// What a time node's start or end waits for while the show runs (`p:cond@evt`).
@@ -49,6 +54,89 @@ impl Run {
     }
 }
 
+/// The trigger sequences started, in the order they were, and the clicks of each.
+#[derive(Clone, Default)]
+pub(crate) struct Sequences {
+    started: BTreeMap<usize, (usize, Vec<Run>)>,
+    /// The place of each sequence in that order.
+    places: BTreeMap<usize, usize>,
+}
+
+impl Sequences {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (usize, &Vec<Run>)> {
+        self.started
+            .values()
+            .map(|(sequence, runs)| (*sequence, runs))
+    }
+
+    pub(crate) fn iter_mut(&mut self) -> impl Iterator<Item = (usize, &mut Vec<Run>)> {
+        self.started
+            .values_mut()
+            .map(|(sequence, runs)| (*sequence, runs))
+    }
+
+    /// The place of `sequence` among those started, which only grows from one to the next.
+    pub(crate) fn place(&self, sequence: usize) -> Option<usize> {
+        self.places.get(&sequence).copied()
+    }
+
+    /// The clicks of `sequence` that have started.
+    pub(crate) fn runs(&self, sequence: usize) -> &[Run] {
+        let started = self.place(sequence).and_then(|at| self.started.get(&at));
+        started.map_or(&[][..], |(_, runs)| runs)
+    }
+
+    pub(crate) fn runs_mut(&mut self, sequence: usize) -> Option<&mut Vec<Run>> {
+        let place = self.place(sequence)?;
+        self.started.get_mut(&place).map(|(_, runs)| runs)
+    }
+
+    /// `sequence` starts, or starts a click of it, and stands after every other one, with `runs`.
+    pub(crate) fn start(&mut self, sequence: usize, runs: Vec<Run>) {
+        let place = self.started.last_key_value().map_or(0, |(at, _)| at + 1);
+        if let Some(before) = self.places.insert(sequence, place) {
+            self.started.remove(&before);
+        }
+        self.started.insert(place, (sequence, runs));
+    }
+}
+
+/// As the list of the sequences: the places are not part of what has come.
+impl fmt::Debug for Sequences {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_list().entries(self.iter()).finish()
+    }
+}
+
+impl PartialEq for Sequences {
+    fn eq(&self, other: &Self) -> bool {
+        self.iter().eq(other.iter())
+    }
+}
+
+impl Eq for Sequences {}
+
+impl PartialOrd for Sequences {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Sequences {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.iter().cmp(other.iter())
+    }
+}
+
+impl Hash for Sequences {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.started.len().hash(state);
+        for started in self.iter() {
+            started.hash(state);
+        }
+    }
+}
+
 /// What has come on the slide shown, on the slide's clock: the time since its first step
 /// started. The route of a running show keeps it ([`crate::Route::at`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -57,8 +145,7 @@ pub struct Course {
     pub(crate) now: u32,
     /// The steps started, step 0 first; the last one is the position's.
     pub(crate) steps: Vec<Run>,
-    /// The trigger sequences started, in the order they were, and the clicks of each.
-    pub(crate) triggers: Vec<(usize, Vec<Run>)>,
+    pub(crate) triggers: Sequences,
     /// What came that the slide's nodes wait for, in order.
     pub(crate) events: Vec<Came>,
     /// Whether steps that are timed by one another started by a reading older than the starts before
@@ -103,9 +190,6 @@ impl Course {
 
     /// The clicks of the trigger sequence `sequence` that have started.
     pub(crate) fn clicks(&self, sequence: usize) -> &[Run] {
-        self.triggers
-            .iter()
-            .find(|(s, _)| *s == sequence)
-            .map_or(&[][..], |(_, clicks)| &clicks[..])
+        self.triggers.runs(sequence)
     }
 }
