@@ -14,12 +14,12 @@
 //! slide or its `Narration` stated them (PowerPoint 16.114's 「현재 슬라이드의 설명 지우기」 keeps
 //! both, measured).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::ops::Range;
 
-use typecore_author::edit::{Patch, import_name, insert_child};
-use typecore_author::{ChildPart, ElementRanges, Literal, Value};
+use typecore_author::edit::{Patch, import_name, insert_child, jsx_attribute};
+use typecore_author::{ChildPart, ElementRanges, Literal, LiteralRange, Value};
 use typecore_doc::Built;
 use typecore_model::assets::DocumentFiles;
 use typecore_ooxml::write_fragment;
@@ -76,18 +76,99 @@ pub struct Narration {
 }
 
 impl Narration {
-    /// The `ink` prop and the ink action file the narration of the slide `slide_key` writes,
-    /// when it has strokes.
-    fn ink_tsx(&self, slide_key: &str) -> Option<(String, (String, Vec<u8>))> {
+    /// The `ink` prop and the ink action file a narration written under the file stem `stem`
+    /// writes, when it has strokes.
+    fn ink_tsx(&self, stem: &str) -> Option<(String, (String, Vec<u8>))> {
         let file = ink_actions(&self.ink)?;
         let (x, y, w, h) = ink_frame(&self.ink)?;
-        let path = format!("{NARRATION_FOLDER}/{slide_key}-ink.xml");
+        let path = format!("{NARRATION_FOLDER}/{stem}-ink.xml");
         let tsx = format!(
             " ink={{{{ src: {}, frame: {{ x: {x}, y: {y}, width: {w}, height: {h} }} }}}}",
             js(&path)
         );
         Some((tsx, (path, file)))
     }
+}
+
+/// The most characters of a slide's key a recording's file name keeps.
+const STEM_LIMIT: usize = 80;
+
+/// A slide's key as the stem of its recording's file name: letters, digits, `-` and `_` stay and
+/// every other character becomes `-`, so the name is one file of the narration folder on every
+/// system, whatever an opened file states as the key.
+fn stem_of(key: &str) -> String {
+    let stem: String = key
+        .chars()
+        .take(STEM_LIMIT)
+        .map(|c| match c.is_alphanumeric() || c == '-' || c == '_' {
+            true => c,
+            false => '-',
+        })
+        .collect();
+    let upper = stem.to_ascii_uppercase();
+    let device = matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ["COM", "LPT"].iter().any(|port| {
+            upper
+                .strip_prefix(port)
+                .is_some_and(|n| n.len() == 1 && n.bytes().all(|b| b.is_ascii_digit()))
+        });
+    match (stem.is_empty(), device) {
+        (true, _) => String::from("slide"),
+        (false, true) => format!("{stem}_"),
+        (false, false) => stem,
+    }
+}
+
+/// The stem the recording of the slide at `slide` of `keys` is written under, `stated` being the
+/// file its narration plays now. That file's own stem is kept when it is one this slide is
+/// given. Otherwise the key's stem, numbered past a name another slide's key holds and, for a key
+/// that is not its own file name, past a file that is there.
+fn recording_stem(
+    files: &dyn DocumentFiles,
+    keys: &[&str],
+    slide: usize,
+    stated: Option<&str>,
+) -> String {
+    let key = keys[slide];
+    let base = stem_of(key);
+    // Names are compared as file systems that fold case compare them.
+    let folded = |s: &str| s.to_lowercase();
+    let anothers = |stem: &str| {
+        keys.iter().enumerate().any(|(i, other)| {
+            i != slide && folded(other) == folded(stem) && (key != stem || i < slide)
+        })
+    };
+    let numbered = |stem: &str| {
+        stem.strip_prefix(&base).is_some_and(|rest| {
+            rest.is_empty()
+                || rest
+                    .strip_prefix('-')
+                    .is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()))
+        })
+    };
+    let folder = format!("{NARRATION_FOLDER}/");
+    let own = stated
+        .and_then(|path| path.strip_prefix(&folder))
+        .and_then(|name| name.rsplit_once('.'))
+        .map(|(stem, _)| stem)
+        .filter(|stem| numbered(stem) && !anothers(stem));
+    if let Some(own) = own {
+        return own.to_string();
+    }
+    let held: BTreeSet<String> = files
+        .paths_under(&folder)
+        .filter_map(|path| path.strip_prefix(&folder)?.rsplit_once('.'))
+        .map(|(stem, _)| folded(stem))
+        .collect();
+    let there =
+        |stem: &str| held.contains(&folded(stem)) || held.contains(&folded(&format!("{stem}-ink")));
+    let mut stem = base.clone();
+    let mut n = 1;
+    while anothers(&stem) || (stem != key && there(&stem)) {
+        n += 1;
+        stem = format!("{base}-{n}");
+    }
+    stem
 }
 
 /// The sources and files a narration edit writes.
@@ -180,13 +261,15 @@ fn edit(
     let (source, text, element) = slide_element(built, files, slide)?;
     let path = source.file.as_str();
     let fail = |message: String| NarrationError::Source { slide, message };
-    let slide_key = DeckModel::of(built)
+    let keys: Vec<&str> = DeckModel::of(built)
         .deck
         .slides
-        .get(slide)
-        .ok_or(NarrationError::NoSlide(slide))?
-        .key
-        .clone();
+        .iter()
+        .map(|s| s.key.as_str())
+        .collect();
+    if slide >= keys.len() {
+        return Err(NarrationError::NoSlide(slide));
+    }
     // The slide's narration goes first: its `Narration` child, or the picture and the time nodes
     // the literal form writes it in.
     let old = children(path, &text, &element, is_narration);
@@ -197,8 +280,16 @@ fn edit(
     let mut edit = NarrationEdit::default();
     match narration {
         Some(n) => {
-            let audio_path = format!("{NARRATION_FOLDER}/{slide_key}.{}", n.format.extension());
-            let mut tsx = format!("<Narration src={}", js(&audio_path));
+            let stated = old.and_then(|c| match c.value_at(&["src"]) {
+                Some(Value::Literal(LiteralRange {
+                    value: Literal::String(src),
+                    ..
+                })) => Some(src.as_str()),
+                _ => None,
+            });
+            let stem = recording_stem(files, &keys, slide, stated);
+            let audio_path = format!("{NARRATION_FOLDER}/{stem}.{}", n.format.extension());
+            let mut tsx = format!("<Narration {}", jsx_attribute("src", &js(&audio_path)));
             // A recording with no click leaves the clicks the slide had (PowerPoint 16.114,
             // measured): its tag, or the clicks the narration taken out states.
             if is_marked(&text) {
@@ -230,7 +321,7 @@ fn edit(
                     patches.extend(set_timing_tag(path, &text, &element, None));
                 }
             }
-            if let Some((ink, file)) = n.ink_tsx(&slide_key) {
+            if let Some((ink, file)) = n.ink_tsx(&stem) {
                 tsx.push_str(&ink);
                 edit.files.push(file);
             }
@@ -639,6 +730,26 @@ pub fn sound_icon() -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_key_becomes_one_file_name_of_the_folder() {
+        for (key, stem) in [
+            ("plan", "plan"),
+            ("Slide_2-b", "Slide_2-b"),
+            ("계획", "계획"),
+            ("a\"b\\c{d<e&f", "a-b-c-d-e-f"),
+            ("../../x", "------x"),
+            ("/x", "-x"),
+            ("C:\\x", "C--x"),
+            (".hidden", "-hidden"),
+            ("CON", "CON_"),
+            ("com1", "com1_"),
+            ("", "slide"),
+        ] {
+            assert_eq!(stem_of(key), stem, "{key:?}");
+        }
+        assert_eq!(stem_of(&"가".repeat(500)).chars().count(), STEM_LIMIT);
+    }
 
     #[test]
     fn timing_values_count_seconds_since_the_click_before() {

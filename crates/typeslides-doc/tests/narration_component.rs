@@ -7,7 +7,7 @@ use crate::common;
 
 use std::io::{Cursor, Read};
 
-use common::plan_deck::{PLAN, quarterly, with_plan};
+use common::plan_deck::{PLAN, SUMMARY, quarterly, with_plan};
 use typecore_author::edit::Patch;
 use typecore_doc::Files;
 use typeslides_doc::{
@@ -259,6 +259,98 @@ fn recording_an_authored_slide_writes_its_narration_and_clearing_takes_it_out() 
     assert!(!slide.contains("isNarration"), "{slide}");
     let tags = all_tags(&bytes);
     assert!(tags.contains(r#"name="TIMING" val="|1.5|1.6""#), "{tags}");
+}
+
+/// Keys the slide of `file` keyed `old` as `key`.
+fn rekeyed(files: &mut Files, file: &str, old: &str, key: &str) {
+    let source = String::from_utf8(files[file].clone()).unwrap();
+    let stated = format!("key=\"{old}\"");
+    assert!(source.contains(&stated), "{source}");
+    let keyed = source.replace(&stated, &format!("key={{{key:?}}}"));
+    files.insert(file.into(), keyed.into_bytes());
+}
+
+/// Records the slide at `index`: the deck after it, which builds and plays the recording, and the
+/// recording's path. Every file written lies in the narration folder.
+fn recorded_at(files: &Files, index: usize) -> (Files, String) {
+    let built = build(files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let take = Narration {
+        audio: b"RIFF....WAVEfmt take".to_vec(),
+        format: NarrationAudio::Wav,
+        duration_ms: 4200,
+        clicks_ms: Vec::new(),
+        ink: Vec::new(),
+    };
+    let edit = narration_edit(&built, files, index, Some(&take)).unwrap_or_else(|e| panic!("{e}"));
+    for (path, _) in &edit.files {
+        let name = path
+            .strip_prefix("media/narration/")
+            .unwrap_or_else(|| panic!("{path}"));
+        assert!(
+            !name.contains(['/', '\\', ':']) && !name.starts_with('.'),
+            "{path}"
+        );
+    }
+    let path = edit
+        .files
+        .iter()
+        .map(|(p, _)| p)
+        .find(|p| p.ends_with(".wav"));
+    let path = path.expect("the recording is written").clone();
+    let recorded = edited(files, &edit);
+    let built = build(&recorded, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(has_narration(&built, index), "{path}");
+    (recorded, path)
+}
+
+/// The recording's file is named by the slide's key, which may come from an opened file: whatever
+/// the key holds, the file is one of the narration folder and the module builds.
+#[test]
+fn a_recording_of_any_key_lies_in_the_narration_folder() {
+    for (key, name) in [
+        ("a\"b\\c{d<e&f", "a-b-c-d-e-f"),
+        ("../../x", "------x"),
+        ("/x", "-x"),
+        ("a (1) & <2>", "a--1-----2-"),
+        ("CON", "CON_"),
+        ("계획", "계획"),
+    ] {
+        let mut files = quarterly();
+        let index = plan_index(&files);
+        rekeyed(&mut files, PLAN, "plan", key);
+        let (recorded, path) = recorded_at(&files, index);
+        assert_eq!(path, format!("media/narration/{name}.wav"), "{key:?}");
+        // Recorded again, the slide keeps its file.
+        assert_eq!(recorded_at(&recorded, index).1, path, "{key:?}");
+    }
+}
+
+/// Two keys that give one file name record to two files.
+#[test]
+fn two_keys_of_one_file_name_record_to_two_files() {
+    let mut files = quarterly();
+    let plan = plan_index(&files);
+    let summary = slide_index(&files, "summary");
+    rekeyed(&mut files, PLAN, "plan", "a b");
+    rekeyed(&mut files, SUMMARY, "summary", "a.b");
+    let (files, first) = recorded_at(&files, plan);
+    let (_, second) = recorded_at(&files, summary);
+    assert_eq!(first, "media/narration/a-b.wav");
+    assert_eq!(second, "media/narration/a-b-2.wav");
+}
+
+/// A key that is its own file name keeps it from a slide whose key only becomes it.
+#[test]
+fn a_plain_keys_file_name_is_left_to_its_slide() {
+    let mut files = quarterly();
+    let plan = plan_index(&files);
+    let summary = slide_index(&files, "summary");
+    rekeyed(&mut files, PLAN, "plan", "a b");
+    rekeyed(&mut files, SUMMARY, "summary", "a-b");
+    let (files, first) = recorded_at(&files, plan);
+    let (_, second) = recorded_at(&files, summary);
+    assert_eq!(first, "media/narration/a-b-2.wav");
+    assert_eq!(second, "media/narration/a-b.wav");
 }
 
 /// Every tags part of the package `bytes`, one after another.
