@@ -50,12 +50,13 @@ fn the_frames_effects_and_the_blips_chain_apart() {
         STRETCH,
         &format!("{RECT}{glow}"),
     ));
-    let [Item::Group(frame_filter)] = picture_group(&drawn).items.as_slice() else {
-        panic!("the frame's filtered body");
+    let [Item::Group(frame_filter), over] = picture_group(&drawn).items.as_slice() else {
+        panic!("the picture over the frame's glow");
     };
     assert!(frame_filter.filter.is_some());
-    let [Item::Group(blip)] = frame_filter.items.as_slice() else {
-        panic!("the blip's group inside");
+    assert_eq!(frame_filter.items, [over.clone()]);
+    let Item::Group(blip) = over else {
+        panic!("the blip's group");
     };
     assert!(blip.filter.is_some());
     assert_ne!(blip.filter, frame_filter.filter);
