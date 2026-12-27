@@ -1,7 +1,7 @@
 # Effects and words probe
 
 What the effects of a shape and of a group do to the words, and what a shadow is cast from beside
-another effect. `make_deck.py` writes `effects-and-words.pptx` (64 slides) and `cases.json`, the name
+another effect. `make_deck.py` writes `effects-and-words.pptx` (75 slides) and `cases.json`, the name
 of each slide.
 
 ```bash
@@ -19,7 +19,8 @@ What PowerPoint 16.114 draws:
   edges or a blur as soft as the face, and a line of 3 pt that soft edges of 10 pt take away casts none.
   A preset shadow is cast from the face without its glow and its soft edges, and from the words.
 - Words with a glow or a shadow of their own cast the shadow of the shape with it.
-- A glow and an inner shadow under a half transparent fill show through the whole of it.
+- A glow and an inner shadow under a half transparent fill show through the whole of it. Soft edges
+  take away as much of one as of an opaque fill and leave its middle as it is.
 - The glow, the soft edges and the blur of a group are drawn over all that it holds, its words among
   them: a glow goes round the words, and soft edges take away words without a fill under them, with
   their shadow and their reflection. Under soft edges and under a blur the words of all the children

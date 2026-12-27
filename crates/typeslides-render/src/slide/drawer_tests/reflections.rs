@@ -194,7 +194,7 @@ fn the_reflection_of_a_turned_shape_fades_down_the_page() {
     let inner = format!("{RECT}{away}");
     let of = [240.0, 40.0, 240.0, 80.0];
     let drawn = render_in(shape(of, 90, &inner, &words("t", &[40])), &Fonts::new());
-    assert_fades(&drawn, &[(240.0, 504.0)], "words turned by a quarter");
+    assert_fades(&drawn, &[(220.0, 504.0)], "words turned by a quarter");
 }
 
 /// `@algn` names a point of the path, not of the shape's box, and the fade begins at the end of
@@ -217,6 +217,64 @@ fn a_reflection_is_laid_about_a_point_of_the_path() {
             point,
         );
     }
+}
+
+/// The fade begins half the distance before the copy, whatever way the copy goes, and as much
+/// before it on the page for one that does not turn with its shape.
+#[test]
+fn a_distant_reflection_fades_from_the_line_it_is_turned_over_about() {
+    let away = |degrees: u32| {
+        let stated = format!(r#"dist="1016000" dir="{}""#, degrees * 60_000);
+        EFFECT.replace(r#"dir="5400000""#, &stated)
+    };
+    let of = [260.0, 150.0, 200.0, 60.0];
+    for (turn, degrees, expected) in [
+        (0, 90, (250.0, 350.0)),
+        (0, 0, (170.0, 270.0)),
+        (0, 45, (226.6, 326.6)),
+        (0, 270, (90.0, 190.0)),
+        (20, 90, (282.4, 447.2)),
+    ] {
+        let inner = format!("{RECT}{BLACK}{}", away(degrees));
+        assert_fades(
+            &render_in(shape(of, turn, &inner, ""), &Fonts::new()),
+            &[expected],
+            &format!("turned by {turn}, along {degrees}"),
+        );
+    }
+}
+
+/// The highlight of a run, its letters and the line under them each lay their own shadow, in that
+/// order, so that the letters' falls on the highlight and the line's on the letters.
+#[test]
+fn the_parts_of_a_run_cast_their_shadows_on_one_another() {
+    let run = format!(
+        r#"<a:rPr lang="en-US" sz="6000" u="sng">{BLACK}<a:effectLst><a:outerShdw dist="127000" dir="2700000"><a:srgbClr val="FF0000"/></a:outerShdw></a:effectLst><a:highlight><a:srgbClr val="FFC000"/></a:highlight></a:rPr>"#
+    );
+    let text = format!(
+        r#"<p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0"/><a:lstStyle/><a:p><a:r>{run}<a:t>HHH</a:t></a:r></a:p></p:txBody>"#
+    );
+    let drawn = render_in(
+        shape([60.0, 30.0, 600.0, 150.0], 0, RECT, &text),
+        &Fonts::new(),
+    );
+    // What is drawn of each part: its shadow, a filtered copy of it, then the part. The page
+    // itself is the first box.
+    let mut order = Vec::new();
+    for (_, item) in all(&drawn) {
+        match item {
+            Item::Group(group) if group.filter.is_some() => order.push("shadow"),
+            Item::Glyphs(_) => order.push("letters"),
+            Item::Path(_) => order.push("box"),
+            _ => {}
+        }
+    }
+    assert_eq!(
+        order,
+        [
+            "box", "shadow", "box", "box", "shadow", "letters", "letters", "shadow", "box", "box"
+        ]
+    );
 }
 
 /// The line of a picture lies outside it whole, and a line's own outline is the path it follows.

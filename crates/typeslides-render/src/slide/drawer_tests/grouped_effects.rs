@@ -235,6 +235,8 @@ fn a_scaled_shadow_is_not_cast_from_words() {
 
 /// A group is reflected once, about the foot of all its children, painted or not, with their lines
 /// and their words.
+/// The fade of a child's reflection, or of a group's in it, begins before its copy by half its
+/// distance, and that of the group's own at its copy.
 #[test]
 fn a_group_is_reflected_as_one_element() {
     let under = list(&[&reflection(0)]);
@@ -257,7 +259,7 @@ fn a_group_is_reflected_as_one_element() {
         (
             "a child with a reflection",
             group(LOW, 1.0, &under, &child(&away)),
-            vec![(100.0, 140.0), (160.0, 200.0)],
+            vec![(100.0, 140.0), (130.0, 200.0)],
         ),
         (
             "a larger child that paints nothing",
@@ -287,7 +289,7 @@ fn a_group_is_reflected_as_one_element() {
         (
             "both of two groups",
             group(LOW, 1.0, &under, &inside(&away)),
-            vec![(100.0, 140.0), (160.0, 200.0)],
+            vec![(100.0, 140.0), (130.0, 200.0)],
         ),
     ] {
         assert_fades(&render_in(xml, &Fonts::new()), &expected, what);
