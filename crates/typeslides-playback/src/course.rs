@@ -61,6 +61,9 @@ pub struct Course {
     pub(crate) triggers: Vec<(usize, Vec<Run>)>,
     /// What came that the slide's nodes wait for, in order.
     pub(crate) events: Vec<Came>,
+    /// Whether steps that are timed by one another started by a reading older than the starts before
+    /// them: more of them followed one another in one frame than the show reads the slide for.
+    pub(crate) hurried: bool,
 }
 
 impl Course {
@@ -92,7 +95,10 @@ impl Course {
 
     /// Whether `other` holds the same as this one but for the time it stands at.
     pub(crate) fn same_as(&self, other: &Self) -> bool {
-        self.steps == other.steps && self.triggers == other.triggers && self.events == other.events
+        self.steps == other.steps
+            && self.triggers == other.triggers
+            && self.events == other.events
+            && self.hurried == other.hurried
     }
 
     /// The clicks of the trigger sequence `sequence` that have started.

@@ -4,7 +4,9 @@
 use std::time::{Duration, Instant};
 
 use crate::SlideTimeline;
-use crate::stage_tests::{NOW, Tree, WITH_SLIDE, dials, on};
+use crate::stage_tests::{
+    NEXT, NOW, ON_CLICK, Running, Tree, WITH_SLIDE, after, dials, of_node, on, running,
+};
 use crate::tests::deck;
 
 /// Measures something and three times as much of it in several rounds: it takes three times as long,
@@ -71,5 +73,112 @@ fn trigger_sequences_that_never_start_do_not_each_go_through_what_the_slide_wait
             })
             .collect();
         dials(&tree.step(WITH_SLIDE, &waiting), &never)
+    });
+}
+
+/// Each step is over after a millisecond and the next one starts by itself; something on the slide
+/// waits for a click.
+#[test]
+fn steps_that_follow_one_another_while_time_passes_do_not_each_read_the_slide() {
+    let decks = [1000, 3000].map(|count| {
+        let tree = Tree::default();
+        let first = tree.step(WITH_SLIDE, &tree.turn(4, 1, "", ""));
+        let steps: String = (0..count)
+            .map(|_| tree.step(&after(0), &tree.turn(3, 1, "", "")))
+            .collect();
+        let last = tree.step(&after(0), &tree.turn(2, 1000, "", ""));
+        let waiting = tree.node(
+            "par",
+            &on("onClick", 6, 0),
+            "",
+            "",
+            &tree.turn(5, 1, "", ""),
+        );
+        (count, deck(&[dials(&(first + &steps + &last), &waiting)]))
+    });
+    grows_with_its_size(|_| {
+        decks.each_ref().map(|(count, deck)| {
+            let mut show = Running::on(deck);
+            let from = Instant::now();
+            show.wait(count + 1 + 500);
+            let took = from.elapsed();
+            assert_eq!(show.angles([2, 5]), [25.0, 0.0]);
+            took
+        })
+    });
+}
+
+/// The click ends nothing and starts a step that is over at once. The one after it starts at the time of
+/// that click and holds a turn that waits for a click, which this one is; the step after that starts
+/// once the turn has ended.
+#[test]
+fn a_step_that_starts_at_the_time_of_a_click_hears_it() {
+    let tree = Tree::default();
+    let turn = tree.turn(3, 100, "", "").replacen(NOW, NEXT, 1);
+    let steps = tree.step(WITH_SLIDE, &tree.turn(2, 100, "", ""))
+        + &tree.step(ON_CLICK, &tree.turn(4, 0, "", ""))
+        + &tree.step(&after(0), &turn)
+        + &tree.step(&after(0), &tree.turn(5, 1000, "", ""));
+    let mut show = running(&steps, "");
+    show.wait(300);
+    show.click();
+    show.wait(600);
+    assert_eq!(show.angles([2, 3, 5]), [5.0, 5.0, 25.0]);
+}
+
+/// `pairs` of steps, the first of each a turn of 10 ms and the second one that starts 5 ms after that turn
+/// has ended, 25 ms together.
+fn paired(pairs: u32) -> String {
+    let tree = Tree::default();
+    let mut steps = tree.step(WITH_SLIDE, &tree.turn(4, 10, "", ""));
+    for _ in 0..pairs {
+        let turn = tree.turn(3, 10, "", "");
+        let id = turn.split('"').nth(1).and_then(|id| id.parse().ok());
+        let start = of_node("end", id.expect("the effect's id"), 5);
+        let next = tree.turn(3, 10, "", "").replacen(NOW, &start, 1);
+        steps += &(tree.step(&after(0), &turn) + &tree.step(&after(0), &next));
+    }
+    dials(&steps, "")
+}
+
+/// When the steps of `show` started.
+fn starts(show: &Running) -> Vec<Option<i64>> {
+    let course = show.place().course.expect("a course");
+    course.steps.iter().map(|run| run.start).collect()
+}
+
+#[test]
+fn steps_timed_by_one_another_start_at_their_times_in_one_go() {
+    let deck = deck(&[paired(20)]);
+    let mut show = Running::on(&deck);
+    show.wait(600);
+    let pairs = (0..20).flat_map(|k| [10 + 25 * k, 20 + 25 * k]);
+    let expected: Vec<_> = [0].into_iter().chain(pairs).map(Some).collect();
+    assert_eq!(starts(&show), expected);
+    // Millisecond after millisecond, each reading the slide anew.
+    let mut slowly = Running::on(&deck);
+    for _ in 0..600 {
+        slowly.wait(1);
+    }
+    assert_eq!(slowly.place(), show.place());
+}
+
+/// The readings of one frame are bounded: past the bound the steps go by the last one, none is left out,
+/// and the slide says so.
+#[test]
+fn many_steps_timed_by_one_another_do_not_each_read_the_slide() {
+    let decks = [500, 1500].map(|pairs| (pairs, deck(&[paired(pairs)])));
+    grows_with_its_size(|_| {
+        decks.each_ref().map(|(pairs, deck)| {
+            let mut show = Running::on(deck);
+            let from = Instant::now();
+            show.wait(25 * pairs + 10);
+            let took = from.elapsed();
+            assert_eq!(starts(&show).len(), 2 * *pairs as usize + 1);
+            let read = show.timeline.timing.at(show.place().course.as_ref());
+            let said: Vec<_> = read.unplayed.iter().map(|unplayed| unplayed.what).collect();
+            assert_eq!(said, ["effects started more often than a slide plays them"]);
+            took
+        })
     });
 }

@@ -8,7 +8,7 @@ use typeslides_model::deck::Deck;
 use typeslides_model::schema::p;
 
 use crate::clock::{CallPlace, MediaCall, TimedCall};
-use crate::course::{Awaited, Came, Course};
+use crate::course::{Awaited, Came, Course, Run};
 use crate::input::TriggerEvent;
 use crate::motion::moves_on_after;
 use crate::ms;
@@ -54,6 +54,9 @@ pub(crate) struct Lengths {
     pub beside: Length,
     /// The clicks of each trigger sequence.
     pub triggers: Vec<Vec<Length>>,
+    /// Whether a node is timed by one of another step or sequence, so that the start of one may
+    /// change how long another plays.
+    pub linked: bool,
 }
 
 impl Lengths {
@@ -66,6 +69,7 @@ impl Lengths {
                 .iter()
                 .map(|t| t.clicks.iter().map(Length::of).collect())
                 .collect(),
+            linked: timeline.linked,
         }
     }
 }
@@ -245,6 +249,27 @@ impl SlideSummary {
             Some(timing) => Cow::Owned(Lengths::of(&timing.at(Some(course)))),
             None => Cow::Borrowed(&self.lengths),
         }
+    }
+
+    /// What reading the lengths once more takes.
+    pub(crate) fn weight(&self) -> usize {
+        self.timing.as_ref().map_or(0, SlideTiming::weight)
+    }
+
+    /// `course` with every step that has not started, of the main sequence and of the trigger
+    /// sequences that have, started at `at`.
+    pub(crate) fn all_started(&self, course: &Course, at: i64) -> Course {
+        let mut course = course.clone();
+        let steps = course.steps.len().max(self.steps());
+        course.steps.resize(steps, Run::from(at));
+        for (sequence, runs) in &mut course.triggers {
+            let clicks = self
+                .triggers
+                .get(*sequence)
+                .map_or(0, |(_, clicks)| *clicks);
+            runs.resize(runs.len().max(clicks), Run::from(at));
+        }
+        course
     }
 
     /// Whether a node of the slide waits for `what`, with what has come on it.

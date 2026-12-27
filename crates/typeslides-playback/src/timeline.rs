@@ -38,6 +38,7 @@ use crate::input::TriggerEvent;
 use crate::targets::ShapeText;
 use crate::time::Nested;
 use again::MAX_AGAIN;
+pub(crate) use again::reading_weight;
 use conditions::Standing;
 #[cfg(test)]
 pub(crate) use iterate::MAX_COPIES;
@@ -566,6 +567,7 @@ pub(crate) fn read(
     loop {
         let events = course.map_or(&[][..], |c| &c.events[..]);
         let mut reader = Reader::new(text, palette, events, before);
+        reader.cut = course.is_some_and(|course| course.hurried);
         let mut out = read_once(parts, course, &mut reader);
         let found = reader.found();
         // A slide that takes much work is not read over and over either.
