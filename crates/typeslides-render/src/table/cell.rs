@@ -20,7 +20,7 @@ use typecore_render::shape::has_text;
 use typecore_render::shape::{face::Align, face::Face};
 use typecore_render::spec::{FillSpec, Paints};
 use typecore_render::text::{BodyInput, body_items, composed_body};
-use typecore_render::three_d;
+use typecore_render::three_d::{self, Solid};
 
 /// What one cell is drawn from.
 pub(super) struct Cell<'c, 'a> {
@@ -229,7 +229,14 @@ pub(super) fn face(
     };
     let drawn = Drawn::Single(rect);
     let items = match three_d {
-        Some(scene) => three_d::compose(scene, &face, &drawn, None, fill, &mut r.list, notes)?,
+        Some(scene) => {
+            let body = Solid {
+                outline: None,
+                fill,
+                line: None,
+            };
+            three_d::compose(scene, &face, &drawn, &body, &mut r.list, notes)?
+        }
         None => face.items(&drawn, &mut r.list, notes)?,
     };
     if items.is_empty() {
