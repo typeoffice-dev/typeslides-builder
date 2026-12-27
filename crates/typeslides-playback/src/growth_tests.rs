@@ -185,11 +185,13 @@ fn many_steps_timed_by_one_another_do_not_each_read_the_slide() {
     });
 }
 
-/// A slide of `count` effects beside a node that waits for a click on shape 6, with `count` such clicks
-/// recorded, one each millisecond, and as many calls of its media where `media` says so.
+/// A slide of `count` effects beside a node that waits for a click on shape 6, and of a step that starts
+/// by itself after the one the clicks come in, with `count` such clicks recorded, one each millisecond, and
+/// as many calls of its media where `media` says so.
 fn recorded(count: u32, media: bool) -> String {
     let tree = Tree::default();
-    let step = tree.step(WITH_SLIDE, &tree.turn(4, 1000, "", ""));
+    let step = tree.step(WITH_SLIDE, &tree.turn(4, 1000, "", ""))
+        + &tree.step(&after(0), &tree.turn(5, 1, "", ""));
     let mut beside = tree.node(
         "par",
         &on("onClick", 6, 0),
@@ -283,6 +285,79 @@ fn recorded_inputs_do_not_each_go_through_those_before_them() {
             took
         })
     });
+}
+
+/// A recorded lecture on one slide: a step of three effects for each other of its `inputs`, which
+/// are 7.2 s apart, `waiting` nodes that wait for clicks on shapes, and ten trigger sequences that show and hide
+/// something. A click on such a shape or on what starts a sequence comes between two of the steps, and a
+/// sound plays with every input.
+fn lecture(inputs: u32, waiting: u32) -> String {
+    let tree = Tree::default();
+    let steps: String = (0..inputs / 2)
+        .map(|_| {
+            let turns = [3, 4, 5].map(|spid| tree.turn(spid, 500, "", ""));
+            tree.step(ON_CLICK, &turns.concat())
+        })
+        .collect();
+    let mut beside: String = (0..waiting)
+        .map(|k| {
+            let clicked = on("onClick", 2 + k % 6, 0);
+            tree.node("par", &clicked, "", "", &tree.turn(2, 400, "", ""))
+        })
+        .collect();
+    for k in 0..10 {
+        let steps = [(NOW, 6), (ON_CLICK, 7)]
+            .map(|(starts, spid)| tree.step(starts, &tree.turn(spid, 300, "", "")));
+        beside += &tree.trigger(100 + k, r#" restart="whenNotActive""#, &steps.concat());
+    }
+    let records: String = (0..inputs)
+        .map(|k| {
+            let at = 7200 * k + 1;
+            let input = match k % 4 {
+                1 => format!(r#"type="onClick" time="{at}" objId="{}""#, 2 + k % 6),
+                3 => format!(
+                    r#"type="onClick" time="{at}" objId="{}""#,
+                    100 + k / 40 % 10
+                ),
+                _ => format!(r#"type="onNext" time="{at}" objId="2""#),
+            };
+            format!(r#"<p14:triggerEvt {input}/><p14:playEvt time="{at}" objId="7"/>"#)
+        })
+        .collect();
+    with_events(&dials(&steps, &beside), &records)
+}
+
+#[test]
+fn a_jump_in_a_lecture_comes_to_where_showing_it_does() {
+    let deck = deck(&[lecture(60, 10)]);
+    let mut show = Running::on(&deck);
+    show.wait(60 * 7200);
+    let mut slowly = Running::on(&deck);
+    for _ in 0..60 * 8 {
+        slowly.wait(900);
+    }
+    assert_eq!(slowly.place(), show.place());
+    assert_eq!(
+        slowly.angles([2, 3, 4, 5, 6, 7]),
+        show.angles([2, 3, 4, 5, 6, 7])
+    );
+}
+
+#[test]
+fn a_lecture_of_two_hours_on_one_slide_is_followed_input_by_input() {
+    let deck = deck(&[lecture(1000, 50)]);
+    let read = SlideSummary::of(&deck, 0).expect("the slide reads");
+    assert_eq!(read.recorded_media.len(), 1000);
+    assert!(read.unplayed.is_empty(), "{:?}", read.unplayed);
+    for hours in [1, 2] {
+        let mut show = Running::on(&deck);
+        show.wait(hours * 3_600_000);
+        let place = show.place();
+        assert_eq!(place.step, 250 * hours as usize);
+        let course = place.course.expect("a course");
+        assert_eq!(course.events.len(), 125 * hours as usize);
+        assert!(!course.hurried);
+    }
 }
 
 /// A slide of `count` trigger sequences on shapes of their own, each of a step that another one follows by

@@ -37,8 +37,7 @@ use crate::graphic::GraphicTarget;
 use crate::input::TriggerEvent;
 use crate::targets::ShapeText;
 use crate::time::Nested;
-use again::MAX_AGAIN;
-pub(crate) use again::reading_weight;
+use again::{MAX_AGAIN, once};
 use conditions::Standing;
 #[cfg(test)]
 pub(crate) use iterate::MAX_COPIES;
@@ -456,6 +455,14 @@ pub(crate) struct Timeline {
     /// from the layout and the master is not among them.
     pub spans: BTreeMap<i64, Span>,
     pub unplayed: Vec<Unplayed>,
+    /// What reading it with what had come took, in the units of [`again::MAX_AGAIN`].
+    pub took: usize,
+    /// Whether `awaits`, read before anything came, holds all that nodes of the slide wait for at any
+    /// time; without it one of them waits for something only once something else has come.
+    pub awaits_all: bool,
+    /// Of what is waited for, what nodes in the steps of its sequences wait for, whatever has come: how long
+    /// a step plays hangs on nothing else that comes. Read before anything came.
+    pub awaits_in_steps: BTreeSet<Awaited>,
 }
 
 impl Timeline {
@@ -577,6 +584,13 @@ pub(crate) fn read(
             before = found;
             readings += 1;
             continue;
+        }
+        match course {
+            Some(_) => {
+                let once = once(parts).saturating_mul(readings);
+                out.took = once.saturating_add(found.work);
+            }
+            None => (out.awaits_all, out.awaits_in_steps) = reader.named_by_all(parts),
         }
         out.entering = reader
             .first_effects

@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use typeslides_model::schema::p;
 
+use super::Part;
 use super::again::{LOOKED, MAX_AGAIN, looked_at};
 use super::reader::{Reader, children};
 use crate::clock::CallPlace;
@@ -160,7 +161,7 @@ pub(super) fn never_comes(cond: &p::TLTimeCondition) -> bool {
     )
 }
 
-impl Reader<'_> {
+impl<'t> Reader<'t> {
     /// The id the playback knows the shape `spid` of the part being read by; `None` for one the
     /// slide does not draw.
     pub(super) fn named(&self, spid: &str) -> Option<String> {
@@ -232,6 +233,44 @@ impl Reader<'_> {
             && conds.iter().any(|cond| {
                 delay_of(cond).is_some() && !matches!(self.counted(cond), Counted::Never)
             })
+    }
+
+    /// What the conditions of the nodes of `parts` name: whether the reading found all of it, and what those
+    /// in the steps of a sequence name.
+    pub(super) fn named_by_all(&mut self, parts: &[Part<'t>]) -> (bool, BTreeSet<Awaited>) {
+        let mut found = true;
+        let mut in_steps = BTreeSet::new();
+        for (index, part) in parts.iter().enumerate() {
+            self.enter(index, part);
+            let mut ahead: Vec<(&p::TimeNodeListChoiceChoice, bool)> =
+                part.roots().iter().map(|root| (root, false)).collect();
+            while let Some((node, in_step)) = ahead.pop() {
+                let Some(ctn) = ends::time_node(node) else {
+                    continue;
+                };
+                // What starts a trigger sequence is the sequence's, and no node waits for it.
+                let trigger = ctn.node_type == Some(p::TLTimeNodeType::InteractiveSeq)
+                    && !self.starts_beside(ctn);
+                let starts = ctn.st_cond_lst.as_deref().filter(|_| !trigger);
+                let conds = starts
+                    .into_iter()
+                    .chain(ctn.end_cond_lst.as_deref())
+                    .flat_map(|conds| &conds.cond);
+                for cond in conds {
+                    if let Counted::Comes(what) = self.counted(cond) {
+                        found &= self.awaits.contains(&what);
+                        if in_step {
+                            in_steps.insert(what);
+                        }
+                    }
+                }
+                let in_step =
+                    in_step || trigger || ctn.node_type == Some(p::TLTimeNodeType::MainSeq);
+                let held = ctn.sub_tn_lst.as_deref().map_or(&[][..], |l| &l.choice[..]);
+                ahead.extend(children(ctn).iter().chain(held).map(|node| (node, in_step)));
+            }
+        }
+        (found, in_steps)
     }
 
     /// The event `evt` on the shape or the bookmark `target` names; `None` for one that is not a
