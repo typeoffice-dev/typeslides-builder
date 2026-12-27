@@ -145,6 +145,12 @@ fn an_empty_section_stays_and_a_first_slide_in_none_begins_the_first_section() {
         ),
         ("empty-all", &IN_ORDER, &[&[], &[]], "A:1,2,3,4,5,6,7,8 B:"),
         ("empty-one", &IN_ORDER, &[&[]], "A:1,2,3,4,5,6,7,8"),
+        (
+            "empty-between-turned",
+            &IN_ORDER,
+            &[&[7, 8], &[], &[1, 2, 3], &[], &[4, 5, 6], &[]],
+            "B: C:1,2,3 D: E:4,5,6 A:7,8 F:",
+        ),
         ("no-slide", &[], &[&[], &[]], "A: B:"),
         (
             "mixed-0",
