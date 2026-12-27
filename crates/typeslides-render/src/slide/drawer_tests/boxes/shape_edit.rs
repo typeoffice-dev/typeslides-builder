@@ -8,7 +8,7 @@ use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use crate::slide::drawer_tests::text::Fonts;
 use crate::slide::{RenderOptions, Rendered, render_composing, render_slide};
 use crate::test_support::{Fixture, four_colour_png, rect_shape};
-use typecore_render::boxes::edit::ElementFrame;
+use typecore_render::boxes::edit::{ElementFrame, FilledPicture};
 use typecore_render::boxes::{shape_edit::CropFit, shape_edit::CropRect};
 use typecore_render::element_style::{Composing, CropShown};
 
@@ -437,24 +437,33 @@ fn a_shape_filled_with_a_picture_answers_the_part_it_shows() {
         let laid = format!("<a:srcRect {src}/><a:stretch><a:fillRect {rect}/></a:stretch>");
         drawn(filled("", &laid), None)
     };
-    // The inset and the crop of the file that lay the picture in the same place are one crop.
+    // The inset counts as a crop.
+    let r = stretched("", r#"l="-50000" r="-50000""#);
+    let e = &r.elements[0];
+    assert_eq!(e.picture_fill, Some(FilledPicture::Inset));
+    assert!(e.shows_picture() && e.crops_in_place());
+    let crop = e.crop.unwrap();
+    assert_eq!(crop.src.written(), [25_000, 0, 25_000, 0]);
+    assert_eq!(crop.fill, CropRect::default());
+    let corners = e.picture_corners().unwrap();
+    assert!(close(corners[0], (0.0, 100.0)) && close(corners[2], (400.0, 200.0)));
+    // A picture the fill crops in its file or tiles is taken as laid over the whole shape.
     for r in [
-        stretched("", r#"l="-50000" r="-50000""#),
-        stretched(r#"l="25000" r="25000""#, ""),
+        stretched(r#"l="25000" r="25000""#, r#"t="10000""#),
+        drawn(filled("", "<a:tile/>"), None),
     ] {
         let e = &r.elements[0];
-        assert!(e.picture_fill && e.shows_picture());
-        let crop = e.crop.unwrap();
-        assert_eq!(crop.src.written(), [25_000, 0, 25_000, 0]);
-        assert_eq!(crop.fill, CropRect::default());
-        let corners = e.picture_corners().unwrap();
-        assert!(close(corners[0], (0.0, 100.0)) && close(corners[2], (400.0, 200.0)));
+        assert_eq!(e.picture_fill, Some(FilledPicture::Fixed));
+        assert!(e.shows_picture() && !e.crops_in_place());
+        assert_eq!(e.crop.unwrap().src, CropRect::default());
+        // A crop given to it lays it by its inset.
+        let given = e.with_crop(e.frame, CropRect::default()).unwrap();
+        assert!(given.crops_in_place());
     }
-    // A picture tiled over the shape has no crop, and a colour is no picture.
-    let tiled = drawn(filled("", "<a:tile/>"), None);
-    assert!(tiled.elements[0].picture_fill && tiled.elements[0].crop.is_none());
+    // A picture is filled with none.
     let plain = drawn(pictured("", ""), None);
-    assert!(!plain.elements[0].picture_fill && plain.elements[0].shows_picture());
+    let e = &plain.elements[0];
+    assert!(e.picture_fill.is_none() && e.shows_picture() && e.crops_in_place());
 }
 
 #[test]
@@ -487,6 +496,15 @@ fn a_filled_shape_is_drawn_in_a_crop_its_deck_does_not_hold() {
         other => panic!("{other:?}"),
     }
     assert_eq!(r.elements, drawn(fixture(), None).elements);
+    // A picture tiled over the shape is drawn stretched in a crop given to it.
+    let tiled = CropShown {
+        frame,
+        src,
+        hidden: false,
+    };
+    let (r, group) = cropping(filled("", "<a:tile/>"), tiled);
+    assert_eq!(group.items, visible.items);
+    assert_eq!(r.elements[0].picture_fill, Some(FilledPicture::Fixed));
 }
 
 #[test]
