@@ -887,19 +887,42 @@ pub(crate) fn style_levels(
 ) -> String {
     let mut out = String::new();
     for (i, (para, chars)) in style.levels.iter().enumerate() {
-        let behind = Backdrop {
-            ground: cx.ground,
-            letters: LETTERS,
-        };
-        let look = looks.get(i).filter(|look| look.stands_for(chars));
-        let (attrs, inner) = char_props(chars, look, behind, cx);
-        let def = format!("<a:defRPr{attrs}>{inner}</a:defRPr>");
-        let tag = format!("lvl{}pPr", i + 1);
-        let mut p = para_props(para, 0, cx, rels, &tag, &def);
-        if p.is_empty() {
-            p = format!("<a:{tag}>{def}</a:{tag}>");
-        }
-        out.push_str(&p);
+        out.push_str(&level_xml(para, chars, looks.get(i), i + 1, cx, rels));
     }
     out
+}
+
+/// The element of level `n`, from 1, of a text style: the paragraphs `para` and the letters `chars`,
+/// which look as `look` says where that is the level the copy was made of.
+pub(crate) fn level_xml(
+    para: &Para,
+    chars: &Chars,
+    look: Option<&Look>,
+    n: usize,
+    cx: &Context<'_>,
+    rels: &mut Rels,
+) -> String {
+    let (attrs, inner) = level_letters(chars, look, cx);
+    let def = format!("<a:defRPr{attrs}>{inner}</a:defRPr>");
+    let tag = format!("lvl{n}pPr");
+    let p = para_props(para, 0, cx, rels, &tag, &def);
+    if p.is_empty() {
+        format!("<a:{tag}>{def}</a:{tag}>")
+    } else {
+        p
+    }
+}
+
+/// The attributes of the letters of a level of a text style and what they hold.
+pub(crate) fn level_letters(
+    chars: &Chars,
+    look: Option<&Look>,
+    cx: &Context<'_>,
+) -> (String, String) {
+    let behind = Backdrop {
+        ground: cx.ground,
+        letters: LETTERS,
+    };
+    let look = look.filter(|look| look.stands_for(chars));
+    char_props(chars, look, behind, cx)
 }

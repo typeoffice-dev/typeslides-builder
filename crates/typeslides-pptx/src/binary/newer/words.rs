@@ -159,7 +159,7 @@ impl Words {
 
 /// The most bytes the pieces of XML of one look take. Each piece of the text states its look again, and
 /// a gradient of ten colours under every effect takes a tenth of it.
-const LOOK: usize = 64 * 1024;
+pub(super) const LOOK: usize = 64 * 1024;
 
 /// A whole in thousandths of a percent.
 const WHOLE: i64 = 100_000;
@@ -355,7 +355,7 @@ impl PlainColor {
 }
 
 /// The element `tag` of `value`, without the declaration the part it goes into has already.
-fn fragment<T: Element>(value: &T, tag: &str) -> String {
+pub(super) fn fragment<T: Element>(value: &T, tag: &str) -> String {
     const DECLARED: &str = " xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
     write_fragment(value, tag).replacen(DECLARED, "", 1)
 }

@@ -34,16 +34,22 @@ pub fn other_margin(n: u32) -> u32 {
 /// The nine `a:lvlNpPr` elements of the built-in body style, as XML with the `a` prefix bound
 /// by the enclosing element.
 pub fn body_style_levels() -> String {
-    (1..=9u32)
-        .map(|n| {
-            let mar = 228_600 + 457_200 * (n - 1);
-            let size = [2800, 2400, 2000, 1800, 1800, 1800, 1800, 1800, 1800][n as usize - 1];
-            let before = if n == 1 { 1000 } else { 500 };
-            format!(
-                "<a:lvl{n}pPr marL=\"{mar}\" indent=\"-228600\" algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"1\" hangingPunct=\"1\"><a:lnSpc><a:spcPct val=\"90000\"/></a:lnSpc><a:spcBef><a:spcPts val=\"{before}\"/></a:spcBef><a:buFont typeface=\"Arial\"/><a:buChar char=\"•\"/><a:defRPr sz=\"{size}\" kern=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl{n}pPr>"
-            )
-        })
-        .collect()
+    (1..=9u32).map(body_style_level).collect()
+}
+
+/// The element of level `n` (1 to 9) of the built-in body style.
+pub fn body_style_level(n: u32) -> String {
+    let mar = 228_600 + 457_200 * (n - 1);
+    let size = match n {
+        1 => 2800,
+        2 => 2400,
+        3 => 2000,
+        _ => 1800,
+    };
+    let before = if n == 1 { 1000 } else { 500 };
+    format!(
+        "<a:lvl{n}pPr marL=\"{mar}\" indent=\"-228600\" algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"1\" hangingPunct=\"1\"><a:lnSpc><a:spcPct val=\"90000\"/></a:lnSpc><a:spcBef><a:spcPts val=\"{before}\"/></a:spcBef><a:buFont typeface=\"Arial\"/><a:buChar char=\"•\"/><a:defRPr sz=\"{size}\" kern=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl{n}pPr>"
+    )
 }
 
 /// A list style read from its levels.

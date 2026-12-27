@@ -21,6 +21,7 @@ mod held;
 #[cfg(test)]
 mod hostile_tests;
 mod language;
+mod levels;
 #[cfg(test)]
 mod limit_tests;
 mod links;
@@ -70,6 +71,7 @@ use further::styles::FurtherStyles;
 use held::Held;
 pub(crate) use held::most_loaded;
 use language::Language;
+use levels::{Deeper, further_levels};
 use links::Hyperlinks;
 use look::fill_xml;
 use media::Media;
@@ -709,7 +711,7 @@ pub(crate) fn convert(
             types
                 .iter()
                 .find_map(|t| m.styles.iter().find(|(ty, _)| ty == t))
-                .map(|(ty, s)| style_levels(s, looks.looks(*ty), &cx, &mut rels))
+                .map(|(ty, s)| nine_levels(s, &looks, *ty, &cx, &mut rels))
                 .unwrap_or_default()
         };
         let xml = format!(
@@ -904,7 +906,7 @@ pub(crate) fn convert(
             .styles
             .iter()
             .find(|(t, _)| *t == 2)
-            .map(|(ty, s)| style_levels(s, looks.looks(*ty), &cx, &mut rels))
+            .map(|(ty, s)| nine_levels(s, &looks, *ty, &cx, &mut rels))
             .unwrap_or_default();
         let name = "ppt/notesMasters/notesMaster1.xml".to_string();
         if notes_master.is_some() {
@@ -1144,7 +1146,11 @@ pub(crate) fn convert(
         .styles
         .iter()
         .find(|(t, _)| *t == 4)
-        .map(|(_, s)| style_levels(s, &[], &default_cx, &mut presentation_rels))
+        .map(|(_, s)| {
+            let rels = &mut presentation_rels;
+            let own = style_levels(s, &[], &default_cx, rels);
+            own + &further_levels(s, &[], Deeper::Letters, &default_cx, rels)
+        })
         .unwrap_or_default();
     if let Some(tag) = doc
         .child(kind::DOC_INFO_LIST)
@@ -1594,6 +1600,18 @@ fn placeholder_rects(sheet: &Sheet) -> Rects {
         }
     }
     rects
+}
+
+/// The nine levels of the style `style` of the texts of type `ty`, whose newer copy says `looks`.
+fn nine_levels(
+    style: &MasterStyle,
+    looks: &StyleLooks,
+    ty: u16,
+    cx: &Context<'_>,
+    rels: &mut Rels,
+) -> String {
+    let own = style_levels(style, looks.looks(ty), cx, rels);
+    own + &further_levels(style, looks.looks(ty), looks.deeper(ty), cx, rels)
 }
 
 /// How the letters of the text styles of the master `page` look by their newer copy, a record of

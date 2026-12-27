@@ -31,12 +31,11 @@ fn mark(zip: &[u8], name: &str, paragraph: &str) -> String {
         .to_string()
 }
 
-/// The marks of the paragraphs of the slides, and of the five levels the older format has of the
-/// slide master's body style.
+/// The marks of the paragraphs of the slides, and of the levels of the slide master's text styles.
 fn marks(zip: &[u8]) -> Vec<Vec<String>> {
     let marks = |(name, xml): (String, String)| {
-        let stated = match xml.split_once("<p:bodyStyle>") {
-            Some((_, styles)) => styles.split("<a:lvl").skip(1).take(5).collect(),
+        let stated = match xml.split_once("<p:txStyles>") {
+            Some((_, styles)) => styles.split("<a:lvl").skip(1).collect(),
             None => paragraphs(&xml),
         };
         stated.into_iter().map(|of| mark(zip, &name, of)).collect()
@@ -54,6 +53,72 @@ fn the_marks_of_paragraphs_are_those_powerpoint_reads_at_the_shapes_and_in_the_o
             assert!(all().any(|mark| mark.starts_with(kind)), "{name}: {kind}");
         }
         assert_eq!(marks(&ours), expected, "{name}");
+    }
+}
+
+/// Where the lines of the levels six to nine of the style `tag` of the part `name` begin, and the
+/// size of their letters. PowerPoint leaves out an indent of nothing and the size of 18 points, which
+/// are those of a level that states none.
+fn deep_levels(zip: &[u8], name: &str, tag: &str) -> Vec<[String; 4]> {
+    let xml = part(zip, name);
+    let style = xml.split_once(&format!("<{tag}>")).expect("the style").1;
+    let style = style.split(&format!("</{tag}>")).next().unwrap();
+    let stated = |element: &str, attribute: &str, unstated: &str| {
+        let value = element.split(&format!(" {attribute}=\"")).nth(1);
+        let value = value.and_then(|value| value.split('"').next());
+        value.unwrap_or(unstated).to_string()
+    };
+    (6..=9)
+        .map(|n| {
+            let level = start_tag(style, &format!("<a:lvl{n}pPr ")).expect("the level");
+            let after = style.split_once(level).unwrap().1;
+            let letters = start_tag(after, "<a:defRPr").expect("its letters");
+            [
+                stated(level, "marL", "0"),
+                stated(level, "indent", "0"),
+                stated(level, "algn", "l"),
+                stated(letters, "sz", "1800"),
+            ]
+        })
+        .collect()
+}
+
+#[test]
+fn the_levels_the_older_format_has_none_for_are_those_powerpoint_writes() {
+    let master = "ppt/slideMasters/slideMaster1.xml";
+    let mut apart = Vec::new();
+    // The first four carry the newer copy of their styles, the others none.
+    for name in [
+        "marks",
+        "numbers",
+        "number-fonts",
+        "builds",
+        "bullets",
+        "headers_footers",
+        "backgrounds",
+    ] {
+        let (ours, theirs) = conversions(name);
+        for (of, tag) in [
+            (master, "p:titleStyle"),
+            (master, "p:bodyStyle"),
+            (master, "p:otherStyle"),
+            ("ppt/presentation.xml", "p:defaultTextStyle"),
+        ] {
+            let (ours, theirs) = (deep_levels(&ours, of, tag), deep_levels(&theirs, of, tag));
+            if ours != theirs {
+                apart.push(format!("{name}: {tag}: {ours:?} for {theirs:?}"));
+            }
+        }
+    }
+    assert!(apart.is_empty(), "{}", apart.join("\n"));
+    let notes = "ppt/notesMasters/notesMaster1.xml";
+    for name in ["marks", "headers_footers"] {
+        let (ours, theirs) = conversions(name);
+        assert_eq!(
+            deep_levels(&ours, notes, "p:notesStyle"),
+            deep_levels(&theirs, notes, "p:notesStyle"),
+            "{name}"
+        );
     }
 }
 
