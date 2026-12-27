@@ -46,18 +46,18 @@ fn entry(imports: &str, calls: &str) -> Vec<u8> {
 }
 
 /// `files` with `from` replaced by `to` in `path`, once.
-fn edit(files: &mut Files, path: &str, from: &str, to: &str) {
+pub fn edit(files: &mut Files, path: &str, from: &str, to: &str) {
     let text = String::from_utf8(files[path].clone()).unwrap();
     assert!(text.contains(from), "{path} has no {from:?}");
     files.insert(path.into(), text.replacen(from, to, 1).into_bytes());
 }
 
-fn changed(paths: &[&str]) -> Changed {
+pub fn changed(paths: &[&str]) -> Changed {
     let paths = paths.iter().map(|path| (*path).to_string());
     Changed::Files(paths.collect::<BTreeSet<_>>())
 }
 
-fn first(files: &Files, fonts: &Arc<AppFonts>) -> Memo {
+pub fn first(files: &Files, fonts: &Arc<AppFonts>) -> Memo {
     let mut memo = Memo::default();
     memo.build(files, ENTRY, Some(fonts), &Changed::All)
         .expect("the deck builds");
@@ -71,7 +71,7 @@ fn is_the_full_build(built: &Built, files: &Files, fonts: &Arc<AppFonts>) -> boo
 
 /// A deck of `count` slides: the middle one a module of its own, every other one a call of one
 /// module's component, all in one list or in sections of fifty.
-fn many(count: usize, sections: bool) -> Files {
+pub fn many(count: usize, sections: bool) -> Files {
     let mut files = base();
     files.insert(
         "slides/plain.tsx".into(),
@@ -128,7 +128,8 @@ export default function Edited() {
     files
 }
 
-const EDITED: &str = "slides/edited.tsx";
+/// The module of the slide in the middle of [`many`].
+pub const EDITED: &str = "slides/edited.tsx";
 
 /// One typed letter looks at the slide it wrote and at no other, at 20 slides and at 2000, in
 /// one list and in sections; and builds, expands, walks, lints, lays out and hashes that slide

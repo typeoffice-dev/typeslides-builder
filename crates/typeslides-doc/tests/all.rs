@@ -103,6 +103,7 @@ mod registry_memo;
 mod registry_standing;
 mod relink_hazards;
 mod relink_values;
+mod replaced_parts;
 mod review;
 mod review_memo;
 mod same_deck;

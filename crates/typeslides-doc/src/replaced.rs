@@ -6,8 +6,8 @@ use typeslides_registry::kinds::SLIDE;
 
 use crate::DeckModel;
 
-/// The slides whose places are found one by one; past them every place is looked at, which
-/// costs less than finding so many.
+/// The slides whose plans are found one by one; past them every plan's place is looked at,
+/// which costs less than finding so many.
 const FEW: usize = 32;
 
 /// Holds in `replaced` a share of each slide of `was` that `is`, the build after it, does not
@@ -16,16 +16,16 @@ const FEW: usize = 32;
 /// ([`Memo::fresh_slides`](crate::Memo::fresh_slides)).
 pub(crate) fn hold_replaced(was: &Built, is: &Built, fresh: &[usize], replaced: &mut Replaced) {
     let (old, new) = (DeckModel::of(was), DeckModel::of(is));
+    let (old_sites, new_sites) = (&was.sites.parts, &is.sites.parts);
     replaced.list(&old.deck.slides, &new.deck.slides, Some(fresh));
-    let order = &is.sites.parts.table.order;
-    let places = |place: &dyn Fn(&str) -> Option<usize>| -> Option<Vec<usize>> {
-        let slides = fresh.iter().filter_map(|&at| new.deck.slides.get(at));
-        (fresh.len() <= FEW).then(|| slides.filter_map(|slide| place(&slide.key)).collect())
+    replaced.list(&old_sites.units, &new_sites.units, Some(fresh));
+    let order = &new_sites.table.order;
+    let plan = |&at: &usize| {
+        let slide = new.deck.slides.get(at)?;
+        is.plan.place(order, SLIDE, &slide.key)
     };
-    let units = places(&|key| order.position(SLIDE, key));
-    let (was_units, is_units) = (&was.sites.parts.units, &is.sites.parts.units);
-    replaced.list(was_units, is_units, units.as_deref());
-    let planned = places(&|key| is.plan.place(order, SLIDE, key));
-    replaced.list(&was.plan.parts, &is.plan.parts, planned.as_deref());
-    replaced.list(&old.layout.parts, &new.layout.parts, planned.as_deref());
+    let few = fresh.len() <= FEW;
+    let plans = few.then(|| fresh.iter().filter_map(plan).collect::<Vec<_>>());
+    replaced.list(&was.plan.parts, &is.plan.parts, plans.as_deref());
+    replaced.list(&old.layout.parts, &new.layout.parts, plans.as_deref());
 }
