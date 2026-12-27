@@ -408,7 +408,7 @@ fn a_slide_listed_again_is_an_empty_slide_the_second_time() {
         .findings
         .iter()
         .filter(|f| f.message.contains("listed again"));
-    assert_eq!(told.count(), 2);
+    assert_eq!(told.count(), 1);
 }
 
 /// What is written into the package as it stands goes to the slide of the first entry alone.

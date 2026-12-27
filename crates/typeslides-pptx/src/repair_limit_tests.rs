@@ -369,3 +369,67 @@ fn a_slide_listed_again_and_again_is_held_once() {
     };
     assert_eq!(refused(repaired(parts, &tight)), Limit::Entries);
 }
+
+/// The name of a part may take 4,096 bytes and an entry of the slide list thirty: neither asking
+/// nor repairing holds the name for each entry, and more entries than the package has room for as
+/// slides are refused before one is made.
+#[test]
+fn the_name_of_a_slide_listed_again_is_not_held_for_every_entry() {
+    let mut deck = Deck::default();
+    deck.master(1, "", &[(1, String::new())]);
+    deck.slide(1, "", &follows(1));
+    let times = 100_000;
+    deck.slides += &"<p:sldId r:id=\"s1\"/>".repeat(times);
+    let long = "s".repeat(4_000);
+    let mut parts = deck.parts();
+    for (name, bytes) in &mut parts {
+        *name = name.replace("slide1.xml", &format!("{long}.xml"));
+        if let Ok(text) = str::from_utf8(bytes) {
+            let text = text.replace("slides/slide1.xml", &format!("slides/{long}.xml"));
+            *bytes = text.into_bytes();
+        }
+    }
+    let zip = zip_parts(&parts).unwrap();
+    drop(parts);
+    for repair in [false, true] {
+        let unlocking = Unlocking {
+            repair,
+            ..Unlocking::default()
+        };
+        let (outcome, peak, asked) =
+            spent(|| read_unlocked(&zip, &ReadLimits::default(), &unlocking).map(|_| ()));
+        match outcome {
+            Err(PptxError::NeedsRepair(why)) if !repair => {
+                assert_eq!(why.len(), 1);
+                assert!(why[0].ends_with(&format!("is listed again, {times} times")));
+            }
+            Err(PptxError::Limit(limit)) if repair => assert_eq!(limit.limit, Limit::Entries),
+            other => panic!("{repair}: {other:?}"),
+        }
+        // The names alone would take 400 MB.
+        assert!(peak < 100 * MIB, "{repair}: {} MiB at once", peak / MIB);
+        assert!(asked < 300 * MIB, "{repair}: {} MiB in all", asked / MIB);
+    }
+}
+
+/// As many entries as there is room for are repaired, one more is refused.
+#[test]
+fn as_many_slides_are_made_as_the_package_has_room_for() {
+    let package = |times: usize| {
+        let mut deck = Deck::default();
+        deck.master(1, "", &[(1, String::new())]);
+        deck.slide(1, "", &follows(1));
+        deck.slides += &"<p:sldId r:id=\"s1\"/>".repeat(times);
+        deck.parts()
+    };
+    let limits = ReadLimits {
+        entries: package(0).len() as u64 + 20,
+        ..ReadLimits::default()
+    };
+    let told = repaired(package(10), &limits).expect("room for ten");
+    let again = told
+        .iter()
+        .filter(|what| what.contains("listed again, 10 times"));
+    assert_eq!(again.count(), 1);
+    assert_eq!(refused(repaired(package(11), &limits)), Limit::Entries);
+}

@@ -151,18 +151,24 @@ impl<'l> Added<'l> {
     fn count(&mut self, name: &str, bytes: &[u8]) -> Result<(), LimitExceeded> {
         let (mut total, new) = self.others(name);
         let entries = self.entries + u64::from(new);
-        if entries > self.limits.entries {
-            return Err(LimitExceeded {
-                limit: Limit::Entries,
-                part: Some(name.to_string()),
-                bound: self.limits.entries,
-            });
-        }
+        self.has_room(name, u64::from(new))?;
         let part = Inflated::of(name, bytes);
         total.hold(name, part, self.limits)?;
         (self.total, self.entries) = (total, entries);
         self.held.insert(name.to_string(), Some(part));
         Ok(())
+    }
+
+    /// Refuses `more` parts for `name` past the entries the package may hold.
+    pub fn has_room(&self, name: &str, more: u64) -> Result<(), LimitExceeded> {
+        if self.entries.saturating_add(more) <= self.limits.entries {
+            return Ok(());
+        }
+        Err(LimitExceeded {
+            limit: Limit::Entries,
+            part: Some(name.to_string()),
+            bound: self.limits.entries,
+        })
     }
 
     /// What the parts beside the one named `name` hold, and whether there is none of the name.

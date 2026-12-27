@@ -21,47 +21,68 @@ use crate::merge::{relative, write_rels};
 use crate::repair::valid_part_name;
 use crate::repair_held::{Added, Parts};
 
-/// An entry of the slide list whose part an entry before it lists.
-struct Again {
-    part: String,
-    /// Where the tag of the entry stands in the presentation part.
-    at: Range<usize>,
-    /// The name of the entry's element and its attributes, without the relationship.
-    element: String,
-    attributes: Vec<(String, String)>,
-    /// The name of the attribute that states the relationship.
-    names: String,
-    /// Whether the tag closes the element too.
-    closed: bool,
+/// The relationship the entry `entry` of the slide list names: the attribute's name and its value.
+fn relationship(entry: &BytesStart<'_>) -> Option<(String, String)> {
+    entry
+        .attributes()
+        .with_checks(false)
+        .flatten()
+        .filter(|a| a.key.prefix().is_some() && a.key.local_name().as_ref() == "id")
+        .find_map(|a| {
+            let id = attribute_value(&a).ok()?.into_owned();
+            Some((a.key.as_ref().to_string(), id))
+        })
 }
 
-impl Again {
-    /// The tag of the entry with the relationship `id`.
-    fn tag(&self, id: &str) -> String {
-        let mut tag = BytesStart::new(self.element.as_str());
-        for (name, value) in &self.attributes {
-            tag.push_attribute((name.as_str(), value.as_str()));
+/// The tag of `entry`, which closes the element too when `closed`, with the relationship `id` in
+/// place of the one its attribute `named` states.
+fn renamed(entry: &BytesStart<'_>, closed: bool, named: &str, id: &str) -> String {
+    let name = entry.name();
+    let mut tag = BytesStart::new(name.as_ref());
+    for a in entry.attributes().with_checks(false).flatten() {
+        let key = a.key.as_ref();
+        if key == named {
+            continue;
         }
-        tag.push_attribute((self.names.as_str(), id));
-        let end = if self.closed { "/>" } else { ">" };
-        let tag: &str = &tag;
-        format!("<{tag}{end}")
+        if let Ok(value) = attribute_value(&a) {
+            tag.push_attribute((key, &*value));
+        }
     }
+    tag.push_attribute((named, id));
+    let tag: &str = &tag;
+    format!("<{tag}{}", if closed { "/>" } else { ">" })
 }
 
-/// The entries of the slide list of the part `presentation` that list a part again, in their order.
-fn entries(parts: &Parts<'_>, presentation: &str) -> Vec<Again> {
-    let Some(xml) = parts.get(presentation) else {
-        return Vec::new();
-    };
-    let targets: HashMap<String, String> = parts
+/// The slide parts the relationships of the part `presentation` lead to, by their identifiers.
+fn targets(parts: &Parts<'_>, presentation: &str) -> HashMap<String, String> {
+    parts
         .rels(presentation)
         .into_iter()
         .filter(|r| !r.external && valid_part_name(&r.target))
         .map(|r| (r.id, r.target))
-        .collect();
+        .collect()
+}
+
+/// An entry of the slide list whose part an entry before it lists.
+struct Again<'x, 't> {
+    part: &'t str,
+    entry: &'x BytesStart<'x>,
+    closed: bool,
+    /// The name of the attribute that states its relationship.
+    named: String,
+    /// Where its tag stands in the presentation part.
+    at: Range<usize>,
+}
+
+/// Shows `visit` each entry of the slide list in the presentation part `xml` that lists one of
+/// `targets` again, in their order. An entry is looked at and let go: a list may hold hundreds of
+/// thousands of them.
+fn entries<'t>(
+    xml: &[u8],
+    targets: &'t HashMap<String, String>,
+    mut visit: impl FnMut(Again<'_, 't>),
+) {
     let mut listed: HashSet<&str> = HashSet::new();
-    let mut again = Vec::new();
     // The reader counts from behind a byte order mark.
     let skip = bom(xml);
     let mut reader = Reader::from_reader(xml);
@@ -71,27 +92,13 @@ fn entries(parts: &Parts<'_>, presentation: &str) -> Vec<Again> {
         let (entry, closed) = match &event {
             Ok(Event::Start(e)) => (e, false),
             Ok(Event::Empty(e)) => (e, true),
-            Ok(Event::Eof) | Err(_) => return again,
+            Ok(Event::Eof) | Err(_) => return,
             _ => continue,
         };
         if entry.local_name().as_ref() != "sldId" {
             continue;
         }
-        let mut names = None;
-        let mut attributes = Vec::new();
-        for a in entry.attributes().with_checks(false).flatten() {
-            let Ok(value) = attribute_value(&a) else {
-                continue;
-            };
-            let name = a.key.as_ref().to_string();
-            let relationship = a.key.prefix().is_some() && a.key.local_name().as_ref() == "id";
-            if relationship && names.is_none() {
-                names = Some((name, value.into_owned()));
-            } else {
-                attributes.push((name, value.into_owned()));
-            }
-        }
-        let Some((names, id)) = names else {
+        let Some((named, id)) = relationship(entry) else {
             continue;
         };
         let Some(part) = targets.get(&id).filter(|part| !listed.insert(part)) else {
@@ -101,37 +108,44 @@ fn entries(parts: &Parts<'_>, presentation: &str) -> Vec<Again> {
             usize::try_from(start),
             usize::try_from(reader.buffer_position()),
         ) else {
-            return again;
+            return;
         };
-        again.push(Again {
-            part: part.clone(),
-            at: start + skip..end + skip,
-            element: entry.name().as_ref().to_string(),
-            attributes,
-            names,
+        visit(Again {
+            part,
+            entry,
             closed,
+            named,
+            at: start + skip..end + skip,
         });
     }
 }
 
-/// The slide parts the part `presentation` lists again, each once with how often it does.
+/// The slide parts the part `presentation` lists again, each once with how often it does, in the
+/// order of their first repeat.
 pub(crate) fn survey(parts: &Parts<'_>, presentation: &str) -> Vec<(String, usize)> {
-    let mut found: Vec<(String, usize)> = Vec::new();
-    let mut places: HashMap<String, usize> = HashMap::new();
-    for Again { part, .. } in entries(parts, presentation) {
-        match places.get(&part) {
-            Some(&place) => found[place].1 += 1,
-            None => {
-                places.insert(part.clone(), found.len());
-                found.push((part, 1));
-            }
-        }
-    }
-    found
+    let Some(xml) = parts.get(presentation) else {
+        return Vec::new();
+    };
+    let targets = targets(parts, presentation);
+    let mut found: Vec<(&str, usize)> = Vec::new();
+    let mut places: HashMap<&str, usize> = HashMap::new();
+    entries(xml, &targets, |again| {
+        let place = *places.entry(again.part).or_insert_with(|| {
+            found.push((again.part, 0));
+            found.len() - 1
+        });
+        found[place].1 += 1;
+    });
+    let named = |(part, times): (&str, usize)| (part.to_string(), times);
+    found.into_iter().map(named).collect()
 }
 
+/// The parts an empty slide takes: itself and its relationships.
+const PARTS: u64 = 2;
+
 /// Gives each entry of the slide list that lists a part again a relationship to a part of its own,
-/// which is then missing as any other. Returns what was done.
+/// which is then missing as any other. Returns what was done, once for each part listed again.
+/// More entries than the package has room for as slides are refused before any is made.
 pub(crate) fn name(
     raw: &mut Vec<(String, Vec<u8>)>,
     added: &mut Added<'_>,
@@ -140,27 +154,29 @@ pub(crate) fn name(
     let Some(presentation) = parts.presentation() else {
         return Ok(Vec::new());
     };
-    let again = entries(&parts, &presentation);
+    let again = survey(&parts, &presentation);
     let Some(xml) = parts.get(&presentation).filter(|_| !again.is_empty()) else {
         return Ok(Vec::new());
     };
+    let times: usize = again.iter().map(|(_, times)| times).sum();
+    added.has_room(&presentation, PARTS.saturating_mul(times as u64))?;
+    let targets = targets(&parts, &presentation);
     let mut rels = parts.rels(&presentation);
     let known: HashSet<String> = rels.iter().map(|r| r.id.clone()).collect();
     let mut free = (1_u64..)
         .map(|n| format!("rId{n}"))
         .filter(|id| !known.contains(id));
-    let mut done = Vec::new();
     let mut edited = Vec::with_capacity(xml.len());
     let mut from = 0;
-    for entry in again {
+    entries(xml, &targets, |again| {
         let Some(id) = free.next() else {
-            break;
+            return;
         };
         let own = added.free("ppt/slides/slide");
-        edited.extend_from_slice(&xml[from..entry.at.start]);
-        edited.extend_from_slice(entry.tag(&id).as_bytes());
-        from = entry.at.end;
-        done.push(format!("the slide {} listed again named {own}", entry.part));
+        edited.extend_from_slice(&xml[from..again.at.start]);
+        let tag = renamed(again.entry, again.closed, &again.named, &id);
+        edited.extend_from_slice(tag.as_bytes());
+        from = again.at.end;
         rels.push(RawRel {
             id,
             kind: SLIDE.into(),
@@ -168,10 +184,13 @@ pub(crate) fn name(
             target: own,
             external: false,
         });
-    }
+    });
     edited.extend_from_slice(&xml[from..]);
     added.edit(&presentation, edited)?;
     added.edit(&rels_name(&presentation), write_rels(&rels))?;
     added.put(raw)?;
-    Ok(done)
+    let done = |(part, times)| {
+        format!("the slide {part} listed again, {times} times, each a slide of its own")
+    };
+    Ok(again.into_iter().map(done).collect())
 }
