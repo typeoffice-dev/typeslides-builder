@@ -97,10 +97,11 @@ fn clicked(timeline: &SlideTimeline, came: u32, since: u32) -> (f64, Duration) {
     ((state.shapes["2"].rot * 1e6).round() / 1e6, took)
 }
 
-/// A click on 20000 and on 60000 children of a `kind` that turn for `ms`, all of which have started: the
-/// dial 2 stands at `angle` 10 ms after it.
+/// A click on 3000 and on 9000 children of a `kind` that turn for `ms`, all of which have started: the
+/// dial 2 stands at `angle` 10 ms after it. So many start again within what one reading of a slide does
+/// again, past which the time would grow with the number whatever each start takes.
 fn grows_with_its_children(kind: &str, inside: bool, ms: u32, angle: f64) {
-    let shows = [20_000, 60_000].map(|count| (count, wide(kind, inside, count, ms)));
+    let shows = [3000, 9000].map(|count| (count, wide(kind, inside, count, ms)));
     grows_with_its_size(|round| {
         shows.each_ref().map(|(count, timeline)| {
             let (stands, took) = clicked(timeline, 2 * count + 10 + round, 10);
