@@ -123,6 +123,33 @@ fn the_dashed_line_of_a_box_without_a_fill_goes_until_nothing_of_it_is_left() {
     }
 }
 
+#[test]
+fn a_level_line_leans_about_its_middle() {
+    let line =
+        |size: (i64, i64)| lined(size, 8, "").replacen(r#"prst="rect""#, r#"prst="line""#, 1);
+    // From corner to corner of a box of 200 by 60 pt, and of one of 100 by 60.
+    let leaning = [
+        (-80.0, -24.0),
+        (0.0, 0.0),
+        (80.0, 24.0),
+        (-80.0, 0.0),
+        (80.0, 0.0),
+    ];
+    let turning = [
+        (-40.0, -24.0),
+        (0.0, 0.0),
+        (40.0, 24.0),
+        (-40.0, 0.0),
+        (80.0, 48.0),
+    ];
+    let shown = [RED, RED, RED, BLACK, BLACK];
+    let (level, upright) = (line((200, 0)), line((0, 120)));
+    let slanted = line((200, 120));
+    assert_near(&half_way(&level, &slanted, &leaning), &shown);
+    assert_near(&half_way(&slanted, &level, &leaning), &shown);
+    assert_near(&half_way(&level, &upright, &turning), &shown);
+}
+
 /// The box of 160 by 120 pt with the effect `effect`.
 fn casting(prst: &str, effect: &str) -> String {
     centred((160, 120), prst).replace(

@@ -282,9 +282,23 @@ fn faded(mut g: Group, opacity: f64) -> Result<Group, PlaybackError> {
     Ok(g)
 }
 
+/// The side in px a box is taken to have where it has less, as that of a level line does.
+const LEAST_SIDE: f64 = 1.0;
+
+/// Whether `side` is a width or a height an outline has a place in.
+fn has_side(side: f64) -> bool {
+    side.abs() >= LEAST_SIDE
+}
+
 /// The map from a box's unit square to the slide. A width or a height below zero mirrors the square.
 fn unit_to_slide(rest: &Rest) -> Affine {
-    let least = |side: f64| side.abs().max(1.0).copysign(side);
+    let least = |side: f64| {
+        if has_side(side) {
+            side
+        } else {
+            LEAST_SIDE.copysign(side)
+        }
+    };
     Affine::translate(rest.cx, rest.cy)
         .then(Affine::rotate(rest.rot, 0.0, 0.0))
         .then(Affine::translate(-rest.w / 2.0, -rest.h / 2.0))

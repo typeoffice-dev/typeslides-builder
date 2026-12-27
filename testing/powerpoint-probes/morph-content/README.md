@@ -13,6 +13,7 @@ python3 -I parts.py <work-dir>/parts.pptx
 python3 -I outlines.py <work-dir>/outlines.pptx [counts | contours]
 python3 -I mirrors.py <work-dir>/mirrors.pptx
 python3 -I lines.py <work-dir>/lines.pptx
+python3 -I flat.py <work-dir>/flat.pptx
 python3 -I casts.py <work-dir>/casts.pptx
 ../playback/run.sh <work-dir>/fills.pptx <work-dir>/fills.mp4
 ../playback/run.sh <work-dir>/pictures.pptx <work-dir>/pictures.mp4
@@ -115,6 +116,15 @@ what is drawn under and over an outline that changes. The deck is the VRT case `
 - A line that comes or goes is a ring as wide as its share grows from nothing, and its colour goes from the fill's
   to the line's.
 - Equal dashes on both slides are drawn twice in that ring, each grown with the box, and cross-fade.
+
+### Boxes without a side
+
+`flat.py` morphs lines and shapes whose box has no height or no width on one of the two slides.
+
+- The ends of a level or an upright line go straight to their places on the other slide, so that the line leans
+  about its own middle; a level line that becomes an upright one is half as wide and half as high half way.
+- A filled rectangle that opens from a box without a height is drawn with smears far outside of it. They are not
+  followed: the rectangle opens in its box.
 
 ### Casts
 

@@ -11,7 +11,7 @@ use super::pair::Kind;
 use super::parts::{Face, Part, Recast, faces, items, parts};
 use super::picture;
 use super::turning::{self, Turn};
-use super::{Element, Found, faded, placed, rest_between, unit_to_slide};
+use super::{Element, Found, faded, has_side, placed, rest_between, unit_to_slide};
 use crate::error::PlaybackError;
 use crate::targets::Rest;
 
@@ -191,11 +191,26 @@ fn met(
 }
 
 /// The outline between `x` of the outgoing element and `y` of the incoming one, in the unit square of
-/// the box between the two.
+/// the box between the two. A box without a width or a height says nothing of where in it the outline
+/// stands that way, so that the outline keeps the place it has in the other one: a level line that leans
+/// on the next slide leans about its own middle.
 fn met_faces(x: Face, y: Face, boxes: Boxes<'_>, q: f64, budget: &mut usize) -> Result<Met, Unmet> {
     let ux = x.path.transformed(boxes.a_unit.then(x.at));
     let uy = y.path.transformed(boxes.b_unit.then(y.at));
-    outline::between(&ux, &uy, q, budget)
+    let met = outline::between(&ux, &uy, q, budget)?;
+    // What stands at 0 in the box without the side is moved a share of the way only.
+    let (a, b) = (boxes.rests.a, boxes.rests.b);
+    let whole = |a: f64, b: f64| match (has_side(a), has_side(b)) {
+        (false, true) if q > 0.0 => q.recip(),
+        (true, false) if q < 1.0 => (1.0 - q).recip(),
+        _ => 1.0,
+    };
+    let (across, down) = (whole(a.w, b.w), whole(a.h, b.h));
+    Ok(if across == 1.0 && down == 1.0 {
+        met
+    } else {
+        met.transformed(Affine::scale(across, down))
+    })
 }
 
 /// How two outlines that do not meet are drawn when that is not PowerPoint's way.

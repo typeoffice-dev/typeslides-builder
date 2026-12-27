@@ -3,7 +3,7 @@
 //! is cut where a piece of the other ends. What is measured here is on PowerPoint 16.114's movies
 //! (`testing/powerpoint-probes/morph-content`).
 
-use typecore_draw::{Path, PathBuilder, PathEl, Point};
+use typecore_draw::{Affine, Path, PathBuilder, PathEl, Point};
 
 use super::figure::{Figure, NEAR, Piece, lerp, region};
 
@@ -30,6 +30,24 @@ pub(crate) struct Met {
     pub less: Option<Less>,
     /// Whether the two outlines are one in their boxes, so that nothing of it changes on the way.
     pub still: bool,
+}
+
+impl Met {
+    /// The outline mapped by `to`.
+    pub(super) fn transformed(self, to: Affine) -> Self {
+        let less = self.less.map(|less| Less {
+            part: match less.part {
+                Part::Outline(path) => Part::Outline(path.transformed(to)),
+                Part::Line(path) => Part::Line(path.transformed(to)),
+            },
+            ..less
+        });
+        Self {
+            path: self.path.transformed(to),
+            less,
+            still: self.still,
+        }
+    }
 }
 
 /// What one of the two drawings has less of than the outline they meet in.
