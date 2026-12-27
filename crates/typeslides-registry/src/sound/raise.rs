@@ -12,12 +12,12 @@ use typecore_registry::node::{Child, Node, Prop, object};
 use typecore_registry::write::Writer;
 use typeslides_model::read_part;
 use typeslides_model::schema::p;
+use typeslides_model::timing::MEDIA_EXTENSION;
 
 use super::ICON;
 use crate::Registry;
 use crate::narration::{
-    MEDIA_EXTENSION, StandIns, cmd_target, is_empty, is_main, is_step_zero, media_spid,
-    remove_media, root_children,
+    StandIns, cmd_target, is_empty, is_main, is_step_zero, media_spid, remove_media, root_children,
 };
 
 /// How far a time stated without a unit is from seconds.

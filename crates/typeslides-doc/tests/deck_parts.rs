@@ -14,6 +14,7 @@ use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::{oac, thm15};
 use typecore_registry::{Child, Node, Prop, object};
 use typeslides_model::deck::{Deck, SMART_TAGS_RELATIONSHIP};
+use typeslides_model::read_part;
 use typeslides_model::schema::{p, p188};
 use typeslides_registry::PRESENTATION_COMPONENTS;
 use typeslides_registry::{Registry, build_deck};
@@ -142,7 +143,7 @@ fn deck_with(video: &str) -> Deck {
         .join("../../testing/corpus/decks/generated/latin-bullets.pptx");
     let package = typeslides_pptx::read(&fs::read(&path).unwrap()).unwrap();
     let mut deck = typeslides_pptx::disassemble(&package).unwrap().deck;
-    let picture: p::Picture = typeslides_model::read_part(video.as_bytes()).unwrap();
+    let picture: p::Picture = read_part(video.as_bytes()).unwrap();
     Arc::make_mut(&mut deck.slides[0])
         .slide
         .c_sld
@@ -201,9 +202,8 @@ fn a_command_to_a_bookmark_its_video_does_not_have_is_no_deck_to_write() {
         let timing = format!(
             r#"<p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst><p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="5" presetID="3" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFromBookmark({bookmark})"><p:cBhvr><p:cTn id="6" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="40"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>"#
         );
-        Arc::make_mut(&mut deck.slides[0]).slide.timing = Some(Box::new(
-            typeslides_model::read_part(timing.as_bytes()).unwrap(),
-        ));
+        Arc::make_mut(&mut deck.slides[0]).slide.timing =
+            Some(Box::new(read_part(timing.as_bytes()).unwrap()));
         deck
     };
     deck_through_components(&playing_from("two"), "a command to a bookmark");

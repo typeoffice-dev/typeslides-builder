@@ -1,5 +1,7 @@
 //! Expanding a node's conveniences into the properties they stand for.
 
+use typeslides_model::timing::MEDIA_EXTENSION;
+
 use super::*;
 
 /// A `ct` element's props without its convenience props: what is written when resolving

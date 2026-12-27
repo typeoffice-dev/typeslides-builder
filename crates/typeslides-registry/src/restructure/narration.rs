@@ -13,6 +13,7 @@ use typecore_registry::node::{Child, Node, Prop, object};
 use typecore_registry::write::{ALTERNATE_CONTENT, CHOICE, Writer};
 use typeslides_model::read_part;
 use typeslides_model::schema::p;
+use typeslides_model::timing::MEDIA_EXTENSION;
 
 use super::units::{UnitKind, print_leaves};
 use super::{at, remove};
@@ -21,8 +22,8 @@ use crate::deck::narration::{
     DEFAULT_VOLUME, EVENTS_EXTENSION, LASER_EXTENSION, event_of, timing_value, trace_of,
 };
 use crate::narration::{
-    ICON, MEDIA_EXTENSION, PICTURE_NAME, Pictured, StandIns, Trim, is_empty, narration_target,
-    picture_place, playing, remove_narration, remove_recorded_ink, root_children, root_ctn,
+    ICON, PICTURE_NAME, Pictured, StandIns, Trim, is_empty, narration_target, picture_place,
+    playing, remove_narration, remove_recorded_ink, root_children, root_ctn,
 };
 use crate::presentation::INK_ACTION_PREFIX;
 

@@ -211,16 +211,19 @@ mod tests {
         );
     }
 
-    /// A slide of a sound `5` in a group, with the bookmarks `two` and `Six (6)`, and a rectangle `6`,
-    /// whose main sequence holds `effects`.
-    fn sounding(effects: &str) -> p::Slide {
+    /// A slide of a sound `5` in a group, with the bookmarks `marks`, and a rectangle `6`, whose main
+    /// sequence holds `effects`.
+    fn sounding(marks: &str, effects: &str) -> p::Slide {
         let xml = format!(
-            r#"<p:sld {NS} xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><p:grpSp><p:nvGrpSpPr><p:cNvPr id="4" name="G"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><p:pic><p:nvPicPr><p:cNvPr id="5" name="S"/><p:cNvPicPr/><p:nvPr><a:audioFile r:link="rId1"/><p:extLst><p:ext uri="{MEDIA_EXTENSION}"><p14:media r:embed="rId2"><p14:bmkLst><p14:bmk name="two" time="2000"/><p14:bmk name="Six (6)" time="6000"/></p14:bmkLst></p14:media></p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill/><p:spPr/></p:pic></p:grpSp><p:sp><p:nvSpPr><p:cNvPr id="6" name="R"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/></p:sp></p:spTree></p:cSld></p:sld>"#
+            r#"<p:sld {NS} xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><p:grpSp><p:nvGrpSpPr><p:cNvPr id="4" name="G"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><p:pic><p:nvPicPr><p:cNvPr id="5" name="S"/><p:cNvPicPr/><p:nvPr><a:audioFile r:link="rId1"/><p:extLst><p:ext uri="{MEDIA_EXTENSION}"><p14:media r:embed="rId2"><p14:bmkLst>{marks}</p14:bmkLst></p14:media></p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill/><p:spPr/></p:pic></p:grpSp><p:sp><p:nvSpPr><p:cNvPr id="6" name="R"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/></p:sp></p:spTree></p:cSld></p:sld>"#
         );
         let mut slide = read_part::<p::Slide>(xml.as_bytes()).expect("the slide reads");
         slide.timing = Some(Box::new(timing(&par(4, &par(5, effects)), "")));
         slide
     }
+
+    /// Two bookmarks, one of a name that holds a bracket.
+    const MARKS: &str = r#"<p14:bmk name="two" time="2000"/><p14:bmk name="Six (6)" time="6000"/>"#;
 
     fn command(shape: &str, cmd: &str) -> String {
         format!(
@@ -237,7 +240,7 @@ mod tests {
             "stop",
         ] {
             assert_eq!(
-                lost_bookmark(&sounding(&command("5", named))),
+                lost_bookmark(&sounding(MARKS, &command("5", named))),
                 None,
                 "{named}"
             );
@@ -245,14 +248,17 @@ mod tests {
         for lost in ["nine", "TWO", ""] {
             let both = command("5", "playFromBookmark(two)")
                 + &command("5", &format!("playFromBookmark({lost})"));
-            assert_eq!(lost_bookmark(&sounding(&both)).as_deref(), Some(lost));
+            assert_eq!(
+                lost_bookmark(&sounding(MARKS, &both)).as_deref(),
+                Some(lost)
+            );
         }
         // No medium, a shape the slide does not hold, and a number that is none.
         for shape in ["6", "77", "x"] {
             let aimed = command(shape, "playFromBookmark(nine)");
-            assert_eq!(lost_bookmark(&sounding(&aimed)), None, "{shape}");
+            assert_eq!(lost_bookmark(&sounding(MARKS, &aimed)), None, "{shape}");
         }
-        assert_eq!(lost_bookmark(&sounding(TURN)), None);
+        assert_eq!(lost_bookmark(&sounding(MARKS, TURN)), None);
         assert_eq!(bookmark_named("playFromBookmark(two"), None);
     }
 
@@ -262,22 +268,7 @@ mod tests {
         let marks: String = (0..20_000)
             .map(|n| format!(r#"<p14:bmk name="m{n}" time="{n}"/>"#))
             .collect();
-        let mut slide = sounding(&commands);
-        let tree = slide.c_sld.as_mut().unwrap().sp_tree.as_mut().unwrap();
-        let p::GroupShapeChoiceChoice::GrpSp(group) = &mut tree.choice[0] else {
-            panic!("the group comes first");
-        };
-        let list = format!(
-            r#"<p14:bmkLst xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main">{marks}</p14:bmkLst>"#
-        );
-        let p::GroupShapeChoiceChoice::Pic(sound) = &mut group.choice[0] else {
-            panic!("the sound stands in it");
-        };
-        let own = sound.nv_pic_pr.as_mut().unwrap().nv_pr.as_mut().unwrap();
-        let media = own.ext_lst.as_mut().unwrap().ext[0].media.as_mut().unwrap();
-        media.bmk_lst = Some(Box::new(
-            read_fragment(list.as_bytes()).expect("the list reads"),
-        ));
+        let slide = sounding(&marks, &commands);
         assert_eq!(lost_bookmark(&slide).as_deref(), Some("two"));
     }
 

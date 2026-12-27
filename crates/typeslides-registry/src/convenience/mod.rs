@@ -39,9 +39,6 @@ use text::*;
 
 type Props = BTreeMap<String, Prop>;
 
-/// The extension URI of a picture's `p14:media`.
-const MEDIA_EXTENSION: &str = "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}";
-
 /// What a shape's name starts with when PowerPoint's morph transition pairs it by name.
 pub(crate) const MORPH_PREFIX: &str = "!!";
 

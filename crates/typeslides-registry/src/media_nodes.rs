@@ -5,10 +5,11 @@
 
 use typecore_ooxml::read_fragment;
 use typeslides_model::schema::p;
+use typeslides_model::timing::MEDIA_EXTENSION;
 
 use crate::narration::{
-    MEDIA_EXTENSION, NAMESPACES, is_main, is_main_sequence, is_step_zero, root_children, root_ctn,
-    root_ctn_mut, xml_escaped,
+    NAMESPACES, is_main, is_main_sequence, is_step_zero, root_children, root_ctn, root_ctn_mut,
+    xml_escaped,
 };
 
 /// The effect that plays a slide's media: a `mediacall` whose command plays the file from its

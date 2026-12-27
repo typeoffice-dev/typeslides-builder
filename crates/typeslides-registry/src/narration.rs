@@ -29,9 +29,6 @@ pub const ICON: &str = "media/narration/icon.png";
 pub const ICON_SIDE: i64 = 812_800;
 pub const ICON_MARGIN: i64 = 215_900;
 
-/// The extension that carries a picture's media (`p14:media`, [MS-PPTX] 2.3.1.20).
-pub const MEDIA_EXTENSION: &str = "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}";
-
 /// The volume PowerPoint records a narration at.
 pub const VOLUME: i64 = 80_000;
 
