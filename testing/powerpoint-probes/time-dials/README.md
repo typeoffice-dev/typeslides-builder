@@ -420,7 +420,8 @@ through the first too, and plays paths, an entrance and an exit of one shape on 
 
 `letters.py` aims turns, growths, moves, fades and colours at `p:charRg` ranges of a text; `pieces`
 reads what a range turns about over wrapped lines and two sizes and what two effects at one time do
-to letters both cover; `turns` plays ranges one after another.
+to letters both cover; `turns` plays ranges one after another, some of them after the whole text or its
+paragraph; `built` plays them after an effect of the whole text or a paragraph that a build names.
 
 - The range takes the character `st` and stops before `end`; the end of a paragraph counts as one.
 - Every line the range touches, one a wrap makes as well, is a piece of its own. It turns and grows
@@ -428,6 +429,17 @@ to letters both cover; `turns` plays ranges one after another.
   on the line; letters of two sizes on one line are one piece.
 - A range whose `end` comes before its `st` plays on the whole text as one piece, over two lines too. Equal
   ends and a range that starts past the text do nothing; one that runs over its end stops at the last letter.
+- An effect of the whole text does not play where a later effect has letters of that text: the words stand from
+  the slide's start. An effect of a paragraph, or of a range that holds the later one's letters, plays on those
+  letters alone and the others stand. The later effect plays on its letters. A `p:bldP` that names the
+  group of the first effect changes nothing of this.
+- Of two ranges that cover each other in part the later plays on its letters, and the earlier on all the rest of
+  the text as one piece; a colour so covered in part paints nothing. Two effects on the same range both play. A range that holds the one of an effect
+  begun with it: neither plays.
+- An effect on letters that names a group a `p:bldP` of its shape lists (`grpId`) does not play, and the effect
+  of the whole text or the paragraph plays on every letter. Beside one, the second of two paragraphs that
+  both start at 500 ms started at 3000 ms, when that effect would have. `named` asks what the rule of this is.
+- The playback plays both effects on what they name: the earlier on all its letters, the later on its own.
 
 ### Targets
 

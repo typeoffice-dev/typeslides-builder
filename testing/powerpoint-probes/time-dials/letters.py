@@ -2,10 +2,11 @@
 characters」): texts of three words whose letters move, turn, grow, fade, take a colour or appear by
 ranges; or, with `pieces`, ranges over wrapped lines, letters of two sizes and wide lines, and ranges
 that share letters or stand beside an effect on the whole text; or, with `turns`, ranges played after one
-another, some after the whole text, and ranges of paragraphs of one level and of two. Each letter is
-read in the area it stands in.
+another, some after the whole text, and ranges of paragraphs of one level and of two; or, with `built`,
+ranges after an entrance of the whole text or of its paragraphs that a build names; or, with `named`,
+ranges that name a build themselves. Each letter is read in the area it stands in.
 
-Usage: python3 -I letters.py <out.pptx> [pieces|turns]
+Usage: python3 -I letters.py <out.pptx> [pieces|turns|built|named]
 """
 
 import os
@@ -28,6 +29,8 @@ PARAGRAPHS, WHOLE = "paragraphs", "whole"
 INNER = ">"
 FIRST, NEXT = "500", "3000"
 WORDS, LINES = ("HHH HHH HHH",), ("HHHH", "HHHH")
+# The ends of the range PowerPoint writes for a text whose old animation it reads.
+NO_LETTER = 2**32 - 1
 # Two runs of a line, the second in half the size; a paragraph that wraps after its second word; and
 # lines far apart.
 SIZES, WRAPPED, WIDE = ((("HH", SIZE), ("HH", SIZE / 2)),), "HHH HHH HHH HHH", ("HHHH", "HHHH", 72)
@@ -113,16 +116,19 @@ KINDS = {
 }
 
 
-def slide(name, *aimed, builds="", length=4000):
+def slide(name, *aimed, builds="", length=4000, grouped=None):
     """A slide of texts, each `(lines, [(behaviours, first, end), ...])`; every effect begins 1000 ms
-    into the slide, or at a fourth value."""
+    into the slide, or at a fourth value. With `builds` every effect names the build's group, or only
+    those on the targets `grouped` names; a fifth value is the group an effect names whatever they say."""
     tree = Tree()
     effects, shapes = [], ""
     for spid, (lines, ranges) in zip(PLACES, aimed):
         shapes += text(spid, lines)
         for build, first, end, *start in ranges:
             begins = start[0] if start else "1000"
-            effects.append(tree.effect(build(tree, range_target(spid, first, end)), begins, preset=KINDS[build], attrs=' grpId="0"' if builds else ""))
+            group = start[1] if start[1:] else "0" if builds and (grouped is None or first in grouped) else None
+            named = "" if group is None else f' grpId="{group}"'
+            effects.append(tree.effect(build(tree, range_target(spid, first, end)), begins, preset=KINDS[build], attrs=named))
     main = tree.main([tree.click([tree.group(effects)], auto=True)])
     return Case(name, tree.timing(main, builds=builds), dials=(), shapes=shapes, length=length)
 
@@ -199,6 +205,50 @@ def turns():
     yield slide("paragraphs-built", *ranges, builds=f"<p:bldLst>{builds}</p:bldLst>")
 
 
+def built_as(*kinds):
+    listed = "".join(f'<p:bldP spid="{spid}" grpId="0" build="{kind}"/>' for spid, kind in zip(PLACES, kinds))
+    return f"<p:bldLst>{listed}</p:bldLst>"
+
+
+def built():
+    # An entrance or a move of the whole text, or of its paragraphs, then an effect on letters of it, with
+    # the builds PowerPoint writes: `whole` for a text as one object, `p` for one by paragraphs.
+    first, second = [PARAGRAPHS, (0, 0)], [PARAGRAPHS, (1, 1)]
+    ranges = (
+        (WORDS, [(shown, WHOLE, None, FIRST), (moved, 4, 7, NEXT)]), (WORDS, [(moved, WHOLE, None, FIRST), (rotated, 4, 7, NEXT)]),
+        (WORDS, [(shown, *first, FIRST), (moved, 4, 7, NEXT)]), (WORDS, [(shown, *first, FIRST), (coloured, 4, 7, NEXT)]),
+        (WORDS, [(shown, WHOLE, None, FIRST), (coloured, 4, 7, NEXT)]),
+        (LINES, [(shown, *first, FIRST), (shown, *second, FIRST), (moved, 1, 3, NEXT)]),
+    )
+    builds = built_as("whole", "whole", "p", "p", "whole", "p")
+    yield slide("built", *ranges, builds=builds, length=5500)
+    yield slide("built-paragraphs", *ranges, builds=builds, length=5500, grouped=(WHOLE, PARAGRAPHS))
+
+
+def named():
+    # An effect on letters that names a build and stands alone, and the range without a letter, with and
+    # without a build that names it.
+    yield slide(
+        "named-alone", (WORDS, [(moved, 4, 7)]), (WORDS, [(shown, 4, 7)]), (WORDS, [(shown, NO_LETTER, NO_LETTER)]),
+        (WORDS, [(shown, NO_LETTER, NO_LETTER, "1000", None)]), (WORDS, [(moved, 4, 7)]),
+        (LINES, [(shown, PARAGRAPHS, (0, 0), "500"), (shown, PARAGRAPHS, (1, 1), "1500")]),
+        builds=built_as("whole", "whole", "whole", "whole", "p", "p"),
+    )
+    # When the second paragraph starts beside an effect on letters, by the place and the start of that effect;
+    # two effects on letters; one that names a group no build has.
+    first, second = (shown, PARAGRAPHS, (0, 0)), (shown, PARAGRAPHS, (1, 1))
+    yield slide(
+        "named-beside", (WORDS, [(moved, 0, 3, "500"), (moved, 8, 11, "3000")]),
+        (LINES, [(*first, "500"), (*second, "1500"), (moved, 1, 3, "3000")]),
+        (LINES, [(*first, "500"), (*second, "1500"), (moved, 6, 8, "3000")]),
+        (LINES, [(*first, "500"), (moved, 1, 3, "1500"), (*second, "3000")]),
+        (LINES, [(moved, 1, 3, "500"), (*first, "1500"), (*second, "3000")]),
+        (WORDS, [(shown, WHOLE, None, "500"), (moved, 4, 7, "3000", "1")]),
+        builds=built_as("whole", "p", "p", "p", "p", "whole"), length=5500,
+    )
+
+
 if __name__ == "__main__":
     asked = sys.argv[2:]
-    write(list(pieces() if "pieces" in asked else turns() if "turns" in asked else cases()), sys.argv[1])
+    decks = {"pieces": pieces, "turns": turns, "built": built, "named": named}
+    write(list(decks.get(asked[0] if asked else "", cases)()), sys.argv[1])

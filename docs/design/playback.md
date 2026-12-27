@@ -738,6 +738,11 @@ PowerPoint 16.114에서 잰 예행 연습의 시간 규칙은 다음과 같고, 
   1048576까지다. 값은 `p:tav`, 이동 경로의 점, 수식의 항을 하나씩, 문자열은 16자를 하나로 센다. 합이 둘 중 하나를
   넘는 범위는 줄로 나누지 않고 한 조각으로 재생하고 보고한다. 동작은 그 위치를 재생하는 타임라인에서 세므로, 쇼를
   진행하는 동안 시작한 동작도 포함한다.
+- 글자 범위가 다른 효과의 대상과 글자를 공유하면 재생은 두 효과를 각자의 대상 전체에 재생한다. PowerPoint 16.114는 다르게
+  재생한다. 도형 전체의 효과는 재생하지 않고, 문단의 효과와 더 넓은 글자 범위의 효과는 나중 효과의 글자에만 재생하며,
+  일부만 겹치는 범위에서는 앞 효과를 나중 범위에 들지 않은 텍스트 전체에 재생한다. 글자 범위의 효과가 `p:bldP`에 있는
+  묶음 번호(`grpId`)를 쓰면 그 효과를 재생하지 않고, 도형 전체나 문단의 효과를 모든 글자에 재생한다. 측정한 경우와
+  결과는 `testing/powerpoint-probes/time-dials`의 README에 있다.
 - 문단의 상자: 가로는 줄의 낱말이 그려진 범위(글머리 기호를 넣고 줄 끝 공백을 뺀 범위)이고, 세로는 첫 줄
   기준선 위로 1.3 em, 마지막 줄 기준선 아래로 0.9 em이다(em은 줄에서 가장 큰 글자 크기). PowerPoint 16.114가
   내보낸 동영상(`testing/vrt/cases/playback-builds`)에서 54 pt Calibri 한 줄 문단의 확대/축소, 반 바퀴 회전,
@@ -2042,7 +2047,7 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 | `p:par`, `p:seq`(`mainSeq`, `interactiveSeq`), `p:childTnLst` | 1차 | 그린다. 트리거 시퀀스는 그 도형을 누를 때 쇼 계획이 시작하고, 시각이나 다른 노드, 다음 클릭을 기다리는 것은 주 시퀀스 옆에서 재생한다. 효과 안의 `p:seq`는 자기 `nextCondLst`에 따라 다음 자식을 재생한다(「시퀀스와 단계」) |
 | `p:cTn`의 `id`, `dur`, `fill`, `nodeType`, `presetClass`, `repeatCount`, `repeatDur`, `autoRev`, `accel`, `decel`, `spd` | 1차 | 그린다. 컨테이너에 쓴 값은 자식의 시각을 바꾼다(「컨테이너의 시각」) |
 | 동작의 `p14:bounceEnd` | 2차 | 그린다(「튕기며 끝나기」) |
-| `p:cTn`의 `presetID`, `presetSubtype`, `grpId` | 1차 | 효과의 이름과 빌드 묶음을 가리키는 표지이므로 그리는 모습을 정하지 않는다 |
+| `p:cTn`의 `presetID`, `presetSubtype`, `grpId` | 1차 | 효과의 이름과 빌드 묶음을 가리키는 표지로 읽고 그림에는 쓰지 않는다. PowerPoint는 글자 범위의 효과가 빌드의 `grpId`를 쓰면 그 효과를 재생하지 않는다(「상태를 그리기 목록으로」) |
 | `p:cTn`의 `restart` | 1차 | 트리거 시퀀스, 주 시퀀스 옆 묶음의 자식, 도형 입력이나 미디어를 기다리는 노드에 입력이 다시 오면 이 값에 따라 다시 재생한다(「시퀀스와 단계」, 「슬라이드에서 일어난 일」) |
 | `p:stCondLst`의 `p:cond`(`delay`, `evt`의 `onBegin` · `onEnd` · `begin` · `end` · `onClick`), `p:tgtEl`, `p:spTgt`, `p:tn` | 1차 | 그린다 |
 | `p:endCondLst`, `evt`의 `onNext` · `onPrev`, `p:sldTgt` | 1차 | 그린다. 가장 이른 조건에서 노드를 끝내고, 끝난 뒤의 값은 `fill`을 따른다. 지연과 다른 노드의 시작 · 끝은 「시간 노드의 시각」과 「끝 조건과 애니메이션 후 효과」, 다음 클릭 · 뒤로 가기 · 도형 입력 · 미디어의 입력은 「슬라이드에서 일어난 일」을 따른다. `p:tn`의 시작과 끝, `onNext` 끝 조건은 재생 VRT 사례 `playback-trees`로도 쟀다 |
@@ -2051,7 +2056,7 @@ PowerPoint 16.114의 쇼는 쇼 도중에 프로그램이 보낸 포인터 이�
 | `p:seq`의 `concurrent`, `nextAc`, `prevAc` | 1차 | 다음 클릭과 뒤로 가기에서 이 값을 따른다(「시퀀스와 단계」) |
 | `p:prevCondLst`, `p:nextCondLst` | 1차 | PowerPoint가 저장하는 값(슬라이드의 `onPrev`, `onNext`)으로 처리한다 |
 | `p:txEl`, `p:pRg` | 1차(문단 단위 빌드) | 그린다. 렌더의 텍스트 범위 그룹과 문단의 상자로 그리고, 범위를 나누지 않은 그림에서는 보고한다. 재생 VRT 사례 `playback-builds`가 PowerPoint의 영상 프레임과 비교한다 |
-| 슬라이드의 `p:bldLst`, `p:bldP`(`build`, `bldLvl`, `animBg`, `rev`) | 1차 | 애니메이션 창이 효과를 묶는 표지이므로 그리는 모습을 정하지 않는다. 재생은 타이밍 트리를 그린다 |
+| 슬라이드의 `p:bldLst`, `p:bldP`(`build`, `bldLvl`, `animBg`, `rev`) | 1차 | 애니메이션 창이 효과를 묶는 표지로 읽고, 재생은 타이밍 트리를 그린다. 글자 범위의 효과에서 PowerPoint와 다른 점은 `grpId` 행과 같다 |
 | 레이아웃과 마스터의 `p:bldP`(`build="p"`, `bldLvl`), `p:tmplLst`, `p:tmpl` | 2차 | 그린다. 슬라이드의 문단에 맞춰 효과를 다시 만든다(「레이아웃과 마스터의 타이밍」) |
 | `p:iterate`, `p:tmAbs`, `p:tmPct` | 2차 | 그린다. 렌더의 단어와 글자 그룹으로 그리고, 나누지 않은 그림에서는 보고한다. 재생 VRT 사례 `playback-units`가 PowerPoint의 영상 프레임과 비교한다 |
 | `p:charRg` | 2차 | 그린다. 렌더의 글자 그룹을 줄마다 묶어 그리고(「상태를 그리기 목록으로」), 나누지 않은 그림에서는 보고한다. 규칙은 `testing/powerpoint-probes/time-dials`의 덱으로 쟀다 |
