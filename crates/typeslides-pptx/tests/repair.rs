@@ -7,6 +7,7 @@
 //! master the presentation lists but the package lacks, and a slide that follows no slide layout.
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::fs;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
@@ -15,8 +16,8 @@ use typecore_package::ReadLimits;
 use typecore_package::deferred::PackageOrigin;
 use typecore_package::{RepairDate, Unlocking};
 use typeslides_pptx::{
-    Content, Package, PptxError, RepairLanguage, assemble, disassemble, read,
-    read_deferred_unlocked, read_unlocked, repair_zip, write,
+    Content, Package, PptxError, RepairLanguage, Root, ShownError, SlideId, assemble, disassemble,
+    read, read_deferred_unlocked, read_unlocked, repair_zip, set_slides_hidden, write,
 };
 
 fn original() -> Vec<u8> {
@@ -350,6 +351,81 @@ fn a_slide_or_a_master_listed_without_a_relationship_is_made_again() {
     let slide = part_text(&package, "ppt/slides/slide1.xml");
     let before = part_text(&read(&original()).unwrap(), "ppt/slides/slide1.xml");
     assert_eq!(slide, before);
+}
+
+/// The package whose slide list goes on with the entries `more` and whose presentation has the
+/// relationships `rels` too.
+fn listing(more: &str, rels: &str) -> Vec<u8> {
+    rewritten(&original(), |name, data| {
+        let after = |data: Vec<u8>, end: &str, more: &str| {
+            let text = String::from_utf8(data).unwrap();
+            assert_eq!(text.matches(end).count(), 1);
+            text.replace(end, &format!("{more}{end}")).into_bytes()
+        };
+        Some(match name {
+            "ppt/presentation.xml" => after(data, "</p:sldIdLst>", more),
+            "ppt/_rels/presentation.xml.rels" => after(data, "</Relationships>", rels),
+            _ => data,
+        })
+    })
+}
+
+/// A relationship named `other` to the slide 1.
+const OTHER: &str = "<Relationship Id=\"other\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide\" Target=\"slides/slide1.xml\"/>";
+
+/// PowerPoint 16.114 keeps the later entry in its place, with its identifier, as an empty slide
+/// (`testing/powerpoint-probes/sections`, `part-twice`).
+#[test]
+fn a_slide_listed_again_is_an_empty_slide_the_second_time() {
+    let whole = disassemble(&read(&original()).unwrap()).unwrap();
+    let entries =
+        "<p:sldId id=\"5001\" r:id=\"other\"/><p:sldId  r:id = 'other' id=\"5002\"></p:sldId>";
+    let bytes = titled(&listing(entries, OTHER));
+    let (why, package) = asked_and_repaired(&bytes);
+    assert_eq!(
+        why,
+        ["the slide ppt/slides/slide1.xml is listed again, 2 times"]
+    );
+    let back = disassemble(&package).unwrap();
+    let before = whole.deck.slides.len();
+    assert_eq!(back.deck.slides.len(), before + 2);
+    assert_eq!(
+        part_text(&package, "ppt/slides/slide1.xml"),
+        part_text(
+            &read(&titled(&original())).unwrap(),
+            "ppt/slides/slide1.xml"
+        )
+    );
+    for (slide, id) in back.deck.slides[before..].iter().zip([5001, 5002]) {
+        assert_eq!(back.slide_ids[&slide.key], id);
+        let xml = Root::Slide(Box::new(slide.slide.clone())).write();
+        assert!(
+            xml.contains("type=\"ctrTitle\"") && !xml.contains("<a:t>"),
+            "{xml}"
+        );
+    }
+    let told = package
+        .findings
+        .iter()
+        .filter(|f| f.message.contains("listed again"));
+    assert_eq!(told.count(), 2);
+}
+
+/// What is written into the package as it stands goes to the slide of the first entry alone.
+#[test]
+fn the_later_entry_of_a_slide_listed_again_names_no_slide_to_write() {
+    let bytes = listing("<p:sldId id=\"5001\" r:id=\"other\"/>", OTHER);
+    let hidden = |id| {
+        let slides = BTreeSet::from([SlideId(id)]);
+        set_slides_hidden(&bytes, &slides, true, &ReadLimits::default())
+    };
+    assert!(matches!(
+        hidden(5001),
+        Err(ShownError::NoSlide(SlideId(5001)))
+    ));
+    let first = disassemble(&read(&original()).unwrap()).unwrap();
+    let id = first.slide_ids[&first.deck.slides[0].key];
+    assert!(hidden(id).unwrap().bytes != bytes);
 }
 
 /// A master that names no theme is made again as the default one (`cut-in-layouts`, where the

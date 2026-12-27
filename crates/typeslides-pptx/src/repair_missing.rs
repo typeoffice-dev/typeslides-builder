@@ -30,6 +30,7 @@ use crate::disassemble::{RawRel, rels_name};
 use crate::layout_table::slide_side;
 use crate::merge::{relative, write_rels};
 use crate::repair::{SLIDE_LAYOUT, single_relationship};
+use crate::repair_again;
 use crate::repair_held::{Added, Parts, relationship_ids};
 use crate::repair_layers::{SLIDE_MASTER, THEME, THEMES};
 use crate::repair_parts::{GROUP, NAMESPACES};
@@ -55,6 +56,8 @@ pub(crate) struct Missing {
     pub strays: Vec<String>,
     /// The first master the presentation lists, whose new slide layout those slides follow.
     pub first_master: Option<String>,
+    /// The slides the presentation lists again, each with how often it does.
+    pub again: Vec<(String, usize)>,
     /// The slides and masters the presentation lists by a relationship it does not have: what each
     /// is, and the relationship.
     pub unnamed: Vec<(&'static str, String)>,
@@ -91,10 +94,15 @@ impl Missing {
             .unnamed
             .iter()
             .map(|(what, id)| format!("the {what} {id} the presentation lists has no part"));
+        let again = self
+            .again
+            .iter()
+            .map(|(slide, times)| format!("the slide {slide} is listed again, {times} times"));
         (slides.chain(masters).chain(bare))
             .chain(notes)
             .chain(lost_notes)
             .chain(strays)
+            .chain(again)
             .chain(unnamed)
     }
 }
@@ -264,6 +272,7 @@ pub(crate) fn survey(raw: &[(String, Vec<u8>)]) -> Missing {
             .listed(&presentation, "notesMasterId")
             .into_iter()
             .find(|m| !parts.holds(m)),
+        again: repair_again::survey(&parts, &presentation),
         unnamed: unnamed(&parts, &presentation),
         first_master: listed.first().cloned(),
         ..Missing::default()

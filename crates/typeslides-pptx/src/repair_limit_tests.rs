@@ -10,7 +10,7 @@ use typecore_package::{ELEMENT_BYTES, Unlocking, xml_weight};
 use crate::repair::repair;
 use crate::repair_held::Added;
 use crate::repair_text::RepairLanguage;
-use crate::{PptxError, read_unlocked, repair_zip, zip_parts};
+use crate::{PptxError, disassemble, read_unlocked, repair_zip, zip_parts};
 
 const MIB: usize = 1 << 20;
 const OFFICE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -333,4 +333,39 @@ fn a_relationship_identifier_of_a_master_is_written_as_an_attribute_holds_it() {
         .expect("the master");
     let master = String::from_utf8_lossy(master);
     assert!(master.contains("r:id=\"l&quot;&lt;1\""), "{master}");
+}
+
+/// A slide of a mebibyte listed thousands of times is one slide of a mebibyte and as many empty
+/// ones, which count with what the package holds.
+#[test]
+fn a_slide_listed_again_and_again_is_held_once() {
+    let package = |times: usize| {
+        let mut deck = Deck::default();
+        deck.master(1, "", &[(1, String::new())]);
+        let text = "x".repeat(MIB);
+        let shape =
+            format!("<p:sp><p:txBody><a:p><a:r><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>");
+        deck.slide(1, &shape, &follows(1));
+        for n in 0..times {
+            let _ = write!(deck.slides, "<p:sldId id=\"{}\" r:id=\"s1\"/>", 1000 + n);
+        }
+        deck.parts()
+    };
+    let parts = package(2_000);
+    let zip = zip_parts(&parts).unwrap();
+    let repairing = Unlocking {
+        repair: true,
+        ..Unlocking::default()
+    };
+    let (deck, peak, _) = spent(|| {
+        let package = read_unlocked(&zip, &ReadLimits::default(), &repairing).unwrap();
+        disassemble(&package).unwrap().deck
+    });
+    assert_eq!(deck.slides.len(), 2_001);
+    assert!(peak < 200 * MIB, "{} MiB", peak / MIB);
+    let tight = ReadLimits {
+        entries: 1_000,
+        ..ReadLimits::default()
+    };
+    assert_eq!(refused(repaired(parts, &tight)), Limit::Entries);
 }

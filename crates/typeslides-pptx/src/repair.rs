@@ -11,7 +11,8 @@
 //! layout of its master, as PowerPoint's does (measured on 16.114 with a probe deck of one such frame).
 //! A connector that states a custom geometry is asked about in a slide, a layout and a master
 //! ([`repair_layers`] for the last two and for a missing slide layout). Slides and masters the
-//! presentation lists and the package lacks are made good by [`repair_missing`].
+//! presentation lists and the package lacks are made good by [`repair_missing`], a slide it lists
+//! more than once by [`repair_again`].
 //! Reading asks the same question: a damaged package is refused as
 //! [`PptxError::NeedsRepair`](crate::PptxError::NeedsRepair) unless [`Unlocking::repair`](typecore_package::Unlocking) answers it.
 
@@ -24,6 +25,7 @@ use typecore_ooxml::attribute_value;
 use crate::assemble::content_type;
 use crate::disassemble::{RawRel, parse_rels, rels_name};
 use crate::merge::{CONTENT_TYPES, ContentTypes, relative, write_rels};
+use crate::repair_again;
 use crate::repair_held::{Added, Parts};
 use crate::repair_layers;
 use crate::repair_missing::{self, Missing, empty_slide};
@@ -230,6 +232,7 @@ pub(crate) fn repair(
     let mut added = Added::new(raw, limits);
     let unnamed = repair_missing::survey(raw).unnamed;
     let mut named = repair_missing::name(raw, &unnamed, &mut added)?;
+    named.extend(repair_again::name(raw, &mut added)?);
     let Missing {
         slides,
         mut masters,
@@ -238,6 +241,7 @@ pub(crate) fn repair(
         notes,
         strays,
         first_master,
+        again: _,
         unnamed: _,
     } = repair_missing::survey(raw);
     masters.extend(bare);

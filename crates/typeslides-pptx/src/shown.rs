@@ -8,7 +8,7 @@
 //! compressed data and all, is copied from the package as stored. A digital signature that
 //! signs a slide changed is dropped with a warning, as any edit of a part it signs drops it.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::ops::Range;
 
@@ -129,7 +129,8 @@ pub fn set_slides_hidden(
 /// The slide parts of a presentation by the identifiers its slide list gives them.
 #[derive(Default)]
 pub(crate) struct SlideParts {
-    /// None for an identifier two entries of the list have, which names no slide.
+    /// None for an identifier two entries of the list have, or whose entry lists the part of an
+    /// entry before it: it names no slide.
     by_id: HashMap<SlideId, Option<String>>,
 }
 
@@ -170,6 +171,8 @@ pub(crate) fn slide_parts(entries: &mut Entries<'_>) -> Result<SlideParts, Shown
     // `p14:sldId` elements of its own, which name no relationship.
     let mut depth = 0usize;
     let mut in_list = false;
+    // A part listed again is the slide of its first entry alone.
+    let mut listed: HashSet<&str> = HashSet::new();
     loop {
         let event = reader
             .read_event_into(&mut buf)
@@ -210,12 +213,13 @@ pub(crate) fn slide_parts(entries: &mut Entries<'_>) -> Result<SlideParts, Shown
                 let target = targets
                     .get(id.as_str())
                     .ok_or_else(|| bad(format!("relationship {id} is missing")))?;
+                let first = listed.insert(target);
                 if let Some(slide) = slide {
                     parts
                         .by_id
                         .entry(slide)
                         .and_modify(|part| *part = None)
-                        .or_insert_with(|| Some((*target).to_owned()));
+                        .or_insert_with(|| first.then(|| (*target).to_owned()));
                 }
             }
             Event::Eof => break,

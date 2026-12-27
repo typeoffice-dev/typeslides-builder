@@ -340,7 +340,7 @@ fn without_relationship(rels: &[u8], id: &str) -> Option<Vec<u8>> {
 
 /// How many bytes a byte order mark takes at the start of `xml`: the reader's positions count
 /// from after it.
-fn bom(xml: &[u8]) -> usize {
+pub(crate) fn bom(xml: &[u8]) -> usize {
     if xml.starts_with(b"\xEF\xBB\xBF") {
         3
     } else {
