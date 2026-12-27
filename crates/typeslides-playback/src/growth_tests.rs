@@ -4,7 +4,7 @@
 use std::time::{Duration, Instant};
 
 use crate::SlideTimeline;
-use crate::stage_tests::{NOW, Tree, WITH_SLIDE, dials};
+use crate::stage_tests::{NOW, Tree, WITH_SLIDE, dials, on};
 use crate::tests::deck;
 
 /// Measures something and three times as much of it in several rounds: it takes three times as long,
@@ -50,5 +50,26 @@ fn nodes_that_wait_for_the_sounds_to_stop_do_not_each_go_through_the_effects_tha
             })
             .collect();
         dials(&step, &beside)
+    });
+}
+
+#[test]
+fn trigger_sequences_that_never_start_do_not_each_go_through_what_the_slide_waits_for() {
+    reading_grows_with(|count| {
+        let tree = Tree::default();
+        let waiting: String = (0..count)
+            .map(|k| {
+                let clicked = on("onClick", 1000 + k, 0);
+                tree.turn(2, 1, "", "").replacen(NOW, &clicked, 1)
+            })
+            .collect();
+        let (click, end) = (on("onClick", 7, 0), on("onEnd", 7, 0));
+        let never: String = (0..count)
+            .map(|_| {
+                let steps = tree.step(NOW, &tree.turn(3, 1, "", ""));
+                tree.trigger(7, "", &steps).replacen(&click, &end, 1)
+            })
+            .collect();
+        dials(&tree.step(WITH_SLIDE, &waiting), &never)
     });
 }
