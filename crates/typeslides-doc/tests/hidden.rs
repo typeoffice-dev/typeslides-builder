@@ -100,7 +100,7 @@ fn an_imported_slide_hidden_in_its_source_builds_as_the_package_hidden_in_place_
     let patched = set(&imported, &[1], true);
     let in_source = built(&patched);
     let second = BTreeSet::from([slide_at(&package, 1)]);
-    let rewritten = set_slides_hidden(&package, &second, true, &ReadLimits::default())
+    let rewritten = set_slides_hidden(&package, &second, true, &ReadLimits::default(), None)
         .unwrap()
         .bytes;
     let reimported_files = import_pptx_with_options(&rewritten, &options)

@@ -60,6 +60,7 @@ fn an_added_part_writes_the_slide_its_rels_the_content_types_and_the_part() {
             shape: 2,
         }],
         &ReadLimits::default(),
+        None,
     )
     .unwrap()
     .bytes;
@@ -118,6 +119,7 @@ fn a_part_added_then_removed_writes_the_package_back_as_it_was_but_the_bytes_of_
             shape: 99,
         }],
         &limits,
+        None,
     )
     .unwrap()
     .bytes;
@@ -128,6 +130,7 @@ fn a_part_added_then_removed_writes_the_package_back_as_it_was_but_the_bytes_of_
             part: "ppt/ink/ink9.xml".to_string(),
         }],
         &limits,
+        None,
     )
     .unwrap()
     .bytes;
@@ -155,6 +158,7 @@ fn a_replaced_part_keeps_its_name_and_element_and_takes_the_new_frame() {
             frame: FRAME,
         }],
         &ReadLimits::default(),
+        None,
     )
     .unwrap()
     .bytes;
@@ -194,6 +198,7 @@ fn a_removed_part_takes_its_alternate_content_relationship_type_and_entry() {
             part: ink.target.clone(),
         }],
         &ReadLimits::default(),
+        None,
     )
     .unwrap()
     .bytes;
@@ -251,6 +256,7 @@ fn a_slide_part_opening_with_a_byte_order_mark_takes_ink_where_its_tree_ends() {
         slide_at(&original, 0),
         &[edit],
         &ReadLimits::default(),
+        None,
     )
     .unwrap()
     .bytes;
@@ -263,6 +269,7 @@ fn a_slide_part_opening_with_a_byte_order_mark_takes_ink_where_its_tree_ends() {
             part: "ppt/ink/ink1.xml".to_string(),
         }],
         &ReadLimits::default(),
+        None,
     )
     .unwrap()
     .bytes;
@@ -286,6 +293,7 @@ fn the_slide_list_is_the_presentation_s_own_and_not_a_section_s() {
             shape: 2,
         }],
         &ReadLimits::default(),
+        None,
     )
     .unwrap();
     crate::set_slides_hidden(
@@ -293,6 +301,7 @@ fn the_slide_list_is_the_presentation_s_own_and_not_a_section_s() {
         &BTreeSet::from([slide_at(&original, 0)]),
         true,
         &ReadLimits::default(),
+        None,
     )
     .unwrap();
 }
@@ -310,6 +319,7 @@ fn a_part_whose_name_an_entry_takes_is_refused() {
             shape: 2,
         }],
         &ReadLimits::default(),
+        None,
     )
     .unwrap_err();
     assert!(matches!(err, InkError::Taken(_)), "{err}");
@@ -328,8 +338,8 @@ fn a_part_drawn_with_an_ink_effect_requires_the_ink_effects() {
             frame: FRAME,
             shape: 2,
         }],
-        &ReadLimits::default(),
-    )
+        &ReadLimits::default(), None,
+)
     .unwrap();
     let xml = String::from_utf8(entries(&written.bytes)["ppt/slides/slide1.xml"].clone()).unwrap();
     assert!(
@@ -355,6 +365,7 @@ fn inking_a_signed_slide_drops_the_signature_with_a_warning() {
             shape: 2,
         }],
         &ReadLimits::default(),
+        None,
     )
     .unwrap();
     assert_eq!(written.warnings.len(), 1, "{:?}", written.warnings);
@@ -403,6 +414,7 @@ fn a_shape_number_at_the_edge_leaves_the_part_a_free_number() {
                 shape: id.parse().unwrap(),
             }],
             &ReadLimits::default(),
+            None,
         )
         .unwrap()
         .bytes;

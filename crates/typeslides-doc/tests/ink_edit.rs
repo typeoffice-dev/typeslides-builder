@@ -201,7 +201,7 @@ fn check(deck: &Path, limits: ReadLimits, t: &mut Tally) {
 
     let id = slide_at(&original, 0);
     // The package: the slide part, its relationships, the content types and the ink part.
-    let (package, signed) = match set_slide_ink(&original, id, &change.package, &limits) {
+    let (package, signed) = match set_slide_ink(&original, id, &change.package, &limits, None) {
         Ok(p) => (p.bytes, !p.warnings.is_empty()),
         Err(e) => {
             t.failures.push(format!("{}: package {e}", deck.display()));
@@ -270,7 +270,7 @@ fn check(deck: &Path, limits: ReadLimits, t: &mut Tally) {
             return;
         }
     };
-    let back = match set_slide_ink(&package, id, &removal.package, &limits) {
+    let back = match set_slide_ink(&package, id, &removal.package, &limits, None) {
         Ok(b) => b.bytes,
         Err(e) => {
             t.failures

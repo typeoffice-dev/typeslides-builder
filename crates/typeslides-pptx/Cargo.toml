@@ -23,6 +23,8 @@ typeslides-model.workspace = true
 zip = { workspace = true, features = ["unreserved"] }
 flate2.workspace = true
 quick-xml.workspace = true
+# The core properties part, read whole and edited by the places of its elements.
+roxmltree.workspace = true
 sha2.workspace = true
 # The identity of a binary part ([`typecore_model::assets::AssetId`]).
 blake3 = { workspace = true, features = ["std"] }

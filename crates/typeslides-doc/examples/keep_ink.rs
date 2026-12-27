@@ -131,7 +131,7 @@ fn keep(
         .get(slide)
         .and_then(|s| imported.slide_ids.get(&s.key))
         .ok_or("the slide list gives the slide no identifier")?;
-    let written = set_slide_ink(&original, SlideId(*id), &change.package, &limits)?.bytes;
+    let written = set_slide_ink(&original, SlideId(*id), &change.package, &limits, None)?.bytes;
     std::fs::write(output, written)?;
     Ok(change.added.iter().map(|a| ink_part(a)).collect())
 }

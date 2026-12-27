@@ -18,6 +18,7 @@ use typecore_ooxml::attribute_value;
 
 use crate::disassemble::{parse_rels, rels_name};
 use crate::merge::{entry_names, write_over};
+use crate::saved::{SavedAt, date_entries};
 use crate::{PptxError, signature};
 use typecore_package::compound;
 use typecore_package::limits::{Entries, ReadLimits, UnzipError};
@@ -82,12 +83,14 @@ pub struct Written {
 
 /// `package` with `slides` hidden from the slide show (`hidden`) or shown in it again, read
 /// within `limits`. A slide already so is left as it is; when no slide changes, the package's
-/// own bytes come back. Nothing is written when the presentation does not list one of them.
+/// own bytes come back. Nothing is written when the presentation does not list one of them. With
+/// `at`, a change states it as the time the package is saved ([`SavedAt`]).
 pub fn set_slides_hidden(
     package: &[u8],
     slides: &BTreeSet<SlideId>,
     hidden: bool,
     limits: &ReadLimits,
+    at: Option<SavedAt>,
 ) -> Result<Written, ShownError> {
     if compound::holds_encrypted_package(package) {
         return Err(ShownError::Package(PptxError::Encrypted));
@@ -114,6 +117,9 @@ pub fn set_slides_hidden(
     }
     let names = entry_names(package, limits).map_err(ShownError::Package)?;
     let (mut added, mut removed) = (BTreeSet::new(), BTreeSet::new());
+    if let Some(at) = at {
+        date_entries(&mut entries, &names, at, &mut rewritten, &mut added);
+    }
     let warnings = signature::keep_or_drop(
         &mut entries,
         &names,

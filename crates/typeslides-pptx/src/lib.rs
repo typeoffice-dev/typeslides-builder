@@ -41,6 +41,7 @@ mod ids;
 mod ink;
 mod layout_table;
 mod merge;
+mod properties;
 mod repair;
 mod repair_again;
 mod repair_held;
@@ -51,6 +52,7 @@ mod repair_missing;
 mod repair_parts;
 mod repair_text;
 mod roots;
+mod saved;
 mod sections;
 mod shown;
 mod signature;
@@ -68,6 +70,7 @@ pub use ink::{
     set_slide_ink,
 };
 pub use merge::{Base, Merge, MergeError, merge_edit, merge_parts, rewrite_differences};
+pub use properties::{Properties, titled_part};
 pub use repair_text::RepairLanguage;
 pub use roots::{ROOT_ELEMENTS, Root};
 
@@ -77,6 +80,7 @@ pub type Package = package::Package<Root>;
 pub type Part = package::Part<Root>;
 /// A presentation part's content.
 pub type Content = package::Content<Root>;
+pub use saved::{NotSavedAt, SavedAt, date_package, date_zip};
 pub use shown::{ShownError, SlideId, Written, set_slides_hidden};
 
 /// A failure to read or write a package.

@@ -43,7 +43,8 @@ fn with_fs_type(face: &[u8], fs_type: u16) -> Vec<u8> {
 /// The exported package read back, with the report.
 fn export(built: &Built, deck_files: &Files, mode: EmbedFonts) -> (Vec<u8>, Deck, FontEmbedding) {
     let (exported, report) =
-        write_pptx_embedding(built, deck_files, Some(&app_fonts()), mode).expect("the deck writes");
+        write_pptx_embedding(built, deck_files, Some(&app_fonts()), mode, None)
+            .expect("the deck writes");
     let package = typeslides_pptx::read(&exported.bytes).expect("the package reads");
     let deck = typeslides_pptx::disassemble(&package)
         .expect("the package disassembles")
@@ -179,8 +180,14 @@ fn a_face_whose_licence_is_restricted_is_reported_and_left_out() {
         with_fs_type(&fixture_face("DejaVuSans.ttf"), 0x0002),
     )]);
     let built = built(FAMILY, &deck_files);
-    let (exported, report) =
-        write_pptx_embedding(&built, &deck_files, Some(&app_fonts()), EmbedFonts::Used).unwrap();
+    let (exported, report) = write_pptx_embedding(
+        &built,
+        &deck_files,
+        Some(&app_fonts()),
+        EmbedFonts::Used,
+        None,
+    )
+    .unwrap();
     assert!(report.embedded.is_empty());
     assert!(matches!(
         report.not_embedded.as_slice(),

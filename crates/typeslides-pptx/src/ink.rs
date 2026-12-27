@@ -22,6 +22,7 @@ use typecore_ooxml::attribute_value;
 
 use crate::disassemble::{parse_rels, rels_name};
 use crate::merge::{CONTENT_TYPES, FreeIds, MergeError, edit_content_types, relative, write_over};
+use crate::saved::{SavedAt, date_entries};
 use crate::shown::{SlideId, Written, slide_parts};
 use crate::{PptxError, signature};
 use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
@@ -123,15 +124,17 @@ pub fn part_names(package: &[u8], limits: &ReadLimits) -> Result<Vec<String>, In
     Ok(Entries::open(package, limits)?.names())
 }
 
-/// `package` with the ink of `slide` changed by `edits` in order, read within `limits`. Only the slide part, its relationships,
-/// the content types and the ink parts the edits name are written; with no edit, the
-/// package's own bytes come back. A digital signature that signs a part the edits change is
-/// dropped with a warning.
+/// `package` with the ink of `slide` changed by `edits` in order, read within `limits`. Only the
+/// slide part, its relationships, the content types and the ink parts the edits name are written;
+/// with no edit, the package's own bytes come back. A digital signature that signs a part the
+/// edits change is dropped with a warning. With `at`, edits that change the slide state it as the
+/// time the package is saved ([`SavedAt`]).
 pub fn set_slide_ink(
     package: &[u8],
     slide: SlideId,
     edits: &[InkPartEdit],
     limits: &ReadLimits,
+    at: Option<SavedAt>,
 ) -> Result<Written, InkError> {
     if compound::holds_encrypted_package(package) {
         return Err(InkError::Package(PptxError::Encrypted));
@@ -162,6 +165,8 @@ pub fn set_slide_ink(
         .get(CONTENT_TYPES)?
         .ok_or_else(|| xml_error(CONTENT_TYPES, "the package has no content types"))?;
 
+    // The slide as it stood: edits that take each other back are no save.
+    let stood = (xml.clone(), rels.clone());
     let mut rewritten: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let mut added_parts: BTreeSet<String> = BTreeSet::new();
     let mut removed: BTreeSet<String> = BTreeSet::new();
@@ -200,7 +205,7 @@ pub fn set_slide_ink(
                     std::str::from_utf8(inkml).is_ok_and(|x| x.contains("name=\"inkEffects\""));
                 let element = content_part_xml(&id, shape, *frame, effects);
                 xml.splice(end..end, element.into_bytes());
-                rels = with_relationship(&rels, &id, &relative(&part, ink))
+                rels = with_relationship(&rels, &id, INK_RELATIONSHIP, &relative(&part, ink))
                     .ok_or_else(|| xml_error(&rels_part, "no closing Relationships tag"))?;
                 rewritten.insert(ink.clone(), inkml.clone());
                 added_parts.insert(ink.clone());
@@ -240,6 +245,7 @@ pub fn set_slide_ink(
             }
         }
     }
+    let changed = !rewritten.is_empty() || !removed.is_empty() || xml != stood.0 || rels != stood.1;
     let types = edit_content_types(&types, &gone, &[], &overrides).map_err(|e| match e {
         MergeError::Package(p) => InkError::Package(p),
         other => xml_error(CONTENT_TYPES, other),
@@ -250,6 +256,9 @@ pub fn set_slide_ink(
     }
     rewritten.insert(rels_part, rels);
     rewritten.insert(CONTENT_TYPES.to_string(), types);
+    if let (true, Some(at)) = (changed, at) {
+        date_entries(&mut entries, &names, at, &mut rewritten, &mut added_parts);
+    }
     let names: Vec<String> = names.into_iter().collect();
     let warnings = signature::keep_or_drop(
         &mut entries,
@@ -293,15 +302,21 @@ fn content_part_xml(id: &str, shape: u64, frame: InkFrame, effects: bool) -> Str
     )
 }
 
-/// `rels` with a custom XML relationship `id` to `target` before its closing tag.
-fn with_relationship(rels: &[u8], id: &str, target: &str) -> Option<Vec<u8>> {
+/// `rels` with a relationship `id` of type `kind` to `target` before its closing tag.
+pub(crate) fn with_relationship(
+    rels: &[u8],
+    id: &str,
+    kind: &str,
+    target: &str,
+) -> Option<Vec<u8>> {
     let close = rfind(rels, b"</")?;
     let mut out = rels[..close].to_vec();
     let escape = |s: &str| quick_xml::escape::escape(s).into_owned();
     out.extend_from_slice(
         format!(
-            "<Relationship Id=\"{}\" Type=\"{INK_RELATIONSHIP}\" Target=\"{}\"/>",
+            "<Relationship Id=\"{}\" Type=\"{}\" Target=\"{}\"/>",
             escape(id),
+            escape(kind),
             escape(target)
         )
         .as_bytes(),

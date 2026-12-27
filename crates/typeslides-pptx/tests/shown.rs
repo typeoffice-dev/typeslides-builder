@@ -17,7 +17,7 @@ fn fixture() -> Vec<u8> {
 }
 
 /// The identifier of the slide a deck read from `package` holds at `at`.
-fn slide_at(package: &[u8], at: usize) -> SlideId {
+pub(crate) fn slide_at(package: &[u8], at: usize) -> SlideId {
     let back = disassemble(&read(package).expect("reads")).expect("a deck");
     SlideId(back.slide_ids[&back.deck.slides[at].key])
 }
@@ -94,6 +94,7 @@ fn hiding_writes_show_0_on_that_slide_and_copies_every_other_entry_as_stored() {
         &BTreeSet::from([slide_at(&original, 1)]),
         true,
         &ReadLimits::default(),
+        None,
     )
     .unwrap()
     .bytes;
@@ -124,10 +125,10 @@ fn showing_again_removes_the_attribute_and_gives_the_part_back_as_read() {
     let slide = second_slide(&original);
     let limits = ReadLimits::default();
     let second = BTreeSet::from([slide_at(&original, 1)]);
-    let hidden = set_slides_hidden(&original, &second, true, &limits)
+    let hidden = set_slides_hidden(&original, &second, true, &limits, None)
         .unwrap()
         .bytes;
-    let shown = set_slides_hidden(&hidden, &second, false, &limits)
+    let shown = set_slides_hidden(&hidden, &second, false, &limits, None)
         .unwrap()
         .bytes;
     assert!(!root_tag(&part(&shown, &slide)).contains("show="));
@@ -147,6 +148,7 @@ fn a_slide_already_so_gives_the_package_back_unchanged() {
         &BTreeSet::from([0, 2].map(|at| slide_at(&original, at))),
         false,
         &ReadLimits::default(),
+        None,
     )
     .unwrap();
     assert!(same.bytes == original && same.warnings.is_empty());
@@ -159,6 +161,7 @@ fn a_slide_the_presentation_does_not_list_is_refused() {
         &BTreeSet::from([SlideId(9)]),
         true,
         &ReadLimits::default(),
+        None,
     )
     .unwrap_err();
     assert!(matches!(err, ShownError::NoSlide(SlideId(9))), "{err}");
@@ -180,6 +183,7 @@ fn hiding_a_signed_slide_drops_the_signature_with_a_warning() {
         &BTreeSet::from([slide_at(&signed(), 0)]),
         true,
         &ReadLimits::default(),
+        None,
     )
     .unwrap();
     assert_eq!(shown.warnings.len(), 1, "{:?}", shown.warnings);

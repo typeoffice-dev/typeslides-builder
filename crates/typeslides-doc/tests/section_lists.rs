@@ -197,7 +197,8 @@ fn a_slide_of_the_deck_is_hidden_and_drawn_on_as_that_slide_of_the_package() {
             shown[at]
         );
         let slide = slide_at(&package, at);
-        let hidden = set_slides_hidden(&package, &BTreeSet::from([slide]), true, &limits).unwrap();
+        let hidden =
+            set_slides_hidden(&package, &BTreeSet::from([slide]), true, &limits, None).unwrap();
         let back = deck_of(&hidden.bytes);
         assert_eq!(numbers(&back), shown, "{told}");
         for (place, slide) in back.deck.slides.iter().enumerate() {
@@ -218,6 +219,7 @@ fn a_slide_of_the_deck_is_hidden_and_drawn_on_as_that_slide_of_the_package() {
                 shape: 90,
             }],
             &limits,
+            None,
         )
         .unwrap();
         for (place, slide) in deck_of(&drawn.bytes).deck.slides.iter().enumerate() {

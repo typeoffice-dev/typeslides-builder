@@ -975,6 +975,16 @@ Presentation                      ppt/presentation.xml
   번호, 쇼 설정(`p:showPr`), 인쇄 설정, 보기 설정(`p:viewPr`), 문서 속성(core, app, custom), 태그,
   사용자 지정 XML 파트, 포함 글꼴(`p:embeddedFontLst`), 수정 보호(`p:modifyVerifier`), 금칙
   처리(`p:kinsoku`).
+- **저장 시각**: PowerPoint 16.114는 파일을 쓸 때마다 `docProps/core.xml`의 `dcterms:modified`를 그 시각으로 바꾸고
+  `dc:creator`와 `dcterms:created`는 그대로 둔다(측정). TypeSlides가 저장하거나 내보내는 PPTX도 같다. 저장 시각은
+  쓰는 쪽이 건네는 입력(`typeslides_pptx::SavedAt`, UTC 초 단위)이고, 건네지 않으면 바이트가 달라지지 않는다.
+  - 덱을 PPTX로 쓸 때(`write_pptx_at`, `date_package`) `dcterms:created`가 없으면 같은 시각을 만든 시각으로도 적는다.
+    문서 속성이 없는 덱에는 두 시각만 담은 파트를 만든다.
+  - 연 패키지에 고친 곳만 쓸 때(`set_slide_ink`, `set_slides_hidden`, `date_zip`)는 `dcterms:modified`만 적는다. 다른 앱이
+    만든 파일의 만든 시각은 알 수 없으므로 채우지 않는다. 고친 것이 없으면 시각도 적지 않는다.
+  - 파트는 패키지의 관계로 찾는다. 핵심 속성으로 읽히지 않거나 1 MiB보다 크거나 패키지 밖을 가리키면 그대로 두고 나머지를
+    쓴다. 디지털 서명이 이 파트를 서명했으면 시각을 적으면서 서명을 제거하고 알린다.
+  - `cp:lastModifiedBy`와 `cp:revision`은 바꾸지 않는다. 저장한 사람으로 적을 이름을 정한 설정이 없고, 계정 이름은 쓰지 않는다.
 - **스마트 태그**(`p:smartTags`): `r:id`는 스마트 태그 관계(`RelKind::SmartTags`)로 바이너리 덱 파일을
   가리킨다. 파일 내용은 PowerPoint 97-2003 바이너리 형식의 SmartTagStore11Container다(MS-OI29500
   2.1.1111). 이 문서는 관계 형식과 내용 형식을 적지 않으므로,

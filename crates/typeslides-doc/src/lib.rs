@@ -30,7 +30,6 @@ mod narration;
 mod patch;
 mod placed;
 mod plan;
-mod properties;
 mod recorded_ink;
 mod replaced;
 mod review;
@@ -96,7 +95,6 @@ pub use plan::{
     PLAN, PlanCheck, PlanMemo, body_text, check_plan, compare_plan, planned_as, read_plan,
     slide_title, title_shape,
 };
-pub use properties::{Properties, titled_part};
 pub use recorded_ink::{RecordedStroke, ink_actions, ink_frame};
 pub use review::{
     Autofit, Capacity, Composition, Convention, EXCERPT_CHARS, ElementKind, ElementRecord, EmuBox,
@@ -140,7 +138,8 @@ pub use typecore_text::terms::{
 };
 use typeslides_model::deck::Deck;
 use typeslides_pptx::clipboard::ClipError;
-use typeslides_pptx::{AssembleError, DisassembleError, MergeError, PptxError};
+use typeslides_pptx::{AssembleError, DisassembleError, MergeError, PptxError, date_package};
+pub use typeslides_pptx::{Properties, SavedAt, titled_part};
 use typeslides_registry::contract::DeckComponents;
 use typeslides_registry::kinds::SLIDE;
 use typeslides_registry::layout::PartRef;
@@ -1116,11 +1115,18 @@ pub fn export_pptx(
 
 /// Writes a built deck as a PPTX package, with what writing found.
 pub fn write_pptx(built: &Built) -> Result<Exported, DocError> {
-    let deck_model = DeckModel::of(built);
-    write_deck_pptx(&deck_model.deck)
+    write_pptx_at(built, None)
 }
 
-/// [`write_pptx`] with the faces the deck's text uses embedded by `mode`
+/// [`write_pptx`] stating `at` as the time the package is saved, and as the time it was made when
+/// the deck states none ([`date_package`]). A build reads no clock, so whoever writes the file
+/// gives the time; without one the same deck always writes the same bytes.
+pub fn write_pptx_at(built: &Built, at: Option<SavedAt>) -> Result<Exported, DocError> {
+    let deck_model = DeckModel::of(built);
+    write_deck_pptx(&deck_model.deck, at)
+}
+
+/// [`write_pptx_at`] with the faces the deck's text uses embedded by `mode`
 /// ([`embed_fonts`]), read from the deck's own fonts (`files`) and from `fonts`: each face
 /// that was not embedded is a warning.
 pub fn write_pptx_embedding(
@@ -1128,19 +1134,23 @@ pub fn write_pptx_embedding(
     files: &dyn DocumentFiles,
     fonts: Option<&Arc<AppFonts>>,
     mode: EmbedFonts,
+    at: Option<SavedAt>,
 ) -> Result<(Exported, FontEmbedding), DocError> {
     let deck_model = DeckModel::of(built);
     let (deck, embedding) = embed_fonts(&deck_model.deck, files, fonts, mode);
-    let mut exported = write_deck_pptx(&deck)?;
+    let mut exported = write_deck_pptx(&deck, at)?;
     exported
         .warnings
         .extend(embedding.not_embedded.iter().map(ToString::to_string));
     Ok((exported, embedding))
 }
 
-fn write_deck_pptx(deck: &Deck) -> Result<Exported, DocError> {
-    let package =
+fn write_deck_pptx(deck: &Deck, at: Option<SavedAt>) -> Result<Exported, DocError> {
+    let mut package =
         typeslides_pptx::assemble(deck).map_err(|e| DocError::from(DeckError::Assemble(e)))?;
+    if let Some(at) = at {
+        date_package(&mut package, at);
+    }
     let warnings = package
         .findings
         .iter()

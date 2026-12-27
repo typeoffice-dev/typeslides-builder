@@ -797,6 +797,7 @@ fn one_hide_takes() {
                 &BTreeSet::from([id]),
                 round % 2 == 0,
                 &ReadLimits::default(),
+                None,
             )
             .expect("rewritten")
             .bytes;

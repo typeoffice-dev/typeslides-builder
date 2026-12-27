@@ -417,7 +417,7 @@ fn the_later_entry_of_a_slide_listed_again_names_no_slide_to_write() {
     let bytes = listing("<p:sldId id=\"5001\" r:id=\"other\"/>", OTHER);
     let hidden = |id| {
         let slides = BTreeSet::from([SlideId(id)]);
-        set_slides_hidden(&bytes, &slides, true, &ReadLimits::default())
+        set_slides_hidden(&bytes, &slides, true, &ReadLimits::default(), None)
     };
     assert!(matches!(
         hidden(5001),
