@@ -11,6 +11,7 @@
 mod attributes;
 mod change;
 mod copy;
+mod follow;
 mod source;
 mod value;
 mod writers;
@@ -27,6 +28,7 @@ use typeslides_registry::effect_presets;
 pub use attributes::{Attributes, Unfit};
 pub use change::{EffectChange, change_effects};
 pub use copy::{EffectCopy, PastedOn, paste_effects};
+pub use follow::{code_without_prop, effects_after};
 pub use source::{AnimateSource, EffectSource, KEPT, animate_source, animate_source_in};
 pub use value::EffectValue;
 pub use writers::sequence;

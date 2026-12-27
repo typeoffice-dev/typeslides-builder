@@ -297,6 +297,9 @@ fn nothing_of_the_slide_names_an_element_a_pattern_took_the_words_of() {
         // The slide's own zoom of the box, and the one the title's click started.
         let zooms = text.matches(r#"<Zoom target="box" />"#).count();
         assert_eq!(zooms, 2, "{id}: {text}");
+        // That one plays after the slide's own effects.
+        let started = text.rfind(r#"<Zoom target="box" />"#);
+        assert!(started > text.find(r#"spid: "box""#), "{id}: {text}");
         assert!(
             text.contains(r#"geometry="straightConnector1" to={{ shape: "box", site: 1 }}"#),
             "{id}: {text}"

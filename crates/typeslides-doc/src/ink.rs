@@ -13,11 +13,12 @@
 //! renderer stretches the strokes onto, so the strokes draw where they were drawn
 //! (`docs/design/viewer.md` 「잉크 저장」).
 
+use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::fmt;
 
 use typecore_author::edit::Patch;
-use typecore_author::element_at;
+use typecore_author::{ElementRanges, element_at};
 use typecore_doc::Built;
 use typecore_model::assets::DocumentFiles;
 use typecore_model::ids::{UNSIGNED_INT_MAX, next_free};
@@ -25,11 +26,11 @@ use typecore_model::ink::{EMU_PER_INK_UNIT, InkTrace, write_inkml};
 use typecore_ooxml::write_fragment;
 use typecore_registry::profile::is_marked;
 use typecore_registry::{Child, Node, Prop};
-use typeslides_author::edit::{InkBox, add_ink, move_ink, remove_ink};
+use typeslides_author::edit::{InkBox, add_ink, effects_after, move_ink, remove_ink};
 use typeslides_author::print_value;
 use typeslides_model::schema::p;
 use typeslides_pptx::{InkFrame, InkPartEdit};
-use typeslides_registry::shape_names::{NameTaken, without_shapes};
+use typeslides_registry::shape_names::{Moved, NameTaken, without_shapes};
 
 use crate::DeckModel;
 use crate::timings::{removal, remove_prop, set_prop};
@@ -191,30 +192,49 @@ fn names_taken(
     let leaves = |node: &Node| ink_named(node).is_some_and(|asset| assets.contains(asset));
     let mut patches = Vec::new();
     for name in without_shapes(page, &gone, &leaves)? {
-        let (NameTaken::Element(node) | NameTaken::Prop(node, _) | NameTaken::Value(node, _, _)) =
-            &name;
-        let node: &Node = node;
-        let not_here = || format!("{} is not written in the slide's module", node.path);
-        let at = node
-            .source
-            .as_ref()
-            .filter(|at| at.file == path)
-            .ok_or_else(not_here)?;
-        let element = element_at(path, text, at)
-            .map_err(|d| d.first().map(ToString::to_string).unwrap_or_default())?
-            .ok_or_else(not_here)?;
-        patches.push(match name {
-            NameTaken::Element(_) => removal(path, text, &element.range),
-            NameTaken::Prop(_, prop) => {
-                remove_prop(path, text, &element, prop).ok_or_else(not_here)?
+        match name {
+            NameTaken::Element(node) => {
+                let element = written(path, text, node)?;
+                patches.push(removal(path, text, &element.range));
             }
-            NameTaken::Value(_, prop, value) => {
-                set_prop(path, &element, prop, &print_value(&value))
+            NameTaken::Prop(node, prop) => {
+                let element = written(path, text, node)?;
+                let patch = remove_prop(path, text, &element, prop);
+                patches.push(patch.ok_or_else(|| not_here(node))?);
             }
-        });
+            NameTaken::Value(node, prop, value) => {
+                let element = written(path, text, node)?;
+                patches.push(set_prop(path, &element, prop, &print_value(&value)));
+            }
+            NameTaken::Moved(Moved {
+                effects,
+                prop,
+                after,
+                parent,
+            }) => {
+                let effects = effects.into_iter().map(|e| written(path, text, e));
+                let effects = effects.collect::<Result<Vec<_>, _>>()?;
+                let after = written(path, text, after)?.range;
+                let moved = effects_after(path, text, &effects, prop, &after);
+                patches.extend(moved.ok_or_else(|| not_here(parent))?);
+            }
+        }
     }
-    patches.sort_by_key(|p| std::cmp::Reverse(p.range.start));
+    // What is added where another patch takes text out is added last.
+    patches.sort_by_key(|p| Reverse((p.range.start, p.range.end)));
     Ok(patches)
+}
+
+fn not_here(node: &Node) -> String {
+    format!("{} is not written in the slide's module", node.path)
+}
+
+/// The element of `text`, the slide's module at `path`, that `node` is written as.
+fn written(path: &str, text: &str, node: &Node) -> Result<ElementRanges, String> {
+    let at = node.source.as_ref().filter(|at| at.file == path);
+    element_at(path, text, at.ok_or_else(|| not_here(node))?)
+        .map_err(|d| d.first().map(ToString::to_string).unwrap_or_default())?
+        .ok_or_else(|| not_here(node))
 }
 
 /// The change that applies `edits` in order to the ink of the slide at `slide` of `built`, in

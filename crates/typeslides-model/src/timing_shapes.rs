@@ -1,5 +1,8 @@
 //! A slide's timing once shapes have left the slide: nothing it keeps names one of them, and
-//! every other effect keeps its start and its delay.
+//! every other effect keeps its start and its delay. An effect one of them started plays in the
+//! slide's own order ([`order`]).
+
+mod order;
 
 use std::collections::BTreeSet;
 
@@ -10,13 +13,20 @@ type Shapes<'s> = BTreeSet<&'s str>;
 
 /// Takes out of `timing` what plays on a shape of `gone`, the numbers of the shapes that leave the
 /// slide: the behaviours on it with the effects, groups and steps they leave empty, its media node
-/// and its build entries. Answers whether anything was taken out.
+/// and its build entries. What a click on one, or a bookmark of one, started goes to the end of the
+/// slide's own order. Answers whether the timing named one of them.
 ///
 /// The cost is the size of the one slide's timing.
 pub fn without_shapes(timing: &mut p::SlideTiming, gone: &Shapes<'_>) -> bool {
     let mut changed = false;
     if let Some(list) = timing.tn_lst.as_deref_mut() {
+        for root in roots(&mut list.choice) {
+            changed |= order::handed_over(root, gone);
+        }
         changed |= prune(&mut list.choice, gone);
+        if changed {
+            roots(&mut list.choice).for_each(order::in_line);
+        }
         if list.choice.is_empty() {
             timing.tn_lst = None;
         }
@@ -32,6 +42,16 @@ pub fn without_shapes(timing: &mut p::SlideTiming, gone: &Shapes<'_>) -> bool {
         }
     }
     changed
+}
+
+/// The time nodes the sequences of a slide stand in.
+fn roots(
+    nodes: &mut [p::TimeNodeListChoiceChoice],
+) -> impl Iterator<Item = &mut p::TLCommonTimeNodeData> {
+    nodes.iter_mut().filter_map(|node| match node {
+        p::TimeNodeListChoiceChoice::Par(root) => root.c_tn.as_deref_mut(),
+        _ => None,
+    })
 }
 
 /// Whether `timing` plays nothing and builds nothing, so that a slide states none.
@@ -80,10 +100,10 @@ fn aims_at(target: Option<&p::TLTimeTargetElement>, gone: &Shapes<'_>) -> bool {
     }
 }
 
-/// What `node` plays on, for a behaviour or a media node; `None` for one that holds others.
-fn target(node: &p::TimeNodeListChoiceChoice) -> Option<&p::TLTimeTargetElement> {
+/// What every behaviour says, for a node that is one.
+fn behaviour(node: &p::TimeNodeListChoiceChoice) -> Option<&p::TLCommonBehaviorData> {
     use p::TimeNodeListChoiceChoice as N;
-    let behaviour = match node {
+    match node {
         N::Anim(b) => b.c_bhvr.as_deref(),
         N::AnimClr(b) => b.c_bhvr.as_deref(),
         N::AnimEffect(b) => b.c_bhvr.as_deref(),
@@ -92,11 +112,18 @@ fn target(node: &p::TimeNodeListChoiceChoice) -> Option<&p::TLTimeTargetElement>
         N::AnimScale(b) => b.c_bhvr.as_deref(),
         N::Cmd(b) => b.c_bhvr.as_deref(),
         N::Set(b) => b.c_bhvr.as_deref(),
-        N::Audio(a) => return a.c_media_node.as_deref()?.tgt_el.as_deref(),
-        N::Video(v) => return v.c_media_node.as_deref()?.tgt_el.as_deref(),
-        N::Par(_) | N::Seq(_) | N::Excl(_) => return None,
-    };
-    behaviour?.tgt_el.as_deref()
+        N::Audio(_) | N::Video(_) | N::Par(_) | N::Seq(_) | N::Excl(_) => None,
+    }
+}
+
+/// What `node` plays on, for a behaviour or a media node; `None` for one that holds others.
+fn target(node: &p::TimeNodeListChoiceChoice) -> Option<&p::TLTimeTargetElement> {
+    use p::TimeNodeListChoiceChoice as N;
+    match node {
+        N::Audio(a) => a.c_media_node.as_deref()?.tgt_el.as_deref(),
+        N::Video(v) => v.c_media_node.as_deref()?.tgt_el.as_deref(),
+        other => behaviour(other)?.tgt_el.as_deref(),
+    }
 }
 
 /// Takes out of `nodes` what plays on a shape of `gone` and what waits for one, with every node

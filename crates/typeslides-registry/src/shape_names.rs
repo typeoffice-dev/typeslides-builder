@@ -4,6 +4,7 @@
 //! recording kept of a shape (`docs/design/components.md`, 「효과 컴포넌트」).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ptr;
 use std::slice;
 
 use typecore_model::relationship::{RelTarget, Relationship};
@@ -97,6 +98,21 @@ pub enum NameTaken<'n> {
     Prop(&'n Node, &'static str),
     /// This prop of the element is written as this value, which names the shape no more.
     Value(&'n Node, &'static str, Prop),
+    /// These elements lose a prop and are written right after another one.
+    Moved(Moved<'n>),
+}
+
+/// Effects of one `Animate` that go to another place in it once they lose what started them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Moved<'n> {
+    /// The effects, in the order they are written at their new place.
+    pub effects: Vec<&'n Node>,
+    /// The prop each of them loses.
+    pub prop: &'static str,
+    /// The effect they are written right after.
+    pub after: &'n Node,
+    /// The element they all stand in.
+    pub parent: &'n Node,
 }
 
 /// What is taken out so that nothing `slide` keeps names a shape of `gone`, the keys that leave it.
@@ -217,11 +233,60 @@ fn effects_taken<'n>(animate: &'n Node, gone: &BTreeSet<&str>, taken: &mut Vec<N
         taken.push(NameTaken::Element(animate));
         return;
     }
+    freed(animate, &staying, gone, taken);
     taken.extend(leaving.into_iter().map(NameTaken::Element));
-    let started = staying
+}
+
+/// Adds to `taken` that the effects of `staying` a shape of `gone` started play in the slide's own
+/// order, after the last effect there, one sequence after another as PowerPoint 16.114 has them.
+/// They stay where they are written when that is their order already.
+fn freed<'n>(
+    animate: &'n Node,
+    staying: &[&'n Node],
+    gone: &BTreeSet<&str>,
+    taken: &mut Vec<NameTaken<'n>>,
+) {
+    let started: Vec<&Node> = staying
         .iter()
-        .filter(|e| started_by(e.props.get(TRIGGER), gone));
-    taken.extend(started.map(|e| NameTaken::Prop(e, TRIGGER)));
+        .copied()
+        .filter(|e| started_by(e.props.get(TRIGGER), gone))
+        .collect();
+    // The sequences stand in the order of the first effect written for each.
+    let mut in_turn: Vec<&Node> = Vec::with_capacity(started.len());
+    for first in &started {
+        let of_one = |e: &&&Node| e.props.get(TRIGGER) == first.props.get(TRIGGER);
+        if !in_turn.iter().any(|e| of_one(&e)) {
+            in_turn.extend(started.iter().filter(of_one));
+        }
+    }
+    let own = staying
+        .iter()
+        .rposition(|e| !e.props.contains_key(TRIGGER))
+        .map(|at| staying[at]);
+    let place = |of: &Node| staying.iter().position(|e| ptr::eq(*e, of));
+    let in_order = own
+        .into_iter()
+        .chain(in_turn.iter().copied())
+        .map(place)
+        .is_sorted();
+    if in_order {
+        taken.extend(in_turn.into_iter().map(|e| NameTaken::Prop(e, TRIGGER)));
+        return;
+    }
+    let after = match own {
+        Some(own) => own,
+        None => {
+            let first = in_turn.remove(0);
+            taken.push(NameTaken::Prop(first, TRIGGER));
+            first
+        }
+    };
+    taken.push(NameTaken::Moved(Moved {
+        effects: in_turn,
+        prop: TRIGGER,
+        after,
+        parent: animate,
+    }));
 }
 
 /// The ends of `connector` that hold a shape of `gone`. The connector stays where it stands.
@@ -412,181 +477,4 @@ fn sounds(registry: &Registry, relationships: &[Relationship]) -> BTreeMap<Strin
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_effect_a_bookmark_of_a_shape_taken_out_starts_plays_in_the_slides_own_order() {
-        let zoom = |media: &str| {
-            let bookmark = [("media", text(media)), ("bookmark", text("chorus"))];
-            let bookmark = bookmark.map(|(name, value)| (name.to_string(), value));
-            let mut effect = Node::new("Zoom");
-            effect.props.insert(TARGET.into(), text("box"));
-            let trigger = Prop::Object(bookmark.into_iter().collect());
-            effect.props.insert(TRIGGER.into(), trigger);
-            effect
-        };
-        let mut animate = Node::new(ANIMATE);
-        animate.children.push(zoom("song").into());
-        animate.children.push(zoom("film").into());
-        let mut slide = Node::new("Slide");
-        slide.children.push(animate.into());
-        let taken = without_shapes(&slide, &BTreeSet::from(["song"]), &|_| false).unwrap();
-        let [NameTaken::Prop(effect, TRIGGER)] = &taken[..] else {
-            panic!("{taken:?}");
-        };
-        assert_eq!(effect.props, zoom("song").props);
-    }
-    fn text(value: &str) -> Prop {
-        Prop::String(value.to_string())
-    }
-
-    fn object<const N: usize>(entries: [(&str, Prop); N]) -> Prop {
-        Prop::Object(
-            entries
-                .map(|(name, value)| (name.to_string(), value))
-                .into(),
-        )
-    }
-
-    /// The timing that plays the video `film` and appears each of `shapes`.
-    fn timing(shapes: &[&str]) -> Prop {
-        let on = |shape: &str| object([("spTgt", object([("spid", text(shape))]))]);
-        let video = object([(
-            "cMediaNode",
-            object([
-                ("cTn", object([("fill", text("hold"))])),
-                ("tgtEl", on("film")),
-            ]),
-        )]);
-        let effects = shapes.iter().map(|shape| {
-            let behaviour = object([
-                ("cTn", object([("dur", Prop::Number(1.0))])),
-                ("tgtEl", on(shape)),
-            ]);
-            object([("set", object([("cBhvr", behaviour)]))])
-        });
-        let nodes: Vec<Prop> = [object([("video", video)])]
-            .into_iter()
-            .chain(effects)
-            .collect();
-        let root = object([
-            ("nodeType", text("tmRoot")),
-            ("childTnLst", object([("choice", Prop::List(nodes))])),
-        ]);
-        object([("tnLst", object([("par", object([("cTn", root)]))]))])
-    }
-
-    fn taken_of<'n>(slide: &'n Node, gone: &str) -> Vec<NameTaken<'n>> {
-        without_shapes(slide, &BTreeSet::from([gone]), &|_| false).unwrap()
-    }
-
-    #[test]
-    fn a_timing_kept_as_imported_names_the_shapes_left_by_their_keys() {
-        let mut slide = Node::new("Slide");
-        slide.props.insert(TIMING.into(), timing(&["box"]));
-        assert_eq!(taken_of(&slide, "other"), []);
-        let [NameTaken::Value(_, TIMING, left)] = &taken_of(&slide, "film")[..] else {
-            panic!("the video's node leaves and the effect stays");
-        };
-        let names = |key: &str| {
-            let keys = BTreeSet::from([key]);
-            plays_on(left, &keys)
-        };
-        assert!(names("box") && !names("film"), "{left:?}");
-        slide.props.insert(TIMING.into(), timing(&[]));
-        let taken = taken_of(&slide, "film");
-        assert_eq!(taken, [NameTaken::Prop(&slide, TIMING)]);
-    }
-
-    #[test]
-    fn a_timing_in_alternate_content_leaves_as_an_element() {
-        let registry = Registry::shared();
-        let mut held = Node::new(registry.component_name(TIMING_TYPE));
-        if let Prop::Object(props) = timing(&[]) {
-            held.props = props;
-        }
-        let mut choice = Node::new("Choice");
-        choice.children.push(held.clone().into());
-        let mut slide = Node::new("Slide");
-        slide.children.push(choice.into());
-        assert_eq!(taken_of(&slide, "film"), [NameTaken::Element(&held)]);
-    }
-
-    #[test]
-    fn an_end_of_a_connector_kept_as_imported_lets_go_of_its_shape() {
-        let end = |shape: &str| object([("id", text(shape)), ("idx", Prop::Number(1.0))]);
-        let connected = |ends: Prop| object([("cNvCxnSpPr", ends)]);
-        let mut wire = Node::new(CONNECTOR);
-        let both = object([("stCxn", end("box")), ("endCxn", end("disc"))]);
-        wire.props
-            .insert(CONNECTOR_PROPERTIES.into(), connected(both));
-        let mut slide = Node::new("Slide");
-        slide.children.push(wire.clone().into());
-        let left = connected(object([("endCxn", end("disc"))]));
-        let expected = NameTaken::Value(&wire, CONNECTOR_PROPERTIES, left);
-        assert_eq!(taken_of(&slide, "box"), [expected]);
-    }
-
-    #[test]
-    fn a_shape_that_leaves_is_known_by_the_number_it_states() {
-        let mut button = Node::new("Shape");
-        button.key = Some("button".into());
-        let number = object([("cNvPr", object([("id", Prop::Number(3.0))]))]);
-        button.props.insert("nvSpPr".into(), number);
-        let mut wire = Node::new(CONNECTOR);
-        let end = object([("id", Prop::Number(3.0)), ("idx", Prop::Number(1.0))]);
-        let ends = object([("cNvCxnSpPr", object([("stCxn", end)]))]);
-        wire.props.insert(CONNECTOR_PROPERTIES.into(), ends);
-        let mut slide = Node::new("Slide");
-        slide.children.push(button.into());
-        slide.children.push(wire.clone().into());
-        let leaves = |node: &Node| node.key.as_deref() == Some("button");
-        let taken = without_shapes(&slide, &BTreeSet::from(["button"]), &leaves).unwrap();
-        let left = object([("cNvCxnSpPr", object([]))]);
-        let expected = NameTaken::Value(&wire, CONNECTOR_PROPERTIES, left);
-        assert_eq!(taken, [expected]);
-    }
-
-    #[test]
-    fn one_event_written_alone_leaves_with_its_shape() {
-        let record = object([("objId", text("box"))]);
-        let records = object([(EVENT_RECORDS, object([("nullEvt", record)]))]);
-        let mut slide = Node::new("Slide");
-        slide
-            .props
-            .insert(EXTENSIONS.into(), object([(EXTENSION, records)]));
-        let taken = taken_of(&slide, "box");
-        assert_eq!(taken, [NameTaken::Prop(&slide, EXTENSIONS)]);
-    }
-
-    #[test]
-    fn the_events_recorded_of_a_shape_leave_with_it() {
-        let event = |shape: &str| object([("kind", text("trigger")), ("target", text(shape))]);
-        let mut narration = Node::new(NARRATION);
-        let events = Prop::List(vec![event("box"), event("disc")]);
-        narration.props.insert(EVENTS.into(), events);
-        let click = |shape: &str| object([("triggerEvt", object([("objId", text(shape))]))]);
-        let extensions = |records: Vec<Prop>| {
-            let records = object([(EVENT_RECORDS, object([("choice", Prop::List(records))]))]);
-            object([(EXTENSION, Prop::List(vec![records]))])
-        };
-        let mut slide = Node::new("Slide");
-        let both = extensions(vec![click("box"), click("disc")]);
-        slide.props.insert(EXTENSIONS.into(), both);
-        slide.children.push(narration.clone().into());
-        assert_eq!(
-            taken_of(&slide, "box"),
-            [
-                NameTaken::Value(&slide, EXTENSIONS, extensions(vec![click("disc")])),
-                NameTaken::Value(&narration, EVENTS, Prop::List(vec![event("disc")])),
-            ]
-        );
-        slide
-            .props
-            .insert(EXTENSIONS.into(), extensions(vec![click("box")]));
-        slide.children.clear();
-        let taken = taken_of(&slide, "box");
-        assert_eq!(taken, [NameTaken::Prop(&slide, EXTENSIONS)]);
-    }
-}
+mod tests;

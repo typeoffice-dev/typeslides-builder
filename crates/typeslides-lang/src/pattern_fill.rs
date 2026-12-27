@@ -19,6 +19,7 @@ use typecore_doc::Built;
 use typecore_doc::Files;
 use typecore_registry::layout::ITEM_PROPS;
 use typecore_registry::{Child, Node, Prop};
+use typeslides_author::edit::code_without_prop;
 use typeslides_author::{print_element_with, print_value};
 use typeslides_doc::DeckModel;
 use typeslides_registry::Registry;
@@ -36,23 +37,51 @@ use typecore_lang::QueryError;
 use typecore_lang::ast::ops::param_range;
 use typecore_lang::ast::{AstEdit, ParamValue, Target, node_at, text};
 
-/// The edit that takes the name `name` of a shape out of the slide.
-fn taken(name: NameTaken<'_>) -> AstEdit {
+/// The edits that take the name `name` of a shape out of the slide, written in `files`.
+fn taken(files: &Files, name: NameTaken<'_>) -> Result<Vec<AstEdit>, QueryError> {
     let at = |node: &Node| Target::Path {
         element: node.path.to_string(),
     };
-    match name {
-        NameTaken::Element(node) => AstEdit::Remove { target: at(node) },
-        NameTaken::Prop(node, prop) => AstEdit::RemoveProp {
+    Ok(match name {
+        NameTaken::Element(node) => vec![AstEdit::Remove { target: at(node) }],
+        NameTaken::Prop(node, prop) => vec![AstEdit::RemoveProp {
             target: at(node),
             prop: prop.to_string(),
-        },
-        NameTaken::Value(node, prop, value) => AstEdit::SetProp {
+        }],
+        NameTaken::Value(node, prop, value) => vec![AstEdit::SetProp {
             target: at(node),
             prop: prop.to_string(),
             value: print_value(&value),
-        },
-    }
+        }],
+        NameTaken::Moved(moved) => {
+            let code = |effect: &&Node| {
+                let written = effect.source.as_ref().and_then(|place| {
+                    let source = text(&SLIDES_LANG, files, &place.file).ok()?;
+                    let element = element_at(&place.file, source, place).ok()??;
+                    code_without_prop(source, &element, moved.prop)
+                });
+                written.ok_or_else(|| {
+                    QueryError::edit(format!("{} is not written where it can move", effect.path))
+                })
+            };
+            let code: Vec<String> = moved.effects.iter().map(code).collect::<Result<_, _>>()?;
+            let is_after =
+                |child: &Child| matches!(child, Child::Node(n) if ptr::eq(&**n, moved.after));
+            let after = moved.parent.children.iter().position(is_after);
+            let mut edits = vec![AstEdit::Insert {
+                target: at(moved.parent),
+                index: after.map(|after| after + 1),
+                tsx: code.join("\n"),
+            }];
+            edits.extend(
+                moved
+                    .effects
+                    .iter()
+                    .map(|effect| AstEdit::Remove { target: at(effect) }),
+            );
+            edits
+        }
+    })
 }
 
 /// What becomes of one content unit of the slide.
@@ -427,7 +456,9 @@ pub(crate) fn fill_with(
         .collect();
     gone.retain(|key| !carried.contains(key));
     let names = without_shapes(slide_node, &gone, &taken_out).map_err(QueryError::edit)?;
-    edits.extend(names.into_iter().map(taken));
+    for name in names {
+        edits.extend(taken(files, name)?);
+    }
     for element in &outermost {
         edits.push(AstEdit::Remove {
             target: at(element),

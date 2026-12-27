@@ -412,6 +412,13 @@ fn is_effect(ctn: &p::TLCommonTimeNodeData) -> bool {
         )
 }
 
+/// The first effect below the step `ctn`; none where it holds none.
+pub(crate) fn first_effect(ctn: &p::TLCommonTimeNodeData) -> Option<&p::TLCommonTimeNodeData> {
+    let mut effects = Vec::new();
+    effects_below(ctn, &mut effects);
+    effects.into_iter().next()
+}
+
 /// The effects below a start group, in order.
 fn effects_below<'t>(
     ctn: &'t p::TLCommonTimeNodeData,

@@ -9,8 +9,8 @@ mod ink;
 pub use animate::{
     AnimateSource, Attributes, EffectChange, EffectCopy, EffectEdit, EffectSource, EffectValue,
     KEPT, PastedOn, Unfit, WrittenTrigger, add_effect, add_effect_for_shape, animate_source,
-    animate_source_in, change_effects, edit_effects, move_effect, paste_effects, remove_effect,
-    sequence, set_effect_prop,
+    animate_source_in, change_effects, code_without_prop, edit_effects, effects_after, move_effect,
+    paste_effects, remove_effect, sequence, set_effect_prop,
 };
 pub use hidden::set_slide_hidden;
 pub use ink::{
