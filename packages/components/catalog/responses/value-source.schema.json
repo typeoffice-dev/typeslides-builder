@@ -4,7 +4,7 @@
       "description": "What editing a value where it was written changes, as a panel shows it.",
       "oneOf": [
         {
-          "description": "Written on the element itself, outside every function component it was built in\nbelow its page.",
+          "description": "Written on the element itself, outside every function component it was built in\nbelow its page: a literal, or the prop's name alone (`<Box group>`), which has none to\nname.",
           "properties": {
             "kind": {
               "const": "set",
