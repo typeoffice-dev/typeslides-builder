@@ -155,18 +155,31 @@ fn draw_recorded<'a>(
     child: &'a p::GroupShapeChoiceChoice,
     key: &str,
 ) -> Result<Option<Item>, RenderError> {
+    let is_lit = in_scene(place, child);
+    r.raised = is_lit
+        .then(|| grayscale::raised(walker.colour, shown(child)))
+        .flatten();
     let mut drawn = draw_element(r, walker, part, place, child, key)?;
     // A group's children were each toned as they were drawn.
     if walker.colour != ColourMode::Colour
         && !matches!(child, p::GroupShapeChoiceChoice::GrpSp(_))
         && let Some(item) = drawn.take()
     {
-        drawn = grayscale::element(item, walker.colour, shown(child))?;
+        drawn = grayscale::element(item, walker.colour, shown(child), is_lit)?;
     }
     if r.records_elements && drawn.is_some() {
         record_boxed(r, walker, part, place, child, key)?;
     }
     Ok(drawn)
+}
+
+/// Whether `child` is a shape a 3D scene lights, its own or the one of a group around it.
+fn in_scene(place: &Place<'_>, child: &p::GroupShapeChoiceChoice) -> bool {
+    let p::GroupShapeChoiceChoice::Sp(shape) = child else {
+        return false;
+    };
+    let own = shape.sp_pr.as_deref().and_then(|s| s.scene3d.as_ref());
+    place.scene.is_some() || own.is_some()
 }
 
 /// What `child` shows, for its tones in output that is not in colour: a chart, a table, a picture

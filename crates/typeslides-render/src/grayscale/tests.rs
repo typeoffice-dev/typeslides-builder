@@ -1,3 +1,4 @@
+use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
     Affine, DisplayList, FaceRef, Fill, FillRule, GlyphRun, LinearGradient, Path, PathItem, Point,
     Rect, Spread, Stroke,
@@ -43,16 +44,8 @@ fn modes_tone_fills_and_lines_as_measured() {
         let Rules {
             fill: f, line: l, ..
         } = rules(ColourMode::Grayscale, Shown::Shape(mode.as_ref())).expect("drawn");
-        assert_eq!(
-            grey(tone_color(rgb(colour), f)),
-            fill,
-            "{mode:?} fill {colour:06X}"
-        );
-        assert_eq!(
-            grey(tone_color(rgb(colour), l)),
-            line,
-            "{mode:?} line {colour:06X}"
-        );
+        assert_eq!(grey(f.of(rgb(colour))), fill, "{mode:?} fill {colour:06X}");
+        assert_eq!(grey(l.of(rgb(colour))), line, "{mode:?} line {colour:06X}");
     }
     let shape = |mode| rules(ColourMode::Grayscale, Shown::Shape(Some(mode)));
     assert_eq!(shape(&M::Hidden), None);
@@ -84,7 +77,7 @@ fn modes_tone_a_black_and_white_print_as_measured() {
     let printed = |shown| {
         let r = rules(ColourMode::BlackAndWhite, shown).expect("drawn");
         let tones = [r.fill, r.line, r.picture, r.text];
-        std::array::from_fn(|n| grey(tone_color(rgb(colours[n]), tones[n])))
+        std::array::from_fn(|n| grey(tones[n].of(rgb(colours[n]))))
     };
     for (mode, want) in &modes {
         let got: [u8; 4] = printed(Shown::Picture(mode.as_ref()));
@@ -120,7 +113,7 @@ fn modes_tone_shadows_and_glows_as_measured() {
     ];
     let toned = |output, mode: Option<&M>| {
         let r = rules(output, Shown::Shape(mode)).expect("drawn");
-        [(0xC00000, r.shadow), (0x00B050, r.glow)].map(|(c, tone)| grey(tone_color(rgb(c), tone)))
+        [(0xC00000, r.shadow), (0x00B050, r.glow)].map(|(c, tone)| grey(tone.of(rgb(c))))
     };
     for (mode, grayscale, black_and_white) in &modes {
         let mode = mode.as_ref();
@@ -166,7 +159,7 @@ fn filled(colour: u32, (x, y, width, height): (f64, f64, f64, f64)) -> Item {
 /// The greys of `item`'s paints in grayscale, an element of `mode`.
 fn greys_of(item: Item, mode: Option<BlackWhiteMode>) -> Vec<u8> {
     let shown = Shown::Shape(mode.as_ref());
-    let drawn = element(item, ColourMode::Grayscale, shown)
+    let drawn = element(item, ColourMode::Grayscale, shown, false)
         .expect("toned")
         .expect("drawn");
     let mut out = Vec::new();
@@ -208,10 +201,10 @@ fn a_hidden_shapes_words_are_printed_in_grayscale_alone() {
     };
     assert_eq!(greys_of(shape(), Some(BlackWhiteMode::Hidden)), [0x99]);
     let shown = Shown::Shape(Some(&BlackWhiteMode::Hidden));
-    let printed = element(shape(), ColourMode::BlackAndWhite, shown);
+    let printed = element(shape(), ColourMode::BlackAndWhite, shown, false);
     assert_eq!(printed.expect("toned"), None);
     let bare = filled(0x4472C4, (0.0, 0.0, 50.0, 50.0));
-    let printed = element(bare, ColourMode::Grayscale, shown);
+    let printed = element(bare, ColourMode::Grayscale, shown, false);
     assert_eq!(printed.expect("toned"), None);
 }
 
@@ -345,6 +338,81 @@ fn a_slide_in_grayscale_tones_each_shape_by_its_mode() {
     paints(&colour.list.items, &mut out);
     assert_eq!(hex(&out[0].1), "5B9BD5");
     assert_eq!(out.len(), 9, "four shapes and the background");
+}
+
+/// The greys the gradients of `items` run through, a bevel's strips among them, groups opened.
+fn run_through(items: &[Item], out: &mut Vec<u8>) {
+    for item in items {
+        match item {
+            Item::Path(p) => {
+                if let Some(Paint::Linear(g)) = p.fill.as_ref().map(|f| &f.paint) {
+                    out.extend(g.stops.as_slice().iter().map(|s| grey(s.color)));
+                }
+            }
+            Item::Group(g) => run_through(&g.items, out),
+            _ => {}
+        }
+    }
+}
+
+/// A bevel and an extrusion of ED7D31 are lit from the tone their shape took: white with the
+/// bevel's shades, outlined in black, and black sides where the mode makes a shape white with
+/// black lines; the light tone of 4472C4 under `ltGray`, whose shades fall below half grey
+/// (PowerPoint 16.114 prints 37 at its right edge, and 79 at the white one's).
+#[test]
+fn a_shape_in_a_scene_takes_its_tone_before_it_is_lit() {
+    let raised = |camera: &str, shape: &str| {
+        format!(
+            r#"<a:solidFill><a:srgbClr val="4472C4"/></a:solidFill><a:ln><a:noFill/></a:ln><a:scene3d><a:camera prst="{camera}"/><a:lightRig rig="threePt" dir="t"/></a:scene3d><a:sp3d{shape}</a:sp3d>"#
+        )
+    };
+    let bevel = raised("orthographicFront", r#"><a:bevelT w="190500" h="190500"/>"#);
+    let block = raised(
+        "isometricTopUp",
+        r#" extrusionH="381000"><a:extrusionClr><a:srgbClr val="ED7D31"/></a:extrusionClr>"#,
+    );
+    let drawn = |rest: &str, mode: &str, colour| {
+        let shape = rect_shape(2, (100, 100, 200, 100), "", rest).replacen(
+            "<p:spPr>",
+            &format!("<p:spPr{mode}>"),
+            1,
+        );
+        let deck = Fixture {
+            slide: shape,
+            ..Fixture::default()
+        }
+        .deck();
+        let options = RenderOptions {
+            colour,
+            ..RenderOptions::default()
+        };
+        let drawn = render_slide(&deck, 0, &options).expect("drawn");
+        let mut out = Vec::new();
+        // The first paint is the background's.
+        paints(&drawn.list.items, &mut out);
+        let greys = out.into_iter().skip(1).map(|(fill, c)| (fill, grey(c)));
+        let mut shades = Vec::new();
+        run_through(&drawn.list.items, &mut shades);
+        (greys.collect::<Vec<_>>(), shades)
+    };
+    let (light, shades) = drawn(&bevel, r#" bwMode="ltGray""#, ColourMode::Grayscale);
+    assert_eq!(light, [(true, 183)]);
+    assert!(shades.iter().any(|g| *g < 0x80), "{shades:?}");
+    for (mode, colour) in [
+        ("", ColourMode::BlackAndWhite),
+        (r#" bwMode="blackWhite""#, ColourMode::Grayscale),
+    ] {
+        let (white, shades) = drawn(&bevel, mode, colour);
+        assert!(white.contains(&(true, 0xFF)), "{mode}: {white:?}");
+        assert!(white.contains(&(false, 0x00)), "{mode}: {white:?}");
+        assert!(shades.iter().any(|g| *g < 0x80), "{mode}: {shades:?}");
+        assert!(shades.contains(&0xFF), "{mode}: {shades:?}");
+        let (sides, _) = drawn(&block, mode, colour);
+        assert!(sides.contains(&(true, 0x00)), "{mode}: {sides:?}");
+        assert!(sides.contains(&(false, 0x00)), "{mode}: {sides:?}");
+    }
+    let (grey_block, _) = drawn(&block, "", ColourMode::Grayscale);
+    assert!(!grey_block.contains(&(false, 0x00)), "{grey_block:?}");
 }
 
 /// The colours flooded in the filters of `items`, in order, groups opened.

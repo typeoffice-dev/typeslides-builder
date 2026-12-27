@@ -60,14 +60,19 @@
 //! | `auto`, none | black and white | black | as the fill |
 //! | `blackGray` | both | `L` | as the fill |
 //! | every other | both | as the line | as the fill |
+//!
+//! A 3D scene lights what a shape became, so a white one keeps the shades of its bevel: its fill
+//! and its line take their tones first, the sides of its extrusion and its contour the tone of an
+//! outer shadow. One whose mode makes it white with black lines is outlined in black where it
+//! states no line.
 
-use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
     ColorMatrix, Filter, FilterSpace, GradientStop, Group, Input, Item, Paint, Primitive, Stops,
 };
 use typecore_model::schema::a::BlackWhiteMode;
 use typecore_render::error::RenderError;
 use typecore_render::fill::stops::eased_between;
+use typecore_render::tones::{RaisedTones, Tone};
 
 mod filters;
 #[cfg(test)]
@@ -86,16 +91,6 @@ pub enum ColourMode {
     BlackAndWhite,
 }
 
-/// What becomes of a colour.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Tone {
-    Keep,
-    Grey,
-    Light,
-    Inverse,
-    Fixed(u8),
-}
-
 /// What one mode makes of an element's parts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Rules {
@@ -111,6 +106,8 @@ struct Rules {
     /// Whether a path beside words is theirs, a highlight or a line under or through them. In
     /// a chart it is a mark of the chart's.
     lines_words: bool,
+    /// Whether the paths that are no words' took their tone before a 3D scene lit them.
+    is_lit: bool,
 }
 
 impl Rules {
@@ -125,6 +122,7 @@ impl Rules {
             shadow: tone,
             glow: tone,
             lines_words: true,
+            is_lit: false,
         }
     }
 
@@ -207,6 +205,7 @@ fn greys(mode: Option<&BlackWhiteMode>) -> Option<Rules> {
         shadow,
         glow: fill,
         lines_words: true,
+        is_lit: false,
     })
 }
 
@@ -227,30 +226,10 @@ fn blacks(mode: Option<&BlackWhiteMode>) -> Option<Rules> {
     })
 }
 
-/// The Rec. 709 luma of `rgb`, unrounded.
-fn luma(rgb: Rgb) -> f64 {
-    0.2126 * f64::from(rgb.r) + 0.7152 * f64::from(rgb.g) + 0.0722 * f64::from(rgb.b)
-}
-
-/// `color` as `tone` makes it, its alpha kept.
-fn tone_color(color: ResolvedColor, tone: Tone) -> ResolvedColor {
-    let l = luma(color.rgb);
-    let v = match tone {
-        Tone::Keep => return color,
-        Tone::Grey => l,
-        Tone::Light => (l + 255.0) / 2.0,
-        Tone::Inverse => 255.0 - l,
-        Tone::Fixed(v) => f64::from(v),
-    };
-    // Within 0 to 255 by construction.
-    let v = v.round().clamp(0.0, 255.0) as u8;
-    ResolvedColor::new(Rgb::new(v, v, v), color.alpha)
-}
-
 /// `paint` as `tone` makes it.
 fn paint(paint: &mut Paint, tone: Tone) -> Result<(), RenderError> {
     let stops = |stops: &Stops| {
-        if let Some(eased) = eased_between(stops, |color| tone_color(color, tone))? {
+        if let Some(eased) = eased_between(stops, |color| tone.of(color))? {
             return Ok(eased);
         }
         Stops::new(
@@ -259,13 +238,13 @@ fn paint(paint: &mut Paint, tone: Tone) -> Result<(), RenderError> {
                 .iter()
                 .map(|s| GradientStop {
                     offset: s.offset,
-                    color: tone_color(s.color, tone),
+                    color: tone.of(s.color),
                 })
                 .collect(),
         )
     };
     match paint {
-        Paint::Solid(c) => *c = tone_color(*c, tone),
+        Paint::Solid(c) => *c = tone.of(*c),
         Paint::Linear(g) => g.stops = stops(&g.stops)?,
         Paint::Radial(g) => g.stops = stops(&g.stops)?,
         Paint::Pattern(p) => {
@@ -302,6 +281,7 @@ fn walk(item: &mut Item, rules: Rules, filled: bool) -> Result<(), RenderError> 
         return Ok(());
     }
     match item {
+        Item::Path(_) if rules.is_lit => {}
         Item::Path(p) => {
             // A piece of a face outlined in its own paint closes the seam to the next piece.
             let seam = matches!((&p.fill, &p.stroke), (Some(f), Some(s)) if f.paint == s.paint);
@@ -371,14 +351,35 @@ fn walk(item: &mut Item, rules: Rules, filled: bool) -> Result<(), RenderError> 
     Ok(())
 }
 
+/// The tones a shape in a 3D scene showing `shown` takes in the colours of `output` before the
+/// scene lights it; `None` for one that keeps its colours or is not drawn.
+pub(crate) fn raised(output: ColourMode, shown: Shown<'_>) -> Option<RaisedTones> {
+    let rules = rules(output, shown).filter(|rules| *rules != Rules::all(Tone::Keep))?;
+    Some(RaisedTones {
+        fill: rules.fill,
+        line: rules.line,
+        side: rules.shadow,
+        outlined: rules.fill == Tone::Fixed(255) && rules.line == Tone::Fixed(0),
+    })
+}
+
 /// `item`, an element showing `shown`, in the colours of `output`; `None` when nothing of it is
 /// drawn.
+///
+/// A shape in a 3D scene (`is_lit`) was drawn in the tones [`raised`] gives it, so its words, its
+/// picture and its effects are left to tone.
 pub(crate) fn element(
     mut item: Item,
     output: ColourMode,
     shown: Shown<'_>,
+    is_lit: bool,
 ) -> Result<Option<Item>, RenderError> {
-    let Some(rules) = rules(output, shown) else {
+    let kept = Rules::all(Tone::Keep);
+    let lit = |rules: Rules| Rules {
+        is_lit: is_lit && rules != kept,
+        ..rules
+    };
+    let Some(rules) = rules(output, shown).map(lit) else {
         let words = match output {
             ColourMode::Grayscale => words::alone(item),
             ColourMode::Colour | ColourMode::BlackAndWhite => None,
@@ -405,5 +406,5 @@ pub(crate) fn background(
     let mode = mode
         .filter(|mode| **mode != BlackWhiteMode::Hidden)
         .unwrap_or(&BlackWhiteMode::White);
-    element(item, output, Shown::Shape(Some(mode)))
+    element(item, output, Shown::Shape(Some(mode)), false)
 }

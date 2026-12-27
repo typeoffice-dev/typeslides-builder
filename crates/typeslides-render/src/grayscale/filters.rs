@@ -10,7 +10,7 @@ use typecore_draw::{
 };
 use typecore_render::error::RenderError;
 
-use super::{Rules, Tone, matrix, tone_color, walk};
+use super::{Rules, Tone, matrix, walk};
 
 /// What a colour in a filter is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,7 +35,7 @@ pub(super) fn toned(filter: &Filter, rules: Rules, last: Tone) -> Result<Filter,
                     Use::Glow => rules.glow,
                     Use::Fill => rules.fill,
                 };
-                *color = tone_color(*color, tone);
+                *color = tone.of(*color);
             }
             Primitive::Image { items } => {
                 for item in items {

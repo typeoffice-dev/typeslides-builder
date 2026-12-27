@@ -81,6 +81,10 @@ pub(super) fn walk(items: &mut [Item], rules: Rules, filled: bool) -> Result<(),
         })
         .map(|ground| ground.filter(|g| runs.iter().any(|run| lies_on(run, *g))))
         .collect();
+    let beside = Rules {
+        is_lit: false,
+        ..rules
+    };
     let mut on_fill = filled;
     for (item, highlight) in items.iter_mut().zip(&highlights) {
         if let Some(runs) = runs_of(item) {
@@ -97,7 +101,8 @@ pub(super) fn walk(items: &mut [Item], rules: Rules, filled: bool) -> Result<(),
                     paint(&mut stroke.paint, tone)?;
                 }
             }
-            _ => super::walk(item, rules, on_fill)?,
+            // What is drawn beside words is no part of a face a scene lit.
+            _ => super::walk(item, beside, on_fill)?,
         }
     }
     Ok(())
