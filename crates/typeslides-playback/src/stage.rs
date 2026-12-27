@@ -10,14 +10,15 @@ use std::borrow::Cow;
 use crate::course::{Awaited, Came, Course, Run};
 use crate::input::Fired;
 use crate::show::Position;
+use crate::slide_timing::AtCourse;
 use crate::summary::{Length, Lengths, Restart, SlideSummary};
 
 /// The most events a slide's nodes wait for that a stage keeps, and the most cues.
 const MOST_EVENTS: usize = 1024;
 
-/// The most work the readings of a slide take while time passes once, for steps that follow one
-/// another and are timed by one another, in the units a reading counts ([`crate::timeline::reading_weight`]):
-/// a slide of a hundred nodes read 160 times. Past it the steps go by the last reading.
+/// The most work the readings of a slide take while time passes once, for recorded inputs and for
+/// steps that follow one another, in the units a reading counts ([`crate::timeline::reading_weight`]):
+/// a slide of a hundred nodes read 160 times. Past it the show goes by the last reading.
 const MAX_AHEAD: usize = 1 << 22;
 
 /// How the show plays its slides' times.
@@ -54,50 +55,78 @@ impl Rules {
     }
 }
 
-/// How long the steps of a slide play while time passes on it, those still to start included, so
-/// that steps that follow one another by themselves are not each a reading of the slide.
+/// The slide as it was read last while the show runs on it: how long its steps play, those still to
+/// start included, and what its nodes wait for.
 ///
-/// A step that starts plays as it was read to while it waited: only what comes from its start on
-/// changes it, and nothing comes while time passes. What came at the very time it starts is the
-/// exception; the steps to start are then read once as if all of them started at that time. Where
-/// the steps are timed by one another (`Lengths::linked`), each start is a reading, as many as
-/// [`MAX_AHEAD`] allows.
-struct Ahead<'s> {
+/// It is read again for what comes on the slide, and not for each step that follows another by itself:
+/// such a step plays as it was read to while it waited, since only what comes from its start on changes
+/// it, and nothing comes while time passes. What came at the very time it starts is the exception; the
+/// steps to start are then read once as if all of them started at that time. Where the steps are timed
+/// by one another (`Lengths::linked`), each start is a reading. [`MAX_AHEAD`] bounds the readings of one
+/// passing of time, and those that place a slide's recorded media.
+pub(crate) struct Ahead<'s> {
+    s: &'s SlideSummary,
+    timeline: Option<AtCourse<'s>>,
     lengths: Cow<'s, Lengths>,
+    /// What it was read with.
+    of: Course,
     /// The time the steps still to start were read as starting at.
     starting: Option<i64>,
-    /// What the readings for steps timed by one another took.
+    /// What the readings after the first took.
     work: usize,
 }
 
 impl<'s> Ahead<'s> {
     fn of(s: &'s SlideSummary, course: &Course) -> Self {
+        let (timeline, lengths) = s.read(course);
         Self {
-            lengths: s.lengths(course),
+            s,
+            timeline,
+            lengths,
+            of: course.clone(),
             starting: None,
             work: 0,
         }
     }
 
+    /// Reads the slide with what has come on it, `course`.
+    fn read(&mut self, course: &mut Course) {
+        self.read_as(None, course);
+    }
+
+    /// Reads the slide with `course`, the steps still to start taken to start at `starting`.
+    fn read_as(&mut self, starting: Option<i64>, course: &mut Course) {
+        if self.timeline.is_none() || (starting == self.starting && self.of.same_as(course)) {
+            return;
+        }
+        self.work = self.work.saturating_add(self.s.weight());
+        if self.work > MAX_AHEAD {
+            course.hurried = true;
+            return;
+        }
+        (self.timeline, self.lengths) = match starting {
+            Some(at) => self.s.read(&self.s.all_started(course, at)),
+            None => self.s.read(course),
+        };
+        self.of = course.clone();
+        self.starting = starting;
+    }
+
     /// The last step of `course`, or of one of its trigger sequences, has just started at `at`.
-    fn started(&mut self, s: &'s SlideSummary, course: &mut Course, at: i64) {
+    fn started(&mut self, course: &mut Course, at: i64) {
         let came = course.events.iter().any(|came| i64::from(came.at) >= at);
         let starting = came.then_some(at);
         if self.lengths.linked {
-            self.work = self.work.saturating_add(s.weight());
-            if self.work > MAX_AHEAD {
-                course.hurried = true;
-                return;
-            }
-            self.lengths = s.lengths(course);
-            self.starting = None;
+            self.read(course);
         } else if starting != self.starting {
-            self.lengths = match starting {
-                Some(at) => s.lengths(&s.all_started(course, at)),
-                None => s.lengths(course),
-            };
-            self.starting = starting;
+            self.read_as(starting, course);
         }
+    }
+
+    /// Whether a node of the slide waits for `what`.
+    fn awaits(&self, what: &Awaited) -> bool {
+        let timeline = self.timeline.as_ref();
+        timeline.is_some_and(|timeline| timeline.awaits.contains(what))
     }
 }
 
@@ -229,6 +258,16 @@ impl Stage {
         course
     }
 
+    /// The slide `s` read with what has come on it.
+    pub(crate) fn ahead<'s>(&self, s: &'s SlideSummary) -> Ahead<'s> {
+        Ahead::of(s, &self.course)
+    }
+
+    /// Whether more came at once than the slide is read for.
+    pub(crate) fn hurried(&self) -> bool {
+        self.course.hurried
+    }
+
     /// The step the main sequence stands in.
     pub(crate) fn step(&self) -> usize {
         self.course.steps.len().saturating_sub(1)
@@ -282,8 +321,9 @@ impl Stage {
     }
 
     /// Keeps `what` when a node of the slide waits for it; whether one does.
-    fn note(&mut self, s: &SlideSummary, what: Awaited) -> bool {
-        if !s.awaits(&self.course, &what) {
+    fn note(&mut self, ahead: &mut Ahead<'_>, what: Awaited) -> bool {
+        ahead.read(&mut self.course);
+        if !ahead.awaits(&what) {
             return false;
         }
         let came = Came {
@@ -305,11 +345,15 @@ impl Stage {
     /// The show's next click, a person's or a recorded one, moves the main sequence on from the
     /// step it stands in, which one that finds no step left has passed as well.
     pub(crate) fn click(&mut self, s: &SlideSummary) {
+        self.next(&mut self.ahead(s));
+    }
+
+    fn next(&mut self, ahead: &mut Ahead<'_>) {
         let now = self.now();
         self.clicked += 1;
         self.cue(i64::from(now), MediaCue::Next);
-        self.note(s, Awaited::Next);
-        let left = self.step() + 1 < s.steps();
+        self.note(ahead, Awaited::Next);
+        let left = self.step() + 1 < ahead.s.steps();
         if let Some(run) = self.course.steps.last_mut() {
             run.passed.get_or_insert(now);
         }
@@ -324,9 +368,14 @@ impl Stage {
     /// steps plays the last one a click started again (PowerPoint 16.114,
     /// `testing/powerpoint-probes/time-dials`).
     pub(crate) fn back(&mut self, s: &SlideSummary) {
+        self.previous(&mut self.ahead(s));
+    }
+
+    fn previous(&mut self, ahead: &mut Ahead<'_>) {
+        let s = ahead.s;
         let now = i64::from(self.now());
         self.cue(now, MediaCue::Previous);
-        self.note(s, Awaited::Previous);
+        self.note(ahead, Awaited::Previous);
         let step = self.step();
         let again = s.last_clicked(step).filter(|_| s.skips_timed);
         let first = again.unwrap_or(step);
@@ -343,8 +392,8 @@ impl Stage {
         let before = first - 1;
         self.ahead = 0;
         if self.course.steps[before].start.is_none() {
-            let lengths = s.lengths(&self.course);
-            let rest = lengths.steps.get(before).and_then(|step| step.rest);
+            ahead.read(&mut self.course);
+            let rest = ahead.lengths.steps.get(before).and_then(|step| step.rest);
             self.course.steps[before] = Run {
                 start: Some(now - i64::from(rest.unwrap_or(0))),
                 passed: Some(self.now()),
@@ -355,14 +404,19 @@ impl Stage {
 
     /// An input on a shape of the slide, or an event of its media.
     pub(crate) fn fire(&mut self, s: &SlideSummary, rules: Rules, fired: &Fired) -> Heard {
+        self.hear(&mut self.ahead(s), rules, fired)
+    }
+
+    fn hear(&mut self, ahead: &mut Ahead<'_>, rules: Rules, fired: &Fired) -> Heard {
+        let s = ahead.s;
         // The sequence hears it as the slide stood when it came.
         let sequence = s
             .triggers
             .iter()
             .zip(&s.trigger_events)
             .position(|((shape, _), event)| *shape == fired.spid && *event == fired.event);
-        let end = sequence.and_then(|sequence| self.trigger_plays(s, rules, sequence));
-        let noted = self.note(s, Awaited::On(fired.clone()));
+        let end = sequence.and_then(|sequence| self.trigger_plays(ahead, rules, sequence));
+        let noted = self.note(ahead, Awaited::On(fired.clone()));
         match sequence {
             Some(sequence) => {
                 self.press(s, sequence, end.unwrap_or(false));
@@ -375,11 +429,19 @@ impl Stage {
 
     /// Whether the step trigger sequence `sequence` stands in still plays; `None` for a sequence
     /// that has not started.
-    fn trigger_plays(&self, s: &SlideSummary, rules: Rules, sequence: usize) -> Option<bool> {
+    fn trigger_plays(
+        &mut self,
+        ahead: &mut Ahead<'_>,
+        rules: Rules,
+        sequence: usize,
+    ) -> Option<bool> {
+        if self.course.clicks(sequence).is_empty() {
+            return None;
+        }
+        ahead.read(&mut self.course);
         let runs = self.course.clicks(sequence);
         let run = runs.last()?;
-        let lengths = s.lengths(&self.course);
-        let clicks = lengths.triggers.get(sequence)?;
+        let clicks = ahead.lengths.triggers.get(sequence)?;
         Some(match rules.end(clicks.get(runs.len() - 1)) {
             None => true,
             Some(end) => {
@@ -439,8 +501,13 @@ impl Stage {
     /// Time passes on the slide: what starts by itself starts at its time. `true` when the
     /// slide's time is up, which the show leaves it at.
     pub(crate) fn elapse(&mut self, s: &SlideSummary, rules: Rules, dt: u32) -> bool {
+        self.pass(&mut self.ahead(s), rules, dt)
+    }
+
+    /// [`Stage::elapse`] from `ahead`, which has followed the show to where it stands.
+    pub(crate) fn pass(&mut self, ahead: &mut Ahead<'_>, rules: Rules, dt: u32) -> bool {
+        let s = ahead.s;
         let until = self.now().saturating_add(dt);
-        let mut ahead = Ahead::of(s, &self.course);
         while let Some((at, due)) = self.due(s, rules, &ahead.lengths)
             && at <= i64::from(until)
         {
@@ -453,19 +520,15 @@ impl Stage {
                 Due::Step => {
                     self.pass_step(at);
                     self.start_step(at);
-                    ahead.started(s, &mut self.course, at);
+                    ahead.started(&mut self.course, at);
                 }
                 Due::Trigger(place) => {
                     self.follow_trigger(place, at);
-                    ahead.started(s, &mut self.course, at);
+                    ahead.started(&mut self.course, at);
                 }
                 Due::Records => {
-                    self.replay(s, rules, recorded);
-                    let work = ahead.work;
-                    ahead = Ahead {
-                        work,
-                        ..Ahead::of(s, &self.course)
-                    };
+                    self.replay(ahead, rules, recorded);
+                    ahead.read(&mut self.course);
                 }
             }
         }
@@ -509,11 +572,10 @@ impl Stage {
         if !rules.timings {
             return next;
         }
-        let ahead = s
-            .records
-            .iter()
-            .find(|came| self.replayed.is_none_or(|to| came.at > to));
-        if let Some(came) = ahead {
+        let replayed = self
+            .replayed
+            .map_or(0, |to| s.records.partition_point(|came| came.at <= to));
+        if let Some(came) = s.records.get(replayed) {
             earliest(i64::from(came.at), Due::Records);
         }
         if let Some(advance) = s.advance_after
@@ -549,7 +611,8 @@ impl Stage {
     }
 
     /// The inputs recorded at `at` come, each as it would from a person.
-    fn replay(&mut self, s: &SlideSummary, rules: Rules, at: u32) {
+    fn replay(&mut self, ahead: &mut Ahead<'_>, rules: Rules, at: u32) {
+        let s = ahead.s;
         self.replayed = Some(at);
         let first = s.records.partition_point(|came| came.at < at);
         let before = s.records[..first].iter();
@@ -558,13 +621,13 @@ impl Stage {
             match &came.what {
                 Awaited::Next => {
                     if self.clicked <= clicks {
-                        self.click(s);
+                        self.next(ahead);
                     }
                     clicks += 1;
                 }
-                Awaited::Previous => self.back(s),
+                Awaited::Previous => self.previous(ahead),
                 Awaited::On(fired) => {
-                    self.fire(s, rules, fired);
+                    self.hear(ahead, rules, fired);
                 }
             }
         }

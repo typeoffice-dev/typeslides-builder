@@ -3,11 +3,13 @@
 
 use std::time::{Duration, Instant};
 
+use crate::SlideSummary;
 use crate::SlideTimeline;
 use crate::stage_tests::{
     NEXT, NOW, ON_CLICK, Running, Tree, WITH_SLIDE, after, dials, of_node, on, running,
 };
 use crate::tests::deck;
+use crate::timing_tests::with_events;
 
 /// Measures something and three times as much of it in several rounds: it takes three times as long,
 /// where work that grows with the square takes nine times. The machine may be busy, so one round is
@@ -178,6 +180,84 @@ fn many_steps_timed_by_one_another_do_not_each_read_the_slide() {
             let read = show.timeline.timing.at(show.place().course.as_ref());
             let said: Vec<_> = read.unplayed.iter().map(|unplayed| unplayed.what).collect();
             assert_eq!(said, ["effects started more often than a slide plays them"]);
+            took
+        })
+    });
+}
+
+/// A slide of `count` effects beside a node that waits for a click on shape 6, with `count` such clicks
+/// recorded, one each millisecond, and as many calls of its media where `media` says so.
+fn recorded(count: u32, media: bool) -> String {
+    let tree = Tree::default();
+    let step = tree.step(WITH_SLIDE, &tree.turn(4, 1000, "", ""));
+    let mut beside = tree.node(
+        "par",
+        &on("onClick", 6, 0),
+        "",
+        "",
+        &tree.turn(2, 1, "", ""),
+    );
+    for _ in 0..count {
+        beside += &tree.turn(3, 1, "", "");
+    }
+    let mut records = String::new();
+    for at in 1..=count {
+        records += &format!(r#"<p14:triggerEvt type="onClick" time="{at}" objId="6"/>"#);
+        if media {
+            records += &format!(r#"<p14:playEvt time="{at}" objId="7"/>"#);
+        }
+    }
+    with_events(&dials(&step, &beside), &records)
+}
+
+#[test]
+fn recorded_inputs_replayed_in_one_go_come_as_they_do_one_after_another() {
+    let deck = deck(&[recorded(30, false)]);
+    let mut show = Running::on(&deck);
+    show.wait(100);
+    let mut slowly = Running::on(&deck);
+    for _ in 0..100 {
+        slowly.wait(1);
+    }
+    let place = show.place();
+    assert_eq!(slowly.place(), place);
+    assert_eq!(place.course.expect("a course").events.len(), 30);
+    assert_eq!(show.angles([2]), [0.05]);
+    assert!(
+        show.timeline
+            .timing
+            .at(slowly.place().course.as_ref())
+            .unplayed
+            .is_empty()
+    );
+}
+
+#[test]
+fn many_recorded_inputs_do_not_each_read_the_slide() {
+    let decks = [500, 1500].map(|count| (count, deck(&[recorded(count, false)])));
+    grows_with_its_size(|_| {
+        decks.each_ref().map(|(count, deck)| {
+            let mut show = Running::on(deck);
+            let from = Instant::now();
+            show.wait(count + 1000);
+            let took = from.elapsed();
+            assert_eq!(show.angles([2, 4]), [0.05, 50.0]);
+            took
+        })
+    });
+}
+
+#[test]
+fn many_recorded_inputs_do_not_each_read_the_slide_where_its_media_is_recorded_too() {
+    let decks = [500, 1500].map(|count| (count, deck(&[recorded(count, true)])));
+    grows_with_its_size(|_| {
+        decks.each_ref().map(|(count, deck)| {
+            let from = Instant::now();
+            let read = SlideSummary::of(deck, 0).expect("the slide reads");
+            let took = from.elapsed();
+            assert_eq!(read.recorded_media.len(), *count as usize);
+            let said: Vec<_> = read.unplayed.iter().map(|unplayed| unplayed.what).collect();
+            assert_eq!(said, ["more recorded inputs than a slide follows"]);
             took
         })
     });
