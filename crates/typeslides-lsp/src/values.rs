@@ -7,27 +7,63 @@ use std::ops::Range;
 
 use lsp_types::CompletionItemKind;
 use typecore_author::{Literal, LiteralRange, StructureIndex, Tag, Value};
+use typecore_model::language::Language;
+use typeslides_lang::{ElementReport, MasterInfo};
 use typeslides_registry::Registry;
 use typeslides_registry::meta::{DeckValues, PropSource};
 
 use crate::Slides;
 use crate::slides::said;
 use typecore_lsp::{
-    CompletionContext, CompletionEntry, ProductCompletion, attribute_text, component_of,
+    CompletionContext, CompletionEntry, Documents, ProductCompletion, attribute_text, component_of,
 };
 
-/// The values the deck gives the prop whose value holds `offset`, where its record names
-/// where they come from.
-pub(crate) fn deck_values(c: CompletionContext<'_, Slides>) -> Option<Vec<CompletionEntry>> {
-    let CompletionContext {
-        documents,
-        product,
-        path,
-        index,
-        text: _,
-        offset,
-        language,
-    } = c;
+/// Which of the deck's values a prop takes: where they come from, with the slide layout or the
+/// slide they are of where they are one's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValuesOf {
+    pub source: DeckValues,
+    /// The layout named by the slide around the element, for its placeholders.
+    pub layout: Option<String>,
+    /// The key of the slide around the element, for its shapes' keys.
+    pub slide: Option<String>,
+}
+
+/// A prop value the deck decides, at a completion position: which values it takes, and the
+/// bytes of the module the one chosen takes the place of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValueAsked {
+    pub of: ValuesOf,
+    pub replace: Range<usize>,
+}
+
+/// What the values are listed from, of the deck's last build that built. A list reads what its
+/// source is made of alone.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ValueFacts<'a> {
+    pub masters: &'a [MasterInfo],
+    /// The key and the title of every slide.
+    pub slides: &'a [(String, Option<String>)],
+    /// The elements of the slide the values are of.
+    pub elements: &'a [ElementReport],
+}
+
+/// A value a deck gives a prop and what the list shows beside it, empty for nothing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeckValue {
+    pub value: String,
+    pub detail: String,
+}
+
+/// The prop value of `index`, the module at `path`, that holds byte `offset`, where the prop's
+/// record names where its values come from.
+pub fn value_asked(
+    documents: &mut Documents<Slides>,
+    product: &Slides,
+    path: &str,
+    index: &StructureIndex,
+    offset: usize,
+) -> Option<ValueAsked> {
     let (element, attribute) = index.elements.iter().enumerate().find_map(|(i, e)| {
         e.ranges
             .attributes
@@ -46,8 +82,6 @@ pub(crate) fn deck_values(c: CompletionContext<'_, Slides>) -> Option<Vec<Comple
     } else {
         None
     }?;
-    let snapshot = documents.good()?;
-    let context = snapshot.context.as_ref()?;
     let quoted = matches!(literal.value, Literal::String(_));
     let replace = if quoted {
         literal.range.start + 1
@@ -59,61 +93,71 @@ pub(crate) fn deck_values(c: CompletionContext<'_, Slides>) -> Option<Vec<Comple
     } else {
         literal.range.clone()
     };
-    let slide_layout =
-        || enclosing_slide(index, element).and_then(|s| attribute_text(index, s, "layout"));
-    let values: Vec<(String, String)> = match source {
-        DeckValues::LayoutId => context
-            .masters
-            .iter()
-            .flat_map(|m| &m.layouts)
+    let of_slide =
+        |name| enclosing_slide(index, element).and_then(|s| attribute_text(index, s, name));
+    let of = match source {
+        DeckValues::PlaceholderType | DeckValues::PlaceholderIdx => ValuesOf {
+            source,
+            layout: Some(of_slide("layout")?),
+            slide: None,
+        },
+        DeckValues::ShapeKey => ValuesOf {
+            source,
+            layout: None,
+            slide: Some(of_slide("key")?),
+        },
+        DeckValues::LayoutId
+        | DeckValues::SlideKey
+        | DeckValues::ThemeColor
+        | DeckValues::FontName => ValuesOf {
+            source,
+            layout: None,
+            slide: None,
+        },
+    };
+    Some(ValueAsked { of, replace })
+}
+
+/// The values `of` names, listed from `facts`, their details in `language`; none where the
+/// deck has no such layout or no master.
+pub fn values_of(
+    of: &ValuesOf,
+    facts: ValueFacts<'_>,
+    language: Language,
+) -> Option<Vec<DeckValue>> {
+    let layouts = || facts.masters.iter().flat_map(|m| &m.layouts);
+    let placeholders = || {
+        let layout = of.layout.as_deref()?;
+        Some(layouts().find(|l| l.id == layout)?.placeholders.iter())
+    };
+    let values: Vec<(String, String)> = match of.source {
+        DeckValues::LayoutId => layouts()
             .map(|l| (l.id.clone(), l.name.clone().unwrap_or_default()))
             .collect(),
-        DeckValues::PlaceholderType | DeckValues::PlaceholderIdx => {
-            let layout = slide_layout()?;
-            let placeholders = context
-                .masters
-                .iter()
-                .flat_map(|m| &m.layouts)
-                .find(|l| l.id == layout)?
-                .placeholders
-                .iter();
-            if source == DeckValues::PlaceholderType {
-                placeholders
-                    .map(|p| (p.kind.clone(), p.name.clone().unwrap_or_default()))
-                    .collect::<BTreeMap<_, _>>()
-                    .into_iter()
-                    .collect()
-            } else {
-                placeholders
-                    .filter_map(|p| {
-                        Some((
-                            p.idx?.to_string(),
-                            format!("{} {}", p.kind, p.name.clone().unwrap_or_default()),
-                        ))
-                    })
-                    .collect()
-            }
-        }
-        DeckValues::ShapeKey => {
-            let slide =
-                enclosing_slide(index, element).and_then(|s| attribute_text(index, s, "key"))?;
-            snapshot
-                .layout
-                .as_ref()?
-                .slides
-                .iter()
-                .find(|s| s.key == slide)?
-                .elements
-                .iter()
-                .filter_map(|e| Some((e.key.clone()?, e.component.clone().unwrap_or_default())))
-                .collect()
-        }
-        DeckValues::SlideKey => context
+        DeckValues::PlaceholderType => placeholders()?
+            .map(|p| (p.kind.clone(), p.name.clone().unwrap_or_default()))
+            .collect::<BTreeMap<_, _>>()
+            .into_iter()
+            .collect(),
+        DeckValues::PlaceholderIdx => placeholders()?
+            .filter_map(|p| {
+                Some((
+                    p.idx?.to_string(),
+                    format!("{} {}", p.kind, p.name.clone().unwrap_or_default()),
+                ))
+            })
+            .collect(),
+        DeckValues::ShapeKey => facts
+            .elements
+            .iter()
+            .filter_map(|e| Some((e.key.clone()?, e.component.clone().unwrap_or_default())))
+            .collect(),
+        DeckValues::SlideKey => facts
             .slides
             .iter()
-            .map(|s| (s.key.clone(), s.title.clone().unwrap_or_default()))
+            .map(|(key, title)| (key.clone(), title.clone().unwrap_or_default()))
             .collect(),
-        DeckValues::ThemeColor => context
+        DeckValues::ThemeColor => facts
             .masters
             .first()?
             .theme
@@ -127,7 +171,7 @@ pub(crate) fn deck_values(c: CompletionContext<'_, Slides>) -> Option<Vec<Comple
             })
             .collect(),
         DeckValues::FontName => {
-            let theme = &context.masters.first()?.theme;
+            let theme = &facts.masters.first()?.theme;
             let detail = |key| said(key, Vec::new()).text(language);
             let mut out = vec![
                 ("+mj-lt".to_string(), detail("value-theme-heading-font")),
@@ -158,23 +202,57 @@ pub(crate) fn deck_values(c: CompletionContext<'_, Slides>) -> Option<Vec<Comple
             out
         }
     };
-    Some(
-        values
-            .into_iter()
-            .enumerate()
-            .map(|(i, (value, detail))| CompletionEntry {
-                label: value.clone(),
-                kind: CompletionItemKind::VALUE,
-                detail: (!detail.is_empty()).then_some(detail),
-                sort_text: format!("{i:04}"),
-                filter_text: None,
-                replace: replace.clone(),
-                text: value,
-                snippet: false,
-                also: Vec::new(),
-            })
+    let listed = |(value, detail)| DeckValue { value, detail };
+    Some(values.into_iter().map(listed).collect())
+}
+
+/// The completions that write each of `values` over the bytes `replace`, in their order.
+pub fn value_entries(values: Vec<DeckValue>, replace: &Range<usize>) -> Vec<CompletionEntry> {
+    values
+        .into_iter()
+        .enumerate()
+        .map(|(i, DeckValue { value, detail })| CompletionEntry {
+            label: value.clone(),
+            kind: CompletionItemKind::VALUE,
+            detail: (!detail.is_empty()).then_some(detail),
+            sort_text: format!("{i:04}"),
+            filter_text: None,
+            replace: replace.clone(),
+            text: value,
+            snippet: false,
+            also: Vec::new(),
+        })
+        .collect()
+}
+
+/// The values the deck gives the prop whose value holds the position asked about, from the
+/// layout report and the context of the last build that built.
+fn deck_values(c: CompletionContext<'_, Slides>) -> Option<Vec<CompletionEntry>> {
+    let asked = value_asked(c.documents, c.product, c.path, c.index, c.offset)?;
+    let snapshot = c.documents.good()?;
+    let context = snapshot.context.as_ref()?;
+    let slides: Vec<(String, Option<String>)> = match asked.of.source {
+        DeckValues::SlideKey => context
+            .slides
+            .iter()
+            .map(|s| (s.key.clone(), s.title.clone()))
             .collect(),
-    )
+        _ => Vec::new(),
+    };
+    let elements = match &asked.of.slide {
+        Some(key) => {
+            let slides = &snapshot.layout.as_ref()?.slides;
+            &slides.iter().find(|s| s.key == *key)?.elements[..]
+        }
+        None => &[],
+    };
+    let facts = ValueFacts {
+        masters: &context.masters,
+        slides: &slides,
+        elements,
+    };
+    let values = values_of(&asked.of, facts, c.language)?;
+    Some(value_entries(values, &asked.replace))
 }
 
 fn inside(range: &Range<usize>, offset: usize) -> bool {

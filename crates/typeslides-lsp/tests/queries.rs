@@ -2,20 +2,32 @@
 //! protocol: the same deck, built once by the product's analysis, asked at the recorded cases'
 //! carets.
 
+use std::cmp::Reverse;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::lsp_client::{Client, offset, position, quarterly, uri};
 use serde_json::{Value, json};
-use typecore_doc::{Changed, Files};
+use typecore_author::parse_work;
+use typecore_doc::{Built, Changed, Files};
 use typecore_lsp::{
-    Documents, LspProduct, Options, Snapshot, completion_at, hover_at, quick_fixes, source_range,
+    Documents, LspProduct, Options, Snapshot, completion_at, hover_at, hover_place, module_texts,
+    nodes, prop_str, quick_fixes, source_range,
 };
 use typecore_model::language::Language;
-use typecore_registry::{Source, SourceEdit};
-use typeslides_lsp::{Slides, definition_at, rename_at};
+use typecore_registry::{Node, Source, SourceEdit};
+use typeslides_lang::{
+    SlideReport, layout_of_built_slides, masters_unmeasured, slide_titles, slides_with_source,
+};
+use typeslides_lsp::{
+    Slides, ValueFacts, ValuesOf, definition_at, rename_at, value_asked, value_entries, values_of,
+};
+use typeslides_registry::meta::DeckValues;
 
 const CARET: &str = "/*|*/";
+
+/// The slide of the quarterly deck the tests write anew.
+const PLAN: &str = "slides/plan.tsx";
 
 /// The deck of the case `name`, its file and the byte offset of the caret marked in it.
 fn case(name: &str) -> (Files, String, usize) {
@@ -65,6 +77,25 @@ fn built(files: &Files, product: &Slides) -> Documents<Slides> {
     let (snapshot, _) = Snapshot::of_analysis(docs.generation(), product, files, analysed);
     docs.take_built(Arc::new(snapshot));
     docs
+}
+
+/// The set of `files` with a build whose layout and context its owner reads only as they are
+/// asked for, and that build.
+fn built_apart(files: &Files, product: &Slides) -> (Documents<Slides>, Built, Node) {
+    let mut docs = Documents::new(product.lang(), files.clone());
+    let mut analyser = product.analyser();
+    let analysed = product.analyse(&mut analyser, &Changed::All, files, None);
+    let (whole, built) = Snapshot::of_analysis(docs.generation(), product, files, analysed);
+    let tree = whole.tree.clone().unwrap();
+    let texts = module_texts(files);
+    docs.take_built(Arc::new(Snapshot::new(
+        docs.generation(),
+        texts,
+        whole.report,
+        whole.tree,
+        true,
+    )));
+    (docs, built.unwrap(), tree)
 }
 
 /// A server with `files`, its file `file` open and built, and the position of byte `at`.
@@ -210,6 +241,117 @@ fn a_rename_and_a_quick_fix_answer_as_the_server_does() {
     c.shutdown();
 }
 
+#[test]
+fn a_hover_read_of_the_slides_its_element_is_on_says_what_the_whole_report_says() {
+    let product = Slides::default();
+    let (mut files, _, _) = case("hover-and-hints");
+    // One text box written once and drawn on two slides.
+    let stamp = "import { TextBox } from \"@typeslides/components\";\n\n\
+        export function Stamp() {\n  return (\n    <TextBox key=\"stamp\" \
+        frame={{ x: \"1cm\", y: \"17cm\", width: \"6cm\", height: \"1cm\" }}>초안</TextBox>\n  \
+        );\n}\n";
+    files.insert("slides/stamp.tsx".into(), stamp.into());
+    for path in ["slides/cover.tsx", PLAN] {
+        let text = text_of(&files, path).replace("</Slide>", "<Stamp /></Slide>");
+        let text = format!("import {{ Stamp }} from \"./stamp\";\n{text}");
+        files.insert(path.into(), text.into_bytes());
+    }
+    let mut whole = built(&files, &product);
+    let (mut docs, deck, tree) = built_apart(&files, &product);
+    let mut several = 0;
+    let mut said = 0;
+    for path in files.keys().filter(|p| p.ends_with(".tsx")) {
+        let Some(index) = docs.index(path) else {
+            continue;
+        };
+        for element in &index.elements {
+            let at = element.ranges.name_range.start;
+            let expected = hover_at(&mut whole, &product, path, at, Language::English);
+            let place = hover_place(&mut docs, path, at).unwrap();
+            let keys = slides_with_source(&deck, &place.file, place.line, place.column);
+            several += usize::from(keys.len() > 1);
+            said += usize::from(expected.is_some());
+            let own = (!keys.is_empty()).then(|| {
+                let layout = layout_of_built_slides(&deck, &tree, &files, None, &keys).unwrap();
+                place.text(&product, &layout, Language::English)
+            });
+            assert_eq!(own.flatten(), expected, "{path} at {at}");
+        }
+    }
+    assert!(
+        said > 0 && several > 0,
+        "{said} hovers, {several} of several slides"
+    );
+}
+
+#[test]
+fn the_values_read_of_the_build_are_the_ones_the_context_gives() {
+    let product = Slides::default();
+    let (files, file, at) = case("layout-value");
+    let mut whole = built(&files, &product);
+    let (mut docs, deck, tree) = built_apart(&files, &product);
+    let masters = masters_unmeasured(&deck, &tree);
+
+    let index = docs.index(&file).unwrap();
+    let asked = value_asked(&mut docs, &product, &file, &index, at).unwrap();
+    assert_eq!(
+        completion_at(&mut docs, &product, &file, at, Language::English),
+        None
+    );
+    let facts = ValueFacts {
+        masters: &masters,
+        ..ValueFacts::default()
+    };
+    let values = values_of(&asked.of, facts, Language::English).unwrap();
+    let served = completion_at(&mut whole, &product, &file, at, Language::English).unwrap();
+    assert_eq!(value_entries(values, &asked.replace), served.items);
+
+    // Every source of values, of the first slide that names a shape and of its layout.
+    let snapshot = whole.good().unwrap();
+    let (context, layout) = (
+        snapshot.context.as_ref().unwrap(),
+        snapshot.layout.as_ref().unwrap(),
+    );
+    let named = |s: &&SlideReport| s.elements.iter().any(|e| e.key.is_some());
+    let first = layout.slides.iter().find(named).unwrap();
+    let titles = slide_titles(&deck);
+    let in_context: Vec<(String, Option<String>)> = context
+        .slides
+        .iter()
+        .map(|s| (s.key.clone(), s.title.clone()))
+        .collect();
+    let keys = [first.key.clone()];
+    let alone = layout_of_built_slides(&deck, &tree, &files, None, &keys).unwrap();
+    for source in [
+        DeckValues::LayoutId,
+        DeckValues::PlaceholderType,
+        DeckValues::PlaceholderIdx,
+        DeckValues::ShapeKey,
+        DeckValues::SlideKey,
+        DeckValues::ThemeColor,
+        DeckValues::FontName,
+    ] {
+        let of = ValuesOf {
+            source,
+            layout: Some(first.layout.clone()),
+            slide: Some(first.key.clone()),
+        };
+        let expected = ValueFacts {
+            masters: &context.masters,
+            slides: &in_context,
+            elements: &first.elements,
+        };
+        let own = ValueFacts {
+            masters: &masters,
+            slides: &titles,
+            elements: &alone.slides[0].elements,
+        };
+        let expected = values_of(&of, expected, Language::English).unwrap();
+        assert!(!expected.is_empty(), "{source:?}");
+        assert_eq!(values_of(&of, own, Language::English).unwrap(), expected);
+    }
+}
+
 fn bytes_of(text: &str, e: &SourceEdit) -> (usize, usize) {
     let range = source_range(
         text,
@@ -236,4 +378,86 @@ fn a_place_of_the_last_build_moves_over_the_text_written_since() {
     let after = hover_at(&mut docs, &product, &file, at + 2, Language::English).unwrap();
     assert_eq!(after.markdown, before.markdown);
     assert_eq!(after.range.start, before.range.start + 2);
+}
+
+#[test]
+fn a_module_written_is_parsed_once_and_keeps_its_places_while_it_does_not_parse() {
+    let product = Slides::default();
+    let files = quarterly();
+    let text = text_of(&files, PLAN);
+    let mut docs = Documents::<Slides>::new(product.lang(), files.clone());
+    let before = parse_work().parses;
+    docs.write(PLAN, Some(&text.replace("출시", "출하")));
+    assert!(docs.index(PLAN).is_some());
+    assert_eq!(parse_work().parses, before + 1);
+
+    // A first edit that leaves the module not parsing: the elements are where the text before it
+    // had them, whether that one was read before the edit or not.
+    let broken = text.replacen("<Title>", "{<Title>", 1);
+    let mut read = Documents::<Slides>::new(product.lang(), files.clone());
+    assert!(read.index(PLAN).is_some());
+    let mut unread = Documents::<Slides>::new(product.lang(), files);
+    read.write(PLAN, Some(&broken));
+    unread.write(PLAN, Some(&broken));
+    let index = unread.index(PLAN).expect("the elements keep their places");
+    assert_eq!(Some(&index), read.index(PLAN).as_ref());
+    let title = &index.elements[index
+        .element_named_at(broken.find("Title>").unwrap())
+        .unwrap()];
+    assert_eq!(title.ranges.name, "Title");
+}
+
+/// The byte in the value of the attribute written `written` in [`PLAN`].
+fn in_value(files: &Files, written: &str) -> usize {
+    text_of(files, PLAN).find(written).unwrap() + written.find('"').unwrap() + 1
+}
+
+#[test]
+fn a_name_with_characters_of_the_source_is_written_as_a_string_that_reads_as_it() {
+    let product = Slides::default();
+    let name = "a\" onClick={run} 'b' & {c} \\d";
+    let mut files = quarterly();
+    let at = in_value(&files, "layout=\"title-content\"");
+    let mut docs = built(&files, &product);
+    let mut changes = rename_at(&mut docs, PLAN, at, name).unwrap();
+    changes.sort_by_key(|(path, change)| (path.clone(), Reverse(change.range.start)));
+    let places = changes.len();
+    for (path, change) in changes {
+        let mut text = text_of(&files, &path);
+        text.replace_range(change.range, &change.text);
+        files.insert(path, text.into_bytes());
+    }
+    let docs = built(&files, &product);
+    let build = docs.good().expect("the deck builds with the name");
+    let tree = build.tree.as_ref().unwrap();
+    let holds = |component: &str, prop: &str| {
+        nodes(tree, &|n| {
+            n.component == component && prop_str(n, prop) == Some(name)
+        })
+        .len()
+    };
+    assert_eq!(holds("Layout", "id"), 1);
+    assert_eq!(holds("Slide", "layout"), places - 1);
+}
+
+#[test]
+fn an_empty_name_and_one_in_use_are_refused() {
+    let product = Slides::default();
+    let files = quarterly();
+    let mut docs = built(&files, &product);
+    let mut said = |written: &str, name: &str| {
+        rename_at(&mut docs, PLAN, in_value(&files, written), name)
+            .map(|changes| changes.len())
+            .map_err(|refusal| refusal.said.text(Language::English))
+    };
+    let in_use = |name: &str| Err(format!("the name \"{name}\" is already in use"));
+    assert_eq!(
+        said("key=\"plan\"", " "),
+        Err("the name is empty".to_string())
+    );
+    assert_eq!(said("key=\"plan\"", "cover"), in_use("cover"));
+    assert_eq!(said("key=\"steps\"", "loop"), in_use("loop"));
+    // A name of another slide's shape is free on this one, and the name it has is its own.
+    assert!(said("key=\"steps\"", "points").is_ok());
+    assert!(said("layout=\"title-content\"", "title-content").is_ok_and(|places| places > 1));
 }

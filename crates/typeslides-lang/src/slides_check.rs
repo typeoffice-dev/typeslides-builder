@@ -18,6 +18,7 @@ use typecore_doc::LocalBoxFuture;
 use typecore_doc::PartMemo;
 use typecore_doc::Work;
 use typecore_font::AppFonts;
+use typecore_model::assets::DocumentFiles;
 use typeslides_doc::{
     DeckModel, Inventory, InventoryCache, MeasureCache, PlanMemo, ReviewMemo, TermReview,
     VariantSelection, build_selected, check_plan, evaluate_variant, package_diagnostics,
@@ -489,6 +490,26 @@ fn layout_of_slides_in(
     layout_report_of(&built, tree, &inventory).of_slides(keys)
 }
 
+/// The layout report of the slides keyed `keys` ([`LayoutReport::of_slides`]) of `built`, the
+/// deck built from `files` and evaluated to `tree`: only those slides' texts are measured
+/// where the deck config keeps no review finding.
+///
+/// # Errors
+///
+/// A key no slide has.
+pub fn layout_of_built_slides(
+    built: &Built,
+    tree: &Node,
+    files: &dyn DocumentFiles,
+    fonts: Option<&Arc<AppFonts>>,
+    keys: &[String],
+) -> Result<LayoutReport, QueryError> {
+    let only = slide_indices(built, keys);
+    let mut folder = DocumentFaces::default();
+    let inventory = Inventory::read_slides(built, files, fonts, &mut folder, &only);
+    layout_report_of(built, tree, &inventory).of_slides(keys)
+}
+
 /// The indices of the slides of `built` keyed one of `keys`.
 fn slide_indices(built: &Built, keys: &[String]) -> BTreeSet<usize> {
     DeckModel::of(built)
@@ -767,6 +788,32 @@ impl Checker {
             .check_stepping(files, selection, outcome, fonts, wants, pace)
             .await
             .into()
+    }
+
+    /// The layout report of the slides keyed `keys` ([`LayoutReport::of_slides`]) of the build
+    /// last checked: `built`, made from `files` and evaluated to `tree`. Reads those slides
+    /// alone where the deck config keeps no review finding, each text the check measured taken
+    /// from it.
+    ///
+    /// # Errors
+    ///
+    /// A key no slide has.
+    pub fn layout_of_slides(
+        &mut self,
+        built: &Built,
+        tree: &Node,
+        files: &dyn DocumentFiles,
+        fonts: Option<&Arc<AppFonts>>,
+        keys: &[String],
+    ) -> Result<LayoutReport, QueryError> {
+        let only = slide_indices(built, keys);
+        let (caches, folder) = self.0.parts_mut();
+        let texts = &mut caches
+            .product_mut::<SlidesChecks>()
+            .expect("a deck's checker keeps the deck's checks")
+            .inventory;
+        let inventory = Inventory::read_slides_kept(built, files, fonts, folder, texts, &only);
+        layout_report_of(built, tree, &inventory).of_slides(keys)
     }
 
     /// How many slides' reviews were made rather than taken from the last check.

@@ -154,7 +154,8 @@ impl<'d> Inventory<'d> {
     }
 
     /// [`Inventory::read_slides`] taking each text measured before from `cache` and keeping
-    /// the texts measured now in it; the texts of the slides not read stay in it.
+    /// the texts measured now in it; the texts of the slides not read stay in it. The texts are
+    /// measured as [`Inventory::read_cached`] measures them, whose cache may be this one.
     pub fn read_slides_kept(
         built: &'d Built,
         files: &dyn DocumentFiles,
@@ -163,7 +164,7 @@ impl<'d> Inventory<'d> {
         cache: &mut InventoryCache,
         only: &BTreeSet<usize>,
     ) -> Self {
-        Self::reading_only(built, files, fonts, folder, Some(cache), Some(only), true)
+        Self::reading_only(built, files, fonts, folder, Some(cache), Some(only), false)
     }
 
     fn reading(

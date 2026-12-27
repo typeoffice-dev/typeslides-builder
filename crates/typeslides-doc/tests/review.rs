@@ -582,6 +582,31 @@ fn a_reading_of_some_slides_takes_kept_measurements_and_keeps_the_others() {
 }
 
 #[test]
+fn a_reading_of_some_slides_measures_a_text_past_its_box_as_a_whole_reading_does() {
+    let fonts = common::app_fonts();
+    let long = "Words that go on past the box. ".repeat(40);
+    let files = bannered_pages("2cm", &["First words", &long]);
+    let built = build(&files, ENTRY, Some(&fonts)).unwrap();
+    let mut folder = DocumentFaces::default();
+    let fresh = Inventory::read(&built, &files, Some(&fonts));
+    let whole = slide_records_of(&fresh);
+    let fits = |r: &SlideRecord| {
+        let texts = r.elements.iter().filter_map(|e| e.text.as_ref());
+        texts.filter_map(|t| t.fitting_size).count()
+    };
+    assert_eq!(fits(&whole[1]), 1, "the text goes past its box");
+
+    let mut cache = InventoryCache::default();
+    let only = BTreeSet::from([1]);
+    let read =
+        Inventory::read_slides_kept(&built, &files, Some(&fonts), &mut folder, &mut cache, &only);
+    assert_eq!(slide_records_of(&read), whole[1..]);
+    // The texts it kept are the ones a later reading of every slide takes.
+    let later = Inventory::read_cached(&built, &files, Some(&fonts), &mut folder, &mut cache);
+    assert_eq!(slide_records_of(&later), whole);
+}
+
+#[test]
 fn a_slide_added_or_removed_keeps_every_text_measured() {
     let fonts = common::app_fonts();
     let two = ["Words of the first page", "Words of the second page"];

@@ -3,6 +3,7 @@
 
 use std::ops::Range;
 
+use typecore_author::edit::{is_plain_string, js_string, literal_text as literal_written};
 use typecore_author::{ElementRanges, Tag, Value, element_at, position};
 use typecore_registry::{Node, Source};
 
@@ -16,7 +17,8 @@ use typecore_lsp::{
 
 /// The slide layout id, slide key or shape key written at byte `offset` of the module at
 /// `path` renamed to `new_name` where it is defined and wherever the deck refers to it: the
-/// changes of each module, by its path.
+/// changes of each module, by its path. A name of no letters, and one another layout, slide or
+/// shape of the slide has already, are refused.
 pub fn rename_at(
     docs: &mut Documents<Slides>,
     path: &str,
@@ -39,9 +41,22 @@ pub fn rename_at(
     let old = literal_text(&v.literal).ok_or_else(|| refused(Invalid, "rename-nothing-here"))?;
     let tag = index.elements[v.element].tag.clone();
     let is = |name: &str| tag == Tag::Runtime(name.to_string());
+    if new_name.trim().is_empty() {
+        return Err(refused(Invalid, "rename-empty"));
+    }
+    // Two of one name could not be told apart where the deck refers to them.
+    let free = |taken: bool| match taken && new_name != old {
+        true => Err(Refusal::new(
+            Invalid,
+            said("rename-taken", vec![("name", new_name.to_string())]),
+        )),
+        false => Ok(()),
+    };
     // (node, attribute, object key or list) to rewrite.
     let mut sites: Vec<(&Node, &str)> = Vec::new();
     if (v.attribute == "id" && is("Layout")) || (v.attribute == "layout" && is("Slide")) {
+        let named = |n: &Node| n.component == "Layout" && prop_str(n, "id") == Some(new_name);
+        free(!nodes(tree, &named).is_empty())?;
         for n in nodes(tree, &|n| {
             n.component == "Layout" && prop_str(n, "id") == Some(&old)
         }) {
@@ -53,6 +68,8 @@ pub fn rename_at(
             sites.push((n, "layout"));
         }
     } else if v.attribute == "key" && is("Slide") || v.attribute == "slides" {
+        let named = |n: &Node| n.component == "Slide" && n.key.as_deref() == Some(new_name);
+        free(!nodes(tree, &named).is_empty())?;
         for n in nodes(tree, &|n| {
             n.component == "Slide" && n.key.as_deref() == Some(&old)
         }) {
@@ -65,6 +82,7 @@ pub fn rename_at(
         let here = node_of(docs, &snapshot, &index, path, v.element)
             .ok_or_else(|| refused(Changed, "rename-not-in-build"))?;
         let slide = slide_of(tree, here).unwrap_or(tree);
+        free(!nodes(slide, &|n| n.key.as_deref() == Some(new_name)).is_empty())?;
         for n in nodes(slide, &|n| n.key.as_deref() == Some(&old)) {
             sites.push((n, "key"));
         }
@@ -134,22 +152,26 @@ pub fn rename_at(
                 .text(&source.file)
                 .map(|t| t.into_owned())
                 .unwrap_or_default();
-            let quoted = text[now.clone()].starts_with(['"', '\'', '`']);
-            let inner = if quoted {
-                now.start + 1..now.end - 1
-            } else {
-                now
-            };
-            changes.push((
-                source.file.clone(),
-                TextChange {
-                    range: inner,
-                    text: new_name.to_string(),
-                },
-            ));
+            let (range, text) = written(&text, now, new_name);
+            changes.push((source.file.clone(), TextChange { range, text }));
         }
     }
     Ok(changes)
+}
+
+/// What writes `name` in place of the literal at `at` of `source`, and the bytes it replaces: the
+/// words between the quotes where they hold the name as it is, else the whole literal, the name
+/// as a string with its escapes.
+fn written(source: &str, at: Range<usize>, name: &str) -> (Range<usize>, String) {
+    let quote = source[at.clone()].chars().next();
+    let quote = quote.filter(|q| matches!(q, '"' | '\'' | '`'));
+    let string = js_string(name);
+    match quote {
+        Some(quote) if is_plain_string(&string) && !name.contains(quote) => {
+            (at.start + 1..at.end - 1, name.to_string())
+        }
+        _ => literal_written(source, &at, &string),
+    }
 }
 
 /// The ranges of the literals equal to `old` an attribute is written with: the value, or

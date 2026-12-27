@@ -9,7 +9,7 @@ use typecore_doc::Files;
 use typecore_lang::Outcome;
 use typecore_lang::Wants;
 use typeslides_doc::{ENTRY, Memo, VariantSelection, read_folder};
-use typeslides_lang::{Checker, analyse};
+use typeslides_lang::{Checker, SlideReport, analyse, layout_of_built_slides, slides_with_source};
 
 fn quarterly() -> Files {
     read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
@@ -91,4 +91,55 @@ fn files_that_do_not_build_are_checked_as_an_analysis_checks_them() {
     assert!(broken.report.errors > 0 || broken.report.failure.is_some());
     assert_eq!(broken.report, full.run.report);
     assert!(broken.layout.is_none() && broken.context.is_none());
+}
+
+#[test]
+fn the_layout_of_the_slides_an_element_is_on_is_the_whole_reports() {
+    let files = quarterly();
+    let selection = VariantSelection::default();
+    let mut memo = Memo::default();
+    let built = memo
+        .build_variant(&files, ENTRY, None, &Changed::All, &selection)
+        .expect("the deck builds");
+    let tree = memo.evaluated().expect("the tree").root.clone();
+    let mut checker = Checker::default();
+    let outcome = Outcome::Built {
+        tree: &tree,
+        built: &built,
+    };
+    let wants = Wants::default();
+    checker.check(&files, &selection, outcome, None, wants);
+    let measured = checker.slides_measured();
+    let whole = analyse(&files, ENTRY, None, ALL)
+        .layout
+        .expect("the report");
+
+    let mut asked = 0;
+    for slide in &whole.slides {
+        for source in slide.elements.iter().filter_map(|e| e.source.as_ref()) {
+            let keys = slides_with_source(&built, &source.file, source.line, source.column);
+            let holds = |s: &&SlideReport| {
+                let sources = s.elements.iter().filter_map(|e| e.source.as_ref());
+                let mut starts = sources.map(|s| (&s.file, s.line, s.column));
+                starts.any(|s| s == (&source.file, source.line, source.column))
+            };
+            let expected: Vec<&String> =
+                whole.slides.iter().filter(holds).map(|s| &s.key).collect();
+            assert_eq!(keys.iter().collect::<Vec<_>>(), expected, "{source:?}");
+            asked += 1;
+        }
+        let keys = [slide.key.clone()];
+        let expected = whole.clone().of_slides(&keys).expect("the slide");
+        let kept = checker.layout_of_slides(&built, &tree, &files, None, &keys);
+        assert_eq!(kept.expect("the slide"), expected);
+        let alone = layout_of_built_slides(&built, &tree, &files, None, &keys);
+        assert_eq!(alone.expect("the slide"), expected);
+    }
+    assert!(asked > 0, "the report names where its elements are written");
+    assert_eq!(
+        checker.slides_measured(),
+        measured,
+        "each text is the one the check measured"
+    );
+    assert!(slides_with_source(&built, "deck.tsx", 0, 0).is_empty());
 }

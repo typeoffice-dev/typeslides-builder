@@ -448,6 +448,80 @@ fn theme(deck: &Deck, index: usize, model: &DeckModel, uses: &BTreeMap<String, u
     }
 }
 
+/// The deck's masters with their themes and slide layouts, lengths in `unit`: the placeholders'
+/// capacities from `measures`, the scheme colours' uses from `uses`.
+fn masters_of(
+    deck_model: &DeckModel,
+    unit: AuthoringUnit,
+    measures: &[PlaceholderMeasure],
+    uses: &BTreeMap<String, usize>,
+) -> Vec<MasterInfo> {
+    let deck = &deck_model.deck;
+    deck.masters
+        .iter()
+        .enumerate()
+        .map(|(mi, m)| {
+            let master_scope = Scope::master(deck, mi).ok();
+            let layouts = m
+                .layouts
+                .iter()
+                .enumerate()
+                .map(|(li, l)| {
+                    let scope = Scope::layout(deck, mi, li).ok();
+                    let c_sld = l.layout.c_sld.as_deref();
+                    LayoutInfo {
+                        id: l.key.clone(),
+                        name: c_sld.and_then(|c| c.name.clone()),
+                        kind: l.layout.type_.as_ref().map(Value::format),
+                        placeholders: placeholders(
+                            c_sld.and_then(|c| c.sp_tree.as_deref()),
+                            scope.as_ref(),
+                            PartRef::Layout {
+                                master: mi,
+                                layout: li,
+                            },
+                            measures,
+                            unit,
+                        ),
+                    }
+                })
+                .collect();
+            let c_sld = m.master.c_sld.as_deref();
+            MasterInfo {
+                id: m.key.clone(),
+                name: c_sld.and_then(|c| c.name.clone()),
+                theme: theme(deck, mi, deck_model, uses),
+                placeholders: placeholders(
+                    c_sld.and_then(|c| c.sp_tree.as_deref()),
+                    master_scope.as_ref(),
+                    PartRef::Master(mi),
+                    measures,
+                    unit,
+                ),
+                layouts,
+            }
+        })
+        .collect()
+}
+
+/// The masters of a built deck as its context gives them ([`DeckContext::masters`]) but for
+/// what is measured or counted: no placeholder has a default size, an autofit or a capacity,
+/// and no scheme colour has a use. `tree` is what the deck's sources evaluated to.
+pub fn masters_unmeasured(built: &Built, tree: &Node) -> Vec<MasterInfo> {
+    let model = DeckModel::of(built);
+    masters_of(model, authoring_unit(tree), &[], &BTreeMap::new())
+}
+
+/// The key and the title of every slide of a built deck, in deck order, as its context gives
+/// them.
+pub fn slide_titles(built: &Built) -> Vec<(String, Option<String>)> {
+    let slides = &DeckModel::of(built).deck.slides;
+    slides
+        .iter()
+        .map(|s| (s.key.clone(), slide_title(&s.slide)))
+        .collect()
+}
+
 /// The path of every slide element of the evaluated tree, by the key the deck gives the
 /// slide: its JSX key, else `slide<n>` by its place among the deck's slides.
 fn slide_paths(root: &Node) -> Vec<(ElementPath, String)> {
@@ -559,52 +633,7 @@ pub(crate) fn describe_deck_counted(
         .sld_sz
         .as_deref()
         .map(|s| Size::new(emu(s.cx), emu(s.cy), unit));
-    let masters = deck
-        .masters
-        .iter()
-        .enumerate()
-        .map(|(mi, m)| {
-            let master_scope = Scope::master(deck, mi).ok();
-            let layouts = m
-                .layouts
-                .iter()
-                .enumerate()
-                .map(|(li, l)| {
-                    let scope = Scope::layout(deck, mi, li).ok();
-                    let c_sld = l.layout.c_sld.as_deref();
-                    LayoutInfo {
-                        id: l.key.clone(),
-                        name: c_sld.and_then(|c| c.name.clone()),
-                        kind: l.layout.type_.as_ref().map(Value::format),
-                        placeholders: placeholders(
-                            c_sld.and_then(|c| c.sp_tree.as_deref()),
-                            scope.as_ref(),
-                            PartRef::Layout {
-                                master: mi,
-                                layout: li,
-                            },
-                            measures,
-                            unit,
-                        ),
-                    }
-                })
-                .collect();
-            let c_sld = m.master.c_sld.as_deref();
-            MasterInfo {
-                id: m.key.clone(),
-                name: c_sld.and_then(|c| c.name.clone()),
-                theme: theme(deck, mi, deck_model, uses),
-                placeholders: placeholders(
-                    c_sld.and_then(|c| c.sp_tree.as_deref()),
-                    master_scope.as_ref(),
-                    PartRef::Master(mi),
-                    measures,
-                    unit,
-                ),
-                layouts,
-            }
-        })
-        .collect();
+    let masters = masters_of(deck_model, unit, measures, uses);
     let paths = slide_paths(tree);
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     for d in &built.diagnostics {

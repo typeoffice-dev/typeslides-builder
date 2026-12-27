@@ -17,6 +17,7 @@ use typecore_doc::UnreadReason;
 use typecore_font::{AppFonts, FontStep};
 use typecore_layout::Frame;
 use typecore_registry::layout::PlanKey;
+use typecore_registry::sites::ShapeSite;
 use typecore_registry::{Node, Source};
 use typeslides_doc::{
     Autofit, Composition, DeckModel, ElementKind, ElementRecord, EmuBox, Inventory, Measured,
@@ -586,6 +587,26 @@ fn step(s: FontStep) -> &'static str {
         FontStep::LastResort => "last-resort",
         FontStep::Unresolved => "unresolved",
     }
+}
+
+/// The keys of the slides of `built` that hold an element whose tag starts at
+/// `file:line:column`, in deck order: the slides whose layout reports name that source. Reads
+/// where the build recorded each element, and measures nothing.
+pub fn slides_with_source(built: &Built, file: &str, line: u32, column: u32) -> Vec<String> {
+    let here = |site: &ShapeSite| {
+        site.site
+            .source
+            .as_ref()
+            .is_some_and(|s| s.line == line && s.column == column && s.file == file)
+    };
+    DeckModel::of(built)
+        .deck
+        .slides
+        .iter()
+        .enumerate()
+        .filter(|(at, _)| built.sites.unit_run(*at).iter().any(here))
+        .map(|(_, slide)| slide.key.clone())
+        .collect()
 }
 
 /// The layout report of a built deck: `tree` is what its sources evaluated to, which

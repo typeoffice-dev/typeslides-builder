@@ -14,4 +14,7 @@ pub use slides::{
     ALLOWED_CHILDREN, BUILT, CATALOG, CatalogParams, DESCRIBE_DECK, DeckParams, LAYOUT_REPORT,
     LayoutReportParams, RENDER, serve,
 };
-pub use values::PRESENTATION_COMPLETION;
+pub use values::{
+    DeckValue, PRESENTATION_COMPLETION, ValueAsked, ValueFacts, ValuesOf, value_asked,
+    value_entries, values_of,
+};

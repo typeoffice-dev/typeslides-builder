@@ -98,6 +98,7 @@ pub use describe::{
     CapacityInfo, ConventionInfo, DeckContext, FilledPlaceholder, LayoutInfo, MasterInfo,
     PlaceholderInfo, PlanContext, SlideInfo, Theme, ThemeColor, ThemeFont, VariableInfo,
     VariantAxis, VariantOption, describe_deck, describe_deck_of, describe_deck_with,
+    masters_unmeasured, slide_titles,
 };
 pub use design_offers::{
     DesignCall, DesignOffer, DesignOffers, DesignSwapSources, design_call, design_offers,
@@ -120,6 +121,7 @@ pub use layout::{
     CompositionReport, ElementName, ElementReport, FingerprintReport, FingerprintRun, FontUse,
     Grid, InstalledFont, LayoutReport, OffSlide, Overlap, PartElement, PartName, PartReport,
     SlideReport, Substitution, TextReport, Track, UnreadFont, layout_report, layout_report_of,
+    slides_with_source,
 };
 pub use layout_change::{
     LayoutChangePlan, LayoutChoice, PlaceholderChange, PlaceholderContent, PlaceholderRef,
@@ -160,8 +162,8 @@ pub use schemas::{deck_file_schemas, response_schemas};
 pub use slides_batch::{batch, batch_format, batch_run};
 pub use slides_check::{
     Analyser, Analysis, Checked, Checker, CheckerHeld, analyse, analyse_variant, analyse_with,
-    check, check_package, layout_of_slides, layout_of_slides_with, run, run_variant,
-    run_variant_with, validated,
+    check, check_package, layout_of_built_slides, layout_of_slides, layout_of_slides_with, run,
+    run_variant, run_variant_with, validated,
 };
 pub use slides_fix::fix_deck;
 pub use structured::print_structured_slide;
