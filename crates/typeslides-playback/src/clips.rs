@@ -63,7 +63,7 @@ pub struct Clip {
     /// The share of a pass the gaps between words or letters take where they are stated in ms.
     pub gaps: f64,
     /// How long after its start PowerPoint counts it as ended, which its group ends by; `None` for
-    /// one that plays until something else ends it.
+    /// one whose pass has no end.
     pub counted: Option<Length>,
     /// Whether each pass is played back after it.
     pub back: bool,
@@ -130,7 +130,7 @@ pub struct GroupClips {
     pub start: f64,
     /// When PowerPoint counts it as ended, which is when a group 「after the previous one」 starts:
     /// with the longest of its effects ([`typeslides_model::plays`]). A group whose effects all
-    /// play until something else ends them ends where it starts.
+    /// have passes without an end ends where it starts.
     pub end: f64,
     /// The clip that ends it, by its place in `clips`: the first of those that end last. None for a
     /// group that ends where it starts.

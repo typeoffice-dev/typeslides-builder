@@ -8,7 +8,7 @@ use super::nodes::{at, children, ctn_of, number, one};
 use super::parts::interval_of;
 
 /// From the start of a time node's parent to the end PowerPoint counts for the node, in
-/// milliseconds; `None` where the node plays until something else ends it.
+/// milliseconds; `None` where a pass of the node has no end.
 ///
 /// A pass lasts as long as the node states, else until the last of its children ends; words and
 /// letters played in `turns` add the steps between their starts. How its passes count is
@@ -39,5 +39,5 @@ fn passes(ctn: &Prop, turns: usize) -> Option<f64> {
             None => Some(1.0),
         },
     };
-    Some(pass_in_turns(play, interval, turns) * plays.passes()?)
+    Some(pass_in_turns(play, interval, turns) * plays.passes())
 }

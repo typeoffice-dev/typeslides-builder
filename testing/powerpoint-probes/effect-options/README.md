@@ -26,6 +26,8 @@ PowerPoint takes for the case.
 | 2 repeats | `repeatCount="2000"` | 1000 |
 | 3 repeats and reversal | `repeatCount="3000" autoRev="1"` | 3000 |
 | 0 repeats | `repeatCount="0"` | 500 |
+| repeats until the end of the slide | `repeatCount="indefinite"` | 500 |
+| repeats until the next click | `repeatCount="indefinite"` and an `endCondLst` with `onNext` | 500 |
 | repeats for 2.5 s | `repeatDur="2500"` | 500 |
 | rewinding | `fill="remove"` | 500 |
 | rewinding and 2 repeats | `repeatCount="2000" fill="remove"` | 1000 |
@@ -37,9 +39,10 @@ PowerPoint takes for the case.
 | 2 s, reversal and 2 repeats | `repeatCount="2000" autoRev="1"` | 8000 |
 | restarting | `restart="always"`, `"whenNotActive"`, `"never"` | 500 |
 
-The end PowerPoint takes is the length of a pass, doubled by a reversal and multiplied by the
-repeats. It counts neither the speed nor the length stated for the repeats, takes 0 repeats as one
-pass, and takes an effect with no end of its own (`dur="indefinite"`) as 0.
+The two repeats without an end were chosen in the animation pane. The end PowerPoint takes is the
+length of a pass, doubled by a reversal and multiplied by the repeats. It counts neither the speed
+nor the length stated for the repeats, takes 0 repeats and repeats without an end as one pass, and
+takes an effect whose pass has no end (`dur="indefinite"`) as 0.
 
 ## Text builds
 

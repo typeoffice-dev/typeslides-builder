@@ -191,7 +191,7 @@ fn a_length_follows_the_duration_of_the_effect_but_for_the_gaps_stated_in_ms() {
 }
 
 #[test]
-fn an_effect_without_an_end_ends_no_group_and_reaches_past_its_start() {
+fn an_effect_repeated_without_an_end_ends_its_group_after_one_pass_and_goes_on() {
     let clicks = timing(&[vec![
         [
             turn(10, 2, "clickEffect", "", 0, 300),
@@ -211,7 +211,7 @@ fn an_effect_without_an_end_ends_no_group_and_reaches_past_its_start() {
     let step = &read.steps[1];
     assert_eq!(nth(step, 1).end, ClipEnd::NextClick);
     assert_eq!(nth(step, 2).end, ClipEnd::SlideEnd);
-    assert_eq!((step.groups[0].end, step.groups[0].lead), (300.0, Some(0)));
+    assert_eq!((step.groups[0].end, step.groups[0].lead), (900.0, Some(2)));
     assert_eq!(step.reach(400.0), 1100.0);
     // Its passes go on for as long as the view asks.
     assert_eq!(nth(step, 1).passes(0.0, 1000.0).count(), 5);

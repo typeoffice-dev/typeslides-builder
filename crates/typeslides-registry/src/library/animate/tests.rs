@@ -273,11 +273,12 @@ fn a_group_starts_when_the_longest_play_of_the_one_before_it_ends() {
         ]),
         3250.0
     );
-    // PowerPoint counts neither an effect's speed nor how it gathers it, and an effect only the
-    // slide ends as nothing.
+    // PowerPoint counts neither an effect's speed nor how it gathers it, and repeats without an
+    // end as one.
     assert_eq!(after(&[("speed", "200%".into())]), 500.0);
     assert_eq!(after(&[("accel", "50%".into())]), 500.0);
-    assert_eq!(after(&[("repeat", "untilSlideEnd".into())]), 0.0);
+    assert_eq!(after(&[("repeat", "untilSlideEnd".into())]), 500.0);
+    assert_eq!(after(&[("repeat", "untilNextClick".into())]), 500.0);
     // A shorter member of the group moves nothing.
     let delays = group_delays(&animate(vec![
         effect("Fade", &[("duration", n(2.0))]),

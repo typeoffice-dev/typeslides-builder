@@ -25,8 +25,8 @@ pub(crate) struct Span {
     pub own: Timing,
     /// The share of a pass the gaps between words or letters take that are stated in ms.
     pub gaps: f64,
-    /// How long after its start PowerPoint counts it as ended; `None` for one that plays until
-    /// something else ends it.
+    /// How long after its start PowerPoint counts it as ended; `None` for one whose pass has
+    /// no end.
     pub counted: Option<Length>,
 }
 
@@ -63,9 +63,9 @@ impl Reader<'_> {
             back: ctn.auto_rev == Some(true),
             count,
         };
-        let counted = own.simple.zip(plays.passes()).map(|(pass, passes)| Length {
-            ms: (pass - turns.breaks) * passes,
-            stated: (turns.stated - turns.breaks).max(0.0) * passes,
+        let counted = own.simple.map(|pass| Length {
+            ms: (pass - turns.breaks) * plays.passes(),
+            stated: (turns.stated - turns.breaks).max(0.0) * plays.passes(),
         });
         self.read.push(Read {
             id,

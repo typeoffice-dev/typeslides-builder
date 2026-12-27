@@ -544,7 +544,8 @@ PowerPoint가 같은 슬라이드를 저장한 결과와 같은지 비교한다.
 끝나는 효과와 함께 끝난다. 효과가 끝나는 시점은 `지연 + 한 번 재생하는 길이 × 재생 횟수`이고,
 `autoReverse`이면 길이를 두 배로 계산한다. 단어나 글자를 차례로 재생하면 마지막 단위가 시작할 때까지의 시간을
 더한다. PowerPoint와 같이 `speed`와 반복하는 총 길이(`repeatDur`)는
-계산에 넣지 않고, 끝이 정해지지 않은 효과는 길이를 0으로 계산한다(PowerPoint 16.114 측정,
+계산에 넣지 않고, 끝없이 반복하는 효과(`untilNextClick` · `untilSlideEnd`)는 한 번 재생하는 효과로,
+한 번 재생하는 길이에 끝이 없는 효과는 길이 0으로 계산한다(PowerPoint 16.114 측정,
 `testing/powerpoint-probes/effect-options`).
 
 빌드 목록과 효과의 빌드 그룹(`grpId`)은 대상 도형의 종류에 따라 registry가 채운다. 텍스트가 있는 도형은

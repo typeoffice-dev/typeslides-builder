@@ -341,7 +341,8 @@ PowerPoint 16.114의 AppleScript `add effect`로 효과를 만들어 저장한 �
   정하고, 같은 시각에 끝나는 효과가 여럿이면 앞의 효과다(`GroupClips::lead`). PowerPoint 16.114는 효과의 지연에 한 회의
   길이를 횟수만큼 더해 이 시각을 계산한다. `autoRev`는 한 회의 길이를 두 배로 늘리고, 0회 반복은 한 회로 계산한다.
   속도(`spd`)와 반복 시간(`repeatDur`), 단어나 글자로 나눈 텍스트에서 문단 사이의 간격은 계산에 넣지 않는다. 끝없이
-  반복하는 효과는 묶음의 끝을 정하지 않는다(`testing/powerpoint-probes/effect-options`). 이 규칙은
+  반복하는 효과(`repeatCount="indefinite"`)는 한 번 반복하는 효과로 계산하고, 한 회의 끝이 없는 효과(`dur="indefinite"`)는 묶음의
+  끝을 정하지 않는다(`testing/powerpoint-probes/effect-options`). 이 규칙은
   `typeslides_model::plays`에 한 번만 있고 효과를 쓰는 컴포넌트도 같은 규칙을 쓴다. 클립의 끝은 실제로 재생이 끝나는
   시각이므로 묶음의 끝과 다를 수 있다.
 - 클립의 길이와 묶음의 끝을 정하는 길이는 지속 시간에 비례하는 부분과 ms로 적은 단어나 글자 사이의 간격을 나누어 답한다
