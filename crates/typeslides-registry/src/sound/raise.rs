@@ -448,8 +448,20 @@ mod tests {
         let [Child::Node(back)] = &raised.entries[..] else {
             panic!("{:?}", raised.entries);
         };
-        assert_eq!(back.props, call.props);
+        // The file states no length for a sound that plays on behind its slide.
+        let mut stated = call.props.clone();
+        assert!(stated.remove("length").is_some());
+        assert_eq!(back.props, stated);
         assert_eq!(back.key, call.key);
+
+        let mut on_one_slide = call;
+        on_one_slide.props.remove("slides");
+        let (entries, timing) = lowered(slice::from_ref(&on_one_slide));
+        let raised = r.raise_sound("rain", &timing, &entries).expect("reads");
+        let [Child::Node(back)] = &raised.entries[..] else {
+            panic!("{:?}", raised.entries);
+        };
+        assert_eq!(back.props, on_one_slide.props);
     }
 
     #[test]

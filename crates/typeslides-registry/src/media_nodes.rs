@@ -21,7 +21,7 @@ pub(crate) struct PlayEffect<'a> {
     pub(crate) node_type: &'static str,
     /// Its delay in milliseconds.
     pub(crate) delay: i64,
-    /// The command's duration, the file's length.
+    /// The command's duration: the file's length, or 1 ms for one that holds no step.
     pub(crate) length: &'a str,
     /// The numbers of the effect's node and its command's.
     pub(crate) effect: u64,

@@ -466,7 +466,12 @@ impl Sound {
             spid,
             node_type,
             delay: self.start.delay,
-            length: self.length.as_deref().unwrap_or("1"),
+            // PowerPoint states 1 ms for a sound that plays on behind its slide: the file's length
+            // would hold a slide that advances by itself until the sound has ended.
+            length: match self.node.slides {
+                1 => self.length.as_deref().unwrap_or("1"),
+                _ => "1",
+            },
             effect,
             command,
         });
@@ -573,6 +578,7 @@ mod tests {
     #[test]
     fn music_states_the_slides_it_plays_across_and_that_it_repeats_unseen() {
         let xml = timing_of(&[sound()
+            .prop("length", Prop::Number(2.0))
             .prop("slides", Prop::Number(4.0))
             .prop("loop", Prop::Bool(true))
             .prop("hideInShow", Prop::Bool(true))
@@ -583,11 +589,13 @@ mod tests {
             r#"vol="35000""#,
             r#"mute="1""#,
             r#"numSld="4""#,
+            r#"dur="1" fill="hold""#,
             r#"showWhenStopped="0""#,
             r#"repeatCount="indefinite""#,
         ] {
             assert!(xml.contains(stated), "{stated}: {xml}");
         }
+        assert!(!xml.contains(r#"dur="2000""#), "{xml}");
     }
 
     #[test]
