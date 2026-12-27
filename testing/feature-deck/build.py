@@ -5,7 +5,7 @@
     python3 testing/feature-deck/build.py check   # rebuild into a temporary folder; exit 1 on drift
 
 Both run `typeslides export` (`--cli`, default target/release/typeslides) with TYPECORE_FONTS set, since the deck
-places text from measured fonts. `check` fails when the fresh build differs from the committed
+places text from measured fonts, and with one fixed `--saved-at`. `check` fails when the fresh build differs from the committed
 feature-deck.pptx by one byte, or when slides.tsv differs from the one the sources give.
 
 slides.tsv lists every slide as section, key and slide number. The keys come from the sources: the
@@ -39,6 +39,8 @@ HERE = Path(__file__).resolve().parent
 DECK = HERE / "deck"
 PPTX = HERE / "feature-deck.pptx"
 TABLE = HERE / "slides.tsv"
+# The time the committed decks say they were saved at: `check` compares bytes, so every build states the same one.
+SAVED_AT = "2026-01-01T00:00:00Z"
 VARIANTS = HERE / "variants"
 SHARED = ["theme.ts", "check.tsx", "masters"]
 NS = {
@@ -136,7 +138,7 @@ def table(rows, pptx):
 def export(cli, out, deck=DECK):
     if not os.environ.get("TYPECORE_FONTS"):
         fail("set TYPECORE_FONTS to the app font set (TypeCORE's scripts/fetch-fonts.py fetches it)")
-    subprocess.run([cli, "export", str(deck), str(out)], check=True)
+    subprocess.run([cli, "export", str(deck), str(out), "--saved-at", SAVED_AT], check=True)
 
 
 def variants():

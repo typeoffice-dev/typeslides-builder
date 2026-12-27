@@ -14,19 +14,23 @@ use typecore_lang::batch::{
 };
 use typecore_registry::batch::BatchExisting;
 use typecore_registry::{Code, Diagnostic};
-use typeslides_doc::{DeckModel, Severity, read_folder, write_pptx};
+use typeslides_doc::{DeckModel, Severity, read_folder, write_pptx_at};
 use typeslides_lang::{batch, batch_format};
+use typeslides_pptx::SavedAt;
 use typeslides_registry::batch::{BATCH, BatchFile, BatchFormat};
 
 use crate::args::print_json;
 use crate::fonts::app_fonts;
 use crate::render::deck_pdf;
+use crate::saved_at::{OPTION, saved_at};
 use crate::strings::Language;
 
 /// The command's arguments.
 struct Cli {
     deck: String,
     options: BatchOptions,
+    /// The time every package of the run states it was saved at.
+    at: SavedAt,
     json: bool,
 }
 
@@ -58,6 +62,7 @@ fn parse(args: &[String], language: Language) -> Result<Cli, String> {
     let mut deck = None;
     let mut options = BatchOptions::default();
     let mut json = false;
+    let mut at = None;
     let mut rest = args.iter().peekable();
     while let Some(arg) = rest.next() {
         match arg.as_str() {
@@ -90,6 +95,7 @@ fn parse(args: &[String], language: Language) -> Result<Cli, String> {
                 });
             }
             "--out" => options.out = Some(take(&mut rest, "--out", language)?),
+            OPTION => at = Some(take(&mut rest, OPTION, language)?),
             "--only" => options.only = words(&mut rest),
             "--include-held" => options.include_held = words(&mut rest),
             other if other.starts_with("--") => {
@@ -103,16 +109,19 @@ fn parse(args: &[String], language: Language) -> Result<Cli, String> {
         }
     }
     let deck = deck.ok_or_else(|| language.say("batch-error-needs-deck", &[]))?;
+    let at = saved_at(at.as_deref())
+        .map_err(|value| language.say("batch-error-saved-at", &[("value", &value)]))?;
     Ok(Cli {
         deck,
         options,
+        at,
         json,
     })
 }
 
 /// The help text of the command in `language`.
 pub fn help(language: Language) -> String {
-    (1..=13)
+    (1..=14)
         .map(|n| language.say(&format!("batch-help-{n}"), &[]))
         .collect::<Vec<_>>()
         .join("\n")
@@ -122,6 +131,7 @@ pub fn help(language: Language) -> String {
 struct Folder {
     dir: PathBuf,
     fonts: Option<Arc<AppFonts>>,
+    at: SavedAt,
 }
 
 impl BatchSink for Folder {
@@ -141,7 +151,11 @@ impl BatchSink for Folder {
         let format = batch_format(format)
             .ok_or_else(|| format!("`{}` is no format a deck is written in", format.name))?;
         let bytes = match format {
-            BatchFormat::Pptx => write_pptx(built).map_err(|e| e.to_string())?.bytes,
+            BatchFormat::Pptx => {
+                write_pptx_at(built, Some(self.at))
+                    .map_err(|e| e.to_string())?
+                    .bytes
+            }
             BatchFormat::Pdf => deck_pdf(&deck_model.deck, files, self.fonts.as_ref(), faces)?,
         };
         if bytes.is_empty() {
@@ -303,7 +317,7 @@ fn output_folder(
 
 /// `typeslides batch <deck-folder> [--check] [--rows <from>-<to>] [--only <key>...]
 /// [--existing overwrite|skip] [--out <folder>] [--include-held <key>...]
-/// [--ui-language en|ko] [--json]`.
+/// [--saved-at <time>] [--ui-language en|ko] [--json]`.
 pub fn run(args: &[String]) -> ExitCode {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         say!("{}", help(Language::of_args(args).unwrap_or_default()));
@@ -377,6 +391,7 @@ pub fn run(args: &[String]) -> ExitCode {
             let mut sink = Folder {
                 dir,
                 fonts: fonts.clone(),
+                at: cli.at,
             };
             batch(&files, fonts.as_ref(), &cli.options, &mut sink)
         }
@@ -503,6 +518,7 @@ mod tests {
         let mut sink = Folder {
             dir: temp.join("out"),
             fonts: Some(fonts.clone()),
+            at: "2026-01-02T03:04:05Z".parse().unwrap(),
         };
         let before = face_parses();
         let report = batch(&files, Some(&fonts), &BatchOptions::default(), &mut sink);

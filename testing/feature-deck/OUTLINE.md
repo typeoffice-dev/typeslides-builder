@@ -81,8 +81,8 @@ the stage 3 cases select slides through it; inserting a slide renumbers no toler
 
 ### The drift check (A3)
 
-A fresh `typeslides export testing/feature-deck <out>` must equal the committed `feature-deck.pptx` byte for
-byte. A 10-slide deck of absolutely placed shapes exported to the same bytes with and without
+A fresh `typeslides export testing/feature-deck <out> --saved-at 2026-01-01T00:00:00Z` (the time `build.py` gives)
+must equal the committed `feature-deck.pptx` byte for byte. A 10-slide deck of absolutely placed shapes exported to the same bytes with and without
 `TYPECORE_FONTS`; a `Box` layout places its children from measured text, so the check runs with
 `TYPECORE_FONTS` set to the app font set TypeCORE's `scripts/fetch-fonts.py` fetches, the one the VRT uses.
 

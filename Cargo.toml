@@ -92,6 +92,8 @@ serde_json = "1"
 # clip import); the version usvg already pulls in.
 base64 = "0.23.1"
 roxmltree = "0.21"
+# The clock the command-line tool states a package's save time by; no crate of a build reads one.
+jiff = "1.1.1"
 encoding_rs = "0.8.42"
 # XML reading for the codec, the model, the registry, the package and the MathML converter; one
 # version for all of them.

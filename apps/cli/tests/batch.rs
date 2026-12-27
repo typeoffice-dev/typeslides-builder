@@ -1,10 +1,12 @@
 //! `typeslides batch` (`docs/design/deck-inputs.md`, 「일괄 생성」): the files, the report in both
 //! languages, the exit codes and the output folder that must lie outside the deck.
 
+use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use serde_json::Value;
+use zip::ZipArchive;
 
 /// A folder under the target directory named for one test, removed first.
 fn scratch(name: &str) -> PathBuf {
@@ -112,6 +114,20 @@ fn a_file_is_written_for_each_row_and_a_second_run_skips_or_overwrites_it() {
     for name in ["Alpha", "Beta", "Gamma"] {
         let bytes = std::fs::read(out_dir.join(format!("{name} proposal.pptx"))).expect("a file");
         assert_eq!(&bytes[..2], b"PK", "{name} is a package");
+    }
+    // Every file of a run says it was saved at the time given.
+    let at = "2026-01-02T03:04:05Z";
+    let dated = typeslides(&["batch", path(&deck), "--saved-at", at, "--json"]);
+    assert_eq!(json(&dated)["written"], 3);
+    for name in ["Alpha", "Beta", "Gamma"] {
+        let bytes = std::fs::read(out_dir.join(format!("{name} proposal.pptx"))).expect("a file");
+        let mut zip = ZipArchive::new(Cursor::new(bytes)).expect("a package");
+        let mut core = String::new();
+        zip.by_name("docProps/core.xml")
+            .expect("core properties")
+            .read_to_string(&mut core)
+            .expect("text");
+        assert!(core.contains(at), "{name}: {core}");
     }
     let skipped = typeslides(&["batch", path(&deck), "--existing", "skip", "--json"]);
     assert!(skipped.status.success());

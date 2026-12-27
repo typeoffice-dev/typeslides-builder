@@ -127,7 +127,7 @@ cargo nextest run -p typeslides-doc tsx_deck:: node_deck::   # writes target/tmp
 python3 testing/feature-deck/build.py check   # needs a release typeslides and TYPECORE_FONTS
 mkdir -p target/authored && cp target/tmp/quarterly.pptx target/tmp/node-deck.pptx \
   testing/feature-deck/feature-deck.pptx testing/feature-deck/variants/*/*.pptx target/authored/
-TYPECORE_FONTS=$PWD/target/fonts cargo run -p typeslides-cli --bin typeslides -- export testing/decks/deck-files target/authored/deck-files.pptx
+TYPECORE_FONTS=$PWD/target/fonts cargo run -p typeslides-cli --bin typeslides -- export testing/decks/deck-files target/authored/deck-files.pptx --saved-at 2026-01-01T00:00:00Z
 ls -d $PWD/target/roundtrip-out/*.pptx $PWD/target/authored/*.pptx > target/open-decks.txt
 testing/powerpoint-open/run.sh target/open-decks.txt testing/powerpoint-open/report.json --root $PWD/target
 ```

@@ -47,6 +47,7 @@ typecore-svg = { workspace = true }
 typecore-pdf = { workspace = true }
 typecore-units = { workspace = true }
 lsp-server = { workspace = true }
+jiff = { workspace = true }
 
 [dev-dependencies]
 typecore-ooxml = { workspace = true }

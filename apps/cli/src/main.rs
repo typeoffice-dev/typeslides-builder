@@ -26,6 +26,7 @@ mod measures;
 mod migrate;
 mod paginate;
 mod render;
+mod saved_at;
 mod strings;
 mod suggest;
 #[cfg(test)]
@@ -61,7 +62,7 @@ COMMANDS
                the language of the deck's text (ko-KR, en-US), the language its
                elements' default names are written in; without it the deck declares none
     export <deck-folder> <out.pptx | folder> [--variant <axis>=<option>,...]
-           [--all-variants] [--embed-fonts used|all]
+           [--all-variants] [--embed-fonts used|all] [--saved-at <time>]
                Write the deck whose entry is <deck-folder>/deck.tsx as a PPTX.
                Text is measured in the app font set in $TYPECORE_FONTS
                (TypeCORE's scripts/fetch-fonts.py fetches it), or by estimate without it. An error
@@ -71,7 +72,11 @@ COMMANDS
                folder; a folder takes <deck> (<option label> · ...).pptx.
                --embed-fonts embeds the faces the text uses, only the characters it
                uses or every character (the deck config's embedFonts otherwise); a
-               face its licence refuses, or no font holds, is a warning
+               face its licence refuses, or no font holds, is a warning. The
+               file says when it was saved: the time of the run, so two runs write
+               different bytes, or the one --saved-at gives, in UTC to the second
+               (2026-01-02T03:04:05Z) and in no other form, with which the same deck
+               always gives the same file
     import <in.pptx> <deck-folder> [--literal | --strict | --applied] [--template]
            [--settings <file.json>] [--drop-proofing] [--theme-colours]
            [--merge-cards] [--drop-names]

@@ -13,11 +13,13 @@ use typeslides_doc::PRESENTATION_VARIANTS;
 use typeslides_doc::variants_report;
 use typeslides_doc::{
     DeckConfig, DeckModel, ENTRY, EmbedFonts, VariantSelection, build_variant, deck_config,
-    export_name, write_pptx, write_pptx_embedding,
+    export_name, write_pptx_at, write_pptx_embedding,
 };
+use typeslides_pptx::SavedAt;
 
 use crate::args::{Args, deck, print_json, usage, write_output};
 use crate::fonts::{app_fonts, installed_warnings};
+use crate::saved_at::{OPTION, saved_at};
 
 /// The selection `--variant` names; every default without it.
 pub fn selection_of(command: &str, args: &Args) -> Result<VariantSelection, ExitCode> {
@@ -28,9 +30,13 @@ pub fn selection_of(command: &str, args: &Args) -> Result<VariantSelection, Exit
 }
 
 /// `typeslides export <deck-folder> <out.pptx | folder> [--variant <axis>=<option>,...] [--all-variants]
-/// [--embed-fonts used|all]`.
+/// [--embed-fonts used|all] [--saved-at <time>]`.
 pub fn export(args: &[String]) -> ExitCode {
-    let args = match Args::parse(args, &["--variant", "--embed-fonts"], &["--all-variants"]) {
+    let args = match Args::parse(
+        args,
+        &["--variant", "--embed-fonts", OPTION],
+        &["--all-variants"],
+    ) {
         Ok(a) => a,
         Err(e) => return usage("export", &e),
     };
@@ -58,6 +64,15 @@ pub fn export(args: &[String]) -> ExitCode {
         Ok(e) => e,
         Err(code) => return code,
     };
+    let at = match saved_at(args.value(OPTION)) {
+        Ok(at) => at,
+        Err(given) => {
+            let why = format!(
+                "{OPTION} takes a time in UTC to the second, 2026-01-02T03:04:05Z, not `{given}`"
+            );
+            return usage("export", &why);
+        }
+    };
     let deck_name = Path::new(folder)
         .canonicalize()
         .ok()
@@ -79,7 +94,7 @@ pub fn export(args: &[String]) -> ExitCode {
                 &files,
                 fonts.as_ref(),
                 &chosen,
-                embed,
+                (embed, at),
                 Path::new(folder),
                 &target,
             ) != ExitCode::SUCCESS;
@@ -107,7 +122,7 @@ pub fn export(args: &[String]) -> ExitCode {
         &files,
         fonts.as_ref(),
         &selection,
-        embed,
+        (embed, at),
         Path::new(folder),
         &target,
     )
@@ -138,13 +153,13 @@ fn settings(files: &Files) -> Result<VariantChoices, String> {
         .map_err(|d| d.to_string())
 }
 
-/// Builds the deck in `selection` and writes it to `target`; what does not refuse the build is
-/// reported on stderr.
+/// Builds the deck in `selection` and writes it to `target` with the faces `embed` says, saved at
+/// `at`; what does not refuse the build is reported on stderr.
 fn write_one(
     files: &Files,
     fonts: Option<&Arc<AppFonts>>,
     selection: &VariantSelection,
-    embed: Option<EmbedFonts>,
+    (embed, at): (Option<EmbedFonts>, SavedAt),
     deck: &Path,
     target: &Path,
 ) -> ExitCode {
@@ -168,8 +183,8 @@ fn write_one(
         eprintln!("typeslides export{named}: warning: {line}");
     }
     let written = match embed {
-        Some(mode) => write_pptx_embedding(&built, files, fonts, mode).map(|(e, _)| e),
-        None => write_pptx(&built),
+        Some(mode) => write_pptx_embedding(&built, files, fonts, mode, Some(at)).map(|(e, _)| e),
+        None => write_pptx_at(&built, Some(at)),
     };
     let exported = match written {
         Ok(e) => e,
