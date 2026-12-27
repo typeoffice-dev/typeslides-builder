@@ -14,6 +14,8 @@
 //! opened; a program, a macro and an OLE verb are actions a viewer never
 //! runs, so they never become a URL.
 
+use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::HashMap;
 use std::num::NonZeroU32;
 
 use typecore_draw::{Jump, Link, Run};
@@ -105,59 +107,129 @@ fn run(action: &str) -> Option<Run> {
     None
 }
 
-/// Where `link` goes, its relationship found in `rels`; `None` for a link
-/// naming no target the drawing can carry (an action other than a show
-/// jump with no relationship, an empty URL, a slide the deck does not
-/// hold).
-pub(crate) fn link(link: &a::Hyperlink, rels: &[Relationship], deck: &Deck) -> Option<Link> {
-    let action = link.action.as_deref().unwrap_or_default();
-    if let Some(jump) = show_jump(action).or_else(|| custom_show(action)) {
-        return Some(Link::Internal(jump));
-    }
-    if let Some(run) = run(action) {
-        return Some(Link::Run(run));
-    }
-    let rel = rels
-        .iter()
-        .find(|r| Some(r.id.as_str()) == link.r_id.as_deref());
-    let Some(rel) = rel else {
-        return slide_number(action, deck);
-    };
-    match &rel.target {
-        RelTarget::Product(ProductTarget::Unit(key)) => {
-            let position = deck.slides.iter().position(|s| &s.key == key)?;
-            let number = NonZeroU32::new(u32::try_from(position + 1).ok()?)?;
-            Some(Link::Internal(Jump::Part(number)))
+/// The links of a drawing whose relationship and slide are looked for by going through the lists:
+/// for so few, that costs less than putting the lists in order does.
+const LINKS_WALKED: usize = 16;
+
+/// A list of relationships by where it stands and its length.
+type ListAt = (*const Relationship, usize);
+
+/// Where the links of a deck go, for one drawing of it. From the link after [`LINKS_WALKED`] on, the
+/// relationships of each part whose links are asked for are put in the order of their ids once, and
+/// the slides are read into a map by key once, so that what a drawing's links cost does not grow
+/// with their number times the relationships and the slides.
+pub(crate) struct LinkIndex<'d> {
+    deck: &'d Deck,
+    /// The links asked for so far that name a relationship.
+    asked: Cell<usize>,
+    /// The number of each slide by its key, the first of two with one key.
+    slides: OnceCell<HashMap<&'d str, NonZeroU32>>,
+    /// The places of a list's relationships in the order of their ids, those with one id in the
+    /// order they stand in. The lists asked about are the deck's own, which stands unchanged as
+    /// long as it is borrowed here, so no other list comes to stand in the place of one.
+    rels: RefCell<HashMap<ListAt, Vec<usize>>>,
+}
+
+impl<'d> LinkIndex<'d> {
+    pub(crate) fn of(deck: &'d Deck) -> Self {
+        Self {
+            deck,
+            asked: Cell::new(0),
+            slides: OnceCell::new(),
+            rels: RefCell::default(),
         }
-        RelTarget::External(url) | RelTarget::Asset(url) | RelTarget::Internal(url) => {
-            if url.is_empty() {
-                return None;
+    }
+
+    /// Whether the links asked for so far are few enough to go through the lists for each.
+    fn walks(&self) -> bool {
+        self.asked.get() <= LINKS_WALKED
+    }
+
+    /// The first relationship of `rels` whose id is `id`.
+    fn relationship<'r>(&self, rels: &'r [Relationship], id: &str) -> Option<&'r Relationship> {
+        self.asked.set(self.asked.get().saturating_add(1));
+        if self.walks() {
+            return rels.iter().find(|rel| rel.id == id);
+        }
+        let mut lists = self.rels.borrow_mut();
+        let by_id = lists.entry((rels.as_ptr(), rels.len())).or_insert_with(|| {
+            let mut places: Vec<usize> = (0..rels.len()).collect();
+            places.sort_by(|a, b| rels[*a].id.cmp(&rels[*b].id));
+            places
+        });
+        let first = by_id.partition_point(|place| rels[*place].id.as_str() < id);
+        let found = &rels[*by_id.get(first)?];
+        (found.id == id).then_some(found)
+    }
+
+    /// The number of the first slide whose key is `key`.
+    fn slide(&self, key: &str) -> Option<NonZeroU32> {
+        let numbered = || (1..).map_while(NonZeroU32::new).zip(&self.deck.slides);
+        if self.walks() {
+            return numbered().find_map(|(number, slide)| (slide.key == key).then_some(number));
+        }
+        let slides = self.slides.get_or_init(|| {
+            let mut numbers = HashMap::with_capacity(self.deck.slides.len());
+            for (number, slide) in numbered() {
+                numbers.entry(slide.key.as_str()).or_insert(number);
             }
-            let url = url.clone();
-            Some(if action == "ppaction://program" {
-                Link::Run(Run::Program(url))
-            } else if action == "ppaction://hlinkfile" {
-                Link::File(url)
-            } else if action.starts_with("ppaction://hlinkpres") {
-                let slide = query(action, "slideindex")
-                    .and_then(|n| n.trim().parse::<u32>().ok())
-                    .and_then(NonZeroU32::new);
-                // PowerPoint writes the slide after the path too (`other.pptx#-1,2,`): the
-                // file is the part before it.
-                let path = url.split('#').next().unwrap_or_default().to_owned();
-                if path.is_empty() {
+            numbers
+        });
+        slides.get(key).copied()
+    }
+
+    /// Where `link` goes, its relationship found in `rels`, a list of the deck's; `None` for a
+    /// link naming no target the drawing can carry (an action other than a show jump with no
+    /// relationship, an empty URL, a slide the deck does not hold).
+    pub(crate) fn link(&self, link: &a::Hyperlink, rels: &[Relationship]) -> Option<Link> {
+        let action = link.action.as_deref().unwrap_or_default();
+        if let Some(jump) = show_jump(action).or_else(|| custom_show(action)) {
+            return Some(Link::Internal(jump));
+        }
+        if let Some(run) = run(action) {
+            return Some(Link::Run(run));
+        }
+        let rel = link
+            .r_id
+            .as_deref()
+            .and_then(|id| self.relationship(rels, id));
+        let Some(rel) = rel else {
+            return slide_number(action, self.deck);
+        };
+        match &rel.target {
+            RelTarget::Product(ProductTarget::Unit(key)) => {
+                Some(Link::Internal(Jump::Part(self.slide(key)?)))
+            }
+            RelTarget::External(url) | RelTarget::Asset(url) | RelTarget::Internal(url) => {
+                if url.is_empty() {
                     return None;
                 }
-                Link::Document { path, part: slide }
-            } else {
-                Link::Url(url)
-            })
+                let url = url.clone();
+                Some(if action == "ppaction://program" {
+                    Link::Run(Run::Program(url))
+                } else if action == "ppaction://hlinkfile" {
+                    Link::File(url)
+                } else if action.starts_with("ppaction://hlinkpres") {
+                    let slide = query(action, "slideindex")
+                        .and_then(|n| n.trim().parse::<u32>().ok())
+                        .and_then(NonZeroU32::new);
+                    // PowerPoint writes the slide after the path too (`other.pptx#-1,2,`): the
+                    // file is the part before it.
+                    let path = url.split('#').next().unwrap_or_default().to_owned();
+                    if path.is_empty() {
+                        return None;
+                    }
+                    Link::Document { path, part: slide }
+                } else {
+                    Link::Url(url)
+                })
+            }
+            RelTarget::Chart(_)
+            | RelTarget::ExtendedChart(_)
+            | RelTarget::Workbook
+            | RelTarget::Diagram(_)
+            | RelTarget::Product(ProductTarget::Part(_)) => None,
         }
-        RelTarget::Chart(_)
-        | RelTarget::ExtendedChart(_)
-        | RelTarget::Workbook
-        | RelTarget::Diagram(_)
-        | RelTarget::Product(ProductTarget::Part(_)) => None,
     }
 }
 
@@ -167,6 +239,10 @@ mod tests {
     use typeslides_model::deck::Slide;
 
     use super::*;
+
+    fn link(link: &a::Hyperlink, rels: &[Relationship], deck: &Deck) -> Option<Link> {
+        LinkIndex::of(deck).link(link, rels)
+    }
 
     fn hyperlink(r_id: Option<&str>, action: Option<&str>) -> a::Hyperlink {
         a::Hyperlink {
@@ -406,5 +482,89 @@ mod tests {
         assert_eq!(link(&hyperlink(Some("r4"), None), &rels, &deck()), None);
         assert_eq!(link(&hyperlink(Some("r9"), None), &rels, &deck()), None);
         assert_eq!(link(&hyperlink(None, None), &[], &deck()), None);
+    }
+
+    fn url(id: &str, url: &str) -> Relationship {
+        rel(id, RelTarget::External(url.to_owned()))
+    }
+
+    fn unit(id: &str, key: &str) -> Relationship {
+        rel(id, RelTarget::Product(ProductTarget::Unit(key.to_owned())))
+    }
+
+    #[test]
+    fn the_first_of_two_relationships_with_one_id_is_followed() {
+        let rels = [
+            url("r9", "https://nine.example"),
+            url("r1", ""),
+            url("r5", "https://five.example"),
+            url("r1", "https://one.example"),
+            unit("r5", "a"),
+            url("", "https://empty.example"),
+        ];
+        let deck = deck();
+        let index = LinkIndex::of(&deck);
+        let to = |id: Option<&str>| index.link(&hyperlink(id, None), &rels);
+        let web = |url: &str| Some(Link::Url(url.to_owned()));
+        for _ in 0..=LINKS_WALKED {
+            assert_eq!(to(Some("r9")), web("https://nine.example"));
+            assert_eq!(to(Some("r5")), web("https://five.example"));
+            assert_eq!(to(Some("r1")), None, "the first of them states no address");
+            assert_eq!(to(Some("")), web("https://empty.example"));
+            for id in ["r", "r2", "r99", "R9", "s"] {
+                assert_eq!(to(Some(id)), None, "no relationship is {id}");
+            }
+            assert_eq!(to(None), None);
+        }
+    }
+
+    #[test]
+    fn an_id_is_looked_for_in_the_list_it_is_asked_of() {
+        let deck = deck();
+        let index = LinkIndex::of(&deck);
+        let lists = [
+            vec![url("r1", "https://slide.example")],
+            vec![url("r1", "https://layout.example"), unit("r2", "b")],
+            Vec::new(),
+        ];
+        let jump = hyperlink(Some("r2"), Some("ppaction://hlinksldjump?num=1"));
+        let of = |list: usize| {
+            [&hyperlink(Some("r1"), None), &jump].map(|stated| index.link(stated, &lists[list]))
+        };
+        let web = |url: &str| Some(Link::Url(url.to_owned()));
+        let slide = |n| Some(Link::Internal(Jump::Part(NonZeroU32::new(n)?)));
+        for _ in 0..=LINKS_WALKED {
+            assert_eq!(of(0), [web("https://slide.example"), slide(1)]);
+            assert_eq!(of(1), [web("https://layout.example"), slide(2)]);
+            assert_eq!(of(2), [None, slide(1)]);
+        }
+    }
+
+    #[test]
+    fn a_key_two_slides_have_names_the_first_of_them() {
+        let mut deck = deck();
+        let again = deck.slides[1].clone();
+        deck.slides.push(again);
+        let index = LinkIndex::of(&deck);
+        let rels = [
+            unit("a", "a"),
+            unit("b", "b"),
+            unit("c", "c"),
+            unit("d", "d"),
+        ];
+        let slide = |n| Some(Link::Internal(Jump::Part(NonZeroU32::new(n)?)));
+        for _ in 0..=LINKS_WALKED {
+            let numbers =
+                ["a", "b", "c", "d"].map(|id| index.link(&hyperlink(Some(id), None), &rels));
+            assert_eq!(numbers, [slide(1), slide(2), slide(3), None]);
+        }
+    }
+
+    #[test]
+    fn an_address_that_runs_code_is_answered_as_it_is_stated() {
+        let rels = [url("r1", "javascript:alert(1)")];
+        let deck = deck();
+        let to = link(&hyperlink(Some("r1"), None), &rels, &deck);
+        assert_eq!(to, Some(Link::Url("javascript:alert(1)".to_owned())));
     }
 }

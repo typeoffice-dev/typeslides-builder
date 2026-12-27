@@ -274,7 +274,7 @@ pub(crate) fn draw(
         .palette()?;
     let frame_shapes = slide_frame_shapes(deck, index)?;
     let walker = Walker::new(Some(&frame_shapes), options);
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let mut r = deck_renderer(
         deck,
         &resources,
@@ -325,7 +325,7 @@ fn draw_layout(
     let scope = Scope::layout(deck, master, layout).map_err(resolve_failure)?;
     // A gallery draws a layout with no slide's frames converted.
     let walker = Walker::new(None, options);
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let mut r = deck_renderer(
         deck,
         &resources,
@@ -449,7 +449,7 @@ pub(crate) fn slide_frame_shapes(
     index: usize,
 ) -> Result<FrameDrawings<'_>, RenderError> {
     let mut frame_shapes = FrameDrawings::default();
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     for (shown, part, c_sld) in &slide_trees(deck, index)? {
         let tree = c_sld.filter(|_| *shown).and_then(|c| c.sp_tree.as_deref());
         if let Some(tree) = tree {

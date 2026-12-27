@@ -251,7 +251,7 @@ fn draw_outline<'a>(
             .then_some(&recolour as &dyn Fn(TextAt, ResolvedColor) -> ResolvedColor),
         ..ElementStyle::default()
     };
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let mut r = deck_renderer(
         deck,
         &resources,

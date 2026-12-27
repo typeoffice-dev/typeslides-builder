@@ -79,7 +79,7 @@ pub fn render_notes_pane(
         return Ok(drawn);
     }
     let scope = Scope::slide(deck, index).map_err(resolve_failure)?;
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let r = deck_renderer(
         deck,
         &resources,
@@ -172,7 +172,7 @@ fn draw_pane<'a>(
             .then_some(&recolour as &dyn Fn(TextAt, ResolvedColor) -> ResolvedColor),
         ..ElementStyle::default()
     };
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let mut r = deck_renderer(
         deck,
         &resources,

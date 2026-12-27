@@ -70,7 +70,7 @@ pub(super) fn page(
     let scope = Scope::handout_master_of(deck, master);
     let c_sld = master.master.c_sld.as_deref();
     let tree = c_sld.and_then(|c| c.sp_tree.as_deref());
-    let resources = DeckResources(deck);
+    let resources = DeckResources::of(deck);
     let mut master_shapes = FrameDrawings::default();
     if let Some(tree) = tree {
         master_shapes.collect(&resources, &scope, &master.rels, tree);
