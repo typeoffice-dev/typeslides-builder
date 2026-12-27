@@ -28,6 +28,7 @@ mod play;
 mod presets;
 mod props;
 mod read;
+pub(crate) mod saved;
 pub(super) mod sequence;
 #[cfg(test)]
 mod tests;

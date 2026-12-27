@@ -2,14 +2,16 @@
 //! structure tables, its codes, its writing rules and its reference tables.
 
 use typecore_model::relationship::RelKind;
+use typecore_ooxml::TypeBinding;
 use typecore_registry::{
-    ElementTypeNames, NonVisualPaths, PRESENTATION_CODES, ProductComponents, ProductWriting,
-    StatedRelKind, Units,
+    ElementTypeNames, Node, NonVisualPaths, PRESENTATION_CODES, ProductComponents, ProductWriting,
+    Prop, StatedRelKind, Units,
 };
 use typeslides_model::deck::{INK_ACTION_RELATIONSHIP, SLIDE_RELATIONSHIP};
 use typeslides_model::facets::PRESENTATION_FACETS;
 use typeslides_model::schema::{self, PRESENTATION_EXTENSIONS};
 
+use crate::library::saved_timing;
 use crate::{
     ALIASES, CHILD_WRAPS, PACKAGE_WRITER_SETS, PRESENTATION_REL_ATTRIBUTES,
     PRESENTATION_SHAPE_REFERENCES, RESERVED_NAMES, TEXT_SLOTS, WRAP_PROPS, convenience, tags,
@@ -76,7 +78,7 @@ pub const PRESENTATION_COMPONENTS: ProductComponents = ProductComponents {
         sketch_requested: convenience::sketch_requested,
         write_sketch_path: convenience::write_sketch_path,
         authored_defaults: convenience::authored_defaults,
-        fold_alternate: transition::fold,
+        fold_alternate,
         part_attributes: &[("p:CT_TagsData", "r:id")],
         write_part: tags::write_tag_list,
         new_parts: tags::new_parts,
@@ -89,6 +91,11 @@ pub const PRESENTATION_COMPONENTS: ProductComponents = ProductComponents {
     units: Some(SLIDE_UNITS),
     element_path_example: "Presentation[0]/Section[1]/Slide[\"intro\"]",
 };
+
+/// The prop alternate content of a part stands for: its transition or its timing.
+fn fold_alternate(ty: &TypeBinding, node: &Node) -> Option<(String, Prop)> {
+    transition::fold(ty, node).or_else(|| saved_timing::fold(ty, node))
+}
 
 /// What a content part's reference states before an ink action file's path: the strokes of a
 /// recording, which PowerPoint relates by the inkAction type (playback.md 「녹음한 잉크」).

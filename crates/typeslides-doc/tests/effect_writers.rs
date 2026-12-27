@@ -3,13 +3,16 @@
 //! sequences a click on a shape starts written among the slide's own effects, and the effects a
 //! narration, its strokes and a picture with a sound add to them.
 
+use std::io::{Cursor, Read};
+
 use crate::common;
 
 use common::plan_deck::{PLAN, quarterly};
 use typecore_doc::Files;
 use typeslides_author::edit::{AnimateSource, animate_source, sequence};
-use typeslides_doc::{Code, DeckModel, ENTRY, build};
+use typeslides_doc::{Code, DeckModel, ENTRY, build, export_pptx};
 use typeslides_model::effects::{EffectRow, Trigger, slide_rows};
+use zip::ZipArchive;
 
 /// Shapes with text of their own, one with a fill, and a picture that plays a sound.
 const SHAPES: &str = r#"
@@ -151,6 +154,42 @@ fn effects_of_a_bookmark_are_written_by_the_children_that_name_it() {
     };
     assert_eq!(rows[2].trigger, mark("Here"));
     assert_eq!(rows[5].trigger, mark("There"));
+}
+
+/// PowerPoint 16.114 saves such a timing beside one without what the bookmark starts.
+#[test]
+fn a_file_holds_the_rest_of_the_effects_for_readers_without_bookmarks() {
+    let files = deck(&format!(
+        r#"{RAIN}
+      <Animate>
+        <Spin target="note" />
+        <Fade target="button" trigger={{{{ media: "rain", bookmark: "Here" }}}} />
+      </Animate>"#,
+    ));
+    let bytes = export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let mut zip = ZipArchive::new(Cursor::new(bytes)).unwrap();
+    let mut found = 0;
+    for i in 0..zip.len() {
+        let mut part = zip.by_index(i).unwrap();
+        let mut xml = String::new();
+        let name = part.name().expect("a UTF-8 name").into_owned();
+        let slide = name.starts_with("ppt/slides/slide");
+        if !slide || part.read_to_string(&mut xml).is_err() || !xml.contains("bmkTgt") {
+            continue;
+        }
+        found += 1;
+        let (choice, fallback) = xml.split_once("<mc:Fallback>").expect("a fallback");
+        assert!(choice.contains(r#"Requires="p14""#), "{choice}");
+        assert_eq!(choice.matches("<p14:bmkTgt ").count(), 2, "{choice}");
+        assert!(!fallback.contains("bmkTgt"), "{fallback}");
+        for played in ["<p:animRot", "<p:audio"] {
+            assert!(
+                choice.contains(played) && fallback.contains(played),
+                "{xml}"
+            );
+        }
+    }
+    assert_eq!(found, 1);
 }
 
 #[test]

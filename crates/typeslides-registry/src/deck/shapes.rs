@@ -4,6 +4,7 @@ use typecore_model::relationship::ProductTarget;
 use typecore_registry::Bakes;
 
 use super::*;
+use crate::library::saved_timing;
 use crate::transition;
 
 impl Builder<'_> {
@@ -77,6 +78,24 @@ impl Builder<'_> {
         self.registry.part_own(ct, n)
     }
 
+    /// The timing of a slide in the form PowerPoint saves it in.
+    pub(super) fn saved_timing(&self, timing: Node) -> Node {
+        let ty = self.registry.type_of("p:CT_Slide");
+        let alternate = ty
+            .as_ref()
+            .and_then(saved_timing::field)
+            .filter(|_| timing.children.is_empty())
+            .and_then(|name| saved_timing::alternate(&name, &Prop::Object(timing.props.clone())));
+        match alternate {
+            Some(mut alternate) => {
+                alternate.source = timing.source;
+                alternate.path = timing.path;
+                alternate
+            }
+            None => timing,
+        }
+    }
+
     /// A slide-like part's node: its own props, and `cSld` around a shape tree holding
     /// `shapes`.
     pub(super) fn with_shape_tree(
@@ -125,6 +144,15 @@ impl Builder<'_> {
                 }
                 transition::Written::Alternate(alternate) => own.push(Child::from(alternate)),
             }
+        }
+        // So does a timing a bookmark starts effects of.
+        if let Some(name) = part_type.as_ref().and_then(saved_timing::field)
+            && let Some(alternate) = props
+                .get(&name)
+                .and_then(|value| saved_timing::alternate(&name, value))
+        {
+            props.remove(&name);
+            own.push(Child::from(alternate));
         }
         let mut csld_props = match props.remove("cSld") {
             Some(Prop::Object(o)) => o,

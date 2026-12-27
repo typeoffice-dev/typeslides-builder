@@ -260,7 +260,7 @@ fn refers_to_node(value: &Prop) -> bool {
 }
 
 /// Takes the number out of every time node under `value`.
-fn unnumber(value: &mut Prop) {
+pub(super) fn unnumber(value: &mut Prop) {
     match value {
         Prop::Object(o) => {
             for (k, v) in o.iter_mut() {
@@ -288,7 +288,7 @@ fn strip_id(value: &mut Prop) {
 /// Whether two time nodes write the same: a field that may repeat is a list or its one
 /// element, a time node list names its kinds or lists its choices, and a number may be stated
 /// as text or as a percent.
-fn same(a: &Prop, b: &Prop) -> bool {
+pub(super) fn same(a: &Prop, b: &Prop) -> bool {
     match (one(a), one(b)) {
         (Prop::Object(a), Prop::Object(b)) => {
             a.len() == b.len()

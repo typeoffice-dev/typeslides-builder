@@ -10,6 +10,7 @@ use typecore_registry::diagnostic::{Code, Diagnostic};
 use typecore_registry::node::{Child, Node, Prop, object};
 
 mod emphases;
+mod saved;
 mod text_builds;
 
 fn registry() -> Registry {

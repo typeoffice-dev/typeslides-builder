@@ -316,7 +316,7 @@ impl Builder<'_> {
         let timing =
             self.timing_with_media(&sounds, recorded, &key, timing, component, timing_prop);
         if let Some(timing) = timing {
-            tree.children.push(Child::from(timing));
+            tree.children.push(Child::from(self.saved_timing(timing)));
         }
         let (mut slide, rels): (p::Slide, _) =
             self.part("p:CT_Slide", "p:sld", &tree, &format!("slide:{key}"));

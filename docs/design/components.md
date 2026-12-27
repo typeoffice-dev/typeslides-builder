@@ -539,6 +539,9 @@ PowerPoint가 같은 슬라이드를 저장한 결과와 같은지 비교한다.
 `trigger`가 있는 효과는 주 시퀀스가 아니라 그 트리거의 시퀀스(`nodeType="interactiveSeq"`)에서
 재생한다. 트리거 시퀀스는 도형마다, 책갈피마다 하나이고, 효과가 처음 적힌 차례대로 주 시퀀스 다음에 쓴다.
 `withPrevious`와 `afterPrevious`의 이전 효과는 같은 시퀀스에서 바로 앞에 적힌 효과다.
+책갈피의 트리거 시퀀스가 있는 타이밍은 PowerPoint와 같이 `mc:AlternateContent`로 쓴다. `mc:Choice`(`Requires="p14"`)에는
+타이밍 전체를 쓰고, `mc:Fallback`에는 책갈피의 시퀀스와 그 효과의 빌드를 뺀 타이밍을 시간 노드의 번호를 바꾸지 않고
+쓴다(PowerPoint 16.114 측정). 가져올 때 이 형태는 `mc:Choice`의 타이밍으로 읽고, `mc:Fallback`이 다르면 `AlternateContent`로 둔다.
 
 `afterPrevious` 효과는 앞 시작 묶음이 끝나는 시점에 시작하는 새 시작 묶음을 연다. 시작 묶음은 가장 늦게
 끝나는 효과와 함께 끝난다. 효과가 끝나는 시점은 `지연 + 한 번 재생하는 길이 × 재생 횟수`이고,
