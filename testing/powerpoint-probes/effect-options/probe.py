@@ -196,7 +196,7 @@ def main(work):
         if not powerpoint.launch():
             print("FAILED: PowerPoint did not start")
             return 2
-        ppt.refuse_if_blocked(source, saved)
+        ppt.refuse_if_blocked(source, os.path.basename(saved))
         ppt.watch(source)
         ppt.watch(saved)
         if os.path.exists(saved):

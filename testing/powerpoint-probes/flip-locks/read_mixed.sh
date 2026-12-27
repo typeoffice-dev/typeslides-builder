@@ -10,7 +10,7 @@ typeslides_ppt_lock "$@"
 out="$(cd "$here/../../.." && pwd)/target/probes/flip-locks"
 deck="flip-locks.pptx"
 [ "$(osascript -e 'return application "Microsoft PowerPoint" is running')" = "true" ] || exit 2
-typeslides_ppt_refuse_if_blocked "$deck" || exit 3
+typeslides_ppt_refuse_if_blocked "$out/$deck" || exit 3
 typeslides_ppt_watch "$deck"
 osascript -e "tell application \"Microsoft PowerPoint\" to open POSIX file \"$out/$deck\"" || { osascript "$probes/cancel-dialog.applescript"; exit 1; }
 for _ in $(seq 1 40); do

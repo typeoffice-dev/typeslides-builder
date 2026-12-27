@@ -18,7 +18,7 @@ for deck in "$dir"/variants/*.pptx; do
     . "$TYPESLIDES_PPT_LIB/powerpoint.sh"
     typeslides_ppt_lock
     typeslides_ppt_launch
-    typeslides_ppt_refuse_if_blocked "$(basename "$2")" "$(basename "$3")" || exit 3
+    typeslides_ppt_refuse_if_blocked "$2" "$(basename "$3")" || exit 3
     typeslides_ppt_watch "$(basename "$2")" "$(basename "$3")"
     out=$(mktemp)
     TYPESLIDES_PPT_PENDING_OUTPUT="$3" typeslides_ppt_osascript 120 "$out" "$1" "$2" "$3" "$4"

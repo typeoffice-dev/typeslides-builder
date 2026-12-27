@@ -18,7 +18,7 @@ for name in "$@"; do
     typeslides_ppt_launch
     open=$(osascript -e "tell application \"Microsoft PowerPoint\" to return name of every presentation")
     case "$open" in ""|"missing value") ;; *) echo "REFUSED: open presentations: $open"; exit 3;; esac
-    typeslides_ppt_refuse_if_blocked "$(basename "$deck")" || exit 3
+    typeslides_ppt_refuse_if_blocked "$deck" || exit 3
     typeslides_ppt_watch "$(basename "$deck")"
     typeslides_ppt_osascript 150 "$deck.out" "$here/save.applescript" "$deck"
     cat "$deck.out"

@@ -20,7 +20,7 @@ captures="$2"
 name="$(basename "$deck")"
 mkdir -p "$captures"
 typeslides_ppt_launch
-typeslides_ppt_refuse_if_blocked "$name" || exit 3
+typeslides_ppt_refuse_if_blocked "$deck" || exit 3
 typeslides_ppt_watch "$name"
 modal() { osascript "$here/../hidden-modal.applescript" 2>/dev/null; }
 # The same of a presentation that has opened: a PowerPoint busy drawing it may be slow to answer.

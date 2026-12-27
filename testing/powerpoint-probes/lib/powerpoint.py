@@ -356,9 +356,15 @@ def dialog(exclude: list[str] = ()) -> str:
 
 
 def blocked(decks: list[str] = ()) -> str:
-    """Why PowerPoint cannot take `decks` now: a dialog already up, modal with no dialog listed
-    (../hidden-modal.applescript), or a presentation of one of `decks` already open (it would be
-    taken for the deck about to open, and it is not this script's to close); "" when it can."""
+    """Why PowerPoint cannot take `decks` (file names or paths) now: a path no file stands at
+    (PowerPoint answers such an open with an alert that holds back every later open), a dialog
+    already up, modal with no dialog listed (../hidden-modal.applescript), or a presentation of
+    one of `decks` already open (it would be taken for the deck about to open, and it is not this
+    script's to close); "" when it can."""
+    absent = [deck for deck in decks if os.path.dirname(deck) and not os.path.isfile(deck)]
+    if absent:
+        return f"no file at {', '.join(absent)}"
+    decks = [os.path.basename(deck) for deck in decks]
     seen = dialog(decks)
     if seen == "UNREADABLE":
         return "System Events did not answer about PowerPoint's windows"
@@ -379,7 +385,7 @@ def blocked(decks: list[str] = ()) -> str:
         if names is None:
             return "PowerPoint does not answer about its presentations"
         for name in names:
-            if names_any(name, list(decks)):
+            if names_any(name, decks):
                 return f"a presentation named {name} is already open"
     return ""
 
@@ -538,9 +544,10 @@ class Session:
             self.decks.append(name)
 
     def refuse_if_blocked(self, *decks: str) -> None:
-        """Ends the script with BLOCKED (status 3) when PowerPoint cannot take `decks` (file names
-        or paths) now; call it before opening them."""
-        reason = blocked([*self.decks, *(os.path.basename(d) for d in decks)])
+        """Ends the script with BLOCKED (status 3) when PowerPoint cannot take `decks` now; call
+        it before opening them, with the path of a deck to open and the name alone of one that is
+        still to be written."""
+        reason = blocked([*self.decks, *decks])
         if reason:
             print(f"BLOCKED: {reason}", flush=True)
             raise SystemExit(3)

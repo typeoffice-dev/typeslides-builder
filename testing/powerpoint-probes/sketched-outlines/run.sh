@@ -31,7 +31,7 @@ for deck in "${decks[@]}"; do
       . "$TYPESLIDES_PPT_LIB/powerpoint.sh"
       typeslides_ppt_lock
       typeslides_ppt_launch
-      typeslides_ppt_refuse_if_blocked "$4" || exit 3
+      typeslides_ppt_refuse_if_blocked "$2" || exit 3
       typeslides_ppt_watch "$4"
       TYPESLIDES_PPT_PENDING_OUTPUT="$3/saved/$4" typeslides_ppt_osascript 120 "$3/$4.out" \
         "$1/../smartart-drawing/save_copy.applescript" "$2" "$3/saved/$4" "$4" "$4"

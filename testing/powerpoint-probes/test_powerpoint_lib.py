@@ -86,6 +86,15 @@ class Lock(unittest.TestCase):
             self.assertEqual(session.decks, [])
         self.assertTrue(session.close())
 
+    def test_a_deck_at_a_path_no_file_stands_at_is_refused_before_powerpoint_is_asked(self):
+        with tempfile.TemporaryDirectory() as d:
+            deck = os.path.join(d, "deck.pptx")
+            self.assertEqual(powerpoint.blocked([deck]), f"no file at {deck}")
+            r = subprocess.run(
+                ["/bin/bash", "-c", f'. "{LIB}/powerpoint.sh"; typeslides_ppt_refuse_if_blocked "$1"', "_", deck],
+                capture_output=True, text=True, timeout=60, check=False)
+            self.assertEqual((r.returncode, r.stdout.strip()), (3, f"BLOCKED: no file at {deck}"))
+
 
 class Disturbed(unittest.TestCase):
     def refusing(self, folder, times):

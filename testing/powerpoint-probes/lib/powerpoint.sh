@@ -145,13 +145,11 @@ typeslides_ppt_dialog() {
 }
 
 # Prints BLOCKED and returns 3 when PowerPoint cannot take the decks named (and the watched ones)
-# now: a dialog already up, PowerPoint modal, or a presentation of one of them already open.
+# now: a path no file stands at, a dialog already up, PowerPoint modal, or a presentation of one of
+# them already open. A deck to open is named by its path, one still to be written by its name alone.
 typeslides_ppt_refuse_if_blocked() {
-  local said deck names=()
-  for deck in "$@"; do
-    names+=("$(basename "$deck")")
-  done
-  said="$(_typeslides_ppt_with_decks blocked ${names[@]+"${names[@]}"})"
+  local said
+  said="$(_typeslides_ppt_with_decks blocked "$@")"
   if [ -n "$said" ]; then
     echo "$said"
     return 3

@@ -44,7 +44,7 @@ if [ -n "$state" ]; then
   echo "BLOCKED: $state was already up before the open"
   exit 3
 fi
-typeslides_ppt_refuse_if_blocked "$deck" "$copy" || exit 3
+typeslides_ppt_refuse_if_blocked "$deck" "$(basename "$copy")" || exit 3
 typeslides_ppt_watch "$deck" "$copy"
 rm -f -- "$copy"
 out=$(mktemp)
