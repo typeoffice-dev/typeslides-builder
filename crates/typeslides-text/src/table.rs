@@ -12,9 +12,14 @@
 //! SlideGlance 1's `probes/table-rows.pptx`: rows of 80 and 40 px, 80 and 0, 40, 80 and 0,
 //! and three of 0 under an eight-line span all grow only their last row).
 //!
-//! A cell turned by its `vert` (`vert`, `vert270`, `eaVert`, `mongolianVert`) asks for its
-//! top and bottom margins and 2 pt, whatever its words: PowerPoint 16.113 keeps such a row at its
-//! stated height or that, whichever is more, and lays the words down the row
+//! Whatever its words, a row has room for the margins of its cells and 2 pt: in each column the
+//! top margin of the cell that begins in it and the bottom margin of the cell that ends in it.
+//! So a row stated 0 high whose cells all go on over it is 5.6 pt high where one of them ends
+//! (PowerPoint 16.114, measured in a file opened again).
+//!
+//! A cell turned by its `vert` (`vert`, `vert270`, `eaVert`, `mongolianVert`) asks for no more
+//! than that room, whatever its words: PowerPoint 16.113 keeps such a row at its stated height or
+//! that, whichever is more, and lays the words down the row
 //! (`testing/powerpoint-probes/table-vertical-cells`). A `wordArtVert` or `wordArtVertRtl`
 //! cell asks for the same: PowerPoint 16.113.4 for Mac stacks its words in columns as tall
 //! as the cell and never grows its row (`testing/powerpoint-probes/vrt-variants`,
@@ -38,8 +43,8 @@ use typecore_text::body::{MeasureConstraint, MeasureContext, TextRequest};
 /// EMU in a pixel at 96 pixels to the inch.
 const EMU_PER_PX: f64 = 9525.0;
 
-/// What a turned cell asks for besides its top and bottom margins: 2 pt, in EMU.
-const TURNED_CELL_ROOM: f64 = 25_400.0;
+/// The least height of a row besides the margins of its cells: 2 pt, in EMU.
+const LEAST_ROW: f64 = 25_400.0;
 
 /// `a:tcPr`'s margins when it states none, in EMU.
 const DEFAULT_MARGIN_X: i64 = 91_440;
@@ -83,6 +88,9 @@ pub struct CellEdit<'e> {
 pub struct TableSize {
     pub columns: Vec<f64>,
     pub rows: Vec<f64>,
+    /// The height the words of each `a:tc` ask for with its margins, row by row: 0 for words
+    /// turned down the row and for a cell a merge hides.
+    pub needs: Vec<Vec<f64>>,
 }
 
 impl TableSize {
@@ -95,6 +103,44 @@ impl TableSize {
     pub fn height(&self) -> f64 {
         self.rows.iter().sum()
     }
+}
+
+/// What a cell asks of the rows it stands in, in EMU.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CellAsks {
+    /// The first row it stands in, and how many it spans.
+    pub row: usize,
+    pub rows: usize,
+    /// Its top and bottom margins.
+    pub top: f64,
+    pub bottom: f64,
+    /// The height its words take with those margins; 0 for words turned down the row.
+    pub words: f64,
+}
+
+/// How high rows that state the heights `stated` stand with `cells` in them, in EMU: the rule
+/// this module begins with.
+#[must_use]
+pub fn row_heights(stated: &[f64], cells: &[CellAsks]) -> Vec<f64> {
+    let mut rows: Vec<f64> = stated.iter().map(|h| h.max(LEAST_ROW)).collect();
+    let within = |c: &&CellAsks| c.row < stated.len();
+    let last = |c: &CellAsks| (c.row + c.rows).min(stated.len()) - 1;
+    let needed = |c: &CellAsks| c.words.max(c.top + c.bottom + LEAST_ROW);
+    for cell in cells.iter().filter(within) {
+        let (first, last) = (cell.row, last(cell));
+        if first == last {
+            rows[first] = rows[first].max(needed(cell));
+        } else {
+            rows[first] = rows[first].max(cell.top + LEAST_ROW);
+            rows[last] = rows[last].max(cell.bottom + LEAST_ROW);
+        }
+    }
+    for cell in cells.iter().filter(within).filter(|c| c.rows > 1) {
+        let last = last(cell);
+        let have: f64 = rows[cell.row..=last].iter().sum();
+        rows[last] += (needed(cell) - have).max(0.0);
+    }
+    rows
 }
 
 /// How many grid columns or rows a span attribute covers: at least one.
@@ -212,36 +258,34 @@ impl TableGrid {
             _ => self.columns.clone(),
         };
         let span_width = |from: usize, n: usize| -> f64 { columns.iter().skip(from).take(n).sum() };
-        let mut rows: Vec<f64> = self.rows.iter().map(|r| r.height).collect();
-        let mut spanning = Vec::new();
+        let mut asks = Vec::new();
+        let mut needs = Vec::with_capacity(self.rows.len());
         for (r, row) in self.rows.iter().enumerate() {
+            let mut of_row = Vec::with_capacity(row.cells.len());
             for cell in &row.cells {
-                let Some(request) = &cell.request else {
-                    continue;
+                let words = match &cell.request {
+                    Some(request) if !cell.turned => {
+                        cell_height(ctx, request, span_width(cell.column, cell.columns))
+                    }
+                    _ => 0.0,
                 };
-                let needed = if cell.turned {
-                    let ins = request.insets;
-                    (ins.top + ins.bottom) * EMU_PER_PX + TURNED_CELL_ROOM
-                } else {
-                    cell_height(ctx, request, span_width(cell.column, cell.columns))
-                };
-                if cell.rows > 1 {
-                    spanning.push((r, cell.rows, needed));
-                } else if needed > rows[r] {
-                    rows[r] = needed;
-                }
+                of_row.push(words);
+                asks.extend(cell.request.as_ref().map(|request| CellAsks {
+                    row: r,
+                    rows: cell.rows,
+                    top: request.insets.top * EMU_PER_PX,
+                    bottom: request.insets.bottom * EMU_PER_PX,
+                    words,
+                }));
             }
+            needs.push(of_row);
         }
-        for (r, n, needed) in spanning {
-            let last = (r + n).min(rows.len());
-            let have: f64 = rows[r..last].iter().sum();
-            if needed > have
-                && let Some(row) = rows[r..last].last_mut()
-            {
-                *row += needed - have;
-            }
+        let stated: Vec<f64> = self.rows.iter().map(|r| r.height).collect();
+        TableSize {
+            columns,
+            rows: row_heights(&stated, &asks),
+            needs,
         }
-        TableSize { columns, rows }
     }
 }
 
@@ -257,7 +301,7 @@ pub fn empty_cell_body() -> a::TextBody {
 
 /// Whether `a:tcPr@vert` stands a cell's words other than across it: turned a quarter,
 /// or stacked (`wordArtVert`, `wordArtVertRtl`). Such a cell asks its row only for its
-/// margins and [`TURNED_CELL_ROOM`].
+/// margins and [`LEAST_ROW`].
 fn is_turned(tc_pr: Option<&a::TableCellProperties>) -> bool {
     tc_pr
         .and_then(|t| t.vert.as_ref())
