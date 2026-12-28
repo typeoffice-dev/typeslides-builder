@@ -816,7 +816,7 @@ impl Builder<'_> {
         let value: T = match typeslides_model::read_part(xml.as_bytes()) {
             Ok(v) => v,
             Err(e) => {
-                self.finding(Code::PartInvalid, node, format!("{key}: {}", e.0));
+                self.finding(Code::PartInvalid, node, format!("{key}: {}", e.message));
                 return (T::default(), rels);
             }
         };

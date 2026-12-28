@@ -73,6 +73,7 @@ pub use merge::{Base, Merge, MergeError, merge_edit, merge_parts, rewrite_differ
 pub use properties::{Properties, titled_part};
 pub use repair_text::RepairLanguage;
 pub use roots::{ROOT_ELEMENTS, Root};
+pub use typecore_ooxml::{ReadError, ReadFailure};
 
 /// A presentation package: its parts read into the presentation's roots ([`Root`]).
 pub type Package = package::Package<Root>;

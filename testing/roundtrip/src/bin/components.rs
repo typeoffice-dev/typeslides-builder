@@ -122,7 +122,7 @@ fn generic(path: &str) -> String {
 fn check(registry: &Registry, qname: &str, xml: &[u8]) -> Vec<String> {
     let root = match Root::read(qname, xml) {
         None => return vec![format!("{qname} is not a typed root")],
-        Some(Err(e)) => return vec![format!("read: {}", e.0)],
+        Some(Err(e)) => return vec![format!("read: {}", e.message)],
         Some(Ok(root)) => root,
     };
     // What the package writer sets from the deck's structure is no component value.
@@ -152,7 +152,7 @@ fn check(registry: &Registry, qname: &str, xml: &[u8]) -> Vec<String> {
     let back = match Root::read(qname, again.as_bytes()) {
         Some(Ok(back)) => back,
         Some(Err(e)) => {
-            problems.push(format!("read back: {}", e.0));
+            problems.push(format!("read back: {}", e.message));
             return problems;
         }
         None => {

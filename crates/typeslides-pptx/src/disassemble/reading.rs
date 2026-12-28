@@ -1,6 +1,6 @@
 //! The reader over a package: relationships, parts and their roots.
 
-use typecore_package::DrawingRoot;
+use typecore_package::{DrawingRoot, unread};
 
 use typecore_model::assets::AssetSource;
 use typecore_model::relationship::ProductTarget;
@@ -41,6 +41,7 @@ impl<'p> Reading<'p> {
         if in_reference_order(&xml, &mut rels) > LOOKUP_STEPS {
             return Err(DisassembleError::Relationships {
                 part: part.to_string(),
+                failure: ReadFailure::TooLarge,
                 message: format!(
                     "{} relationships are named so often that finding them takes more than \
                      {LOOKUP_STEPS} steps",
@@ -56,6 +57,28 @@ impl<'p> Reading<'p> {
             Some(Content::Typed { root, .. }) => Some(root),
             _ => None,
         }
+    }
+
+    /// What keeps the part `name`, which the package holds as XML, from being read as a part of a
+    /// presentation; `None` for one that is read, and for one that is no such part.
+    pub(super) fn unread(&self, name: &str) -> Option<ReadError> {
+        match self.parts.get(name)? {
+            Content::Xml(xml) => unread::<Root>(xml),
+            Content::Typed { .. } | Content::Binary(_) => None,
+        }
+    }
+
+    /// Why the part `name` does not give the root the deck needs of it.
+    pub(super) fn refused(&self, name: &str) -> DisassembleError {
+        let part = name.to_string();
+        if !self.holds(name) {
+            return DisassembleError::MissingPart(part);
+        }
+        let error = self.unread(name).unwrap_or_else(|| ReadError {
+            failure: ReadFailure::Malformed,
+            message: "its root element is not the one its place in the presentation needs".into(),
+        });
+        DisassembleError::UnreadPart { part, error }
     }
 
     /// The root of the part `name`, to copy into the deck.
@@ -92,6 +115,7 @@ impl<'p> Reading<'p> {
         match self.is_past() {
             true => Err(DisassembleError::Relationships {
                 part: name.to_string(),
+                failure: ReadFailure::TooLarge,
                 message: format!(
                     "relationships make the deck hold more than {AGAIN_BYTES} bytes beyond the \
                      package"
@@ -611,10 +635,12 @@ const AGAIN_LEAST: usize = 256;
 /// The relationships of `part`, read from its relationships part's bytes, with each internal
 /// target resolved to a part name.
 pub(crate) fn parse_rels(part: &str, bytes: &[u8]) -> Result<Vec<RawRel>, DisassembleError> {
-    let error = |message: String| DisassembleError::Relationships {
+    let refused = |failure, message| DisassembleError::Relationships {
         part: part.to_string(),
+        failure,
         message,
     };
+    let error = |message| refused(ReadFailure::Malformed, message);
     let mut reader = Reader::from_reader(bytes);
     let mut buf = Vec::new();
     let mut out = Vec::new();
@@ -641,9 +667,12 @@ pub(crate) fn parse_rels(part: &str, bytes: &[u8]) -> Result<Vec<RawRel>, Disass
                 };
                 targets += target.len();
                 if targets > TARGET_BYTES {
-                    return Err(error(format!(
-                        "the names its targets lead to hold more than {TARGET_BYTES} bytes"
-                    )));
+                    return Err(refused(
+                        ReadFailure::TooLarge,
+                        format!(
+                            "the names its targets lead to hold more than {TARGET_BYTES} bytes"
+                        ),
+                    ));
                 }
                 out.push(RawRel {
                     id: field("Id"),

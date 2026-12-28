@@ -22,11 +22,14 @@ const IMAGE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relat
 const UNKNOWN: &str = "http://example.com/relationships/unknown";
 
 const TYPES: &str = "[Content_Types].xml";
-const SLIDE: &str = "ppt/slides/slide1.xml";
+pub(super) const SLIDE: &str = "ppt/slides/slide1.xml";
 const SLIDE_RELS: &str = "ppt/slides/_rels/slide1.xml.rels";
 
 /// The parts of a deck of one slide, `edit` applied to each part it names.
-fn deck(edits: &[(&str, &dyn Fn(String) -> String)], more: &[(&str, String)]) -> Vec<u8> {
+pub(super) fn deck(
+    edits: &[(&str, &dyn Fn(String) -> String)],
+    more: &[(&str, String)],
+) -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../testing/corpus/decks/python-pptx/test_slides.pptx");
     let mut zip = ZipArchive::new(Cursor::new(fs::read(path).unwrap())).unwrap();

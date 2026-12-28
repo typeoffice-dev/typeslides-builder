@@ -17,6 +17,8 @@ use zip::{CompressionMethod, ZipWriter};
 
 #[path = "read_limits/again.rs"]
 mod again;
+#[path = "read_limits/reasons.rs"]
+mod reasons;
 
 #[global_allocator]
 static ALLOCATOR: Counting = Counting;

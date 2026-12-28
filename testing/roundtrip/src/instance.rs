@@ -21,7 +21,7 @@ pub fn check(qname: &str, xml: &[u8], expected: &[u8], record: &mut Record) -> V
     }
     let root = match typeslides_pptx::Root::read(qname, xml) {
         None => return vec![format!("{qname} is not a typed root")],
-        Some(Err(e)) => return vec![format!("read: {}", e.0)],
+        Some(Err(e)) => return vec![format!("read: {}", e.message)],
         Some(Ok(root)) => root,
     };
     let Some(binding) = schema::bindings().into_iter().find(|b| b.ct == root.ct()) else {
@@ -44,7 +44,7 @@ pub fn check(qname: &str, xml: &[u8], expected: &[u8], record: &mut Record) -> V
 fn check_fragment<T: Element + Bound>(qname: &str, xml: &[u8], expected: &[u8], record: &mut Record) -> Vec<String> {
     let value: T = match typeslides_model::read_part(xml) {
         Ok(v) => v,
-        Err(e) => return vec![format!("read: {}", e.0)],
+        Err(e) => return vec![format!("read: {}", e.message)],
     };
     let mut problems = Vec::new();
     let mut missing = Vec::new();

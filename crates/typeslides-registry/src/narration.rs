@@ -265,7 +265,7 @@ pub fn numbered_in_order(
         }
     }
     out.push_str(&xml[from..]);
-    read_fragment(out.as_bytes()).map_err(|e| e.0)
+    read_fragment(out.as_bytes()).map_err(|e| e.message)
 }
 
 /// Numbers that stand for the shapes a timing names by key while the timing is read on its own:
@@ -425,7 +425,7 @@ pub fn add_recorded_ink(timing: &mut p::SlideTiming, spid: &str) -> Result<(), S
     let group = format!(
         r#"<p:par {NAMESPACES}><p:cTn id="{group}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="{effect}" presetID="59" presetClass="entr" presetSubtype="0" fill="hold" nodeType="withEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:set><p:cBhvr><p:cTn id="{set}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="{command}" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>"#
     );
-    let group: p::TLTimeNodeParallel = read_fragment(group.as_bytes()).map_err(|e| e.0)?;
+    let group: p::TLTimeNodeParallel = read_fragment(group.as_bytes()).map_err(|e| e.message)?;
     let root = root_ctn_mut(timing).ok_or("no timing root")?;
     let main = root
         .child_tn_lst

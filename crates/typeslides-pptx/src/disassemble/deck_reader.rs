@@ -122,7 +122,13 @@ fn disassemble_from(
         .keys
         .insert(presentation_name.clone(), "presentation".into());
     let Some(Root::Presentation(presentation)) = reading.root(&presentation_name) else {
-        return Err(DisassembleError::NoPresentation);
+        return Err(match reading.unread(&presentation_name) {
+            Some(error) => DisassembleError::UnreadPart {
+                part: presentation_name,
+                error,
+            },
+            None => DisassembleError::NoPresentation,
+        });
     };
     let mut presentation = (**presentation).clone();
     if let Some(kind) = reading
@@ -191,7 +197,7 @@ fn disassemble_from(
             )));
         };
         let Some(Root::SlideMaster(master)) = reading.copied(&name)? else {
-            return Err(DisassembleError::MissingPart(name));
+            return Err(reading.refused(&name));
         };
         let mut master = (**master).clone();
         let rels = reading.rels(&name)?;
@@ -215,7 +221,7 @@ fn disassemble_from(
                 )));
             };
             let Some(Root::SlideLayout(layout)) = reading.copied(&layout_name)? else {
-                return Err(DisassembleError::MissingPart(layout_name));
+                return Err(reading.refused(&layout_name));
             };
             let layout = (**layout).clone();
             let layout_rels = reading.rels(&layout_name)?;
@@ -263,7 +269,7 @@ fn disassemble_from(
             return Err(DisassembleError::MissingPart("the notes master".into()));
         };
         let Some(Root::NotesMaster(master)) = reading.root(&name) else {
-            return Err(DisassembleError::MissingPart(name));
+            return Err(reading.refused(&name));
         };
         let master = (**master).clone();
         let rels = reading.rels(&name)?;
@@ -286,7 +292,7 @@ fn disassemble_from(
             return Err(DisassembleError::MissingPart("the handout master".into()));
         };
         let Some(Root::HandoutMaster(master)) = reading.root(&name) else {
-            return Err(DisassembleError::MissingPart(name));
+            return Err(reading.refused(&name));
         };
         let master = (**master).clone();
         let rels = reading.rels(&name)?;
@@ -304,7 +310,7 @@ fn disassemble_from(
     // Slides with their layouts, notes and comments.
     for (name, key) in slide_parts {
         let Some(Root::Slide(slide)) = reading.copied(&name)? else {
-            return Err(DisassembleError::MissingPart(name));
+            return Err(reading.refused(&name));
         };
         let mut slide = (**slide).clone();
         creation_id::move_creation_id(&mut slide);

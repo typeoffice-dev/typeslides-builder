@@ -545,7 +545,7 @@ async fn build(
             Err(e) => b.finding(
                 Code::PartInvalid,
                 root.source.as_ref(),
-                format!("the default notes master: {}", e.0),
+                format!("the default notes master: {}", e.message),
             ),
         }
     }

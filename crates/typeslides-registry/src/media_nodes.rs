@@ -46,7 +46,7 @@ pub(crate) fn play_effect_xml(play: &PlayEffect<'_>) -> String {
 
 /// The node `xml` writes, a `p:par` with its namespaces.
 pub(crate) fn parallel(xml: &str) -> Result<p::TimeNodeListChoiceChoice, String> {
-    let par: p::TLTimeNodeParallel = read_fragment(xml.as_bytes()).map_err(|e| e.0)?;
+    let par: p::TLTimeNodeParallel = read_fragment(xml.as_bytes()).map_err(|e| e.message)?;
     Ok(p::TimeNodeListChoiceChoice::Par(Box::new(par)))
 }
 
@@ -93,7 +93,7 @@ pub(crate) fn add_media_node(
     let audio = format!(
         r#"<p:audio {NAMESPACES}{narration}><p:cMediaNode vol="{volume}"{muted}{slides}{hidden}><p:cTn id="{id}"{repeated} fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cMediaNode></p:audio>"#
     );
-    let audio: p::TLMediaNodeAudio = read_fragment(audio.as_bytes()).map_err(|e| e.0)?;
+    let audio: p::TLMediaNodeAudio = read_fragment(audio.as_bytes()).map_err(|e| e.message)?;
     root_ctn_mut(timing)
         .ok_or("no timing root")?
         .child_tn_lst
@@ -114,7 +114,7 @@ pub(crate) fn main_steps<'t>(
             r#"<p:timing {NAMESPACES}><p:tnLst><p:par><p:cTn id="{}" dur="indefinite" restart="never" nodeType="tmRoot"/></p:par></p:tnLst></p:timing>"#,
             id()
         );
-        let read: p::SlideTiming = read_fragment(root.as_bytes()).map_err(|e| e.0)?;
+        let read: p::SlideTiming = read_fragment(root.as_bytes()).map_err(|e| e.message)?;
         timing.tn_lst = read.tn_lst;
     }
     let has_main = root_children(timing).is_some_and(|c| c.iter().any(is_main_sequence));
@@ -125,7 +125,7 @@ pub(crate) fn main_steps<'t>(
             r#"<p:seq {NAMESPACES} concurrent="1" nextAc="seek"><p:cTn id="{}" dur="indefinite" nodeType="mainSeq"><p:childTnLst/></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>"#,
             id()
         );
-        let seq: p::TLTimeNodeSequence = read_fragment(seq.as_bytes()).map_err(|e| e.0)?;
+        let seq: p::TLTimeNodeSequence = read_fragment(seq.as_bytes()).map_err(|e| e.message)?;
         children
             .choice
             .insert(0, p::TimeNodeListChoiceChoice::Seq(Box::new(seq)));

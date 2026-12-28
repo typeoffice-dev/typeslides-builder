@@ -167,7 +167,7 @@ impl Builder<'_> {
                 v
             }
             Err(e) => {
-                self.finding(Code::PartInvalid, node, format!("{key}: {}", e.0));
+                self.finding(Code::PartInvalid, node, format!("{key}: {}", e.message));
                 T::default()
             }
         }

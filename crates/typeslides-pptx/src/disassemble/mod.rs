@@ -20,7 +20,7 @@ use quick_xml::events::Event;
 use typecore_model::parts::Diagram;
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::a;
-use typecore_ooxml::{Unknown, attribute_value};
+use typecore_ooxml::{ReadError, ReadFailure, Unknown, attribute_value};
 use typeslides_model::deck::{
     CustomXmlItem, Deck, DocumentFile, HandoutMaster, Layout, Master, Notes, NotesMaster,
     PackageKind, PreservedPart, PreservedRel, Slide,
@@ -59,10 +59,16 @@ const DIAGRAM_DRAWING: &str = diagram_drawing::REL;
 pub enum DisassembleError {
     /// The package names no presentation part, or it is not a typed presentation.
     NoPresentation,
-    /// A part the deck's structure needs is missing or not of its type.
+    /// The package lacks a part the deck's structure needs.
     MissingPart(String),
-    /// A relationships part is not readable XML.
-    Relationships { part: String, message: String },
+    /// The package holds a part the deck's structure needs, and the part cannot be read.
+    UnreadPart { part: String, error: ReadError },
+    /// The relationships of a part cannot be read, or lead to more than a deck may hold.
+    Relationships {
+        part: String,
+        failure: ReadFailure,
+        message: String,
+    },
 }
 
 impl fmt::Display for DisassembleError {
@@ -70,7 +76,15 @@ impl fmt::Display for DisassembleError {
         match self {
             DisassembleError::NoPresentation => write!(f, "the package has no presentation"),
             DisassembleError::MissingPart(name) => write!(f, "the package has no part {name}"),
-            DisassembleError::Relationships { part, message } => {
+            DisassembleError::UnreadPart { part, error } => {
+                let what = match error.failure {
+                    ReadFailure::Malformed => "cannot be read",
+                    ReadFailure::TooDeep => "is nested deeper than can be read",
+                    ReadFailure::TooLarge => "holds more than can be read",
+                };
+                write!(f, "{part} {what}: {error}")
+            }
+            DisassembleError::Relationships { part, message, .. } => {
                 write!(f, "{part}: the relationships cannot be read: {message}")
             }
         }

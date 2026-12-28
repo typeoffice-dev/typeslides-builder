@@ -163,7 +163,7 @@ fn page_master_deck(
         DocError::from(DeckError::Read(PptxError::Zip(format!(
             "{}: {}",
             page.component(),
-            e.0
+            e.message
         ))))
     };
     let theme_rels: Vec<Relationship> = match page {

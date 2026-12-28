@@ -180,7 +180,7 @@ mod tests {
             r#"<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree></p:cSld>{transition}</p:sld>"#
         );
         let slide: p::Slide =
-            typeslides_model::read_part(xml.as_bytes()).unwrap_or_else(|e| panic!("{}", e.0));
+            typeslides_model::read_part(xml.as_bytes()).unwrap_or_else(|e| panic!("{}", e.message));
         Slide {
             key: key.into(),
             layout: "l".into(),
