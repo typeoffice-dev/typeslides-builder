@@ -1,7 +1,7 @@
 //! A shape tree drawn element by element, groups entered.
 
 use typecore_draw::{Affine, Group, Item, NodeKey, Point};
-use typecore_model::element::{ElementKind, Locks, NonVisual};
+use typecore_model::element::{ElementKind, FrameContent, Locks, NonVisual};
 use typecore_model::resolve::Source;
 use typecore_model::schema::a;
 use typecore_ooxml::{Choice, Element};
@@ -243,6 +243,12 @@ fn record_boxed<'a>(
             kind,
             id: c_nv_pr(child).and_then(|c| c.id),
             glue: [None, None],
+            holds: match child {
+                p::GroupShapeChoiceChoice::GraphicFrame(f) => {
+                    Some(FrameContent::of(presentation::frame_view(f).graphic))
+                }
+                _ => None,
+            },
             frame: Frame::of(xfrm.value),
             frame_inherited: xfrm.source != Source::Own,
             to_page: place.to_page,
@@ -436,6 +442,7 @@ fn draw_group<'a>(
             kind: ElementKind::Group,
             id: presentation::group_view(group).non_visual.id,
             glue: [None, None],
+            holds: None,
             frame,
             frame_inherited: false,
             to_page: place.to_page,

@@ -172,7 +172,7 @@ const metrics = data("data/지표.json");
 | 메서드 | 돌려주는 값 |
 | --- | --- |
 | `cell(ref, { format?, divide? })` | 셀 하나의 값. `format`이 있으면 서식을 적용한 글자, 없으면 수 · 글자 · 참거짓. 날짜 셀은 `format`이 없으면 `YYYY-MM-DD` 글자 |
-| `table(range, { header? })` | 차트 컴포넌트의 `categories`와 `series` prop(항목 이름과 계열). 차트 요소에 전개 구문(`{...sales.table(…)}`)으로 쓴다. `header`는 `"row"`(첫 행이 계열 이름, 기본) · `"column"` · `"none"`(열마다 열 문자를 이름으로 한 계열, 행마다 시트 행 번호를 이름으로 한 항목) |
+| `table(range, { header? })` | 차트 컴포넌트의 `categories`와 `series` prop(항목 이름과 계열). 차트 요소에 전개 구문(`{...sales.table(…)}`)으로 쓴다. `header`는 `"row"`(첫 행이 계열 이름, 기본) · `"column"` · `"none"`(열마다 열 문자를 이름으로 한 계열, 행마다 시트 행 번호를 이름으로 한 항목). 빈 셀은 계열의 `values`에 `null`로 오고, 차트는 그 항목의 값을 그리지 않는다 |
 | `rows(range, { key? })` | 행마다 객체 하나인 배열. 첫 행은 머리글이다. 행 객체의 `key`는 `key` 열의 값(없으면 행 번호), `text(열, { format? })`는 글자, `value(열)`은 값 |
 
 - 참조: `시트!B3`, `'분기 실적'!B3`, 시트 이름을 생략한 `B3`(첫 시트, CSV는 시트가 하나), 범위 `A1:D5`, 정의된 이름

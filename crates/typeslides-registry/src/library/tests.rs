@@ -930,6 +930,39 @@ fn a_chart_raises_with_residue_inside_a_list_of_one() {
     assert_eq!(registry.normalized(&back), registry.normalized(&chart));
 }
 
+/// A blank value (`null`) has no point in the cache, which still counts it, and a chart whose
+/// cache skips a point raises to a call with `null` there.
+#[test]
+fn a_chart_keeps_a_blank_value() {
+    let registry = Registry::new(&PRESENTATION_COMPONENTS);
+    let values = Prop::List(vec![
+        Prop::Number(1.0),
+        Prop::Null,
+        Prop::Number(3.0),
+        Prop::Null,
+    ]);
+    let series = Prop::List(vec![object([("name", s("S")), ("values", values)])]);
+    let line = call(
+        "LineChart",
+        object([
+            (
+                "categories",
+                Prop::List(vec![s("A"), s("B"), s("C"), s("D")]),
+            ),
+            ("series", series.clone()),
+        ]),
+        Vec::new(),
+    );
+    let chart = expand(&line);
+    let written = format!("{:?}", chart.props);
+    assert!(!written.contains("\"null\""), "{written}");
+    let raised = registry.raise(&chart).expect("raises");
+    assert_eq!(raised.component, "LineChart");
+    assert_eq!(raised.props.get("series"), Some(&series));
+    let back = registry.expand(&raised).expect("expands");
+    assert_eq!(registry.normalized(&back), registry.normalized(&chart));
+}
+
 /// A table as PowerPoint writes one and an import reads it (lists of one, a run's language
 /// and proofing state, its own row and column ids) raises to `DataTable`: the cell text
 /// becomes `rows`, what a cell states beyond it stays in that cell's `cells` residue, and

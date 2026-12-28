@@ -6,10 +6,12 @@ use typecore_draw::Point;
 use std::collections::BTreeMap;
 
 use typecore_font::text_model::VerticalAnchor;
-use typecore_model::element::{ElementKind, Locks};
+use typecore_model::element::{ElementKind, FrameContent, Locks};
 use typecore_render::boxes::{
     edit::ElementGeometry, edit::Glue, edit::HitPart, edit::HitRule, edit::hits, edit::pick,
 };
+use typeslides_model::element::presentation;
+use typeslides_model::schema::p;
 
 use crate::slide::drawer_tests::picture::{BLIP, RECT, STRETCH, fixture, pic_xml, plain_png};
 use crate::slide::{RenderOptions, Rendered, render_slide};
@@ -360,6 +362,7 @@ fn a_table_is_hit_anywhere_in_the_box_it_is_drawn_in() {
     let e = only(&r);
     assert_eq!(e.kind, ElementKind::Frame);
     assert_eq!((e.frame.width, e.frame.height), (200.0, 40.0));
+    assert_eq!(e.holds, Some(FrameContent::Table));
     assert_eq!(
         pick(&r.elements, 249.0, 99.0, &RULE).map(|h| h.part),
         Some(HitPart::Fill)
@@ -370,6 +373,54 @@ fn a_table_is_hit_anywhere_in_the_box_it_is_drawn_in() {
     let sites = e.connection_sites();
     assert_eq!(sites.len(), 4);
     assert!(close(sites[2].at, (150.0, 100.0)), "{sites:?}");
+}
+
+#[test]
+fn a_frame_is_told_apart_by_what_it_holds_and_no_other_element_holds_anything() {
+    const C: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+    const CX: &str = "http://schemas.microsoft.com/office/drawing/2014/chartex";
+    const DGM: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+    let holds = |content: &str| {
+        let deck = Fixture {
+            slide: frame_at((50, 60), content),
+            ..Fixture::default()
+        }
+        .deck();
+        let tree = deck.slides[0].slide.c_sld.as_deref();
+        let frame = tree.and_then(|c| c.sp_tree.as_deref()).map(|t| &t.choice);
+        match frame.map(Vec::as_slice) {
+            Some([p::GroupShapeChoiceChoice::GraphicFrame(f)]) => {
+                FrameContent::of(presentation::frame_view(f).graphic)
+            }
+            other => panic!("one graphic frame: {other:?}"),
+        }
+    };
+    for (content, held) in [
+        (
+            tbl(">", &[100], &[(40, vec![tc("", &words("", "a"))])]),
+            FrameContent::Table,
+        ),
+        (
+            format!(r#"<c:chart xmlns:c="{C}" r:id="rId5"/>"#),
+            FrameContent::Chart,
+        ),
+        (
+            format!(r#"<cx:chart xmlns:cx="{CX}" r:id="rId9"/>"#),
+            FrameContent::ExtendedChart,
+        ),
+        (
+            format!(
+                r#"<dgm:relIds xmlns:dgm="{DGM}" r:dm="rId5" r:lo="rId6" r:qs="rId7" r:cs="rId8"/>"#
+            ),
+            FrameContent::Diagram,
+        ),
+        (String::new(), FrameContent::Other),
+    ] {
+        assert_eq!(holds(&content), held, "{content}");
+    }
+    assert_eq!(FrameContent::of(None), FrameContent::Other);
+    let r = slide(rect_shape(2, (10, 10, 50, 50), "", FILL));
+    assert_eq!(only(&r).holds, None);
 }
 
 #[test]

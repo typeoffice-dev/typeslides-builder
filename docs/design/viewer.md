@@ -1454,7 +1454,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 `align_stretch_vertical`, `align_top`, `arrow_circle_up`, `arrow_exit`, `arrow_next`, `arrow_previous`,
 `auto_fit_width`, `bookmark_add`, `bookmark_off`, `branch_compare`, `document_bullet_list_clock`, `document_edit`, `document_one_page_multiple`,
 `full_screen_maximize`, `history`, `layout_column_two`, `layout_row_two`, `mail_read`, `open`, `padding_left`,
-`table_link`, `text_wrap`,
+`table_edit`, `table_link`, `text_wrap`,
 `brightness_high`, `transparency_square`, `image_arrow_counterclockwise`, `crop`, `ratio_one_to_one`, `scale_fill`, `scale_fit`,
 `wand`, `table_resize_column`, `table_resize_row`, `braces`, `braces_variable`, `calendar`, `number_symbol`,
 `text_grammar_settings`이다. 두 앱이 함께

@@ -99,8 +99,8 @@ export interface LevelStyle<U extends UnitMode = "authored"> {
 /** A master's title, body and other text styles, by level. */
 export interface TextStyles<U extends UnitMode = "authored"> { title?: { levels: LevelStyle<U>[] }; body?: { levels: LevelStyle<U>[] }; other?: { levels: LevelStyle<U>[] } }
 
-/** One series of a chart: its name, its values and its color. */
-export interface ChartSeries<U extends UnitMode = "authored"> { name: string; values: number[]; color?: Color<U> }
+/** One series of a chart: its name, its values (`null` for a blank cell, which the chart draws nothing for) and its color. */
+export interface ChartSeries<U extends UnitMode = "authored"> { name: string; values: (number | null)[]; color?: Color<U> }
 /** One item of a bulleted list: its text, and sub-items one level deeper. */
 export type ListItem = string | number | { text: string; items?: ListItem[] };
 /** One cell of a `DataTable`: its text, a merged cell and the columns and rows it spans, or the cell's own schema props. */

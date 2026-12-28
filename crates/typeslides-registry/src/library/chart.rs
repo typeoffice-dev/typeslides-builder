@@ -19,11 +19,13 @@ fn column(n: usize) -> String {
     out.iter().rev().collect()
 }
 
+/// The points of a cache: none for a blank, as Excel writes the cache of an empty cell.
 fn points(values: &[Prop]) -> Prop {
     Prop::List(
         values
             .iter()
             .enumerate()
+            .filter(|(_, v)| **v != Prop::Null)
             .map(|(idx, v)| obj([("idx", num(idx as f64)), ("v", text(&js::string(v)))]))
             .collect(),
     )

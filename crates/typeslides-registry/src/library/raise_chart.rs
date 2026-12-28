@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use super::raise::at;
 use crate::meta::{Record, library_records};
+use typecore_model::chart::MAX_BLANKS;
 use typecore_registry::node::Prop;
 use typecore_registry::units::number;
 
@@ -52,7 +53,7 @@ pub(super) fn chart_call(
             categories = Some(cache(ser.get("cat")?)?);
         }
         let name = cache(ser.get("tx")?)?.into_iter().next()?;
-        let values = cache(ser.get("val")?)?
+        let values = blank_cache(ser.get("val")?)?
             .into_iter()
             .map(|v| match v {
                 Prop::String(s) => match s.parse::<f64>() {
@@ -197,6 +198,17 @@ fn library_labels() -> Prop {
 /// The points of a series reference's cache (`strRef.strCache`, `numRef.numCache`) or
 /// literal (`strLit`, `numLit`), or its plain value (`v`), in index order, as strings.
 fn cache(reference: &Prop) -> Option<Vec<Prop>> {
+    // A gap in the cache is a point the library cannot leave out.
+    let mut points = blank_cache(reference)?;
+    while points.last() == Some(&Prop::Null) {
+        points.pop();
+    }
+    points.iter().all(|p| *p != Prop::Null).then_some(points)
+}
+
+/// The points of a chart reference's cache by index, `null` for each it holds none of up to the
+/// number it counts.
+fn blank_cache(reference: &Prop) -> Option<Vec<Prop>> {
     let Prop::Object(r) = reference else {
         return None;
     };
@@ -219,29 +231,31 @@ fn cache(reference: &Prop) -> Option<Vec<Prop>> {
         Some(one) => vec![one],
         None => Vec::new(),
     };
-    let mut indexed: Vec<(i64, Prop)> = Vec::new();
+    let whole = |value: &Prop| -> Option<usize> {
+        match value {
+            Prop::Number(n) if *n >= 0.0 => Some(*n as usize),
+            Prop::String(s) => s.parse().ok(),
+            _ => None,
+        }
+    };
+    let counted = match points.get("ptCount") {
+        Some(Prop::Object(count)) => count.get("val").and_then(whole),
+        _ => None,
+    };
+    let most = list.len() + MAX_BLANKS;
+    let mut out = vec![Prop::Null; counted.unwrap_or(0).min(most)];
     for pt in list {
         let Prop::Object(pt) = pt else { return None };
-        let idx = match pt.get("idx")? {
-            Prop::Number(n) => *n as i64,
-            Prop::String(s) => s.parse().ok()?,
-            _ => return None,
-        };
+        let idx = whole(pt.get("idx")?).filter(|idx| *idx < most)?;
         let v = match pt.get("v")? {
             Prop::String(s) => Prop::String(s.clone()),
             Prop::Number(n) => Prop::String(number(*n)),
             _ => return None,
         };
-        indexed.push((idx, v));
+        if out.len() <= idx {
+            out.resize(idx + 1, Prop::Null);
+        }
+        out[idx] = v;
     }
-    indexed.sort_by_key(|(i, _)| *i);
-    // A gap in the cache is a point the library cannot leave out.
-    if indexed
-        .iter()
-        .enumerate()
-        .any(|(i, (idx, _))| *idx != i as i64)
-    {
-        return None;
-    }
-    Some(indexed.into_iter().map(|(_, v)| v).collect())
+    Some(out)
 }

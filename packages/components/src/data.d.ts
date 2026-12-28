@@ -7,10 +7,10 @@ export interface CellOptions {
   divide?: number;
 }
 
-/** A chart's data as the chart components take it: spread it into the chart (`<BarChart {...sales.table("실적!A1:D5")} />`). */
+/** A chart's data as the chart components take it, `null` for an empty cell: spread it into the chart (`<BarChart {...sales.table("실적!A1:D5")} />`). */
 export interface ChartData {
   categories: (string | number)[];
-  series: { name: string; values: number[] }[];
+  series: { name: string; values: (number | null)[] }[];
 }
 
 /** One row of `rows()`: its key (the `key` column's value, or the sheet row number) and its cells by column name. */
