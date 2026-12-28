@@ -30,7 +30,7 @@ pub(super) fn without_shapes(xml: Vec<u8>, gone: &BTreeSet<&str>) -> Result<Vec<
         let written = str::from_utf8(&out[range.clone()]).map_err(|e| e.to_string())?;
         let at = written.find(NAME_END).map_or(0, |at| at + NAME_END.len());
         let alone = format!("{}{namespaces}{}", &written[..at], &written[at..]);
-        let mut timing: p::SlideTiming = read_part(alone.as_bytes()).map_err(|e| e.0)?;
+        let mut timing: p::SlideTiming = read_part(alone.as_bytes()).map_err(|e| e.to_string())?;
         if !timing_shapes::without_shapes(&mut timing, gone) {
             continue;
         }

@@ -429,7 +429,7 @@ fn timing_left(timing: &BTreeMap<String, Prop>, gone: &BTreeSet<&str>) -> Result
     let xml = writer
         .part(TIMING_TYPE, "p:timing", &numbered, TIMING)
         .ok_or_else(|| "the slide's timing does not write".to_string())?;
-    let mut model: p::SlideTiming = read_part(xml.as_bytes()).map_err(|e| e.0)?;
+    let mut model: p::SlideTiming = read_part(xml.as_bytes()).map_err(|e| e.to_string())?;
     let numbers: Vec<String> = gone
         .iter()
         .map(|key| match is_shape_number(key) {
