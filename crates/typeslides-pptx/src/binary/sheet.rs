@@ -5,11 +5,13 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
+use super::FooterPlace;
 use super::escher::{Props, ShapeRecord, prop};
 use super::further::Further;
 use super::links::{Interactive, TextLinks};
 use super::older_timing::Animation;
 use super::record::{Record, kind};
+use super::tags::{self, Named};
 use super::text::{LAST_TEXT_TYPE, MasterStyle, Text, read_master_style, read_texts};
 use super::theme::{self, Design};
 use super::transition::Transition;
@@ -65,11 +67,15 @@ pub(crate) struct Shape {
     pub attached: [Option<(u32, u32)>; 2],
     /// The animation the shape states the way versions before PowerPoint 2002 do.
     pub animation: Option<Animation>,
+    /// The tags programs put on the shape.
+    pub tags: Named,
 }
 
 /// A slide, master or notes page.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Sheet {
+    /// The tags programs put on the page.
+    pub tags: Named,
     pub shapes: Vec<Shape>,
     pub scheme: Option<Scheme>,
     /// The name a person or a macro gave the page.
@@ -91,9 +97,41 @@ pub(crate) struct Sheet {
     pub styles: Vec<(u16, MasterStyle)>,
     /// The header and footer settings the sheet states for itself.
     pub headers_footers: Option<HeadersFooters>,
+    /// Which headers and footers the pages of a master show, as PowerPoint 2007 and later versions
+    /// state it ([MS-PPT] 2.11.15 `RoundTripHeaderFooterDefaults12Atom`).
+    pub shown: Option<u8>,
 }
 
 impl Sheet {
+    /// The `p:hf` of a master whose pages show those of `places` that are set to, which names what
+    /// does not show; none where nothing does (PowerPoint 16.114's conversion of POI's
+    /// headers_footers.ppt). A master PowerPoint 2007 or a later version saved states them itself;
+    /// for another its own settings do, or `document`, those of the presentation.
+    pub fn shown_xml(&self, document: Option<&HeadersFooters>, places: &[FooterPlace]) -> String {
+        let settings = self.headers_footers.as_ref().or(document);
+        let shown = |ty: &str| {
+            let bit = match ty {
+                "dt" => 1,
+                "ftr" => 2,
+                "hdr" => 4,
+                _ => 8,
+            };
+            places.iter().any(|(own, ..)| *own == ty)
+                && self.shown.map_or_else(
+                    || settings.is_some_and(|settings| settings.shows(ty)),
+                    |shown| shown & bit != 0,
+                )
+        };
+        let left_out: Vec<&str> = (["sldNum", "hdr", "ftr", "dt"].into_iter())
+            .filter(|ty| !shown(ty))
+            .collect();
+        if left_out.len() == 4 {
+            return String::new();
+        }
+        let left_out: String = left_out.iter().map(|ty| format!(" {ty}=\"0\"")).collect();
+        format!("<p:hf{left_out}/>")
+    }
+
     /// The attribute of `p:cSld` that names the page.
     pub fn name_attribute(&self) -> String {
         match self.name.as_deref() {
@@ -113,8 +151,10 @@ pub(crate) struct HeadersFooters {
     /// The date is today's (a field) rather than the user's text.
     pub today: bool,
     pub slide_number: bool,
+    pub header: bool,
     pub footer: bool,
     pub user_date: String,
+    pub header_text: String,
     pub footer_text: String,
 }
 
@@ -135,10 +175,33 @@ impl HeadersFooters {
             date: flags & 0x01 != 0,
             today: flags & 0x02 != 0,
             slide_number: flags & 0x08 != 0,
+            header: flags & 0x10 != 0,
             footer: flags & 0x20 != 0,
             user_date: text(0),
+            header_text: text(1),
             footer_text: text(2),
         })
+    }
+
+    /// Whether the placeholder of type `ty` shows: a date with neither today's date nor a text of
+    /// the user's does not, and neither does a header or a footer without a text (PowerPoint
+    /// 16.114's conversion of POI's slide_master.ppt).
+    pub fn shows(&self, ty: &str) -> bool {
+        match ty {
+            "sldNum" => self.slide_number,
+            "hdr" => self.header && !self.header_text.is_empty(),
+            "ftr" => self.footer && !self.footer_text.is_empty(),
+            "dt" => self.date && (self.today || !self.user_date.is_empty()),
+            _ => false,
+        }
+    }
+
+    /// The text of the placeholder of type `ty`, a header or a footer.
+    pub fn text(&self, ty: &str) -> &str {
+        match ty {
+            "hdr" => &self.header_text,
+            _ => &self.footer_text,
+        }
     }
 }
 
@@ -179,6 +242,10 @@ pub(crate) fn read_sheet(container: &Record<'_>, outline: &[Arc<Text>]) -> Sheet
         follow_master_background: true,
         ..Sheet::default()
     };
+    sheet.tags = tags::read(container);
+    sheet.shown = program_tag(container, "___PPT12")
+        .and_then(|tag| tag.held().find(|r| r.kind == kind::HEADER_FOOTER_DEFAULTS))
+        .and_then(|r| r.u8(0));
     sheet.headers_footers = container
         .child(kind::HEADERS_FOOTERS)
         .and_then(|c| HeadersFooters::read(&c));
@@ -379,7 +446,9 @@ fn read_shape(
     let mut object = None;
     let mut animation = None;
     let mut follows = None;
+    let mut tags = Named::new();
     if let Some(data) = &s.client_data {
+        tags = tags::read(data);
         animation = (data.child(kind::ANIMATION_INFO)).and_then(|info| Animation::read(&info));
         object = data.child(kind::EX_OBJ_REF_ATOM).and_then(|r| r.u32(0));
         if let Some(p) = data.find(kind::PLACEHOLDER_ATOM) {
@@ -453,6 +522,7 @@ fn read_shape(
         follows,
         attached: [None; 2],
         animation,
+        tags,
     })
 }
 

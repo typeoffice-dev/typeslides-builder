@@ -15,6 +15,7 @@ use std::io::{Cursor, Read, Seek};
 
 use super::crypt::Rc4Key;
 use super::held::{Held, weight};
+use super::properties::STREAM;
 use super::record::{Record, kind, u32_at};
 use crate::PptxError;
 use typecore_package::crypto::CryptoError;
@@ -26,6 +27,9 @@ const CURRENT_USER: &str = "/Current User";
 const DOCUMENT: &str = "/PowerPoint Document";
 /// The stream that holds the pictures the drawings refer to.
 const PICTURES: &str = "/Pictures";
+/// The streams of the property sets that describe the document.
+const SUMMARY: &str = "/\u{5}SummaryInformation";
+const DOCUMENT_SUMMARY: &str = "/\u{5}DocumentSummaryInformation";
 /// The header token of an encrypted document.
 const TOKEN_ENCRYPTED: u32 = 0xF3D1_C4DF;
 /// The password a document is encrypted with when its author set none.
@@ -44,6 +48,9 @@ pub(crate) struct Streams {
     pub document_ref: u32,
     /// The view the file was saved in ([MS-PPT] 2.13.42 `ViewTypeEnum`).
     pub last_view: u16,
+    /// The property sets that describe the document: the summary, and what adds to it.
+    pub summary: Vec<u8>,
+    pub document_summary: Vec<u8>,
 }
 
 impl Streams {
@@ -228,12 +235,23 @@ pub(crate) fn open(
             "the document says it is encrypted and names no encryption session".into(),
         )));
     }
+    // A file without properties, or with some that cannot be read, opens all the same.
+    let mut described = |name| {
+        let stream = file.open_stream(name).ok()?;
+        let mut data = Vec::new();
+        stream.take(STREAM).read_to_end(&mut data).ok()?;
+        Some(data)
+    };
+    let summary = described(SUMMARY).unwrap_or_default();
+    let document_summary = described(DOCUMENT_SUMMARY).unwrap_or_default();
     Ok(Streams {
         document,
         pictures,
         persist,
         document_ref,
         last_view: last_view.unwrap_or(1),
+        summary,
+        document_summary,
     })
 }
 

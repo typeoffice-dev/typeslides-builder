@@ -15,6 +15,7 @@ workspace = true
 typecore-units.workspace = true
 typecore-color.workspace = true
 libm.workspace = true
+encoding_rs.workspace = true
 typecore-model.workspace = true
 typecore-package.workspace = true
 typeslides-model.workspace = true

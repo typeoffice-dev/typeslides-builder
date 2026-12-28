@@ -15,6 +15,7 @@ use super::record::kind;
 use super::shade::Tone;
 use super::shows::NamedShows;
 use super::sounds::Sounds;
+use super::tags::Tags;
 use super::xml::{Colors, Context};
 
 /// A record of type `kind`: a container when `version` is `0xF`.
@@ -75,6 +76,7 @@ pub(crate) struct Listed<'a> {
     pub sounds: Sounds<'a>,
     pub shows: NamedShows,
     pub table_steps: Cell<usize>,
+    pub tags: Tags,
 }
 
 impl Listed<'_> {
@@ -106,6 +108,8 @@ impl Listed<'_> {
             language: Language::default(),
             sounds: &self.sounds,
             shows: &self.shows,
+            said: None,
+            tags: &self.tags,
         }
     }
 }

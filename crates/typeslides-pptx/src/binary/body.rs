@@ -758,6 +758,15 @@ pub(crate) fn text_body(
             let attrs = language_at(i) + &attrs;
             // A field stands on its own character, which the field's text replaces.
             if let Some((ty, shown)) = shown {
+                let Some(ty) = ty else {
+                    let _ = write!(
+                        out,
+                        "<a:r><a:rPr{attrs} dirty=\"0\">{inner}{clicked}{pointed}</a:rPr><a:t>{}</a:t></a:r>",
+                        esc(&shown)
+                    );
+                    i += 1;
+                    continue;
+                };
                 let _ = write!(
                     out,
                     "<a:fld id=\"{}\" type=\"{ty}\"><a:rPr{attrs} dirty=\"0\">{inner}{clicked}{pointed}</a:rPr><a:t>{}</a:t></a:fld>",
@@ -867,14 +876,20 @@ pub(crate) fn shown_number(cx: &Context<'_>) -> String {
 /// A field's type and the text it shows: a date field shows no stored date, since the binary file
 /// stores none and the renderer prints the date of the day it draws; a header or footer field
 /// has no field type and shows nothing.
-fn field_text(field: Field, cx: &Context<'_>) -> Option<(String, String)> {
+fn field_text(field: Field, cx: &Context<'_>) -> Option<(Option<String>, String)> {
+    let said = |ty: &str| {
+        let text = cx.said.filter(|said| said.shows(ty))?.text(ty);
+        Some((None, text.to_string()))
+    };
     match field {
-        Field::SlideNumber => Some(("slidenum".into(), shown_number(cx))),
-        Field::DateTime(index) => {
-            Some((format!("datetime{}", u32::from(index) + 1), String::new()))
-        }
-        Field::GenericDate => Some(("datetime".into(), String::new())),
-        Field::HeaderFooter => None,
+        Field::SlideNumber => Some((Some("slidenum".into()), shown_number(cx))),
+        Field::DateTime(index) => Some((
+            Some(format!("datetime{}", u32::from(index) + 1)),
+            String::new(),
+        )),
+        Field::GenericDate => Some((Some("datetime".into()), String::new())),
+        Field::Header => said("hdr"),
+        Field::Footer => said("ftr"),
     }
 }
 

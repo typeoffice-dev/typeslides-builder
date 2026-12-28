@@ -332,26 +332,12 @@ fn what_a_deck_holds_that_is_not_read_is_named_for_the_part_it_belongs_to() {
             })
             .collect()
     };
-    assert_eq!(
-        unread("backgrounds.ppt"),
-        told(&[(
-            presentation,
-            &[
-                "the black and white settings of shapes",
-                "the locks of shapes",
-            ]
-        ),])
-    );
+    assert_eq!(unread("backgrounds.ppt"), told(&[]));
     assert_eq!(
         unread("numbers.ppt"),
         told(&[(
             presentation,
-            &[
-                "the header and footer settings of masters and notes",
-                "the black and white settings of shapes",
-                "the locks of shapes",
-                "records of the types 0x1773, 0x178C, 0x178D",
-            ]
+            &["records of the types 0x1773, 0x178C, 0x178D",]
         ),])
     );
 }

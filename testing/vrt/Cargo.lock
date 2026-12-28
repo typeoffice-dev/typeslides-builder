@@ -2015,6 +2015,7 @@ dependencies = [
  "base64",
  "blake3",
  "cfb",
+ "encoding_rs",
  "flate2",
  "hmac",
  "libm",

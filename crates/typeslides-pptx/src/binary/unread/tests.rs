@@ -68,6 +68,8 @@ fn survey_of(document: Vec<u8>, persist: BTreeMap<u32, usize>) -> Vec<(String, S
         persist,
         document_ref: DOCUMENT_ID,
         last_view: 1,
+        summary: Vec::new(),
+        document_summary: Vec::new(),
     };
     let mut unread = Unread::default();
     survey(
@@ -165,12 +167,12 @@ fn an_unknown_record_and_an_unknown_property_are_named_by_number() {
 
 #[test]
 fn how_a_shape_looks_is_not_named_where_its_newer_copy_states_it() {
-    // A perspective that is shown, and the locks of the shape, which a copy does not state here.
-    let properties = [(0x007F, 0x0004_0004), (0x027F, 0x0001_0001)];
+    // A perspective that is shown, and the turn of the font, which is no part of the look.
+    let properties = [(0x0089, 1), (0x027F, 0x0001_0001)];
     assert_eq!(
         told(&[], &[drawing(&[shape(&properties, &[])])]),
         [
-            on_presentation("the locks of shapes"),
+            on_presentation("the font turn and links of text boxes"),
             on_slide("1 perspective effect"),
         ]
         .concat()
@@ -178,7 +180,7 @@ fn how_a_shape_looks_is_not_named_where_its_newer_copy_states_it() {
     let copied = [&properties[..], &[(0x8000 | prop::NEWER_COPY, 0)]].concat();
     assert_eq!(
         told(&[], &[drawing(&[shape(&copied, &[])])]),
-        on_presentation("the locks of shapes")
+        on_presentation("the font turn and links of text boxes")
     );
 }
 
@@ -202,6 +204,8 @@ fn persist_objects_that_overlap_are_looked_at_up_to_a_bound() {
         pictures: Vec::new(),
         document_ref: DOCUMENT_ID,
         last_view: 1,
+        summary: Vec::new(),
+        document_summary: Vec::new(),
         document,
         persist,
     };

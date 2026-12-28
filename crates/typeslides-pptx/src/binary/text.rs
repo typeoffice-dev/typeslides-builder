@@ -561,8 +561,10 @@ pub(crate) enum Field {
     DateTime(u8),
     /// The date the header and footer settings give.
     GenericDate,
-    /// The header or footer text the header and footer settings give.
-    HeaderFooter,
+    /// The header the header and footer settings give.
+    Header,
+    /// The footer they give.
+    Footer,
 }
 
 /// Reads the text a sequence of text records states, from a `TextHeaderAtom` on: the atoms that
@@ -601,7 +603,8 @@ pub(crate) fn read_texts<'a>(records: impl Iterator<Item = Record<'a>>) -> Vec<T
                     kind::SLIDE_NUMBER_MC_ATOM => Field::SlideNumber,
                     kind::DATE_TIME_MC_ATOM => Field::DateTime(r.u8(4).unwrap_or(0).min(12)),
                     kind::GENERIC_DATE_MC_ATOM => Field::GenericDate,
-                    _ => Field::HeaderFooter,
+                    kind::HEADER_MC_ATOM => Field::Header,
+                    _ => Field::Footer,
                 };
                 if let (Some(t), Some(at)) = (texts.last_mut(), r.u32(0)) {
                     t.fields.push((at as usize, field));

@@ -97,6 +97,7 @@ impl Props {
 /// Property identifiers ([MS-ODRAW] 2.3).
 pub(crate) mod prop {
     pub const ROTATION: u16 = 0x0004;
+    pub const PROTECTION_BOOLEANS: u16 = 0x007F;
     pub const TEXT_LEFT: u16 = 0x0081;
     pub const TEXT_TOP: u16 = 0x0082;
     pub const TEXT_RIGHT: u16 = 0x0083;
@@ -171,6 +172,9 @@ pub(crate) mod prop {
     pub const SHADOW_ORIGIN_Y: u16 = 0x0211;
     pub const SHADOW_SOFTNESS: u16 = 0x021C;
     pub const SHADOW_BOOLEANS: u16 = 0x023F;
+    pub const BW_MODE: u16 = 0x0304;
+    pub const BW_MODE_PURE: u16 = 0x0305;
+    pub const BW_MODE_GREY: u16 = 0x0306;
     pub const NAME: u16 = 0x0380;
     pub const DESCRIPTION: u16 = 0x0381;
     pub const TABLE: u16 = 0x039F;

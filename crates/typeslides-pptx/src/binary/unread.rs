@@ -36,9 +36,7 @@ mod unread_kind {
     pub const VBA_INFO_ATOM: u16 = 0x0400;
     pub const KINSOKU: u16 = 0x0FC8;
     pub const KINSOKU_ATOM: u16 = 0x0FD2;
-    pub const HANDOUT: u16 = 0x0FC9;
     pub const EX_CONTROL: u16 = 0x0FEE;
-    pub const PROG_STRING_TAG: u16 = 0x1389;
 }
 use unread_kind as other;
 
@@ -324,7 +322,7 @@ impl Walk<'_> {
                 Within::Document | Within::DocInfo | Within::Sheet { .. } | Within::ClientData,
                 kind::PROG_TAGS,
             ) => into(Within::Tags),
-            (Within::Tags, other::PROG_STRING_TAG) => Leave(Left::CustomTag),
+            (Within::Tags, kind::PROG_STRING_TAG) => Pass,
             (Within::Tags, kind::PROG_BINARY_TAG) => match super::sheet::tag_name(record) {
                 Some(name) if name.starts_with("___PPT") => into(Within::TagData),
                 _ => Leave(Left::CustomTag),
@@ -525,11 +523,11 @@ impl Walk<'_> {
             | prop::LINE_BOOLEANS
             | prop::NAME
             | prop::DESCRIPTION
+            | prop::PROTECTION_BOOLEANS
+            | prop::BW_MODE..=prop::BW_MODE_GREY
             | prop::GROUP_BOOLEANS => Pass,
             // What a group's transform repeats of its anchor, and flags of the page view.
             0x0000..=0x0003 | 0x0005 | 0x003F => Pass,
-            // The aspect of a picture is locked in the package too.
-            0x007F => when((0..10).any(|bit| bit != 7 && on(bit)), Left::Locks),
             // The identifier of the text, whose records stand in the shape.
             0x0080 => Pass,
             0x0089 | 0x008A => when(value != 0, Left::TextBoxDetail),
@@ -561,7 +559,6 @@ impl Walk<'_> {
             0x02BF => when(on(3), Left::ThreeD),
             // What the shadow, the perspective and the depth look like where one is on.
             0x0200..=0x023E | 0x0240..=0x027E | 0x0280..=0x02BE | 0x02C0..=0x02FF => Pass,
-            0x0304..=0x0306 => when(value != 1, Left::BlackAndWhite),
             // The shape of the master, the kind of connector and the comment's anchor.
             0x0301 | 0x0303 | 0x0307 | 0x033F => Pass,
             0x0309..=0x030B | 0x0500..=0x053F => Leave(Left::Diagram),
@@ -607,7 +604,6 @@ impl Walk<'_> {
         let left = match object.kind {
             kind::SLIDE | kind::MAIN_MASTER => Left::UnlistedSheet,
             kind::NOTES => Left::LostNotes,
-            other::HANDOUT => Left::HandoutMaster,
             // The storage of an object, a control or the macros, named with what refers to it;
             // the encryption session; the document's older versions and the edits themselves.
             kind::EX_OLE_OBJ_STG
@@ -632,9 +628,8 @@ fn document_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
         kind::EX_OBJ_LIST | kind::SOUND_COLLECTION => Pass,
         // The pages' texts, which are looked at with the pages.
         kind::SLIDE_LIST_WITH_TEXT => Pass,
-        // The settings of the slides; instance 4 holds those of the notes and handouts.
-        kind::HEADERS_FOOTERS if record.instance == 3 => Pass,
-        kind::HEADERS_FOOTERS => Leave(Left::FooterSettings),
+        // Those of the slides, and those of the notes and handouts.
+        kind::HEADERS_FOOTERS => Pass,
         kind::ENVIRONMENT => into(Within::Environment),
         kind::DRAWING_GROUP => into(Within::DrawingGroup),
         kind::DOC_INFO_LIST => into(Within::DocInfo),
@@ -702,8 +697,7 @@ fn sheet_step<'r>(k: u16, slide: bool, record: &Record<'r>) -> Step<'r> {
     use Step::{Into, Leave, Pass};
     match k {
         kind::SLIDE_ATOM | kind::NOTES_ATOM | kind::SLIDE_SHOW_SLIDE_INFO_ATOM => Pass,
-        kind::HEADERS_FOOTERS if slide => Pass,
-        kind::HEADERS_FOOTERS => Leave(Left::FooterSettings),
+        kind::HEADERS_FOOTERS => Pass,
         kind::DRAWING => Into(Within::Drawing, record.children()),
         // The scheme of the page, and those a master offers in its place.
         kind::COLOR_SCHEME_ATOM => Pass,
@@ -760,7 +754,8 @@ fn extension_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
         },
         // When the slide was made, and a sum of its animations for older versions.
         0x2EEB | 0x2B00 | 0x2B01 => Pass,
-        0x2B0B | 0x2B0D | 0x0424 => Leave(Left::NewerCopy),
+        0x2B0B | 0x2B0D => Leave(Left::NewerCopy),
+        kind::HEADER_FOOTER_DEFAULTS => Pass,
         // Whether the pictures are to be made smaller when the file is saved.
         0x0425 => Pass,
         // The grid, and which toolbars of a program stood open.

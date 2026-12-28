@@ -246,6 +246,7 @@ pub(crate) mod kind {
     pub const NEW_PLACEHOLDER_ID: u16 = 0x0BDD;
     pub const CONTENT_MASTER_ID: u16 = 0x0422;
     pub const TEXT_STYLES: u16 = 0x0423;
+    pub const HEADER_FOOTER_DEFAULTS: u16 = 0x0424;
     pub const NOTES_TEXT_STYLES: u16 = 0x0427;
     pub const TABLE_STYLES: u16 = 0x0428;
     pub const SHOW_SETTINGS: u16 = 0x0401;
@@ -253,6 +254,7 @@ pub(crate) mod kind {
     pub const NAMED_SHOW: u16 = 0x0411;
     pub const NAMED_SHOW_SLIDES: u16 = 0x0412;
     pub const DOC_INFO_LIST: u16 = 0x07D0;
+    pub const PROG_STRING_TAG: u16 = 0x1389;
     pub const EX_HYPERLINK_9: u16 = 0x0FE4;
     pub const EX_HYPERLINK_FLAGS_ATOM: u16 = 0x1018;
     pub const COMMENT_10: u16 = 0x2EE0;
@@ -300,10 +302,11 @@ pub(crate) mod kind {
     pub const HEADERS_FOOTERS_ATOM: u16 = 0x0FDA;
     pub const DATE_TIME_MC_ATOM: u16 = 0x0FF7;
     pub const GENERIC_DATE_MC_ATOM: u16 = 0x0FF8;
-    pub const FOOTER_MC_ATOM: u16 = 0x0FF9;
-    pub const HEADER_MC_ATOM: u16 = 0x0FFA;
+    pub const HEADER_MC_ATOM: u16 = 0x0FF9;
+    pub const FOOTER_MC_ATOM: u16 = 0x0FFA;
 
     pub const DGG_CONTAINER: u16 = 0xF000;
+    pub const HANDOUT: u16 = 0x0FC9;
     pub const BSTORE_CONTAINER: u16 = 0xF001;
     pub const DG_CONTAINER: u16 = 0xF002;
     pub const SPGR_CONTAINER: u16 = 0xF003;

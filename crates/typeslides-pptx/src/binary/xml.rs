@@ -12,6 +12,7 @@ use super::escher::{Color, prop};
 use super::font::Fonts;
 use super::language::Language;
 use super::links::{Hyperlinks, link_xml};
+use super::locks::{FRAME, GROUP, LINE, PICTURE, SHAPE, black_and_white, in_mode, locks_xml};
 use super::look::{fill_xml, geometry_xml, line_xml, recolored, shadow_xml};
 use super::media::Media;
 use super::newer::pages::Place;
@@ -19,10 +20,11 @@ use super::newer::{Copies, Copy, Older};
 use super::objects::Objects;
 use super::preset::{preset, text_warp};
 use super::shade::Tone;
-use super::sheet::{EMU_PER_MASTER, Placeholder as Held, Scheme, Shape};
+use super::sheet::{EMU_PER_MASTER, HeadersFooters, Placeholder as Held, Scheme, Shape};
 use super::shows::NamedShows;
 use super::sounds::Sounds;
 use super::table;
+use super::tags::Tags;
 use super::text::{MasterStyle, TextColor};
 use super::unread::Left;
 use crate::ids::ShapeNumbers;
@@ -273,6 +275,11 @@ pub(crate) struct Context<'a> {
     /// The sounds and the named shows that actions name.
     pub sounds: &'a Sounds<'a>,
     pub shows: &'a NamedShows,
+    /// The settings whose header and footer the placeholders of a master or a layout say; none on a
+    /// slide and its notes, which hold the texts of their own.
+    pub said: Option<&'a HeadersFooters>,
+    /// The tags of the shapes and the pages.
+    pub tags: &'a Tags,
 }
 
 impl Context<'_> {
@@ -394,20 +401,39 @@ fn write_shape(
         pointed.unwrap_or_default()
     );
     let ph = placeholder_xml(s, cx);
+    let tags = cx.tags.list(&s.tags, true, rels);
+    let mode = black_and_white(&s.props);
+    let locks = |kind, element, always: &[&str]| locks_xml(&s.props, kind, element, always);
+    let table_locks = || locks(FRAME, "graphicFrameLocks", &["noGrp"]);
+    let picture_locks = || locks(PICTURE, "picLocks", &["noChangeAspect"]);
+    // PowerPoint 16.114 keeps a placeholder out of groups, but for the picture of the slide on its
+    // notes, which has the locks it states.
+    let shape_locks = || {
+        let always: &[&str] = match s.placeholder.and_then(|p| placeholder_type(p.kind)) {
+            None | Some("sldImg") => &[],
+            Some(_) => &["noGrp"],
+        };
+        locks(SHAPE, "spLocks", always)
+    };
 
     if !s.children.is_empty() || s.child_space.is_some() {
         let [x, y, w, h] = s.rect;
         if let Some((graphic, h)) = table::graphic(s, cx, rels) {
+            let locks = table_locks();
             let _ = write!(
                 out,
-                "<p:graphicFrame><p:nvGraphicFramePr>{c_nv_pr}<p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr>{ph}</p:nvPr></p:nvGraphicFramePr><p:xfrm><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{w}\" cy=\"{h}\"/></p:xfrm>{graphic}</p:graphicFrame>"
+                "<p:graphicFrame><p:nvGraphicFramePr>{c_nv_pr}<p:cNvGraphicFramePr>{locks}</p:cNvGraphicFramePr><p:nvPr>{ph}{tags}</p:nvPr></p:nvGraphicFramePr><p:xfrm><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{w}\" cy=\"{h}\"/></p:xfrm>{graphic}</p:graphicFrame>"
             );
             return;
         }
         let [cx0, cy0, cw, ch] = s.child_space.unwrap_or(s.rect);
+        let locks = locks(GROUP, "grpSpLocks", &[]);
+        let mode = mode
+            .map(|mode| format!(" bwMode=\"{mode}\""))
+            .unwrap_or_default();
         let _ = write!(
             out,
-            "<p:grpSp><p:nvGrpSpPr>{c_nv_pr}<p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm{}><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{w}\" cy=\"{h}\"/><a:chOff x=\"{cx0}\" y=\"{cy0}\"/><a:chExt cx=\"{cw}\" cy=\"{ch}\"/></a:xfrm></p:grpSpPr>",
+            "<p:grpSp><p:nvGrpSpPr>{c_nv_pr}<p:cNvGrpSpPr>{locks}</p:cNvGrpSpPr><p:nvPr>{tags}</p:nvPr></p:nvGrpSpPr><p:grpSpPr{mode}><a:xfrm{}><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{w}\" cy=\"{h}\"/><a:chOff x=\"{cx0}\" y=\"{cy0}\"/><a:chExt cx=\"{cw}\" cy=\"{ch}\"/></a:xfrm></p:grpSpPr>",
             xfrm_attributes(s)
         );
         write_shapes(out, &s.children, cx, rels, ids);
@@ -428,9 +454,10 @@ fn write_shape(
         match cx.objects.element(id, &picture, rels) {
             Some(Ok(object)) => {
                 let [x, y, w, h] = s.rect;
+                let locks = locks(FRAME, "graphicFrameLocks", &["noChangeAspect"]);
                 let _ = write!(
                     out,
-                    "<p:graphicFrame><p:nvGraphicFramePr>{c_nv_pr}<p:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></p:cNvGraphicFramePr><p:nvPr>{ph}</p:nvPr></p:nvGraphicFramePr><p:xfrm{}><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{w}\" cy=\"{h}\"/></p:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/presentationml/2006/ole\">{object}</a:graphicData></a:graphic></p:graphicFrame>",
+                    "<p:graphicFrame><p:nvGraphicFramePr>{c_nv_pr}<p:cNvGraphicFramePr>{locks}</p:cNvGraphicFramePr><p:nvPr>{ph}{tags}</p:nvPr></p:nvGraphicFramePr><p:xfrm{}><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{w}\" cy=\"{h}\"/></p:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/presentationml/2006/ole\">{object}</a:graphicData></a:graphic></p:graphicFrame>",
                     xfrm_attributes(s)
                 );
                 return;
@@ -446,17 +473,20 @@ fn write_shape(
     let copy = newer_look(s, cx, rels);
     if let Some(Copy::Frame(graphic)) = &copy {
         let [x, y, w, h] = s.rect;
+        let locks = table_locks();
         let _ = write!(
             out,
-            "<p:graphicFrame><p:nvGraphicFramePr>{c_nv_pr}<p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr>{ph}</p:nvPr></p:nvGraphicFramePr><p:xfrm{}><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{w}\" cy=\"{h}\"/></p:xfrm>{graphic}</p:graphicFrame>",
+            "<p:graphicFrame><p:nvGraphicFramePr>{c_nv_pr}<p:cNvGraphicFramePr>{locks}</p:cNvGraphicFramePr><p:nvPr>{ph}{tags}</p:nvPr></p:nvGraphicFramePr><p:xfrm{}><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{w}\" cy=\"{h}\"/></p:xfrm>{graphic}</p:graphicFrame>",
             xfrm_attributes(s)
         );
         return;
     }
     if let Some(Copy::Shape { properties, text }) = &copy {
+        let locks = shape_locks();
+        let properties = in_mode(properties, mode);
         let _ = write!(
             out,
-            "<p:sp><p:nvSpPr>{c_nv_pr}<p:cNvSpPr/><p:nvPr>{ph}</p:nvPr></p:nvSpPr>{properties}{text}</p:sp>"
+            "<p:sp><p:nvSpPr>{c_nv_pr}<p:cNvSpPr>{locks}</p:cNvSpPr><p:nvPr>{ph}{tags}</p:nvPr></p:nvSpPr>{properties}{text}</p:sp>"
         );
         return;
     }
@@ -467,9 +497,11 @@ fn write_shape(
     }) = &copy
     {
         let played = played.unwrap_or_default();
+        let locks = picture_locks();
+        let properties = in_mode(properties, mode);
         let _ = write!(
             out,
-            "<p:pic><p:nvPicPr>{c_nv_pr}<p:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></p:cNvPicPr><p:nvPr>{ph}{played}</p:nvPr></p:nvPicPr>{fill}{properties}</p:pic>"
+            "<p:pic><p:nvPicPr>{c_nv_pr}<p:cNvPicPr>{locks}</p:cNvPicPr><p:nvPr>{ph}{played}{tags}</p:nvPr></p:nvPicPr>{fill}{properties}</p:pic>"
         );
         return;
     }
@@ -484,12 +516,17 @@ fn write_shape(
     };
     if let Some(fill) = fill {
         let played = played.unwrap_or_default();
-        let _ = write!(
-            out,
-            "<p:pic><p:nvPicPr>{c_nv_pr}<p:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></p:cNvPicPr><p:nvPr>{ph}{played}</p:nvPr></p:nvPicPr>{fill}<p:spPr>{}<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>{}{}</p:spPr></p:pic>",
+        let locks = picture_locks();
+        let properties = format!(
+            "<p:spPr>{}<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>{}{}</p:spPr>",
             xfrm(s),
             line_xml(s, cx, false, "a:ln"),
             shadow_xml(&s.props, cx)
+        );
+        let properties = in_mode(&properties, mode);
+        let _ = write!(
+            out,
+            "<p:pic><p:nvPicPr>{c_nv_pr}<p:cNvPicPr>{locks}</p:cNvPicPr><p:nvPr>{ph}{played}{tags}</p:nvPr></p:nvPicPr>{fill}{properties}</p:pic>"
         );
         return;
     }
@@ -505,7 +542,9 @@ fn write_shape(
             (format!("<p:spPr>{}{look}</p:spPr>", place(s, cx)), None)
         }
     };
+    let properties = in_mode(&properties, mode);
     if connector && s.text.is_none() {
+        let locks = locks(LINE, "cxnSpLocks", &[]);
         let mut ends = String::new();
         for (tag, end) in ["stCxn", "endCxn"].into_iter().zip(s.attached) {
             if let Some((shape, site)) = end
@@ -516,7 +555,7 @@ fn write_shape(
         }
         let _ = write!(
             out,
-            "<p:cxnSp><p:nvCxnSpPr>{c_nv_pr}<p:cNvCxnSpPr>{ends}</p:cNvCxnSpPr><p:nvPr>{ph}</p:nvPr></p:nvCxnSpPr>{properties}</p:cxnSp>"
+            "<p:cxnSp><p:nvCxnSpPr>{c_nv_pr}<p:cNvCxnSpPr>{locks}{ends}</p:cNvCxnSpPr><p:nvPr>{ph}{tags}</p:nvPr></p:nvCxnSpPr>{properties}</p:cxnSp>"
         );
         return;
     }
@@ -536,9 +575,10 @@ fn write_shape(
             })
             .unwrap_or_default()
     };
+    let locks = shape_locks();
     let _ = write!(
         out,
-        "<p:sp><p:nvSpPr>{c_nv_pr}<p:cNvSpPr{tx_box}/><p:nvPr>{ph}</p:nvPr></p:nvSpPr>{properties}{body}</p:sp>"
+        "<p:sp><p:nvSpPr>{c_nv_pr}<p:cNvSpPr{tx_box}>{locks}</p:cNvSpPr><p:nvPr>{ph}{tags}</p:nvPr></p:nvSpPr>{properties}{body}</p:sp>"
     );
 }
 

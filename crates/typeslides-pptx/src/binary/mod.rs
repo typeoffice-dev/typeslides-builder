@@ -25,18 +25,21 @@ mod levels;
 #[cfg(test)]
 mod limit_tests;
 mod links;
+mod locks;
 mod look;
 mod media;
 mod newer;
 mod objects;
 mod older_timing;
 mod preset;
+mod properties;
 mod record;
 mod shade;
 mod sheet;
 mod shows;
 mod sounds;
 mod table;
+mod tags;
 #[cfg(test)]
 mod test_records;
 mod text;
@@ -74,6 +77,7 @@ pub(crate) use held::most_loaded;
 use language::Language;
 use levels::{Deeper, further_levels};
 use links::Hyperlinks;
+use locks::black_and_white;
 use look::fill_xml;
 use media::Media;
 use newer::Copies;
@@ -82,11 +86,13 @@ use newer::pages::{
 };
 use newer::styles::StyleLooks;
 use objects::Objects;
+use properties::Properties;
 use record::{Record, kind};
 use shade::Tone;
 use sheet::{HeadersFooters, Scheme, Shape, Sheet, program_tag, read_sheet};
 use shows::{NamedShows, settings_xml};
 use sounds::Sounds;
+use tags::Tags;
 use text::{Defaults, LAST_TEXT_TYPE, MasterStyle, Styles, Text, read_texts};
 use theme::{Design, color_map, theme_xml};
 use timing::page_timing;
@@ -265,6 +271,31 @@ impl Master {
     }
 }
 
+/// What has a master besides the slides.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Side {
+    Notes,
+    Handout,
+}
+
+impl Side {
+    /// The element of its master, which names the part and the relationship too.
+    fn element(self) -> &'static str {
+        match self {
+            Side::Notes => "notesMaster",
+            Side::Handout => "handoutMaster",
+        }
+    }
+
+    /// The type of the record that holds its master.
+    fn record(self) -> u16 {
+        match self {
+            Side::Notes => kind::NOTES,
+            Side::Handout => kind::HANDOUT,
+        }
+    }
+}
+
 /// A binary presentation converted.
 #[derive(Debug)]
 pub(crate) struct Converted {
@@ -298,11 +329,15 @@ pub(crate) fn convert(
     let notes_master_ref = atom.and_then(|a| a.u32(24)).unwrap_or(0);
     // `DocumentAtom.fOmitTitlePlace`: the header and footer leave title slides out.
     let omit_title_place = atom.and_then(|a| a.u8(37)).is_some_and(|b| b != 0);
-    // The header and footer settings of slides (instance 3), where a slide states none.
-    let slide_headers_footers = doc
-        .children()
-        .find(|r| r.kind == kind::HEADERS_FOOTERS && r.instance == 3)
-        .and_then(|c| HeadersFooters::read(&c));
+    // The header and footer settings of slides (instance 3), where a slide states none, and of
+    // notes and handouts (instance 4).
+    let headers_footers = |instance: u16| {
+        doc.children()
+            .find(|r| r.kind == kind::HEADERS_FOOTERS && r.instance == instance)
+            .and_then(|c| HeadersFooters::read(&c))
+    };
+    let slide_headers_footers = headers_footers(3);
+    let notes_headers_footers = headers_footers(4);
     let first_number = atom.and_then(|a| a.u16(32)).unwrap_or(1);
 
     let environment = doc.child(kind::ENVIRONMENT);
@@ -614,6 +649,7 @@ pub(crate) fn convert(
         .map(|(main, layout)| (main, layout.unwrap_or_else(|i| masters[main].standard(i))))
         .collect();
 
+    let tags = Tags::new(Rc::clone(&held));
     let sounds = Sounds::read(&doc);
     let objects = Objects::read(&doc, &streams, &held)?;
     let media = Media::read(&doc);
@@ -691,6 +727,8 @@ pub(crate) fn convert(
             language,
             sounds: &sounds,
             shows: &shows,
+            said: (m.sheet.headers_footers.as_ref()).or(slide_headers_footers.as_ref()),
+            tags: &tags,
         };
         let mut shapes = String::new();
         let mut ids = shape_numbers(&m.sheet.shapes);
@@ -709,6 +747,10 @@ pub(crate) fn convert(
             &mut unread_copies,
             &mut rels,
         );
+        let tagged = tags.list(&m.sheet.tags, true, &mut rels);
+        let shown = m
+            .sheet
+            .shown_xml(slide_headers_footers.as_ref(), &SLIDE_FOOTERS);
         let mut style = |types: &[u16]| {
             types
                 .iter()
@@ -717,7 +759,7 @@ pub(crate) fn convert(
                 .unwrap_or_default()
         };
         let xml = format!(
-            "{DECL}<p:sldMaster {NS}><p:cSld{}>{background}<p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree></p:cSld>{color_map}<p:sldLayoutIdLst>{layout_ids}</p:sldLayoutIdLst>{motion}<p:txStyles><p:titleStyle>{}</p:titleStyle><p:bodyStyle>{}</p:bodyStyle><p:otherStyle>{}</p:otherStyle></p:txStyles></p:sldMaster>",
+            "{DECL}<p:sldMaster {NS}><p:cSld{}>{background}<p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree>{tagged}</p:cSld>{color_map}<p:sldLayoutIdLst>{layout_ids}</p:sldLayoutIdLst>{motion}{shown}<p:txStyles><p:titleStyle>{}</p:titleStyle><p:bodyStyle>{}</p:bodyStyle><p:otherStyle>{}</p:otherStyle></p:txStyles></p:sldMaster>",
             m.sheet.name_attribute(),
             style(&[0]),
             style(&[1]),
@@ -770,6 +812,8 @@ pub(crate) fn convert(
                         language,
                         sounds: &sounds,
                         shows: &shows,
+                        said: (m.sheet.headers_footers.as_ref()).or(slide_headers_footers.as_ref()),
+                        tags: &tags,
                     };
                     let own = composite
                         .as_ref()
@@ -839,24 +883,32 @@ pub(crate) fn convert(
         }
     }
 
-    // Notes master.
-    let notes_master = sheets.page(notes_master_ref, &[kind::NOTES])?.map(|c| {
-        let mut sheet = read_sheet(&c, &[]);
-        copies.join(&mut sheet.shapes);
-        sheet
-    });
-    let mut notes_master_ids = String::new();
-    if !notes_entries.is_empty() || notes_master.is_some() {
+    // The masters of the notes and of the handouts; notes have one wherever a slide has notes.
+    let mut side_master_ids = String::new();
+    for side in [Side::Notes, Side::Handout] {
+        let reference = match side {
+            Side::Notes => notes_master_ref,
+            Side::Handout => atom.and_then(|a| a.u32(28)).unwrap_or(0),
+        };
+        let page = sheets.page(reference, &[side.record()])?;
+        let sheet = page.as_ref().map(|c| {
+            let mut sheet = read_sheet(c, &[]);
+            copies.join(&mut sheet.shapes);
+            sheet
+        });
+        if sheet.is_none() && (side == Side::Handout || notes_entries.is_empty()) {
+            continue;
+        }
+        let element = side.element();
+        let name = format!("ppt/{element}s/{element}1.xml");
         theme_count += 1;
         let theme_name = format!("ppt/theme/theme{theme_count}.xml");
-        let scheme = notes_master
+        let scheme = sheet
             .as_ref()
             .and_then(|n| n.scheme)
             .unwrap_or(masters[0].scheme);
-        let theme = streams
-            .object(notes_master_ref)
-            .and_then(|page| copies.theme(&page, &scheme));
-        let notes_color_map = color_map_of(theme.as_ref(), &scheme);
+        let theme = page.as_ref().and_then(|page| copies.theme(page, &scheme));
+        let color_map = color_map_of(theme.as_ref(), &scheme);
         push_theme(&mut parts, &mut content_types, &theme_name, theme, || {
             theme_xml(&Design::default(), &scheme, &fonts, &masters[0].styles)
         })?;
@@ -866,9 +918,9 @@ pub(crate) fn convert(
             &format!("../theme/theme{theme_count}.xml"),
             false,
         );
-        let stop = parts.stop("ppt/notesMasters/notesMaster1.xml");
+        let stop = parts.stop(&name);
         let colors = Colors::Named(&scheme);
-        let ground = notes_master.as_ref().and_then(|n| n.background.as_ref());
+        let ground = sheet.as_ref().and_then(|n| n.background.as_ref());
         let cx = Context {
             colors,
             ground: Tone::of_page(ground, &colors),
@@ -882,7 +934,7 @@ pub(crate) fn convert(
             layout: &[],
             places: &[],
             master_anchors: &[],
-            part: "ppt/notesMasters/notesMaster1.xml",
+            part: &name,
             slide_number: None,
             cap: stop.bytes,
             table_steps: &table_steps,
@@ -894,44 +946,58 @@ pub(crate) fn convert(
             language,
             sounds: &sounds,
             shows: &shows,
+            said: notes_headers_footers.as_ref(),
+            tags: &tags,
         };
         let mut shapes = String::new();
-        if let Some(n) = &notes_master {
+        let mut background = None;
+        let (mut named, mut tagged) = (String::new(), String::new());
+        if let Some(n) = &sheet {
+            named = n.name_attribute();
+            tagged = tags.list(&n.tags, true, &mut rels);
             let mut ids = shape_numbers(&n.shapes);
             write_shapes(&mut shapes, &n.shapes, &cx, &mut rels, &mut ids);
-            stop.refuse(&cx, "ppt/notesMasters/notesMaster1.xml")?;
-            unread.take("ppt/notesMasters/notesMaster1.xml", &cx.left);
+            background = background_xml(n.background.as_ref(), &cx, &mut rels);
+            stop.refuse(&cx, &name)?;
+            unread.take(&name, &cx.left);
+            written.insert(reference, name.clone());
         }
-        let page = streams.object(notes_master_ref);
-        let kind = kind::NOTES_TEXT_STYLES;
-        let looks = styles_of(page.as_ref(), kind, &copies, &mut unread_copies, &mut rels);
-        let notes_style = masters[0]
-            .styles
-            .iter()
-            .find(|(t, _)| *t == 2)
-            .map(|(ty, s)| nine_levels(s, &looks, *ty, &cx, &mut rels))
-            .unwrap_or_default();
-        let name = "ppt/notesMasters/notesMaster1.xml".to_string();
-        if notes_master.is_some() {
-            written.insert(notes_master_ref, name.clone());
-        }
-        let named = notes_master
-            .as_ref()
-            .map(Sheet::name_attribute)
-            .unwrap_or_default();
+        let background = background.unwrap_or_else(|| {
+            "<p:bg><p:bgRef idx=\"1001\"><a:schemeClr val=\"bg1\"/></p:bgRef></p:bg>".into()
+        });
+        // The handouts state neither which of their placeholders show nor how their texts look.
+        let settings = match side {
+            Side::Notes => {
+                let kind = kind::NOTES_TEXT_STYLES;
+                let looks = styles_of(page.as_ref(), kind, &copies, &mut unread_copies, &mut rels);
+                let style = masters[0]
+                    .styles
+                    .iter()
+                    .find(|(t, _)| *t == 2)
+                    .map(|(ty, s)| nine_levels(s, &looks, *ty, &cx, &mut rels))
+                    .unwrap_or_default();
+                let bare = Sheet::default();
+                let shown = (sheet.as_ref().unwrap_or(&bare))
+                    .shown_xml(notes_headers_footers.as_ref(), &NOTES_FOOTERS);
+                format!("{shown}<p:notesStyle>{style}</p:notesStyle>")
+            }
+            Side::Handout => String::new(),
+        };
         let xml = format!(
-            "{DECL}<p:notesMaster {NS}><p:cSld{named}><p:bg><p:bgRef idx=\"1001\"><a:schemeClr val=\"bg1\"/></p:bgRef></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree></p:cSld>{notes_color_map}<p:notesStyle>{notes_style}</p:notesStyle></p:notesMaster>"
+            "{DECL}<p:{element} {NS}><p:cSld{named}>{background}<p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree>{tagged}</p:cSld>{color_map}{settings}</p:{element}>"
         );
         parts.push(&name, xml)?;
         parts.push(&rels_name(&name), rels.xml())?;
-        content_types.push((name, format!("{CT}presentationml.notesMaster+xml")));
+        content_types.push((name, format!("{CT}presentationml.{element}+xml")));
         let rid = presentation_rels.add(
-            &format!("{REL}notesMaster"),
-            "notesMasters/notesMaster1.xml",
+            &format!("{REL}{element}"),
+            &format!("{element}s/{element}1.xml"),
             false,
         );
-        notes_master_ids =
-            format!("<p:notesMasterIdLst><p:notesMasterId r:id=\"{rid}\"/></p:notesMasterIdLst>");
+        let _ = write!(
+            side_master_ids,
+            "<p:{element}IdLst><p:{element}Id r:id=\"{rid}\"/></p:{element}IdLst>"
+        );
     }
 
     // Slides and their notes; the first notes entry of a slide identifier is the slide's.
@@ -1000,6 +1066,8 @@ pub(crate) fn convert(
             language,
             sounds: &sounds,
             shows: &shows,
+            said: None,
+            tags: &tags,
         };
         let mut rels = Rels::default();
         rels.add(
@@ -1023,7 +1091,14 @@ pub(crate) fn convert(
             .or(slide_headers_footers.as_ref())
             && !title_slide
         {
-            headers_footers_xml(&mut shapes, hf, &slide.shapes, &cx, &mut ids);
+            headers_footers_xml(
+                &mut shapes,
+                hf,
+                &SLIDE_FOOTERS,
+                &slide.shapes,
+                &cx,
+                &mut ids,
+            );
         }
         let background = if slide.follow_master_background {
             String::new()
@@ -1074,11 +1149,22 @@ pub(crate) fn convert(
             let mut nshapes = String::new();
             let mut ids = shape_numbers(&nsheet.shapes);
             write_shapes(&mut nshapes, &nsheet.shapes, &cx, &mut nrels, &mut ids);
+            if let Some(hf) = (nsheet.headers_footers.as_ref()).or(notes_headers_footers.as_ref()) {
+                headers_footers_xml(
+                    &mut nshapes,
+                    hf,
+                    &NOTES_FOOTERS,
+                    &nsheet.shapes,
+                    &cx,
+                    &mut ids,
+                );
+            }
             stop.refuse(&cx, &nname)?;
             unread.take(&name, &cx.left);
             let named = nsheet.name_attribute();
             let xml = format!(
-                "{DECL}<p:notes {NS}><p:cSld{named}><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{nshapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>"
+                "{DECL}<p:notes {NS}><p:cSld{named}><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{nshapes}</p:spTree>{}</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>",
+                tags.list(&nsheet.tags, true, &mut nrels)
             );
             parts.push(&nname, xml)?;
             parts.push(&rels_name(&nname), nrels.xml())?;
@@ -1109,7 +1195,8 @@ pub(crate) fn convert(
         }
         let named = slide.name_attribute();
         let xml = format!(
-            "{DECL}<p:sld {NS}{show}{master_shapes}><p:cSld{named}>{background}<p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>{motion}</p:sld>"
+            "{DECL}<p:sld {NS}{show}{master_shapes}><p:cSld{named}>{background}<p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree>{}</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>{motion}</p:sld>",
+            tags.list(&slide.tags, true, &mut rels)
         );
         parts.push(&name, xml)?;
         parts.push(&rels_name(&name), rels.xml())?;
@@ -1150,6 +1237,8 @@ pub(crate) fn convert(
         language,
         sounds: &sounds,
         shows: &shows,
+        said: None,
+        tags: &tags,
     };
     let default_style = masters[0]
         .styles
@@ -1229,8 +1318,10 @@ pub(crate) fn convert(
     } else {
         format!(" firstSlideNum=\"{first_number}\"")
     };
+    let tagged = doc.child(kind::DOC_INFO_LIST).map(|list| tags::read(&list));
+    let tagged = tags.list(&tagged.unwrap_or_default(), false, &mut presentation_rels);
     let presentation = format!(
-        "{DECL}<p:presentation {NS}{first}{carries_fonts} saveSubsetFonts=\"1\"><p:sldMasterIdLst>{master_ids}</p:sldMasterIdLst>{notes_master_ids}{}<p:sldSz cx=\"{width}\" cy=\"{height}\"/><p:notesSz cx=\"{notes_w}\" cy=\"{notes_h}\"/>{font_list}{custom_shows}<p:defaultTextStyle><a:defPPr><a:defRPr{}/></a:defPPr>{default_style}</p:defaultTextStyle></p:presentation>",
+        "{DECL}<p:presentation {NS}{first}{carries_fonts} saveSubsetFonts=\"1\"><p:sldMasterIdLst>{master_ids}</p:sldMasterIdLst>{side_master_ids}{}<p:sldSz cx=\"{width}\" cy=\"{height}\"/><p:notesSz cx=\"{notes_w}\" cy=\"{notes_h}\"/>{font_list}{custom_shows}{tagged}<p:defaultTextStyle><a:defPPr><a:defRPr{}/></a:defPPr>{default_style}</p:defaultTextStyle></p:presentation>",
         if slide_ids.is_empty() {
             String::new()
         } else {
@@ -1248,10 +1339,22 @@ pub(crate) fn convert(
         "ppt/presentation.xml",
         false,
     );
+    held.take("docProps", properties::weight(&streams))
+        .map_err(PptxError::Limit)?;
+    let described = Properties::read(&streams.summary, &streams.document_summary, &mut root);
+    for (name, content_type, xml) in described.parts {
+        parts.push(name, xml)?;
+        content_types.push((name.into(), content_type.into()));
+    }
+    unread.add_n(PRESENTATION, Left::DocumentProperty, described.unread);
     for (part, data) in sounds.played() {
         parts.push(part, data)?;
     }
     parts.push_held(objects.shown())?;
+    let tagged = tags.take().map_err(PptxError::Limit)?;
+    content_types
+        .extend((tagged.iter()).map(|(name, _)| (name.clone(), content_type::TAGS.into())));
+    parts.push_held(tagged)?;
     let copied = copies.take().map_err(PptxError::Limit)?;
     parts.push_held(copied.parts)?;
     content_types.extend(copied.content_types);
@@ -1762,6 +1865,11 @@ fn standard_placeholders(
 
 fn background_xml(props: Option<&Props>, cx: &Context<'_>, rels: &mut Rels) -> Option<String> {
     let props = props?;
+    // A page is white in black and white unless it states another mode.
+    let mode = black_and_white(props).filter(|mode| *mode != "white");
+    let mode = mode
+        .map(|mode| format!(" bwMode=\"{mode}\""))
+        .unwrap_or_default();
     if let Some(data) = props.complex(prop::NEWER_COPY) {
         match cx.copies.background(data, rels) {
             Some(copy) => return Some(copy),
@@ -1770,7 +1878,7 @@ fn background_xml(props: Option<&Props>, cx: &Context<'_>, rels: &mut Rels) -> O
     }
     let fill = fill_xml(props, cx, rels, true);
     Some(format!(
-        "<p:bg><p:bgPr>{fill}<a:effectLst/></p:bgPr></p:bg>"
+        "<p:bg{mode}><p:bgPr>{fill}<a:effectLst/></p:bgPr></p:bg>"
     ))
 }
 
@@ -1800,15 +1908,39 @@ fn motion_xml(
     transition + &timing
 }
 
-/// The date, footer and slide number placeholders the header and footer settings `hf` put on a
-/// slide, after its own shapes, as PowerPoint 16.114 writes them when it converts a binary
-/// presentation (its conversions of POI's headers_footers.ppt and slide_master.ppt): each one
-/// the slide does not already hold, numbered after the slide's shapes,
-/// with the date as a `datetime` field of the settings' form or the user's text, the footer's
-/// text and a slide number field.
+/// A placeholder the header and footer settings put on a page: its type, its name, its attributes.
+type FooterPlace = (&'static str, &'static str, &'static str);
+
+/// Those of a slide, and those of a notes page, which has a header too.
+const SLIDE_FOOTERS: [FooterPlace; 3] = [
+    ("dt", "Date Placeholder", " sz=\"half\" idx=\"10\""),
+    ("ftr", "Footer Placeholder", " sz=\"quarter\" idx=\"11\""),
+    (
+        "sldNum",
+        "Slide Number Placeholder",
+        " sz=\"quarter\" idx=\"12\"",
+    ),
+];
+const NOTES_FOOTERS: [FooterPlace; 4] = [
+    ("hdr", "Header Placeholder", " sz=\"quarter\""),
+    ("dt", "Date Placeholder", " idx=\"1\""),
+    ("ftr", "Footer Placeholder", " sz=\"quarter\" idx=\"4\""),
+    (
+        "sldNum",
+        "Slide Number Placeholder",
+        " sz=\"quarter\" idx=\"5\"",
+    ),
+];
+
+/// The placeholders `places` the header and footer settings `hf` put on a slide or a notes page,
+/// after its own shapes, as PowerPoint 16.114 writes them when it converts a binary presentation
+/// (its conversions of POI's headers_footers.ppt and slide_master.ppt): each one the page does not
+/// already hold, numbered after its shapes, with the date as a `datetime` field of the settings'
+/// form or the user's text, the texts of the header and the footer and a slide number field.
 fn headers_footers_xml(
     out: &mut String,
     hf: &HeadersFooters,
+    places: &[FooterPlace],
     shapes: &[Shape],
     cx: &Context<'_>,
     ids: &mut ShapeNumbers,
@@ -1819,22 +1951,8 @@ fn headers_footers_xml(
             .any(|s| s.placeholder.and_then(|p| xml::placeholder_type(p.kind)) == Some(ty))
     };
     let mut number = 1;
-    // A date with neither today's date nor a text of the user's, and a footer with no text,
-    // get no placeholder (PowerPoint 16.114's conversion of POI's slide_master.ppt).
-    let dated = hf.date && (hf.today || !hf.user_date.is_empty());
-    let footed = hf.footer && !hf.footer_text.is_empty();
-    for (on, ty, name, size, idx) in [
-        (dated, "dt", "Date Placeholder", "half", 10),
-        (footed, "ftr", "Footer Placeholder", "quarter", 11),
-        (
-            hf.slide_number,
-            "sldNum",
-            "Slide Number Placeholder",
-            "quarter",
-            12,
-        ),
-    ] {
-        if !on || holds(ty) {
+    for (ty, name, attributes) in places {
+        if !hf.shows(ty) || holds(ty) {
             continue;
         }
         // A slide whose shapes hold every number leaves its headers and footers out.
@@ -1855,7 +1973,8 @@ fn headers_footers_xml(
                 esc(shown)
             )
         };
-        let content = match ty {
+        let content = match *ty {
+            "hdr" => run(&hf.header_text),
             "dt" if hf.today => field(&format!("datetime{}", u32::from(hf.format) + 1), ""),
             "dt" => run(&hf.user_date),
             "ftr" => run(&hf.footer_text),
@@ -1866,7 +1985,7 @@ fn headers_footers_xml(
         };
         let _ = write!(
             out,
-            "<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{name} {number}\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"{ty}\" sz=\"{size}\" idx=\"{idx}\"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p>{content}<a:endParaRPr lang=\"en-US\"/></a:p></p:txBody></p:sp>"
+            "<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{name} {number}\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"{ty}\"{attributes}/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p>{content}<a:endParaRPr lang=\"en-US\"/></a:p></p:txBody></p:sp>"
         );
         number += 1;
     }
