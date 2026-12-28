@@ -9,7 +9,7 @@ use typecore_render::spec::fill::{GradientKind, GradientSpec, Mirror, Stop};
 use super::*;
 use crate::slide::{RenderOptions, render_slide};
 use crate::table::tests::{frame_at, tbl, tc};
-use crate::test_support::{Fixture, rect_shape, with_picture};
+use crate::test_support::{Fixture, rect_shape, with_columns, with_picture};
 
 fn rgb(hex: u32) -> ResolvedColor {
     ResolvedColor::new(
@@ -338,6 +338,40 @@ fn a_slide_in_grayscale_tones_each_shape_by_its_mode() {
     paints(&colour.list.items, &mut out);
     assert_eq!(hex(&out[0].1), "5B9BD5");
     assert_eq!(out.len(), 9, "four shapes and the background");
+}
+
+/// How many paths of `items` are filled with a pattern, groups opened.
+fn patterned(items: &[Item]) -> usize {
+    items
+        .iter()
+        .map(|item| match item {
+            Item::Path(p) => {
+                let fill = p.fill.as_ref().map(|f| &f.paint);
+                usize::from(matches!(fill, Some(Paint::Pattern(_))))
+            }
+            Item::Group(g) => patterned(&g.items),
+            Item::Glyphs(_) | Item::Picture(_) | Item::Warp(_) => 0,
+        })
+        .sum()
+}
+
+/// Four series that state no colour are drawn in one colour each on screen and in grayscale; in black and
+/// white the first is black, the second white and the others patterned.
+#[test]
+fn a_chart_tells_its_series_apart_by_patterns_in_black_and_white_alone() {
+    let deck = with_columns(4, None, Vec::new());
+    for (colour, want) in [
+        (ColourMode::Colour, 0),
+        (ColourMode::Grayscale, 0),
+        (ColourMode::BlackAndWhite, 2),
+    ] {
+        let options = RenderOptions {
+            colour,
+            ..RenderOptions::default()
+        };
+        let drawn = render_slide(&deck, 0, &options).expect("drawn");
+        assert_eq!(patterned(&drawn.list.items), want, "{colour:?}");
+    }
 }
 
 /// The greys the gradients of `items` run through, a bevel's strips among them, groups opened.

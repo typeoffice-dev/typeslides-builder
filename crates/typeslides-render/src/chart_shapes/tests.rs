@@ -1,7 +1,7 @@
 //! SlideGlance 1's tests of where a chart drawing's anchors put their shapes.
 
 use typecore_draw::{EdgeMode, Item};
-use typecore_model::parts::{Chart, ChartDrawing};
+use typecore_model::parts::ChartDrawing;
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::cdr;
 use typecore_ooxml::value::Emu;
@@ -9,7 +9,7 @@ use typeslides_model::read_part;
 use typeslides_model::schema::p;
 
 use super::{anchor_box, canvas, emu};
-use crate::test_support::Fixture;
+use crate::test_support::with_columns;
 use crate::{RenderOptions, Rendered, render_slide};
 use typecore_render::test_support::drawn::{near, stroked};
 
@@ -117,42 +117,11 @@ fn slide_with_drawing(
     rels: Vec<Relationship>,
     assets: Vec<(String, Vec<u8>)>,
 ) -> Rendered {
-    let f = Fixture {
-        slide: concat!(
-            r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="4" name="Chart 4"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>"#,
-            r#"<p:xfrm><a:off x="381000" y="381000"/><a:ext cx="8001000" cy="5715000"/></p:xfrm>"#,
-            r#"<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">"#,
-            r#"<c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" "#,
-            r#"xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId5"/>"#,
-            r#"</a:graphicData></a:graphic></p:graphicFrame>"#,
-        )
-        .to_owned(),
-        slide_rels: vec![Relationship {
-            id: "rId5".to_owned(),
-            kind: RelKind::Chart,
-            target: RelTarget::Chart(0),
-        }],
-        assets,
-        ..Fixture::default()
+    let shapes = ChartDrawing {
+        drawing: drawing(anchors),
+        rels,
     };
-    let mut deck = f.deck();
-    deck.charts.push(Chart {
-        chart: read_part(
-            concat!(
-                r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:layout/>"#,
-                r#"<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:ser><c:idx val="0"/><c:order val="0"/>"#,
-                r#"<c:val><c:numLit><c:ptCount val="1"/><c:pt idx="0"><c:v>1</c:v></c:pt></c:numLit></c:val></c:ser>"#,
-                r#"<c:axId val="1"/><c:axId val="2"/></c:barChart></c:plotArea></c:chart></c:chartSpace>"#,
-            )
-            .as_bytes(),
-        )
-        .expect("a chart part"),
-        user_shapes: Some(ChartDrawing {
-            drawing: drawing(anchors),
-            rels,
-        }),
-        ..Chart::default()
-    }.into());
+    let deck = with_columns(1, Some(shapes), assets);
     render_slide(&deck, 0, &RenderOptions::default()).expect("a slide")
 }
 
