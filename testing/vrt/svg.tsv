@@ -1,27 +1,27 @@
 # rasterizer: rsvg-convert version 2.62.4
 # case	key	differing	strong	reason
-chart-3d	chart-3d/bars-11	34264	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
-chart-3d	chart-3d/bars-13	28678	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
-chart-3d	chart-3d/bars-2	11680	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
-chart-3d	chart-3d/dates-3	6832	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-chart-3d	chart-3d/flags-13	6651	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-chart-3d	chart-3d/flags-2	7811	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-chart-3d	chart-3d/g0-2	6975	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-chart-3d	chart-3d/g0-4	7906	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+chart-3d	chart-3d/bars-11	34263	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
+chart-3d	chart-3d/bars-13	28677	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
+chart-3d	chart-3d/bars-2	11679	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
+chart-3d	chart-3d/dates-3	6874	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+chart-3d	chart-3d/flags-13	6654	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+chart-3d	chart-3d/flags-2	7800	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+chart-3d	chart-3d/g0-2	6986	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+chart-3d	chart-3d/g0-4	7917	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
 chart-3d	chart-3d/kinds-1	13107	3	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
 chart-3d	chart-3d/kinds-11	9736	14	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
 chart-3d	chart-3d/kinds-2	10796	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
 chart-3d	chart-3d/kinds-4	11855	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
 chart-3d	chart-3d/kinds-8	11341	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
 chart-3d	chart-3d/kinds-9	18494	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
-chart-3d	chart-3d/patterns-3	8836	773	edges and glyphs anti-aliased apart by cairo and vello_cpu; the line's pattern tile, which rsvg-convert draws at its user-space size and resamples
-chart-3d	chart-3d/pictures-1	30442	63	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/pictures-2	18649	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/pictures-6	35993	36	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/pictures-9	41961	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/view-1	11108	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges
+chart-3d	chart-3d/patterns-3	8847	773	edges and glyphs anti-aliased apart by cairo and vello_cpu; the line's pattern tile, which rsvg-convert draws at its user-space size and resamples
+chart-3d	chart-3d/pictures-1	30441	63	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
+chart-3d	chart-3d/pictures-2	18648	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
+chart-3d	chart-3d/pictures-6	35992	36	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
+chart-3d	chart-3d/pictures-9	41962	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
+chart-3d	chart-3d/view-1	11107	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges
 chart-3d	chart-3d/view-7	10566	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges
-chart-3d	chart-3d/walls-3	15450	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the wall slabs' and faces' edges
+chart-3d	chart-3d/walls-3	15449	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the wall slabs' and faces' edges
 feature-deck	chart-axes/fitted-column	16785	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; the axis lines drawn over the bars cover edges both rasterizers would anti-alias (plan 03 T23)
 feature-deck	chart-axes/fitted-combo	16608	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; the axis lines and value tick marks drawn between the columns and the line (plan 03 T23c), 1 pixel more; the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
 feature-deck	chart-axes/fitted-data-table	19455	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases
@@ -230,14 +230,14 @@ feature-deck	text/vertical-pitch-2	22353	4	edges and glyphs anti-aliased apart b
 feature-deck	text/wordart-arch	15455	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b)
 feature-deck-kinsoku-standard	kinsoku-standard	4655	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
 feature-deck-no-default-text-style	no-default-text-style	8466	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-model3d	model3d/default-lights	3882	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
+model3d	model3d/default-lights	3773	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
 model3d	model3d/environment	6488	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
-model3d	model3d/metal	5075	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
-model3d	model3d/point-light	3926	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
-model3d	model3d/spot-light	9927	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; a few isolated edge pixels past 64 levels on curved or diagonal edges
-model3d	model3d/texture	11806	37	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; a few isolated edge pixels past 64 levels on curved or diagonal edges
+model3d	model3d/metal	5120	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
+model3d	model3d/point-light	3925	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
+model3d	model3d/spot-light	9921	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; a few isolated edge pixels past 64 levels on curved or diagonal edges
+model3d	model3d/texture	11764	37	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; a few isolated edge pixels past 64 levels on curved or diagonal edges
 model3d	model3d/turns	1209	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
-model3d	model3d/window-viewport	3073	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
+model3d	model3d/window-viewport	2988	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
 picture-corrections	picture-corrections/brightness-contrast	15556	0	the picture resampled to its drawn size apart by cairo and vello_cpu, within 2 levels; the corner markers' edges anti-aliased apart
 picture-corrections	picture-corrections/brightness-saturation	17099	0	the picture resampled to its drawn size apart by cairo and vello_cpu, within 2 levels; the corner markers' edges anti-aliased apart
 picture-corrections	picture-corrections/contrast-brightness	15556	0	the picture resampled to its drawn size apart by cairo and vello_cpu, within 2 levels; the corner markers' edges anti-aliased apart
@@ -247,7 +247,7 @@ picture-corrections	picture-corrections/sharpen-brightness	22244	0	the picture r
 picture-corrections	picture-corrections/temperature-saturation	28167	0	the picture resampled to its drawn size apart by cairo and vello_cpu, within 2 levels; the corner markers' edges anti-aliased apart
 sketched-outlines	sketched-outlines/curved-rect	4618	2178	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
 sketched-outlines	sketched-outlines/curved-text-box	5092	2298	edges anti-aliased apart by cairo and vello_cpu, the words' among them; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
-sketched-outlines	sketched-outlines/freehand-ellipse-words	4983	1401	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
+sketched-outlines	sketched-outlines/freehand-ellipse-words	5043	1401	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
 sketched-outlines	sketched-outlines/freehand-picture	70404	445	the picture resampled apart by cairo and vello_cpu over its whole area; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
 sketched-outlines	sketched-outlines/scribble-arc-unfilled	714	248	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
 sketched-outlines	sketched-outlines/scribble-triangle	3143	1306	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
