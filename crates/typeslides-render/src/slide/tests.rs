@@ -331,11 +331,10 @@ fn a_shape_showing_the_background_paints_what_the_background_painted() {
     assert_eq!(fill_colour(&g.items[0]), Some(colour("ABCDEF")));
 }
 
-/// A group's effects fall to each of its shapes that states none of its own: a group's
-/// outer shadow is cast behind every shape in it (`testing/powerpoint-probes/not-drawn`,
-/// `same-group-effects`).
+/// A group's outer shadow is cast once from all of its shapes together, under all of them, as
+/// PowerPoint 16.114 draws it (`testing/powerpoint-probes/reflections`).
 #[test]
-fn a_groups_shadow_is_cast_behind_each_of_its_shapes() {
+fn a_groups_shadow_is_cast_once_from_all_of_its_shapes() {
     let e = 9525;
     let shadow = r#"<a:effectLst><a:outerShdw blurRad="0" dist="101600" dir="2700000" algn="tl"><a:srgbClr val="FF0000"/></a:outerShdw></a:effectLst>"#;
     let group = format!(
@@ -362,7 +361,7 @@ fn a_groups_shadow_is_cast_behind_each_of_its_shapes() {
             _ => false,
         })
         .count();
-    assert_eq!(shadowed, 2);
+    assert_eq!(shadowed, 1);
 }
 
 /// An outline painted with a pattern strokes in it, as PowerPoint 16.114 for Mac drew one
