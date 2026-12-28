@@ -19,6 +19,9 @@ What PowerPoint 16.114 draws:
   edges or a blur as soft as the face, and a line of 3 pt that soft edges of 10 pt take away casts none.
   A preset shadow is cast from the face without its glow and its soft edges, and from the words.
 - Words with a glow or a shadow of their own cast the shadow of the shape with it.
+- The outer shadow of letters with a glow is cast from the letters over the glow, as that of a face is.
+  Their inner shadow lies nearer to the edge than it states, at about 0.3 of its distance on letters of
+  40 pt, the one size measured (both on `text-effects/run-shadows` of the feature deck).
 - A glow and an inner shadow under a half transparent fill show through the whole of it. Soft edges
   take away as much of one as of an opaque fill and leave its middle as it is.
 - The glow, the soft edges and the blur of a group are drawn over all that it holds, its words among
