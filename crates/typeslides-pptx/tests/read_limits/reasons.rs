@@ -1,7 +1,7 @@
 //! A part the package holds and the reading refuses is told with what is wrong with it, not as a
 //! part the package lacks.
 
-use typeslides_pptx::{DisassembleError, ReadFailure, disassemble, read};
+use typeslides_pptx::{DisassembleError, PptxError, ReadFailure, disassemble, read};
 
 use crate::again::{SLIDE, deck};
 
@@ -24,12 +24,11 @@ fn groups(levels: usize) -> String {
     format!("{}{}", open.repeat(levels), "</p:grpSp>".repeat(levels))
 }
 
-/// An element of a namespace of its own that makes `count` declarations.
+/// `count` declarations of namespaces for the start tag of an element.
 fn declarations(count: usize) -> String {
-    let made: String = (0..count)
+    (0..count)
         .map(|i| format!(r#" xmlns:n{i}="urn:n{i}""#))
-        .collect();
-    format!("<p:extLst><p:ext uri=\"{{0}}\"><n0:a{made}/></p:ext></p:extLst>")
+        .collect()
 }
 
 /// Why the deck whose part `name` is `edit`ed is refused.
@@ -49,7 +48,7 @@ fn a_part_that_is_not_read_is_told_with_its_reason() {
         ),
         (
             SLIDE,
-            &|t| t.replacen("</p:cSld>", &format!("{}</p:cSld>", declarations(200)), 1),
+            &|t| t.replacen("<p:cSld", &format!("<p:cSld{}", declarations(200)), 1),
             ReadFailure::TooLarge,
             "holds more than can be read",
         ),
@@ -94,13 +93,14 @@ fn a_part_that_is_not_read_is_told_with_its_reason() {
     }
 }
 
+/// The package that lacks it is asked about before a deck is read out of it, and says why.
 #[test]
 fn a_slide_the_presentation_relates_nowhere_is_told_as_missing() {
-    let refused = refusal("ppt/_rels/presentation.xml.rels", &|t| {
-        t.replace("slides/slide1.xml", "slides/slide9.xml")
-    });
-    assert!(
-        matches!(&refused, DisassembleError::MissingPart(part) if part.contains("slide9")),
-        "{refused}"
-    );
+    let elsewhere = |t: String| t.replace("slides/slide1.xml", "slides/slide9.xml");
+    let package = deck(&[("ppt/_rels/presentation.xml.rels", &elsewhere)], &[]);
+    let refused = read(&package).expect_err("the package lacks a slide");
+    let PptxError::NeedsRepair(why) = &refused else {
+        panic!("{refused}");
+    };
+    assert_eq!(why, &["the slide ppt/slides/slide9.xml is missing"]);
 }
