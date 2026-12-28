@@ -1,7 +1,7 @@
 # testing/reference
 
 PowerPoint's own renders of decks: slide PNGs through PowerPoint for macOS's `save as PDF`,
-notes pages and handouts through its print path, and the comparison of a deck's render with its
+printed slides, notes pages and handouts through its print path, and the comparison of a deck's render with its
 written copy's (`docs/design/coverage.md`, 「렌더 대조」), and the frames of a slide show through its
 movie export (`docs/design/playback.md`). Ported from SlideGlance 1's `testing/reference`; slide
 show recording stays behind until a check needs it.
@@ -9,7 +9,7 @@ show recording stays behind until a check needs it.
 ```bash
 cargo run --manifest-path testing/reference/Cargo.toml -- render <deck>... --out <root> [--repo-root <dir>]
 cargo run --manifest-path testing/reference/Cargo.toml -- compare <pairs.tsv> <report.json> --out <dir> [--root <dir>]
-cargo run --manifest-path testing/reference/Cargo.toml -- print <deck>... --output <notes|handouts-N>[,...] --out <root> [--repo-root <dir>] [--relaunch-powerpoint]
+cargo run --manifest-path testing/reference/Cargo.toml -- print <deck>... --output <slides|slides-black-and-white|stated|notes|handouts-N>[,...] --out <root> [--repo-root <dir>] [--relaunch-powerpoint]
 cargo run --manifest-path testing/reference/Cargo.toml -- playback <deck> --plan <plan.json> --out <dir> [--movie <movie>] [--repo-root <dir>]
 cargo run --manifest-path testing/reference/Cargo.toml -- slideshow <deck> --plan <plan.json> --out <dir> [--repo-root <dir>]
 cargo test --manifest-path testing/reference/Cargo.toml
@@ -206,12 +206,14 @@ Writes `<root>/<deck path under --repo-root, without .pptx>/<output>/page-N.png`
 page at 96 dpi on the paper PowerPoint printed on, with `print.pdf`, `fonts.txt` (`pdffonts` of
 it) and `reference.json` (status, output, pages, the paper in points, the `print options` the
 print was made with, the deck's SHA-256) beside them, and `<root>/report.json` for the run. The
-outputs are `notes` and `handouts-N` with N one of 2, 3, 4, 6 and 9: the output types
-PowerPoint's `print options` offer to AppleScript, which have no one-slide handout. Each output
-is printed twice and adopted only when the two rasters are byte-identical page for page.
+outputs are `slides`, `slides-black-and-white`, `notes` and `handouts-N` with N one of 2, 3, 4, 6
+and 9: the output types and colours PowerPoint's `print options` offer to AppleScript, which have no
+one-slide handout and no grayscale. `stated` prints with the settings PowerPoint reads from the deck's
+`p:prnPr`, grayscale among them. Each output is printed twice and adopted only when the two rasters are byte-identical page for page.
 
-PowerPoint's `save as PDF` writes the slides whatever `print options` say, so notes pages and
-handouts come only from `print out`. `print out` goes to the printer PowerPoint holds as its
+PowerPoint's `save as PDF` writes the slides in colour, each a page of its own size, whatever
+`print options` say, so slides on paper or without colour, notes pages and handouts come only from
+`print out`. `print out` goes to the printer PowerPoint holds as its
 `active printer`, which is read-only; it ignores `print to file`. PowerPoint 16.114 takes that
 printer from the system's default when it starts and keeps it: every deck it opens afterwards
 reads the same `active printer`, whatever the default is when the deck is opened or printed. So a

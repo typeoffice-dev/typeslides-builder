@@ -1,7 +1,8 @@
-//! Notes pages and handouts through `PowerPoint`'s print path.
+//! Slides, notes pages and handouts through `PowerPoint`'s print path.
 //!
-//! `save as PDF` writes the slides whatever the presentation's `print options` say, so a notes
-//! page or a handout comes only from `print out`. `print out` goes to the printer `PowerPoint`
+//! `save as PDF` writes the slides in colour, each a page of its own size, whatever the
+//! presentation's `print options` say, so a slide on paper or in black and white, a notes page or
+//! a handout comes only from `print out`. `print out` goes to the printer `PowerPoint`
 //! took as the default when it started: its `active printer` is read-only and it ignores
 //! `print to file`. So a batch runs inside `print-switch.sh`, which makes the queue
 //! [`REFERENCE_QUEUE`] the default, pauses every other queue and restores all of it from a trap,
@@ -55,9 +56,10 @@ const RECEIVE_TIMEOUT: Duration = Duration::from_mins(2);
 /// prints, the script reads the presentation's `active printer` (from the `properties`
 /// record: `active printer of print options` read alone answers missing value on 16.114);
 /// any other printer stops it with error 1004 and nothing is printed. It sets the whole deck in
-/// colour, with every other `print options` property as `PowerPoint` sets it, and prints the
-/// properties the print will be made with, one `name=value` per line. [`PRINT_OUT_SCRIPT`]
-/// prints.
+/// colour, or in black and white when the output asks for it, with every other `print options`
+/// property as `PowerPoint` sets it, and prints the properties the print will be made with, one
+/// `name=value` per line. For `stated` it sets nothing: the print is made with the settings
+/// `PowerPoint` read from the deck. [`PRINT_OUT_SCRIPT`] prints.
 const PREPARE_SCRIPT: &str = r#"
 on run argv
 	set deckFile to POSIX file (item 1 of argv)
@@ -75,7 +77,11 @@ on run argv
 			end repeat
 			if p is missing value then error "the deck did not open" number 1001
 			set po to print options of p
-			if outKind is "notes" then
+			if outKind is "stated" then
+				-- The deck's own settings.
+			else if outKind is "slides" or outKind is "slides-black-and-white" then
+				set output type of po to print slides
+			else if outKind is "notes" then
 				set output type of po to print notes pages
 			else if outKind is "handouts-2" then
 				set output type of po to print two slide handouts
@@ -90,8 +96,14 @@ on run argv
 			else
 				error "unknown output " & outKind number 1003
 			end if
-			set range type of po to print range all
-			set print color type of po to print color
+			if outKind is not "stated" then
+				set range type of po to print range all
+				if outKind is "slides-black-and-white" then
+					set print color type of po to print black and white
+				else
+					set print color type of po to print color
+				end if
+			end if
 			set props to properties of po
 			set printerName to (active printer of props) as text
 			if printerName is not queueName then error "PowerPoint would print to " & printerName & ", not " & queueName number 1004
@@ -150,13 +162,29 @@ end tell
 return found
 "#;
 
-/// What a print holds: notes pages, or handouts of so many slides to a page.
+/// What a print holds: slides, notes pages, handouts of so many slides to a page, or what the deck
+/// itself states.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PrintOutput {
+    /// One slide to a page.
+    Slides(PrintColour),
     /// One notes page per slide.
     Notes,
     /// Handouts, so many slides to a page.
     Handouts(Handouts),
+    /// What the deck's `p:prnPr` states: the content, the colours, the frame, the fit to the paper
+    /// and the hidden slides, as `PowerPoint` reads them when it opens the deck.
+    Stated,
+}
+
+/// The colours slides are printed in, of the two `PowerPoint`'s `print options` offer to
+/// `AppleScript`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrintColour {
+    /// In colour.
+    Colour,
+    /// Without colour.
+    BlackAndWhite,
 }
 
 /// How many slides a handout page holds: the counts `PowerPoint`'s `print options` offer to
@@ -176,7 +204,13 @@ pub enum Handouts {
 }
 
 /// Every output by the name [`PrintOutput::parse`] reads.
-pub const OUTPUTS: [(&str, PrintOutput); 6] = [
+pub const OUTPUTS: [(&str, PrintOutput); 9] = [
+    ("slides", PrintOutput::Slides(PrintColour::Colour)),
+    (
+        "slides-black-and-white",
+        PrintOutput::Slides(PrintColour::BlackAndWhite),
+    ),
+    ("stated", PrintOutput::Stated),
     ("notes", PrintOutput::Notes),
     ("handouts-2", PrintOutput::Handouts(Handouts::Two)),
     ("handouts-3", PrintOutput::Handouts(Handouts::Three)),
@@ -186,7 +220,7 @@ pub const OUTPUTS: [(&str, PrintOutput); 6] = [
 ];
 
 impl PrintOutput {
-    /// Reads `notes` or `handouts-N`.
+    /// Reads a name of [`OUTPUTS`].
     pub fn parse(name: &str) -> Result<Self, String> {
         OUTPUTS
             .iter()
@@ -194,8 +228,8 @@ impl PrintOutput {
             .map(|(_, output)| *output)
             .ok_or_else(|| {
                 format!(
-                    "`{name}` is not a print output; name notes or handouts-N with N one of 2, 3, \
-                     4, 6 and 9"
+                    "`{name}` is not a print output; name slides, slides-black-and-white, stated, \
+                     notes or handouts-N with N one of 2, 3, 4, 6 and 9"
                 )
             })
     }
@@ -298,7 +332,7 @@ pub fn reference_queue_name() -> Result<String, String> {
     let text = String::from_utf8_lossy(&output.stdout);
     if !output.status.success() || text.trim().is_empty() {
         return Err(format!(
-            "notes pages and handouts are printed through the printer queue {REFERENCE_QUEUE}, \
+            "slides, notes pages and handouts are printed through the printer queue {REFERENCE_QUEUE}, \
              which this machine does not have; testing/reference/README.md names the command \
              that adds it"
         ));
@@ -1434,7 +1468,7 @@ mod tests {
             assert_eq!(output.as_str(), name);
         }
         assert!(PrintOutput::parse("handouts-1").is_err());
-        assert!(PrintOutput::parse("slides").is_err());
+        assert!(PrintOutput::parse("outline").is_err());
     }
 
     #[test]
@@ -1456,7 +1490,7 @@ mod tests {
             read_jobs("notes\t/decks/a.pptx\n").is_err(),
             "a job without a PDF"
         );
-        assert!(read_jobs("slides\t/decks/a.pptx\t/out/1.pdf\n").is_err());
+        assert!(read_jobs("outline\t/decks/a.pptx\t/out/1.pdf\n").is_err());
     }
 
     #[test]

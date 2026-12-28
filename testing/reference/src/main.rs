@@ -3,8 +3,8 @@
 //! ```text
 //! reference render <deck>... --out <root> [--repo-root <dir>]
 //! reference compare <pairs.tsv> <report.json> --out <dir> [--root <dir>]
-//! reference print <deck>... --output <notes|handouts-N>[,...] --out <root> [--repo-root <dir>]
-//!     [--relaunch-powerpoint]
+//! reference print <deck>... --output <slides|slides-black-and-white|stated|notes|handouts-N>[,...]
+//!     --out <root> [--repo-root <dir>] [--relaunch-powerpoint]
 //! reference printer-probe <deck> --relaunch-powerpoint
 //! reference playback <deck> --plan <plan.json> --out <dir> [--movie <movie>] [--repo-root <dir>]
 //! reference slideshow <deck> --plan <plan.json> --out <dir> [--repo-root <dir>]
@@ -27,8 +27,8 @@ use typeslides_reference::{compare, playback, powerpoint, print, printed, render
 const USAGE: &str = "usage:
   reference render <deck>... --out <root> [--repo-root <dir>]
   reference compare <pairs.tsv> <report.json> --out <dir> [--root <dir>]
-  reference print <deck>... --output <notes|handouts-N>[,...] --out <root> [--repo-root <dir>]
-      [--relaunch-powerpoint]
+  reference print <deck>... --output <slides|slides-black-and-white|stated|notes|handouts-N>[,...]
+      --out <root> [--repo-root <dir>] [--relaunch-powerpoint]
   reference printer-probe <deck> --relaunch-powerpoint
   reference playback <deck> --plan <plan.json> --out <dir> [--movie <movie>] [--repo-root <dir>]
   reference slideshow <deck> --plan <plan.json> --out <dir> [--repo-root <dir>]";

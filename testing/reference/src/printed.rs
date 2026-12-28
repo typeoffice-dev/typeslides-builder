@@ -1,6 +1,7 @@
-//! `reference print <deck>... --output <notes|handouts-N>[,...] --out <root> [--repo-root <dir>]
-//! [--relaunch-powerpoint]`: `PowerPoint`'s own notes pages or handouts of each deck, through
-//! its print path (`src/print.rs`).
+//! `reference print <deck>... --output <output>[,...] --out <root> [--repo-root <dir>]
+//! [--relaunch-powerpoint]`: `PowerPoint`'s own prints of each deck, through its print path
+//! (`src/print.rs`): `slides`, `slides-black-and-white`, `notes`, `handouts-N` or `stated`, what the
+//! deck's own print settings say.
 //!
 //! ```text
 //! <root>/report.json   the run, in the format of testing/powerpoint-open's report
