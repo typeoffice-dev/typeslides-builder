@@ -55,14 +55,29 @@ fn slide_id(slide: &p::Slide) -> Option<i64> {
         .find_map(|e| e.creation_id.as_deref()?.val)
 }
 
+/// Takes the `p14:creationId` out of the common slide data of `slide`, with what nothing else is
+/// left in.
+fn take_slide_id(slide: &mut p::Slide) {
+    let Some(data) = slide.c_sld.as_deref_mut() else {
+        return;
+    };
+    let Some(list) = data.ext_lst.as_deref_mut() else {
+        return;
+    };
+    list.ext.retain(|e| e.creation_id.is_none());
+    if list.ext.is_empty() {
+        data.ext_lst = None;
+    }
+}
+
 /// Renames each slide of `deck` whose `p14:creationId` is the one a slide of `now` was
 /// written with to that slide's key, with every reference to it: the sections, and the
 /// relationships of the presentation, the masters, the slide layouts, the slides and their
-/// notes. A slide whose name another one takes now is given the next free name.
+/// notes. A slide whose name another one takes now is given the next free name. The identifier
+/// goes where the slide of `now` states none: its key says it.
 pub(super) fn rename_slides(deck: &mut Deck, now: &Built) {
-    let written: BTreeMap<i64, &str> = DeckModel::of(now)
-        .deck
-        .slides
+    let now = &DeckModel::of(now).deck.slides;
+    let written: BTreeMap<i64, &str> = now
         .iter()
         .map(|s| {
             (
@@ -70,6 +85,11 @@ pub(super) fn rename_slides(deck: &mut Deck, now: &Built) {
                 s.key.as_str(),
             )
         })
+        .collect();
+    let unstated: BTreeSet<&str> = now
+        .iter()
+        .filter(|s| slide_id(&s.slide).is_none())
+        .map(|s| s.key.as_str())
         .collect();
     let mut renamed: BTreeMap<String, String> = BTreeMap::new();
     for slide in &deck.slides {
@@ -122,6 +142,11 @@ pub(super) fn rename_slides(deck: &mut Deck, now: &Built) {
         let slide = Arc::make_mut(slide);
         rename(&mut slide.key);
         relink(&mut slide.rels);
+        if slide_id(&slide.slide) == Some(slide_creation_id(&slide.key))
+            && unstated.contains(slide.key.as_str())
+        {
+            take_slide_id(&mut slide.slide);
+        }
         if let Some(notes) = &mut slide.notes {
             relink(&mut notes.rels);
         }

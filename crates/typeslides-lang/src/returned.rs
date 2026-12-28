@@ -576,6 +576,10 @@ mod tests {
             tree: &back_tree,
         };
         let changes = pptx_changes(&now, &back).expect("the changes");
+        assert!(
+            changes.unmappable.iter().all(|u| u.element.is_some()),
+            "the slide itself came back as it went: {changes:#?}"
+        );
         let set: Vec<&str> = changes
             .edits
             .iter()
