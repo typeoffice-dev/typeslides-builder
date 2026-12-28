@@ -256,43 +256,52 @@ fn a_name_the_deck_has_is_not_taken_from_it() {
 
 #[test]
 fn a_design_waits_for_the_version_of_its_component_it_takes() {
-    let path = "components/KpiTile/designs/late.1";
-    let late = DESIGN_V1
-        .replace("Badge", "KpiTile")
-        .replace("basic", "late");
-    let late = late.replace("\"requiresContract\": 1", "\"requiresContract\": 2");
-    let library = with(with_boxed(), &format!("{path}.json"), &late);
-    let offered = offers(with(library, &format!("{path}.tsx"), MODULE_V1));
-    let deck = with(deck(), CONFIG, "{ \"library\": { \"KpiTile\": 1 } }\n");
-    let refused = beside_team(&deck, &offered, "KpiTile/late")
+    // Two designs for a component the library has two versions of.
+    let library =
+        [("early", 1), ("late", 2)]
+            .into_iter()
+            .fold(team(), |library, (design, takes)| {
+                let path = format!("components/KeyMessage/designs/{design}.1");
+                let takes = format!("\"requiresContract\": {takes}");
+                let record = DESIGN_V1
+                    .replace("Badge", "KeyMessage")
+                    .replace("basic", design)
+                    .replace("\"requiresContract\": 1", &takes);
+                let library = with(library, &format!("{path}.json"), &record);
+                with(library, &format!("{path}.tsx"), MODULE_V1)
+            });
+    let offered = offers(library);
+    let deck = with(deck(), CONFIG, "{ \"library\": { \"KeyMessage\": 1 } }\n");
+    let refused = beside_team(&deck, &offered, "KeyMessage/late")
         .err()
         .expect("refused");
     assert!(needs_component_update(&refused), "{refused}");
     let updated = with(
         deck.clone(),
         CONFIG,
-        "{ \"library\": { \"KpiTile\": 2 } }\n",
+        "{ \"library\": { \"KeyMessage\": 2 } }\n",
     );
-    assert!(beside_team(&updated, &offered, "KpiTile/late").is_ok());
+    assert!(beside_team(&updated, &offered, "KeyMessage/late").is_ok());
 
     // Named as the component, every design a call of it can be drawn through stands beside.
     let of = |deck: &Files| {
-        let beside = beside_team(deck, &offered, "KpiTile").expect("it has designs");
+        let beside = beside_team(deck, &offered, "KeyMessage").expect("it has designs");
         let designs = beside.own().keys().filter(|path| path.ends_with(".json"));
-        let designs = designs.filter_map(|path| path.strip_prefix("components/KpiTile/designs/"));
+        let designs =
+            designs.filter_map(|path| path.strip_prefix("components/KeyMessage/designs/"));
         designs.map(str::to_owned).collect::<Vec<_>>()
     };
-    assert_eq!(of(&deck), ["boxed.json"]);
-    assert_eq!(of(&updated), ["boxed.json", "late.json"]);
-    let taken = with(updated, "components/KpiTile/designs/boxed.json", "{}");
+    assert_eq!(of(&deck), ["early.json"]);
+    assert_eq!(of(&updated), ["early.json", "late.json"]);
+    let taken = with(updated, "components/KeyMessage/designs/early.json", "{}");
     assert_eq!(of(&taken), ["late.json"]);
-    let beside = beside_team(&taken, &offered, "KpiTile").unwrap();
+    let beside = beside_team(&taken, &offered, "KeyMessage").unwrap();
     let config: serde_json::Value = serde_json::from_str(&text(&whole(&beside), CONFIG)).unwrap();
     assert_eq!(
         config["library"],
         serde_json::json!({
-            "KpiTile": 2,
-            "KpiTile/late": { "team": "acme", "version": 1 },
+            "KeyMessage": 2,
+            "KeyMessage/late": { "team": "acme", "version": 1 },
         })
     );
 }
@@ -321,10 +330,12 @@ fn the_designs_of_an_item_pass_the_checks_of_a_deck_s_own_or_are_told() {
     // One that does not end, one that reads what no copy brings, and one that throws.
     for module in [
         MODULE_V1.replace("  return (", "  for (;;) {}\n  return ("),
-        MODULE_V1.replace(
-            "import { P,",
-            "import { secret } from \"../../../secret\";\nimport { P,",
-        ),
+        MODULE_V1
+            .replace(
+                "import { P,",
+                "import { secret } from \"../../../secret\";\nimport { P,",
+            )
+            .replace("<R>{label}</R>", "<R>{secret(label)}</R>"),
         MODULE_V1.replace("  return (", "  throw new Error(label);\n  return ("),
     ] {
         let team = with(team(), "components/Badge/designs/basic.1.tsx", &module);

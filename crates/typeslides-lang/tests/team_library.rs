@@ -610,14 +610,18 @@ export default function Boxed({ label, value, frame }) {
 fn a_design_the_deck_made_for_a_library_component_is_published_and_moved_alone() {
     let mut first = with_design();
     let item = "KpiTile/boxed";
+    let pins = |files: &Files| {
+        let config: serde_json::Value = serde_json::from_str(&text(files, CONFIG)).unwrap();
+        config["library"].clone()
+    };
+    let mut pinned = pins(&first);
     let mut team = Files::new();
     let raised = team_raise_edits(&first, "acme", &team, item, "Boxed.").unwrap();
     assert_eq!((raised.version, raised.designs["boxed"]), (None, 1));
     apply(&mut team, &raised.team);
     apply(&mut first, &raised.deck);
-    let config: serde_json::Value = serde_json::from_str(&text(&first, CONFIG)).unwrap();
-    let pinned = serde_json::json!({ "team": "acme", "version": 1 });
-    assert_eq!(config["library"], serde_json::json!({ item: pinned }));
+    pinned[item] = serde_json::json!({ "team": "acme", "version": 1 });
+    assert_eq!(pins(&first), pinned);
 
     // Another deck takes it, and the first raises its next version.
     let mut second = with_design();
