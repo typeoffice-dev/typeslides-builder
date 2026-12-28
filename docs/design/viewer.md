@@ -1435,7 +1435,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 `text_indent_decrease_ltr`, `text_indent_increase_ltr`, `text_line_spacing`, `text_align_left`, `text_align_center`,
 `text_align_right`, `text_align_justify`, `text_align_distributed`, `text_font_size`, `image`, `clipboard_paste`,
 `cut`, `copy`, `textbox`, `slide_add`, `lock_closed`, `lock_open`, `eye`, `text_effects`, `text_paragraph`, `link`,
-`comment_add`, `add`, `subtract`, `arrow_autofit_height`, `arrow_autofit_width`, `arrow_sort`, `sparkle`, `board`, `accessibility_checkmark`, `image_alt_text`, `data_bar_vertical`, `video`, `video_person`, `table`, `table_dismiss`, `table_insert_row`, `table_insert_column`, `table_cells_merge`, `group_list`, `style_guide`, `notepad`, `code_block`, `branch_fork`, `arrow_up`,
+`comment_add`, `add`, `subtract`, `arrow_autofit_height`, `arrow_autofit_width`, `arrow_sort`, `sparkle`, `board`, `accessibility_checkmark`, `image_alt_text`, `data_bar_vertical`, `video`, `video_person`, `table`, `table_dismiss`, `table_insert_row`, `table_insert_column`, `table_cells_merge`, `table_cells_split`, `border_all`, `align_center_vertical`, `align_bottom`, `group_list`, `style_guide`, `notepad`, `code_block`, `branch_fork`, `arrow_up`,
 `rename`, `pin`, `globe`, `mic`, `timer`, `shape_union`, `slide_hide`, `star_settings`, `apps_add_in`, `box_multiple`, `grid`,
 `list_bar_tree`, `slide_link`, `text_bullet_list_square`, `text_bullet_list_tree`, `text_footnote`, `add_square`, `color`,
 `design_ideas`, `slide_transition`, `filter`, `timeline`, `grid_dots`, `prohibited`, `music_note_2`,
