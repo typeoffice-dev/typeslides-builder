@@ -16,9 +16,9 @@ use typeslides_registry::Registry;
 use typeslides_registry::contract::{ContractRef, DeckComponents, Level, SampleSpec};
 use typeslides_registry::variants::{DEFAULT_SLIDE_SIZE, slide_size};
 
-use crate::calls::{Made, NewCall, made};
+use crate::calls::{Made, NewCall, drawn_by_the_deck, made};
 use crate::designs::Drawn;
-use crate::frames::{FRAME, STAGE_INSET_EMU, in_the_corner, preview_frame};
+use crate::frames::{FRAME, STAGE_INSET_EMU, preview_frame};
 use crate::previews::{SampleDeck, built_alone, stage};
 
 /// EMU in a hundredth of a centimetre, the step a block's place and size are written in.
@@ -118,14 +118,7 @@ fn placing(
         Some(ContractRef::Deck(c)) => c.setting(FRAME).is_some(),
         None => false,
     };
-    let drawn_by_the_deck = match by {
-        Drawn::Library(_) => false,
-        Drawn::Deck { tag, id } => components
-            .drawing(registry, tag, id)
-            .and_then(Result::ok)
-            .is_some_and(|d| d.record.is_some()),
-    };
-    match states_a_frame || drawn_by_the_deck {
+    match states_a_frame || drawn_by_the_deck(registry, components, by) {
         true => Placing::Frame,
         false => Placing::Inset,
     }
@@ -135,6 +128,11 @@ fn placing(
 /// makes of `sample` and `settings`, at the size it stands at on a slide of the layout
 /// `layout`. A size its contract's insert states is that, any other its content's, and none
 /// passes the slide less its margin.
+///
+/// # Errors
+///
+/// A component that fills a slide, a call that does not build, and a design that draws nothing
+/// or, wherever its call says it stands, draws it nowhere.
 pub fn new_block(
     registry: &Registry,
     deck: &SampleDeck<'_>,
@@ -163,28 +161,30 @@ pub fn new_block(
     let stage = stage(deck.tree, layout)?;
     let room = slide_size(deck.tree).unwrap_or(DEFAULT_SLIDE_SIZE);
     let mut faces = DocumentFaces::default();
-    let mut drawn = |call: Node| -> Result<Option<Frame>, QueryError> {
+    let mut build = |call: Node| {
         let slide = Node::new("Slide").prop("showMasterSp", Prop::Bool(false));
-        let built = built_alone(&stage, deck, slide.child(call), &made, &mut faces)?;
-        Ok(preview_frame(&built))
+        built_alone(&stage, deck, slide.child(call), &made, &mut faces)
     };
-    let corner = in_the_corner(made.evaluated(registry, made.call.clone())?, room);
-    let natural = drawn(corner)?
-        .ok_or_else(|| QueryError::edit(format!("{component} {design} draws nothing to place")))?;
+    let nothing = || QueryError::edit(format!("{component} {design} draws nothing to place"));
+    let cornered = made.built_in_the_corner(registry, &components, room, &mut build)?;
+    let natural = preview_frame(&cornered.built).ok_or_else(nothing)?;
     let within = |size: i64, side: f64| (size as f64).min(side - 2.0 * STAGE_INSET_EMU).max(STEP);
     let size = (within(natural.cx, room.0), within(natural.cy, room.1));
     let mut placing = placing(registry, &components, component, &made.by);
     if placing == Placing::Frame && matches!(made.by, Drawn::Deck { .. }) {
-        // A design of the deck may leave out the box its call states and draw at its own.
+        // A design of the deck may leave out the box its call states, and draw where the call's
+        // inset says or at a place of its own.
         let corner = (STAGE_INSET_EMU, STAGE_INSET_EMU);
+        let stands =
+            |f: Frame| (f.x as f64 - corner.0).abs() < STEP && (f.y as f64 - corner.1).abs() < STEP;
         let framed = standing(made.call.clone(), placing, corner, size);
-        let at = drawn(made.evaluated(registry, framed)?)?;
-        let stands = at.is_some_and(|f| {
-            (f.x as f64 - corner.0).abs() < STEP && (f.y as f64 - corner.1).abs() < STEP
-        });
-        if !stands {
-            placing = Placing::Own;
-        }
+        let framed = build(made.evaluated(registry, framed)?)?;
+        placing = match preview_frame(&framed) {
+            Some(at) if stands(at) || !cornered.by_itself => Placing::Frame,
+            None if !cornered.by_itself => return Err(nothing()),
+            _ if stands(natural) => Placing::Inset,
+            _ => Placing::Own,
+        };
     }
     let Made { call, pins, .. } = made;
     Ok(NewBlock {

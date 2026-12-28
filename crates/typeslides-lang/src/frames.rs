@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use typecore_doc::Built;
 use typecore_layout::{Frame, NodeKind};
 use typecore_model::element::OwnFrame;
-use typecore_registry::layout::{ITEM_PROPS, PlanKey, PlanNode};
+use typecore_registry::layout::{ITEM_PROPS, PlanKey, PlanNode, is_item_prop};
 use typecore_registry::node::ElementPath;
 use typecore_registry::{Child, Node, Prop, Source};
 use typeslides_doc::{DeckModel, computed_frames};
@@ -67,6 +67,21 @@ pub(crate) fn in_the_corner(call: Node, (width, height): (f64, f64)) -> Node {
             ("maxHeight", room(height)),
         ],
     )
+}
+
+/// `call`, which states its place [`in_the_corner`] and is drawn by a function that reads none of
+/// it, in a box of one cell that stands there: as long as the call states and, in a direction it
+/// states none, as its content.
+pub(crate) fn boxed(call: Node) -> Node {
+    let mut cell = Node::new("Box");
+    let place = call.props.iter().filter(|(name, _)| is_item_prop(name));
+    let place = place.map(|(name, value)| (name.clone(), value.clone()));
+    cell.props.extend(place);
+    let fills = Fills {
+        width: call.props.contains_key("width"),
+        height: call.props.contains_key("height"),
+    };
+    in_a_cell(cell, call, fills)
 }
 
 /// The sides of the box its block stands in that a call is drawn to fill; along any other it is
@@ -132,16 +147,23 @@ pub(crate) fn framed(drawn: Node, frame: &Frame, fills: Fills) -> Node {
     if !fills.width {
         return at_frame(fills.sized(drawn, frame));
     }
-    let cell = stating(at_frame(Node::new("Box")), [("display", "grid".into())]);
+    let cell = fills.sized(at_frame(Node::new("Box")), frame);
+    in_a_cell(cell, drawn, fills)
+}
+
+/// The box `cell` with `item` in the one cell it has, which is as long as the box along the sides
+/// `fills` names and as its item along any other.
+fn in_a_cell(cell: Node, item: Node, fills: Fills) -> Node {
+    let cell = stating(cell, [("display", "grid".into())]);
     let tracks = [
         ("gridTemplateColumns", fills.width),
         ("gridTemplateRows", fills.height),
     ];
     let filled = tracks.into_iter().filter(|(_, fills)| *fills);
-    let cell = filled.fold(fills.sized(cell, frame), |cell, (track, _)| {
+    let cell = filled.fold(cell, |cell, (track, _)| {
         stating(cell, [(track, "100%".into())])
     });
-    cell.child(drawn)
+    cell.child(item)
 }
 
 /// The frame around `frames`; `None` for none.

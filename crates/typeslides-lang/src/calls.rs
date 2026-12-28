@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::iter;
 
-use typecore_doc::Files;
+use typecore_doc::{Built, Files};
 use typecore_lang::QueryError;
 use typecore_lang::ast::LibraryPin;
 use typecore_model::assets::DocumentFiles;
@@ -26,7 +26,7 @@ use crate::build_diff::BuildSources;
 use crate::component_swap::carried_call;
 use crate::deck_designs::{deck_drawn, evaluated};
 use crate::designs::{Callee, Drawn, callee, put_in, removed_between};
-use crate::frames::Fills;
+use crate::frames::{Fills, boxed, in_the_corner, nodes, preview_frame};
 use crate::pattern_roles::{reads_of, with_imports};
 use crate::patterns::{as_drawn, authored_children, drawn, written_outside};
 use crate::previews::{SampleDeck, deck_picture};
@@ -94,6 +94,28 @@ pub(crate) struct Made<'a> {
     pub(crate) by: Drawn<'a>,
     /// The files a deck design's drawing reads.
     pub(crate) reads: Option<Files>,
+}
+
+/// A call built alone in the corner of a stage ([`Made::built_in_the_corner`]).
+pub(crate) struct Cornered {
+    pub(crate) built: Built,
+    /// Whether what draws the call placed it, where the call says or at a place of its own. A call
+    /// nothing placed was built in a box that stands in the corner.
+    pub(crate) by_itself: bool,
+}
+
+/// Whether a function of the deck, a tree design's, draws the calls drawn by `by`. A design of
+/// the deck that gives values to a design of the library is drawn as that one is.
+pub(crate) fn drawn_by_the_deck(
+    registry: &Registry,
+    components: &DeckComponents,
+    by: &Drawn<'_>,
+) -> bool {
+    let Drawn::Deck { tag, id } = by else {
+        return false;
+    };
+    let drawing = components.drawing(registry, tag, id).and_then(Result::ok);
+    drawing.is_some_and(|drawing| drawing.record.is_some())
 }
 
 /// A call of the deck as a swap leaves it.
@@ -549,6 +571,39 @@ impl Made<'_> {
             (Drawn::Deck { tag, id }, _, Some(reads)) => evaluated(registry, reads, &call)
                 .map_err(|found| QueryError::edit(format!("{tag} {id}: {}", told(&found)))),
             (Drawn::Library(_), None, _) | (Drawn::Deck { .. }, _, None) => Ok(call),
+        }
+    }
+
+    /// The call in the corner of a stage of the slide size `slide` ([`in_the_corner`]), built by
+    /// `build` on a slide that holds nothing else: what a gallery's tile shows, and what a new
+    /// block is measured by.
+    ///
+    /// The call is placed before it is drawn: the function of a design of the deck is handed the
+    /// place among its props and writes it on what it draws, where the build gives it to the one
+    /// root of a design of the library. A function may read the `frame` of its call and nothing
+    /// else of its place. What it draws stands nowhere here, and is built once more in a box that
+    /// stands in the corner ([`boxed`]).
+    pub(crate) fn built_in_the_corner(
+        &self,
+        registry: &Registry,
+        components: &DeckComponents,
+        slide: (f64, f64),
+        build: &mut dyn FnMut(Node) -> Result<Built, QueryError>,
+    ) -> Result<Cornered, QueryError> {
+        let call = self.evaluated(registry, in_the_corner(self.call.clone(), slide))?;
+        let boxed = (drawn_by_the_deck(registry, components, &self.by)
+            && nodes(&call).next().is_some())
+        .then(|| boxed(call.clone()));
+        let built = build(call)?;
+        match boxed.filter(|_| preview_frame(&built).is_none()) {
+            Some(boxed) => Ok(Cornered {
+                built: build(boxed)?,
+                by_itself: false,
+            }),
+            None => Ok(Cornered {
+                built,
+                by_itself: true,
+            }),
         }
     }
 }

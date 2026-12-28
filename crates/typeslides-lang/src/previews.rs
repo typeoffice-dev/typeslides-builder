@@ -36,9 +36,7 @@ use typeslides_registry::variants::{DEFAULT_SLIDE_SIZE, slide_size};
 use typeslides_registry::{Registry, hex_sha256};
 
 use crate::calls::{Made, Swapped, made, pinned_beside, show_picture, swapped};
-use crate::frames::{
-    Fills, dressed_as, filling, framed, in_the_corner, nodes, on_stage, standing_in,
-};
+use crate::frames::{Fills, dressed_as, filling, framed, nodes, on_stage, standing_in};
 use crate::pattern_roles::identity;
 use crate::patterns::{as_drawn, check_tree_design};
 use typecore_lang::QueryError;
@@ -609,18 +607,6 @@ pub fn design_preview<R: Clone>(
     let slide_level = components
         .contract_of(registry, request.component)
         .is_some_and(|c| c.level() == Level::Slide);
-    let call = made.call.clone();
-    let call = match (request.source, at) {
-        (PreviewSource::Sample(_), _) if !slide_level => in_the_corner(
-            made.evaluated(registry, call)?,
-            slide_size(tree).unwrap_or(DEFAULT_SLIDE_SIZE),
-        ),
-        (PreviewSource::Element { .. }, Some(frame)) if !slide_level => {
-            let call = made.evaluated(registry, filling(call, frame, fills))?;
-            framed(call, frame, fills)
-        }
-        _ => made.evaluated(registry, call)?,
-    };
     // A block is drawn alone on the slide's background, its master's shapes left out.
     let slide = match slide_level {
         true => slide,
@@ -629,8 +615,24 @@ pub fn design_preview<R: Clone>(
     let Some((stage, _)) = &cache.stage else {
         return Err(QueryError::edit("a preview stands on no stage".to_string()));
     };
-    let built = built_alone(stage, deck, slide.child(call), &made, &mut cache.faces)?;
-    cache.work.built += 1;
+    let (faces, work) = (&mut cache.faces, &mut cache.work);
+    let mut build = |call: Node| {
+        let built = built_alone(stage, deck, slide.clone().child(call), &made, faces)?;
+        work.built += 1;
+        Ok(built)
+    };
+    let built = match (request.source, at) {
+        (PreviewSource::Sample(_), _) if !slide_level => {
+            let room = slide_size(tree).unwrap_or(DEFAULT_SLIDE_SIZE);
+            made.built_in_the_corner(registry, &components, room, &mut build)?
+                .built
+        }
+        (PreviewSource::Element { .. }, Some(frame)) if !slide_level => {
+            let call = filling(made.call.clone(), frame, fills);
+            build(framed(made.evaluated(registry, call)?, frame, fills))?
+        }
+        _ => build(made.evaluated(registry, made.call.clone())?)?,
+    };
     let assets = &DeckModel::of(&built).deck.assets;
     let assets = assets
         .paths()
