@@ -18,7 +18,9 @@ python3 -I ../time-dials/read.py <work-dir>/layout-text.mp4 <work-dir>/layout-te
 ```
 
 `<work-dir>` is a folder under `~/Library/Containers/com.microsoft.Powerpoint/Data/tmp/typeslides-powerpoint/`.
-`make_deck.py` writes the deck `layouts` or `master` and, beside it, the JSON file `read.py` takes.
+`make_deck.py` writes the deck `layouts`, `builds` or `master` and, beside it, the JSON file
+`read.py` takes. `read_presses.py` reads the build a press of a key brings in a show recorded by
+`../slideshow/record.py`.
 
 ## Results
 

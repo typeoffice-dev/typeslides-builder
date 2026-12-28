@@ -31,8 +31,6 @@ FIXTURES_COMMIT = "f2cc0b84deaabf1144b6834ca70392c7f9a88b5e"
 BASE = "testing/fixtures/writer/05_charts.pptx"
 LAYOUT_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout"
 IMAGE_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"
-OUT = sys.argv[1]
-os.makedirs(OUT, exist_ok=True)
 
 MODES = ["clr", "auto", "gray", "ltGray", "invGray", "grayWhite", "blackGray", "blackWhite",
          "black", "white", "hidden", None]
@@ -72,6 +70,11 @@ def picture(sid, box, mode):
             f'<p:spPr{attr(mode)}>{xfrm(*box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>')
 
 
+SLIDES = ["solid fill, line, text", "gradient fill, text", "picture",
+          "solid on a coloured background", "accent greys and grey steps",
+          "line colours per mode", "fill colours per mode"]
+
+
 solid = "".join(rect(i + 2, cell(i), m, SOLID, LINE, "70AD47") for i, m in enumerate(MODES))
 gradient = "".join(rect(i + 2, cell(i), m, GRADIENT, NO_LINE, "FFC000") for i, m in enumerate(MODES))
 pictures = "".join(picture(i + 2, cell(i), m) for i, m in enumerate(MODES))
@@ -96,7 +99,7 @@ for row, mode in enumerate(MODES[:11]):
         lines.append(rect(sid, box, mode, '<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>',
                           f'<a:ln w="114300"><a:solidFill><a:srgbClr val="{colour}"/></a:solidFill></a:ln>', None))
         fills.append(rect(sid, box, mode, f'<a:solidFill><a:srgbClr val="{colour}"/></a:solidFill>', NO_LINE, None))
-slides = [
+BW_SLIDES = [
     Slide(slide_xml(solid), RELS, media={"quads.png": QUADS}),
     Slide(slide_xml(gradient), RELS),
     Slide(slide_xml(pictures), RELS),
@@ -105,9 +108,14 @@ slides = [
     Slide(slide_xml("".join(lines)), RELS),
     Slide(slide_xml("".join(fills)), RELS),
 ]
-write_deck(deck_at(FIXTURES_COMMIT, BASE), os.path.join(OUT, "bw.pptx"), slides)
-with open(os.path.join(OUT, "cases.json"), "w") as f:
-    json.dump({"modes": [m or "none" for m in MODES],
-               "slides": ["solid fill, line, text", "gradient fill, text", "picture",
-                          "solid on a coloured background", "accent greys and grey steps",
-                          "line colours per mode", "fill colours per mode"]}, f, indent=1)
+
+
+def main(out):
+    os.makedirs(out, exist_ok=True)
+    write_deck(deck_at(FIXTURES_COMMIT, BASE), os.path.join(out, "bw.pptx"), BW_SLIDES)
+    with open(os.path.join(out, "cases.json"), "w") as f:
+        json.dump({"modes": [m or "none" for m in MODES], "slides": SLIDES}, f, indent=1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

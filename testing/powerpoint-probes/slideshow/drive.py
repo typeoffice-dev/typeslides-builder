@@ -90,6 +90,22 @@ def dialogs(deck):
     return [n for n in out.splitlines() if n.strip() and not n.startswith(os.path.splitext(deck)[0])]
 
 
+def open_deck(path, seconds=180):
+    """Opens the deck and answers whether PowerPoint lists it before `seconds` have passed. A PowerPoint
+    busy with other work leaves a request unanswered for a while and takes it up later, so the
+    opening is not waited for, only its result."""
+    ppt("ignoring application responses\nopen POSIX file (item 1 of argv)\nend ignoring", path)
+    until = time.monotonic() + seconds
+    while time.monotonic() < until:
+        try:
+            if os.path.basename(path) in ppt("return name of every presentation as text"):
+                return True
+        except RuntimeError:
+            continue
+        time.sleep(1)
+    return False
+
+
 def end_show():
     """Ends the slide show that runs, if one does, without an event."""
     if int(ppt("return count of slide show windows")):
@@ -220,13 +236,8 @@ def main():
     frames = []
     shows = []
     try:
-        ppt("open POSIX file (item 1 of argv)", deck_path)
         opened = True
-        for _ in range(60):
-            if name in ppt("return name of every presentation as text"):
-                break
-            time.sleep(1)
-        else:
+        if not open_deck(deck_path):
             raise Stop("the deck did not open")
         time.sleep(2)
         if dialogs(name):

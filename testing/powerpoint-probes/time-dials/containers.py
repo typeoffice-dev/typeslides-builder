@@ -7,10 +7,12 @@ case in the main sequence.
 A dial's effect holds one turn of 100 degrees in 1000 ms that begins 500 ms into the effect, so a
 play of any container above it lasts 1500 ms, of which the dial rests the first third.
 
-Usage: python3 -I containers.py <out.pptx> (first|second|third|fourth)
+Usage: python3 -I containers.py <out.pptx> (first|second|third|fourth) [shown]
 `first` states each attribute on one level at a time, `second` on two; `third` holds the click steps
 of the main sequence, and a filter that takes its effect back over behaviours of other kinds; `fourth`
-what a behaviour shows before its start and once it is played back to it.
+what a behaviour shows before its start and once it is played back to it. `shown` writes the deck for a
+slide show (../slideshow/record.py): the dials turn in groups of the main sequence, which starts with
+the slide.
 """
 
 import os
@@ -19,7 +21,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from dials import A, B, C, D, NEXT, Case, Tree, box, ends, shape_target, solid, write  # noqa: E402
+from dials import A, B, C, CELL, CELLS, D, NEXT, Case, Tree, box, ends, shape_target, solid, write  # noqa: E402
 
 BUTTONS = (20, 21, 22, 23)
 DIALS = (A, B, C, D)
@@ -45,7 +47,7 @@ def slide(name, *variants, main=False, events=()):
     one click step holds every dial's group."""
     tree = Tree()
     dials = DIALS[: len(variants)]
-    if main:
+    if main or tree.shown:
         groups = [group_of(tree, spid, **variant) for spid, variant in zip(dials, variants)]
         return Case(name, tree.timing(tree.main([tree.click(groups, auto=True)])), events=list(events), dials=dials)
     sequences = [
@@ -202,43 +204,116 @@ def others():
     ]
 
 
-def played(name, behaviour, *variants):
-    """A slide whose dials each play `behaviour(tree, spid)` inside containers of the variant's
-    attributes, in trigger sequences as `slide` starts them."""
+def recoloured(tree, spid, start, change):
+    """A behaviour taking the fill of the shape `spid` from `start` by the element `change`."""
+    first = f'<p:from><a:srgbClr val="{start}"/></p:from>'
+    return (
+        f'<p:animClr clrSpc="rgb" dir="cw"><p:cBhvr>{timed(tree)}{shape_target(spid)}<p:attrNameLst><p:attrName>fillcolor</p:attrName>'
+        f"</p:attrNameLst></p:cBhvr>{change.format(first)}</p:animClr>"
+    )
+
+
+def grown(tree, spid):
+    return (
+        f'<p:animScale><p:cBhvr>{timed(tree)}{shape_target(spid)}<p:attrNameLst><p:attrName>ScaleX</p:attrName>'
+        '<p:attrName>ScaleY</p:attrName></p:attrNameLst></p:cBhvr><p:by x="150000" y="150000"/></p:animScale>'
+    )
+
+
+def middle_of(spid):
+    """A point of the dial's bar left of its middle."""
+    x, y = CELLS[spid]
+    return (x + CELL[0] / 2 - 20, y + CELL[1] / 2)
+
+
+def played(name, behaviours, *variants, samples=None):
+    """A slide whose dials each play `behaviours(tree, spid)`, or the behaviours a variant names itself,
+    inside containers of the variant's attributes, in trigger sequences as `slide` starts them."""
     tree = Tree()
     dials = DIALS[: len(variants)]
-    sequences = []
+    groups, sequences = [], []
     for button, spid, variant in zip(BUTTONS, dials, variants):
-        effect = tree.effect(behaviour(tree, spid), attrs=variant.get("effect", ""))
-        group = tree.group([effect], attrs=variant.get("group", ""))
-        sequences.append(tree.trigger(button, [], clicks=[tree.container(group)]))
-    return Case(name, tree.timing(*sequences), events=[("onClick", 100, b) for b, _ in zip(BUTTONS, dials)], dials=dials)
+        inner = variant.get("plays", behaviours)(tree, spid)
+        effect = tree.effect(inner, attrs=variant.get("effect", ""), preset=variant.get("preset", (8, "emph", 0)))
+        groups.append(tree.group([effect], attrs=variant.get("group", "")))
+        if not tree.shown:
+            sequences.append(tree.trigger(button, [], clicks=[tree.container(groups[-1])]))
+    if tree.shown:
+        sequences = [tree.main([tree.click(groups, auto=True)])]
+    return Case(name, tree.timing(*sequences), events=[("onClick", 100, b) for b, _ in zip(BUTTONS, dials)], dials=dials,
+                samples=samples or {})
 
 
-def faded(tree, spid):
-    return f'<p:animEffect transition="in" filter="fade"><p:cBhvr>{timed(tree)}{shape_target(spid)}</p:cBhvr></p:animEffect>'
+def seen(tree, spid, value, begin=0):
+    """The behaviour PowerPoint shows an entering shape with, or hides a leaving one with."""
+    return (
+        f'<p:set><p:cBhvr>{timed(tree, begin, 1)}{shape_target(spid)}<p:attrNameLst><p:attrName>style.visibility</p:attrName>'
+        f'</p:attrNameLst></p:cBhvr><p:to><p:strVal val="{value}"/></p:to></p:set>'
+    )
+
+
+def faded(tree, spid, begin=REST_MS, transition="in"):
+    return (
+        f'<p:animEffect transition="{transition}" filter="fade"><p:cBhvr>{timed(tree, begin)}{shape_target(spid)}</p:cBhvr></p:animEffect>'
+    )
 
 
 def starts():
     """What a behaviour that starts into its effect shows before its start and once it is played back to
-    it, by values that start elsewhere than the shape rests."""
+    it, by values that start elsewhere than the shape rests; PowerPoint's own fades, in and out, played
+    back to their start; plays that end inside a fraction of one; attributes of a behaviour under
+    those of its effect."""
     twice, back = ' repeatCount="2000"', ' autoRev="1"'
     folded = ' tmFilter="0,0; .5,1; 1,0"'
     each = ({"effect": twice}, {"effect": back}, {"effect": folded}, {"group": back})
+    enters, leaves = (10, "entr", 0), (10, "exit", 0)
 
-    def one(tree, spid):
-        return between(tree, spid, "style.rotation", 40, 140)
+    def one(tree, spid, begin=REST_MS):
+        return between(tree, spid, "style.rotation", 40, 140, begin)
 
     def two(tree, spid):
         first = between(tree, spid, "style.rotation", 40, 140, 500, 500)
         return first + between(tree, spid, "style.rotation", 200, 300, 1000, 500)
 
+    def at_once(tree, spid):
+        return one(tree, spid, 0)
+
+    def fade_in(tree, spid):
+        return seen(tree, spid, "visible") + faded(tree, spid, 0)
+
+    def turn_in(tree, spid):
+        return seen(tree, spid, "visible") + at_once(tree, spid)
+
+    def fade_out(tree, spid):
+        return faded(tree, spid, 0, "out") + seen(tree, spid, "hidden", TURN_MS - 1)
+
+    def colour_to(tree, spid):
+        return recoloured(tree, spid, "508050", '{}<p:to><a:srgbClr val="904090"/></p:to>')
+
+    def colour_by(tree, spid):
+        return recoloured(tree, spid, "508050", '<p:by><p:rgb r="25000" g="-25000" b="25000"/></p:by>{}')
+
+    def widened(tree, spid):
+        return between(tree, spid, "ppt_w", "#ppt_w", "#ppt_w*1.5")
+
+    coloured = {"to": middle_of(DIALS[0]), "by": middle_of(DIALS[1])}
     return [
         played("start-one", one, *each),
         played("start-two", two, *each),
         played("start-fade", faded, *each),
+        played("folded-others", colour_to, {"effect": folded}, {"effect": folded, "plays": colour_by},
+               {"effect": folded, "plays": grown}, {"effect": folded, "plays": widened}, samples=coloured),
+        slide("fractions", {"effect": folded + ' repeatCount="1500"'}, {"effect": folded, "group": ' repeatCount="1500"'},
+              {"effect": back + ' repeatCount="1750"'}, {"effect": folded + ' dur="1200"'}),
+        played("returns", at_once, {"effect": back}, {"effect": back, "plays": fade_in, "preset": enters},
+               {"effect": back, "plays": turn_in, "preset": enters}, {"effect": back, "plays": fade_out, "preset": leaves}),
+        played("returns-group", at_once, {"group": back}, {"group": back, "plays": fade_in, "preset": enters},
+               {"group": back, "plays": turn_in, "preset": enters}, {"group": back, "plays": fade_out, "preset": leaves}),
+        slide("leaves", {"behaviour": ' accel="50000"', "effect": folded}, {"behaviour": ' repeatCount="1500"', "effect": back},
+              {"behaviour": twice + back, "effect": back}),
     ]
 
 
 if __name__ == "__main__":
+    Tree.shown = "shown" in sys.argv[3:]
     write({"first": one_level, "second": two_levels, "third": others, "fourth": starts}[sys.argv[2]](), sys.argv[1])

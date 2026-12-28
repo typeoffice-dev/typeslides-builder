@@ -6,9 +6,9 @@ A paragraph is one line of 40 pt, so the mean colour of its band says when it ap
 recorded: the movie shares the time a slide has left evenly among its click steps, so the times also
 tell how many steps the slide has.
 
-Usage: python3 -I make_deck.py <out.pptx> (layouts|master)
-`layouts` holds the ways a layout states its effects on a text, `master` a master that animates the text
-of every layout.
+Usage: python3 -I make_deck.py <out.pptx> (layouts|builds|master)
+`layouts` holds the ways a layout states its effects on a text, `builds` the other values of its build
+(`p:bldP`), node types and placeholders, `master` a master that animates the text of every layout.
 Beside the deck a JSON file names the slides, their backgrounds and the bands (../time-dials/read.py).
 """
 
@@ -33,8 +33,10 @@ BODY_ID, TITLE_ID, SLIDE_BODY, SLIDE_TITLE = 2, 3, 12, 13
 # The levels of each slide's paragraphs.
 FLAT, NESTED = [0, 0, 0], [0, 1, 1, 0, 2, 0]
 SLIDE_MS = 6000
-CLICK, WITH = "clickEffect", "withEffect"
+CLICK, WITH, AFTER = "clickEffect", "withEffect", "afterEffect"
 ALL, FIRST, SECOND = [CLICK] * 5, [CLICK] + [WITH] * 4, [CLICK] * 2 + [WITH] * 3
+# How long the effects of the kind `fade` last.
+FADE_MS = 500
 
 
 def target(spid, paragraph=None):
@@ -60,13 +62,33 @@ def coloured(node, where):
     )
 
 
-KINDS = {"appear": (1, "entr", appear), "colour": (3, "emph", coloured)}
+def faded(node, where, transition="in"):
+    """「밝기 변화」 as a behaviour: the text faded in, or out, over FADE_MS."""
+    return (
+        f'<p:animEffect transition="{transition}" filter="fade"><p:cBhvr><p:cTn{node} dur="{FADE_MS}"/>{where}</p:cBhvr></p:animEffect>'
+    )
+
+
+def fade_in(node, where):
+    return appear("", where) + faded(node, where)
+
+
+def fade_out(node, where):
+    hidden = appear("", where).replace('delay="0"', f'delay="{FADE_MS - 1}"').replace('"visible"', '"hidden"')
+    return faded(node, where, "out") + hidden
+
+
+KINDS = {
+    "appear": (1, "entr", appear), "colour": (3, "emph", coloured), "fade": (10, "entr", fade_in), "leave": (10, "exit", fade_out),
+}
 
 
 def effects(tree, spid, nodes, kind="appear", paragraphs=True):
     """The click steps of the effects on the shape `spid`: one per paragraph, each of its node type in
-    `nodes`, or one on the whole shape."""
+    `nodes`, or one on the whole shape. An after effect starts a group of its own in its step."""
     number, preset, behaviour = KINDS[kind]
+    lasts = FADE_MS if kind in ("fade", "leave") else 0
+    # Each step's groups, a group its effects.
     steps = []
     for i, node_type in enumerate(nodes):
         where = target(spid, i if paragraphs else None)
@@ -76,9 +98,15 @@ def effects(tree, spid, nodes, kind="appear", paragraphs=True):
             fill="hold",
         ).replace(' fill="hold">', f' fill="hold" grpId="0" nodeType="{node_type}">', 1)
         if node_type == CLICK or not steps:
-            steps.append([])
-        steps[-1].append(effect)
-    return [tree.container(tree.container("".join(step)), begin="indefinite") for step in steps]
+            steps.append([[]])
+        elif node_type == AFTER:
+            steps[-1].append([])
+        steps[-1][-1].append(effect)
+    return [
+        tree.container(
+            "".join(tree.container("".join(group), begin=str(lasts * i)) for i, group in enumerate(step)), begin="indefinite",
+        ) for step in steps
+    ]
 
 
 def templates(spid, nodes, kind="appear", delays=None):
@@ -99,19 +127,20 @@ def timing(tree, steps, builds):
     return tree.timing(tree.main(steps), builds=f"<p:bldLst>{builds}</p:bldLst>" if builds else "", clocked=False)
 
 
-def built(inner=""):
-    """The build of the body by paragraph, of the templates `inner`."""
-    head = f'<p:bldP spid="{BODY_ID}" grpId="0" build="p"'
+def built(inner="", build="p", attrs="", spid=BODY_ID):
+    """The build of the text of `spid`, of the attributes `attrs` beside its kind and its templates
+    `inner`."""
+    head = f'<p:bldP spid="{spid}" grpId="0" build="{build}"{attrs}'
     return f"{head}>{inner}</p:bldP>" if inner else f"{head}/>"
 
 
-def by_paragraph(nodes, listed=None, kind="appear", delays=None, build=True):
+def by_paragraph(nodes, listed=None, kind="appear", delays=None, build="p", attrs=""):
     """The body animated paragraph by paragraph, its levels' templates `listed` (the same node types
-    unless given, none for an empty list), with a `build` or without one."""
+    unless given, none for an empty list), its build of the kind `build` (none for an empty one)."""
     tree = Tree()
     listed = nodes if listed is None else listed
     inner = templates(BODY_ID, listed, kind, delays) if listed else ""
-    return timing(tree, effects(tree, BODY_ID, nodes, kind), built(inner) if build else "")
+    return timing(tree, effects(tree, BODY_ID, nodes, kind), built(inner, build, attrs) if build else "")
 
 
 def whole():
@@ -125,6 +154,24 @@ def with_title():
     return timing(tree, steps, f'<p:bldP spid="{TITLE_ID}" grpId="0"/>' + built(templates(BODY_ID, FIRST)))
 
 
+def before_title(node_type):
+    """The body by its first level, then the title, on a click of its own or with or after the last
+    paragraph."""
+    tree = Tree()
+    steps = effects(tree, BODY_ID, FIRST, "fade")
+    title = effects(tree, TITLE_ID, [node_type], "fade", paragraphs=False)[0]
+    if node_type == CLICK:
+        steps.append(title)
+    else:
+        group = title.split("<p:childTnLst>", 1)[1].rsplit("</p:childTnLst>", 1)[0]
+        if node_type == AFTER:
+            group = group.replace('<p:cond delay="0"/>', f'<p:cond delay="{FADE_MS}"/>', 1)
+        head, tail = steps[-1].rsplit("</p:childTnLst>", 1)
+        steps[-1] = f"{head}{group}</p:childTnLst>{tail}"
+    listed = built(templates(BODY_ID, FIRST, "fade")) + f'<p:bldP spid="{TITLE_ID}" grpId="0"/>'
+    return timing(tree, steps, listed)
+
+
 # The layouts by name, in the order of their slides.
 LAYOUTS = {
     "first-level": by_paragraph(FIRST),
@@ -132,18 +179,42 @@ LAYOUTS = {
     "all-levels": by_paragraph(ALL),
     "whole": whole(),
     "no-templates": by_paragraph(ALL, []),
-    "no-build": by_paragraph(ALL, [], build=False),
+    "no-build": by_paragraph(ALL, [], build=""),
     "templates-differ": by_paragraph(ALL, [CLICK, WITH, WITH, WITH, WITH], delays=(0, 300, 600, 900, 1200)),
     "colour": by_paragraph(ALL, kind="colour"),
     "with-title": with_title(),
     "two-paragraphs": by_paragraph([CLICK, CLICK]),
     "none": "",
 }
+BUILDS = {
+    "second-by-level": by_paragraph(ALL, [], attrs=' bldLvl="2"'),
+    "fifth-by-level": by_paragraph(ALL, [], attrs=' bldLvl="5"'),
+    "level-beside-templates": by_paragraph(FIRST, attrs=' bldLvl="3"'),
+    "reversed": by_paragraph(FIRST, attrs=' rev="1"'),
+    "reversed-all": by_paragraph(ALL, attrs=' rev="1"'),
+    "reversed-by-level": by_paragraph(ALL, [], attrs=' rev="1"'),
+    "at-once": by_paragraph(FIRST, [], build="allAtOnce"),
+    "at-once-templates": by_paragraph(ALL, build="allAtOnce"),
+    "whole-build": by_paragraph(ALL, build="whole"),
+    "custom": by_paragraph(ALL, [], build="cust"),
+    "custom-templates": by_paragraph(FIRST, build="cust"),
+    "after": by_paragraph([CLICK] + [AFTER] * 4, kind="fade"),
+    "after-only": by_paragraph([AFTER] * 5, kind="fade"),
+    "with-only": by_paragraph([WITH] * 5, kind="fade", delays=(200, 400, 600, 800, 1000)),
+    "leave": by_paragraph(FIRST, kind="leave"),
+    "timed": by_paragraph(FIRST, attrs=' advAuto="800"'),
+    "title-click": before_title(CLICK),
+    "title-with": before_title(WITH),
+    "title-after": before_title(AFTER),
+}
 
 
 def paragraphs(levels, text="MMMMMMMM"):
-    """A paragraph of each level."""
-    return "".join(f'<a:p><a:pPr lvl="{level}"/><a:r><a:rPr lang="en-US"/><a:t>{text}</a:t></a:r></a:p>' for level in levels)
+    """A paragraph of each level, an empty one for `None`."""
+    return "".join(
+        '<a:p><a:endParaRPr lang="en-US"/></a:p>' if level is None
+        else f'<a:p><a:pPr lvl="{level}"/><a:r><a:rPr lang="en-US"/><a:t>{text}</a:t></a:r></a:p>' for level in levels
+    )
 
 
 def title_text(text):
@@ -212,9 +283,10 @@ def layout_files(layouts, master_timing):
     return parts, extra, replace
 
 
-def empty_effects(marked):
-    """A click step on the body and one on the title. `marked` states the first effect as PowerPoint
-    16.114 writes one added to an empty placeholder: `nodePh`, and an end at its own beginning."""
+def empty_effects(marked, together=False):
+    """A click step on the body and one on the title, or one step of both. `marked` states the first
+    effect as PowerPoint 16.114 writes one added to an empty placeholder: `nodePh`, and an end at its
+    own beginning."""
     tree = Tree()
     body, title = (effects(tree, spid, [CLICK], paragraphs=False)[0] for spid in (SLIDE_BODY, SLIDE_TITLE))
     if marked:
@@ -223,12 +295,17 @@ def empty_effects(marked):
         head, tail = body.split(' nodeType="clickEffect">', 1)
         tail = tail.replace("</p:stCondLst>", f"</p:stCondLst>{own}", 1)
         body = f'{head} nodeType="clickEffect" nodePh="1">{tail}'
+    steps = [body, title]
+    if together:
+        inner = title.split("<p:childTnLst>", 2)[2].rsplit("</p:childTnLst>", 2)[0].replace(CLICK, WITH)
+        head, tail = body.rsplit("</p:childTnLst>", 2)[0], "</p:childTnLst>" + body.rsplit("</p:childTnLst>", 2)[1]
+        steps = [head + inner + tail + "</p:childTnLst>" + body.rsplit("</p:childTnLst>", 1)[1]]
     listed = f'<p:bldP spid="{SLIDE_BODY}" grpId="0"/><p:bldP spid="{SLIDE_TITLE}" grpId="0"/>'
-    return timing(tree, [body, title], listed)
+    return timing(tree, steps, listed)
 
 
 def main(path, mode):
-    layouts = {"layouts": LAYOUTS, "master": {"none": ""}}[mode]
+    layouts = {"layouts": LAYOUTS, "builds": BUILDS, "master": {"none": "", "own-too": by_paragraph(ALL)}}[mode]
     numbers = {name: i + 2 for i, name in enumerate(layouts)}
     parts, extra, replace = layout_files(layouts, by_paragraph(FIRST) if mode == "master" else "")
     slides, plan = [], []
@@ -247,9 +324,15 @@ def main(path, mode):
     for name in layouts:
         add(f"{name}-flat", name, FLAT)
         add(f"{name}-nested", name, NESTED)
-    first = next(iter(layouts))
-    add("empty", first, [])
-    add("placeholders-off", first, NESTED, attrs=' showMasterPhAnim="0"')
+    if mode == "builds":
+        # Empty paragraphs between the others, and effects marked as an empty placeholder's.
+        add("gaps", "level-beside-templates", [0, None, 1, 0, None, 0])
+        for name, levels, together in (("filled-marked", FLAT, False), ("empty-together", [], True), ("filled-together", FLAT, True)):
+            add(name, "level-beside-templates", levels, empty_effects(True, together), ' showMasterPhAnim="0"')
+    else:
+        first = next(iter(layouts))
+        add("empty", first, [])
+        add("placeholders-off", first, NESTED, attrs=' showMasterPhAnim="0"')
     if mode == "layouts":
         add("empty-marked", "none", [], empty_effects(True))
         add("empty-plain", "none", [], empty_effects(False))
