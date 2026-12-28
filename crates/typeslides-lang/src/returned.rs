@@ -8,10 +8,12 @@
 //! the paths they take in the deck.
 
 use std::collections::BTreeMap;
-use std::{iter, mem, slice};
+use std::{iter, mem, slice, str};
 
 use schemars::JsonSchema;
 use serde::Serialize;
+use typecore_author::edit::{is_child, lifted};
+use typecore_author::{element_at, offset};
 use typecore_doc::{Difference, Files, ValueOrigin};
 use typecore_registry::layout::{BOX, is_item_prop};
 use typecore_registry::{Child, Node, Prop};
@@ -23,9 +25,8 @@ use typeslides_registry::Registry;
 
 use crate::ast::SLIDES_LANG;
 use crate::build_diff::{BuildSources, field_edit};
-use typecore_lang::QueryError;
 use typecore_lang::ast::{AstEdit, Target, lower, node_at};
-use typecore_lang::{AuthoringUnit, authoring_unit};
+use typecore_lang::{AuthoringUnit, QueryError, authoring_unit, edited};
 
 /// Why a difference of the returned PPTX is not written into the deck's sources.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
@@ -379,22 +380,13 @@ fn out_of_layout(
     let target = || Target::Path {
         element: path.to_string(),
     };
-    let mut edits = Vec::new();
-    if in_box(now.tree, path) {
-        edits.push(AstEdit::Move {
-            target: target(),
-            to: Target::Path {
-                element: slide.to_string(),
-            },
-            index: None,
-        });
-    }
-    for prop in node.props.keys().filter(|p| is_item_prop(p)) {
-        edits.push(AstEdit::RemoveProp {
+    let props = node.props.keys().filter(|p| is_item_prop(p));
+    let mut edits: Vec<AstEdit> = props
+        .map(|prop| AstEdit::RemoveProp {
             target: target(),
             prop: prop.clone(),
-        });
-    }
+        })
+        .collect();
     let length = |emu: i64| format!("\"{}{}\"", unit.of(emu), unit.as_str());
     edits.push(AstEdit::SetProp {
         target: target(),
@@ -407,7 +399,41 @@ fn out_of_layout(
             length(frame.h)
         ),
     });
-    edits
+    if !in_box(now.tree, path) {
+        return edits;
+    }
+    // It leaves its `Box` with what changes of it, so that all of it is made at once.
+    let Some(tsx) = written_with(now, node, &edits) else {
+        return Vec::new();
+    };
+    let target_slide = Target::Path {
+        element: slide.to_string(),
+    };
+    vec![
+        AstEdit::Remove { target: target() },
+        AstEdit::Insert {
+            target: target_slide,
+            index: None,
+            tsx,
+        },
+    ]
+}
+
+/// The TSX `node` is written as once `edits`, all of them of it alone, are made; none where its
+/// source refuses one, or holds it otherwise than as a child of another element, so that it
+/// cannot be taken out as it is.
+fn written_with(now: &BuildSources<'_>, node: &Node, edits: &[AstEdit]) -> Option<String> {
+    let at = node.source.as_ref()?;
+    let text = str::from_utf8(now.files.get(&at.file)?).ok()?;
+    let start = offset(text, at.line, at.column)?;
+    if !is_child(&at.file, text, start).ok()? {
+        return None;
+    }
+    let lowered = lower(&SLIDES_LANG, now.files, Some(now.tree), edits).ok()?;
+    let (files, _) = edited(now.files, &lowered).ok()?;
+    let text = str::from_utf8(files.get(&at.file)?).ok()?;
+    let written = element_at(&at.file, text, at).ok()??;
+    Some(lifted(text, &written.range))
 }
 
 /// Whether the node at `path` stands in a `Box`.
@@ -431,6 +457,7 @@ mod tests {
     use std::path::Path;
     use std::str;
 
+    use typecore_doc::Built;
     use typeslides_doc::{
         ENTRY, ImportForm, ImportOptions, deck_diff, import_against, read_folder, write_pptx,
     };
@@ -580,13 +607,24 @@ mod tests {
             .filter(|u| u.reason == Unmappable::LayoutPlaced)
             .collect();
         assert!(!placed.is_empty(), "{changes:#?}");
-        assert!(
-            placed.iter().any(|u| u
-                .suggested
-                .iter()
-                .any(|e| matches!(e, AstEdit::Move { .. }))),
-            "{placed:#?}"
-        );
+        // What is suggested for it is one step, and puts it where the file has it.
+        let suggested = placed.iter().map(|u| &u.suggested);
+        let suggested = suggested
+            .max_by_key(|edits| edits.len())
+            .expect("one of them");
+        let freed = applied(&files, &now_tree, suggested);
+        let (freed_built, _) = built(run(&freed, ENTRY, None)).expect("the edited deck builds");
+        let frame = |built: &Built, key: &str| {
+            let deck = DeckModel::of(built);
+            let sites = built.sites.unit_run(0).iter();
+            let keyed = sites.filter_map(|s| Some((s.location.clone(), s.site.element.as_ref()?)));
+            let mut keyed = keyed.filter(|(_, e)| e.path.to_string().ends_with(key));
+            let (at, _) = keyed.next().expect("the element stands on the slide");
+            element_frame(deck, 0, &at).expect("it has a frame")
+        };
+        let row = "[\"a\"]";
+        assert_ne!(frame(&freed_built, row), frame(&now_built, row));
+        assert_eq!(frame(&freed_built, row), frame(&back_built, row));
 
         // The deck with the edits holds what the returned PPTX holds but for what the edits
         // leave out.
