@@ -151,6 +151,26 @@ fn an_svg_original_is_drawn_without_its_focal_radius_and_cut_to_its_box() {
     );
 }
 
+/// The raster beside an SVG original is never drawn in its place: PowerPoint 16.114 shows the box
+/// of a picture that cannot be shown where the file does not read, and nothing where it is a
+/// document of another kind (`testing/powerpoint-probes/svg-roots`).
+#[test]
+fn an_svg_original_is_the_picture_whatever_its_file_holds() {
+    let picture = |svg: &str| {
+        let drawn = render(&svg_fixture(svg, plain_png()));
+        assert!(drawn.not_drawn.is_empty(), "{:?}", drawn.not_drawn);
+        drawn.list.images().first().cloned()
+    };
+    for unread in ["not a picture", "<html><body><svg/>"] {
+        let drawn = picture(unread).expect("a picture");
+        assert_eq!(drawn.format, ImageFormat::Unread, "{unread}");
+    }
+    assert_eq!(picture("<html/>"), None);
+    let small = picture("<svg/>").expect("a picture");
+    assert_eq!(small.format, ImageFormat::Svg(SvgOrigin::Blip));
+    assert_eq!((small.width, small.height), (500, 500));
+}
+
 #[test]
 fn a_linked_svg_draws_the_embedded_raster() {
     let blip = r#"<a:blip r:embed="rIdP"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:link="rIdL"/></a:ext></a:extLst></a:blip>"#;

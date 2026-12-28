@@ -224,7 +224,7 @@ fn is_opaque(fill: &FillSpec) -> bool {
         FillSpec::Solid(c) => c.alpha >= 1.0,
         FillSpec::Gradient(g) => g.stops.iter().all(|s| s.color.alpha >= 1.0),
         FillSpec::Pattern(p) => p.foreground.alpha >= 1.0 && p.background.alpha >= 1.0,
-        FillSpec::Picture(_) | FillSpec::None | FillSpec::Unsupported(_) => false,
+        FillSpec::Picture(_) | FillSpec::None => false,
     }
 }
 

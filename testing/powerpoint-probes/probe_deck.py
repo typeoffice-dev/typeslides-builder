@@ -6,7 +6,7 @@ the probe's own slides take their place.
 
 `xml` is the slide part, `rels` its relationships part, and `media` maps a part name under
 `ppt/media/` to its bytes; an extension the base deck's content types miss is added for
-PNG, JPEG and GIF.
+PNG, JPEG, GIF and SVG.
 `parts` maps any other part's full name (`ppt/charts/chart1.xml`) to `(content type, bytes)`,
 each given its own override; the base deck's parts under the folders those names use are
 dropped (with a chart part, the base deck's embedded workbooks too, and with an embedded part the base
@@ -44,7 +44,13 @@ PML_NS = (
 )
 EMU_PER_PT = 12700
 # Content types given to a media extension the base deck does not list.
-MEDIA_TYPES = {"png": "image/png", "jpeg": "image/jpeg", "jpg": "image/jpeg", "gif": "image/gif"}
+MEDIA_TYPES = {
+    "png": "image/png",
+    "jpeg": "image/jpeg",
+    "jpg": "image/jpeg",
+    "gif": "image/gif",
+    "svg": "image/svg+xml",
+}
 
 
 @dataclass
