@@ -1438,7 +1438,7 @@ UI 글꼴도 같은 값이다(SF 1.18, Apple SD Gothic Neo 1.2). 목업의 뷰�
 `rename`, `pin`, `globe`, `mic`, `timer`, `shape_union`, `slide_hide`, `star_settings`, `apps_add_in`, `grid`,
 `list_bar_tree`, `slide_link`, `text_bullet_list_square`, `text_bullet_list_tree`, `text_footnote`, `add_square`, `color`,
 `design_ideas`, `slide_transition`, `filter`, `timeline`, `grid_dots`, `prohibited`, `music_note_2`,
-`fast_forward`, `rewind`,
+`fast_forward`, `rewind`, `flash`,
 `align_stretch_vertical`, `align_top`, `arrow_circle_up`, `arrow_exit`, `arrow_next`, `arrow_previous`,
 `auto_fit_width`, `branch_compare`, `document_bullet_list_clock`, `document_edit`, `document_one_page_multiple`,
 `full_screen_maximize`, `history`, `layout_column_two`, `layout_row_two`, `mail_read`, `open`, `padding_left`,
