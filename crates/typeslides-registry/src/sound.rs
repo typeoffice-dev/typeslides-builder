@@ -484,8 +484,9 @@ impl Sound {
 }
 
 /// Adds what plays `sounds`, each beside the key of its shape, to `timing` in their order, and
-/// gives the ones it cannot hold by their place among them, each with why. The numbers the nodes
-/// take are read off the timing once, whatever the count of the sounds.
+/// gives the ones it cannot hold by their place among them, each with why. One that starts on a
+/// click another after it makes is added once that click is there. The numbers the nodes take are
+/// read off the timing once, whatever the count of the sounds.
 ///
 /// # Errors
 ///
@@ -496,11 +497,21 @@ pub(crate) fn add_sounds<'s>(
     shapes: &mut StandIns,
 ) -> Result<Vec<(usize, String)>, String> {
     let mut free = free_node_ids(timing, NODES * sounds.len())?;
-    let refused = sounds.enumerate().filter_map(|(at, (key, sound))| {
-        let added = sound.add_to(timing, &shapes.number(key), &mut free);
-        added.err().map(|why| (at, why))
-    });
-    Ok(refused.collect())
+    let mut waiting: Vec<_> = sounds.enumerate().collect();
+    loop {
+        let asked = waiting.len();
+        let mut refused = Vec::new();
+        waiting.retain(|(at, (key, sound))| {
+            let added = sound.add_to(timing, &shapes.number(key), &mut free);
+            let why = added.err().map(|why| (*at, why));
+            let waits = why.is_some();
+            refused.extend(why);
+            waits
+        });
+        if waiting.is_empty() || waiting.len() == asked {
+            return Ok(refused);
+        }
+    }
 }
 
 /// The groups of the click step `step` of `steps`, counted from 1, made where it is the one after
@@ -615,6 +626,32 @@ mod tests {
         assert_eq!(
             timing_of(&[on(3.0, 0.0)]).unwrap_err(),
             "it starts on click 3, and the slide has 0"
+        );
+    }
+
+    #[test]
+    fn a_sound_starts_on_the_click_after_one_a_sound_behind_it_makes() {
+        let on = |step: f64| {
+            let start = object([("step", Prop::Number(step))]);
+            Sound::read(&sound().prop("start", start)).unwrap()
+        };
+        let sounds = [on(2.0), on(1.0), on(4.0)];
+        let mut timing = p::SlideTiming::default();
+        let mut shapes = StandIns::default();
+        let keyed = ["second", "first", "past"].into_iter().zip(&sounds);
+        assert_eq!(
+            add_sounds(keyed, &mut timing, &mut shapes).unwrap(),
+            [(2, "it starts on click 4, and the slide has 2".to_owned())]
+        );
+        let xml = write_fragment(&timing, "p:timing");
+        assert_eq!(xml.matches(r#"nodeType="clickEffect""#).count(), 2, "{xml}");
+        let played = |shapes: &mut StandIns, key: &str| {
+            let effect = format!(r#"<p:spTgt spid="{}""#, shapes.number(key));
+            xml.find(&effect).unwrap()
+        };
+        assert!(
+            played(&mut shapes, "first") < played(&mut shapes, "second"),
+            "{xml}"
         );
     }
 
