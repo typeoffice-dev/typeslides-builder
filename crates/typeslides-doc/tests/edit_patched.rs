@@ -28,7 +28,7 @@ fn base() -> Files {
         .collect();
     edit(
         &mut files,
-        "masters/corporate.tsx",
+        MASTER,
         "    </Master>",
         "      <Layout id=\"title\" name=\"Title Only\" type=\"titleOnly\">\n        <Shape key=\"title\" placeholder={{ type: \"title\" }} />\n      </Layout>\n    </Master>",
     );
@@ -128,6 +128,9 @@ export default function Edited() {
     files
 }
 
+/// The module of the deck's master.
+const MASTER: &str = "masters/corporate.tsx";
+
 /// The module of the slide in the middle of [`many`].
 pub const EDITED: &str = "slides/edited.tsx";
 
@@ -172,6 +175,37 @@ fn one_letter_meets_the_slide_it_wrote_alone_at_20_slides_and_at_2000() {
                 let built = memo.kept().expect("the last build is kept");
                 assert!(is_the_full_build(built, &files, &fonts), "{sections}");
             }
+        }
+    }
+}
+
+/// A master's frame moved builds the master and no slide, at 20 slides and at 2000: the one slide
+/// a plan lays out is laid out and hashed again, and no other is met.
+#[test]
+fn an_edit_of_a_master_meets_the_laid_out_slide_alone_at_20_slides_and_at_2000() {
+    let fonts = common::app_fonts();
+    for count in [20, 2000] {
+        let mut files = many(count, false);
+        let mut memo = first(&files, &fonts);
+        for (from, to) in [("y: \"0.76cm\"", "y: \"0.86cm\""), ("40pt", "36pt")] {
+            let ((core, own), what) = (common::counts(&memo), format!("{count} slides, {to}"));
+            edit(&mut files, MASTER, from, to);
+            memo.build(&files, ENTRY, Some(&fonts), &changed(&[MASTER]))
+                .expect("the edited deck builds");
+            let (core_now, own_now) = common::counts(&memo);
+            assert_eq!(own_now.builds_patched - own.builds_patched, 1, "{what}");
+            assert_eq!(own_now.masters_built - own.masters_built, 1, "{what}");
+            let met = [
+                own_now.slides_visited - own.slides_visited,
+                core_now.parts.parts_built - core.parts.parts_built,
+                core_now.parts.parts_laid_out - core.parts.parts_laid_out,
+                core_now.parts.parts_hashed - core.parts.parts_hashed,
+            ];
+            assert_eq!(met, [0, 0, 1, 1], "{what}");
+        }
+        if count == 20 {
+            let built = memo.kept().expect("the last build is kept");
+            assert!(is_the_full_build(built, &files, &fonts));
         }
     }
 }
@@ -657,6 +691,99 @@ fn every_kind_of_edit_builds_as_the_full_build() {
             .map(|((what, ..), made)| (what, made))
             .collect();
         assert!(differ.is_empty(), "sections {sections}: {differ:?}");
+    }
+}
+
+/// The edits of the master, one after another: what each is, the text it takes out and the one it
+/// puts in, and which build it is followed by.
+const MASTER_EDITS: [(&str, &str, &str, By); 9] = [
+    (
+        "its title moved",
+        "y: \"0.76cm\"",
+        "y: \"0.86cm\"",
+        By::Patch,
+    ),
+    (
+        "its body narrower",
+        "width: \"31.33cm\", height: \"12.6cm\"",
+        "width: \"21.33cm\", height: \"12.6cm\"",
+        By::Patch,
+    ),
+    ("the size of its titles", "40pt", "36pt", By::Patch),
+    (
+        "a shape added",
+        "      <Shape key=\"date\"",
+        "      <Shape key=\"mark\" geometry=\"rect\" frame={{ x: \"1cm\", y: \"1cm\", width: \"1cm\", height: \"1cm\" }} />\n      <Shape key=\"date\"",
+        By::Patch,
+    ),
+    (
+        "the shape moved",
+        "x: \"1cm\", y: \"1cm\"",
+        "x: \"2cm\", y: \"1cm\"",
+        By::Patch,
+    ),
+    ("a blank line", "      <Theme", "\n      <Theme", By::Patch),
+    (
+        "the name of a layout",
+        "제목 및 내용",
+        "제목과 내용",
+        By::Whole,
+    ),
+    (
+        "a layout more",
+        "    </Master>",
+        "      <Layout id=\"bare\" name=\"Bare\" type=\"blank\" />\n    </Master>",
+        By::Whole,
+    ),
+    (
+        "its title moved back",
+        "y: \"0.86cm\"",
+        "y: \"0.76cm\"",
+        By::Patch,
+    ),
+];
+
+/// Every edit of a master builds as the full build does, the slides that inherit from it laid out
+/// again, by a build that follows it unless it reaches a slide layout; with a slide edited beside
+/// it as well, and after it.
+#[test]
+fn an_edit_of_a_master_builds_as_the_full_build() {
+    let fonts = common::app_fonts();
+    for sections in [false, true] {
+        let mut files = deck(sections);
+        let mut memo = first(&files, &fonts);
+        let opening = module("Opening");
+        for (at, (what, from, to, by)) in MASTER_EDITS.into_iter().enumerate() {
+            edit(&mut files, MASTER, from, to);
+            let mut paths = vec![MASTER];
+            // Every other edit writes a slide too.
+            if at % 2 == 1 {
+                edit(&mut files, &opening, "First point", "First points");
+                paths.push(&opening);
+            }
+            let before = common::slides_work(&memo).builds_patched;
+            let built = memo
+                .build(&files, ENTRY, Some(&fonts), &changed(&paths))
+                .unwrap_or_else(|e| panic!("{what}, sections {sections}: {e:?}"));
+            assert!(
+                is_the_full_build(&built, &files, &fonts),
+                "{what}, sections {sections}: the build differs from the full build"
+            );
+            let patched = common::slides_work(&memo).builds_patched - before;
+            assert_eq!(
+                patched,
+                u64::from(by == By::Patch),
+                "{what}, sections {sections}"
+            );
+            edit(&mut files, &opening, "First point", "First pointy");
+            let built = memo
+                .build(&files, ENTRY, Some(&fonts), &changed(&[&opening]))
+                .expect("a letter after it builds");
+            assert!(
+                is_the_full_build(&built, &files, &fonts),
+                "a letter after {what}"
+            );
+        }
     }
 }
 

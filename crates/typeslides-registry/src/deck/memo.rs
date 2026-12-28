@@ -91,7 +91,7 @@ pub struct SlideMemo {
     /// The deck's components the last build expanded with.
     components: Option<Arc<DeckComponents>>,
     /// The questions the unit rule asked for the parts of the last build that are neither a
-    /// slide nor a master kept, with their answers.
+    /// slide nor a master, with their answers.
     asked: Vec<(Source, f64, bool)>,
     /// By source, the slides that asked for a number stated there, gathered when an edit first
     /// changes an answer beside the slides it wrote and dropped by a build of the whole tree. A
@@ -829,15 +829,29 @@ impl Builder<'_> {
             previous.as_ref().map(|kept| &kept.master),
             &master,
         ));
-        let out = self.output(node, &at);
-        let run = Arc::clone(&out.sites);
-        let inputs = self.inputs(node, &at, self.positions_read);
+        let kept = self.kept_master(node, &master, &at, before);
+        let run = Arc::clone(&kept.out.sites);
+        slides.masters.push(Some(kept));
+        (master, run)
+    }
+
+    /// What is kept of `master`, which `node` was just built to, from where `at` measured the
+    /// deck's shared records, `before` being the layout ids defined before it.
+    fn kept_master(
+        &mut self,
+        node: &Node,
+        master: &Master,
+        at: &Lengths,
+        before: Vec<String>,
+    ) -> KeptMaster {
+        let out = self.output(node, at);
+        let inputs = self.inputs(node, at, self.positions_read);
         let roots = master
             .layouts
             .iter()
             .filter_map(|l| Some((l.key.clone(), self.layout_roots.get(&l.key)?.clone())))
             .collect();
-        slides.masters.push(Some(KeptMaster {
+        KeptMaster {
             node: node.clone(),
             inputs,
             before,
@@ -849,8 +863,7 @@ impl Builder<'_> {
                 .get_key_value(&PartId::new(MASTER, &master.key))
                 .map(|(id, site)| (id.clone(), site.clone())),
             out,
-        }));
-        (master, run)
+        }
     }
 
     /// A slide built as `node` writes it and kept for no later build.

@@ -179,6 +179,11 @@ impl DrawingInputs {
         }
     }
 
+    /// The drawing the diagram held, which this one was made in place of.
+    pub(super) fn held(&self) -> Option<&dsp::Drawing> {
+        self.held.as_ref()
+    }
+
     /// Whether these are those of the drawing of `diagram` in a frame `width` by `height`.
     pub(super) fn are(&self, diagram: &Diagram, (width, height): (f64, f64)) -> bool {
         self.size == (width.to_bits(), height.to_bits())

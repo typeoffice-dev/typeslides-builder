@@ -213,6 +213,8 @@ async fn build(
     let mut imported_legacy_authors = Vec::new();
     let mut master_keys = BTreeSet::new();
     let mut master_runs = Vec::new();
+    // The questions of the unit rule asked for the parts met so far that are no master's.
+    let mut asked = 0;
     // The runs of the notes master's and the handout master's shapes, by their parts.
     let mut page_master_runs = Vec::new();
     let slotted = b.slotted("Presentation", root);
@@ -235,7 +237,14 @@ async fn build(
                 let index = deck.masters.len();
                 b.check_master_key(n, &mut master_keys);
                 let (master, run) = match slides.as_mut() {
-                    Some(slides) => b.master_memoized(n, index, slides),
+                    Some(slides) => {
+                        // A master keeps the questions of its own build itself.
+                        let numbers = &b.writer.authored_numbers;
+                        slides.keep_asked(numbers.answers_in(asked..numbers.asked()));
+                        let made = b.master_memoized(n, index, slides);
+                        asked = b.writer.authored_numbers.asked();
+                        made
+                    }
                     None => {
                         let master = b.master(n, index);
                         b.record_roots(n, &master);
@@ -347,7 +356,7 @@ async fn build(
     // slide order.
     let outside_plans = b.plan.parts.len();
     if let Some(slides) = slides.as_mut() {
-        slides.keep_asked(b.writer.authored_numbers.answers_since(0));
+        slides.keep_asked(b.writer.authored_numbers.answers_since(asked));
     }
     let previous_table = slides.as_ref().and_then(|s| s.table());
     let mut same_table = previous_table.is_some();

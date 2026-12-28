@@ -23,9 +23,9 @@ use crate::slides_memo::SlidesMemo;
 use crate::{DeckModel, deck_built};
 
 /// The build `request` asks for, where it follows an edit: the build before it with the slides
-/// that stand otherwise under the root's changed children built again. `standing` is the layout
-/// of the build `memo` was left by; what is kept stands by `request.before` only where that is
-/// its layout.
+/// and the masters that stand otherwise under the root's changed children built again. `standing`
+/// is the layout of the build `memo` was left by; what is kept stands by `request.before` only
+/// where that is its layout.
 ///
 /// Run in steps (`typecore_registry::steps`): it yields after each slide a stage of it builds.
 pub(crate) async fn patched(
@@ -65,6 +65,7 @@ pub(crate) async fn patched(
     let patch = patch_deck_stepping(registry, root, anew, edited, profiles, slides, &last).await?;
     let DeckPatch {
         slides: changed,
+        masters,
         mut deck,
         layout: plan,
         sites,
@@ -88,7 +89,7 @@ pub(crate) async fn patched(
         .lay_out_again(
             &mut deck,
             (&plan, order),
-            &changed,
+            (&changed, &masters),
             &model.layout,
             request.files,
             request.fonts,

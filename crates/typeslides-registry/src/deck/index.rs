@@ -288,8 +288,32 @@ impl Outside {
         }
     }
 
+    /// Puts `run` in place of the run of the master at `index`, under every part that holds it.
+    pub(super) fn rerun(&mut self, index: usize, run: &Arc<[ShapeSite]>) {
+        if let Some(held) = self.runs.get_mut(index) {
+            let was = std::mem::replace(held, Arc::clone(run));
+            put_run(&mut self.parts, &was, run);
+        }
+    }
+
     /// The parts outside the slides, by part.
     pub(super) fn parts(&self) -> &Arc<BTreeMap<PartId, Arc<[ShapeSite]>>> {
         &self.parts
+    }
+}
+
+/// Puts `now` in place of `was` under every part of `parts` that holds it.
+pub(super) fn put_run(
+    parts: &mut Arc<BTreeMap<PartId, Arc<[ShapeSite]>>>,
+    was: &Arc<[ShapeSite]>,
+    now: &Arc<[ShapeSite]>,
+) {
+    if was.is_empty() {
+        return;
+    }
+    for run in Arc::make_mut(parts).values_mut() {
+        if Arc::ptr_eq(run, was) {
+            *run = Arc::clone(now);
+        }
     }
 }

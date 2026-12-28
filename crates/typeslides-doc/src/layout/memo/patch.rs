@@ -14,6 +14,8 @@ pub(crate) struct Relaid {
     /// the ones whose hash is not the last build's.
     pub(crate) fresh: Vec<usize>,
     slides: Vec<(usize, Kept)>,
+    /// The deck's masters, where one of them stands otherwise.
+    masters: Option<Vec<Master>>,
     fonts: FontsSeen,
     laid_out: u64,
     drawn: smartart::Drawn,
@@ -22,10 +24,13 @@ pub(crate) struct Relaid {
 impl LayoutMemo {
     /// Lays out the slides at `slides` of `deck`, the deck the last layout left, `info` being
     /// what it found, with these slides as a build made them again: `plan` places their parts,
-    /// in `order`, and every other part's plan is the one laid out then. It changes nothing
-    /// here. `None` where the whole deck is to be laid out: with another font set or other
-    /// files under `fonts/`, for a slide whose text asked for a family another face answers and
-    /// did not before, or no longer asks for one it did, and where a slide does not lay out.
+    /// in `order`, and every other part's plan is the one laid out then. The masters at `masters`
+    /// hold otherwise too and have no plan; a slide that inherits from one and that a plan lays
+    /// out or whose diagrams are drawn is laid out again from what the last layout was given. It
+    /// changes nothing here. `None` where the whole deck is to be laid out: with another font set
+    /// or other files under `fonts/`, for a slide whose text asked for a family another face
+    /// answers and did not before, or no longer asks for one it did, and where a slide does not
+    /// lay out.
     ///
     /// Run in steps (`typecore_registry::steps`): it yields before each slide it lays out and
     /// after each diagram it draws.
@@ -34,7 +39,7 @@ impl LayoutMemo {
         &self,
         deck: &mut Deck,
         (plan, order): (&LayoutPlan, &PartOrder),
-        slides: &[usize],
+        (slides, masters): (&[usize], &[usize]),
         info: &LayoutInfo,
         files: &dyn DocumentFiles,
         fonts: Option<&Arc<AppFonts>>,
@@ -69,11 +74,28 @@ impl LayoutMemo {
             info: info.clone(),
             fresh: Vec::new(),
             slides: Vec::with_capacity(slides.len()),
+            masters: (!masters.is_empty()).then(|| deck.masters.clone()),
             fonts: measured_with,
             laid_out: 0,
             drawn: smartart::Drawn::default(),
         };
-        for &s in slides {
+        let follows = |kept: &Kept| {
+            let master = kept.inherits.map(|(m, _)| m);
+            master.is_some_and(|m| masters.contains(&m))
+        };
+        let mut again: Vec<usize> = slides.to_vec();
+        if !masters.is_empty() {
+            for (s, kept) in last.slides.iter().enumerate() {
+                let laid = kept.part.is_some() || !kept.drawings.is_empty();
+                if laid && follows(kept) && slides.binary_search(&s).is_err() {
+                    deck.slides[s] = Arc::clone(kept.given.as_ref()?);
+                    smartart::undraw_slide(deck, s, &kept.drawings);
+                    again.push(s);
+                }
+            }
+            again.sort_unstable();
+        }
+        for s in again {
             yield_now().await;
             let before = last.slides.get(s)?;
             let mut kept = Kept {
@@ -81,9 +103,10 @@ impl LayoutMemo {
                 given: Some(Arc::clone(deck.slides.get(s)?)),
                 ..Kept::default()
             };
-            // The slide layout and the master stand, so a slide on the layout it was on has
+            // Where the slide layout and the master stand, a slide on the layout it was on has
             // what it inherited, and the very slide given then is laid out as it was.
-            let context = (before.inherits == kept.inherits).then_some(before);
+            let stands = before.inherits == kept.inherits && !follows(&kept);
+            let context = stands.then_some(before);
             let taken = context.filter(|before| before.given_as(deck, s));
             if taken.is_none() {
                 relaid.fresh.push(s);
@@ -122,6 +145,7 @@ impl LayoutMemo {
             info,
             fresh,
             slides,
+            masters,
             fonts,
             laid_out,
             drawn,
@@ -131,6 +155,9 @@ impl LayoutMemo {
             return info;
         };
         last.fonts = fonts;
+        if let Some(masters) = masters {
+            last.masters = masters;
+        }
         for (s, kept) in slides {
             if let Some(held) = last.slides.get_mut(s) {
                 last.drawings = last.drawings - held.drawings.len() + kept.drawings.len();

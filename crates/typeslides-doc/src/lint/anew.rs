@@ -121,7 +121,11 @@ impl LintMemo {
             let hex: Vec<(usize, HexRead)> = read
                 .into_iter()
                 .map(|(place, slide)| {
-                    let master = slide_master(slide, deck);
+                    // A master reads its own theme.
+                    let master = match child.master() {
+                        true => held[place].master,
+                        false => slide_master(slide, deck),
+                    };
                     (place, HexRead::of(slide, master, colors, profiles))
                 })
                 .collect();

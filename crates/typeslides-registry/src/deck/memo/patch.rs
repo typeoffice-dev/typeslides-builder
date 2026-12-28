@@ -1,17 +1,19 @@
-//! A build of a deck that follows an edit: the last build's deck with the slides the edit wrote
-//! built again ([`patch_deck_stepping`]).
+//! A build of a deck that follows an edit: the last build's deck with the slides and the masters
+//! the edit wrote built again ([`patch_deck_stepping`]).
 //!
 //! A build of the whole tree meets every slide at each of its stages, if only to tell that it
 //! stands as it stood. The evaluation tells which children of the root it put anew, so a build
-//! that follows an edit walks, expands, builds and checks the slides under those alone, and has
-//! the last build's deck, plans, sites and findings for the others.
+//! that follows an edit walks, expands, builds and checks the slides and the masters under those
+//! alone, and has the last build's deck, plans, sites and findings for the others.
 //!
 //! What it gives is what a build of the whole tree gives. It gives up, and the whole tree is
 //! built, where an edit reaches past the slides it wrote or their place in a list cannot be
 //! told:
 //!
-//! - a child of the root is added, removed or moved, or one that is no slide and no section is
-//!   written otherwise; a section holds other slides than it held;
+//! - a child of the root is added, removed or moved, or one that is no slide, no section and no
+//!   master is written otherwise; a section holds other slides than it held;
+//! - a master changed its theme, a slide layout it holds or a file it names, or it is one a plan
+//!   lays out or that adds a chart, a diagram or a tag list ([`KeptMaster::stands_for`]);
 //! - a component's or a kit's file changed, or a file a part of the deck holds;
 //! - a slide changed what the deck structure tells the others (its visibility, its footnotes, a
 //!   title an element shows), how many charts, diagrams or tag lists it adds to the deck's,
@@ -30,6 +32,7 @@
 use super::*;
 use crate::anew::{ChildAnew, Swap};
 use crate::deck::checks::Checked;
+use crate::deck::index::put_run;
 use crate::deck_components::is_component_file;
 use crate::library::Reexpanded;
 use crate::lint::Rewalked;
@@ -54,6 +57,8 @@ pub struct LastBuild<'b> {
 pub struct DeckPatch {
     /// The slides built again or moved, by position, in order.
     pub slides: Vec<usize>,
+    /// The masters that hold otherwise than in the last build's deck, by position, in order.
+    pub masters: Vec<usize>,
     /// The deck: those of `slides` stand as they were built, before they are laid out, and
     /// every other part as the last build laid it out.
     pub deck: Deck,
@@ -76,6 +81,7 @@ pub struct PatchKept {
     expanded: Vec<Reexpanded>,
     rewritten: Vec<Rewritten>,
     slides: Vec<(usize, Kept)>,
+    masters: Vec<(usize, KeptMaster)>,
     table: Arc<UnitTable>,
     comment_index: CommentIndex,
     tally: SlideTally,
@@ -149,11 +155,12 @@ pub async fn patch_deck_stepping(
         .await?;
     let numbers = Arc::new(memo.written.renumbered(&children));
     let slides = memo.slides_under(&children, &expanded)?;
+    let rebuilt = memo.masters_among(&children, &expanded)?;
     let answers: Vec<(Source, f64)> = numbers
         .answered_anew(memo.written.index())
         .map(|(source, n)| (source.clone(), n))
         .collect();
-    if memo.asked_beside(&answers, &slides) {
+    if memo.asked_beside(&answers, &slides, &rebuilt) {
         return None;
     }
     if let Some(progress) = &memo.progress {
@@ -161,6 +168,36 @@ pub async fn patch_deck_stepping(
         progress.parts_taken(last.deck.slides.len() - slides.len());
     }
     let mut deck = last.deck.clone();
+    let mut masters = Vec::new();
+    let mut masters_made = Vec::with_capacity(rebuilt.len());
+    let mut findings: Vec<Swap<Diagnostic>> = Vec::new();
+    for (at, node) in rebuilt {
+        let held = memo.masters.get(at)?.as_ref()?;
+        let mut builder = memo.builder(registry, root, profiles, &numbers, held.out.from);
+        for (key, root) in memo.masters[..at].iter().flatten().flat_map(|m| &m.roots) {
+            builder.layout_roots.insert(key.clone(), root.clone());
+        }
+        let measured = builder.lengths();
+        let master = builder.master(&node, at);
+        builder.record_roots(&node, &master);
+        let now = builder.kept_master(&node, &master, &measured, held.before.clone());
+        if !now.stands_for(held) {
+            return None;
+        }
+        put_run(&mut sites.parts.outside, &held.out.sites, &now.out.sites);
+        sites.roots.append(&mut builder.sites.roots);
+        sites.themes.extend(now.theme.clone());
+        findings.push(Swap {
+            was: held.out.findings.clone(),
+            is: now.out.findings.clone(),
+        });
+        if now.master != held.master {
+            put(&mut deck.masters, at, std::slice::from_ref(&now.master))?;
+            masters.push(at);
+        }
+        masters_made.push((at, now));
+        yield_now().await;
+    }
     let mut layout = last.layout.clone();
     let mut comments: Option<Vec<CommentSites>> = None;
     let mut comment_index = memo.comment_index.clone();
@@ -170,7 +207,13 @@ pub async fn patch_deck_stepping(
     for (at, node) in &slides {
         let at = *at;
         let held = memo.slides.get(at)?.as_ref()?;
-        let mut builder = memo.builder(registry, root, profiles, &numbers, held, node);
+        let mut builder = memo.builder(registry, root, profiles, &numbers, held.out.from);
+        if let Some(Prop::String(layout)) = node.props.get("layout") {
+            let mut roots = memo.masters.iter().flatten().flat_map(|m| &m.roots);
+            if let Some((key, root)) = roots.find(|(key, _)| key == layout) {
+                builder.layout_roots.insert(key.clone(), root.clone());
+            }
+        }
         let mut one = Slides::one(&mut work, at, held.clone(), comment_index, tally);
         builder.slide_memoized(node, at, &mut one);
         let mut now;
@@ -212,7 +255,6 @@ pub async fn patch_deck_stepping(
         made.push((at, now));
         yield_now().await;
     }
-    let mut findings: Vec<Swap<Diagnostic>> = Vec::new();
     for ((_, walked), again) in children.iter().zip(&expanded) {
         findings.extend(walked.units.iter().cloned());
         findings.extend(walked.convenience.iter().cloned());
@@ -230,6 +272,7 @@ pub async fn patch_deck_stepping(
     }
     Some(DeckPatch {
         slides: made.iter().map(|(at, _)| *at).collect(),
+        masters,
         deck,
         layout,
         comments: comments.map_or_else(|| Arc::clone(last.comments), Arc::from),
@@ -242,6 +285,7 @@ pub async fn patch_deck_stepping(
             expanded,
             rewritten,
             slides: made,
+            masters: masters_made,
             table: Arc::clone(&sites.parts.table),
             comment_index,
             tally,
@@ -300,6 +344,9 @@ impl SlideMemo {
     ) -> Option<Vec<(usize, Shared)>> {
         let mut slides = Vec::new();
         for ((child, _), again) in children.iter().zip(expanded) {
+            if child.master() {
+                continue;
+            }
             if !child.section() {
                 slides.push((self.expansions.slide_at(child.at, 0)?, again.inner.clone()));
                 continue;
@@ -314,9 +361,33 @@ impl SlideMemo {
         Some(slides)
     }
 
-    /// Whether a part the last build made, other than the slides at `written`, asked the unit
-    /// rule for one of `numbers`, each at its source.
-    fn asked_beside(&mut self, numbers: &[(Source, f64)], written: &[(usize, Shared)]) -> bool {
+    /// The masters among `children`, by position, each as `expanded` has it.
+    fn masters_among(
+        &self,
+        children: &[(ChildAnew, Rewalked)],
+        expanded: &[Reexpanded],
+    ) -> Option<Vec<(usize, Shared)>> {
+        let among = children.iter().zip(expanded);
+        among
+            .filter(|((child, _), _)| child.master())
+            .map(|((child, _), again)| {
+                let at = self
+                    .masters
+                    .iter()
+                    .position(|m| m.as_ref().is_some_and(|m| m.node.path == child.now.path))?;
+                Some((at, again.inner.clone()))
+            })
+            .collect()
+    }
+
+    /// Whether a part the last build made, other than the slides at `written` and the masters at
+    /// `rebuilt`, asked the unit rule for one of `numbers`, each at its source.
+    fn asked_beside(
+        &mut self,
+        numbers: &[(Source, f64)],
+        written: &[(usize, Shared)],
+        rebuilt: &[(usize, Shared)],
+    ) -> bool {
         if numbers.is_empty() {
             return false;
         }
@@ -343,26 +414,26 @@ impl SlideMemo {
                 !written.iter().any(|(i, _)| i == *at)
                     && kept.is_some_and(|kept| among(&kept.inputs.numbers, source, *n))
             });
-            let masters = self.masters.iter().flatten();
+            let masters = self.masters.iter().enumerate();
+            let masters = masters.filter(|(at, _)| !rebuilt.iter().any(|(i, _)| i == at));
             among(&self.asked, source, *n)
                 || masters
-                    .map(|m| &m.inputs.numbers)
+                    .filter_map(|(_, m)| Some(&m.as_ref()?.inputs.numbers))
                     .any(|asked| among(asked, source, *n))
                 || slides.count() > 0
         })
     }
 
-    /// A builder that builds `node` where `held` stands as the build of the whole tree of `root`
-    /// would, `numbers` being what the edit wrote: after the parts the slides before it added,
-    /// for the authors the deck lists and on the layout `node` names.
+    /// A builder that builds one part as the build of the whole tree of `root` would, `numbers`
+    /// being what the edit wrote: after the parts counted in `from`, those the parts before it
+    /// added, and for the authors the deck lists. It knows no slide layout.
     fn builder<'r>(
         &self,
         registry: &'r Registry,
         root: &Node,
         profiles: &Profiles,
         numbers: &Arc<NumberEdit>,
-        held: &Kept,
-        node: &Node,
+        from: Counts,
     ) -> Builder<'r> {
         let mut writer = Writer::new(registry, registry);
         writer.profiles = Some(profiles.clone());
@@ -371,18 +442,12 @@ impl SlideMemo {
             AuthoredNumbers::edited(Arc::clone(self.written.index()), Arc::clone(numbers));
         let language = builds::text_language(root).map(str::to_owned);
         let mut builder = Builder::new(registry, writer, slide_size(root), language);
-        builder.base = held.out.from;
+        builder.base = from;
         if let Some(parts) = tags::parts_mut(&mut builder.writer) {
-            parts.before = held.out.from.tags;
+            parts.before = from.tags;
         }
         if let Some(authors) = &self.listed_authors {
             builder.imported_authors = Arc::clone(authors);
-        }
-        if let Some(Prop::String(layout)) = node.props.get("layout") {
-            let mut roots = self.masters.iter().flatten().flat_map(|m| &m.roots);
-            if let Some((key, root)) = roots.find(|(key, _)| key == layout) {
-                builder.layout_roots.insert(key.clone(), root.clone());
-            }
         }
         builder
     }
@@ -446,6 +511,7 @@ impl SlideMemo {
             expanded,
             rewritten,
             slides,
+            masters,
             table,
             comment_index,
             tally,
@@ -459,7 +525,8 @@ impl SlideMemo {
         self.reused += stood + work.reused;
         self.checked += count;
         self.checks_reused += stood + work.reused;
-        self.masters_reused += self.masters.len() as u64;
+        self.masters_built += masters.len() as u64;
+        self.masters_reused += (self.masters.len() - masters.len()) as u64;
         self.built += work.built;
         self.compared += work.compared;
         self.moved += work.moved;
@@ -480,10 +547,41 @@ impl SlideMemo {
             }
             self.slides[at] = Some(kept);
         }
+        for (at, kept) in masters {
+            if let Some(outside) = &mut self.outside {
+                outside.rerun(at, &kept.out.sites);
+            }
+            self.masters[at] = Some(kept);
+        }
         self.taken.clear();
         self.table = Some(table);
         self.comment_index = comment_index;
         self.tally = tally;
+    }
+}
+
+impl KeptMaster {
+    /// Whether this master, built again, stands where `held`, the one the last build kept, stood
+    /// with every other part of the deck as it is: the same theme, slide layouts, layout roots
+    /// and named files, and a shape run where `held` has one. Neither has a plan of its own or
+    /// adds a chart, a diagram or a tag list.
+    fn stands_for(&self, held: &KeptMaster) -> bool {
+        let alone = |out: &Output| {
+            out.plan.is_empty()
+                && out.charts.is_empty()
+                && out.extended_charts.is_empty()
+                && out.diagrams.is_empty()
+                && out.tags.is_empty()
+        };
+        alone(&self.out)
+            && alone(&held.out)
+            && self.out.sites.is_empty() == held.out.sites.is_empty()
+            && self.master.key == held.master.key
+            && self.master.rels == held.master.rels
+            && self.master.theme == held.master.theme
+            && self.master.theme_rels == held.master.theme_rels
+            && self.master.layouts == held.master.layouts
+            && self.roots == held.roots
     }
 }
 

@@ -144,6 +144,17 @@ pub(super) async fn draw_slide(
     Ok(drawings)
 }
 
+/// Puts back in the diagrams of the slide at `s` of `deck` what each held before the last layout
+/// made its drawing among `made`, so that each needs one as it did when the slide was built.
+pub(super) fn undraw_slide(deck: &mut Deck, s: usize, made: &[Arc<KeptDrawing>]) {
+    for (rel, index, ..) in diagrams_of(&deck.slides[s]) {
+        let made = made.iter().find(|d| d.rel == rel);
+        if let (Some(made), Some(diagram)) = (made, deck.diagrams.get_mut(index)) {
+            diagram.drawing = made.inputs.held().cloned();
+        }
+    }
+}
+
 /// The diagrams the frames of `slide` show, groups included: each by the relationship its frame
 /// names its data model by, its position among the deck's and the frame's size in EMU.
 fn diagrams_of(slide: &Slide) -> Vec<(String, usize, f64, f64)> {

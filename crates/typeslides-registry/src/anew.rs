@@ -8,8 +8,8 @@ use std::borrow::Borrow;
 
 use typecore_registry::node::{Child, FastBuild, Node, PathMap, PathSet, Shared};
 
-/// A slide or a section among the root's children, written otherwise than the last build met it
-/// at the same place.
+/// A slide, a section or a master among the root's children, written otherwise than the last build
+/// met it at the same place.
 #[derive(Debug, Clone)]
 pub struct ChildAnew {
     /// Its place among the root's children.
@@ -27,6 +27,11 @@ pub struct ChildAnew {
 /// Whether `node` is a section, whose children are slides.
 pub(crate) fn is_section(node: &Node) -> bool {
     node.component == "Section"
+}
+
+/// Whether `node` is a master, which holds its slide layouts.
+fn is_master(node: &Node) -> bool {
+    node.component == "Master"
 }
 
 /// `node`'s children, every one an element: `None` where text stands among them.
@@ -53,13 +58,13 @@ fn same_shell(a: &Node, b: &Node) -> bool {
 
 impl ChildAnew {
     /// `now`, the root's child at `at`, beside `was`, the one the last build met there; `None`
-    /// where the two are not one slide, or one section whose own element stands as it stood and
-    /// which holds the same slides, by path, at the same places. Two elements at one path are no
-    /// slide's or section's here: a path names what is kept of one element.
+    /// where the two are not one slide or one master, or one section whose own element stands as
+    /// it stood and which holds the same slides, by path, at the same places. Two elements at one
+    /// path are no slide's, master's or section's here: a path names what is kept of one element.
     #[must_use]
     pub fn of(at: usize, was: &Shared, now: &Shared) -> Option<Self> {
         let section = is_section(now);
-        if !(section || now.component == "Slide")
+        if !(section || is_master(now) || now.component == "Slide")
             || was.component != now.component
             || was.key != now.key
             || was.path != now.path
@@ -121,6 +126,12 @@ impl ChildAnew {
     #[must_use]
     pub fn section(&self) -> bool {
         is_section(&self.now)
+    }
+
+    /// Whether it is a master.
+    #[must_use]
+    pub fn master(&self) -> bool {
+        is_master(&self.now)
     }
 
     /// Whether it is written as it was, though it is not the very node.
