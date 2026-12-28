@@ -246,7 +246,8 @@ fn redundant(slide: &Slide<'_>, item: &Item<'_>, out: &mut Found) {
                 ),
             )
             .severity(Severity::Info)
-            .prop("size"),
+            .prop("size")
+            .actual(format!("{}pt", run.inherited as f64 / 100.0)),
         );
     }
 }
