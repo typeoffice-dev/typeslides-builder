@@ -55,6 +55,9 @@
         "layout-overflow",
         "layout-off-slide",
         "layout-overlap",
+        "gap-below-limit",
+        "layout-items-overflow",
+        "layout-items-shrunk",
         "font-substituted",
         "density",
         "style-divergent",
@@ -367,7 +370,7 @@
           ]
         },
         "placed_by": {
-          "description": "What placed it: `layout` (a `Box` or item props), `frame` (its own frame) or\n`placeholder` (the frame its placeholder inherits).",
+          "description": "What placed it: `layout` (a `Box`, item props or a connector's route between the\nshapes it joins), `frame` (its own frame) or `placeholder` (the frame its placeholder\ninherits).",
           "type": "string"
         },
         "placeholder": {

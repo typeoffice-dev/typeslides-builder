@@ -8755,7 +8755,7 @@
           "when": "a straight outline around a shape"
         }
       ],
-      "use": "A line or an arrow, or a connector that follows two shapes it joins."
+      "use": "A line or an arrow, or a connector that follows two shapes it joins: with from and to and no frame, the build routes it from one to the other."
     },
     "name": "Connector",
     "props": {

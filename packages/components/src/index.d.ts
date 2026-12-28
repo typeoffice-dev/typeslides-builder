@@ -212,7 +212,7 @@ export declare const Comment: S.Component<{
 /**
  * A line or connector, which can join two shapes by key.
  *
- * Use when: A line or an arrow, or a connector that follows two shapes it joins.
+ * Use when: A line or an arrow, or a connector that follows two shapes it joins: with from and to and no frame, the build routes it from one to the other.
  * Instead: `Shape` for a straight outline around a shape.
  * `p:CT_Connector`
  */
