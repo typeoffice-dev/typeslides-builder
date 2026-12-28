@@ -124,6 +124,11 @@ From the deck `old-words`. The copy beside a shape holds its text with every let
 | A frame that shrinks its text | `a:normAutofit` with the sizes and spacings of the copy: the older text holds what the frame left of them |
 | A shape the older format cannot show | Stands there as a picture; its copy holds the whole text |
 
+Two decks were read in which PowerPoint leaves the copies aside and keeps the older text, where the
+reader takes the copies: one whose master had a style altered after the copies were made, and
+`old-fitted`, for a reason not found. A run of 14.5 points in `old-fitted` is one of 14 in PowerPoint
+on the slides that shrink nothing.
+
 ## What it makes of a timeline
 
 | Part | Rule |
