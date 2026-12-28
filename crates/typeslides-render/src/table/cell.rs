@@ -40,6 +40,10 @@ pub(super) struct Cell<'c, 'a> {
 pub(super) struct DrawnCell {
     pub items: Vec<Item>,
     pub end_edge: Vec<Item>,
+    /// Which of its sides have a line, as [`CellFrame::lined`] tells it.
+    ///
+    /// [`CellFrame::lined`]: typecore_render::boxes::edit::CellFrame::lined
+    pub lined: [bool; 4],
 }
 
 impl<'a> Cell<'_, 'a> {
@@ -112,7 +116,12 @@ impl<'a> Cell<'_, 'a> {
         stroke(&edges.diagonal_up, (x, y + h), (x + w, y), &mut items)?;
 
         items.extend(self.words(r, notes)?);
-        Ok(DrawnCell { items, end_edge })
+        let sides = [&edges.left, &edges.right, &edges.top, &edges.bottom];
+        Ok(DrawnCell {
+            items,
+            end_edge,
+            lined: sides.map(Option::is_some),
+        })
     }
 
     /// The cell's words in its box, under the table style's text styles for

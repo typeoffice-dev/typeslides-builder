@@ -23,7 +23,7 @@ use typecore_model::resolve::{Effects, SchemaColor};
 use typecore_model::schema::a;
 use typeslides_model::resolve::{CellPosition, Placed, table_style_of};
 use typeslides_model::schema::p;
-use typeslides_text::table::span;
+use typeslides_text::table::{cell_body_properties, span};
 
 use crate::slide::walker::Walker;
 use crate::slide::{Place, Renderer, SlidePart};
@@ -143,23 +143,12 @@ pub(crate) fn draw<'a>(
     }
 
     let rows = grid.cells(table);
+    // Which sides of each cell drawn have a line, in the order the cells are drawn in.
+    let mut lined = Vec::new();
     let (row_count, column_count) = (rows.len(), grid.columns.len());
     // A file can state a span past the end of its table: the cell reaches to that end.
     let held =
         |of: Option<i64>, at: usize, count: usize| span(of).min(count.saturating_sub(at)).max(1);
-    walker.record_cells(r, key, || {
-        rows.iter()
-            .flatten()
-            .filter(|c| !c.hidden)
-            .map(|c| CellFrame {
-                row: c.row,
-                column: c.column,
-                rows: held(c.cell.row_span, c.row, row_count),
-                columns: held(c.cell.grid_span, c.column, column_count),
-                rect: Rect::new(c.x, c.y, c.w, c.h),
-            })
-            .collect()
-    });
     let stroke_scale = place.stroke_scale;
     for row in &rows {
         let mut end_edges = Vec::new();
@@ -220,9 +209,31 @@ pub(crate) fn draw<'a>(
             .draw(r, &mut notes)?;
             items.extend(drawn.items);
             end_edges.extend(drawn.end_edge);
+            lined.push(drawn.lined);
         }
         items.extend(end_edges);
     }
+    walker.record_cells(r, key, || {
+        rows.iter()
+            .flatten()
+            .filter(|c| !c.hidden)
+            .zip(lined)
+            .map(|(c, lined)| {
+                let body = cell_body_properties(c.cell.tc_pr.as_deref());
+                CellFrame {
+                    row: c.row,
+                    column: c.column,
+                    rows: held(c.cell.row_span, c.row, row_count),
+                    columns: held(c.cell.grid_span, c.column, column_count),
+                    rect: Rect::new(c.x, c.y, c.w, c.h),
+                    need: grid.need(c.row, c.column),
+                    margin: body.margin_left.to_pixels(),
+                    anchor: body.anchor,
+                    lined,
+                }
+            })
+            .collect()
+    });
     let items = match &effects {
         Some(spec) => effects::apply(
             spec,

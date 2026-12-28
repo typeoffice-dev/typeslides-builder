@@ -5,6 +5,7 @@ use typecore_draw::Point;
 
 use std::collections::BTreeMap;
 
+use typecore_font::text_model::VerticalAnchor;
 use typecore_model::element::{ElementKind, Locks};
 use typecore_render::boxes::{
     edit::ElementGeometry, edit::Glue, edit::HitPart, edit::HitRule, edit::hits, edit::pick,
@@ -630,7 +631,16 @@ fn a_table_frame_answers_its_cells_merges_spanning_and_turned_with_it() {
                     tc(r#"hMerge="1""#, &words("", "")),
                 ],
             ),
-            (30, vec![tc("", &words("", "b")), tc("", &words("", "c"))]),
+            (
+                30,
+                vec![
+                    tc("", &words("", "b")),
+                    tc(
+                        "",
+                        &format!(r#"{}<a:tcPr marL="19050" anchor="ctr"/>"#, words("", "c")),
+                    ),
+                ],
+            ),
         ],
     );
     let frame = |rot: &str| {
@@ -667,6 +677,12 @@ fn a_table_frame_answers_its_cells_merges_spanning_and_turned_with_it() {
             (1, 1, 1, 1, 100.0, 40.0, 60.0, 30.0),
         ]
     );
+    // The margin before the words and where they stand: 0.1 in and the top where none is stated.
+    let tenths = |px: f64| (px * 10.0).round() / 10.0;
+    let words = e.cells.iter().map(|c| (tenths(c.margin), c.anchor));
+    let words: Vec<_> = words.collect();
+    let (top, middle) = (VerticalAnchor::T, VerticalAnchor::Ctr);
+    assert_eq!(words, vec![(9.6, top), (9.6, top), (2.0, middle)]);
     let at = |x, y| e.cell_at(Point::new(x, y)).map(|c| (c.row, c.column));
     // The merged cell covers both columns of the first row.
     assert_eq!(at(200.0, 70.0), Some((0, 0)));
@@ -685,6 +701,38 @@ fn a_table_frame_answers_its_cells_merges_spanning_and_turned_with_it() {
     // Nothing but a table frame has cells.
     let plain = slide(rect_shape(2, (10, 10, 20, 20), "", FILL));
     assert!(only(&plain).cells.is_empty());
+}
+
+/// A side stating `a:noFill` draws no line and one stating nothing is drawn black, so a side is
+/// unlined only where the cells on both sides of it state none.
+#[test]
+fn a_tables_sides_without_a_line_are_those_both_cells_state_none_on() {
+    let none = |sides: &[&str]| {
+        let lines: String = sides
+            .iter()
+            .map(|side| format!("<a:{side}><a:noFill/></a:{side}>"))
+            .collect();
+        tc("", &format!("{}<a:tcPr>{lines}</a:tcPr>", words("", "a")))
+    };
+    let unlined = |first: &[&str], second: &[&str]| -> Vec<[(f64, f64); 2]> {
+        let table = tbl(">", &[100, 60], &[(40, vec![none(first), none(second)])]);
+        let framed = frame_at((50, 60), &table).replace(
+            &format!(r#"<a:ext cx="{E}" cy="{E}"/>"#),
+            &format!(r#"<a:ext cx="{}" cy="{}"/>"#, 160 * E, 40 * E),
+        );
+        let r = slide(framed);
+        let all = only(&r).unlined().into_iter();
+        all.map(|s| s.map(|p| (p.x, p.y))).collect()
+    };
+    assert!(unlined(&[], &[]).is_empty());
+    assert!(unlined(&["lnR"], &[]).is_empty(), "the second draws it");
+    assert_eq!(
+        unlined(&["lnR", "lnB"], &["lnL"]),
+        [
+            [(150.0, 60.0), (150.0, 100.0)],
+            [(50.0, 100.0), (150.0, 100.0)],
+        ]
+    );
 }
 
 #[test]

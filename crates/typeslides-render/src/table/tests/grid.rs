@@ -210,6 +210,32 @@ fn a_spanning_cells_shortfall_grows_only_the_last_row_it_spans() {
     assert!(grown[2] > bare[2] + 1.0, "{grown:?} against {bare:?}");
 }
 
+/// Rows of 40, 0 and 40 px: in the first column a cell stands over the first two, in the second
+/// one over the last two. The middle row has room for 2 pt and the larger of the margins at its
+/// edges, the bottom one of the cell that ends in it or the top one of the cell that begins in it
+/// (PowerPoint 16.114, measured in a file opened again).
+#[test]
+fn a_row_of_no_height_has_room_for_the_margins_of_the_cells_that_begin_or_end_in_it() {
+    let middle = |margins: &str| {
+        let own = format!("{}<a:tcPr {margins}/>", words("", "a"));
+        let cell = |attrs: &str| tc(attrs, &own);
+        let rows = [
+            (60, vec![cell(r#"rowSpan="2""#), cell("")]),
+            (0, vec![cell(r#"vMerge="1""#), cell(r#"rowSpan="2""#)]),
+            (60, vec![cell(""), cell(r#"vMerge="1""#)]),
+        ];
+        let slide = frame_at((0, 0), &tbl(">", &[100, 100], &rows));
+        let size = measured(slide, |grids, ctx| grids[0].measure(ctx, None));
+        assert_eq!([size.rows[0], size.rows[2]], [60.0 * E as f64; 2]);
+        size.rows[1]
+    };
+    let points = |pt: f64| pt * 12_700.0;
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 1.0, "{a} against {b}");
+    near(middle(""), points(3.6 + 2.0));
+    near(middle(r#"marT="127000" marB="63500""#), points(10.0 + 2.0));
+    near(middle(r#"marT="63500" marB="127000""#), points(10.0 + 2.0));
+}
+
 /// PowerPoint 16.113 keeps each row at its own height in a frame two and a
 /// half times as tall: the frame's height does not stretch the rows.
 #[test]

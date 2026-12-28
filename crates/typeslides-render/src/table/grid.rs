@@ -18,6 +18,9 @@ use typecore_render::units::EMU_PER_PX;
 pub(crate) struct Grid {
     pub columns: Vec<f64>,
     pub rows: Vec<f64>,
+    /// The height the words of each `a:tc` ask for with its margins, row by row
+    /// ([`typeslides_text::table::TableSize::needs`]); empty where no text is drawn.
+    needs: Vec<Vec<f64>>,
 }
 
 /// One `a:tc` of a table, where it is drawn.
@@ -71,7 +74,11 @@ impl Grid {
                 .iter()
                 .map(|row| px(row.h.map_or(0.0, |h| h.0 as f64)))
                 .collect();
-            return Ok(Self { columns, rows });
+            return Ok(Self {
+                columns,
+                rows,
+                needs: Vec::new(),
+            });
         };
         // A cell whose words are drawn with edits not built yet is measured with them.
         let composed = r
@@ -99,11 +106,22 @@ impl Grid {
         Ok(Self {
             columns: size.columns.into_iter().map(px).collect(),
             rows: size.rows.into_iter().map(px).collect(),
+            needs: size
+                .needs
+                .into_iter()
+                .map(|row| row.into_iter().map(px).collect())
+                .collect(),
         })
     }
 
     pub(crate) fn width(&self) -> f64 {
         self.columns.iter().sum()
+    }
+
+    /// The height the words of the `a:tc` at `row` and `column` ask for with its margins.
+    pub(crate) fn need(&self, row: usize, column: usize) -> f64 {
+        let of_row = self.needs.get(row);
+        of_row.and_then(|r| r.get(column)).copied().unwrap_or(0.0)
     }
 
     pub(crate) fn height(&self) -> f64 {
