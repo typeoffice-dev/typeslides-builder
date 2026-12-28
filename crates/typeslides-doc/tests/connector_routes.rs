@@ -642,14 +642,14 @@ fn a_connection_site_the_shape_does_not_have_is_refused() {
             .is_some_and(|s| s.file == "slides/summary.tsx"),
         "{found:?}"
     );
-    // The sites of a drawn path are known once the part is laid out: a path without any.
+    // The sites of a drawn path are known once the part is laid out: this one has two.
     let path = [
         rect("a", START),
         r#"<Shape key="b" geometry={{ paths: [{ width: 10, height: 10, d: "M 0 0 L 10 10" }] }} frame={{ x: "1in", y: "1in", width: "1in", height: "1in" }} />"#.into(),
-        link("\"bentConnector3\"", 1, 0),
+        link("\"bentConnector3\"", 1, 2),
     ]
     .join("\n      ");
-    let error = export_pptx(&deck(&path), ENTRY, None).expect_err("a path without sites");
+    let error = export_pptx(&deck(&path), ENTRY, None).expect_err("a line has two sites");
     assert!(error.to_string().contains("no such site"), "{error}");
 }
 
