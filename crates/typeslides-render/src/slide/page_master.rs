@@ -15,6 +15,7 @@
 //! nothing of the slides is read, so its cost does not grow with the deck.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use typecore_draw::DisplayList;
 use typecore_model::relationship::Relationship;
@@ -35,7 +36,7 @@ use super::{RenderOptions, Rendered, SlidePart, background, deck_renderer, slide
 use crate::deck_resources::DeckResources;
 use crate::frame_shapes::FrameDrawings;
 use crate::notes::notes_size;
-use crate::notes::page::{frames_of, notes_master, picture_in};
+use crate::notes::page::{notes_master, picture_in, slide_images};
 
 /// The handout master `deck`'s handouts are drawn under: its own, or PowerPoint's default one
 /// for a deck with none.
@@ -104,9 +105,9 @@ pub fn render_page_master(
         prompts::prompted(t, PromptPage::PageMaster, options.ui_language)
     });
     // The slide image placeholders of the notes master, drawn as their frame alone.
-    let frames = match page {
-        PageMaster::Notes => tree.map(frames_of).unwrap_or_default(),
-        PageMaster::Handout => Vec::new(),
+    let images = match page {
+        PageMaster::Notes => tree.map(slide_images).unwrap_or_default(),
+        PageMaster::Handout => BTreeMap::new(),
     };
     let pictured = MasterPage::Master(0);
     let resources = DeckResources::of(deck);
@@ -114,7 +115,7 @@ pub fn render_page_master(
     if let Some(tree) = tree {
         frame_shapes.collect(&resources, &scope, rels, tree);
     }
-    if !frames.is_empty() && !deck.masters.is_empty() {
+    if !images.is_empty() && !deck.masters.is_empty() {
         master_page::collect_frames(deck, pictured, &resources, &mut frame_shapes)?;
     }
     let walker = Walker::new(Some(&frame_shapes), options);
@@ -136,10 +137,10 @@ pub fn render_page_master(
                 continue;
             }
             let key = format!("{}/{at}", page.key());
-            if let Some((_, frame)) = frames.iter().find(|(place, _)| *place == at) {
+            if let Some(image) = images.get(&at) {
                 items.extend(picture_in(
                     &mut r,
-                    (&part, &place, frame, &key),
+                    (&part, &place, image, &key),
                     slide_size(deck),
                     |r| match deck.masters.is_empty() {
                         true => Ok(Vec::new()),
@@ -148,8 +149,8 @@ pub fn render_page_master(
                 )?);
                 continue;
             }
-            match prompted.iter().find(|(place, _)| *place == at) {
-                Some((_, prompt)) => items.extend(prompts::draw_prompted(
+            match prompts::prompt_at(&prompted, at) {
+                Some(prompt) => items.extend(prompts::draw_prompted(
                     &mut r,
                     &walker,
                     &part,

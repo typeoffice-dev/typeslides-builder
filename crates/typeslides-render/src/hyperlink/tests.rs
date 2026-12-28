@@ -1,4 +1,4 @@
-use typecore_model::relationship::RelKind;
+use typecore_model::relationship::{MOST_ADDRESS_BYTES, RelKind};
 use typeslides_model::deck::Slide;
 
 use super::*;
@@ -36,6 +36,19 @@ fn deck() -> Deck {
         ],
         ..Deck::default()
     }
+}
+
+/// An address stands in every link that names it, so one no program opens is not carried.
+#[test]
+fn an_address_longer_than_a_link_takes_goes_nowhere() {
+    let target = |bytes: usize| {
+        let start = "https://example.com/";
+        let address = format!("{start}{}", "a".repeat(bytes - start.len()));
+        let rels = [rel("rId1", RelTarget::External(address))];
+        link(&hyperlink(Some("rId1"), None), &rels, &deck())
+    };
+    assert!(matches!(target(MOST_ADDRESS_BYTES), Some(Link::Url(_))));
+    assert_eq!(target(MOST_ADDRESS_BYTES + 1), None);
 }
 
 #[test]

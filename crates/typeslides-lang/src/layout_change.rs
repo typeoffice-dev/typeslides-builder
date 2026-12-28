@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use typecore_doc::Built;
 use typecore_registry::{Child, Node};
 use typeslides_doc::{DeckModel, body_text};
-use typeslides_model::resolve::{Placed, Scope, layout_pair};
+use typeslides_model::resolve::{LayoutPlaceholders, Placed, Scope};
 use typeslides_model::schema::p;
 
 use crate::describe::{frame_of, placed, placeholder_type};
@@ -233,13 +233,14 @@ pub fn layout_change_plan(
             .and_then(|s| s.site.element.as_ref())
             .map(|e| e.path.to_string())
     };
+    let on_target = LayoutPlaceholders::of(target);
     let mut found = Vec::new();
     for (at, node) in placed(shape_tree) {
         let (Some(ph), Some(element)) = (node.placeholder(), element_of(at)) else {
             continue;
         };
         let content = holds(node, ph);
-        let pair = layout_pair(target, ph).filter(|pair| accepts(pair, content));
+        let pair = on_target.pair(ph).filter(|pair| accepts(pair, content));
         found.push((node, ph, element, content, pair));
     }
     // Placeholders that pair with one layout placeholder would draw over each other: the one

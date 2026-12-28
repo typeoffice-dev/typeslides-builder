@@ -9,6 +9,7 @@
 //! layout `Title and Content`". `docs/design/model.md` (inheritance) holds the lookup order
 //! this module implements.
 
+mod above;
 mod apart;
 mod body;
 mod builtin;
@@ -19,6 +20,7 @@ mod table;
 mod text_chain;
 
 use std::fmt;
+use std::sync::Arc;
 
 use typecore_model::resolve::{
     Applied, AppliedLine, AppliedShape, ColorError, DefaultRule, DrawingDefaults, Effects, Fill,
@@ -30,6 +32,8 @@ use crate::schema::p;
 use typecore_model::relationship::Relationship;
 use typecore_model::schema::a;
 
+pub use above::LayoutPlaceholders;
+use above::{Above, Site};
 pub use apart::Taken;
 pub use builtin::{body_style_level, body_style_levels, other_margin, title_style_levels};
 pub use parts::NOTES_MASTER_KEY;
@@ -166,13 +170,15 @@ impl fmt::Display for ResolveError {
 
 impl std::error::Error for ResolveError {}
 
-/// The part a node is drawn on, with the parts it inherits from.
-#[derive(Debug, Clone, Copy)]
+/// The part a node is drawn on, with the parts it inherits from. A copy shares what was read of
+/// the parts above.
+#[derive(Debug, Clone)]
 pub struct Scope<'a> {
     deck: &'a Deck,
     master: MasterPart<'a>,
     layout: Option<&'a Layout>,
     slide: Option<OwnPart<'a>>,
+    above: Arc<Above<'a>>,
 }
 
 impl<'a> Scope<'a> {
@@ -192,11 +198,13 @@ impl<'a> Scope<'a> {
                 slide: slide.key.clone(),
                 layout: slide.layout.clone(),
             })?;
+        let master = MasterPart::Slide(master);
         Ok(Scope {
             deck,
-            master: MasterPart::Slide(master),
+            master,
             layout: Some(layout),
             slide: Some(OwnPart::Slide(slide)),
+            above: Arc::new(Above::of(Some(layout), master.c_sld())),
         })
     }
 
@@ -210,11 +218,13 @@ impl<'a> Scope<'a> {
             .layouts
             .get(layout)
             .ok_or(ResolveError::NoLayout { master, layout })?;
+        let master = MasterPart::Slide(m);
         Ok(Scope {
             deck,
-            master: MasterPart::Slide(m),
+            master,
             layout: Some(l),
             slide: None,
+            above: Arc::new(Above::of(None, master.c_sld())),
         })
     }
 
@@ -229,6 +239,7 @@ impl<'a> Scope<'a> {
             master: MasterPart::Slide(m),
             layout: None,
             slide: None,
+            above: Arc::default(),
         })
     }
 
@@ -326,7 +337,7 @@ impl<'a> Scope<'a> {
     fn pairs_of(&self, own_type: p::PlaceholderType, idx: Option<i64>) -> Pairs<'a> {
         let (layout, master_query) = match (self.slide, self.layout) {
             (Some(_), Some(layout)) => {
-                let found = layout_site(layout, own_type.clone(), idx);
+                let found = self.above.layout.site(&own_type, idx);
                 let query = found.map_or(own_type, |site| placeholder_type(site.ph));
                 (found.map(|site| (layout.key.as_str(), site)), Some(query))
             }
@@ -338,10 +349,8 @@ impl<'a> Scope<'a> {
             (None, None) => (None, None),
         };
         let master = master_query.clone().and_then(|ty| {
-            let wanted = master_type(ty);
-            shapes_of(self.master.c_sld())
-                .find_placeholder(|other| master_type(placeholder_type(other)) == wanted)
-                .map(|site| (self.master.key(), site))
+            let site = self.above.on_master(ty)?;
+            Some((self.master.key(), site))
         });
         Pairs {
             layout,
@@ -494,34 +503,6 @@ impl<'a> Placed<'a> {
     }
 }
 
-/// The placeholder of `layout` a slide placeholder `ph` pairs with: the one of the same
-/// `idx`, else the first of the same type (an absent `type` is `obj`). A slide that changes
-/// its layout pairs its placeholders with the new layout's by this rule
-/// (`docs/design/component-model.md`, 「슬라이드 레이아웃」).
-pub fn layout_pair<'l>(layout: &'l Layout, ph: &p::Placeholder) -> Option<&'l p::Placeholder> {
-    layout_site(layout, placeholder_type(ph), ph.idx).map(|site| site.ph)
-}
-
-/// [`layout_pair`] for a placeholder of type `own_type` and index `idx`, with the node that
-/// holds the placeholder.
-fn layout_site<'l>(
-    layout: &'l Layout,
-    own_type: p::PlaceholderType,
-    idx: Option<i64>,
-) -> Option<Site<'l>> {
-    let shapes = shapes_of(layout.layout.c_sld.as_deref());
-    shapes
-        .find_placeholder(|other| idx.is_some() && other.idx == idx)
-        .or_else(|| shapes.find_placeholder(|other| placeholder_type(other) == own_type))
-}
-
-/// A placeholder found on a layout or master.
-#[derive(Debug, Clone, Copy)]
-struct Site<'a> {
-    ph: &'a p::Placeholder,
-    node: Placed<'a>,
-}
-
 /// The paired placeholders, each with the key of the part it is on.
 #[derive(Debug, Clone, Default)]
 struct Pairs<'a> {
@@ -530,36 +511,6 @@ struct Pairs<'a> {
     /// The type the master was looked up by: the paired layout placeholder's, else the
     /// placeholder's own.
     ty: Option<p::PlaceholderType>,
-}
-
-/// A part's shape tree, searched in document order with groups entered: a placeholder in
-/// a group inherits as one at the top level does (`docs/design/model.md`, groups).
-struct Shapes<'a>(Option<&'a p::GroupShape>);
-
-fn shapes_of(c_sld: Option<&p::CommonSlideData>) -> Shapes<'_> {
-    Shapes(c_sld.and_then(|c| c.sp_tree.as_deref()))
-}
-
-impl<'a> Shapes<'a> {
-    fn find_placeholder(
-        &self,
-        wanted: impl Fn(&p::Placeholder) -> bool + Copy,
-    ) -> Option<Site<'a>> {
-        fn walk<'a>(
-            group: &'a p::GroupShape,
-            wanted: impl Fn(&p::Placeholder) -> bool + Copy,
-        ) -> Option<Site<'a>> {
-            group.choice.iter().find_map(|child| {
-                if let p::GroupShapeChoiceChoice::GrpSp(g) = child {
-                    return walk(g, wanted);
-                }
-                let node = Placed::of(child)?;
-                let ph = node.placeholder()?;
-                wanted(ph).then_some(Site { ph, node })
-            })
-        }
-        walk(self.0?, wanted)
-    }
 }
 
 /// Calls `each` with every element of `tree` that is a placeholder and its place there (the

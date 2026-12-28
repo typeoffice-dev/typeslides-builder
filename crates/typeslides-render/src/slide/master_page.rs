@@ -219,7 +219,7 @@ pub fn render_master_composing<'a>(
     r.frame_content = Some(&walker);
     r.style = Some((composing.key, &as_stated));
     r.composing = Some(composing);
-    let part = SlidePart::new(own.scope, own.key, own.rels, true);
+    let part = SlidePart::new(own.scope.clone(), own.key, own.rels, true);
     let items = tree::draw_tree(&mut r, &walker, &part, tree)?;
     let Some(item) = keyed(items, composing.key) else {
         return Ok(None);
@@ -334,7 +334,7 @@ fn own_items<'a>(
     }
     // The page's own part: its placeholders are what the page is for, so they are drawn and
     // recorded as its own elements.
-    let part = SlidePart::new(own.scope, own.key, own.rels, true);
+    let part = SlidePart::new(own.scope.clone(), own.key, own.rels, true);
     if let Some(tree) = own_tree {
         let place = tree::top_place(tree);
         for (at, child) in tree.choice.iter().enumerate() {
@@ -345,8 +345,8 @@ fn own_items<'a>(
             if !r.draws(&key) {
                 continue;
             }
-            match prompted.iter().find(|(place, _)| *place == at) {
-                Some((_, prompt)) => items.extend(prompts::draw_prompted(
+            match prompts::prompt_at(prompted, at) {
+                Some(prompt) => items.extend(prompts::draw_prompted(
                     r,
                     walker,
                     &part,

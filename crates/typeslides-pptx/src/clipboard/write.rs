@@ -34,7 +34,7 @@ use crate::assemble::{AssembleError, assemble_with, content_type, rel};
 use crate::disassemble::{RawRel, numbered_jumps, rels_name};
 
 /// The page elements are copied from: a slide, a layout, a master or a notes page.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct ClipPage<'a> {
     /// What the page inherits, in the deck it stands in.
     pub scope: Scope<'a>,

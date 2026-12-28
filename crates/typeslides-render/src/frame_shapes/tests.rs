@@ -2,8 +2,12 @@
 //! raster, drawn for a frame of content the renderer does not know and for a 3D model whose
 //! file cannot be read.
 
+use typecore_model::parts::{Chart, ChartDrawing};
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
+use typeslides_model::read_part;
 
+use super::Shown;
+use crate::slide::slide_frame_shapes;
 use crate::slide::tree::{FRAME_PICTURE, GRAPHIC_FRAME};
 use crate::test_support::{Fixture, four_colour_png, pictures};
 use crate::{Approximated, NotDrawn, RenderOptions, Rendered, render_slide};
@@ -147,4 +151,80 @@ fn a_frame_of_unknown_content_with_no_stored_picture_is_not_drawn() {
         }]
     );
     assert!(drawn.approximated.is_empty());
+}
+
+/// A chart's drawing holding one shape with `words` letters.
+fn chart_drawing(words: usize) -> ChartDrawing {
+    let xml = format!(
+        concat!(
+            r#"<c:userShapes xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" "#,
+            r#"xmlns:cdr="http://schemas.openxmlformats.org/drawingml/2006/chartDrawing" "#,
+            r#"xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><cdr:relSizeAnchor>"#,
+            r#"<cdr:from><cdr:x>0</cdr:x><cdr:y>0</cdr:y></cdr:from><cdr:to><cdr:x>1</cdr:x><cdr:y>1</cdr:y></cdr:to>"#,
+            r#"<cdr:sp><cdr:nvSpPr><cdr:cNvPr id="2" name="s"/><cdr:cNvSpPr/></cdr:nvSpPr><cdr:spPr/>"#,
+            r#"<cdr:txBody><a:bodyPr/><a:p><a:r><a:t>{}</a:t></a:r></a:p></cdr:txBody></cdr:sp>"#,
+            r#"</cdr:relSizeAnchor></c:userShapes>"#,
+        ),
+        "a".repeat(words)
+    );
+    ChartDrawing {
+        drawing: read_part(xml.as_bytes()).expect("a drawing"),
+        rels: Vec::new(),
+    }
+}
+
+/// How many of `frames` frames showing one chart draw its drawing of `words` letters, and how
+/// many leave it out.
+fn frames_of_one_chart(frames: usize, words: usize) -> (usize, usize) {
+    let frame = concat!(
+        r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="4" name="Chart 4"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>"#,
+        r#"<p:xfrm><a:off x="0" y="0"/><a:ext cx="914400" cy="914400"/></p:xfrm>"#,
+        r#"<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">"#,
+        r#"<c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rId5"/>"#,
+        r#"</a:graphicData></a:graphic></p:graphicFrame>"#,
+    );
+    let mut deck = Fixture {
+        slide: frame.repeat(frames),
+        slide_rels: vec![Relationship {
+            id: "rId5".to_owned(),
+            kind: RelKind::Chart,
+            target: RelTarget::Chart(0),
+        }],
+        ..Fixture::default()
+    }
+    .deck();
+    deck.charts.push(
+        Chart {
+            user_shapes: Some(chart_drawing(words)),
+            ..Chart::default()
+        }
+        .into(),
+    );
+    let drawings = slide_frame_shapes(&deck, 0).expect("the frames");
+    let left_out = |shown: &&(Shown<'_>, _)| matches!(shown.0, Shown::PastSlide);
+    let past = drawings.entries.values().filter(left_out).count();
+    (drawings.entries.len() - past, past)
+}
+
+/// The first frame draws the drawing whatever it holds; each further one draws it over, which
+/// counts its bytes.
+#[test]
+fn a_drawing_many_frames_show_is_converted_while_the_slide_has_bytes_left() {
+    assert_eq!(frames_of_one_chart(1, 5 << 20), (1, 0));
+    assert_eq!(frames_of_one_chart(100, 100), (100, 0));
+    // Three more of a little over a mebibyte stand within four.
+    assert_eq!(frames_of_one_chart(10, 1 << 20), (4, 6));
+}
+
+/// The picture of a fallback stands for the whole branch, so it is read once however many
+/// frames the branch holds.
+#[test]
+fn a_fallback_is_read_for_the_first_frame_of_its_branch() {
+    let deck = Fixture {
+        slide: format!("{}{UNKNOWN_FRAME}", with_fallback(&UNKNOWN_FRAME.repeat(3))),
+        ..Fixture::default()
+    }
+    .deck();
+    let drawings = slide_frame_shapes(&deck, 0).expect("the frames");
+    assert_eq!(drawings.fallbacks.len(), 1);
 }

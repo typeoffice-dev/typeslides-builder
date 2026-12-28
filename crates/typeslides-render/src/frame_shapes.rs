@@ -5,12 +5,15 @@
 //! the deck stores of a frame: the one its `mc:Fallback` holds, read from the branch the
 //! model keeps as written, or a 3D model's raster (`am3d:raster`).
 
+use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
 use std::ptr;
 
 use typecore_model::element::ElementView;
 use typecore_model::relationship::Relationship;
 use typecore_model::schema::a;
-use typecore_ooxml::{Opaque, read_fragment};
+use typecore_ooxml::{Alternate, Element, Opaque, read_fragment, write_fragment};
+use typecore_render::page_work::PageWork;
 use typeslides_model::element::presentation;
 use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
@@ -29,19 +32,58 @@ pub(crate) struct FrameShapes<'d> {
 /// The namespace of `mc:AlternateContent` and its branches.
 const MARKUP_COMPATIBILITY: &str = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 
+/// The bytes, as they are written, of the drawing parts the frames of one slide draw again. A
+/// part is drawn whole for the first frame that names it, and each further one converts and
+/// draws it over. PowerPoint writes a part of its own for every chart and every diagram, the
+/// largest of them measured at 26 KB.
+const DRAWN_AGAIN_BYTES: u64 = 4 << 20;
+
+/// The shapes of a drawing part past [`DRAWN_AGAIN_BYTES`].
+pub(crate) const SHAPES_PAST_SLIDE: &str =
+    "the shapes of a chart or a diagram the slide shows more often than it draws them";
+
+/// What one frame draws of another part or of its own.
+enum Shown<'d> {
+    Shapes(Box<FrameShapes<'d>>),
+    /// Shapes the slide has drawn before and does not draw again.
+    PastSlide,
+}
+
+/// Where `value` stands in memory, which a frame and a part are found by.
+fn at<T: ?Sized>(value: &T) -> usize {
+    ptr::from_ref(value).cast::<()>().addr()
+}
+
 /// The shapes every chart and diagram frame of one slide draws, and the picture each frame
 /// shown from an `mc:Choice` has in its `mc:Fallback`, by the frame.
 ///
 /// Memory: one converted group per chart or diagram frame, one picture per frame with a
 /// fallback picture and the canvases' ink ([`CanvasInk`]), all released with the slide's
-/// drawing.
-#[derive(Default)]
+/// drawing. The groups are converted from the file's own bytes once, and again within
+/// [`DRAWN_AGAIN_BYTES`].
 pub(crate) struct FrameDrawings<'d> {
-    entries: Vec<(*const p::GraphicalObjectFrame, FrameShapes<'d>, Scope<'d>)>,
-    fallbacks: Vec<(*const p::GraphicalObjectFrame, p::Picture)>,
+    entries: BTreeMap<usize, (Shown<'d>, Scope<'d>)>,
+    fallbacks: BTreeMap<usize, p::Picture>,
+    /// The drawing parts converted, by where they stand, each with its bytes once they were
+    /// asked for.
+    parts: BTreeMap<usize, Option<u64>>,
+    /// What is left of [`DRAWN_AGAIN_BYTES`].
+    again: PageWork,
     /// The ink the slide's canvases count in their boxes, read once a file within one
     /// budget.
     pub(crate) canvas_ink: CanvasInk,
+}
+
+impl Default for FrameDrawings<'_> {
+    fn default() -> Self {
+        Self {
+            entries: BTreeMap::new(),
+            fallbacks: BTreeMap::new(),
+            parts: BTreeMap::new(),
+            again: PageWork::new(DRAWN_AGAIN_BYTES),
+            canvas_ink: CanvasInk::default(),
+        }
+    }
 }
 
 impl<'d> FrameDrawings<'d> {
@@ -54,27 +96,70 @@ impl<'d> FrameDrawings<'d> {
         rels: &'d [Relationship],
         tree: &'d p::GroupShape,
     ) {
+        // The alternate whose fallback was read last: its picture stands for the whole branch,
+        // so the first frame of the branch shows it.
+        let mut read = None;
         for (index, child) in tree.choice.iter().enumerate() {
             match child {
                 p::GroupShapeChoiceChoice::GrpSp(group) => {
                     self.collect(resources, scope, rels, group);
                 }
                 p::GroupShapeChoiceChoice::GraphicFrame(frame) => {
-                    let shapes = chart_shapes::user_shapes(resources, scope, rels, frame)
-                        .or_else(|| diagram_shapes::drawing_of(resources, rels, frame))
-                        .or_else(|| {
-                            canvas::canvas_of(resources, rels, frame, &mut self.canvas_ink)
-                        });
-                    if let Some(shapes) = shapes {
-                        self.entries
-                            .push((std::ptr::from_ref(&**frame), shapes, *scope));
+                    if let Some(shown) = self.shown(resources, scope, rels, frame) {
+                        self.entries.insert(at(&**frame), (shown, scope.clone()));
                     }
-                    let stored = fallback_picture(tree, index).or_else(|| model_raster(frame));
+                    let alternate = alternate_of(tree, index).filter(|at| read != Some(*at));
+                    read = alternate.or(read);
+                    let stored = alternate
+                        .and_then(|at| fallback_picture(&tree.unknown.alternates[at]))
+                        .or_else(|| model_raster(frame));
                     if let Some(picture) = stored {
-                        self.fallbacks.push((std::ptr::from_ref(&**frame), picture));
+                        self.fallbacks.insert(at(&**frame), picture);
                     }
                 }
                 _ => {}
+            }
+        }
+    }
+
+    /// What `frame` draws of a chart's user shapes, a diagram's drawing or a canvas of its
+    /// own; `None` for a frame of none of them.
+    fn shown(
+        &mut self,
+        resources: &dyn DrawingResources<'d>,
+        scope: &Scope<'d>,
+        rels: &'d [Relationship],
+        frame: &'d p::GraphicalObjectFrame,
+    ) -> Option<Shown<'d>> {
+        let shapes = if let Some(part) = chart_shapes::user_shapes(resources, rels, frame) {
+            if !self.converts(&part.drawing, "c:userShapes") {
+                return Some(Shown::PastSlide);
+            }
+            chart_shapes::placed_on(part, scope, frame)
+        } else if let Some(part) = diagram_shapes::drawing_of(resources, rels, frame) {
+            if !self.converts(part, "dsp:drawing") {
+                return Some(Shown::PastSlide);
+            }
+            diagram_shapes::shapes_of(part)
+        } else {
+            canvas::canvas_of(resources, rels, frame, &mut self.canvas_ink)
+        };
+        shapes.map(|shapes| Shown::Shapes(Box::new(shapes)))
+    }
+
+    /// Whether the drawing part `part`, written as `name`, is converted for one more frame: for
+    /// the first one, and for the others while the slide has its bytes left.
+    fn converts<T: Element>(&mut self, part: &T, name: &str) -> bool {
+        match self.parts.entry(at(part)) {
+            Entry::Vacant(first) => {
+                first.insert(None);
+                true
+            }
+            Entry::Occupied(mut seen) => {
+                let bytes = seen
+                    .get_mut()
+                    .get_or_insert_with(|| write_fragment(part, name).len() as u64);
+                self.again.take(*bytes)
             }
         }
     }
@@ -84,25 +169,21 @@ impl<'d> FrameDrawings<'d> {
     /// `mc:Fallback` holds one, else its 3D model's raster.
     pub(crate) fn fallback(&self, frame: &ElementView<'_>) -> Option<ElementView<'_>> {
         self.fallbacks
-            .iter()
-            .find(|(at, _)| ptr::addr_eq(*at, frame.product))
-            .map(|(_, picture)| presentation::picture_view(picture))
+            .get(&at(frame.product))
+            .map(presentation::picture_view)
     }
 
-    /// The shapes the frame `frame` is the view of draws, where it draws some.
-    pub(crate) fn of(&self, frame: &ElementView<'_>) -> Option<&FrameShapes<'d>> {
-        self.with_scope(frame).map(|(shapes, _)| shapes)
-    }
-
-    /// [`Self::of`] with the scope of the part the frame stands in.
-    pub(crate) fn with_scope(
+    /// The shapes the frame `frame` is the view of draws, where it draws some, with the scope
+    /// of the part the frame stands in; `Err` for shapes the slide does not draw again.
+    pub(crate) fn of(
         &self,
         frame: &ElementView<'_>,
-    ) -> Option<(&FrameShapes<'d>, Scope<'d>)> {
-        self.entries
-            .iter()
-            .find(|(at, _, _)| ptr::addr_eq(*at, frame.product))
-            .map(|(_, shapes, scope)| (shapes, *scope))
+    ) -> Option<Result<(&FrameShapes<'d>, Scope<'d>), &'static str>> {
+        let (shown, scope) = self.entries.get(&at(frame.product))?;
+        Some(match shown {
+            Shown::Shapes(shapes) => Ok((shapes, scope.clone())),
+            Shown::PastSlide => Err(SHAPES_PAST_SLIDE),
+        })
     }
 }
 
@@ -154,18 +235,24 @@ fn model_raster(frame: &p::GraphicalObjectFrame) -> Option<p::Picture> {
     })
 }
 
-/// The picture in the `mc:Fallback` of the `mc:AlternateContent` whose chosen `mc:Choice`
-/// holds `tree`'s child `index`. The model reads the chosen branch into `tree`'s children
-/// and keeps the others as written; an alternate's position counts every declared child,
-/// so the group's own properties stand before its shapes.
-fn fallback_picture(tree: &p::GroupShape, index: usize) -> Option<p::Picture> {
+/// Which of `tree`'s `mc:AlternateContent` holds its child `index` in the chosen `mc:Choice`.
+/// The model reads the chosen branch into `tree`'s children and keeps the alternates in the
+/// order they stand; an alternate's position counts every declared child, so the group's own
+/// properties stand before its shapes.
+fn alternate_of(tree: &p::GroupShape, index: usize) -> Option<usize> {
     let before = usize::from(tree.nv_grp_sp_pr.is_some()) + usize::from(tree.grp_sp_pr.is_some());
     let at = before + index;
-    let alternate = tree
-        .unknown
-        .alternates
-        .iter()
-        .find(|alt| !alt.chosen_fallback && alt.at <= at && at < alt.at + alt.count)?;
+    let alternates = &tree.unknown.alternates;
+    // An alternate whose branch is empty stands where the next element does, before it.
+    let last = alternates
+        .partition_point(|alt| alt.at <= at)
+        .checked_sub(1)?;
+    let alternate = &alternates[last];
+    (!alternate.chosen_fallback && at < alternate.at + alternate.count).then_some(last)
+}
+
+/// The picture in the `mc:Fallback` of `alternate`, which the model keeps as written.
+fn fallback_picture(alternate: &Alternate) -> Option<p::Picture> {
     alternate
         .branches
         .iter()

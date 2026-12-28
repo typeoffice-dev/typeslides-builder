@@ -16,7 +16,6 @@ use crate::{canvas, ink, ole, table};
 use typecore_render::boxes::edit::Record;
 use typecore_render::effects::group::{GroupPlace, is_cast_together};
 use typecore_render::error::RenderError;
-use typecore_render::geometry::Geometry;
 use typecore_render::three_d::spec::scene_spec;
 use typecore_render::transform::{Frame, child_space};
 use typecore_render::{chart, connector, diagram, model3d, picture, shape};
@@ -231,10 +230,8 @@ fn record_boxed<'a>(
         p::GroupShapeChoiceChoice::Pic(pic) => {
             let applied = part.scope.picture_properties(pic);
             let line = r.paints(part).outline(&applied.line)?;
-            (
-                Some(Geometry::of(applied.geometry.as_ref().map(|g| g.value))),
-                line.map_or(0.0, |o| o.width),
-            )
+            let geometry = r.geometry(key, applied.geometry.as_ref().map(|g| g.value));
+            (Some(geometry), line.map_or(0.0, |o| o.width))
         }
         _ => (None, 0.0),
     };

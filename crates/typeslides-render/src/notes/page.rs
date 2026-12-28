@@ -26,6 +26,7 @@
 //!   no space before it and no bullet.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use typecore_draw::{
     Affine, Clip, DisplayList, EdgeMode, FillRule, Group, Item, NodeKey, Path, Rect,
@@ -69,6 +70,14 @@ const FURTHER_PAGE_MARGIN_EMU: i64 = 685_800;
 /// How many pages one note may take; a note needing more is cut there
 /// rather than paging on a body that can never fit.
 const MAX_PAGES: usize = 200;
+
+/// How many of a page's slide image placeholders the slide is drawn in: each draws all of it
+/// again, where PowerPoint writes one on a page. The rest are drawn as their frame alone.
+const MAX_SLIDE_IMAGES: usize = 16;
+
+/// The slide in a placeholder past [`MAX_SLIDE_IMAGES`].
+const SLIDE_PAST_PAGE: &str =
+    "the slide in a slide image placeholder past those a page draws it in";
 
 /// The notes page size (`p:notesSz`), in px: the page the notes page view fits to the window.
 pub fn notes_size(deck: &Deck) -> (f64, f64) {
@@ -147,7 +156,7 @@ pub(super) fn draw_notes(
     let master_scope = Scope::notes_master_of(deck, master);
     let scope = match &slide.notes {
         Some(_) => Scope::notes_under(deck, index, master).map_err(resolve_failure)?,
-        None => master_scope,
+        None => master_scope.clone(),
     };
     let page_key = format!("notes:{}", slide.key);
     let master_tree = master
@@ -170,10 +179,10 @@ pub(super) fn draw_notes(
         (None, _) => vec![None],
     };
     // The slide image placeholders, drawn as their frame alone.
-    let frames: Vec<(usize, p::Shape)> = match page_tree {
-        Some(tree) => frames_of(tree),
-        None => master_tree.map(frames_of).unwrap_or_default(),
-    };
+    let images = page_tree
+        .or(master_tree)
+        .map(slide_images)
+        .unwrap_or_default();
 
     let (width, height) = notes_size(deck);
     // The view's list reaches the foot of the note when it runs past the page.
@@ -204,7 +213,8 @@ pub(super) fn draw_notes(
         );
         r.frame_content = Some(&walker);
         let mut items = draw_background(&mut r, walker.colour, &scope, page_tree, width, height)?;
-        let master_part = SlidePart::new(master_scope, NOTES_MASTER_KEY, &master.rels, false);
+        let master_part =
+            SlidePart::new(master_scope.clone(), NOTES_MASTER_KEY, &master.rels, false);
         if let Some(tree) = master_tree
             && scope.shows_master_shapes().value
         {
@@ -213,14 +223,14 @@ pub(super) fn draw_notes(
         let first = page == 0;
         match page_tree {
             Some(tree) => {
-                let part = SlidePart::new(scope, &page_key, page_rels, true);
+                let part = SlidePart::new(scope.clone(), &page_key, page_rels, true);
                 let place = top_place(tree);
                 for (i, child) in tree.choice.iter().enumerate() {
                     if is_hidden(child) {
                         continue;
                     }
                     let key = format!("{page_key}/{i}");
-                    if let Some((_, frame)) = frames.iter().find(|(at, _)| *at == i) {
+                    if let Some(image) = images.get(&i) {
                         if first {
                             items.extend(slide_image(
                                 &mut r,
@@ -228,7 +238,7 @@ pub(super) fn draw_notes(
                                 (deck, index),
                                 &part,
                                 &place,
-                                frame,
+                                image,
                                 &key,
                             )?);
                         }
@@ -252,7 +262,8 @@ pub(super) fn draw_notes(
                 // A slide with no notes page: the master's slide image and
                 // slide number.
                 // The master's placeholders are drawn as the page's own: the page has none.
-                let part = SlidePart::new(master_scope, NOTES_MASTER_KEY, &master.rels, true);
+                let part =
+                    SlidePart::new(master_scope.clone(), NOTES_MASTER_KEY, &master.rels, true);
                 if let Some(tree) = master_tree {
                     let place = top_place(tree);
                     for (i, child) in tree.choice.iter().enumerate() {
@@ -260,14 +271,14 @@ pub(super) fn draw_notes(
                             continue;
                         }
                         let key = format!("{NOTES_MASTER_KEY}/{i}");
-                        if let Some((_, frame)) = frames.iter().find(|(at, _)| *at == i) {
+                        if let Some(image) = images.get(&i) {
                             items.extend(slide_image(
                                 &mut r,
                                 &walker,
                                 (deck, index),
                                 &part,
                                 &place,
-                                frame,
+                                image,
                                 &key,
                             )?);
                         } else if placeholder_type(child) == Some(p::PlaceholderType::SldNum) {
@@ -366,28 +377,38 @@ pub(super) fn draw_notes_body<'a>(
     r.finish(vec![item]).map(Some)
 }
 
-/// The slide image placeholders of `tree`, by their place in it, each as
-/// its frame alone: no fill and no words.
-pub(crate) fn frames_of(tree: &p::GroupShape) -> Vec<(usize, p::Shape)> {
-    tree.choice
-        .iter()
+/// A slide image placeholder of a page.
+pub(crate) struct SlideImage {
+    /// The placeholder as its frame alone: no fill and no words.
+    frame: p::Shape,
+    /// Whether the slide is drawn in it ([`MAX_SLIDE_IMAGES`]).
+    shows: bool,
+}
+
+/// The slide image placeholders of `tree`, by their place in it.
+pub(crate) fn slide_images(tree: &p::GroupShape) -> BTreeMap<usize, SlideImage> {
+    let frames = tree.choice.iter().enumerate().filter_map(|(i, c)| match c {
+        p::GroupShapeChoiceChoice::Sp(s)
+            if placeholder_type(c) == Some(p::PlaceholderType::SldImg) =>
+        {
+            let mut frame = s.as_ref().clone();
+            frame.tx_body = None;
+            let sp_pr = frame.sp_pr.get_or_insert_with(Box::default);
+            sp_pr.choice_2 = Some(a::ShapePropertiesChoice2Choice::NoFill(Box::default()));
+            Some((i, frame))
+        }
+        _ => None,
+    });
+    frames
         .enumerate()
-        .filter_map(|(i, c)| match c {
-            p::GroupShapeChoiceChoice::Sp(s)
-                if placeholder_type(c) == Some(p::PlaceholderType::SldImg) =>
-            {
-                let mut frame = s.as_ref().clone();
-                frame.tx_body = None;
-                let sp_pr = frame.sp_pr.get_or_insert_with(Box::default);
-                sp_pr.choice_2 = Some(a::ShapePropertiesChoice2Choice::NoFill(Box::default()));
-                Some((i, frame))
-            }
-            _ => None,
+        .map(|(nth, (i, frame))| {
+            let shows = nth < MAX_SLIDE_IMAGES;
+            (i, SlideImage { frame, shows })
         })
         .collect()
 }
 
-/// The slide at `index` of `deck` drawn into the slide image placeholder `frame`
+/// The slide at `index` of `deck` drawn into the slide image placeholder `image`
 /// ([`picture_in`]).
 fn slide_image<'a>(
     r: &mut Renderer<'a>,
@@ -395,16 +416,16 @@ fn slide_image<'a>(
     (deck, index): (&'a Deck, usize),
     part: &SlidePart<'a>,
     place: &Place<'a>,
-    frame: &'a p::Shape,
+    image: &'a SlideImage,
     key: &str,
 ) -> Result<Vec<Item>, RenderError> {
-    picture_in(r, (part, place, frame, key), slide_size(deck), |r| {
+    picture_in(r, (part, place, image, key), slide_size(deck), |r| {
         slide_items(r, walker, deck, index)
     })
 }
 
 /// What `draw` draws at a page of `size`, scaled whole into the box of the slide image
-/// placeholder `frame` of `part`, placed by `place` and keyed `key`, cut to that page, then the
+/// placeholder `image` of `part`, placed by `place` and keyed `key`, cut to that page, then the
 /// frame's outline over it.
 ///
 /// What is drawn is a picture on the page: none of its elements is an element of the page, so
@@ -412,16 +433,20 @@ fn slide_image<'a>(
 /// parts) and none of its groups is keyed. A press on it reaches the placeholder.
 pub(crate) fn picture_in<'a>(
     r: &mut Renderer<'a>,
-    (part, place, frame, key): (&SlidePart<'a>, &Place<'a>, &'a p::Shape, &str),
+    (part, place, image, key): (&SlidePart<'a>, &Place<'a>, &'a SlideImage, &str),
     (sw, sh): (f64, f64),
     draw: impl FnOnce(&mut Renderer<'a>) -> Result<Vec<Item>, RenderError>,
 ) -> Result<Vec<Item>, RenderError> {
+    let frame = &image.frame;
     let Some(xfrm) = part.scope.transform(Placed::Shape(frame)) else {
         return Ok(Vec::new());
     };
     let at = Frame::of(xfrm.value);
     let mut out = Vec::new();
-    let pictured = sw > 0.0 && sh > 0.0;
+    if !image.shows {
+        r.not_drawn(key, SLIDE_PAST_PAGE)?;
+    }
+    let pictured = image.shows && sw > 0.0 && sh > 0.0;
     if pictured {
         let records = (
             r.records_text,

@@ -205,7 +205,8 @@ impl<'d> LinkIndex<'d> {
 
     /// Where `link` goes, its relationship found in `rels`, a list of the deck's; `None` for a
     /// link naming no target the drawing can carry (an action other than a show jump with no
-    /// relationship, an empty URL, a slide the deck does not hold).
+    /// relationship, a URL that is empty or longer than a link takes, a slide the deck does not
+    /// hold).
     pub(crate) fn link(&self, link: &a::Hyperlink, rels: &[Relationship]) -> Option<Link> {
         let action = link.action.as_deref().unwrap_or_default();
         if let Some(jump) = show_jump(action).or_else(|| custom_show(action)) {
@@ -221,34 +222,26 @@ impl<'d> LinkIndex<'d> {
         let Some(rel) = rel else {
             return slide_number(action, self.deck);
         };
-        match &rel.target {
-            RelTarget::Product(ProductTarget::Unit(key)) => {
-                Some(Link::Internal(Jump::Part(self.slide(key)?)))
-            }
-            RelTarget::External(url) | RelTarget::Asset(url) | RelTarget::Internal(url) => {
-                let whole = || self.address(rel, url, Extent::Whole);
-                Some(if action == "ppaction://program" {
-                    Link::Run(Run::Program(whole()?))
-                } else if action == "ppaction://hlinkfile" {
-                    Link::File(whole()?)
-                } else if action.starts_with("ppaction://hlinkpres") {
-                    let slide = query(action, "slideindex")
-                        .and_then(|n| n.trim().parse::<u32>().ok())
-                        .and_then(NonZeroU32::new);
-                    // PowerPoint writes the slide after the path too (`other.pptx#-1,2,`): the
-                    // file is the part before it.
-                    let path = self.address(rel, url, Extent::BeforeHash)?;
-                    Link::Document { path, part: slide }
-                } else {
-                    Link::Url(whole()?)
-                })
-            }
-            RelTarget::Chart(_)
-            | RelTarget::ExtendedChart(_)
-            | RelTarget::Workbook
-            | RelTarget::Diagram(_)
-            | RelTarget::Product(ProductTarget::Part(_)) => None,
+        if let RelTarget::Product(ProductTarget::Unit(key)) = &rel.target {
+            return Some(Link::Internal(Jump::Part(self.slide(key)?)));
         }
+        let url = rel.target.address()?;
+        let whole = || self.address(rel, url, Extent::Whole);
+        Some(if action == "ppaction://program" {
+            Link::Run(Run::Program(whole()?))
+        } else if action == "ppaction://hlinkfile" {
+            Link::File(whole()?)
+        } else if action.starts_with("ppaction://hlinkpres") {
+            let slide = query(action, "slideindex")
+                .and_then(|n| n.trim().parse::<u32>().ok())
+                .and_then(NonZeroU32::new);
+            // PowerPoint writes the slide after the path too (`other.pptx#-1,2,`): the
+            // file is the part before it.
+            let path = self.address(rel, url, Extent::BeforeHash)?;
+            Link::Document { path, part: slide }
+        } else {
+            Link::Url(whole()?)
+        })
     }
 }
 

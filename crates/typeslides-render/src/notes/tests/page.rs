@@ -54,6 +54,22 @@ fn a_slide_without_a_notes_page_takes_the_masters_image_and_number() {
     );
 }
 
+/// A page of many slide image placeholders draws the slide in sixteen of them; the others keep
+/// their frame, and each is reported.
+#[test]
+fn a_page_draws_the_slide_in_sixteen_of_its_placeholders() {
+    let images: String = (0..40)
+        .map(|n| placeholder(n + 2, "sldImg", n + 2, "", ""))
+        .collect();
+    let deck = deck(&master_shapes(), "", Some(&images));
+    let pages = render_notes_page(&deck, 0, &Fonts::new().options()).expect("a page");
+    let keys = keys(&pages[0]);
+    let ending = |end: &str| keys.iter().filter(|key| key.ends_with(end)).count();
+    assert_eq!(ending("/slide"), 16);
+    assert_eq!(ending("/39"), 1);
+    assert_eq!(pages[0].not_drawn.len(), 40 - 16);
+}
+
 /// A page stating `showMasterSp` 0 is drawn without the master's shapes, and its own placeholders
 /// still take the master's box and frame (PowerPoint 16.114,
 /// `testing/powerpoint-probes/handouts/make_master_shapes.py`).

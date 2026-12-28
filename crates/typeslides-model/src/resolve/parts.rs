@@ -1,6 +1,9 @@
 //! The parts a scope reads: the master it inherits from (a slide master or the notes
 //! master) and the part it draws on (a slide or a notes page).
 
+use std::sync::Arc;
+
+use super::above::Above;
 use super::{MasterTextStyle, ResolveError, Scope};
 use crate::deck::{Deck, HandoutMaster, Master, Notes, NotesMaster, Slide};
 use crate::schema::p;
@@ -172,11 +175,13 @@ impl<'a> Scope<'a> {
     /// the one a slide without notes gets when its first letter of notes is typed.
     #[must_use]
     pub fn notes_page(deck: &'a Deck, notes: &'a Notes, master: &'a NotesMaster) -> Self {
+        let master = MasterPart::Notes(master);
         Scope {
             deck,
-            master: MasterPart::Notes(master),
+            master,
             layout: None,
             slide: Some(OwnPart::Notes(notes)),
+            above: Arc::new(Above::of(None, master.c_sld())),
         }
     }
 
@@ -206,6 +211,7 @@ impl<'a> Scope<'a> {
             master: MasterPart::Handout(master),
             layout: None,
             slide: None,
+            above: Arc::default(),
         }
     }
 
@@ -217,6 +223,7 @@ impl<'a> Scope<'a> {
             master: MasterPart::Notes(master),
             layout: None,
             slide: None,
+            above: Arc::default(),
         }
     }
 }

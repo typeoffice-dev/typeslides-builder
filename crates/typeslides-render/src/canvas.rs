@@ -186,6 +186,13 @@ pub(crate) fn draw<'a>(
     let Some(shapes) = walker.frames.and_then(|all| all.of(&view)) else {
         return Ok(Some(None));
     };
+    let shapes = match shapes {
+        Ok((shapes, _)) => shapes,
+        Err(past) => {
+            r.not_drawn(key, past)?;
+            return Ok(Some(None));
+        }
+    };
     let Some(xfrm) = part.scope.transform(Placed::Frame(frame)) else {
         return Ok(Some(None));
     };

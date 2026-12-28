@@ -11,12 +11,12 @@ use typecore_render::diagram::diagram_rel;
 use typecore_render::resources::DrawingResources;
 
 /// The drawing of the diagram `frame` shows, where `rels` names its data part and the deck
-/// holds a drawing for it, as presentation shapes in the frame's own EMU space.
+/// holds a drawing for it.
 pub(crate) fn drawing_of<'d>(
     resources: &dyn DrawingResources<'d>,
     rels: &[Relationship],
     frame: &p::GraphicalObjectFrame,
-) -> Option<FrameShapes<'d>> {
+) -> Option<&'d dsp::Drawing> {
     let id = diagram_rel(frame.graphic.as_deref())?;
     let index = rels
         .iter()
@@ -25,7 +25,11 @@ pub(crate) fn drawing_of<'d>(
             RelTarget::Diagram(i) => Some(i),
             _ => None,
         })?;
-    let drawing = resources.diagram(index)?.drawing.as_ref()?;
+    resources.diagram(index)?.drawing.as_ref()
+}
+
+/// The shapes of `drawing` as presentation shapes in the EMU space of the frame showing it.
+pub(crate) fn shapes_of<'d>(drawing: &dsp::Drawing) -> Option<FrameShapes<'d>> {
     let tree = drawing.sp_tree.as_deref()?;
     Some(FrameShapes {
         tree: p::GroupShape {

@@ -113,6 +113,15 @@ pub(super) fn prompted(
         .collect()
 }
 
+/// The prompt of `prompted` ([`prompted`]) for the element at `at` of its tree.
+pub(super) fn prompt_at(
+    prompted: &[(usize, p::GroupShapeChoiceChoice)],
+    at: usize,
+) -> Option<&p::GroupShapeChoiceChoice> {
+    let found = prompted.binary_search_by_key(&at, |(place, _)| *place);
+    found.ok().map(|found| &prompted[found].1)
+}
+
 /// The placeholder `child` of a page, keyed `key`, drawn showing `prompt` in place of its words.
 /// None of the prompt's letters is recorded as the placeholder's: its own empty body is laid
 /// out and recorded alone, undrawn, so edit mode puts the caret where the first letter typed

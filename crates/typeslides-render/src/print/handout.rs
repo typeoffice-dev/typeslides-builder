@@ -111,7 +111,7 @@ pub(super) fn page(
         }
     }
     match contents {
-        Contents::Outline(page) => items.extend(outline::items(&mut r, &scope, page)?),
+        Contents::Outline(page) => items.extend(outline::items(&mut r, &part.scope, page)?),
         Contents::Slides(count, _) => {
             // A point of the paper, in the px of the page.
             let point = PX_PER_PT * size.0 / setup.placed(size).width;

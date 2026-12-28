@@ -5,15 +5,15 @@
 use std::fs;
 use std::path::Path;
 
+use typecore_model::element::ElementKind;
+use typecore_model::resolve::Source;
+use typecore_render::RenderError;
+use typecore_render::inheritance::Inheritance;
 use typeslides_model::deck::Deck;
 use typeslides_model::element::presentation;
 use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
 use typeslides_render::inheritance::SlideScope;
-use typecore_model::element::ElementKind;
-use typecore_model::resolve::Source;
-use typecore_render::RenderError;
-use typecore_render::inheritance::Inheritance;
 
 /// The packages the consistency hashes read.
 fn decks() -> Vec<Deck> {
@@ -41,7 +41,7 @@ struct Counts {
 
 /// Compares every element under `group` and its groups.
 fn compare<'a>(scope: Scope<'a>, group: &'a p::GroupShape, counts: &mut Counts) {
-    let slide = SlideScope(scope);
+    let slide = SlideScope(scope.clone());
     for child in &group.choice {
         let (view, placed) = match child {
             p::GroupShapeChoiceChoice::Sp(s) => {
@@ -61,7 +61,7 @@ fn compare<'a>(scope: Scope<'a>, group: &'a p::GroupShape, counts: &mut Counts) 
                 (presentation::frame_view(f), Placed::Frame(f))
             }
             p::GroupShapeChoiceChoice::GrpSp(g) => {
-                compare(scope, g, counts);
+                compare(scope.clone(), g, counts);
                 continue;
             }
             _ => continue,

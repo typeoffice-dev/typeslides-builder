@@ -76,8 +76,13 @@ impl<'a> FrameContent<'a> for Walker<'a> {
         to_page: Affine,
         key: &str,
     ) -> Result<Option<Vec<Item>>, RenderError> {
-        let Some((shapes, scope)) = self.frames.and_then(|all| all.with_scope(frame)) else {
-            return Ok(None);
+        let (shapes, scope) = match self.frames.and_then(|all| all.of(frame)) {
+            None => return Ok(None),
+            Some(Ok(shown)) => shown,
+            Some(Err(past)) => {
+                r.not_drawn(key, past)?;
+                return Ok(Some(Vec::new()));
+            }
         };
         let shapes_part = SlidePart::of(part.with_rels(shapes.rels), scope);
         let shapes_place = Place {

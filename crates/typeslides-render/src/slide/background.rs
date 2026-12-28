@@ -96,6 +96,7 @@ fn draw_in_colour(
         rels,
         resources: r.resources,
         linked: r.linked,
+        pictures: &r.pictures,
     };
     let (fill, shade_to_title) = match applied.value {
         // A background stating an effect container draws nothing, the master's included:

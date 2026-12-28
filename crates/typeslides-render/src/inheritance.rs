@@ -18,7 +18,7 @@ use typecore_render::inheritance::Inheritance;
 
 /// A presentation's inheritance over one slide, layout or master: the views it reads are
 /// those of its `p:` elements.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct SlideScope<'a>(pub Scope<'a>);
 
 impl<'a> SlideScope<'a> {

@@ -15,6 +15,8 @@ mod grid;
 #[cfg(test)]
 pub(crate) mod tests;
 
+use std::rc::Rc;
+
 use typecore_draw::{Affine, Group, Item, NodeKey, Rect};
 use typecore_model::element::NonVisual;
 use typecore_model::resolve::{Effects, SchemaColor};
@@ -70,11 +72,13 @@ pub(crate) fn draw<'a>(
     let style = table_style_of(part.scope.deck(), table);
     let flags = table.tbl_pr.as_deref().cloned().unwrap_or_default();
     let palette = r.palette;
+    let pictures = Rc::clone(&r.pictures);
     let paints = Paints {
         palette: &palette,
         rels: part.rels,
         resources: r.resources,
         linked: r.linked,
+        pictures: &pictures,
     };
     // A table stating an effect container draws nothing at all: PowerPoint 16.114 for Mac
     // left the page blank for a table whose `a:tblPr` held an `a:effectDag`, and drew an

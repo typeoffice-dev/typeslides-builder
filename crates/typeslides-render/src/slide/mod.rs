@@ -172,7 +172,7 @@ impl<'a> SlidePart<'a> {
         is_slide: bool,
     ) -> Self {
         SlidePart {
-            part: Part::new(Rc::new(SlideScope(scope)), key, rels, is_slide),
+            part: Part::new(Rc::new(SlideScope(scope.clone())), key, rels, is_slide),
             scope,
         }
     }
@@ -471,7 +471,7 @@ pub(crate) fn slide_items<'a>(
     index: usize,
 ) -> Result<Vec<Item>, RenderError> {
     let trees = slide_trees(deck, index)?;
-    let scope = trees[2].1.scope;
+    let scope = trees[2].1.scope.clone();
     let (width, height) = slide_size(deck);
     let page_palette = mem::replace(&mut r.palette, scope.palette()?);
     let page_background = r.background.take();

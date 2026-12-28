@@ -248,7 +248,7 @@ fn a_picture_bullet_reads_its_bytes_through_the_part_that_states_it() {
     assert_eq!(
         body.paragraphs[0].properties.bullet,
         Some(BulletType::Picture {
-            bytes: vec![0x89, b'P', b'N', b'G'],
+            bytes: Arc::from(*b"\x89PNG"),
             mime: "image/png".into()
         })
     );
@@ -293,7 +293,7 @@ fn a_picture_bullet_reads_a_file_the_deck_holds_released() {
     assert_eq!(
         body.paragraphs[0].properties.bullet,
         Some(BulletType::Picture {
-            bytes,
+            bytes: Arc::from(bytes),
             mime: "image/png".into()
         })
     );
