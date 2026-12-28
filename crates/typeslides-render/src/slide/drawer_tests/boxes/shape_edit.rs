@@ -185,7 +185,7 @@ fn with_image(slide: String) -> Fixture {
 fn filled(xfrm: &str, laid: &str) -> Fixture {
     let fill = format!(r#"<a:blipFill><a:blip r:embed="rIdP"/>{laid}</a:blipFill>"#);
     with_image(
-        rect_shape(2, (100, 100, 200, 100), &fill, "")
+        rect_shape(2, (100, 100, 200, 100), "", &fill)
             .replace(r#"prst="rect""#, r#"prst="ellipse""#)
             .replace("<a:xfrm>", &format!("<a:xfrm {xfrm}>")),
     )
