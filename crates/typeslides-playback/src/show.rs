@@ -573,6 +573,23 @@ impl ShowPlan {
         heard
     }
 
+    /// Delivers the events `fired` of the media of the slide `at` stands on one after another, as
+    /// [`ShowPlan::fire`] does, the slide read for all of them within the work of one passing of
+    /// time. Whether the slide heard any of them.
+    pub fn hear(&self, at: &Position, route: &mut Route, fired: &[Fired]) -> bool {
+        if fired.is_empty() {
+            return false;
+        }
+        let stage = self.stage(at, route.take_stage());
+        let (Some(mut stage), Some(s)) = (stage, at.slide().and_then(|s| self.slides.get(s)))
+        else {
+            return false;
+        };
+        let heard = stage.fire_each(s, self.rules(), fired);
+        route.keep(stage);
+        heard
+    }
+
     /// What the show did on the slide `at` stands on that its media has not been told yet, in
     /// order, each with how many ms before `at` it happened.
     pub fn take_cues(&self, at: &Position, route: &mut Route) -> Vec<(MediaCue, u32)> {

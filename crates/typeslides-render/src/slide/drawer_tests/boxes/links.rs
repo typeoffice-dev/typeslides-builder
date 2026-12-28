@@ -2,9 +2,9 @@
 
 use typecore_draw::{Item, Jump, Link, Rect};
 use typecore_render::boxes::edit::HitRule;
-use typecore_render::boxes::links::link_areas;
+use typecore_render::boxes::links::{LinkAreas, POINTS_TESTED};
 
-use crate::slide::{RenderOptions, render_slide};
+use crate::slide::{RenderOptions, Rendered, render_slide};
 use crate::test_support::Fixture;
 
 /// EMU of a px of the slide.
@@ -37,20 +37,26 @@ fn shape(geometry: &str, frame: (i64, i64, i64, i64), fill: &str, link: &str) ->
     )
 }
 
-/// The link the pointer follows at `(x, y)` of a slide that holds `elements`.
-fn at(elements: &str, (x, y): (f64, f64)) -> Option<Link> {
+/// The slide that holds `elements`, drawn as `options` say, and its links.
+fn drawn(elements: &str, options: &RenderOptions<'_>) -> (Rendered, LinkAreas) {
     let deck = Fixture {
         slide: elements.to_owned(),
         ..Fixture::default()
     }
     .deck();
-    let drawn = render_slide(&deck, 0, &RenderOptions::default()).expect("a slide");
-    link_areas(&drawn.list, drawn.faces.as_slice())
-        .expect("the areas")
-        .iter()
-        .rev()
-        .find(|a| a.answers(&drawn.elements, x, y, &RULE))
-        .and_then(|a| a.hover.clone())
+    let drawn = render_slide(&deck, 0, options).expect("a slide");
+    let areas = LinkAreas::of(&drawn.list, drawn.faces.as_slice(), &drawn.elements);
+    (drawn, areas.expect("the areas"))
+}
+
+/// The link the pointer follows at `at` of a slide that holds `elements`.
+fn at(elements: &str, at: (f64, f64)) -> Option<Link> {
+    let (drawn, areas) = drawn(elements, &RenderOptions::default());
+    let points = areas.points(at, |_, at| Some(at));
+    areas
+        .answering(&drawn.elements, &RULE, at, &points)
+        .next()
+        .and_then(|(_, a)| a.hover.clone())
 }
 
 /// A shape's link answers inside its outline, whether it paints there or not, and on its line as far
@@ -190,4 +196,49 @@ fn a_groups_link_answers_on_its_elements() {
     assert_eq!(at(&group, (130.0, 130.0)), jump(Jump::Last), "its own link");
     assert_eq!(at(&group, (270.0, 130.0)), jump(Jump::Next), "the group's");
     assert_eq!(at(&group, (200.0, 130.0)), None, "the gap");
+}
+
+/// Of twelve shapes in a row only the second has a link. The eleventh and the twelfth, whose keys
+/// begin with the second's, do not answer with it.
+#[test]
+fn a_link_answers_on_no_element_whose_key_begins_with_its_own() {
+    let grey = r#"<a:solidFill><a:srgbClr val="DDDDDD"/></a:solidFill>"#;
+    let row: String = (0..12)
+        .map(|i| {
+            let link = if i == 1 {
+                hover("nextslide")
+            } else {
+                String::new()
+            };
+            shape("rect", (100 * i, 100, 60, 60), grey, &link)
+        })
+        .collect();
+    let next = Some(Link::Internal(Jump::Next));
+    for i in 0..9 {
+        let expected = next.clone().filter(|_| i == 1);
+        assert_eq!(at(&row, (100.0 * f64::from(i) + 30.0, 130.0)), expected);
+    }
+    // An editor records the elements without a link too.
+    let options = RenderOptions {
+        edit_geometry: true,
+        ..RenderOptions::default()
+    };
+    let (drawn, areas) = drawn(&row, &options);
+    let on = |key: &str, x: f64, left: &mut usize| {
+        areas
+            .elements
+            .on_element(&drawn.elements, key, (x, 130.0), &RULE, left)
+    };
+    let second = drawn.elements[1].key.as_str();
+    assert!(drawn.elements[10].key.starts_with(second));
+    let mut left = POINTS_TESTED;
+    assert_eq!(on(second, 130.0, &mut left), Some(true));
+    let one = POINTS_TESTED - left;
+    assert_eq!(on(second, 1030.0, &mut left), Some(false));
+    assert_eq!(POINTS_TESTED - left, 2 * one, "one outline each time");
+    assert_eq!(
+        on(second, 130.0, &mut (one - 1)),
+        None,
+        "no more to go through"
+    );
 }

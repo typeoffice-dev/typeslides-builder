@@ -25,7 +25,7 @@
 //!
 //! An ink content part (`a14:contentPart`) draws its strokes in its frame and counts in that
 //! box by its strokes, each trace's points grown by 3.3 pt and 0.68 of its pen's width
-//! ([`ink::canvas_box`]): PowerPoint 16.114 drew a canvas's ink and moved its rectangle by it,
+//! ([`ink::CanvasInk::part_box`]): PowerPoint 16.114 drew a canvas's ink and moved its rectangle by it,
 //! the box reaching past the ink's frame by that much (`testing/powerpoint-probes/
 //! undrawn-parts`, `same-gvml-ink`, `canvas-box`, `canvas-ink-alone`). That growth was read
 //! with the picture's margin in it, so on the right and at the bottom the ink counts the growth
@@ -109,9 +109,8 @@ pub(crate) fn canvas_of<'d>(
                 RelTarget::Asset(path) => Some(path.as_str()),
                 _ => None,
             })?;
-        let mut ink = ink.borrow_mut();
-        let traces = ink.traces(path, || resources.file(path));
-        let (l, t, r, b) = ink::canvas_box(traces, frame)?;
+        let load = || resources.file(path);
+        let (l, t, r, b) = ink.borrow_mut().part_box(path, load, frame)?;
         // The growth measured on the right and at the bottom holds the picture's margin, which
         // the box gains once whatever element reaches furthest.
         Some((

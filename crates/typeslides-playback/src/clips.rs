@@ -15,6 +15,10 @@ use crate::clock::CallPlace;
 use crate::time::NEXT_CLICK;
 use crate::timeline::{Span, Timeline};
 
+/// The most passes of a clip given for one stretch of time, more than a screen has pixels to show
+/// them side by side.
+const MOST_PASSES: f64 = 10_000.0;
+
 /// What ends a clip.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ClipEnd {
@@ -97,16 +101,22 @@ impl Clip {
     }
 
     /// The passes that play between `from` and `to`, in order; the last one ends where the clip
-    /// does. None for a clip whose pass has no end or no length.
+    /// does. None for a clip whose pass has no end or no length, or whose passes are more there than
+    /// can be told apart ([`MOST_PASSES`]).
     pub fn passes(&self, from: f64, to: f64) -> impl Iterator<Item = Pass> + use<> {
-        let pass = self.pass.filter(|pass| *pass > 0.0);
         let end = match self.end {
             ClipEnd::At(end) => end.min(to),
             ClipEnd::NextClick | ClipEnd::SlideEnd => to,
         };
         let (start, back) = (self.start, self.back);
+        let first = move |pass: f64| ((from - start) / pass).floor().max(0.0);
+        let pass = self.pass.filter(|&pass| {
+            // Past the whole numbers a time holds apart no pass comes after another.
+            let counted = first(pass) + 1.0 > first(pass);
+            pass > 0.0 && counted && (end - from.max(start)) / pass <= MOST_PASSES
+        });
         pass.into_iter().flat_map(move |pass| {
-            let first = ((from - start) / pass).floor().max(0.0);
+            let first = first(pass);
             (0_u32..)
                 .map(move |i| first + f64::from(i))
                 .map(move |n| Pass {

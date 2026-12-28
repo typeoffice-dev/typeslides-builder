@@ -99,11 +99,9 @@ pub(super) fn split(found: &Found, key: &str, letters: bool) -> (Found, Vec<Unit
         letters,
         &mut units,
     );
-    let mut group = found.group.clone();
-    group.items = items;
     (
         Found {
-            group,
+            group: found.group.drawing(items),
             at: found.at,
         },
         units,
@@ -146,9 +144,8 @@ fn take(items: &[Item], at: Affine, prefix: &str, letters: bool, out: &mut Vec<U
             out.push(unit);
             continue;
         }
-        let mut g = g.clone();
-        g.items = take(&g.items, at.then(g.transform), prefix, letters, out);
-        kept.push(Item::Group(g));
+        let items = take(&g.items, at.then(g.transform), prefix, letters, out);
+        kept.push(Item::Group(g.drawing(items)));
     }
     kept
 }

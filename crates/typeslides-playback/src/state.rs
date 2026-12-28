@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use typecore_color::ResolvedColor;
 
-use crate::colour::{ColourSpace, ColourStep, colour};
+use crate::colour::{ColourSpace, ColourStep, colour, pass_through};
 use crate::course::{Course, Run};
 use crate::filter::FilterSpec;
 use crate::formula::{Draws, Inputs, Measures};
@@ -103,6 +103,37 @@ pub struct ShapeState {
     pub filters: Vec<ActiveFilter>,
     /// Its colours and text format, drawn by drawing the element again.
     pub style: Style,
+}
+
+/// The most filters that draw one shape at a time, each through a mask of its own around those
+/// before it. No slide of the decks measured plays more than 7 on one shape.
+const MAX_FILTERS: usize = 32;
+
+/// What a shape does not show of the changes a position gives it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum LeftOut {
+    /// Filters past the most that draw one shape ([`MAX_FILTERS`]).
+    Filters,
+    /// Changes of a colour that gave way to later ones ([`pass_through`]).
+    Colours,
+}
+
+impl LeftOut {
+    pub(crate) fn unplayed(self) -> Unplayed {
+        Unplayed {
+            target: None,
+            what: match self {
+                Self::Filters => {
+                    "a shape more filters draw at a time than the playback draws one through, \
+                     drawn through the first of them"
+                }
+                Self::Colours => {
+                    "a colour more effects change at a time than the playback passes one through, \
+                     changed by the last of them"
+                }
+            },
+        }
+    }
 }
 
 /// The colours and the text format a position gives a shape or a part of its text: each
@@ -388,6 +419,7 @@ pub(crate) fn replayed(
     let mut earlier: BTreeMap<&str, Earlier<'_>> = BTreeMap::new();
     let mut shapes: BTreeMap<&str, (ShapeState, Numbers)> = BTreeMap::new();
     let mut approximated = Vec::new();
+    let mut left_out = BTreeSet::new();
     let at_rest = |target: &Target| {
         let rest = target.rest;
         (ShapeState::at_rest(&rest), Numbers::at_rest(rest, size))
@@ -450,8 +482,9 @@ pub(crate) fn replayed(
             continue;
         }
         let (shape, numbers) = shapes.entry(p.id).or_insert_with(|| at_rest(p.target));
-        change(p, p.t, start.as_deref(), numbers, Some(shape), seed);
+        left_out.extend(change(p, p.t, start.as_deref(), numbers, Some(shape), seed));
     }
+    approximated.extend(left_out.into_iter().map(LeftOut::unplayed));
     approximated.sort();
     approximated.dedup();
     SlideState {
@@ -468,6 +501,7 @@ pub(crate) fn replayed(
 
 /// Plays the behaviour of `p` as it stands `t` ms into its step: over the shape's `numbers`, one that
 /// states no start from `start`, and over what else of its `shape` it changes, where that is asked for.
+/// Answers what the shape does not show because of it.
 pub(crate) fn change(
     p: &Pending<'_>,
     t: f64,
@@ -475,11 +509,11 @@ pub(crate) fn change(
     numbers: &mut Numbers,
     shape: Option<&mut ShapeState>,
     seed: u64,
-) {
+) -> Option<LeftOut> {
     let b = p.behaviour;
     let phase = b.time.phase(t);
     let (Phase::Active(progress) | Phase::Held(progress)) = phase else {
-        return;
+        return None;
     };
     let rest = measures(|property| numbers.resting(property));
     let inputs = Inputs {
@@ -494,7 +528,7 @@ pub(crate) fn change(
     match &b.action {
         Action::Set { property, value } => {
             let value = value_of(value, &inputs, &mut draws);
-            apply(numbers, shape, *property, value, false);
+            return apply(numbers, shape, *property, value, false);
         }
         Action::Colour {
             property,
@@ -515,11 +549,9 @@ pub(crate) fn change(
                     space: *space,
                     progress,
                 },
-                (None, None) => return,
+                (None, None) => return None,
             };
-            if let Some(shape) = shape {
-                recolour(&mut shape.style, *property, step);
-            }
+            return recolour(&mut shape?.style, *property, step);
         }
         Action::Animate {
             property,
@@ -540,7 +572,7 @@ pub(crate) fn change(
             {
                 *v += past(to - from);
             }
-            apply(numbers, shape, *property, v, *sum);
+            return apply(numbers, shape, *property, v, *sum);
         }
         // A filter that has ended stays where it ended: one stopped halfway shows half
         // (PowerPoint 16.114, `testing/powerpoint-probes/time-dials`), an entrance that ran
@@ -551,6 +583,9 @@ pub(crate) fn change(
             if let Some(shape) = shape
                 && (!whole || matches!(phase, Phase::Active(_)))
             {
+                if shape.filters.len() >= MAX_FILTERS {
+                    return Some(LeftOut::Filters);
+                }
                 shape.filters.push(ActiveFilter {
                     spec: *filter,
                     progress,
@@ -622,6 +657,7 @@ pub(crate) fn change(
         }
         Action::Command(_) | Action::Nothing => {}
     }
+    None
 }
 
 /// What a computed value is: a number, a word or a colour.
@@ -653,18 +689,21 @@ fn value_of(value: &Value, inputs: &Inputs, draws: &mut dyn Draws) -> Computed {
     }
 }
 
-/// Passes the colours `property` names in `style` through `step`.
-fn recolour(style: &mut Style, property: Property, step: ColourStep) {
+/// Passes the colours `property` names in `style` through `step`, and answers whether an earlier
+/// change of one of them gave way to it ([`pass_through`]).
+fn recolour(style: &mut Style, property: Property, step: ColourStep) -> Option<LeftOut> {
     let every = property == Property::Colours;
+    let mut fits = true;
     if every || property == Property::FillColour {
-        style.fill.push(step);
+        fits &= pass_through(&mut style.fill, step);
     }
     if every || property == Property::LineColour {
-        style.line.push(step);
+        fits &= pass_through(&mut style.line, step);
     }
     if every || property == Property::TextColour {
-        style.text.push(step);
+        fits &= pass_through(&mut style.text, step);
     }
+    (!fits).then_some(LeftOut::Colours)
 }
 
 /// Whether a word reads as true (`true`, `on`, `1`).
@@ -746,14 +785,14 @@ fn interpolate(
 }
 
 /// Puts `property` at `value`, or adds it for `sum`: a number of the shape's, else what its `shape`
-/// shows.
+/// shows. Answers whether an earlier change of a colour gave way to it ([`recolour`]).
 fn apply(
     numbers: &mut Numbers,
     shape: Option<&mut ShapeState>,
     property: Property,
     value: Computed,
     sum: bool,
-) {
+) -> Option<LeftOut> {
     if let Computed::Number(v) = value
         && numbers.resting(property).is_some()
     {
@@ -762,11 +801,9 @@ fn apply(
         } else {
             numbers.put(property, v);
         }
-        return;
+        return None;
     }
-    let Some(shape) = shape else {
-        return;
-    };
+    let shape = shape?;
     let style = &mut shape.style;
     match (property, value) {
         (Property::Visibility, Computed::Word(w)) => shape.visible = w != "hidden",
@@ -774,7 +811,7 @@ fn apply(
         (
             Property::FillColour | Property::LineColour | Property::TextColour | Property::Colours,
             Computed::Colour(c),
-        ) => recolour(style, property, ColourStep::Set(c)),
+        ) => return recolour(style, property, ColourStep::Set(c)),
         (Property::FillOn, Computed::Word(w)) => style.fill_on = Some(truth(&w)),
         (Property::FillOn, Computed::Number(n)) => style.fill_on = Some(n != 0.0),
         (Property::LineOn, Computed::Word(w)) => style.line_on = Some(truth(&w)),
@@ -788,6 +825,7 @@ fn apply(
         // solid is what a fill colour draws: the fill type changes nothing more.
         _ => {}
     }
+    None
 }
 
 /// The values `rand` draws for one behaviour in one show: SplitMix64 seeded by the show's seed,

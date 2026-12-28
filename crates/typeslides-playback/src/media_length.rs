@@ -3,6 +3,8 @@
 //! length by its chunks and an MPEG-4 file (`.m4a`, `.mp4`, `.mov`) by its movie header; the
 //! length of any other file is known only where the slide's play command states it.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use typeslides_model::deck::Deck;
 
 use crate::SlideTimeline;
@@ -39,7 +41,7 @@ pub(crate) fn wav_length_ms(bytes: &[u8]) -> Option<f64> {
             return (rate > 0).then(|| data as f64 * 1000.0 / f64::from(rate));
         }
         // Chunks are padded to an even size.
-        at = at.checked_add(8 + size + (size & 1))?;
+        at = at.checked_add(8 + (size & 1))?.checked_add(size)?;
     }
     None
 }
@@ -98,12 +100,24 @@ fn be64(bytes: &[u8]) -> Option<u64> {
     Some(u64::from_be_bytes(bytes.try_into().ok()?))
 }
 
-/// How long an effect's sound plays, in ms, when it is a WAV file of the deck.
-pub(crate) fn sound_length(deck: &Deck, sound: &EffectSound) -> Option<f64> {
-    match &sound.source {
-        MediaSource::Embedded(path) => wav_length_ms(&deck.assets.load(path).ok()?),
-        MediaSource::Linked(_) => None,
-    }
+/// How long each of `played`, the names of effects' sounds among `sounds`, plays, in ms, where it is
+/// a WAV file of the deck. A file is read once, however many names lead to it.
+pub(crate) fn sound_lengths(
+    deck: &Deck,
+    sounds: &BTreeMap<String, EffectSound>,
+    played: &BTreeSet<&str>,
+) -> BTreeMap<String, f64> {
+    let mut files: BTreeMap<&str, Option<f64>> = BTreeMap::new();
+    let length = |name: &&str| {
+        let MediaSource::Embedded(path) = &sounds.get(*name)?.source else {
+            return None;
+        };
+        let ms = files
+            .entry(path)
+            .or_insert_with(|| wav_length_ms(&deck.assets.load(path).ok()?));
+        Some(((*name).to_owned(), (*ms)?))
+    };
+    played.iter().filter_map(length).collect()
 }
 
 /// When the narration of the slide at `index` of `deck` ends, in ms from the slide's start: its
@@ -115,18 +129,24 @@ pub fn narration_end(deck: &Deck, index: usize) -> Option<u32> {
     let mut narrations = sound.media.values().filter(|m| m.narration).peekable();
     narrations.peek()?;
     let calls = SlideTimeline::read(deck, index).map_or_else(|_| Vec::new(), |t| t.media_calls());
+    let mut stated: BTreeMap<&str, f64> = BTreeMap::new();
+    for call in &calls {
+        if let Some(ms) = call.length {
+            stated.entry(&call.spid).or_insert(ms);
+        }
+    }
+    // The files read so far: many narrations may play one.
+    let mut files: BTreeMap<&str, Option<f64>> = BTreeMap::new();
     let end = narrations
         .filter_map(|narration| {
             let file = match &narration.source {
-                MediaSource::Embedded(path) => deck.assets.load(path).ok(),
+                MediaSource::Embedded(path) => *files.entry(path).or_insert_with(|| {
+                    let bytes = deck.assets.load(path).ok()?;
+                    wav_length_ms(&bytes).or_else(|| mp4_length_ms(&bytes))
+                }),
                 MediaSource::Linked(_) => None,
             };
-            let length = file
-                .and_then(|bytes| wav_length_ms(&bytes).or_else(|| mp4_length_ms(&bytes)))
-                .or_else(|| {
-                    let mut stated = calls.iter().filter(|call| call.spid == narration.spid);
-                    stated.find_map(|call| call.length)
-                })?;
+            let length = file.or_else(|| stated.get(narration.spid.as_str()).copied())?;
             Some(length - narration.trim.0 - narration.trim.1)
         })
         .max_by(f64::total_cmp)?;

@@ -129,7 +129,7 @@ fn is_linked(child: &p::GroupShapeChoiceChoice) -> bool {
 /// One element of a shape tree, keyed `key`; `None` for one that draws
 /// nothing. The geometry of an element with a link, and of what is drawn in it, is recorded
 /// whether or not edit geometry is asked for: a link answers on the element itself
-/// (`LinkArea::answers`).
+/// (`LinkAreas::answering`).
 pub(crate) fn draw_child<'a>(
     r: &mut Renderer<'a>,
     walker: &Walker<'a>,

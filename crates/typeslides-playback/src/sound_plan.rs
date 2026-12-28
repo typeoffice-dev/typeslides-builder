@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::mem;
+use std::sync::Arc;
 
 use typeslides_model::deck::Deck;
 
@@ -49,7 +50,8 @@ impl PlannedSound {
         }
         let part = self.part();
         let at = self.object.in_part(self.into + played, part);
-        Some((self.object.trim.0 + at, self.object.gain_at(at, part)))
+        let gain = self.object.gain_at(self.object.loudness(), at, part);
+        Some((self.object.trim.0 + at, gain))
     }
 
     /// The sounds of slide `index` of `deck` that start by the time of its steps, in timing order.
@@ -74,7 +76,7 @@ impl PlannedSound {
                     return None;
                 };
                 // The first command that plays it is the one it starts by.
-                let object = sounds.remove(&call.spid)?;
+                let object = Arc::unwrap_or_clone(sounds.remove(&call.spid)?);
                 let into = (from - object.trim.0).max(0.0);
                 Some(Self {
                     step,

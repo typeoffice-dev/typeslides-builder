@@ -2,6 +2,8 @@
 //! the inputs on its shapes and the media events of its event list, else the click times of its
 //! `TIMING` tag.
 
+use std::collections::BTreeSet;
+
 use typecore_model::relationship::{ProductTarget, RelTarget};
 use typeslides_model::deck::{Deck, Slide, TAGS_RELATIONSHIP};
 use typeslides_model::schema::p;
@@ -11,7 +13,7 @@ use crate::clock::MediaCall;
 use crate::course::{Awaited, Came};
 use crate::input::{Fired, TriggerEvent};
 use crate::laser::time_offset;
-use crate::targets::holds;
+use crate::targets::ids_in;
 use crate::timeline::Unplayed;
 
 /// The tag a recording keeps a slide's click times in.
@@ -117,10 +119,11 @@ fn event_list(slide: &Slide) -> Option<Recorded> {
         .c_sld
         .as_deref()
         .and_then(|c| c.sp_tree.as_deref());
+    let own = tree.map(ids_in).unwrap_or_default();
     let mut out = Recorded::default();
     for record in &list.choice {
         match record {
-            E::TriggerEvt(record) => match input(record, tree) {
+            E::TriggerEvt(record) => match input(record, &own) {
                 Ok(came) => out.inputs.extend(came),
                 Err(what) => out.report(what),
             },
@@ -157,18 +160,16 @@ fn event_list(slide: &Slide) -> Option<Recorded> {
 /// The input a record of a trigger event (`p14:triggerEvt`) replays: the next click, a step back,
 /// a click on a shape or the pointer moving onto one; `Ok(None)` for one the movie of PowerPoint
 /// 16.114 left out: a next click or a step back whose `objId` names nothing on the slide, a
-/// double click and the pointer leaving a shape (`testing/powerpoint-probes/time-dials`).
-fn input(
-    record: &TriggerEventRecord,
-    tree: Option<&p::GroupShape>,
-) -> Result<Option<Came>, &'static str> {
+/// double click and the pointer leaving a shape (`testing/powerpoint-probes/time-dials`). `own` is
+/// the ids on the slide.
+fn input(record: &TriggerEventRecord, own: &BTreeSet<i64>) -> Result<Option<Came>, &'static str> {
     use p::TLTriggerEvent as Evt;
     let at = record.time.as_deref().and_then(time_offset);
     let (Some(evt), Some(at), Some(id)) = (&record.type_, at, record.obj_id) else {
         return Err("a recorded input whose event, time or shape does not read");
     };
     let at = ms_of(at);
-    let own = tree.is_some_and(|tree| holds(tree, id));
+    let own = own.contains(&id);
     let on = |event: TriggerEvent| {
         Some(Awaited::On(Fired {
             spid: id.to_string(),

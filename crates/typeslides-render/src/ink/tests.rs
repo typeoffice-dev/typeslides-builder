@@ -111,12 +111,41 @@ fn a_parts_stroke_drawn_whole_is_the_one_the_part_draws() {
             &[(2000.0, 900.0, None), (4000.0, 1000.0, None)],
         ),
     ];
-    let part = PartStrokes::new(&framed(), traces.clone()).expect("strokes");
+    let mut budget = InkBudget::FULL;
+    let part = PartStrokes::new(&framed(), traces.clone(), &budget).expect("strokes");
     assert_eq!(part.points().collect::<Vec<_>>(), [3, 2]);
     let whole: Vec<Item> = (0..2)
         .filter_map(|i| part.drawn(i, usize::MAX).expect("valid"))
         .collect();
     assert_eq!(whole, drawn(traces, 1.0));
+    let at_once = part.whole(&mut budget).expect("valid");
+    assert_eq!(at_once.into_iter().flatten().collect::<Vec<_>>(), whole);
+}
+
+#[test]
+fn the_parts_of_a_slide_drawn_stroke_by_stroke_share_its_fitted_samples() {
+    // Each part draws one stroke of few points in many samples, up to when the slide has none
+    // left: a part made after that draws its strokes through their points.
+    let traces = vec![trace(fitted_pen(), &wave(30, 0.0))];
+    let mut budget = InkBudget {
+        samples: 1_000,
+        ..InkBudget::FULL
+    };
+    let mut counts = Vec::new();
+    for _ in 0..200 {
+        let part = PartStrokes::new(&framed(), traces.clone(), &budget).expect("strokes");
+        let whole = part.whole(&mut budget).expect("valid");
+        let again = part.drawn(0, usize::MAX).expect("valid");
+        assert_eq!(whole, [again], "drawn again within the share it had");
+        counts.push(drawn_points(
+            &whole.into_iter().flatten().collect::<Vec<_>>(),
+        ));
+    }
+    assert_eq!(budget.samples, 0);
+    assert!(counts[0] > 60, "{} points", counts[0]);
+    assert_eq!(counts.last(), Some(&30));
+    let drawn: usize = counts.iter().sum();
+    assert!(drawn <= 1_000 + 200 * 30 + counts[0], "{drawn} points");
 }
 
 #[test]
@@ -131,6 +160,7 @@ fn a_stroke_under_way_stands_where_the_finished_one_does() {
             ),
             trace(pen(4.0), &[(2000.0, 1000.0, None), (2000.0, 900.0, None)]),
         ],
+        &InkBudget::FULL,
     )
     .expect("strokes");
     let points = |n| {
@@ -450,6 +480,13 @@ fn every_part_a_slide_reads_takes_its_text_and_points_off_one_budget() {
     };
     assert!(short.read(INKML.as_bytes()).is_empty());
     assert_eq!(short.bytes, 0);
+    // Nor is another file, one with the times of its points either.
+    assert!(short.is_spent());
+    assert!(short.read_timed(INKML.as_bytes()).is_empty());
+    let mut timed = InkBudget::FULL;
+    assert_eq!(timed.read_timed(INKML.as_bytes()).len(), 1);
+    assert_eq!(timed.bytes, SLIDE_INK_BYTES - INKML.len());
+    assert_eq!(timed.points, SLIDE_INK_POINTS - 2);
 }
 
 #[test]

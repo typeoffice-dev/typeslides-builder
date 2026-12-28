@@ -17,8 +17,8 @@ use crate::summary::{Length, Lengths, Restart, SlideSummary};
 /// The most events a slide's nodes wait for that a stage keeps, and the most cues.
 const MOST_EVENTS: usize = 1024;
 
-/// The most work the readings of a slide take while time passes once, for recorded inputs and for
-/// steps that follow one another, in the units a reading counts ([`crate::timeline::Timeline::took`]).
+/// The most work the readings of a slide take while time passes once, for recorded inputs, for
+/// events of its media and for steps that follow one another, in the units a reading counts ([`crate::timeline::Timeline::took`]).
 /// Past it the show goes by the last reading.
 const MAX_AHEAD: usize = 1 << 21;
 
@@ -75,7 +75,8 @@ impl Rules {
 /// it, and nothing comes while time passes. What came at the very time it starts is the exception; the
 /// steps to start are then read once as if all of them started at that time. Where the steps are timed
 /// by one another (`Lengths::linked`), each start is a reading. [`MAX_AHEAD`] bounds the readings of one
-/// passing of time, and those that place a slide's recorded media.
+/// passing of time, those that events of its media coming at one time take, and those that place a
+/// slide's recorded media.
 pub(crate) struct Ahead<'s> {
     s: &'s SlideSummary,
     timeline: Option<AtCourse<'s>>,
@@ -495,6 +496,17 @@ impl Stage {
     /// An input on a shape of the slide, or an event of its media.
     pub(crate) fn fire(&mut self, s: &SlideSummary, rules: Rules, fired: &Fired) -> Heard {
         self.hear(&mut self.ahead(s), rules, fired)
+    }
+
+    /// The events `fired` one after another ([`Stage::fire`]), the slide read for them together
+    /// within [`MAX_AHEAD`]. Whether the slide heard any of them.
+    pub(crate) fn fire_each(&mut self, s: &SlideSummary, rules: Rules, fired: &[Fired]) -> bool {
+        let mut ahead = self.ahead(s);
+        let mut heard = false;
+        for event in fired {
+            heard |= self.hear(&mut ahead, rules, event) != Heard::No;
+        }
+        heard
     }
 
     fn hear(&mut self, ahead: &mut Ahead<'_>, rules: Rules, fired: &Fired) -> Heard {

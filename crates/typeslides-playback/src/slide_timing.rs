@@ -10,7 +10,7 @@
 mod tests;
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Deref;
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -20,10 +20,10 @@ use typeslides_model::resolve::Scope;
 use typeslides_model::schema::p;
 
 use crate::course::Course;
-use crate::media_length::sound_length;
+use crate::media_length::sound_lengths;
 use crate::placeholders;
 use crate::sound::effect_sounds;
-use crate::targets::{Inherited, ShapeText, inherited, shape_text, timings_above};
+use crate::targets::{Inherited, ShapeText, Texts, inherited, timings_above};
 use crate::timeline::{self, Level, Memo, Part, Timeline, Unplayed};
 
 /// The most timelines a slide keeps for what has come on it: two for the drawing, the position
@@ -95,14 +95,15 @@ impl SlideTiming {
     /// The timing of the slide at `index` of `deck`. `shapes` is what the slide shows of its layout
     /// and master, when it has been read.
     pub(crate) fn read(deck: &Deck, index: usize, shapes: Option<&Inherited>) -> Self {
+        let mut texts = Texts::new(deck, index);
         let Some(slide) = deck.slides.get(index) else {
-            return Self::of(deck, index, &[], Vec::new());
+            return Self::of(deck, index, &[], Vec::new(), &mut texts);
         };
         let (master, layout) = timings_above(deck, slide);
         let read = (shapes.is_none() && (master.is_some() || layout.is_some()))
             .then(|| inherited(deck, index))
             .flatten();
-        let text = &mut |spid: &str| shape_text(deck, index, spid);
+        let text = &mut |spid: &str| texts.of(spid);
         let mut timings = Vec::new();
         let mut left = false;
         if let Some(shapes) = shapes.or(read.as_ref()) {
@@ -132,7 +133,7 @@ impl SlideTiming {
             target: None,
             what: "more builds of a layout by paragraph than a slide's text is given",
         });
-        Self::of(deck, index, &parts, Vec::from_iter(left))
+        Self::of(deck, index, &parts, Vec::from_iter(left), &mut texts)
     }
 
     /// The timing `timing` alone on the slide at `index` of `deck`.
@@ -142,12 +143,24 @@ impl SlideTiming {
             timing,
             names: None,
         };
-        Self::of(deck, index, &[part], Vec::new())
+        Self::of(
+            deck,
+            index,
+            &[part],
+            Vec::new(),
+            &mut Texts::new(deck, index),
+        )
     }
 
-    /// The timing of `parts` on the slide at `index` of `deck`; `left` is what was not taken into
-    /// them.
-    fn of(deck: &Deck, index: usize, parts: &[Part<'_>], left: Vec<Unplayed>) -> Self {
+    /// The timing of `parts` on the slide at `index` of `deck`, whose texts are `texts`; `left` is
+    /// what was not taken into them.
+    fn of(
+        deck: &Deck,
+        index: usize,
+        parts: &[Part<'_>],
+        left: Vec<Unplayed>,
+        texts: &mut Texts<'_>,
+    ) -> Self {
         let palette = timeline::changes_colours(parts)
             .then(|| Scope::slide(deck, index).ok()?.palette().ok())
             .flatten();
@@ -155,19 +168,16 @@ impl SlideTiming {
         let mut timeline = timeline::read(
             parts,
             None,
-            &mut |spid| shape_text(deck, index, spid),
+            &mut |spid| texts.of(spid),
             palette.as_ref(),
             &mut strands,
         );
+        let played: BTreeSet<&str> = timeline.sounds().collect();
         // The files are looked up only for a slide whose effects play some.
-        let mut files = None;
-        let sounds: BTreeMap<String, f64> = timeline
-            .sounds()
-            .filter_map(|name| {
-                let files = files.get_or_insert_with(|| effect_sounds(deck, index));
-                Some((name.to_owned(), sound_length(deck, files.get(name)?)?))
-            })
-            .collect();
+        let sounds = match played.is_empty() {
+            true => BTreeMap::new(),
+            false => sound_lengths(deck, &effect_sounds(deck, index), &played),
+        };
         timeline::hold_for_sounds(&mut timeline, &sounds);
         if !left.is_empty() {
             timeline.unplayed.extend(left);

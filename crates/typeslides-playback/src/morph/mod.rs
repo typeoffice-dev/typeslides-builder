@@ -263,9 +263,8 @@ fn taken(
             );
             continue;
         }
-        let mut g = g.clone();
-        g.items = taken(&g.items, at.then(g.transform), keys, found);
-        out.push(Item::Group(g));
+        let items = taken(&g.items, at.then(g.transform), keys, found);
+        out.push(Item::Group(g.drawing(items)));
     }
     out
 }

@@ -10,19 +10,27 @@ use crate::timeline::Pair;
 /// most, and 32 pieces keep a quarter circle within a thousandth of the slide of its curve.
 const CUBIC_PIECES: usize = 32;
 
-/// The points of `path`, curves flattened; `None` when it does not read.
+/// The most points a path is followed through, two thousand curves: every position of its play goes
+/// along all of them. The longest path of the decks measured has two.
+const MAX_POINTS: usize = 1 << 16;
+
+/// The points of `path`, curves flattened; `None` when it does not read, and for one of more than
+/// [`MAX_POINTS`].
 pub(crate) fn motion_points(path: &str) -> Option<Vec<Pair>> {
-    Some(flattened(&MotionPath::parse(path).ok()?).0)
+    flattened(&MotionPath::parse(path).ok()?).map(|(points, _)| points)
 }
 
 /// The points of `path`, curves flattened, and for each of its steps how many of them it and the
-/// ones before it take.
-fn flattened(path: &MotionPath) -> (Vec<Pair>, Vec<usize>) {
+/// ones before it take; `None` for a path of more than [`MAX_POINTS`].
+fn flattened(path: &MotionPath) -> Option<(Vec<Pair>, Vec<usize>)> {
     let pair = |p: PathPoint| Pair { x: p.x, y: p.y };
     let mut start = pair(PathPoint::default());
     let mut points = Vec::new();
     let mut taken = Vec::with_capacity(path.steps.len());
     for step in &path.steps {
+        if points.len() > MAX_POINTS {
+            return None;
+        }
         match *step {
             PathStep::Start(p) => {
                 start = pair(p);
@@ -48,7 +56,7 @@ fn flattened(path: &MotionPath) -> (Vec<Pair>, Vec<usize>) {
         }
         taken.push(points.len());
     }
-    (points, taken)
+    (points.len() <= MAX_POINTS).then_some((points, taken))
 }
 
 /// The line `path` is drawn as: its points with its curves in straight pieces, in shares of the
@@ -56,7 +64,8 @@ fn flattened(path: &MotionPath) -> (Vec<Pair>, Vec<usize>) {
 #[must_use]
 pub fn path_line(path: &MotionPath) -> Vec<PathPoint> {
     let point = |p: &Pair| PathPoint { x: p.x, y: p.y };
-    flattened(path).0.iter().map(point).collect()
+    let (points, _) = flattened(path).unwrap_or_default();
+    points.iter().map(point).collect()
 }
 
 /// When the target reaches each point `path` goes through ([`MotionPath::points`]), as a share of a
@@ -68,7 +77,9 @@ pub fn path_moments(
     (width, height): (f64, f64),
     (accel, decel): (f64, f64),
 ) -> Vec<f64> {
-    let (points, taken) = flattened(path);
+    let Some((points, taken)) = flattened(path) else {
+        return vec![0.0; path.reached_by().len()];
+    };
     // How long the path is up to each of its flattened points.
     let mut long = 0.0;
     let mut lengths = Vec::with_capacity(points.len());
@@ -158,6 +169,15 @@ mod tests {
         assert!((curve[CUBIC_PIECES].x - 0.1).abs() < 1e-12);
         assert!(motion_points("M 0 L 1 1").is_none());
         assert!(motion_points("Q 0 0").is_none());
+    }
+
+    #[test]
+    fn a_path_of_more_points_than_a_play_follows_does_not_read() {
+        let curves = |count: usize| format!("M 0 0 {}", "C 0 1 1 1 1 0 ".repeat(count));
+        let most = (MAX_POINTS - 1) / CUBIC_PIECES;
+        let points = motion_points(&curves(most)).expect("reads");
+        assert_eq!(points.len(), most * CUBIC_PIECES + 1);
+        assert!(motion_points(&curves(most + 1)).is_none());
     }
 
     #[test]

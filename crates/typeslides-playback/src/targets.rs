@@ -3,20 +3,21 @@
 //! every child counted, hidden ones too), and the box it rests in on the slide, which the
 //! formulas read as `#ppt_x`, `#ppt_y`, `#ppt_w`, `#ppt_h` and `#ppt_r`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{Bound, Range};
 
 use typecore_draw::{Point, Rect};
 use typecore_model::schema::a;
+use typecore_ooxml::value::Value;
 use typecore_text::units::{TextUnit, paragraph_chars, units};
 use typeslides_model::deck::{Deck, Slide};
-use typeslides_model::effects::target_shape;
 use typeslides_model::resolve::{Placed, Scope};
 use typeslides_model::schema::p;
 use typeslides_render::{GraphicPartBox, TextRangeBox, TextUnitPlace};
 use typeslides_text::applied::shape_text_body;
 
-use crate::timeline::{TextRange, UnitTarget};
+use crate::graphic::{GraphicTarget, PartIndex};
+use crate::timeline::{Copies, TextRange, UnitTarget};
 
 /// EMU per px at 96 dpi.
 pub(crate) const EMU_PER_PX: f64 = 9525.0;
@@ -262,19 +263,68 @@ fn rest(
     }
 }
 
-/// The boxes of a drawing's paragraph, word and letter groups, looked up by place: built once
-/// for a position, so finding a target's groups costs a lookup per unit and not a scan of every
-/// box (a text box of thousands of letters draws thousands of boxes).
-pub(crate) struct BoxIndex<'b> {
-    paragraphs: BTreeMap<(&'b str, usize), &'b TextRangeBox>,
-    units: BTreeMap<(&'b str, usize, TextUnit, usize), Vec<&'b TextRangeBox>>,
+/// The most groups the targets of one position are drawn by, those of each target counted: four
+/// times the letters the effects of a slide are copied for. The busiest slide of the decks measured
+/// names 9 ranges of paragraphs, 3 of characters and 14 parts of charts.
+pub(crate) const MAX_GROUPS: usize = 1 << 17;
+
+/// What is left of an amount.
+struct Left {
+    units: usize,
+    /// Whether more was asked for than there was.
+    spent: bool,
 }
 
-impl<'b> BoxIndex<'b> {
-    pub(crate) fn of(boxes: &'b [TextRangeBox]) -> Self {
+impl Left {
+    fn of(units: usize) -> Self {
+        Self {
+            units,
+            spent: false,
+        }
+    }
+
+    /// Takes `units`; `false` when there are not as many left, and from then on.
+    fn take(&mut self, units: usize) -> bool {
+        match self.units.checked_sub(units).filter(|_| !self.spent) {
+            Some(left) => self.units = left,
+            None => self.spent = true,
+        }
+        !self.spent
+    }
+}
+
+/// The groups the paragraphs, words and letters of a slide's texts and the parts of its charts are
+/// drawn in, looked up by place: built once for a position, so finding a target's groups costs a
+/// lookup per unit and not a scan of every box (a text box of thousands of letters draws thousands
+/// of boxes).
+///
+/// The targets of the position are found out of one amount ([`MAX_GROUPS`]): ranges that lie one
+/// over another each cover the paragraphs they share.
+pub(crate) struct Groups<'b> {
+    paragraphs: BTreeMap<(&'b str, usize), &'b TextRangeBox>,
+    units: BTreeMap<(&'b str, usize, TextUnit, usize), Vec<&'b TextRangeBox>>,
+    parts: PartIndex<'b>,
+    left: Left,
+    /// What the effects on the ranges of characters found so far play on, line by line.
+    played: Copies,
+}
+
+/// The targets the units an effect names are drawn as ([`Groups::units`]).
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct Pieces {
+    /// One, or one a line; none where the drawing holds none of the units.
+    pub targets: Vec<Target>,
+    /// Whether the units of several lines are one target because the effects on each line would be
+    /// more than the playback copies.
+    pub as_one: bool,
+}
+
+impl<'b> Groups<'b> {
+    /// The groups the slide at rest draws `parts` in.
+    pub(crate) fn of(parts: DrawnParts<'b>) -> Self {
         let mut paragraphs = BTreeMap::new();
         let mut units: BTreeMap<_, Vec<_>> = BTreeMap::new();
-        for b in boxes {
+        for b in parts.text {
             match b.unit {
                 None => {
                     paragraphs.insert((b.shape.as_str(), b.paragraph), b);
@@ -285,40 +335,107 @@ impl<'b> BoxIndex<'b> {
                     .push(b),
             }
         }
-        Self { paragraphs, units }
+        Self {
+            paragraphs,
+            units,
+            parts: PartIndex::of(parts.graphic),
+            left: Left::of(MAX_GROUPS),
+            played: Copies::default(),
+        }
+    }
+
+    /// Whether the targets asked for are drawn by more groups than a position's may be: none is
+    /// found from then on.
+    pub(crate) fn spent(&self) -> bool {
+        self.left.spent
+    }
+
+    /// The target `range` names in `text`, the text of the shape `shape` targets, drawn by the
+    /// paragraph groups it covers; `None` when the drawing holds none of its paragraphs.
+    pub(crate) fn range(&mut self, range: &TextRange, shape: &Target) -> Option<Target> {
+        if range.last < range.first {
+            return None;
+        }
+        let key = shape.key.as_str();
+        let covered = self
+            .paragraphs
+            .range((key, range.first)..=(key, range.last))
+            .map(|(_, b)| *b);
+        joined(&counted(covered, &mut self.left))
+    }
+
+    /// The targets `target` names, drawn by the word or letter groups it covers in the shape `shape`
+    /// targets: one a line where each line plays about its own middle, else one.
+    pub(crate) fn units(&mut self, target: &UnitTarget, shape: &Target) -> Pieces {
+        let named = target.units.iter().map(|(_, _, indices)| indices.len());
+        if !self.left.take(named.sum()) {
+            return Pieces::default();
+        }
+        let key = shape.key.as_str();
+        let covered = target
+            .each()
+            .filter_map(|(paragraph, kind, index)| self.units.get(&(key, paragraph, kind, index)))
+            .flatten()
+            .copied();
+        let covered = counted(covered, &mut self.left);
+        let as_one = |as_one| Pieces {
+            targets: joined(&covered).into_iter().collect(),
+            as_one,
+        };
+        let lines = covered.chunk_by(on_a_line).count();
+        if !target.by_line || lines < 2 {
+            return as_one(false);
+        }
+        let Some(played) = self.played.on_each(target.named, lines) else {
+            return as_one(true);
+        };
+        self.played = played;
+        Pieces {
+            targets: covered.chunk_by(on_a_line).filter_map(joined).collect(),
+            as_one: false,
+        }
+    }
+
+    /// The target `part` names in the frame `shape` targets, drawn by the groups of the chart's
+    /// points or of its background; `None` when the drawing keys none of it.
+    pub(crate) fn part(&mut self, part: &GraphicTarget, shape: &Target) -> Option<Target> {
+        let covered = self.parts.named(&shape.key, part);
+        if !self.left.take(covered.len()) {
+            return None;
+        }
+        let (first, others) = covered.split_first()?;
+        Some(Target {
+            key: first.key.clone(),
+            parts: others.iter().map(|b| b.key.clone()).collect(),
+            rest: shape.rest,
+        })
     }
 }
 
-/// The target `range` names, drawn by the paragraph groups of `boxes` it covers, in the shape
-/// `shape` targets; `None` when the drawing holds none of its paragraphs.
-pub(crate) fn range_target(
-    range: &TextRange,
-    shape: &Target,
-    boxes: &BoxIndex<'_>,
-) -> Option<Target> {
-    if range.last < range.first {
-        return None;
+/// Whether the letters drawn in `a` and in `b` stand on one line: its boxes stand on one level.
+fn on_a_line(a: &&TextRangeBox, b: &&TextRangeBox) -> bool {
+    a.paragraph == b.paragraph && a.frame.y == b.frame.y && a.frame.height == b.frame.height
+}
+
+/// The groups `covered`, each taken off what is `left`; none when that is spent before the last.
+fn counted<'b>(
+    covered: impl Iterator<Item = &'b TextRangeBox>,
+    left: &mut Left,
+) -> Vec<&'b TextRangeBox> {
+    let covered = covered.take_while(|_| left.take(1)).collect();
+    match left.spent {
+        true => Vec::new(),
+        false => covered,
     }
-    let key = shape.key.as_str();
-    let covered = boxes
-        .paragraphs
-        .range((key, range.first)..=(key, range.last))
-        .map(|(_, b)| *b);
-    joined(covered)
 }
 
 /// The target drawn by `covered`, the first one's group its key, their boxes joined.
-fn joined<'b>(mut covered: impl Iterator<Item = &'b TextRangeBox>) -> Option<Target> {
-    let first = covered.next()?;
-    let mut frame = first.frame;
-    let mut parts = Vec::new();
-    for b in covered {
-        frame = frame.union(b.frame);
-        parts.push(b.key.clone());
-    }
+fn joined(covered: &[&TextRangeBox]) -> Option<Target> {
+    let (first, others) = covered.split_first()?;
+    let frame = others.iter().fold(first.frame, |all, b| all.union(b.frame));
     Some(Target {
         key: first.key.clone(),
-        parts,
+        parts: others.iter().map(|b| b.key.clone()).collect(),
         rest: placed(frame, first),
     })
 }
@@ -383,48 +500,117 @@ impl ParagraphUnits {
     }
 }
 
-/// The text of the shape `spid` names on the slide at `index`, one of its own or one of its
-/// layout's or master's it draws ([`Inherited`]), counted into units; `None` for a shape that is
-/// not on the slide or holds no text body.
-pub(crate) fn shape_text(deck: &Deck, index: usize, spid: &str) -> Option<ShapeText> {
-    let slide = deck.slides.get(index)?;
-    let (scope, c_sld, id) = match spid.split_once(':') {
-        None => (Scope::slide(deck, index).ok()?, &slide.slide.c_sld, spid),
-        Some((part, id)) => {
-            let (m, l) = made_from(deck, slide)?;
-            let master = &deck.masters[m];
-            match part {
-                LAYOUT => {
+/// Whose shape tree holds a shape a slide draws.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Holder {
+    Slide,
+    Layout,
+    Master,
+}
+
+/// The shapes of one part by `p:cNvPr@id`, the first of each, and what their texts resolve in.
+struct Shapes<'d> {
+    scope: Scope<'d>,
+    by_id: BTreeMap<i64, &'d p::Shape>,
+}
+
+impl<'d> Shapes<'d> {
+    fn of(deck: &'d Deck, index: usize, holder: Holder) -> Option<Self> {
+        let slide = deck.slides.get(index)?;
+        let (scope, c_sld) = match holder {
+            Holder::Slide => (Scope::slide(deck, index).ok()?, &slide.slide.c_sld),
+            Holder::Layout | Holder::Master => {
+                let (m, l) = made_from(deck, slide)?;
+                let master = &deck.masters[m];
+                if holder == Holder::Layout {
                     let scope = Scope::layout(deck, m, l).ok()?;
-                    (scope, &master.layouts[l].layout.c_sld, id)
+                    (scope, &master.layouts[l].layout.c_sld)
+                } else {
+                    (Scope::master(deck, m).ok()?, &master.master.c_sld)
                 }
-                _ => (Scope::master(deck, m).ok()?, &master.master.c_sld, id),
             }
+        };
+        let mut by_id = BTreeMap::new();
+        shapes_in(c_sld.as_deref()?.sp_tree.as_deref()?, &mut by_id);
+        Some(Self { scope, by_id })
+    }
+}
+
+/// Puts the shapes of `group` and of the groups inside it into `out`, each id's first.
+fn shapes_in<'d>(group: &'d p::GroupShape, out: &mut BTreeMap<i64, &'d p::Shape>) {
+    for child in &group.choice {
+        match child {
+            p::GroupShapeChoiceChoice::Sp(shape) => {
+                if let Some(id) = id_of(child) {
+                    out.entry(id).or_insert(shape);
+                }
+            }
+            p::GroupShapeChoiceChoice::GrpSp(group) => shapes_in(group, out),
+            _ => {}
         }
-    };
-    let shape = target_shape(c_sld.as_deref()?.sp_tree.as_deref()?, id)?;
-    let body = shape_text_body(&scope, shape).ok()??;
+    }
+}
+
+/// The texts of the shapes a slide draws, its own and those of its layout and its master
+/// ([`Inherited`]), counted into units: each shape is found by its id, not looked for among the
+/// others.
+pub(crate) struct Texts<'d> {
+    deck: &'d Deck,
+    index: usize,
+    shapes: BTreeMap<Holder, Option<Shapes<'d>>>,
+}
+
+impl<'d> Texts<'d> {
+    /// The texts on the slide at `index` of `deck`.
+    pub(crate) fn new(deck: &'d Deck, index: usize) -> Self {
+        Self {
+            deck,
+            index,
+            shapes: BTreeMap::new(),
+        }
+    }
+
+    /// The text of the shape the slide knows by `spid`; `None` for one that is not on the slide or
+    /// holds no text body.
+    pub(crate) fn of(&mut self, spid: &str) -> Option<ShapeText> {
+        let (holder, id) = match spid.split_once(':') {
+            None => (Holder::Slide, spid),
+            Some((LAYOUT, id)) => (Holder::Layout, id),
+            Some((_, id)) => (Holder::Master, id),
+        };
+        let id: i64 = id.parse().ok()?;
+        let shapes = self
+            .shapes
+            .entry(holder)
+            .or_insert_with(|| Shapes::of(self.deck, self.index, holder));
+        let shapes = shapes.as_ref()?;
+        shape_text(&shapes.scope, shapes.by_id.get(&id)?)
+    }
+}
+
+/// The text of `shape`, which resolves in `scope`, counted into units.
+fn shape_text(scope: &Scope<'_>, shape: &p::Shape) -> Option<ShapeText> {
+    let body = shape_text_body(scope, shape).ok()??;
     let written = shape.tx_body.as_deref().map_or(&[][..], |b| &b.p[..]);
     let level = |index: usize| {
         let level = written.get(index)?.p_pr.as_deref()?.lvl?;
         usize::try_from(level).ok()
     };
-    Some(ShapeText {
-        paragraphs: body
-            .paragraphs
-            .iter()
-            .enumerate()
-            .map(|(index, p)| {
-                let (text, each) = paragraph_chars(p);
-                ParagraphUnits {
-                    level: level(index).unwrap_or(0),
-                    chars: text.len(),
-                    words: units(&text, &each, TextUnit::Word),
-                    letters: units(&text, &each, TextUnit::Letter),
-                }
-            })
-            .collect(),
-    })
+    let paragraphs = body
+        .paragraphs
+        .iter()
+        .enumerate()
+        .map(|(index, p)| {
+            let (text, each) = paragraph_chars(p);
+            ParagraphUnits {
+                level: level(index).unwrap_or(0),
+                chars: text.len(),
+                words: units(&text, &each, TextUnit::Word),
+                letters: units(&text, &each, TextUnit::Letter),
+            }
+        })
+        .collect();
+    Some(ShapeText { paragraphs })
 }
 
 /// The `p:cNvPr@id` of a shape tree's child.
@@ -443,53 +629,6 @@ fn id_of(child: &p::GroupShapeChoiceChoice) -> Option<i64> {
         p::GroupShapeChoiceChoice::ContentPart14(_) => return None,
     };
     c_nv_pr.id
-}
-
-/// Whether `id` names something in `group` or in a group inside it.
-pub(crate) fn holds(group: &p::GroupShape, id: i64) -> bool {
-    group.choice.iter().any(|child| {
-        id_of(child) == Some(id)
-            || matches!(child, p::GroupShapeChoiceChoice::GrpSp(g) if holds(g, id))
-    })
-}
-
-/// The boxes of the word or letter groups of `boxes` the units `unit` names cover in the shape
-/// `shape` targets.
-fn covered<'b>(
-    unit: &'b UnitTarget,
-    shape: &'b Target,
-    boxes: &'b BoxIndex<'_>,
-) -> impl Iterator<Item = &'b TextRangeBox> {
-    let key = shape.key.as_str();
-    unit.each()
-        .filter_map(move |(paragraph, kind, index)| boxes.units.get(&(key, paragraph, kind, index)))
-        .flatten()
-        .copied()
-}
-
-/// The target of all the units `unit` names as one piece; `None` when the drawing holds none.
-pub(crate) fn unit_target(
-    unit: &UnitTarget,
-    shape: &Target,
-    boxes: &BoxIndex<'_>,
-) -> Option<Target> {
-    joined(covered(unit, shape, boxes))
-}
-
-/// The targets of the units `unit` names: one, or one a line; none when the drawing holds none.
-pub(crate) fn unit_targets(unit: &UnitTarget, shape: &Target, boxes: &BoxIndex<'_>) -> Vec<Target> {
-    if !unit.by_line {
-        return unit_target(unit, shape, boxes).into_iter().collect();
-    }
-    let covered: Vec<&TextRangeBox> = covered(unit, shape, boxes).collect();
-    // The boxes of a line's letters stand on one level.
-    let on_a_line = |a: &&TextRangeBox, b: &&TextRangeBox| {
-        a.paragraph == b.paragraph && a.frame.y == b.frame.y && a.frame.height == b.frame.height
-    };
-    covered
-        .chunk_by(on_a_line)
-        .filter_map(|line| joined(line.iter().copied()))
-        .collect()
 }
 
 /// The id of the piece `n`, from 1, a target `id` of several lines has besides its first.
@@ -515,6 +654,21 @@ pub(crate) fn pieces<'t>(
 /// Whether `id` is one [`piece_id`] made.
 pub(crate) fn is_piece(id: &str) -> bool {
     id.contains('/')
+}
+
+/// The ids of everything in `group` and in the groups inside it.
+pub(crate) fn ids_in(group: &p::GroupShape) -> BTreeSet<i64> {
+    fn walk(group: &p::GroupShape, out: &mut BTreeSet<i64>) {
+        for child in &group.choice {
+            out.extend(id_of(child));
+            if let p::GroupShapeChoiceChoice::GrpSp(group) = child {
+                walk(group, out);
+            }
+        }
+    }
+    let mut out = BTreeSet::new();
+    walk(group, &mut out);
+    out
 }
 
 /// What the slide's names for the shapes of its layout and of its master start with.
@@ -574,20 +728,38 @@ fn placeholder_of(child: &p::GroupShapeChoiceChoice) -> Option<(i64, &p::Placeho
     Some((id_of(child)?, nv_pr.ph.as_deref()?))
 }
 
-/// The id of the slide's placeholder standing for `ph`: the one of the same index, else the one
-/// of the same type.
-fn slide_placeholder(slide: &p::GroupShape, ph: &p::Placeholder) -> Option<i64> {
-    let placeholders: Vec<(i64, &p::Placeholder)> =
-        slide.choice.iter().filter_map(placeholder_of).collect();
-    placeholders
-        .iter()
-        .find(|(_, own)| ph.idx.is_some() && own.idx == ph.idx)
-        .or_else(|| {
-            placeholders
-                .iter()
-                .find(|(_, own)| own.type_.is_some() && own.type_ == ph.type_)
-        })
-        .map(|(id, _)| *id)
+/// The placeholders of a slide by what those of its layout and master are matched with: the first
+/// one of each index and the first one of each type.
+struct Filled {
+    by_index: BTreeMap<i64, i64>,
+    by_type: BTreeMap<String, i64>,
+}
+
+impl Filled {
+    fn of(slide: &p::GroupShape) -> Self {
+        let mut out = Self {
+            by_index: BTreeMap::new(),
+            by_type: BTreeMap::new(),
+        };
+        for (id, own) in slide.choice.iter().filter_map(placeholder_of) {
+            if let Some(index) = own.idx {
+                out.by_index.entry(index).or_insert(id);
+            }
+            if let Some(kind) = &own.type_ {
+                out.by_type.entry(kind.format()).or_insert(id);
+            }
+        }
+        out
+    }
+
+    /// The id of the slide's placeholder standing for `ph`: the one of the same index, else the one
+    /// of the same type.
+    fn standing_for(&self, ph: &p::Placeholder) -> Option<i64> {
+        ph.idx
+            .and_then(|index| self.by_index.get(&index))
+            .or_else(|| self.by_type.get(&ph.type_.as_ref()?.format()))
+            .copied()
+    }
 }
 
 /// What the slide at `index` shows of its layout and master ([`Inherited`]); `None` when the
@@ -606,6 +778,7 @@ pub(crate) fn inherited(deck: &Deck, index: usize) -> Option<Inherited> {
     let own_tree = own_tree.unwrap_or(&empty);
     let shows_master = slide.slide.show_master_sp.unwrap_or(true);
     let placeholders_animate = slide.slide.show_master_ph_anim.unwrap_or(true);
+    let filled = Filled::of(own_tree);
     let mut out = Inherited::default();
     let parts = [
         (
@@ -649,7 +822,7 @@ pub(crate) fn inherited(deck: &Deck, index: usize) -> Option<Inherited> {
             .map(|(id, ph)| (id.to_string(), ph))
             .collect();
         for (id, ph) in &placeholders {
-            if placeholders_animate && let Some(own) = slide_placeholder(own_tree, ph) {
+            if placeholders_animate && let Some(own) = filled.standing_for(ph) {
                 map.insert(id.clone(), own.to_string());
             }
         }

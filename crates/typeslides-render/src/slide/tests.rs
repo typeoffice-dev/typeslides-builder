@@ -721,6 +721,44 @@ fn an_element_drawn_alone_reads_the_background_only_when_it_shows_it() {
     );
 }
 
+/// A freeform whose path the page's geometries hold 32 of at most.
+fn long_path() -> String {
+    let lines: String = (0..1 << 16)
+        .map(|x| format!(r#"<a:lnTo><a:pt x="{x}" y="{}"/></a:lnTo>"#, x % 2))
+        .collect();
+    format!(
+        r#"<p:sp><p:nvSpPr><p:cNvPr id="2" name="s"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="914400" cy="914400"/></a:xfrm><a:custGeom><a:pathLst><a:path w="65536" h="1"><a:moveTo><a:pt x="0" y="0"/></a:moveTo>{lines}</a:path></a:pathLst></a:custGeom>{}</p:spPr></p:sp>"#,
+        solid("111111")
+    )
+}
+
+#[test]
+fn elements_drawn_one_after_another_take_together_what_a_page_may() {
+    const DRAWN: usize = 40;
+    let deck = Fixture {
+        slide: long_path(),
+        ..Fixture::default()
+    }
+    .deck();
+    let style = ElementStyle::default();
+    let options = RenderOptions::default();
+    let whole = |rendered: Result<Option<Rendered>, RenderError>| {
+        let rendered = rendered.expect("renders").expect("draws");
+        rendered.approximated.is_empty()
+    };
+    let mut elements = SlideElements::new(&deck, 0, &options);
+    let drawn: Vec<bool> = (0..DRAWN)
+        .map(|_| whole(elements.draw("slide/0", &style)))
+        .collect();
+    let first_past = drawn.iter().position(|whole| !whole);
+    assert!(first_past.is_some_and(|at| at > 0), "{drawn:?}");
+    assert!(!drawn[DRAWN - 1], "nothing is given back");
+    assert!(
+        whole(render_element(&deck, 0, "slide/0", &style, &options)),
+        "a page of its own holds the shape"
+    );
+}
+
 fn layout_drawn(f: &Fixture) -> Rendered {
     render_layout(&f.deck(), 0, 0, &RenderOptions::default()).expect("a layout")
 }

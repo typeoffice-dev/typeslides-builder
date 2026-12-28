@@ -375,38 +375,40 @@ fn a_canvas_ink_counts_its_strokes_grown_by_its_pen_in_the_box() {
 }
 
 /// The canvases of one slide read each ink file once, and all of them within one budget: a
-/// slide whose canvases name one file many times reads it once, and a file holding more
-/// points than the budget gives no more than the budget.
+/// slide whose canvases name one file many times reads it once and takes each of its traces
+/// looked at again off the budget, a file holding more points than the budget is read as far
+/// as it goes, and nothing is loaded once it is spent.
 #[test]
 fn a_slides_canvases_read_each_ink_file_once_within_one_budget() {
     let points: Vec<String> = (0..crate::ink::SLIDE_INK_POINTS + 1000)
         .map(|i| format!("{} {}", i % 8000, i % 4000))
         .collect();
-    let big = inkml(&points.join(", "), 0.05);
+    let frame = (0.0, 0.0, 914_400.0, 457_200.0);
+    let small = inkml("0 0, 10 10", 0.05);
     let mut ink = CanvasInk::default();
+    let boxes: Vec<_> = (0..20)
+        .map(|_| {
+            let load = || Some(small.as_bytes());
+            ink.part_box("ink/small.xml", load, frame).expect("a box")
+        })
+        .collect();
+    assert!(boxes.iter().all(|b| *b == boxes[0]));
+    assert_eq!(ink.parses, 1, "the file is read once");
+    // Its two points, and its one trace nineteen times more.
+    assert_eq!(ink.budget.points, crate::ink::SLIDE_INK_POINTS - 2 - 19);
+    let big = inkml(&points.join(", "), 0.05);
+    let load = || Some(big.as_bytes());
+    assert!(ink.part_box("ink/big.xml", load, frame).is_some());
+    assert_eq!((ink.parses, ink.budget.points), (2, 0));
     let mut loads = 0;
-    let mut read = 0;
-    for _ in 0..20 {
-        read = ink
-            .traces("ink/big.xml", || {
-                loads += 1;
-                Some(big.clone().into_bytes())
-            })
-            .iter()
-            .map(|t| t.points.len())
-            .sum::<usize>();
+    for path in ["ink/big.xml", "ink/small.xml", "ink/other.xml"] {
+        let load = || {
+            loads += 1;
+            Some(small.as_bytes())
+        };
+        assert_eq!(ink.part_box(path, load, frame), None, "{path}");
     }
-    assert_eq!((loads, ink.parses), (1, 1), "the file is read once");
-    assert_eq!(
-        read,
-        crate::ink::SLIDE_INK_POINTS,
-        "within the slide's points"
-    );
-    // A second file finds the budget spent.
-    let other = ink.traces("ink/other.xml", || {
-        Some(inkml("0 0, 10 10", 0.05).into_bytes())
-    });
-    assert!(other.is_empty());
+    assert_eq!((loads, ink.parses), (0, 2), "a spent budget loads nothing");
 }
 
 /// A slide of twenty canvases naming one ink file larger than the slide's budget reads the
@@ -430,17 +432,8 @@ fn a_slide_of_canvases_naming_one_large_ink_reads_it_once() {
         ..Fixture::default()
     };
     let deck = f.deck();
-    let mut drawings = crate::slide::slide_frame_shapes(&deck, 0).expect("the frames");
-    assert_eq!(drawings.canvas_ink.parses, 1, "the file is read once");
-    let read: usize = drawings
-        .canvas_ink
-        .traces("ink/ink1.xml", || None::<Vec<u8>>)
-        .iter()
-        .map(|t| t.points.len())
-        .sum();
-    assert_eq!(
-        read,
-        crate::ink::SLIDE_INK_POINTS,
-        "within the slide's points"
-    );
+    let drawings = crate::slide::slide_frame_shapes(&deck, 0).expect("the frames");
+    let ink = &drawings.canvas_ink;
+    assert_eq!(ink.parses, 1, "the file is read once");
+    assert_eq!(ink.budget.points, 0, "within the slide's points");
 }

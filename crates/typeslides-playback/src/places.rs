@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use typecore_draw::{Affine, NodeKey, Point};
+use typecore_draw::{Affine, Point};
 
 use crate::SlideTimeline;
 use crate::apply::placed;
@@ -20,20 +20,69 @@ pub struct Places {
 }
 
 impl Places {
-    /// The point of the drawing at rest that stands at `(x, y)` of the slide for what is drawn in
-    /// the groups `within`, the outermost first; `None` when one of them is not shown, or is
-    /// shown without an area.
+    /// The point `(x, y)` of the space the group `key` is drawn in, taken back to the space it is
+    /// drawn in at rest; `None` when it is not shown, or is shown without an area. A point of the
+    /// slide goes back through each group something is drawn in, the outermost first.
     #[must_use]
-    pub fn at_rest(&self, within: &[NodeKey], (x, y): (f64, f64)) -> Option<(f64, f64)> {
-        let mut at = Point::new(x, y);
-        for key in within {
-            match self.groups.get(key.as_str()) {
-                Some(Some(back)) => at = back.apply(at),
-                Some(None) => return None,
-                None => {}
+    pub fn back(&self, key: &str, (x, y): (f64, f64)) -> Option<(f64, f64)> {
+        match self.groups.get(key) {
+            Some(back) => {
+                let at = (*back)?.apply(Point::new(x, y));
+                Some((at.x, at.y))
             }
+            None => Some((x, y)),
         }
-        Some((at.x, at.y))
+    }
+
+    /// The way back from the point `at` of the slide to one element after another.
+    #[must_use]
+    pub fn way_from(&self, at: (f64, f64)) -> WayBack<'_, '_> {
+        WayBack {
+            places: self,
+            at,
+            last: "",
+            groups: Vec::new(),
+        }
+    }
+}
+
+/// A point of the slide taken back to where one element after another is drawn at rest. The groups
+/// an element is drawn in are named by the start of its key, up to each `.`; for elements in the
+/// order of their keys each group is gone through once, however many elements stand in it.
+#[derive(Clone, Debug)]
+pub struct WayBack<'p, 'k> {
+    places: &'p Places,
+    at: (f64, f64),
+    /// The element asked last.
+    last: &'k str,
+    /// The groups it is drawn in and itself: where the key of each ends in its own, and the point
+    /// behind it.
+    groups: Vec<(usize, Option<(f64, f64)>)>,
+}
+
+impl<'k> WayBack<'_, 'k> {
+    /// The point where the element `key` is drawn at rest; `None` when it is not shown.
+    pub fn to(&mut self, key: &'k str) -> Option<(f64, f64)> {
+        let pairs = self.last.bytes().zip(key.bytes());
+        let same = pairs.take_while(|(a, b)| a == b).count();
+        let ends = |end: usize| matches!(key.as_bytes().get(end), None | Some(b'.'));
+        while let Some((end, _)) = self.groups.last()
+            && !(*end <= same && ends(*end))
+        {
+            self.groups.pop();
+        }
+        self.last = key;
+        let (mut from, mut at) = match self.groups.last() {
+            Some((end, at)) => (*end + 1, *at),
+            None => (0, Some(self.at)),
+        };
+        while from <= key.len() {
+            let end = key[from..].find('.').map_or(key.len(), |i| from + i);
+            at = at.and_then(|at| self.places.back(&key[..end], at));
+            self.groups.push((end, at));
+            from = end + 1;
+        }
+        at
     }
 }
 
@@ -66,6 +115,7 @@ impl SlideTimeline {
 
 #[cfg(test)]
 mod tests {
+    use typecore_draw::NodeKey;
     use typeslides_render::paragraph_key;
 
     use super::*;
@@ -78,6 +128,14 @@ mod tests {
             .iter()
             .map(|k| NodeKey::new(*k).expect("a key"))
             .collect()
+    }
+
+    /// The point of the drawing at rest that stands at `at` of the slide for what is drawn in the
+    /// groups `within`, the outermost first.
+    fn at_rest(places: &Places, within: &[NodeKey], at: (f64, f64)) -> Option<(f64, f64)> {
+        within
+            .iter()
+            .try_fold(at, |at, key| places.back(key.as_str(), at))
     }
 
     fn close(found: Option<(f64, f64)>, (x, y): (f64, f64)) -> bool {
@@ -105,7 +163,11 @@ mod tests {
         let key = |spid: &str| timeline.targets()[spid].key.clone();
         let (faded, moved) = (key("2"), key("3"));
         let at = |step, t, of: &str, point| {
-            places(&timeline, &rest, &At::step(step, t)).at_rest(&keys(&[of]), point)
+            at_rest(
+                &places(&timeline, &rest, &At::step(step, t)),
+                &keys(&[of]),
+                point,
+            )
         };
 
         assert_eq!(at(0, 0, &faded, (50.0, 50.0)), None, "not on the slide yet");
@@ -115,7 +177,11 @@ mod tests {
         assert!(close(at(2, 1000, &moved, (370.0, 300.0)), (50.0, 300.0)));
         assert!(close(at(2, 500, &moved, (210.0, 300.0)), (50.0, 300.0)));
         assert_eq!(
-            places(&timeline, &rest, &At::step(0, 0)).at_rest(&keys(&["another"]), (1.0, 2.0)),
+            at_rest(
+                &places(&timeline, &rest, &At::step(0, 0)),
+                &keys(&["another"]),
+                (1.0, 2.0)
+            ),
             Some((1.0, 2.0)),
             "a group no effect touches stands where it is drawn"
         );
@@ -136,11 +202,40 @@ mod tests {
         let shape = timeline.targets()["2"].key.clone();
         let paragraph = |i| paragraph_key(&shape, i);
         let at = |step, i| {
-            places(&timeline, &rest, &At::step(step, 0))
-                .at_rest(&keys(&[&shape, &paragraph(i)]), (10.0, 10.0))
+            let places = places(&timeline, &rest, &At::step(step, 0));
+            at_rest(&places, &keys(&[&shape, &paragraph(i)]), (10.0, 10.0))
         };
         assert_eq!(at(0, 0), Some((10.0, 10.0)));
         assert_eq!(at(0, 1), None);
         assert_eq!(at(1, 1), Some((10.0, 10.0)));
+    }
+
+    #[test]
+    fn the_way_back_to_elements_goes_through_the_groups_they_share_once() {
+        let mut places = Places::default();
+        for (key, x) in [("s/1", 1.0), ("s/1.0", 10.0), ("s/10", 100.0)] {
+            let back = Some(Affine::translate(x, 0.0));
+            places.groups.insert(key.to_owned(), back);
+        }
+        places.groups.insert("s/2".to_owned(), None);
+        let mut way = places.way_from((0.0, 0.0));
+        for (key, x) in [
+            ("s/0", Some(0.0)),
+            ("s/1.0", Some(11.0)),
+            ("s/1.0.4", Some(11.0)),
+            ("s/1.1", Some(1.0)),
+            ("s/1", Some(1.0)),
+            ("s/10", Some(100.0)),
+            ("s/2.0", None),
+            ("s/2", None),
+            ("s/3", Some(0.0)),
+        ] {
+            assert_eq!(way.to(key), x.map(|x| (x, 0.0)), "{key}");
+            assert_eq!(
+                places.way_from((0.0, 0.0)).to(key),
+                x.map(|x| (x, 0.0)),
+                "{key}"
+            );
+        }
     }
 }

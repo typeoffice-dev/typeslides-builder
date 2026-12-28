@@ -103,7 +103,7 @@ pub struct Segment {
     pub slide: usize,
     /// Whether the show passes over it: it is drawn, and time played does not stop at it.
     pub hidden: bool,
-    /// From left to right, without a gap between two of them.
+    /// From left to right, without a gap between two of them, and so in the order of their steps.
     pub pieces: Vec<Piece>,
     /// From where to where the slide itself is drawn: the transition into it comes before, the
     /// wait or the gap to the next slide after.
@@ -233,16 +233,21 @@ impl Segment {
     /// Whether a click nobody recorded ends step `step`.
     #[must_use]
     pub fn waits(&self, step: usize) -> bool {
-        self.pieces
-            .iter()
-            .any(|p| p.step == step && show::breaks(p))
+        self.pieces_of(step).iter().any(show::breaks)
     }
 
     /// The pieces step `step` spends time in.
     fn timed(&self, step: usize) -> impl Iterator<Item = &Piece> {
-        self.pieces.iter().filter(move |p| {
-            p.step == step && !matches!(p.kind, PieceKind::Transition | PieceKind::Pad)
-        })
+        let pieces = self.pieces_of(step).iter();
+        pieces.filter(|p| !matches!(p.kind, PieceKind::Transition | PieceKind::Pad))
+    }
+
+    /// The pieces that belong to step `step`, found without passing those of the steps before it: a
+    /// view played for a while goes over many steps one after another.
+    fn pieces_of(&self, step: usize) -> &[Piece] {
+        let first = self.pieces.partition_point(|p| p.step < step);
+        let rest = &self.pieces[first..];
+        &rest[..rest.partition_point(|p| p.step == step)]
     }
 
     /// Its time before its last wait of no recorded length; `None` when it has no such wait.
@@ -380,6 +385,20 @@ mod tests {
         assert_eq!(segment.passed(2, 1650.0, -650.0), to(2, 1000.0));
         assert_eq!(segment.passed(2, 100.0, -400.0), stopped(2, 0.0));
         assert_eq!(segment.passed(0, 0.0, -10.0), Passed::Left(-10.0));
+    }
+
+    #[test]
+    fn time_played_goes_over_very_many_steps_and_back() {
+        const STEPS: usize = 50_000;
+        let segment = Segment::of_steps(0, vec![(1.0, Some(1.0)); STEPS], &SCALE);
+        assert_eq!(segment.pieces.len(), 2 * STEPS);
+        let to = |step, t| Passed::To { step, t };
+        let last = STEPS - 1;
+        let whole = 2.0 * last as f64;
+        assert_eq!(segment.passed(0, 0.0, whole), to(last, 0.0));
+        assert_eq!(segment.passed(last, 0.0, -whole), to(0, 0.0));
+        let x = segment.x(last, 0.0).expect("a place");
+        assert!((x - whole * 0.24).abs() < 1e-3, "{x}");
     }
 
     #[test]

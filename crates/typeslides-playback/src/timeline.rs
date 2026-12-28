@@ -414,6 +414,12 @@ impl TextRange {
     pub fn id(&self) -> String {
         format!("{}#p{}-{}", self.shape, self.first, self.last)
     }
+
+    /// The paragraphs of `text` it covers.
+    pub fn within(&self, text: &ShapeText) -> Range<usize> {
+        let end = self.last.saturating_add(1).min(text.paragraphs.len());
+        self.first.min(end)..end
+    }
 }
 
 /// Words or letters of the text of shape `shape`, each `(paragraph, unit, index)` the unit's

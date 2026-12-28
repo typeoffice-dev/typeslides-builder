@@ -43,7 +43,7 @@ pub fn transition_into(
 ///
 /// # Errors
 ///
-/// The errors of [`transition_into`] and of [`Redraw::element`].
+/// The errors of [`transition_into`] and of [`crate::Redrawing::element`].
 pub fn transition_into_redrawn(
     deck: &Deck,
     index: usize,

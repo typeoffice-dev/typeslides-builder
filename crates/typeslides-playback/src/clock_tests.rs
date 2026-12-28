@@ -1,16 +1,20 @@
 //! Media (`sound.rs`, `clock.rs`): the media objects and nodes a slide states, the media calls
 //! of its timing, and the clock that plays them on the show clock.
 
+use std::iter;
+use std::sync::Arc;
+
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typeslides_model::deck::{Deck, Slide};
 
+use crate::clock::{MAX_SOUNDS, MAX_VIDEOS};
 use crate::media_length::wav_length_ms;
 use crate::stage_tests::Running;
 use crate::tests::{deck, effect, slide_xml};
 use crate::{
-    At, CallPlace, Cues, Fired, Heard, LONGEST_MS, MediaCall, MediaClock, MediaCue, MediaEvent,
-    MediaKind, MediaSource, PlayerCommand, PlayerId, ShowPlan, SlideSound, SlideTimeline,
-    SoundPlan, TimedCall, TransitionSound, TriggerEvent, narration_end,
+    At, CallPlace, Cues, EffectSound, Fired, Heard, LONGEST_MS, MediaCall, MediaClock, MediaCue,
+    MediaEnds, MediaEvent, MediaKind, MediaObject, MediaSource, PlayerCommand, PlayerId, ShowPlan,
+    SlideSound, SlideTimeline, SoundPlan, TimedCall, TransitionSound, TriggerEvent, narration_end,
 };
 
 /// A video picture `spid` whose media is `rIdM` and whose poster is `rIdP`, with `media`
@@ -260,7 +264,7 @@ pub(crate) fn player(events: &[MediaEvent]) -> Vec<&PlayerCommand> {
         .iter()
         .filter_map(|e| match e {
             MediaEvent::Player(c) => Some(c),
-            MediaEvent::Fired { .. } => None,
+            MediaEvent::Fired { .. } | MediaEvent::GaveWay => None,
         })
         .collect()
 }
@@ -270,7 +274,7 @@ pub(crate) fn fired(events: &[MediaEvent]) -> Vec<&Fired> {
         .iter()
         .filter_map(|e| match e {
             MediaEvent::Fired { fired, .. } => Some(fired),
-            MediaEvent::Player(_) => None,
+            MediaEvent::Player(_) | MediaEvent::GaveWay => None,
         })
         .collect()
 }
@@ -298,7 +302,7 @@ fn a_play_call_starts_at_the_trim_with_the_faded_volume_and_stops_at_the_trimmed
             gain: 0.0,
             looped: false,
             full_screen: false,
-            captions: Vec::new(),
+            captions: Arc::default(),
         }],
         "the file plays from the trim's start, silent at the fade's start"
     );
@@ -521,8 +525,8 @@ fn a_step_the_show_comes_to_late_plays_its_media_from_where_it_has_come() {
         (starts, at)
     };
     assert_eq!(come_to(2000, 5000), (vec![2000.0], vec![2000.0]));
-    // One that has played out by then starts at its end, and stops.
-    assert_eq!(come_to(9500, 10_000), (vec![9000.0], vec![]));
+    // One that has played out by then would start at its end and stop at once: no player is opened.
+    assert_eq!(come_to(9500, 10_000), (vec![], vec![]));
 }
 
 #[test]
@@ -1087,7 +1091,7 @@ fn an_effects_sound_plays_from_the_effects_start_and_a_later_effect_stops_it() {
             gain: 1.0,
             looped: false,
             full_screen: false,
-            captions: Vec::new(),
+            captions: Arc::default(),
         }]
     );
     clock.step(2, 11_000);
@@ -1313,4 +1317,241 @@ fn an_edit_reads_the_sounds_of_the_slides_it_changed() {
     let of: Vec<usize> = plan.sounds().map(|(slide, ..)| slide).collect();
     assert_eq!(of, [2]);
     assert_eq!(plan, SoundPlan::new(&d));
+}
+
+/// A slide whose media are `spids` and whose relationships `sounds` name effect sounds.
+fn slide_sound(spids: &[&str], sounds: &[&str]) -> SlideSound {
+    let mut out = SlideSound::default();
+    let file = |name: &str| MediaSource::Embedded(format!("media/{name}"));
+    for spid in spids {
+        let object = MediaObject {
+            spid: (*spid).to_owned(),
+            kind: MediaKind::Video,
+            source: file(spid),
+            trim: (0.0, 0.0),
+            fade: (0.0, 0.0),
+            bookmarks: Vec::new(),
+            captions: Arc::default(),
+            volume: 1.0,
+            mute: false,
+            slides: 1,
+            shown_when_stopped: true,
+            full_screen: false,
+            plays: Some(1.0),
+            narration: false,
+            ends: MediaEnds::default(),
+        };
+        out.media.insert((*spid).to_owned(), Arc::new(object));
+    }
+    for sound in sounds {
+        let effect = EffectSound {
+            source: file(sound),
+            name: None,
+            looped: false,
+        };
+        out.effect_sounds.insert((*sound).to_owned(), effect);
+    }
+    out
+}
+
+fn call_at(place: CallPlace, at: f64, spid: &str, call: MediaCall) -> TimedCall {
+    TimedCall {
+        place,
+        at,
+        spid: spid.to_owned(),
+        call,
+        length: None,
+    }
+}
+
+/// The players `events` start and the ones they stop, in order.
+fn players(events: &[MediaEvent]) -> (Vec<PlayerId>, Vec<PlayerId>) {
+    let (mut started, mut stopped) = (Vec::new(), Vec::new());
+    for event in events {
+        match event {
+            MediaEvent::Player(PlayerCommand::Start { id, .. }) => started.push(id.clone()),
+            MediaEvent::Player(PlayerCommand::Stop { id }) => stopped.push(id.clone()),
+            _ => {}
+        }
+    }
+    (started, stopped)
+}
+
+/// How often `events` tell that players gave way.
+fn gave_way(events: &[MediaEvent]) -> usize {
+    let told = |event: &&MediaEvent| matches!(event, MediaEvent::GaveWay);
+    events.iter().filter(told).count()
+}
+
+/// Every sound of a step is a file and a player of its own: as many play as may at a time, and
+/// those that give way at once are never opened.
+#[test]
+fn a_step_of_very_many_sounds_opens_no_more_players_than_may_play() {
+    const CALLED: usize = 50_000;
+    let first = CallPlace::Step(0);
+    let mut calls = vec![call_at(first, 0.0, "rId1", MediaCall::Sound); CALLED];
+    calls.push(call_at(CallPlace::Step(1), 0.0, "rId1", MediaCall::Sound));
+    let mut clock = MediaClock::new(false);
+    clock.enter(0, slide_sound(&[], &["rId1"]), calls, 0);
+    clock.step(0, 0);
+    let events = clock.advance(0);
+    let (started, stopped) = players(&events);
+    assert_eq!(started.len(), MAX_SOUNDS);
+    assert_eq!(stopped, []);
+    assert_eq!(gave_way(&events), 1, "told once for all of them");
+    let last = PlayerId::Effect {
+        slide: 0,
+        sound: "rId1".to_owned(),
+        play: CALLED as u64,
+    };
+    assert_eq!(started.last(), Some(&last), "the last ones play");
+    // A sound that played out leaves its place to the next one.
+    clock.ended(&started[0], 10);
+    clock.step(1, 10);
+    let events = clock.advance(10);
+    let (started, stopped) = players(&events);
+    assert_eq!((started.len(), stopped.len()), (1, 0));
+    assert_eq!(gave_way(&events), 0);
+}
+
+/// The media of a slide with `count` videos and as many sounds, each playing for 1000 ms, and the
+/// names of its videos and of its sounds.
+fn wall(count: usize) -> (SlideSound, [Vec<String>; 2]) {
+    let names = ["v", "s"].map(|kind| (0..count).map(|n| format!("{kind}{n:03}")).collect());
+    let [videos, sounds]: &[Vec<String>; 2] = &names;
+    let all: Vec<&str> = videos.iter().chain(sounds).map(String::as_str).collect();
+    let mut sound = slide_sound(&all, &[]);
+    for name in sounds {
+        let medium = sound.media.get_mut(name).expect("a medium");
+        Arc::make_mut(medium).kind = MediaKind::Audio;
+    }
+    (sound, names)
+}
+
+/// The start of the medium `spid`, 1000 ms long, `at` ms into the slide's first step.
+fn start_at(at: f64, spid: &str) -> TimedCall {
+    TimedCall {
+        length: Some(1000.0),
+        ..call_at(CallPlace::Step(0), at, spid, MediaCall::PlayFrom(0.0))
+    }
+}
+
+fn media(spid: &str) -> PlayerId {
+    PlayerId::Media {
+        slide: 0,
+        spid: spid.to_owned(),
+    }
+}
+
+#[test]
+fn past_the_most_videos_the_next_starts_and_the_first_gives_way() {
+    let (sound, [videos, sounds]) = wall(MAX_VIDEOS + 1);
+    let mut calls: Vec<TimedCall> = videos[..MAX_VIDEOS]
+        .iter()
+        .chain(&sounds)
+        .map(|spid| start_at(0.0, spid))
+        .collect();
+    calls.push(start_at(100.0, &videos[MAX_VIDEOS]));
+    let mut clock = MediaClock::new(false);
+    clock.enter(0, sound, calls, 0);
+    clock.step(0, 0);
+    // The sounds take no place of a video.
+    let events = clock.advance(0);
+    let (started, stopped) = players(&events);
+    assert_eq!(started.len(), MAX_VIDEOS + sounds.len());
+    assert_eq!((stopped.len(), gave_way(&events)), (0, 0));
+    let events = clock.advance(100);
+    let (started, stopped) = players(&events);
+    assert_eq!(started, [media(&videos[MAX_VIDEOS])]);
+    assert_eq!(stopped, [media(&videos[0])]);
+    assert_eq!(gave_way(&events), 1);
+    // What waits for the end of the video that gave way comes when its file would have played out.
+    let ended = |events: &[MediaEvent]| {
+        events.iter().any(|event| {
+            matches!(event, MediaEvent::Fired { fired, .. }
+                if fired.spid == videos[0] && fired.event == TriggerEvent::MediaEnded)
+        })
+    };
+    assert!(!ended(&events));
+    assert!(!ended(&clock.advance(999)));
+    assert!(ended(&clock.advance(1000)));
+}
+
+#[test]
+fn past_the_most_sounds_the_first_sound_gives_way_and_no_video() {
+    let (sound, [videos, sounds]) = wall(MAX_SOUNDS + 1);
+    let calls = iter::once(start_at(0.0, &videos[0]))
+        .chain(sounds.iter().map(|spid| start_at(1.0, spid)))
+        .collect();
+    let mut clock = MediaClock::new(false);
+    clock.enter(0, sound, calls, 0);
+    clock.step(0, 0);
+    clock.advance(0);
+    let events = clock.advance(1);
+    let (started, stopped) = players(&events);
+    assert_eq!(started.len(), MAX_SOUNDS);
+    // The first sound gave way before the player opened it.
+    assert!(!started.contains(&media(&sounds[0])));
+    assert_eq!((stopped, gave_way(&events)), (Vec::new(), 1));
+}
+
+/// A medium started again and again between two frames opens one player, at the last start.
+#[test]
+fn a_medium_started_again_before_a_frame_is_opened_once() {
+    let calls = (0..1000)
+        .map(|n| {
+            let from = MediaCall::PlayFrom(f64::from(n));
+            call_at(CallPlace::Step(0), 0.0, "4", from)
+        })
+        .collect();
+    let mut clock = MediaClock::new(false);
+    clock.enter(0, slide_sound(&["4"], &[]), calls, 0);
+    clock.step(0, 0);
+    let events = clock.advance(0);
+    let commands: Vec<&PlayerCommand> = events
+        .iter()
+        .filter_map(|event| match event {
+            MediaEvent::Player(command) => Some(command),
+            MediaEvent::Fired { .. } | MediaEvent::GaveWay => None,
+        })
+        .collect();
+    assert!(
+        matches!(commands[..], [PlayerCommand::Start { from, .. }] if *from == 999.0),
+        "{commands:?}"
+    );
+    // One that plays already is stopped once before it starts again.
+    clock.step(0, 50);
+    let (started, stopped) = players(&clock.advance(50));
+    assert_eq!((started.len(), stopped.len()), (1, 1));
+}
+
+/// Each step plays its own calls, whatever the order the slide lists them in, and a command that
+/// states no length takes the first one a play of its medium states.
+#[test]
+fn a_step_plays_its_own_calls_in_the_order_the_slide_lists_them() {
+    let step = CallPlace::Step;
+    let mut calls = vec![
+        call_at(step(1), 0.0, "4", MediaCall::TogglePause),
+        call_at(CallPlace::Slide, 0.0, "6", MediaCall::PlayFrom(0.0)),
+        call_at(step(0), 0.0, "5", MediaCall::PlayFrom(0.0)),
+        call_at(step(1), 0.0, "5", MediaCall::Pause),
+        call_at(step(2), 0.0, "4", MediaCall::PlayFrom(0.0)),
+        call_at(step(3), 0.0, "4", MediaCall::PlayFrom(0.0)),
+    ];
+    calls[4].length = Some(4000.0);
+    calls[5].length = Some(9000.0);
+    let mut clock = MediaClock::new(false);
+    clock.enter(0, slide_sound(&["4", "5", "6"], &[]), calls, 0);
+    clock.step(0, 0);
+    let media = |spid: &str| PlayerId::Media {
+        slide: 0,
+        spid: spid.to_owned(),
+    };
+    assert_eq!(players(&clock.advance(0)).0, [media("5"), media("6")]);
+    clock.step(1, 10);
+    assert_eq!(players(&clock.advance(10)).0, [media("4")]);
+    let states = clock.states(10);
+    let state = |spid: &str| states.iter().find(|s| s.id == media(spid)).expect("plays");
+    assert_eq!(state("4").span, (0.0, Some(4000.0)));
+    assert!(state("5").paused);
 }

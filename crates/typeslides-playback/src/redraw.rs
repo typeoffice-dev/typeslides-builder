@@ -4,6 +4,7 @@
 //! takes the place of the one drawn at rest. A word, a letter or a range of paragraphs whose
 //! colour changes is drawn so within its element's drawing.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::mem;
 use std::ops::Range;
@@ -15,28 +16,38 @@ use typecore_font::FontFace;
 use typecore_text::units::TextUnit;
 use typeslides_model::deck::Deck;
 use typeslides_render::{
-    ElementStyle, FormatPart, RenderOptions, TextAt, TextFormat, render_element,
+    ElementStyle, FormatPart, RenderOptions, SlideElements, TextAt, TextFormat,
 };
 
 use crate::Frame;
-use crate::colour::{ColourStep, colour};
+use crate::colour::{Acting, ColourStep, colour};
 use crate::error::{PlaybackError, Skipped};
 use crate::graphic::GraphicTarget;
 use crate::state::{SlideState, Style};
-use crate::targets::{Target, is_piece};
-use crate::timeline::{TextRange, Timeline, UnitTarget};
+use crate::targets::{ShapeText, Target, is_piece};
+use crate::timeline::{Timeline, UnitTarget};
 use typecore_render::merge::{absorb, replaced};
 
-/// What draws an element of a slide again in another style: the slide's deck, fonts and
-/// drawing options, which only the caller holds.
+/// What draws elements of a slide again in other styles: the slide's deck, fonts and drawing
+/// options, which only the caller holds.
 pub trait Redraw {
+    /// Begins the elements of one position, which take together what one page may.
+    fn begin(&self) -> Box<dyn Redrawing + '_>;
+}
+
+/// The elements of a slide drawn again for one position ([`Redraw::begin`]).
+pub trait Redrawing {
     /// The element keyed `key` drawn in `style`, alone, with the drawing options the slide at
-    /// rest was drawn with ([`render_element`]); `None` when it draws nothing.
+    /// rest was drawn with ([`SlideElements::draw`]); `None` when it draws nothing.
     ///
     /// # Errors
     ///
     /// [`PlaybackError::Render`] when the renderer refuses the element.
-    fn element(&self, key: &str, style: &ElementStyle<'_>) -> Result<Option<Frame>, PlaybackError>;
+    fn element(
+        &mut self,
+        key: &str,
+        style: &ElementStyle<'_>,
+    ) -> Result<Option<Frame>, PlaybackError>;
 }
 
 /// The slide at `index` of `deck` drawn again with `options`, the options its slide at rest
@@ -49,9 +60,18 @@ pub struct SlideRedraw<'a> {
 }
 
 impl Redraw for SlideRedraw<'_> {
-    fn element(&self, key: &str, style: &ElementStyle<'_>) -> Result<Option<Frame>, PlaybackError> {
-        let drawn = render_element(self.deck, self.index, key, style, &self.options)
-            .map_err(PlaybackError::Render)?;
+    fn begin(&self) -> Box<dyn Redrawing + '_> {
+        Box::new(SlideElements::new(self.deck, self.index, &self.options))
+    }
+}
+
+impl Redrawing for SlideElements<'_> {
+    fn element(
+        &mut self,
+        key: &str,
+        style: &ElementStyle<'_>,
+    ) -> Result<Option<Frame>, PlaybackError> {
+        let drawn = self.draw(key, style).map_err(PlaybackError::Render)?;
         Ok(drawn.map(Frame::at_rest))
     }
 }
@@ -70,16 +90,15 @@ struct Styled<'s> {
     /// What an effect on the shape's background gives its fill and its line. Its words are none
     /// of the background's.
     background: Option<&'s Style>,
-    parts: Vec<(Part, &'s Style)>,
+    colours: PartColours<'s>,
     /// The parts of the text in a format of their own.
     formats: Vec<FormatPart<'s>>,
 }
 
 /// A part of an element's text.
-enum Part {
-    Paragraphs(usize, usize),
-    /// Runs of units, `(paragraph, unit, indices)`.
-    Units(Vec<(usize, TextUnit, Range<usize>)>),
+enum Part<'t> {
+    Paragraphs(Range<usize>),
+    Units(&'t UnitTarget),
 }
 
 impl<'s> Styled<'s> {
@@ -97,24 +116,88 @@ impl<'s> Styled<'s> {
     }
 }
 
-impl Part {
-    fn covers(&self, at: TextAt) -> bool {
-        match self {
-            Self::Paragraphs(first, last) => (*first..=*last).contains(&at.paragraph),
-            Self::Units(units) => units.iter().any(|(paragraph, unit, indices)| {
-                *paragraph == at.paragraph
-                    && match unit {
-                        TextUnit::Word => at.word.is_some_and(|w| indices.contains(&w)),
-                        TextUnit::Letter => at.letter.is_some_and(|l| indices.contains(&l)),
-                    }
-            }),
+/// A style and its place among all that change parts of one element's text: the later one is over
+/// the earlier.
+type Over<'s> = (usize, &'s Style);
+
+/// The styles that change the text's colour in parts of one element, by the paragraph and by the
+/// word or letter, `(paragraph, unit, index)`. They hold each style once for every group of the
+/// parts it is on, which a position has a number of ([`MAX_GROUPS`]).
+///
+/// [`MAX_GROUPS`]: crate::targets::MAX_GROUPS
+#[derive(Default)]
+struct PartColours<'s> {
+    placed: usize,
+    paragraphs: BTreeMap<usize, Vec<Over<'s>>>,
+    units: BTreeMap<(usize, TextUnit, usize), Vec<Over<'s>>>,
+}
+
+impl<'s> PartColours<'s> {
+    fn add(&mut self, part: &Part<'_>, style: &'s Style) {
+        let over = (self.placed, style);
+        self.placed += 1;
+        match part {
+            Part::Paragraphs(paragraphs) => {
+                for paragraph in paragraphs.clone() {
+                    self.paragraphs.entry(paragraph).or_default().push(over);
+                }
+            }
+            Part::Units(target) => {
+                for unit in target.each() {
+                    self.units.entry(unit).or_default().push(over);
+                }
+            }
         }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.placed == 0
+    }
+
+    /// The changes that act on the text at `at`, over `own`, and whether they are all there are
+    /// ([`Acting`]).
+    fn acting(&self, at: TextAt, own: &'s [ColourStep]) -> (Acting<'s>, bool) {
+        let unit = |unit: TextUnit, index: Option<usize>| {
+            let styles = self.units.get(&(at.paragraph, unit, index?))?;
+            Some(styles.as_slice())
+        };
+        let mut left = [
+            self.paragraphs.get(&at.paragraph).map(Vec::as_slice),
+            unit(TextUnit::Word, at.word),
+            unit(TextUnit::Letter, at.letter),
+        ]
+        .map(Option::unwrap_or_default);
+        let mut acting = Acting::default();
+        while let Some(last) = left
+            .iter_mut()
+            .filter(|styles| !styles.is_empty())
+            .max_by_key(|styles| styles.last().map(|over| over.0))
+        {
+            let Some(((_, style), rest)) = last.split_last() else {
+                break;
+            };
+            *last = rest;
+            if !acting.before(&style.text) {
+                return (acting, false);
+            }
+            if acting.is_whole() {
+                return (acting, true);
+            }
+        }
+        let whole = acting.before(own);
+        (acting, whole)
     }
 }
 
-/// What `redrawn` gives: the list drawn again (none when nothing changes) and the elements left
-/// out.
-pub(crate) type Redrawn = (Option<DisplayList>, Vec<Skipped>);
+/// What [`redrawn`] gives.
+pub(crate) struct Redrawn {
+    /// The list drawn again; `None` when nothing changes.
+    pub list: Option<DisplayList>,
+    /// The elements left as they rest.
+    pub skipped: Vec<Skipped>,
+    /// Whether every change of a colour acts on it.
+    pub whole: bool,
+}
 
 /// `list` (the slide at rest's, with `faces`) with each element whose colours or text format
 /// `state` changes drawn again by `redraw`.
@@ -143,62 +226,68 @@ pub(crate) fn redrawn(
             styled.background = Some(&shape.style);
             continue;
         }
+        let text = |shape: &str| timeline.texts.get(shape);
         let part = match (timeline.ranges.get(id), timeline.units.get(id)) {
-            (Some(TextRange { first, last, .. }), _) => Some(Part::Paragraphs(*first, *last)),
-            (None, Some(UnitTarget { units, .. })) => Some(Part::Units(units.clone())),
-            (None, None) => None,
-        };
-        match part {
-            None => styled.own = Some(&shape.style),
-            Some(part) => {
-                // A fill or line change on part of a shape's text changes nothing: PowerPoint
-                // 16.114 paints neither the shape nor the letters for it (measured with
-                // testing/powerpoint-probes/text-range-colour).
-                let s = &shape.style;
-                if s.formats_text() {
-                    let format = TextFormat {
-                        bold: s.bold,
-                        italic: s.italic,
-                        underline: s.underline,
-                        size: s.size,
-                        family: s.family.as_deref(),
-                    };
-                    styled
-                        .formats
-                        .extend(part_chars(&part, timeline, id).into_iter().map(
-                            |(paragraph, chars)| FormatPart {
-                                paragraph,
-                                chars,
-                                format,
-                            },
-                        ));
-                }
-                if !s.text.is_empty() {
-                    styled.parts.push((part, s));
-                }
+            (Some(range), _) => {
+                text(&range.shape).map(|text| (Part::Paragraphs(range.within(text)), text))
             }
+            (None, Some(units)) => text(&units.shape).map(|text| (Part::Units(units), text)),
+            (None, None) => {
+                styled.own = Some(&shape.style);
+                continue;
+            }
+        };
+        let Some((part, text)) = part else {
+            continue;
+        };
+        // A fill or line change on part of a shape's text changes nothing: PowerPoint
+        // 16.114 paints neither the shape nor the letters for it (measured with
+        // testing/powerpoint-probes/text-range-colour).
+        let s = &shape.style;
+        if s.formats_text() {
+            let format = TextFormat {
+                bold: s.bold,
+                italic: s.italic,
+                underline: s.underline,
+                size: s.size,
+                family: s.family.as_deref(),
+            };
+            let chars = part_chars(&part, text);
+            styled
+                .formats
+                .extend(chars.into_iter().map(|(paragraph, chars)| FormatPart {
+                    paragraph,
+                    chars,
+                    format,
+                }));
+        }
+        if !s.text.is_empty() {
+            styled.colours.add(&part, s);
         }
     }
     if elements.is_empty() {
-        return Ok((None, skipped));
+        return Ok(Redrawn {
+            list: None,
+            skipped,
+            whole: true,
+        });
     }
     let mut out = list.clone();
     let mut drawn: BTreeMap<String, Vec<Item>> = BTreeMap::new();
+    let mut redrawing = redraw.begin();
+    let whole = Cell::new(true);
     for (key, styled) in &elements {
         let own = styled.own;
         let text = |at: TextAt, c: ResolvedColor| {
-            let mut c = own.map_or(c, |s| colour(&s.text, c));
-            for (part, s) in &styled.parts {
-                if part.covers(at) {
-                    c = colour(&s.text, c);
-                }
-            }
-            c
+            let own = own.map_or(&[][..], |s| &s.text[..]);
+            let (acting, all) = styled.colours.acting(at, own);
+            whole.set(whole.get() && all);
+            acting.colour(c)
         };
         let (fill, line) = (styled.steps(|s| &s.fill), styled.steps(|s| &s.line));
         let fill = (!fill.is_empty()).then(|| recolour(&fill));
         let line = (!line.is_empty()).then(|| recolour(&line));
-        let colours_text = own.is_some_and(|s| !s.text.is_empty()) || !styled.parts.is_empty();
+        let colours_text = own.is_some_and(|s| !s.text.is_empty()) || !styled.colours.is_empty();
         let style = ElementStyle {
             fill: fill
                 .as_ref()
@@ -221,7 +310,7 @@ pub(crate) fn redrawn(
         };
         // An element that cannot be drawn again in the position's colours or text format stays
         // as it rests; the rest of the slide is drawn.
-        let items = redraw.element(key, &style).and_then(|frame| {
+        let items = redrawing.element(key, &style).and_then(|frame| {
             frame
                 .map(|f| absorb(&mut out, faces, &f.list, &f.faces, None))
                 .transpose()
@@ -239,58 +328,164 @@ pub(crate) fn redrawn(
         }
     }
     out.items = replaced(mem::take(&mut out.items), &mut drawn);
-    Ok((Some(out), skipped))
+    Ok(Redrawn {
+        list: Some(out),
+        skipped,
+        whole: whole.get(),
+    })
 }
 
-/// The paragraphs and characters `part` (the part of a shape's text the target `id` names)
-/// covers: a range of paragraphs whole, a word's or a letter's characters.
-fn part_chars(part: &Part, timeline: &Timeline, id: &str) -> Vec<(usize, (usize, usize))> {
+/// The paragraphs and characters `part` of `text` covers: a range of paragraphs whole, a word's or
+/// a letter's characters.
+fn part_chars(part: &Part<'_>, text: &ShapeText) -> Vec<(usize, (usize, usize))> {
     match part {
-        Part::Paragraphs(first, last) => {
-            // A range never covers more paragraphs than the shape's text holds.
-            let shape = timeline.ranges.get(id).map(|r| r.shape.as_str());
-            let count = shape
-                .and_then(|s| timeline.texts.get(s))
-                .map_or(0, |t| t.paragraphs.len());
-            (*first..=(*last).min(count.saturating_sub(1)))
-                .filter(|_| count > 0)
-                .map(|p| (p, (0, usize::MAX)))
-                .collect()
-        }
-        Part::Units(units) => {
-            let Some(text) = timeline
-                .units
-                .get(id)
-                .and_then(|u| timeline.texts.get(&u.shape))
-            else {
-                return Vec::new();
-            };
-            // A letter's format runs over the white space after it, as a word's does:
-            // PowerPoint 16.114 underlined the space between two letters underlined by letter
-            // (`testing/vrt/cases/playback-iterated`).
-            units
-                .iter()
-                .flat_map(|(paragraph, unit, indices)| {
-                    indices.clone().map(move |index| (*paragraph, *unit, index))
-                })
-                .filter_map(|(paragraph, unit, index)| {
-                    let units = text.paragraphs.get(paragraph)?;
-                    let range = units.of(unit).get(index)?;
-                    let end = match unit {
-                        TextUnit::Letter => units
-                            .letters
-                            .get(index + 1)
-                            .map_or(units.chars, |next| next.start),
-                        TextUnit::Word => range.end,
-                    };
-                    Some((paragraph, (range.start, end)))
-                })
-                .collect()
-        }
+        Part::Paragraphs(paragraphs) => paragraphs.clone().map(|p| (p, (0, usize::MAX))).collect(),
+        // A letter's format runs over the white space after it, as a word's does:
+        // PowerPoint 16.114 underlined the space between two letters underlined by letter
+        // (`testing/vrt/cases/playback-iterated`).
+        Part::Units(target) => target
+            .each()
+            .filter_map(|(paragraph, unit, index)| {
+                let units = text.paragraphs.get(paragraph)?;
+                let range = units.of(unit).get(index)?;
+                let end = match unit {
+                    TextUnit::Letter => units
+                        .letters
+                        .get(index + 1)
+                        .map_or(units.chars, |next| next.start),
+                    TextUnit::Word => range.end,
+                };
+                Some((paragraph, (range.start, end)))
+            })
+            .collect(),
     }
 }
 
 /// The colour `steps` make of the one a part rests in.
 fn recolour(steps: &[ColourStep]) -> impl Fn(ResolvedColor) -> ResolvedColor + '_ {
     move |c| colour(steps, c)
+}
+
+#[cfg(test)]
+mod tests {
+    use typecore_color::Rgb;
+
+    use super::*;
+    use crate::colour::{ColourBy, ColourSpace, MAX_STEPS};
+    use crate::timeline::Copies;
+
+    fn grey(value: u8) -> ResolvedColor {
+        ResolvedColor {
+            rgb: Rgb::new(value, value, value),
+            alpha: 1.0,
+        }
+    }
+
+    fn setting(value: u8) -> Style {
+        Style {
+            text: vec![ColourStep::Set(grey(value))],
+            ..Style::default()
+        }
+    }
+
+    /// Adds `red` of 255 to what lies beneath.
+    fn adding(red: f64) -> ColourStep {
+        ColourStep::By {
+            by: ColourBy::Rgb([red / 255.0, 0.0, 0.0]),
+            space: ColourSpace::Rgb { reversed: false },
+            progress: 1.0,
+        }
+    }
+
+    fn unit(unit: TextUnit, indices: Range<usize>) -> UnitTarget {
+        UnitTarget {
+            shape: "2".into(),
+            units: vec![(1, unit, indices)],
+            by_line: false,
+            named: Copies::default(),
+        }
+    }
+
+    const AT: TextAt = TextAt {
+        paragraph: 1,
+        word: Some(2),
+        letter: Some(7),
+    };
+
+    /// Of a paragraph, a word and a letter over one another the last added is on top, whichever of
+    /// them it is.
+    #[test]
+    fn the_last_part_added_colours_the_letter_it_shares() {
+        let styles = [setting(10), setting(20), setting(30)];
+        let word = unit(TextUnit::Word, 2..3);
+        let letter = unit(TextUnit::Letter, 0..8);
+        let part = |k: usize| match k {
+            0 => Part::Paragraphs(0..2),
+            1 => Part::Units(&word),
+            _ => Part::Units(&letter),
+        };
+        for order in [[0, 1, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1]] {
+            let mut colours = PartColours::default();
+            for k in order {
+                colours.add(&part(k), &styles[k]);
+            }
+            let shown = |at: TextAt| {
+                let (acting, whole) = colours.acting(at, &[]);
+                assert!(whole);
+                acting.colour(grey(0))
+            };
+            let ResolvedColor { rgb: top, .. } = grey(10 * (order[2] as u8 + 1));
+            assert_eq!(shown(AT).rgb, top, "{order:?}");
+            let aside = TextAt {
+                word: Some(3),
+                letter: Some(9),
+                ..AT
+            };
+            assert_eq!(shown(aside), grey(10), "the paragraph alone");
+            let elsewhere = TextAt { paragraph: 5, ..AT };
+            assert_eq!(shown(elsewhere), grey(0));
+        }
+    }
+
+    /// Changes that build on one another act in the order they were added, and past the most a
+    /// colour passes through the earliest do not, which is told.
+    #[test]
+    fn changes_that_build_on_one_another_act_up_to_their_most() {
+        let style = Style {
+            text: vec![adding(1.0)],
+            ..Style::default()
+        };
+        let own = [ColourStep::Set(grey(100))];
+        for (parts, whole) in [(MAX_STEPS - 1, true), (MAX_STEPS, false)] {
+            let mut colours = PartColours::default();
+            for _ in 0..parts {
+                colours.add(&Part::Paragraphs(0..2), &style);
+            }
+            let (acting, all) = colours.acting(AT, &own);
+            assert_eq!(all, whole, "{parts}");
+            let beneath = if whole { 100 } else { 0 };
+            let red = acting.colour(grey(0)).rgb.r;
+            assert_eq!(usize::from(red), beneath + parts);
+        }
+    }
+
+    /// A colour set over very many changes is all that acts.
+    #[test]
+    fn a_colour_set_on_top_leaves_those_beneath_aside() {
+        let (building, set) = (
+            Style {
+                text: vec![adding(1.0); MAX_STEPS],
+                ..Style::default()
+            },
+            setting(50),
+        );
+        let mut colours = PartColours::default();
+        for _ in 0..100 {
+            colours.add(&Part::Paragraphs(0..2), &building);
+        }
+        colours.add(&Part::Paragraphs(1..2), &set);
+        let (acting, whole) = colours.acting(AT, &[]);
+        assert!(whole);
+        assert_eq!(acting.colour(grey(0)), grey(50));
+    }
 }

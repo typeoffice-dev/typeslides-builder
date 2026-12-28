@@ -3,9 +3,8 @@
 //! text units.
 
 use std::f64::consts::PI;
-use std::time::Instant;
 
-use typecore_draw::{Affine, Rect};
+use typecore_draw::{Affine, DisplayList, Rect};
 use typecore_text::units::TextUnit;
 use typeslides_model::deck::Deck;
 use typeslides_render::{
@@ -13,9 +12,9 @@ use typeslides_render::{
 };
 
 use crate::paragraph_tests::{text_box, with_fonts};
-use crate::targets::{BoxIndex, Rest, Target, pieces, unit_targets};
-use crate::tests::{deck, holds, slide_xml, timing};
-use crate::timeline::{Copies, MAX_COPIES, UnitTarget};
+use crate::targets::{Groups, MAX_GROUPS, Rest, Target, pieces};
+use crate::tests::{deck, effect, holds, show_to, slide_xml, timing};
+use crate::timeline::{Copies, MAX_COPIES, TextRange, UnitTarget};
 use crate::{At, Frame, SlideTimeline, play};
 
 /// The slide at `index` drawn at rest as its timeline asks, with the app font set.
@@ -185,8 +184,13 @@ fn turned_often(lines: usize, turns: usize, ranges: &[(u32, u32)]) -> (SlideTime
             ));
         }
     }
+    in_one_effect(lines, &turn)
+}
+
+/// The behaviours `behaviours` of one effect on a click, over `lines` paragraphs of a letter.
+fn in_one_effect(lines: usize, behaviours: &str) -> (SlideTimeline, Frame) {
     let effect = format!(
-        r#"<p:par><p:cTn id="10" presetID="8" presetClass="emph" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{turn}</p:childTnLst></p:cTn></p:par>"#
+        r#"<p:par><p:cTn id="10" presetID="8" presetClass="emph" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{behaviours}</p:childTnLst></p:cTn></p:par>"#
     );
     let d = slide(&vec!["a"; lines], &effect);
     let tl = SlideTimeline::read(&d, 0).expect("reads");
@@ -230,6 +234,26 @@ fn many_effects_on_ranges_of_many_lines_play_on_a_bounded_number_of_pieces() {
     let (each, plays) = pieces_of(&tl, &frame);
     assert_eq!(each, [200, 1]);
     assert!(plays <= MAX_COPIES, "{plays}");
+}
+
+/// Every position goes through the values of a behaviour once for each line it plays on.
+#[test]
+fn an_effect_of_many_values_plays_on_its_lines_within_the_values_of_the_copies() {
+    let moved = |values: usize| {
+        let values: String = (0..values)
+            .map(|i| format!(r#"<p:tav tm="{i}"><p:val><p:fltVal val="{i}"/></p:val></p:tav>"#))
+            .collect();
+        in_one_effect(
+            200,
+            &format!(
+                r#"<p:anim calcmode="lin" valueType="num"><p:cBhvr><p:cTn id="11" dur="1000" fill="hold"/><p:tgtEl><p:spTgt spid="2"><p:txEl><p:charRg st="0" end="400"/></p:txEl></p:spTgt></p:tgtEl><p:attrNameLst><p:attrName>style.rotation</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst>{values}</p:tavLst></p:anim>"#
+            ),
+        )
+    };
+    let (tl, frame) = moved(100);
+    assert_eq!(pieces_of(&tl, &frame), (vec![200], 200));
+    let (tl, frame) = moved(6_000);
+    assert_eq!(pieces_of(&tl, &frame), (vec![1], 1));
 }
 
 #[test]
@@ -383,25 +407,37 @@ fn the_copies_of_a_slides_iterates_are_bounded_together() {
     assert!(tl.unplayed().iter().any(|u| u.what.contains("more units")));
 }
 
-#[test]
-fn units_are_found_by_lookup_not_by_scanning_every_box() {
-    // A body of 40000 letters, each its own box: a scan per letter would compare 1.6e9 boxes.
-    let count = 40_000;
-    let boxes: Vec<TextRangeBox> = (0..count)
-        .map(|i| TextRangeBox {
-            shape: "s/0".into(),
-            paragraph: 0,
-            key: format!("s/0#p0l{i}"),
-            frame: Rect::new(i as f64, 0.0, 1.0, 1.0),
-            to_page: Affine::IDENTITY,
-            unit: Some(TextUnitPlace {
-                unit: TextUnit::Letter,
-                index: i,
-                part: 0,
-            }),
-        })
-        .collect();
-    let shape = Target {
+/// A frame that draws `boxes`.
+fn drawing(boxes: Vec<TextRangeBox>) -> Frame {
+    Frame {
+        list: DisplayList::new(1.0, 1.0).expect("a list"),
+        faces: Vec::new(),
+        text_ranges: boxes,
+        graphic_parts: Vec::new(),
+    }
+}
+
+/// The box of paragraph `paragraph` of the shape `s/0`, or of its letter `letter`.
+fn text_box_of(paragraph: usize, letter: Option<usize>) -> TextRangeBox {
+    TextRangeBox {
+        shape: "s/0".into(),
+        paragraph,
+        key: match letter {
+            Some(letter) => format!("s/0#p{paragraph}l{letter}"),
+            None => format!("s/0#p{paragraph}"),
+        },
+        frame: Rect::new(letter.unwrap_or(0) as f64, paragraph as f64, 1.0, 1.0),
+        to_page: Affine::IDENTITY,
+        unit: letter.map(|index| TextUnitPlace {
+            unit: TextUnit::Letter,
+            index,
+            part: 0,
+        }),
+    }
+}
+
+fn shape_drawn() -> Target {
+    Target {
         key: "s/0".into(),
         parts: Vec::new(),
         rest: Rest {
@@ -411,22 +447,57 @@ fn units_are_found_by_lookup_not_by_scanning_every_box() {
             h: 1.0,
             rot: 0.0,
         },
-    };
-    let started = Instant::now();
-    let index = BoxIndex::of(&boxes);
-    for i in 0..count {
+    }
+}
+
+#[test]
+fn each_unit_is_found_by_its_place() {
+    const COUNT: usize = 40_000;
+    let frame = drawing((0..COUNT).map(|i| text_box_of(0, Some(i))).collect());
+    let mut groups = Groups::of(frame.parts());
+    for i in 0..COUNT {
         let unit = UnitTarget {
             shape: "2".into(),
             units: vec![(0, TextUnit::Letter, i..i + 1)],
             by_line: false,
             named: Copies::default(),
         };
-        let found = unit_targets(&unit, &shape, &index);
-        assert_eq!(found.len(), 1);
-        assert_eq!(found[0].key, format!("s/0#p0l{i}"));
+        let found = groups.units(&unit, &shape_drawn());
+        assert!(!found.as_one);
+        assert_eq!(found.targets.len(), 1);
+        assert_eq!(found.targets[0].key, format!("s/0#p0l{i}"));
     }
-    let elapsed = started.elapsed();
-    assert!(elapsed.as_secs() < 5, "{elapsed:?} for {count} lookups");
+}
+
+/// Ranges that lie one over another each cover the paragraphs they share: they are found until
+/// they come to the most groups a position draws.
+#[test]
+fn ranges_over_the_same_paragraphs_come_out_of_one_amount() {
+    const HELD: usize = 1000;
+    let range = |first: usize, last: usize| TextRange {
+        shape: "2".into(),
+        first,
+        last,
+    };
+    let frame = drawing((0..HELD).map(|p| text_box_of(p, None)).collect());
+    let mut groups = Groups::of(frame.parts());
+    let whole = range(0, usize::MAX);
+    for _ in 0..MAX_GROUPS / HELD {
+        let found = groups.range(&whole, &shape_drawn()).expect("found");
+        assert_eq!(found.parts.len(), HELD - 1);
+    }
+    assert!(!groups.spent());
+    assert_eq!(groups.range(&whole, &shape_drawn()), None);
+    assert!(groups.spent());
+    assert_eq!(groups.range(&range(0, 0), &shape_drawn()), None);
+
+    // A drawing that holds none of them takes nothing.
+    let empty = drawing(Vec::new());
+    let mut groups = Groups::of(empty.parts());
+    for _ in 0..=MAX_GROUPS / HELD {
+        assert_eq!(groups.range(&whole, &shape_drawn()), None);
+    }
+    assert!(!groups.spent());
 }
 
 /// An effect over two words, played word by word 300 ms apart with each word's play 600 ms,
@@ -490,17 +561,19 @@ fn an_iterated_effect_removing_its_values_removes_them_when_its_last_unit_ends()
     assert!(!coloured(950), "gone once the last word has ended");
 }
 
+/// An entrance of the characters `st` to `end` of shape 2's text.
+fn show(id: u32, st: u32, end: u32) -> String {
+    format!(
+        r#"<p:par><p:cTn id="{id}" presetID="1" presetClass="entr" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:set><p:cBhvr><p:cTn id="{}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="2"><p:txEl><p:charRg st="{st}" end="{end}"/></p:txEl></p:spTgt></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set></p:childTnLst></p:cTn></p:par>"#,
+        id + 1
+    )
+}
+
 #[test]
 fn character_ranges_count_their_letters_against_the_copies_bound() {
     // Two ranges of 20000 letters each: the first is drawn letter by letter, the second would
     // pass the bound of 32768 and is reported.
     let letters = "a".repeat(40_000);
-    let show = |id: u32, st: u32, end: u32| {
-        format!(
-            r#"<p:par><p:cTn id="{id}" presetID="1" presetClass="entr" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:set><p:cBhvr><p:cTn id="{}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="2"><p:txEl><p:charRg st="{st}" end="{end}"/></p:txEl></p:spTgt></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set></p:childTnLst></p:cTn></p:par>"#,
-            id + 1
-        )
-    };
     let d = deck(&[slide_xml(
         &text_box(2, &[letters.as_str()]),
         "308080",
@@ -523,4 +596,33 @@ fn character_ranges_count_their_letters_against_the_copies_bound() {
         units.values().map(|u| u.each().count()).sum::<usize>(),
         20_000
     );
+}
+
+/// A slide whose effects name more paragraphs than a position draws apart plays the ones found and
+/// reports the rest once.
+#[test]
+fn a_position_past_the_groups_it_draws_reports_it_once() {
+    const PARAGRAPHS: usize = 700;
+    let lines = ["a"; PARAGRAPHS];
+    let whole = PARAGRAPHS - 1;
+    let shown = |ranges: usize| {
+        let sets: String = (0..ranges)
+            .map(|k| {
+                let target = format!(
+                    r#"<p:spTgt spid="2"><p:txEl><p:pRg st="0" end="{}"/></p:txEl></p:spTgt>"#,
+                    whole + k
+                );
+                show_to(20 + k as u32, &format!("<p:tgtEl>{target}</p:tgtEl>"))
+            })
+            .collect();
+        let d = slide(&lines, &effect(10, 1, "entr", "clickEffect", &sets));
+        let tl = SlideTimeline::read(&d, 0).expect("reads");
+        let state = tl.state_in(&rest(&d, 0, &tl), &At::step(1, 1));
+        let reports = state.approximated.iter();
+        reports
+            .filter(|u| u.what.contains("draws apart at a time"))
+            .count()
+    };
+    assert_eq!(shown(9), 0);
+    assert_eq!(shown(MAX_GROUPS / PARAGRAPHS + 1), 1);
 }

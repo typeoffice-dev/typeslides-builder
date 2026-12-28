@@ -1,9 +1,20 @@
 //! The morph transition drawn by the rules measured on PowerPoint 16.114's movie of the
 //! `playback-morph` deck (`testing/vrt/cases/playback-morph`).
 
+use typecore_alloc_count::{Counting, bytes_asked, measuring};
+use typecore_color::{ResolvedColor, Rgb};
+use typecore_draw::{DisplayList, Fill, FillRule, Group, Item, Paint, Path, PathItem, Rect};
+use typecore_ooxml::MAX_NESTED;
+
+use crate::morph::morph;
 use crate::morph::pair::{Element, Kind, Mirrored, pairs};
 use crate::tests::{deck, raster, rest, slide_xml};
-use crate::{Rest, SlidePicture, SlideTimeline, transition_into};
+use crate::transition::MorphOption;
+use crate::{Frame, Rest, SlidePicture, SlideTimeline, transition_into};
+
+// The bytes one test below reads are those of the whole process.
+#[global_allocator]
+static ALLOCATOR: Counting = Counting;
 
 /// A box `name` at `(x, y, w, h)` in points, turned `rot` degrees, of geometry `prst`, filled
 /// `rgb`.
@@ -268,6 +279,35 @@ fn a_morph_of_more_outlines_than_the_budget_crosses_the_rest_over() {
             .iter()
             .any(|u| u.what.starts_with("a morph between two outlines"))
     );
+}
+
+#[test]
+fn a_morph_copies_an_item_once_however_many_groups_it_stands_in() {
+    let asked = |depth: usize| {
+        let square = Path::rect(Rect::new(0.0, 0.0, 9.0, 9.0)).expect("a path");
+        let fill = Fill {
+            paint: Paint::Solid(ResolvedColor::opaque(Rgb::new(0, 0, 0))),
+            rule: FillRule::NonZero,
+        };
+        let many = vec![Item::Path(PathItem::filled(square, fill)); 2_000];
+        let nested = (1..depth).fold(Group::new(many), |inner, _| {
+            Group::new(vec![Item::Group(inner)])
+        });
+        let mut list = DisplayList::new(100.0, 100.0).expect("a list");
+        list.items = vec![Item::Group(nested)];
+        let slide = Frame {
+            list,
+            faces: Vec::new(),
+            text_ranges: Vec::new(),
+            graphic_parts: Vec::new(),
+        };
+        let _held = measuring();
+        let before = bytes_asked();
+        morph(&slide, &slide, (&[], &[]), MorphOption::ByObject, 0.5).expect("a morph");
+        bytes_asked() - before
+    };
+    let (few, many) = (asked(2), asked(MAX_NESTED));
+    assert!(many < 2 * few, "{few} {many}");
 }
 
 #[test]

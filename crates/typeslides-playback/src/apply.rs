@@ -79,9 +79,8 @@ fn items(
             out.push(item.clone());
             continue;
         };
-        let mut group = group.clone();
         let inner = at.then(group.transform);
-        group.items = self::items(&group.items, inner, wraps, images, skipped)?;
+        let group = group.drawing(self::items(&group.items, inner, wraps, images, skipped)?);
         let wrap = (group.key.as_ref()).and_then(|k| wraps.get(copied_key(k.as_str())));
         match wrap {
             None => out.push(Item::Group(group)),

@@ -108,6 +108,11 @@ impl Skip {
     }
 }
 
+/// The most points a time filter holds: every position of the slide looks its progress up among
+/// them, and the end of a container's play goes through them all. The longest filter of the decks
+/// measured has 9.
+const MAX_FILTER_POINTS: usize = 256;
+
 /// A time filter (`tmFilter`): points `(time, progress)` across one play, both 0 to 1, in
 /// order of time; the progress at a time lies on the straight line between the two points
 /// around it.
@@ -117,7 +122,7 @@ pub struct TimeFilter(Arc<[(f64, f64)]>);
 impl TimeFilter {
     /// The filter `text` writes as `time,progress` pairs separated by `;`; `None` when a pair
     /// does not read, a number is outside 0 to 1, the times go back, or fewer than two pairs
-    /// are given.
+    /// or more than [`MAX_FILTER_POINTS`] are given.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let mut points = Vec::new();
@@ -131,7 +136,8 @@ impl TimeFilter {
             if !(0.0..=1.0).contains(&t) || !(0.0..=1.0).contains(&p) {
                 return None;
             }
-            if points.last().is_some_and(|&(last, _)| t < last) {
+            if points.last().is_some_and(|&(last, _)| t < last) || points.len() == MAX_FILTER_POINTS
+            {
                 return None;
             }
             points.push((t, p));
@@ -149,17 +155,13 @@ impl TimeFilter {
         if u <= first_t {
             return first_p;
         }
-        for pair in points.windows(2) {
-            let ((t0, p0), (t1, p1)) = (pair[0], pair[1]);
-            if u <= t1 {
-                return if t1 > t0 {
-                    p0 + (p1 - p0) * (u - t0) / (t1 - t0)
-                } else {
-                    p1
-                };
-            }
+        // The point before `u` and the first one at it or after it.
+        let next = points.partition_point(|&(t, _)| t < u);
+        let before = next.checked_sub(1).and_then(|before| points.get(before));
+        match (before, points.get(next)) {
+            (Some(&(t0, p0)), Some(&(t1, p1))) => p0 + (p1 - p0) * (u - t0) / (t1 - t0),
+            _ => points.last().map_or(u, |&(_, p)| p),
         }
-        points.last().map_or(u, |&(_, p)| p)
     }
 
     /// The lowest and the highest progress of a play between its places `from` and `to`.

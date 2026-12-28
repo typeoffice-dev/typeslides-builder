@@ -25,7 +25,7 @@ mod prompts;
 pub(crate) mod tree;
 pub(crate) mod walker;
 
-pub use element::{render_composing, render_element};
+pub use element::{SlideElements, render_composing, render_element};
 pub use fields::slide_number;
 pub(crate) use handout_boxes::handout_line_boxes;
 pub use handout_boxes::{HandoutSlides, handout_slide_boxes};

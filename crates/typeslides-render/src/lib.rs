@@ -64,7 +64,7 @@ pub use drawing::{SlideDrawing, draw_slide};
 pub use failure::resolve_failure;
 pub use grayscale::ColourMode;
 pub use hyperlink::{CUSTOM_SHOW, slide_fragment};
-pub use ink::{PartStrokes, PlacedInk, SLIDE_INK_POINTS, slide_ink_assets, slide_inks};
+pub use ink::{InkBudget, PartStrokes, PlacedInk, SLIDE_INK_POINTS, slide_ink_assets, slide_inks};
 pub use notes::{
     NotesPaneOptions, NotesTextOptions, notes_size, notes_text, render_notes_composing,
     render_notes_page, render_notes_pane, render_notes_pane_composing, render_notes_text,
@@ -76,11 +76,12 @@ pub use outline_view::{
 pub use slide::{
     Approximated, ChartPart, Composing, ElementStyle, FormatPart, GraphicPartBox, HandoutSlides,
     InsertButton, InsertGlyph, InsertOffer, InsertSizes, MasterPage, NotDrawn, PagePlaceholder,
-    Recolour, RenderOptions, Rendered, TextAt, TextFormat, TextRangeBox, TextUnitPlace, Undrawn,
-    Unported, background_key, chart_point_key, handout_slide_boxes, insert_buttons, insert_glyph,
-    letter_key, master_page_count, master_page_key, master_page_of_slide, master_page_placeholders,
-    master_pages, page_master_placeholders, paragraph_key, render_composing, render_element,
-    render_layout, render_master_composing, render_master_page, render_page_master,
-    render_page_master_composing, render_slide, slide_number, slide_size, word_key,
+    Recolour, RenderOptions, Rendered, SlideElements, TextAt, TextFormat, TextRangeBox,
+    TextUnitPlace, Undrawn, Unported, background_key, chart_point_key, handout_slide_boxes,
+    insert_buttons, insert_glyph, letter_key, master_page_count, master_page_key,
+    master_page_of_slide, master_page_placeholders, master_pages, page_master_placeholders,
+    paragraph_key, render_composing, render_element, render_layout, render_master_composing,
+    render_master_page, render_page_master, render_page_master_composing, render_slide,
+    slide_number, slide_size, word_key,
 };
 pub use typecore_render::text::{Composed, Faces, TextFonts};

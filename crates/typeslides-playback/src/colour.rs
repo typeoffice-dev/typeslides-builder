@@ -46,6 +46,69 @@ pub enum ColourStep {
     },
 }
 
+/// The most changes a colour keeps; every colour of an element drawn again passes through them. The
+/// busiest slide of the decks measured holds 4 colour effects.
+pub(crate) const MAX_STEPS: usize = 64;
+
+/// Adds `step` to the changes a colour passes through. One that changes nothing is left out, and
+/// one that does not build on the colour beneath stands for all before it. Past [`MAX_STEPS`] the
+/// earliest gives way, which the answer `false` tells.
+#[must_use]
+pub(crate) fn pass_through(steps: &mut Vec<ColourStep>, step: ColourStep) -> bool {
+    if !step.is_finite() {
+        return true;
+    }
+    if !step.builds_on_beneath() {
+        steps.clear();
+    }
+    let fits = steps.len() < MAX_STEPS;
+    if !fits {
+        steps.remove(0);
+    }
+    steps.push(step);
+    fits
+}
+
+/// The changes that act on a colour, gathered from the last one back: those before one that does
+/// not build on the colour beneath, or before the last [`MAX_STEPS`], do not.
+#[derive(Default)]
+pub(crate) struct Acting<'s> {
+    steps: Vec<&'s ColourStep>,
+}
+
+impl<'s> Acting<'s> {
+    /// Adds `earlier`, the changes made right before those gathered so far. `false` once one
+    /// before them would act that is not kept.
+    #[must_use]
+    pub fn before(&mut self, earlier: &'s [ColourStep]) -> bool {
+        for step in earlier.iter().rev() {
+            if self.is_whole() {
+                return true;
+            }
+            if self.steps.len() == MAX_STEPS {
+                return false;
+            }
+            self.steps.push(step);
+        }
+        true
+    }
+
+    /// Whether no change before those gathered acts.
+    pub fn is_whole(&self) -> bool {
+        self.steps
+            .last()
+            .is_some_and(|first| !first.builds_on_beneath())
+    }
+
+    /// `rest` passed through the changes gathered, the earliest first.
+    pub fn colour(&self, rest: ResolvedColor) -> ResolvedColor {
+        self.steps
+            .iter()
+            .rev()
+            .fold(rest, |colour, step| step.apply(colour))
+    }
+}
+
 /// `rest` passed through `steps`, in order. A step whose progress or offset is not a number
 /// changes nothing, and every channel stays within its range.
 #[must_use]
@@ -77,6 +140,14 @@ impl ColourStep {
 }
 
 impl ColourStep {
+    /// Whether the colour it makes depends on the one beneath.
+    fn builds_on_beneath(&self) -> bool {
+        match self {
+            Self::Set(_) | Self::Toward { from: Some(_), .. } => false,
+            Self::Toward { from: None, .. } | Self::By { .. } => true,
+        }
+    }
+
     /// Whether every number of the step is finite.
     fn is_finite(&self) -> bool {
         match *self {

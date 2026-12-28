@@ -6,6 +6,7 @@
 //! its address, and the viewer plays it in the player of decision D4.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::a;
@@ -79,7 +80,7 @@ pub struct MediaObject {
     /// The fade in and out over the played span (`p14:fade`), in ms.
     pub fade: (f64, f64),
     pub bookmarks: Vec<Bookmark>,
-    pub captions: Vec<CaptionTrack>,
+    pub captions: Arc<[CaptionTrack]>,
     /// The gain of `p:cMediaNode@vol`, 0 to 1 (ECMA-376 Part 1, 19.5.29: 50% by default).
     pub volume: f64,
     pub mute: bool,
@@ -110,14 +111,16 @@ impl MediaObject {
         }
     }
 
-    /// The gain `at` ms into that part: the volume times the fades over it
+    /// How loud the media object states it plays: its volume, or 0 where it is muted.
+    pub(crate) fn loudness(&self) -> f64 {
+        if self.mute { 0.0 } else { self.volume }
+    }
+
+    /// The gain `at` ms into that part played at `loudness`: that times the fades over it
     /// (docs/design/playback.md, 「소리」 「재생」).
-    pub(crate) fn gain_at(&self, at: f64, part: Option<f64>) -> f64 {
-        if self.mute {
-            return 0.0;
-        }
+    pub(crate) fn gain_at(&self, loudness: f64, at: f64, part: Option<f64>) -> f64 {
         let (fade_in, fade_out) = self.fade;
-        let mut gain = self.volume;
+        let mut gain = loudness;
         if fade_in > 0.0 && at < fade_in {
             gain *= at / fade_in;
         }
@@ -214,7 +217,7 @@ pub struct LinkFeedback {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SlideSound {
     /// The media objects, by `p:cNvPr@id`.
-    pub media: BTreeMap<String, MediaObject>,
+    pub media: BTreeMap<String, Arc<MediaObject>>,
     pub transition: Option<TransitionSound>,
     /// What clicking each shape's hyperlink does, by `p:cNvPr@id`.
     pub clicks: BTreeMap<String, LinkFeedback>,
@@ -272,13 +275,13 @@ pub(crate) fn effect_sounds(deck: &Deck, index: usize) -> BTreeMap<String, Effec
     let mut sounds = BTreeMap::new();
     for (level, rels) in parts {
         for rel in rels.iter().filter(|r| r.kind == RelKind::Audio) {
-            if let Some(source) = source(&rel.id, rels) {
+            if let Some(source) = led_to(rel) {
                 let sound = EffectSound {
                     source,
                     name: None,
                     looped: false,
                 };
-                sounds.insert(level.sound(&rel.id), sound);
+                sounds.entry(level.sound(&rel.id)).or_insert(sound);
             }
         }
     }
@@ -286,13 +289,16 @@ pub(crate) fn effect_sounds(deck: &Deck, index: usize) -> BTreeMap<String, Effec
 }
 
 fn source(id: &str, rels: &[Relationship]) -> Option<MediaSource> {
-    rels.iter()
-        .find(|r| r.id == id)
-        .and_then(|r| match &r.target {
-            RelTarget::Asset(path) => Some(MediaSource::Embedded(path.clone())),
-            RelTarget::External(url) => Some(MediaSource::Linked(url.clone())),
-            _ => None,
-        })
+    rels.iter().find(|r| r.id == id).and_then(led_to)
+}
+
+/// The media file `rel` leads to.
+fn led_to(rel: &Relationship) -> Option<MediaSource> {
+    match &rel.target {
+        RelTarget::Asset(path) => Some(MediaSource::Embedded(path.clone())),
+        RelTarget::External(url) => Some(MediaSource::Linked(url.clone())),
+        _ => None,
+    }
 }
 
 fn effect_sound(snd: &a::EmbeddedWAVAudioFile, rels: &[Relationship]) -> Option<EffectSound> {
@@ -368,7 +374,7 @@ fn walk(group: &p::GroupShape, rels: &[Relationship], out: &mut SlideSound) {
         if let p::GroupShapeChoiceChoice::Pic(_) = child
             && let Some(media) = media_object(&spid, nv_pr, rels)
         {
-            out.media.insert(spid, media);
+            out.media.insert(spid, Arc::new(media));
         }
     }
 }
@@ -485,9 +491,9 @@ fn bookmarks(media: &p14::Media) -> Vec<Bookmark> {
     out
 }
 
-fn captions(media: &p14::Media, rels: &[Relationship]) -> Vec<CaptionTrack> {
+fn captions(media: &p14::Media, rels: &[Relationship]) -> Arc<[CaptionTrack]> {
     let Some(list) = media.ext_lst.as_deref() else {
-        return Vec::new();
+        return Arc::default();
     };
     list.ext
         .iter()
@@ -509,7 +515,7 @@ fn captions(media: &p14::Media, rels: &[Relationship]) -> Vec<CaptionTrack> {
 }
 
 /// What the media nodes under the timing root state about the media objects they name.
-fn nodes(timing: &p::SlideTiming, media: &mut BTreeMap<String, MediaObject>) {
+fn nodes(timing: &p::SlideTiming, media: &mut BTreeMap<String, Arc<MediaObject>>) {
     let roots = timing.tn_lst.as_deref().map_or(&[][..], |l| &l.choice[..]);
     for root in roots {
         let p::TimeNodeListChoiceChoice::Par(root) = root else {
@@ -544,6 +550,7 @@ fn nodes(timing: &p::SlideTiming, media: &mut BTreeMap<String, MediaObject>) {
             let Some(object) = spid.and_then(|s| media.get_mut(&s)) else {
                 continue;
             };
+            let object = Arc::make_mut(object);
             object.volume = node
                 .vol
                 .map_or(DEFAULT_VOLUME, |v| (v.0 as f64 / 100_000.0).clamp(0.0, 1.0));

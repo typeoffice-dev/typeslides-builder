@@ -2,27 +2,56 @@
 //! a drawn slide whose file holds more than one frame is drawn at the frame its time on the
 //! show clock reaches, from when the slide started. The frames are decoded once per file and
 //! held only while a slide drawn shows the file.
+//!
+//! Bound: what reading the files of the slides drawn takes together ([`ANIMATIONS_BUDGET`]), a
+//! file that does not read after all counted with the others.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use typecore_draw::{Alpha, DisplayList, ImageData, ImageFormat, ImageId, Item, Picture};
-use typecore_image::{GifAnimation, gif_animation};
+use typecore_image::{GifAnimation, gif_animation, gif_animation_size};
 
 /// The most bytes of decoded frames one picture's animation holds: 64 MiB, 160 frames of a
 /// 320 by 320 picture. A GIF past it is drawn still.
 pub const ANIMATION_BUDGET: usize = 64 * 1024 * 1024;
 
-/// The most bytes of decoded frames held for the GIFs of the slides drawn: 128 MiB.
+/// The most bytes of frames decoded for the GIFs of the slides drawn: 128 MiB. A GIF past it is
+/// drawn still.
 pub const ANIMATIONS_BUDGET: usize = 128 * 1024 * 1024;
 
-/// A GIF file and its animation, `None` for one drawn still.
-type Held = (Arc<[u8]>, Option<Arc<GifAnimation>>);
+/// A GIF file whose animation was asked for.
+#[derive(Clone, Debug)]
+struct Held {
+    /// The file, held so the address of its bytes stays its own.
+    _bytes: Arc<[u8]>,
+    /// `None` for one drawn still.
+    animation: Option<GifAnimation>,
+    /// What reading the frames took ([`gif_animation_size`]).
+    took: usize,
+}
+
+impl Held {
+    /// The animation of `bytes`, read when it takes no more than `left`.
+    fn read(bytes: Arc<[u8]>, left: usize) -> Self {
+        let took = gif_animation_size(&bytes)
+            .ok()
+            .flatten()
+            .filter(|takes| *takes <= left.min(ANIMATION_BUDGET));
+        // A file whose frames do not read is drawn still, as its picture at rest is.
+        let animation = took.and_then(|takes| gif_animation(&bytes, takes).ok().flatten());
+        Self {
+            _bytes: bytes,
+            animation,
+            took: took.unwrap_or(0),
+        }
+    }
+}
 
 /// The animations of the GIFs drawn, by file.
 #[derive(Clone, Debug, Default)]
 pub struct Animated {
-    /// By the address of the file's bytes, which the entry holds so the address stays its own.
+    /// By the address of the file's bytes.
     held: BTreeMap<usize, Held>,
 }
 
@@ -35,7 +64,7 @@ impl Animated {
     /// The animations held.
     #[must_use]
     pub fn held(&self) -> usize {
-        self.held.values().filter(|(_, a)| a.is_some()).count()
+        self.held.values().filter(|h| h.animation.is_some()).count()
     }
 
     /// Draws each animated GIF of `list` at its frame `ms` after the slide started: a picture
@@ -52,24 +81,19 @@ impl Animated {
                 gifs.insert(p.image(), Arc::clone(&image.bytes));
             }
         });
-        let shown: Vec<usize> = gifs.values().map(|b| b.as_ptr() as usize).collect();
+        let shown: BTreeSet<usize> = gifs.values().map(|b| b.as_ptr() as usize).collect();
         self.held.retain(|k, _| shown.contains(k));
+        let mut used: usize = self.held.values().map(|held| held.took).sum();
         let mut next: Option<u64> = None;
         let mut frames: BTreeMap<ImageId, ImageId> = BTreeMap::new();
         for (id, bytes) in gifs {
             let key = bytes.as_ptr() as usize;
-            if !self.held.contains_key(&key) {
-                let used: usize = self
-                    .held
-                    .values()
-                    .filter_map(|(_, a)| a.as_ref())
-                    .map(|a| a.held_bytes())
-                    .fold(0usize, usize::saturating_add);
-                let budget = ANIMATION_BUDGET.min(ANIMATIONS_BUDGET.saturating_sub(used));
-                let animation = gif_animation(&bytes, budget).ok().flatten().map(Arc::new);
-                self.held.insert(key, (bytes, animation));
-            }
-            let Some((_, Some(animation))) = self.held.get(&key) else {
+            let held = self.held.entry(key).or_insert_with(|| {
+                let held = Held::read(bytes, ANIMATIONS_BUDGET.saturating_sub(used));
+                used += held.took;
+                held
+            });
+            let Some(animation) = &held.animation else {
                 continue;
             };
             let (frame, left) = animation.at(ms);
@@ -204,5 +228,64 @@ mod tests {
         let mut other = DisplayList::new(10.0, 10.0).expect("a list");
         assert_eq!(animated.apply(&mut other, 0), None);
         assert_eq!(animated.held(), 0, "let go with the slide that showed it");
+    }
+
+    /// Two frames of a screen of `side` by `side` pixels, the last of a code size no decoder takes
+    /// where `broken`.
+    fn screen(side: u16, broken: bool) -> Vec<u8> {
+        let mut out = Vec::new();
+        {
+            let mut encoder = Encoder::new(&mut out, side, side, &[255, 0, 0, 0, 255, 0]).unwrap();
+            for index in [0u8, 1] {
+                let frame = Frame {
+                    width: 1,
+                    height: 1,
+                    delay: 10,
+                    buffer: Cow::Owned(vec![index]),
+                    ..Frame::default()
+                };
+                encoder.write_frame(&frame).unwrap();
+            }
+        }
+        if broken {
+            // The last frame's pixels begin with a code no table holds: ten bytes of the frame's
+            // descriptor, the code size and the length of the block stand before them.
+            let descriptor = out.iter().rposition(|b| *b == 0x2C).unwrap();
+            out[descriptor + 12] = 0xFF;
+        }
+        out
+    }
+
+    /// The files of a slide are read out of one budget, those that do not read after all counted:
+    /// a slide of many such files does not decode every one of them.
+    #[test]
+    fn files_that_do_not_read_take_of_the_budget_too() {
+        // Two frames of 1024 by 1024 take 8 MiB, sixteen files the whole budget.
+        let files = |broken: bool| {
+            let mut list = DisplayList::new(10.0, 10.0).unwrap();
+            for file in 0..20 {
+                // A colour of its own, after the signature and the screen's descriptor, tells each
+                // file from the others.
+                let mut bytes = screen(1024, broken);
+                bytes[13] = file;
+                let id = list.add_image(ImageData {
+                    format: ImageFormat::Gif,
+                    bytes: Arc::from(bytes),
+                    width: 1024,
+                    height: 1024,
+                });
+                let place = Rect::new(0.0, 0.0, 10.0, 10.0);
+                let picture = Picture::new(id.unwrap(), place, None).unwrap();
+                list.items.push(Item::Picture(picture));
+            }
+            list
+        };
+        for (broken, animations) in [(false, 15), (true, 0)] {
+            let mut animated = Animated::new();
+            animated.apply(&mut files(broken), 0);
+            assert_eq!(animated.held(), animations);
+            let read = animated.held.values().filter(|h| h.took > 0).count();
+            assert_eq!(read, 15, "the overhead of a frame counts too");
+        }
     }
 }

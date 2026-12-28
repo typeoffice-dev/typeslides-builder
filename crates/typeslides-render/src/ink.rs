@@ -49,7 +49,7 @@
 //! pixels related as custom XML and none related by `inkXml`); neither is
 //! drawn here.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_draw::{
@@ -57,7 +57,8 @@ use typecore_draw::{
     PathItem, Point, Stroke,
 };
 use typecore_model::ink::{
-    InkBrush, InkEffect, InkPoint, InkRasterOp, InkTip, InkTrace, read_inkml,
+    InkBrush, InkEffect, InkPoint, InkRasterOp, InkTip, InkTrace, TimedTrace, read_inkml,
+    read_timed_inkml,
 };
 use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_ooxml::value::Emu;
@@ -102,32 +103,54 @@ pub(crate) const SLIDE_INK_SAMPLES: usize = 4 * MAX_RENDERED_POINTS;
 
 /// What the ink of one slide may still cost to read and to draw.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct InkBudget {
-    pub bytes: usize,
-    pub points: usize,
+pub struct InkBudget {
+    pub(crate) bytes: usize,
+    pub(crate) points: usize,
     /// The samples of fitted curves the slide's parts may still draw.
-    pub samples: usize,
+    pub(crate) samples: usize,
 }
 
 impl InkBudget {
-    pub(crate) const FULL: Self = Self {
+    /// What the ink of a whole slide may cost.
+    pub const FULL: Self = Self {
         bytes: SLIDE_INK_BYTES,
         points: SLIDE_INK_POINTS,
         samples: SLIDE_INK_SAMPLES,
     };
 
+    /// Whether nothing more is read: the slide's text or its points are used up.
+    #[must_use]
+    pub fn is_spent(&self) -> bool {
+        self.bytes == 0 || self.points == 0
+    }
+
     /// The strokes of the InkML file `bytes`, read within what is left and
     /// taken off it: the text read and the points kept.
     pub(crate) fn read(&mut self, bytes: &[u8]) -> Vec<InkTrace> {
-        if self.bytes == 0 || self.points == 0 {
+        self.read_with(bytes, read_inkml, |trace| trace)
+    }
+
+    /// The strokes of the InkML file `bytes` with the times of their points
+    /// ([`read_timed_inkml`]), read within what is left and taken off it.
+    pub fn read_timed(&mut self, bytes: &[u8]) -> Vec<(usize, TimedTrace)> {
+        self.read_with(bytes, read_timed_inkml, |(_, timed)| &timed.trace)
+    }
+
+    fn read_with<T>(
+        &mut self,
+        bytes: &[u8],
+        read: fn(&[u8], usize) -> Vec<T>,
+        trace: fn(&T) -> &InkTrace,
+    ) -> Vec<T> {
+        if self.is_spent() {
             return Vec::new();
         }
-        let read = &bytes[..bytes.len().min(self.bytes)];
-        let traces = read_inkml(read, self.points);
-        self.bytes -= read.len();
+        let text = &bytes[..bytes.len().min(self.bytes)];
+        let traces = read(text, self.points);
+        self.bytes -= text.len();
         self.points = self
             .points
-            .saturating_sub(traces.iter().map(|t| t.points.len()).sum());
+            .saturating_sub(traces.iter().map(|t| trace(t).points.len()).sum());
         traces
     }
 }
@@ -140,14 +163,58 @@ impl InkBudget {
 const CANVAS_MARGIN_EMU: f64 = 3.3 * 12_700.0;
 const CANVAS_MARGIN_PER_PEN: f64 = 0.68;
 
+/// The box around points, in the units they are stated in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Extent {
+    min_x: f64,
+    min_y: f64,
+    max_x: f64,
+    max_y: f64,
+}
+
+impl Extent {
+    /// The box around `points`; `None` for no point.
+    fn of<'p>(points: impl IntoIterator<Item = &'p InkPoint>) -> Option<Self> {
+        points
+            .into_iter()
+            .map(|p| Self {
+                min_x: p.x,
+                min_y: p.y,
+                max_x: p.x,
+                max_y: p.y,
+            })
+            .reduce(Self::joined)
+    }
+
+    /// The box around both.
+    fn joined(self, other: Self) -> Self {
+        Self {
+            min_x: self.min_x.min(other.min_x),
+            min_y: self.min_y.min(other.min_y),
+            max_x: self.max_x.max(other.max_x),
+            max_y: self.max_y.max(other.max_y),
+        }
+    }
+}
+
+/// What a canvas's box needs of one trace: the box around its points and how far past them the
+/// canvas's reaches for its pen, in EMU.
+#[derive(Clone, Copy, Debug)]
+struct TraceBox {
+    points: Extent,
+    margin: f64,
+}
+
 /// The ink the locked canvases of one slide count in their boxes: every InkML file read
-/// once, by its path, within one [`InkBudget`] for the slide's canvases together.
+/// once, by its path, within one [`InkBudget`] for the slide's canvases together. A part naming
+/// a file read before looks at the box of each of its traces again, each taken off the budget
+/// as a point is.
 ///
-/// Memory: the traces of each distinct file the canvases name, at most
-/// [`SLIDE_INK_POINTS`] points in all, released with the slide's frame drawings.
+/// Memory: a box for each trace of the files the canvases name, at most [`SLIDE_INK_POINTS`]
+/// in all, released with the slide's frame drawings.
 pub(crate) struct CanvasInk {
-    budget: InkBudget,
-    read: BTreeMap<String, Vec<InkTrace>>,
+    pub(crate) budget: InkBudget,
+    read: BTreeMap<String, Vec<TraceBox>>,
     /// The files read so far.
     pub(crate) parses: usize,
 }
@@ -163,52 +230,72 @@ impl Default for CanvasInk {
 }
 
 impl CanvasInk {
-    /// The traces of the file at `path`, read from what `load` gives the first time the
-    /// path is asked for and taken off the budget then; the traces kept every later time.
-    pub(crate) fn traces<B: AsRef<[u8]>>(
+    /// The box, left, top, right and bottom, a locked canvas counts for an ink content part
+    /// that draws the file at `path` in the frame `x`, `y`, `w` by `h` EMU: each trace's points
+    /// as the part draws them in its frame, grown by [`CANVAS_MARGIN_EMU`] and
+    /// [`CANVAS_MARGIN_PER_PEN`] of its pen's width. The file is read from what `load` gives the
+    /// first time its path is asked for. `None` for a file with no point, and once the slide's
+    /// canvases have looked at all the budget holds.
+    pub(crate) fn part_box<B: AsRef<[u8]>>(
         &mut self,
         path: &str,
         load: impl FnOnce() -> Option<B>,
-    ) -> &[InkTrace] {
-        if !self.read.contains_key(path) {
-            let traces = load()
-                .map(|bytes| self.budget.read(bytes.as_ref()))
-                .unwrap_or_default();
-            self.parses += 1;
-            self.read.insert(path.to_owned(), traces);
+        frame: (f64, f64, f64, f64),
+    ) -> Option<(f64, f64, f64, f64)> {
+        if let Some(traces) = self.read.get(path) {
+            self.budget.points = self.budget.points.checked_sub(traces.len())?;
+            return canvas_box(traces, frame);
         }
-        self.read.get(path).map_or(&[], Vec::as_slice)
+        if self.budget.is_spent() {
+            return None;
+        }
+        self.parses += 1;
+        let traces = load()
+            .map(|bytes| self.budget.read(bytes.as_ref()))
+            .unwrap_or_default();
+        let boxes: Vec<TraceBox> = traces
+            .iter()
+            .filter_map(|trace| {
+                Some(TraceBox {
+                    points: Extent::of(&trace.points)?,
+                    margin: CANVAS_MARGIN_EMU + CANVAS_MARGIN_PER_PEN * trace.brush.width.max(0.0),
+                })
+            })
+            .collect();
+        let found = canvas_box(&boxes, frame);
+        self.read.insert(path.to_owned(), boxes);
+        found
     }
 }
 
-/// The box a locked canvas counts for an ink content part drawing `traces` in a frame `x`,
-/// `y`, `w` by `h` EMU: each trace's points as the part draws them in its frame, grown by
-/// [`CANVAS_MARGIN_EMU`] and [`CANVAS_MARGIN_PER_PEN`] of its pen's width; `None` for no
-/// point.
-pub(crate) fn canvas_box(
-    traces: &[InkTrace],
+/// The box, left, top, right and bottom, around `traces` drawn in the frame `x`, `y`, `w` by
+/// `h` EMU, each grown by its margin; `None` for no trace.
+fn canvas_box(
+    traces: &[TraceBox],
     (x, y, w, h): (f64, f64, f64, f64),
 ) -> Option<(f64, f64, f64, f64)> {
-    let map = Mapping::of(traces, w, h)?;
-    let mut found: Option<(f64, f64, f64, f64)> = None;
-    for trace in traces {
-        let margin = CANVAS_MARGIN_EMU + CANVAS_MARGIN_PER_PEN * trace.brush.width.max(0.0);
-        for p in &trace.points {
-            // The map lays the points onto a frame `w` by `h`, here in EMU.
-            let (px, py) = map.at(p);
-            let b = (
-                x + px - margin,
-                y + py - margin,
-                x + px + margin,
-                y + py + margin,
-            );
-            found = Some(match found {
-                None => b,
-                Some(f) => (f.0.min(b.0), f.1.min(b.1), f.2.max(b.2), f.3.max(b.3)),
-            });
-        }
-    }
-    found.filter(|b| b.0.is_finite() && b.1.is_finite() && b.2.is_finite() && b.3.is_finite())
+    let all = traces.iter().map(|t| t.points).reduce(Extent::joined)?;
+    // The map lays the points onto a frame `w` by `h`, here in EMU.
+    let map = Mapping::over(all, w, h);
+    let found = traces
+        .iter()
+        .map(|t| {
+            let near = map.placed(t.points.min_x, t.points.min_y);
+            let far = map.placed(t.points.max_x, t.points.max_y);
+            // A frame of a negative size turns the points' box around.
+            Extent {
+                min_x: x + near.0.min(far.0) - t.margin,
+                min_y: y + near.1.min(far.1) - t.margin,
+                max_x: x + near.0.max(far.0) + t.margin,
+                max_y: y + near.1.max(far.1) + t.margin,
+            }
+        })
+        .reduce(Extent::joined)?;
+    let found = (found.min_x, found.min_y, found.max_x, found.max_y);
+    [found.0, found.1, found.2, found.3]
+        .iter()
+        .all(|side| side.is_finite())
+        .then_some(found)
 }
 
 /// The content part `part_el` of `part`, drawn; `None` for a hidden one,
@@ -239,7 +326,8 @@ pub(crate) fn draw<'a>(
         // ink (playback.md 「녹음한 잉크」).
         .filter(|rel| rel.kind == RelKind::Ink || rel.kind == INK_ACTION_RELATIONSHIP)
         .and_then(|rel| match &rel.target {
-            RelTarget::Asset(path) => r.resources.file(path),
+            // Nothing is loaded that will not be read.
+            RelTarget::Asset(path) if !walker.ink.get().is_spent() => r.resources.file(path),
             _ => None,
         })
     else {
@@ -288,13 +376,8 @@ pub(crate) fn strokes_within(
     let Some(rule) = PartRule::of(traces, (w, h), correction, *samples) else {
         return Ok(None);
     };
-    let mut items = Vec::new();
-    for trace in &traces[..traces.len().min(MAX_RENDERED_TRACES)] {
-        let mut used = 0;
-        items.extend(rule.item(&trace.brush, &trace.points, &mut used)?);
-        *samples = samples.saturating_sub(used);
-    }
-    Ok(Some(items))
+    let items = rule.whole(traces, samples)?;
+    Ok(Some(items.into_iter().flatten().collect()))
 }
 
 /// How a part draws each of its strokes, read off all of them: where the points land in the
@@ -345,6 +428,26 @@ impl PartRule {
         })
     }
 
+    /// The strokes of `traces`, which the rule was read off, in their order: the samples of
+    /// their fitted curves taken from `samples`. `None` in the place of one with no point or
+    /// with a pen of no size.
+    fn whole(
+        &self,
+        traces: &[InkTrace],
+        samples: &mut usize,
+    ) -> Result<Vec<Option<Item>>, DrawError> {
+        traces
+            .iter()
+            .take(MAX_RENDERED_TRACES)
+            .map(|trace| {
+                let mut used = 0;
+                let item = self.item(&trace.brush, &trace.points, &mut used)?;
+                *samples = samples.saturating_sub(used);
+                Ok(item)
+            })
+            .collect()
+    }
+
     /// The stroke of `brush` through `points`; the samples of its fitted curve are added to
     /// `used`. `None` for no point and for a pen with no size.
     fn item(
@@ -369,7 +472,9 @@ impl PartRule {
 /// own: a stroke under way stands, thinned and faded, where the finished one stands in the whole
 /// part (playback.md 「녹음한 잉크」).
 ///
-/// Memory: the strokes' points, which whoever reads them bounds ([`SLIDE_INK_POINTS`]).
+/// Memory: the strokes' points, which whoever reads them bounds ([`InkBudget`]). The samples of
+/// their fitted curves are bounded by the same budget: a stroke draws at most the share it had
+/// of them when the part was made, however often it is drawn.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PartStrokes {
     strokes: Vec<InkTrace>,
@@ -377,12 +482,13 @@ pub struct PartStrokes {
 }
 
 impl PartStrokes {
-    /// The strokes `traces` of the content part `part`; `None` for a part with no frame and for
-    /// traces holding no point.
+    /// The strokes `traces` of the content part `part`, their fitted curves drawn within the
+    /// samples `budget` has left; `None` for a part with no frame and for traces holding no
+    /// point.
     #[must_use]
-    pub fn new(part: &p::ContentPart, traces: Vec<InkTrace>) -> Option<Self> {
+    pub fn new(part: &p::ContentPart, traces: Vec<InkTrace>, budget: &InkBudget) -> Option<Self> {
         let frame = Frame::of(part.xfrm.as_deref()?);
-        let rule = PartRule::of(&traces, (frame.w, frame.h), 1.0, SLIDE_INK_SAMPLES)?;
+        let rule = PartRule::of(&traces, (frame.w, frame.h), 1.0, budget.samples)?;
         Some(Self {
             strokes: traces,
             rule,
@@ -395,6 +501,17 @@ impl PartStrokes {
             .iter()
             .take(MAX_RENDERED_TRACES)
             .map(|t| t.points.len())
+    }
+
+    /// Every stroke drawn whole, in the order the part draws them, in the frame's pixels: the
+    /// samples of their fitted curves taken off `budget`. `None` in the place of one with a pen
+    /// of no size.
+    ///
+    /// # Errors
+    ///
+    /// [`DrawError`] when an outline a stroke makes is refused.
+    pub fn whole(&self, budget: &mut InkBudget) -> Result<Vec<Option<Item>>, DrawError> {
+        self.rule.whole(&self.strokes, &mut budget.samples)
     }
 
     /// The stroke at `index` drawn up to its first `points` points, in the frame's pixels;
@@ -455,6 +572,9 @@ pub fn slide_inks(deck: &Deck, index: usize) -> Vec<PlacedInk> {
         let p::GroupShapeChoiceChoice::ContentPart(part) = child else {
             continue;
         };
+        if budget.is_spent() {
+            break;
+        }
         let hidden = part
             .nv_content_part_pr
             .as_deref()
@@ -537,20 +657,21 @@ pub fn slide_ink_assets(deck: &Deck, index: usize) -> Vec<String> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    ink_assets_in(&tree.choice, &slide.rels, &mut out);
+    ink_assets_in(&tree.choice, &slide.rels, &mut HashSet::new(), &mut out);
     out
 }
 
 /// [`slide_ink_assets`] of the shape tree children `children`, whose relationships are `rels`,
-/// added to `out` in tree order.
-fn ink_assets_in(
+/// added to `out` in tree order but for those `seen` before.
+fn ink_assets_in<'r>(
     children: &[p::GroupShapeChoiceChoice],
-    rels: &[Relationship],
+    rels: &'r [Relationship],
+    seen: &mut HashSet<&'r str>,
     out: &mut Vec<String>,
 ) {
     for child in children {
         match child {
-            p::GroupShapeChoiceChoice::GrpSp(g) => ink_assets_in(&g.choice, rels, out),
+            p::GroupShapeChoiceChoice::GrpSp(g) => ink_assets_in(&g.choice, rels, seen, out),
             p::GroupShapeChoiceChoice::ContentPart(part) => {
                 let asset = part
                     .r_id
@@ -558,12 +679,10 @@ fn ink_assets_in(
                     .and_then(|id| rels.iter().find(|rel| rel.id == id))
                     .filter(|rel| rel.kind == RelKind::Ink)
                     .and_then(|rel| match &rel.target {
-                        RelTarget::Asset(path) => Some(path.clone()),
+                        RelTarget::Asset(path) => Some(path.as_str()),
                         _ => None,
                     });
-                if let Some(asset) = asset.filter(|a| !out.contains(a)) {
-                    out.push(asset);
-                }
+                out.extend(asset.filter(|a| seen.insert(a)).map(str::to_owned));
             }
             _ => {}
         }
@@ -583,15 +702,12 @@ impl Mapping {
     /// The map stretching the box around every point of `traces` onto a `w`
     /// by `h` frame; `None` for no point.
     fn of(traces: &[InkTrace], w: f64, h: f64) -> Option<Self> {
-        let mut points = traces.iter().flat_map(|t| t.points.iter());
-        let first = points.next()?;
-        let (mut min_x, mut min_y, mut max_x, mut max_y) = (first.x, first.y, first.x, first.y);
-        for p in points {
-            min_x = min_x.min(p.x);
-            min_y = min_y.min(p.y);
-            max_x = max_x.max(p.x);
-            max_y = max_y.max(p.y);
-        }
+        let points = Extent::of(traces.iter().flat_map(|t| &t.points))?;
+        Some(Self::over(points, w, h))
+    }
+
+    /// The map stretching the box `points` onto a `w` by `h` frame.
+    fn over(points: Extent, w: f64, h: f64) -> Self {
         let scale = |span: f64, size: f64| {
             let scale = size / span;
             if span > 0.0 && span.is_finite() && scale.is_finite() {
@@ -600,19 +716,23 @@ impl Mapping {
                 0.0
             }
         };
-        Some(Self {
-            min_x,
-            min_y,
-            scale_x: scale(max_x - min_x, w),
-            scale_y: scale(max_y - min_y, h),
-        })
+        Self {
+            min_x: points.min_x,
+            min_y: points.min_y,
+            scale_x: scale(points.max_x - points.min_x, w),
+            scale_y: scale(points.max_y - points.min_y, h),
+        }
     }
 
     fn at(&self, p: &InkPoint) -> (f64, f64) {
+        self.placed(p.x, p.y)
+    }
+
+    fn placed(&self, x: f64, y: f64) -> (f64, f64) {
         let finite = |v: f64| if v.is_finite() { v } else { 0.0 };
         (
-            finite((p.x - self.min_x) * self.scale_x),
-            finite((p.y - self.min_y) * self.scale_y),
+            finite((x - self.min_x) * self.scale_x),
+            finite((y - self.min_y) * self.scale_y),
         )
     }
 }

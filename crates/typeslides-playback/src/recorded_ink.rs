@@ -5,7 +5,7 @@
 //! times draws each stroke along them.
 //!
 //! Bound: the content parts of one slide's own shape tree, their files read once within the
-//! points a slide's drawing reads ([`SLIDE_INK_POINTS`]). A position draws again only the
+//! points a slide's drawing reads ([`InkBudget`]). A position draws again only the
 //! strokes under way: a finished one is a copy of its drawing, and the finished ones stand in a
 //! group of their own under the ones under way, so that a canvas drawing the list in layers
 //! rasterises them again only when another has joined them.
@@ -17,12 +17,12 @@ use std::ops::Range;
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 use typecore_draw::{DisplayList, DrawError, Group, Item, NodeKey, Opacity};
-use typecore_model::ink::{MAX_INKML_BYTES, TimedTrace, read_timed_inkml};
+use typecore_model::ink::{MAX_INKML_BYTES, TimedTrace};
 use typecore_model::relationship::RelTarget;
 use typecore_ooxml::attribute_value;
 use typeslides_model::deck::{Deck, INK_ACTION_RELATIONSHIP};
 use typeslides_model::schema::p;
-use typeslides_render::{PartStrokes, SLIDE_INK_POINTS};
+use typeslides_render::{InkBudget, PartStrokes};
 
 /// What the key of the group that draws a part's strokes from the one under way on ends in, under
 /// the part's own.
@@ -114,7 +114,7 @@ impl RecordedInk {
                 files.entry(&rel.id).or_insert(path);
             }
         }
-        let mut budget = SLIDE_INK_POINTS;
+        let mut budget = InkBudget::FULL;
         let mut left = MOST_READ;
         let mut parts = Vec::new();
         for (place, child) in tree.choice.iter().enumerate() {
@@ -131,13 +131,13 @@ impl RecordedInk {
                 break;
             };
             left = rest;
-            let read = read_timed_inkml(&bytes, budget);
-            budget = budget.saturating_sub(read.iter().map(|(_, t)| t.trace.points.len()).sum());
+            let read = budget.read_timed(&bytes);
             parts.extend(RecordedPart::of(
                 format!("{}/{place}", slide.key),
                 part,
                 &bytes,
                 read,
+                &mut budget,
             ));
         }
         Self { parts }
@@ -208,13 +208,15 @@ fn redraw(
 
 impl RecordedPart {
     /// The content part `part`, drawn by the group `key`, whose ink action file `bytes` holds the
-    /// strokes `read`; `None` for a file that is no ink action file and for a part that draws
-    /// nothing, or whose strokes cannot be drawn, which the slide's own drawing reports.
+    /// strokes `read`, their fitted curves drawn within what `budget` has left and taken off it;
+    /// `None` for a file that is no ink action file and for a part that draws nothing, or whose
+    /// strokes cannot be drawn, which the slide's own drawing reports.
     fn of(
         key: String,
         part: &p::ContentPart,
         bytes: &[u8],
         read: Vec<(usize, TimedTrace)>,
+        budget: &mut InkBudget,
     ) -> Option<Self> {
         let actions = actions(bytes)?;
         let mut times = Vec::with_capacity(read.len());
@@ -239,20 +241,18 @@ impl RecordedPart {
             });
             traces.push(stroke.trace);
         }
-        let ink = PartStrokes::new(part, traces)?;
+        let ink = PartStrokes::new(part, traces, budget)?;
+        let whole = ink.whole(budget).ok()?;
         let strokes = ink
             .points()
             .zip(times)
-            .enumerate()
-            .map(|(index, (points, times))| {
-                Ok(RecordedStroke {
-                    times,
-                    points,
-                    whole: ink.drawn(index, points)?,
-                })
+            .zip(whole)
+            .map(|((points, times), whole)| RecordedStroke {
+                times,
+                points,
+                whole,
             })
-            .collect::<Result<Vec<_>, DrawError>>()
-            .ok()?;
+            .collect();
         Some(Self { key, ink, strokes })
     }
 
@@ -392,10 +392,12 @@ mod tests {
     use std::fmt::Write as _;
     use std::time::Instant;
 
+    use typecore_model::ink::read_timed_inkml;
     use typecore_model::relationship::Relationship;
     use typecore_model::schema::a;
     use typecore_ooxml::Emu;
     use typeslides_model::deck::Slide;
+    use typeslides_render::SLIDE_INK_POINTS;
 
     use super::*;
     use crate::growth_tests::grows_with_its_size;
@@ -484,7 +486,8 @@ mod tests {
     /// The part `framed` holding the file `bytes`, read within `points`.
     fn part(bytes: &[u8], points: usize) -> RecordedPart {
         let read = read_timed_inkml(bytes, points);
-        RecordedPart::of("s/0".to_owned(), &framed(), bytes, read).expect("a part")
+        let mut budget = InkBudget::FULL;
+        RecordedPart::of("s/0".to_owned(), &framed(), bytes, read, &mut budget).expect("a part")
     }
 
     #[test]

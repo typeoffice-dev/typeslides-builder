@@ -27,6 +27,8 @@ typeslides-text.workspace = true
 
 [dev-dependencies]
 gif.workspace = true
+# Checks that a morph copies each item once (`morph_tests.rs`).
+typecore-alloc-count.workspace = true
 typeslides-pptx.workspace = true
 typecore-raster.workspace = true
 typecore-svg.workspace = true

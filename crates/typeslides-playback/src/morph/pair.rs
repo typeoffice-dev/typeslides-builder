@@ -53,7 +53,7 @@ impl Mirrored {
 }
 
 /// The kind of an element, as a morph pairs elements without names in common.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Kind {
     Shape,
     Picture,
@@ -242,9 +242,9 @@ const MORPH_NAME: &str = "!!";
 ///    black box crossing each other's places pair by colour; two white boxes pair by place.
 ///
 /// Elements of other kinds or geometries stay unpaired and fade.
-pub(crate) fn pairs(
-    from: &[Element],
-    into: &[Element],
+pub(crate) fn pairs<'e>(
+    from: &'e [Element],
+    into: &'e [Element],
     (from_colours, into_colours): (Colours<'_>, Colours<'_>),
 ) -> Pairing {
     let mut taken_from = vec![false; from.len()];
@@ -295,12 +295,21 @@ pub(crate) fn pairs(
     let capped = left_from.len() > MOST_BY_PLACE || left_into.len() > MOST_BY_PLACE;
     if !capped {
         let colour = |c: Colours<'_>, k: usize| c.get(k).copied().flatten();
+        // Each kind and geometry by a number, so a pair is weighed without reading their names: a
+        // deck may name a preset by a text of any length.
+        let mut forms: BTreeMap<(Kind, Option<&str>), usize> = BTreeMap::new();
+        let mut form = |e: &'e Element| {
+            let next = forms.len();
+            *forms.entry((e.kind, e.geometry.as_deref())).or_insert(next)
+        };
+        let from_forms: Vec<usize> = left_from.iter().map(|&i| form(&from[i])).collect();
+        let into_forms: Vec<usize> = left_into.iter().map(|&j| form(&into[j])).collect();
         let mut candidates: Vec<(u32, f64, usize, usize)> = Vec::new();
-        for &j in &left_into {
+        for (&j, into_form) in left_into.iter().zip(&into_forms) {
             let b = &into[j];
-            for &i in &left_from {
+            for (&i, from_form) in left_from.iter().zip(&from_forms) {
                 let a = &from[i];
-                if a.kind != b.kind || a.geometry != b.geometry {
+                if from_form != into_form {
                     continue;
                 }
                 let apart = match (colour(from_colours, i), colour(into_colours, j)) {

@@ -99,6 +99,8 @@ mod background_tests;
 #[cfg(test)]
 mod behaviour_tests;
 #[cfg(test)]
+mod bound_tests;
+#[cfg(test)]
 mod clips_tests;
 #[cfg(test)]
 mod clock_tests;
@@ -205,9 +207,9 @@ pub use laser::LaserTraces;
 pub use media_length::narration_end;
 pub use motion::{advances_after, has_motion};
 pub use path::{path_line, path_moments};
-pub use places::Places;
+pub use places::{Places, WayBack};
 use recorded_ink::RecordedInk;
-pub use redraw::{Redraw, SlideRedraw};
+pub use redraw::{Redraw, Redrawing, SlideRedraw};
 pub use route::Route;
 pub use settings::{ShowSettings, ShowSetup, ShowSlides};
 pub use show::{Followed, Input, Position, ShowKind, ShowPlan, named_custom_shows};
@@ -218,12 +220,14 @@ pub use sound::{
 };
 pub use sound_plan::{PlannedSound, SoundPlan};
 pub use stage::{Heard, MediaCue};
+use state::LeftOut;
 pub use state::{ActiveFilter, At, ShapeState, SlideState, Style, TriggerAt};
 pub use summary::SlideSummary;
+use targets::Groups;
 pub use targets::{DrawnParts, Rest, Target};
 use time::NEVER;
+use timeline::Timeline;
 pub use timeline::Unplayed;
-use timeline::{Copies, Timeline};
 use transition::Transition;
 pub use transition::{
     MorphOption, TransitionKind, random_choices, random_pick, stated_duration, transition,
@@ -667,37 +671,34 @@ impl SlideTimeline {
         }
         let mut targets = self.targets.clone();
         let mut missing = Vec::new();
-        let boxes = targets::BoxIndex::of(parts.text);
-        // What the behaviours of the slide play on, line by line.
-        let mut played = Copies::default();
-        for (id, unit) in &timeline.units {
-            let shape = self.targets.get(&unit.shape);
-            let mut found = shape
-                .map(|shape| targets::unit_targets(unit, shape, &boxes))
+        let undrawn = |shape: &str, what: &'static str| Unplayed {
+            target: Some(shape.to_owned()),
+            what,
+        };
+        let mut groups = Groups::of(parts);
+        for (id, units) in &timeline.units {
+            let shape = self.targets.get(&units.shape);
+            let pieces = shape
+                .map(|shape| groups.units(units, shape))
                 .unwrap_or_default();
-            if let (Some(shape), 2..) = (shape, found.len()) {
-                match played.on_each(unit.named, found.len()) {
-                    Some(more) => played = more,
-                    None => {
-                        found = targets::unit_target(unit, shape, &boxes)
-                            .into_iter()
-                            .collect();
-                        missing.push(Unplayed {
-                            target: Some(unit.shape.clone()),
-                            what: "a character range over more lines than its effects play apart, \
-                                   played as one piece",
-                        });
-                    }
-                }
+            if groups.spent() {
+                break;
             }
-            if found.is_empty() {
-                missing.push(Unplayed {
-                    target: Some(unit.shape.clone()),
-                    what: "a word or a letter of a shape's text its drawing does not hold apart \
-                           (drawn without text units, or a warped body)",
-                });
+            if pieces.targets.is_empty() {
+                missing.push(undrawn(
+                    &units.shape,
+                    "a word or a letter of a shape's text its drawing does not hold apart (drawn \
+                     without text units, or a warped body)",
+                ));
             }
-            for (n, target) in found.into_iter().enumerate() {
+            if pieces.as_one {
+                missing.push(undrawn(
+                    &units.shape,
+                    "a character range over more lines than its effects play apart, played as one \
+                     piece",
+                ));
+            }
+            for (n, target) in pieces.targets.into_iter().enumerate() {
                 let id = match n {
                     0 => id.clone(),
                     n => targets::piece_id(id, n),
@@ -706,36 +707,45 @@ impl SlideTimeline {
             }
         }
         for (id, range) in &timeline.ranges {
-            let found = self
-                .targets
-                .get(&range.shape)
-                .and_then(|shape| targets::range_target(range, shape, &boxes));
+            let shape = self.targets.get(&range.shape);
+            let found = shape.and_then(|shape| groups.range(range, shape));
+            if groups.spent() {
+                break;
+            }
             match found {
                 Some(target) => {
                     targets.insert(id.clone(), target);
                 }
-                None => missing.push(Unplayed {
-                    target: Some(range.shape.clone()),
-                    what: "a range of a shape's paragraphs its drawing does not hold apart \
-                           (drawn without text ranges, or a warped body)",
-                }),
+                None => missing.push(undrawn(
+                    &range.shape,
+                    "a range of a shape's paragraphs its drawing does not hold apart (drawn \
+                     without text ranges, or a warped body)",
+                )),
             }
         }
         for (id, part) in &timeline.graphics {
-            let found = self
-                .targets
-                .get(&part.shape)
-                .and_then(|shape| part.resolve(shape, parts.graphic));
+            let shape = self.targets.get(&part.shape);
+            let found = shape.and_then(|shape| groups.part(part, shape));
+            if groups.spent() {
+                break;
+            }
             match found {
                 Some(target) => {
                     targets.insert(id.clone(), target);
                 }
-                None => missing.push(Unplayed {
-                    target: Some(part.shape.clone()),
-                    what: "a part of a chart or the background of a shape its drawing does not hold \
-                           apart (drawn without graphic parts, or a part it does not draw)",
-                }),
+                None => missing.push(undrawn(
+                    &part.shape,
+                    "a part of a chart or the background of a shape its drawing does not hold \
+                     apart (drawn without graphic parts, or a part it does not draw)",
+                )),
             }
+        }
+        if groups.spent() {
+            missing.push(Unplayed {
+                target: None,
+                what: "effects on more paragraphs, words, letters and parts of charts than the \
+                       playback draws apart at a time",
+            });
         }
         (Cow::Owned(targets), missing)
     }
@@ -833,7 +843,7 @@ pub fn play(rest: &Frame, timeline: &SlideTimeline, at: &At) -> Result<Played, P
 /// # Errors
 ///
 /// [`PlaybackError::Draw`] when an item the playback makes is refused, and the errors of
-/// [`Redraw::element`].
+/// [`Redrawing::element`].
 pub fn play_redrawn(
     rest: &Frame,
     timeline: &SlideTimeline,
@@ -857,10 +867,12 @@ fn played(
     let styled = state.shapes.values().any(|s| !s.style.is_rest());
     let restyled = match redraw {
         Some(redraw) if styled => {
-            let (list, skipped_redraw) =
-                redraw::redrawn(&rest.list, &mut faces, &course, &targets, &state, redraw)?;
-            skipped.extend(skipped_redraw);
-            list
+            let drawn = redraw::redrawn(&rest.list, &mut faces, &course, &targets, &state, redraw)?;
+            skipped.extend(drawn.skipped);
+            if !drawn.whole {
+                state.approximated.push(LeftOut::Colours.unplayed());
+            }
+            drawn.list
         }
         _ => {
             if styled {

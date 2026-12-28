@@ -2,7 +2,8 @@
 //! slide show's colour and format effects give it at a time (`docs/design/playback.md`,
 //! 「상태를 그리기 목록으로」). The playback asks [`render_element`] for the element's group drawn
 //! so, and puts it where the element's group stands in the slide drawn at rest; nothing else of
-//! the slide is drawn again.
+//! the slide is drawn again. The elements drawn again for one position come from one
+//! [`SlideElements`], which draws them out of what one page may take.
 
 use typecore_draw::{DisplayList, Item};
 use typeslides_model::deck::Deck;
@@ -10,13 +11,18 @@ use typeslides_model::resolve::{ResolveError, Scope};
 use typeslides_model::schema::p;
 
 use super::walker::Walker;
-use super::{RenderOptions, Rendered, SlidePart, background, slide_frame_shapes, slide_size, tree};
+use super::{
+    RenderOptions, Rendered, Renderer, SlidePart, background, slide_frame_shapes, slide_size, tree,
+};
 use crate::deck_resources::DeckResources;
+use crate::frame_shapes::FrameDrawings;
+use crate::ink::InkBudget;
 use crate::resolve_failure;
 use crate::slide::deck_renderer;
 use crate::slide::fields::slide_fields;
 use typecore_render::element_style::{Composing, ElementStyle};
 use typecore_render::error::RenderError;
+use typecore_render::renderer::PageLeft;
 
 /// The element of the slide at `index` that `composing` names, alone, with its words as the
 /// edits leave them: [`render_element`] with the element drawn as stated otherwise. What the
@@ -40,14 +46,7 @@ pub fn render_composing<'a>(
     options: &RenderOptions<'a>,
 ) -> Result<Option<Rendered>, RenderError> {
     let as_stated = ElementStyle::default();
-    draw_alone(
-        deck,
-        index,
-        composing.key,
-        &as_stated,
-        Some(composing),
-        options,
-    )
+    SlideElements::new(deck, index, options).draw_with(composing.key, &as_stated, Some(composing))
 }
 
 /// The element of the slide at `index` keyed `key` drawn in `style`, alone: a [`Rendered`]
@@ -70,18 +69,93 @@ pub fn render_element<'a>(
     style: &'a ElementStyle<'a>,
     options: &RenderOptions<'a>,
 ) -> Result<Option<Rendered>, RenderError> {
-    draw_alone(deck, index, key, style, None, options)
+    SlideElements::new(deck, index, options).draw(key, style)
 }
 
-/// [`render_element`] and [`render_composing`]: the element `key` alone, in `style`, its words
-/// as `composing` leaves them.
-fn draw_alone<'b>(
-    deck: &'b Deck,
+/// The elements of one slide drawn alone, one after another, each in a style of its own
+/// ([`render_element`]).
+///
+/// They take together what one page may: its amounts of text, geometry, chart points, solids and
+/// models, the pictures it opens, its ink and the drawing parts its frames show. An element drawn
+/// after those are spent is drawn as the page draws one then.
+pub struct SlideElements<'a> {
+    deck: &'a Deck,
     index: usize,
+    options: RenderOptions<'a>,
+    /// The shapes of the slide's frames, converted with the first element drawn.
+    frames: Option<FrameDrawings<'a>>,
+    /// What the elements drawn before left; none before the first.
+    left: Option<(PageLeft, InkBudget)>,
+}
+
+impl<'a> SlideElements<'a> {
+    /// The elements of the slide at `index` of `deck`, drawn with `options`.
+    #[must_use]
+    pub fn new(deck: &'a Deck, index: usize, options: &RenderOptions<'a>) -> Self {
+        Self {
+            deck,
+            index,
+            options: *options,
+            frames: None,
+            left: None,
+        }
+    }
+
+    /// The element keyed `key` drawn in `style` ([`render_element`]).
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`crate::render_slide`].
+    pub fn draw(
+        &mut self,
+        key: &str,
+        style: &ElementStyle<'_>,
+    ) -> Result<Option<Rendered>, RenderError> {
+        self.draw_with(key, style, None)
+    }
+
+    fn draw_with(
+        &mut self,
+        key: &str,
+        style: &ElementStyle<'_>,
+        composing: Option<&Composing<'_>>,
+    ) -> Result<Option<Rendered>, RenderError> {
+        let frames = match self.frames.take() {
+            Some(frames) => frames,
+            None => slide_frame_shapes(self.deck, self.index)?,
+        };
+        let frames = self.frames.insert(frames);
+        let element = Alone {
+            key,
+            style,
+            composing,
+        };
+        draw_alone(
+            (self.deck, self.index),
+            element,
+            &self.options,
+            frames,
+            &mut self.left,
+        )
+    }
+}
+
+/// An element drawn alone: its key, the style it is drawn in and its words as edits leave them.
+#[derive(Clone, Copy)]
+struct Alone<'b> {
     key: &'b str,
     style: &'b ElementStyle<'b>,
     composing: Option<&'b Composing<'b>>,
+}
+
+/// `element` of the slide drawn out of what is `left` of the page's amounts, which then holds what
+/// it leaves, whether it is drawn or not.
+fn draw_alone<'b>(
+    (deck, index): (&'b Deck, usize),
+    element: Alone<'b>,
     options: &RenderOptions<'b>,
+    frames: &'b FrameDrawings<'b>,
+    left: &mut Option<(PageLeft, InkBudget)>,
 ) -> Result<Option<Rendered>, RenderError> {
     let slide = deck
         .slides
@@ -97,8 +171,7 @@ fn draw_alone<'b>(
     };
     let (width, height) = slide_size(deck);
     let scope = Scope::slide(deck, index).map_err(resolve_failure)?;
-    let frame_shapes = slide_frame_shapes(deck, index)?;
-    let walker = Walker::new(Some(&frame_shapes), options);
+    let walker = Walker::new(Some(frames), options);
     let resources = DeckResources::of(deck);
     let mut r = deck_renderer(
         deck,
@@ -108,24 +181,51 @@ fn draw_alone<'b>(
         options,
         slide_fields(deck, index, options.timestamp),
     );
-    r.frame_content = Some(&walker);
-    r.style = Some((key, style));
-    r.composing = composing;
-    // A shape showing the background through itself (`@useBgFill`) is drawn over it, so the
-    // background is drawn (and its items left out) only for an element that holds one.
-    let element = key
-        .strip_prefix(slide.key.as_str())
-        .and_then(|rest| rest.strip_prefix('/'))
-        .and_then(|path| element_at(tree, path));
-    if element.is_some_and(shows_background) {
-        background::draw(&mut r, walker.colour, &scope, Some(tree), width, height)?;
+    if let Some((page, ink)) = left.take() {
+        r.go_on_from(page);
+        walker.ink.set(ink);
     }
-    let part = SlidePart::new(scope, &slide.key, &slide.rels, true);
-    let items = tree::draw_tree(&mut r, &walker, &part, tree)?;
-    let Some(item) = keyed(items, key) else {
+    r.frame_content = Some(&walker);
+    r.style = Some((element.key, element.style));
+    r.composing = element.composing;
+    let items = background_beneath(&mut r, &walker, &scope, (&slide.key, tree), element.key)
+        .and_then(|()| {
+            let part = SlidePart::new(scope, &slide.key, &slide.rels, true);
+            tree::draw_tree(&mut r, &walker, &part, tree)
+        });
+    *left = Some((r.left(), walker.ink.get()));
+    let Some(item) = keyed(items?, element.key) else {
         return Ok(None);
     };
     r.finish(vec![item]).map(Some)
+}
+
+/// Draws the background a shape that shows it through itself (`@useBgFill`) is drawn over, its
+/// items left out, where the element keyed `key` of `tree`, the shape tree of the slide keyed
+/// `slide`, holds such a shape.
+fn background_beneath<'b>(
+    r: &mut Renderer<'b>,
+    walker: &Walker<'b>,
+    scope: &Scope<'b>,
+    (slide, tree): (&str, &'b p::GroupShape),
+    key: &str,
+) -> Result<(), RenderError> {
+    let element = key
+        .strip_prefix(slide)
+        .and_then(|rest| rest.strip_prefix('/'))
+        .and_then(|path| element_at(tree, path));
+    if element.is_some_and(shows_background) {
+        let bounds = r.list.bounds();
+        background::draw(
+            r,
+            walker.colour,
+            scope,
+            Some(tree),
+            bounds.width,
+            bounds.height,
+        )?;
+    }
+    Ok(())
 }
 
 /// The element of `tree` at `path`, its index in the tree and then in each group down to it,

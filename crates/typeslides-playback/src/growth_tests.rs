@@ -1,8 +1,10 @@
 //! Slides on which many things wait for many others: the work grows with their number, not with its
 //! square.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::clock::MAX_VIDEOS;
 use crate::clock_tests::{media_deck, video};
 use crate::stage_tests::{
     NEXT, NOW, ON_CLICK, Running, Tree, WITH_SLIDE, after, dials, of_node, on, running,
@@ -461,12 +463,8 @@ fn stops_of_the_sounds_do_not_each_go_through_all_media_playing() {
         sound.media = (0..count)
             .map(|k| (k.to_string(), medium.clone()))
             .collect();
-        sound
-            .media
-            .get_mut("0")
-            .expect("a medium")
-            .ends
-            .sounds_stopped = true;
+        let first = sound.media.get_mut("0").expect("a medium");
+        Arc::make_mut(first).ends.sounds_stopped = true;
         let plays = (0..count).map(|k| (k.to_string(), MediaCall::PlayFrom(0.0)));
         let stops = (0..count).flat_map(|_| {
             [
@@ -484,7 +482,7 @@ fn stops_of_the_sounds_do_not_each_go_through_all_media_playing() {
             clock.step(0, 0);
             clock.advance(0);
             let took = from.elapsed();
-            assert_eq!(clock.states(0).len(), sound.media.len());
+            assert_eq!(clock.states(0).len(), MAX_VIDEOS);
             took
         })
     });

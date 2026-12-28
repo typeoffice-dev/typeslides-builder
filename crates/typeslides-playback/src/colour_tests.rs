@@ -87,7 +87,7 @@ fn an_hsl_offset_turns_the_hue_and_keeps_its_ranges() {
 }
 
 /// A rectangle `spid` filled `fill` holding `text` in white.
-fn filled(spid: u32, fill: &str, text: &str) -> String {
+pub(crate) fn filled(spid: u32, fill: &str, text: &str) -> String {
     let e = 12_700;
     format!(
         r#"<p:sp><p:nvSpPr><p:cNvPr id="{spid}" name="box {spid}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{}" y="{}"/><a:ext cx="{}" cy="{}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="{fill}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr anchor="ctr"/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="4000"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:rPr><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>"#,
@@ -99,7 +99,7 @@ fn filled(spid: u32, fill: &str, text: &str) -> String {
 }
 
 /// An emphasis `preset` on shape 2 of `behaviours`, each a whole behaviour.
-fn emphasis(preset: u32, behaviours: &str) -> String {
+pub(crate) fn emphasis(preset: u32, behaviours: &str) -> String {
     format!(
         r#"<p:par><p:cTn id="10" presetID="{preset}" presetClass="emph" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{behaviours}</p:childTnLst></p:cTn></p:par>"#
     )
@@ -107,7 +107,7 @@ fn emphasis(preset: u32, behaviours: &str) -> String {
 
 const TARGET: &str = r#"<p:tgtEl><p:spTgt spid="2"/></p:tgtEl>"#;
 
-fn animclr(id: u32, attr: &str, space: &str, value: &str) -> String {
+pub(crate) fn animclr(id: u32, attr: &str, space: &str, value: &str) -> String {
     format!(
         r#"<p:animClr clrSpc="{space}" dir="cw"><p:cBhvr><p:cTn id="{id}" dur="1000" fill="hold"/>{TARGET}<p:attrNameLst><p:attrName>{attr}</p:attrName></p:attrNameLst></p:cBhvr>{value}</p:animClr>"#
     )
@@ -159,7 +159,7 @@ fn glyph_fills(list: &DisplayList) -> Vec<Rgb> {
 }
 
 /// `d`'s first slide at `at`, drawn with its colours and format redrawn.
-fn redrawn(d: &Deck, at: &At) -> Played {
+pub(crate) fn redrawn(d: &Deck, at: &At) -> Played {
     let tl = SlideTimeline::read(d, 0).expect("reads");
     assert!(tl.unplayed().is_empty(), "{:?}", tl.unplayed());
     with_fonts(|text| {
