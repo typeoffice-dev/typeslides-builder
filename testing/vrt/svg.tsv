@@ -1,235 +1,235 @@
 # rasterizer: rsvg-convert version 2.62.4
 # case	key	differing	strong	reason
-chart-3d	chart-3d/bars-11	34263	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
-chart-3d	chart-3d/bars-13	28677	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
-chart-3d	chart-3d/bars-2	11679	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
-chart-3d	chart-3d/dates-3	6874	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-chart-3d	chart-3d/flags-13	6654	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-chart-3d	chart-3d/flags-2	7800	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-chart-3d	chart-3d/g0-2	6986	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-chart-3d	chart-3d/g0-4	7917	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-chart-3d	chart-3d/kinds-1	13107	3	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
-chart-3d	chart-3d/kinds-11	9736	14	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
-chart-3d	chart-3d/kinds-2	10796	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
-chart-3d	chart-3d/kinds-4	11855	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
-chart-3d	chart-3d/kinds-8	11341	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
-chart-3d	chart-3d/kinds-9	18494	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
-chart-3d	chart-3d/patterns-3	8847	773	edges and glyphs anti-aliased apart by cairo and vello_cpu; the line's pattern tile, which rsvg-convert draws at its user-space size and resamples
-chart-3d	chart-3d/pictures-1	30441	63	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/pictures-2	18648	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/pictures-6	35992	36	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/pictures-9	41962	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
-chart-3d	chart-3d/view-1	11107	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges
-chart-3d	chart-3d/view-7	10566	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges
-chart-3d	chart-3d/walls-3	15449	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the wall slabs' and faces' edges
-feature-deck	chart-axes/fitted-column	16785	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; the axis lines drawn over the bars cover edges both rasterizers would anti-alias (plan 03 T23)
-feature-deck	chart-axes/fitted-combo	16608	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; the axis lines and value tick marks drawn between the columns and the line (plan 03 T23c), 1 pixel more; the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
-feature-deck	chart-axes/fitted-data-table	19455	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases
-feature-deck	chart-axes/gridlines-bar	17370	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
-feature-deck	chart-axes/gridlines-column	9577	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; the value tick marks drawn over the columns (plan 03 T23c), 3 pixels more; the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
-feature-deck	chart-axes/gridlines-line	19478	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23); the gridlines drawn under the axis lines (plan 03 T23b), 2 pixels fewer; the value tick marks drawn with the axis lines (plan 03 T23c), 2 pixels more
-feature-deck	chart-axes/gridlines-titled-column	25664	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	chart-axes/scale-1	26885	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	chart-axes/scale-2	27420	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	chart-axes/scale-3	27399	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	chart-axes/scale-4	29914	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	chart-axes/scale-5	18080	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	chart-axes/ticks-cross	8023	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
-feature-deck	chart-axes/ticks-in	6701	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23); the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
-feature-deck	chart-axes/ticks-out	9569	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases
-feature-deck	chart-effects/area-shadow	7113	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	chart-effects/gradients-1	38600	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); 36387 of the pixels differ by one level: each bar's gradient spans its height, and the plot's face-metric foot (605.33 px) moved the rows on which the two rasterizers round the interpolated colour apart (9328 more pixels; traced in plan 03 T23); 658 more on the foot's fractional row
-feature-deck	chart-effects/gradients-2	103879	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
-feature-deck	chart-effects/gradients-3	31546	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
-feature-deck	chart-effects/leaning-line-1	11468	6	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; a few isolated edge pixels past 64 levels on curved or diagonal edges; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	chart-effects/leaning-line-2	7807	6	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	chart-effects/leaning-pie	7467	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	chart-effects/ring-shadow	8180	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	chart-effects/scope-area	16407	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	chart-effects/scope-column	16211	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	chart-effects/scope-doughnut	19058	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	chart-effects/series-column	34834	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	chart-effects/series-line	12052	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	chart-effects/series-pie	13766	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	chart-effects/soft-edge-column	29964	914	edges and glyphs anti-aliased apart by cairo and vello_cpu; strong pixels form a one-pixel ring at the outer boundary of each soft-edged column; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	chart-effects/style-1	27478	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); the axis lines drawn over the bars cover edges both rasterizers would anti-alias (plan 03 T23)
-feature-deck	chart-effects/style-2	24474	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; the axis lines drawn over the bars cover edges both rasterizers would anti-alias (plan 03 T23)
-feature-deck	chart-effects/style-3	30659	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); the axis lines drawn over the bars cover edges both rasterizers would anti-alias (plan 03 T23); the value tick marks drawn over the bars (plan 03 T23c), 2 pixels more
-feature-deck	charts/bar-legend-order	15769	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/clustered-column-a	19839	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/clustered-column-b	17492	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/column-labels	12100	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the data labels drawn over the axis lines (plan 03 T23c), 93 pixels more
-feature-deck	charts/column-labels-2	7517	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	charts/dashboard-area	15234	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	charts/dashboard-line	15782	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	charts/dashboard-pie-bar	14371	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	charts/doughnut	5954	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/drop-lines	21510	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/label-parts	19823	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/line-advanced	26756	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	charts/line-markers	21476	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/line-markers-2	13493	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/percent-stacked-column	22089	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/pie-labels	5968	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	charts/pie-labels-2	18209	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	charts/scatter	6673	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
-feature-deck	charts/scatter-smooth	23127	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/stacked-area	13138	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/stacked-column	17307	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/stacked-line	19383	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/stock-hi-low	6256	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases
-feature-deck	charts/stock-up-down	7859	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases
-feature-deck	charts/up-down-bars	22690	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	charts/user-shapes	23243	2376	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding); plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); outlines of every upright shape geometry on whole pixels in typecore-raster and smooth in the SVG (T12c); in typecore-raster only, the SVG keeping its smooth lines: the triangle's, ellipse's and rounded rectangle's geometry fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: the rounded rectangle's corners and the arrow's head laid out again in the box on whole pixels (T12f, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage); the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
-feature-deck	drawing/diagram-cache	12785	1797	edges and glyphs anti-aliased apart by cairo and vello_cpu, the node text's lines at the face's own line; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); outlines of every upright shape geometry on whole pixels in typecore-raster and smooth in the SVG (T12c); in typecore-raster only, the SVG keeping its smooth lines: the arrows' shaft sides placed where the geometry fitted with the box on whole pixels puts them, not crisp, as PowerPoint 16.114 draws an arrow's shaft (T12d, axis-edges remaining); in typecore-raster only: the arrows' heads laid out again in the box on whole pixels (T12f, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
-feature-deck	effects/bevel-pattern-glow	27360	5579	pattern tiles resampled by rsvg-convert as in fills/patterns, on a beveled shape with a glow; the other strong pixels are isolated edge pixels
-feature-deck	effects/cube-camera	41654	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding)
-feature-deck	effects/outer-shadows	65116	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
-feature-deck	effects/shadow-transform	38524	3722	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage); scaled shadows laid about the outline with its line put their edges on other sub-pixel phases
-feature-deck	effects/soft-edges-mixed	74912	19460	feMorphology: rsvg-convert caps the radius at 10 px, typecore-raster erodes by the radius stated
-feature-deck	effects/soft-edges-shapes	64717	19460	feMorphology: rsvg-convert caps the radius at 10 px, typecore-raster erodes by the radius stated
-feature-deck	effects/source-pixel	56491	11621	a small picture drawn tenfold: rsvg-convert and typecore-raster resample its pixels with different filters
-feature-deck	effects/three-d	17473	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; the turned and oblique shapes' bevels drawn in depth as ten planes per strip, whose shared edges each renderer anti-aliases on its own
-feature-deck	effects/transform	10716	1209	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
-feature-deck	extended-charts/box	24201	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the outlier dots 4 px across, as PowerPoint 16.114 drew them 3 pt (T16g, testing/powerpoint-probes/unprobed-rows, chartex)
-feature-deck	extended-charts/box-2	25121	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the outlier dots 4 px across, as PowerPoint 16.114 drew them 3 pt (T16g, testing/powerpoint-probes/unprobed-rows, chartex)
-feature-deck	extended-charts/box-3	20929	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the outlier dots 4 px across, as PowerPoint 16.114 drew them 3 pt (T16g, testing/powerpoint-probes/unprobed-rows, chartex)
-feature-deck	extended-charts/funnel	15101	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/funnel-2	15238	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/funnel-3	14326	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/histogram	18664	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/histogram-2	21212	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/histogram-3	19604	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/histogram-4	18037	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/offset	23140	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/offset-2	21899	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/offset-3	22132	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/offset-4	22635	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/offset-5	21948	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/offset-6	22137	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/pareto	20462	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/pareto-2	22929	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/pareto-3	18970	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/sunburst	13418	16	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	extended-charts/sunburst-2	17365	11	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	extended-charts/sunburst-3	20310	293	edges and glyphs anti-aliased apart by cairo and vello_cpu; a vertical one-pixel gap between two shapes: typecore-raster leaves it white across two columns, rsvg-convert covers it partly from both sides
-feature-deck	extended-charts/treemap	15277	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/treemap-2	14099	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/treemap-3	16086	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/waterfall	20446	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/waterfall-2	24850	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	extended-charts/waterfall-3	20112	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	fills/background-blue	5613	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	fills/background-picture	4999	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	fills/background-picture-2	9433	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	fills/background-reference-1	4160	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	fills/background-reference-2	280998	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
-feature-deck	fills/background-reference-3	21570	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
-feature-deck	fills/background-solid	4666	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	fills/background-solid-2	5492	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	fills/background-warm	4825	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	fills/colour-transforms	18252	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding)
-feature-deck	fills/gradients-linear	32739	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
-feature-deck	fills/gradients-path	145366	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
-feature-deck	fills/patterns	147695	45046	pattern tiles: rsvg-convert draws a tile at its user-space size and resamples it, blurring the crisp cells that typecore-raster draws on whole pixels
-feature-deck	fills/rotation	31073	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
-feature-deck	fills/theme-colours	7083	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	layouts/education-cover	10537	2	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	layouts/education-facts	16492	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	layouts/education-quiz	23617	5143	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' and ellipses' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
-feature-deck	layouts/infographic	11180	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	layouts/pitch-columns	8971	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	layouts/pitch-columns-2	9593	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	layouts/pitch-cover	12207	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	layouts/pitch-cover-2	5838	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	layouts/portfolio-about	13849	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	layouts/portfolio-contact	9159	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	layouts/portfolio-cover	67137	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
-feature-deck	layouts/portfolio-projects	22675	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: rounded rectangles' corners laid out again in the box on whole pixels (T12f, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
-feature-deck	layouts/portfolio-skills	14793	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
-feature-deck	layouts/report-actions	39889	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' and ellipses' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
-feature-deck	layouts/report-cover	6610	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	layouts/report-summary	27129	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
-feature-deck	masters/dark-master	6026	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	masters/light-master	12709	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	math/equation-wrap	5125	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	math/inline-equations	2088	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	math/latex-equations	2460	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	math/omml-structures	3597	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/colour	5738	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/emphasis	10525	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/entrance	6377	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/sequence	5502	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/transition	5148	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/transition-blinds	5979	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/transition-checker	6389	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/transition-cover	5824	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/transition-diamond	6469	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/transition-p14	6692	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/transition-push	5635	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/transition-split	5616	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/transition-wipe	5634	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	motion/transition-zoom	5740	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	pictures/alpha-effects	18702	14400	feComponentTransfer with a slope of 255 (an alpha threshold): rsvg-convert draws nothing where the specification's formula leaves the picture opaque, so its whole area differs by 191 levels
-feature-deck	pictures/blip-transform	3398	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	pictures/geometry	17413	40	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	pictures/metafile	4940	1056	edges and glyphs anti-aliased apart by cairo and vello_cpu; the picture's one-pixel border is drawn at different coverage, and its left edge sits one pixel apart
-feature-deck	pictures/stretch-fade	90594	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding)
-feature-deck	pictures/svg-viewbox	3875	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	shapes/connectors	6382	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); bent connector lines moved whole onto the pixel grid, whole pixels wide, in typecore-raster and smooth in the SVG (T12c)
-feature-deck	shapes/custom-dashes	41263	37	edges and glyphs anti-aliased apart by cairo and vello_cpu; the corners where a dashed outline closes: rsvg-convert adds a partly covered pixel group that typecore-raster leaves open; in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
-feature-deck	shapes/custom-geometry	5531	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	shapes/inset-lines	43435	3133	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding); inset lines on rectangles drawn uncut where PowerPoint's PDF strokes them, no longer cut by a clip both rasterizers anti-alias (T12c); in typecore-raster only, the SVG keeping its smooth lines: inset lines placed on whole pixels inside the edge as PowerPoint 16.114 draws them in its pictures, where its PDF states them at the exact inset (T12d, axis-edges outlines); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage); inset lines on geometry other than a rectangle drawn uncut on the geometry moved in by half the width in both, its sides on whole pixels in typecore-raster only (T12f, axis-edges residue3)
-feature-deck	shapes/inset-lines-2	37231	1936	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding); inset lines on rectangles drawn uncut where PowerPoint's PDF strokes them, no longer cut by a clip both rasterizers anti-alias (T12c); in typecore-raster only, the SVG keeping its smooth lines: inset lines placed on whole pixels inside the edge as PowerPoint 16.114 draws them in its pictures, where its PDF states them at the exact inset (T12d, axis-edges outlines); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage); inset lines on geometry other than a rectangle drawn uncut on the geometry moved in by half the width in both, its sides on whole pixels in typecore-raster only (T12f, axis-edges residue3)
-feature-deck	shapes/link-rotating-shadow	19707	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
-feature-deck	shapes/path-fill-modes	137038	6021	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding); in typecore-raster only, the SVG keeping its smooth lines: lines of the shapes whose paths fill lighten and darken (drawn as layers) on whole pixels by the outline rule, as every outline is (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
-feature-deck	shapes/presets	16171	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
-feature-deck	shapes/rotated	6743	904	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); the dashed rectangle's pattern started at its top-left corner in both, its dashes on whole pixels in typecore-raster and smooth in the SVG, as PowerPoint 16.114's pictures and PDF start it (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
-feature-deck	shapes/showcase	13488	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	tables/cell-bevel	14944	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
-feature-deck	tables/centred-cells	13012	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	tables/merging	5927	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	tables/rotated-cells	9209	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	tables/row-heights-links	10328	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	tables/styled-italic	13724	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	tables/styles	7438	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	tables/styles-2	24338	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	tables/styles-3	28786	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	tables/styles-4	10063	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text-effects/glow-outline	22165	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
-feature-deck	text-effects/gradient-runs	17557	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
-feature-deck	text-effects/outlined-glyphs	17843	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text-effects/run-shadows	34700	1497	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; strong pixels form a one-pixel ring at the outer boundary of the glow and shadow around the glyphs (1034) and an edge of the hard shadow (462), which typecore-raster moves by whole pixels, 3 for 2.51
-feature-deck	text-effects/underline-styles	4468	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/anchor-centre	8080	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/autonumber-levels	27809	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/autonumber-schemes	17836	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/breaks-direction-tabs	10060	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/font-chain	8353	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/grid	7685	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/grid-nested	6963	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/hyperlinks	10531	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/kinsoku-strict	3462	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/latin-break	34232	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
-feature-deck	text/line-spacing-points	8126	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/picture-bullets	6766	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/right-margin	16044	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/runs	9928	2	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	text/runs-2	10046	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/scripts	24633	9	glyph edges of mixed-face lines at sub-pixel phases the two rasterizers cover differently (a line's ascent follows its faces and end mark); a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	text/sections-notes	6094	4	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	text/sections-notes#notes-1	1578	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/sections-notes-2	4266	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/sections-notes-2#notes-1	1371	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/synthetic-bold	7662	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/underlines-cjk	13184	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/underlines-latin	23131	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/vertical	12212	1	glyph edges of vertical lines at sub-pixel phases the two rasterizers cover differently (a line's ascent follows its faces and end mark); a few isolated edge pixels past 64 levels on curved or diagonal edges
-feature-deck	text/vertical-pitch	22370	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text/vertical-pitch-2	22353	4	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges; turned columns stand on whole-point lines, so glyph edges fall on other sub-pixel phases
-feature-deck	text/wordart-arch	15455	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b)
-feature-deck-kinsoku-standard	kinsoku-standard	4655	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck-no-default-text-style	no-default-text-style	8466	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+chart-3d	chart-3d/bars-11	32376	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
+chart-3d	chart-3d/bars-13	28828	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
+chart-3d	chart-3d/bars-2	11873	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces are many small polygons, each edge anti-aliased apart
+chart-3d	chart-3d/dates-3	7081	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+chart-3d	chart-3d/flags-13	6839	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+chart-3d	chart-3d/flags-2	7985	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+chart-3d	chart-3d/g0-2	7177	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+chart-3d	chart-3d/g0-4	8204	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+chart-3d	chart-3d/kinds-1	13333	3	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
+chart-3d	chart-3d/kinds-11	9494	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
+chart-3d	chart-3d/kinds-2	10912	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
+chart-3d	chart-3d/kinds-4	10993	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
+chart-3d	chart-3d/kinds-8	11519	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
+chart-3d	chart-3d/kinds-9	18718	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges, surface band pieces meeting along cut lines
+chart-3d	chart-3d/patterns-3	9003	773	edges and glyphs anti-aliased apart by cairo and vello_cpu; the line's pattern tile, which rsvg-convert draws at its user-space size and resamples
+chart-3d	chart-3d/pictures-1	30640	63	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
+chart-3d	chart-3d/pictures-2	18847	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
+chart-3d	chart-3d/pictures-6	36191	36	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
+chart-3d	chart-3d/pictures-9	42056	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; picture copies resampled by each rasterizer over the 3D faces
+chart-3d	chart-3d/view-1	11151	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges
+chart-3d	chart-3d/view-7	10430	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the 3D faces' edges
+chart-3d	chart-3d/walls-3	15621	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the wall slabs' and faces' edges
+feature-deck	chart-axes/fitted-column	17592	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; the axis lines drawn over the bars cover edges both rasterizers would anti-alias (plan 03 T23)
+feature-deck	chart-axes/fitted-combo	17205	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; the axis lines and value tick marks drawn between the columns and the line (plan 03 T23c), 1 pixel more; the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
+feature-deck	chart-axes/fitted-data-table	20310	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases
+feature-deck	chart-axes/gridlines-bar	18306	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
+feature-deck	chart-axes/gridlines-column	10599	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; the value tick marks drawn over the columns (plan 03 T23c), 3 pixels more; the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
+feature-deck	chart-axes/gridlines-line	20488	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23); the gridlines drawn under the axis lines (plan 03 T23b), 2 pixels fewer; the value tick marks drawn with the axis lines (plan 03 T23c), 2 pixels more
+feature-deck	chart-axes/gridlines-titled-column	26062	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	chart-axes/scale-1	27612	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	chart-axes/scale-2	28333	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	chart-axes/scale-3	28207	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	chart-axes/scale-4	31516	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	chart-axes/scale-5	19884	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	chart-axes/ticks-cross	8903	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
+feature-deck	chart-axes/ticks-in	7438	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23); the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
+feature-deck	chart-axes/ticks-out	10726	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases
+feature-deck	chart-effects/area-shadow	7734	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	chart-effects/gradients-1	39299	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); 36387 of the pixels differ by one level: each bar's gradient spans its height, and the plot's face-metric foot (605.33 px) moved the rows on which the two rasterizers round the interpolated colour apart (9328 more pixels; traced in plan 03 T23); 658 more on the foot's fractional row
+feature-deck	chart-effects/gradients-2	104546	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
+feature-deck	chart-effects/gradients-3	32437	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
+feature-deck	chart-effects/leaning-line-1	11855	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; a few isolated edge pixels past 64 levels on curved or diagonal edges; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	chart-effects/leaning-line-2	8103	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	chart-effects/leaning-pie	7934	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	chart-effects/ring-shadow	8477	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	chart-effects/scope-area	17140	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	chart-effects/scope-column	17025	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	chart-effects/scope-doughnut	10114	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	chart-effects/series-column	35527	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	chart-effects/series-line	7552	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	chart-effects/series-pie	7682	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	chart-effects/soft-edge-column	30669	914	edges and glyphs anti-aliased apart by cairo and vello_cpu; strong pixels form a one-pixel ring at the outer boundary of each soft-edged column; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	chart-effects/style-1	28168	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); the axis lines drawn over the bars cover edges both rasterizers would anti-alias (plan 03 T23)
+feature-deck	chart-effects/style-2	25309	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases; the axis lines drawn over the bars cover edges both rasterizers would anti-alias (plan 03 T23)
+feature-deck	chart-effects/style-3	31531	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); the axis lines drawn over the bars cover edges both rasterizers would anti-alias (plan 03 T23); the value tick marks drawn over the bars (plan 03 T23c), 2 pixels more
+feature-deck	charts/bar-legend-order	16487	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/clustered-column-a	20665	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/clustered-column-b	18343	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/column-labels	13430	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the data labels drawn over the axis lines (plan 03 T23c), 93 pixels more
+feature-deck	charts/column-labels-2	8090	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	charts/dashboard-area	15588	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	charts/dashboard-line	15949	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	charts/dashboard-pie-bar	14168	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	charts/doughnut	6217	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/drop-lines	21764	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/label-parts	21466	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/line-advanced	27321	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	charts/line-markers	21718	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/line-markers-2	13659	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/percent-stacked-column	22854	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/pie-labels	6330	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	charts/pie-labels-2	19112	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	charts/scatter	7085	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; plot and titles at face-metric positions put edges on other sub-pixel phases
+feature-deck	charts/scatter-smooth	23477	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/stacked-area	14033	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/stacked-column	18158	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/stacked-line	19685	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/stock-hi-low	6896	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases
+feature-deck	charts/stock-up-down	8690	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases
+feature-deck	charts/up-down-bars	23070	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	charts/user-shapes	24509	2376	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding); plot and titles at face-metric positions put edges on other sub-pixel phases; side labels at their face-metric offset (plan 03 T23) put glyph edges on other sub-pixel phases; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); outlines of every upright shape geometry on whole pixels in typecore-raster and smooth in the SVG (T12c); in typecore-raster only, the SVG keeping its smooth lines: the triangle's, ellipse's and rounded rectangle's geometry fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: the rounded rectangle's corners and the arrow's head laid out again in the box on whole pixels (T12f, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage); the names under an axis at their face's whole-point ascent put glyph edges on other sub-pixel phases
+feature-deck	drawing/diagram-cache	13773	1798	edges and glyphs anti-aliased apart by cairo and vello_cpu, the node text's lines at the face's own line; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); outlines of every upright shape geometry on whole pixels in typecore-raster and smooth in the SVG (T12c); in typecore-raster only, the SVG keeping its smooth lines: the arrows' shaft sides placed where the geometry fitted with the box on whole pixels puts them, not crisp, as PowerPoint 16.114 draws an arrow's shaft (T12d, axis-edges remaining); in typecore-raster only: the arrows' heads laid out again in the box on whole pixels (T12f, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
+feature-deck	effects/bevel-pattern-glow	27739	5573	pattern tiles resampled by rsvg-convert as in fills/patterns, on a beveled shape with a glow; the other strong pixels are isolated edge pixels
+feature-deck	effects/cube-camera	41845	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding)
+feature-deck	effects/outer-shadows	65010	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
+feature-deck	effects/shadow-transform	38911	3722	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage); scaled shadows laid about the outline with its line put their edges on other sub-pixel phases
+feature-deck	effects/soft-edges-mixed	75579	19460	feMorphology: rsvg-convert caps the radius at 10 px, typecore-raster erodes by the radius stated
+feature-deck	effects/soft-edges-shapes	65335	19460	feMorphology: rsvg-convert caps the radius at 10 px, typecore-raster erodes by the radius stated
+feature-deck	effects/source-pixel	56950	11512	a small picture drawn tenfold: rsvg-convert and typecore-raster resample its pixels with different filters
+feature-deck	effects/three-d	17252	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; the turned and oblique shapes' bevels drawn in depth as ten planes per strip, whose shared edges each renderer anti-aliases on its own
+feature-deck	effects/transform	11236	1209	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
+feature-deck	extended-charts/box	25407	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the outlier dots 4 px across, as PowerPoint 16.114 drew them 3 pt (T16g, testing/powerpoint-probes/unprobed-rows, chartex)
+feature-deck	extended-charts/box-2	26248	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the outlier dots 4 px across, as PowerPoint 16.114 drew them 3 pt (T16g, testing/powerpoint-probes/unprobed-rows, chartex)
+feature-deck	extended-charts/box-3	21917	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; the outlier dots 4 px across, as PowerPoint 16.114 drew them 3 pt (T16g, testing/powerpoint-probes/unprobed-rows, chartex)
+feature-deck	extended-charts/funnel	16228	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/funnel-2	15906	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/funnel-3	15068	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/histogram	19461	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/histogram-2	21937	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/histogram-3	20522	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/histogram-4	18922	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/offset	24536	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/offset-2	22887	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/offset-3	23216	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/offset-4	23812	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/offset-5	23012	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/offset-6	23226	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/pareto	21765	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/pareto-2	24242	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/pareto-3	20172	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/sunburst	13385	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	extended-charts/sunburst-2	17651	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	extended-charts/sunburst-3	20287	292	edges and glyphs anti-aliased apart by cairo and vello_cpu; a vertical one-pixel gap between two shapes: typecore-raster leaves it white across two columns, rsvg-convert covers it partly from both sides
+feature-deck	extended-charts/treemap	15894	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/treemap-2	15041	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/treemap-3	17383	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/waterfall	21738	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/waterfall-2	25720	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	extended-charts/waterfall-3	21281	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	fills/background-blue	5804	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	fills/background-picture	5091	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	fills/background-picture-2	9687	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	fills/background-reference-1	4365	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	fills/background-reference-2	281146	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
+feature-deck	fills/background-reference-3	22052	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
+feature-deck	fills/background-solid	4839	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	fills/background-solid-2	5775	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	fills/background-warm	5082	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	fills/colour-transforms	18955	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding)
+feature-deck	fills/gradients-linear	33006	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
+feature-deck	fills/gradients-path	145762	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
+feature-deck	fills/patterns	148162	45046	pattern tiles: rsvg-convert draws a tile at its user-space size and resamples it, blurring the crisp cells that typecore-raster draws on whole pixels
+feature-deck	fills/rotation	31707	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
+feature-deck	fills/theme-colours	7709	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	layouts/education-cover	10699	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	layouts/education-facts	17459	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	layouts/education-quiz	24442	5143	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' and ellipses' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
+feature-deck	layouts/infographic	11966	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	layouts/pitch-columns	9585	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	layouts/pitch-columns-2	10311	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	layouts/pitch-cover	12650	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	layouts/pitch-cover-2	6315	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	layouts/portfolio-about	15320	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	layouts/portfolio-contact	10168	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	layouts/portfolio-cover	68011	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
+feature-deck	layouts/portfolio-projects	25199	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: rounded rectangles' corners laid out again in the box on whole pixels (T12f, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
+feature-deck	layouts/portfolio-skills	15822	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
+feature-deck	layouts/report-actions	40891	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' and ellipses' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
+feature-deck	layouts/report-cover	6797	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	layouts/report-summary	29084	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
+feature-deck	masters/dark-master	6193	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	masters/light-master	14644	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	math/equation-wrap	5598	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	math/inline-equations	2351	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	math/latex-equations	2830	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	math/omml-structures	4189	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/colour	6474	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/emphasis	11146	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/entrance	7069	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/sequence	5871	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/transition	5392	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/transition-blinds	6323	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/transition-checker	6743	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/transition-cover	6127	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/transition-diamond	6744	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/transition-p14	7087	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/transition-push	5976	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/transition-split	5942	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/transition-wipe	5923	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	motion/transition-zoom	5994	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	pictures/alpha-effects	19567	14400	feComponentTransfer with a slope of 255 (an alpha threshold): rsvg-convert draws nothing where the specification's formula leaves the picture opaque, so its whole area differs by 191 levels
+feature-deck	pictures/blip-transform	4180	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	pictures/geometry	17454	35	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	pictures/metafile	5271	1108	edges and glyphs anti-aliased apart by cairo and vello_cpu; the picture's one-pixel border is drawn at different coverage, and its left edge sits one pixel apart
+feature-deck	pictures/stretch-fade	91253	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding)
+feature-deck	pictures/svg-viewbox	4626	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	shapes/connectors	6801	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); bent connector lines moved whole onto the pixel grid, whole pixels wide, in typecore-raster and smooth in the SVG (T12c)
+feature-deck	shapes/custom-dashes	42224	37	edges and glyphs anti-aliased apart by cairo and vello_cpu; the corners where a dashed outline closes: rsvg-convert adds a partly covered pixel group that typecore-raster leaves open; in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
+feature-deck	shapes/custom-geometry	6060	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	shapes/inset-lines	44088	3133	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding); inset lines on rectangles drawn uncut where PowerPoint's PDF strokes them, no longer cut by a clip both rasterizers anti-alias (T12c); in typecore-raster only, the SVG keeping its smooth lines: inset lines placed on whole pixels inside the edge as PowerPoint 16.114 draws them in its pictures, where its PDF states them at the exact inset (T12d, axis-edges outlines); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage); inset lines on geometry other than a rectangle drawn uncut on the geometry moved in by half the width in both, its sides on whole pixels in typecore-raster only (T12f, axis-edges residue3)
+feature-deck	shapes/inset-lines-2	38059	1936	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding); inset lines on rectangles drawn uncut where PowerPoint's PDF strokes them, no longer cut by a clip both rasterizers anti-alias (T12c); in typecore-raster only, the SVG keeping its smooth lines: inset lines placed on whole pixels inside the edge as PowerPoint 16.114 draws them in its pictures, where its PDF states them at the exact inset (T12d, axis-edges outlines); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage); inset lines on geometry other than a rectangle drawn uncut on the geometry moved in by half the width in both, its sides on whole pixels in typecore-raster only (T12f, axis-edges residue3)
+feature-deck	shapes/link-rotating-shadow	20533	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
+feature-deck	shapes/path-fill-modes	137917	6021	edges and glyphs anti-aliased apart by cairo and vello_cpu; flat colour areas one level apart (8-bit colour rounding); in typecore-raster only, the SVG keeping its smooth lines: lines of the shapes whose paths fill lighten and darken (drawn as layers) on whole pixels by the outline rule, as every outline is (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
+feature-deck	shapes/presets	16749	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
+feature-deck	shapes/rotated	7611	904	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); the dashed rectangle's pattern started at its top-left corner in both, its dashes on whole pixels in typecore-raster and smooth in the SVG, as PowerPoint 16.114's pictures and PDF start it (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
+feature-deck	shapes/showcase	14404	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	tables/cell-bevel	15274	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
+feature-deck	tables/centred-cells	14775	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	tables/merging	6681	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	tables/rotated-cells	10823	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	tables/row-heights-links	11629	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	tables/styled-italic	14808	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	tables/styles	8507	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	tables/styles-2	25385	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	tables/styles-3	29873	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	tables/styles-4	10775	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text-effects/glow-outline	22464	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
+feature-deck	text-effects/gradient-runs	18046	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
+feature-deck	text-effects/outlined-glyphs	18401	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text-effects/run-shadows	35130	1458	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; strong pixels form a one-pixel ring at the outer boundary of the glow and shadow around the glyphs (991) and an edge of the hard shadow (467), which typecore-raster moves by whole pixels, 3 for 2.51
+feature-deck	text-effects/underline-styles	4779	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/anchor-centre	8562	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/autonumber-levels	27696	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/autonumber-schemes	17359	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/breaks-direction-tabs	11808	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/font-chain	9120	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/grid	7858	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/grid-nested	7376	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/hyperlinks	10977	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/kinsoku-strict	3804	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/latin-break	36804	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b); in typecore-raster only, the SVG keeping its smooth lines: rounded rectangles' arcs fitted with the box whose edges lie on whole pixels, as PowerPoint 16.114 evaluates a shape's geometry (T12d, axis-edges remaining); in typecore-raster only: shapes' and pictures' lines covered by eight samples a pixel, 32 levels each, as PowerPoint 16.114 covers them in its pictures, the SVG covering them by area (T12f, axis-edges coverage)
+feature-deck	text/line-spacing-points	8521	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/picture-bullets	7166	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/right-margin	16497	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/runs	10796	1	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	text/runs-2	10886	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/scripts	25109	0	glyph edges of mixed-face lines at sub-pixel phases the two rasterizers cover differently (a line's ascent follows its faces and end mark); a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	text/sections-notes	6900	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	text/sections-notes#notes-1	1491	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/sections-notes-2	5006	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/sections-notes-2#notes-1	1294	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/synthetic-bold	8037	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/underlines-cjk	13663	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/underlines-latin	24370	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/vertical	12601	0	glyph edges of vertical lines at sub-pixel phases the two rasterizers cover differently (a line's ascent follows its faces and end mark); a few isolated edge pixels past 64 levels on curved or diagonal edges
+feature-deck	text/vertical-pitch	22527	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck	text/vertical-pitch-2	22551	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; a few isolated edge pixels past 64 levels on curved or diagonal edges; turned columns stand on whole-point lines, so glyph edges fall on other sub-pixel phases
+feature-deck	text/wordart-arch	16198	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; outlines on whole pixels in typecore-raster and smooth in the SVG (T12b)
+feature-deck-kinsoku-standard	kinsoku-standard	5218	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
+feature-deck-no-default-text-style	no-default-text-style	8906	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
 model3d	model3d/default-lights	3773	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
 model3d	model3d/environment	6488	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
 model3d	model3d/metal	5120	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
@@ -245,9 +245,9 @@ picture-corrections	picture-corrections/four-rows	31305	0	the picture resampled 
 picture-corrections	picture-corrections/saturation-brightness	17535	0	the picture resampled to its drawn size apart by cairo and vello_cpu, within 2 levels; the corner markers' edges anti-aliased apart
 picture-corrections	picture-corrections/sharpen-brightness	22244	0	the picture resampled to its drawn size apart by cairo and vello_cpu, within 2 levels; the corner markers' edges anti-aliased apart
 picture-corrections	picture-corrections/temperature-saturation	28167	0	the picture resampled to its drawn size apart by cairo and vello_cpu, within 2 levels; the corner markers' edges anti-aliased apart
-sketched-outlines	sketched-outlines/curved-rect	4618	2178	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
-sketched-outlines	sketched-outlines/curved-text-box	5092	2298	edges anti-aliased apart by cairo and vello_cpu, the words' among them; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
-sketched-outlines	sketched-outlines/freehand-ellipse-words	5043	1401	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
-sketched-outlines	sketched-outlines/freehand-picture	70404	445	the picture resampled apart by cairo and vello_cpu over its whole area; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
+sketched-outlines	sketched-outlines/curved-rect	4520	2177	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
+sketched-outlines	sketched-outlines/curved-text-box	5145	2298	edges anti-aliased apart by cairo and vello_cpu, the words' among them; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
+sketched-outlines	sketched-outlines/freehand-ellipse-words	5025	1401	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
+sketched-outlines	sketched-outlines/freehand-picture	70374	429	the picture resampled apart by cairo and vello_cpu over its whole area; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
 sketched-outlines	sketched-outlines/scribble-arc-unfilled	714	248	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
-sketched-outlines	sketched-outlines/scribble-triangle	3143	1306	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
+sketched-outlines	sketched-outlines/scribble-triangle	3138	1310	edges anti-aliased apart by cairo and vello_cpu; the sketched 2 pt outline is a crisp outline the raster strokes at the whole width of 3 px and rsvg at the stated 2.67 px, so both edges of the line stand apart along the whole outline (the strong count)
