@@ -125,14 +125,14 @@ fn an_imported_slide_gives_each_kind_of_cleanup_item_with_edits_that_apply() {
             .any(|s| s.elements.contains(&"left".to_string())),
         "{items:#?}"
     );
-    assert!(
-        !of(&items, SuggestionKind::Normalise).is_empty(),
-        "the runs' language: {items:#?}"
-    );
-    assert!(
-        !of(&items, SuggestionKind::Inherit).is_empty(),
-        "the stated alignment: {items:#?}"
-    );
+    // The runs' language, and the stated alignment.
+    for kind in [SuggestionKind::Normalise, SuggestionKind::Inherit] {
+        let found = of(&items, kind);
+        let [item] = found.as_slice() else {
+            panic!("one {kind:?}: {items:#?}")
+        };
+        assert_eq!(item.elements, ["left", "right"], "{item:#?}");
+    }
     // Each item applied alone gives a deck that builds; a layout item places its run in a `Box`
     // and a theme colour item names the slot.
     for item in &items {
@@ -199,11 +199,150 @@ fn an_item_applied_is_offered_no_more_though_the_slide_draws_the_same() {
         edited.parts.hash_at(0),
         "the slide draws what it drew"
     );
+    // The component draws both from one source, which an edit made for either would change.
     let items = found(&after, &edited, &edited_tree);
-    assert!(
-        of(&items, SuggestionKind::Component).is_empty(),
-        "{items:#?}"
+    assert!(items.is_empty(), "{items:#?}");
+}
+
+/// The deck of one slide that holds `entries`, its module marked as an import's and starting with
+/// `head`, and the items it gives.
+fn marked(tags: &str, head: &str, entries: &str) -> (Files, Vec<Suggestion>) {
+    let mut files = deck_of(tags, entries);
+    let entry = String::from_utf8(files[ENTRY].clone()).expect("a module is text");
+    let (imports, deck) = entry
+        .split_once("export default")
+        .expect("a deck is exported");
+    let entry = format!("{IMPORT_MARKER}\n{imports}{head}\nexport default{deck}");
+    files.insert(ENTRY.into(), entry.into_bytes());
+    let items = items_of(&files);
+    (files, items)
+}
+
+fn items_of(files: &Files) -> Vec<Suggestion> {
+    let (built, tree) = built(run(files, ENTRY, None)).expect("the deck builds");
+    let src = BuildSources {
+        files,
+        built: &built,
+        tree: &tree,
+    };
+    SuggestionCache::default().suggestions(&src, &SuggestOptions::default())
+}
+
+/// The files `item` leaves of `files`.
+fn with_item(files: &Files, item: &Suggestion) -> Files {
+    let (_, tree) = built(run(files, ENTRY, None)).expect("the deck builds");
+    let lowered = lower(&SLIDES_LANG, files, Some(&tree), &item.edits)
+        .unwrap_or_else(|e| panic!("{:?} lowers: {e}", item.kind));
+    common::applied(files, &lowered)
+}
+
+#[test]
+fn what_a_component_or_a_map_draws_is_no_candidate() {
+    let shape = |key: &str, x: &str| {
+        format!(
+            "<Shape key={key} geometry=\"rect\" fill=\"#1F4E79\" frame={{{{ x: {x}, y: \"5cm\", width: \"8cm\", height: \"2cm\" }}}}><P align=\"left\"><R lang=\"en-US\">Step</R></P></Shape>"
+        )
+    };
+    let written = format!(
+        "{}{}",
+        shape("\"a\"", "\"2cm\""),
+        shape("\"b\"", "\"11cm\"")
     );
+    let mapped = format!(
+        "{{[[\"a\", \"2cm\"], [\"b\", \"11cm\"]].map(([key, x]) => ({}))}}",
+        shape("{key}", "x")
+    );
+    let step = format!(
+        "function Step({{ id, x }}) {{ return ({}); }}",
+        shape("{id}", "x")
+    );
+    let called = "<Step id=\"a\" x=\"2cm\" /><Step id=\"b\" x=\"11cm\" />";
+    let held = format!(
+        "const marks = [{}, {}];",
+        shape("\"a\"", "\"2cm\""),
+        shape("\"b\"", "\"11cm\"")
+    );
+    let kinds = |head: &str, entries: &str| {
+        let (_, items) = marked("P, R", head, entries);
+        items.iter().map(|item| item.kind).collect::<Vec<_>>()
+    };
+    let all = [
+        SuggestionKind::Component,
+        SuggestionKind::Layout,
+        SuggestionKind::ThemeColour,
+        SuggestionKind::Inherit,
+        SuggestionKind::Normalise,
+    ];
+    assert_eq!(kinds("", &written), all);
+    // An element the module holds in a constant is drawn once as well.
+    assert_eq!(kinds(&held, "{marks}"), all);
+    assert_eq!(kinds("", &mapped), []);
+    assert_eq!(kinds(&step, called), []);
+}
+
+#[test]
+fn an_element_written_anew_has_the_changes_of_what_it_holds() {
+    // The fill is no attribute of the tag, so the item writes the whole shape.
+    let head = "const look = { fill: \"#1F4E79\", geometry: \"rect\" };";
+    let entries = "<Shape key=\"a\" {...look} frame={{ x: \"2cm\", y: \"5cm\", width: \"8cm\", height: \"2cm\" }}><P><R color=\"#1F4E79\">Step</R></P></Shape>";
+    let (files, items) = marked("P, R", head, entries);
+    let found = of(&items, SuggestionKind::ThemeColour);
+    let [item] = found.as_slice() else {
+        panic!("one item: {items:#?}")
+    };
+    assert_eq!(item.elements, ["a"]);
+    let after = with_item(&files, item);
+    assert!(
+        of(&items_of(&after), SuggestionKind::ThemeColour).is_empty(),
+        "{}",
+        String::from_utf8_lossy(&after[ENTRY])
+    );
+}
+
+#[test]
+fn an_item_reaches_what_a_group_a_box_and_a_component_of_the_deck_hold() {
+    let shape = |key: &str, place: &str| {
+        format!("<Shape key=\"{key}\" geometry=\"rect\" fill=\"#1F4E79\" {place} />")
+    };
+    let at = |x: &str| {
+        format!("frame={{{{ x: \"{x}\", y: \"2cm\", width: \"4cm\", height: \"2cm\" }}}}")
+    };
+    let entries = format!(
+        "<Group key=\"pair\" {}>{}</Group><Box key=\"row\" position=\"absolute\" inset=\"6cm auto auto 2cm\" width=\"9cm\" height=\"2cm\" gap=\"1cm\">{}{}</Box>",
+        at("2cm"),
+        shape("member", &at("2cm")),
+        shape("first", "width=\"4cm\" height=\"2cm\""),
+        shape("second", "width=\"4cm\" height=\"2cm\""),
+    );
+    let (files, items) = marked("Box, Group", "", &entries);
+    let found = of(&items, SuggestionKind::ThemeColour);
+    let [item] = found.as_slice() else {
+        panic!("one item: {items:#?}")
+    };
+    assert_eq!(item.elements, ["member", "first", "second"]);
+    let after = with_item(&files, item);
+    let source = String::from_utf8_lossy(&after[ENTRY]).into_owned();
+    assert!(!source.contains("#1F4E79"), "{source}");
+
+    // The import writes a form the deck repeats as a component, and each text in its call.
+    let steps = ["2cm", "10cm", "18cm"].map(|x| {
+        format!(
+            "<Shape key=\"at-{x}\" geometry=\"ellipse\" fill={{{{ scheme: \"accent2\" }}}} line=\"none\" {}><P><R lang=\"en-US\">Step {x}</R></P></Shape>",
+            at(x)
+        )
+    });
+    let files = imported_from(&deck_of("P, R", &steps.concat()));
+    let source = slides(&files);
+    assert_eq!(source.matches("<Card").count(), 3, "{source}");
+    let items = items_of(&files);
+    let found = of(&items, SuggestionKind::Normalise);
+    let [item] = found.as_slice() else {
+        panic!("one item: {items:#?}\n{source}")
+    };
+    assert_eq!(item.elements.len(), 3, "{item:#?}");
+    let source = slides(&with_item(&files, item));
+    assert_eq!(source.matches("<Card").count(), 3, "{source}");
+    assert!(!source.contains("en-US"), "{source}");
 }
 
 #[test]
@@ -229,17 +368,9 @@ fn library_items(tags: &str, entries: &str) -> (Files, Vec<Suggestion>) {
 }
 
 fn library_items_of(files: &Files) -> Vec<Suggestion> {
-    let (built, tree) = built(run(files, ENTRY, None)).expect("the import builds");
-    let src = BuildSources {
-        files,
-        built: &built,
-        tree: &tree,
-    };
-    let items = SuggestionCache::default().suggestions(&src, &SuggestOptions::default());
+    let mut items = items_of(files);
+    items.retain(|item| item.kind == SuggestionKind::Library);
     items
-        .into_iter()
-        .filter(|item| item.kind == SuggestionKind::Library)
-        .collect()
 }
 
 /// The source of the slides of `files`.
@@ -316,9 +447,7 @@ fn shapes_a_diagram_of_the_library_draws_are_offered_as_its_call() {
             "{item:#?}"
         );
         // The look the diagram chooses by itself is not written.
-        let (_, tree) = built(run(&files, ENTRY, None)).expect("the import builds");
-        let lowered = lower(&SLIDES_LANG, &files, Some(&tree), &item.edits).expect("it lowers");
-        let after = common::applied(&files, &lowered);
+        let after = with_item(&files, item);
         let source = slides(&after);
         assert!(source.contains(&format!("<{component}")), "{source}");
         assert!(source.contains(written), "{source}");
@@ -328,7 +457,7 @@ fn shapes_a_diagram_of_the_library_draws_are_offered_as_its_call() {
 }
 
 /// Three steps drawn as shapes: `second` is what the second states besides its place, which is
-/// `x` from the left.
+/// `x` from the left. The import names each by its text.
 fn steps(x: &str, second: &str) -> String {
     let step = |key: &str, preset: &str, x: &str, more: &str, text: &str| {
         format!(
@@ -349,7 +478,7 @@ fn steps_drawn_by_hand_are_offered_with_how_far_they_move() {
     let [item] = items.as_slice() else {
         panic!("one item: {items:#?}")
     };
-    assert_eq!(item.elements, ["one", "two", "three"]);
+    assert_eq!(item.elements, ["plan", "build", "ship"]);
     assert_eq!(item.design.as_deref(), Some("chevron"));
     assert_eq!(
         (item.equality, item.moved.as_deref()),
@@ -372,6 +501,7 @@ fn shapes_something_else_names_are_left_as_they_are() {
     let connector = "      <Connector key=\"to\" geometry=\"straightConnector1\" from={{ shape: \"three\", site: 0 }} to={{ shape: \"styled\", site: 0 }} />\n";
     let entries = format!("{}{connector}", steps("7cm", ""));
     let (files, items) = library_items("Connector, P, R", &entries);
-    assert!(slides(&files).contains("three"), "{}", slides(&files));
+    let source = slides(&files);
+    assert!(source.contains("from={{ shape: \"ship\""), "{source}");
     assert!(items.is_empty(), "{items:#?}");
 }

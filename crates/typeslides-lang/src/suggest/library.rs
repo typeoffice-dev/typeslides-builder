@@ -25,7 +25,7 @@ use typeslides_registry::contract::{DESIGN_PROP, DesignForm};
 use typeslides_registry::diagrams::{DiagramRead, DiagramUnit, LOOK, UnitFrame, read_diagrams};
 use typeslides_registry::pins::Pins;
 
-use super::{Equality, Suggestion, SuggestionKind, replaced};
+use super::{Entries, Equality, Suggestion, SuggestionKind, is_written_on, replaced};
 use crate::build_diff::BuildSources;
 use crate::calls::{library_pins, pinned_beside};
 use crate::frames::dressed_as;
@@ -40,8 +40,8 @@ const ROUNDING: i64 = 4;
 struct Stretch<'t> {
     shapes: Vec<&'t Node>,
     units: Vec<DiagramUnit>,
-    /// Each entry of the slide the shapes stand in (a shape itself, or the `Box` that places
-    /// it), with the index of its first shape.
+    /// Each entry of the slide the shapes stand in (a shape itself, the `Box` that places it or
+    /// the call that draws it), with the index of its first shape.
     entries: Vec<(&'t Node, usize)>,
 }
 
@@ -53,11 +53,11 @@ pub(super) fn library_suggestions(
     (index, key): (usize, &str),
     slide: &Node,
     tolerance: i64,
-    registry: &Registry,
+    entries: &Entries<'_>,
 ) -> Vec<Suggestion> {
     let mut out = Vec::new();
     let mut proof = None;
-    for stretch in stretches(src, deck, index, slide, registry) {
+    for stretch in stretches(src, deck, index, slide, entries) {
         let mut at = 0;
         while at < stretch.entries.len() {
             let from = stretch.entries[at].1;
@@ -82,8 +82,8 @@ pub(super) fn library_suggestions(
                         .collect(),
                     shapes: &stretch.shapes[from..to],
                 };
-                let proof = proof.get_or_insert_with(|| Proof::new(src, slide));
-                let item = proof.as_ref()?.item(&of, read, tolerance, registry)?;
+                let proof = proof.get_or_insert_with(|| Proof::new(src, slide, entries));
+                let item = proof.as_ref()?.item(&of, read, tolerance)?;
                 Some((end, item))
             });
             match found.next() {
@@ -101,14 +101,14 @@ pub(super) fn library_suggestions(
     out
 }
 
-/// The stretches of `slide`: its shapes and connectors in the order they are drawn, a `Box`
-/// giving those it places, broken by every other entry.
+/// The stretches of `slide`: its shapes and connectors in the order they are drawn, each entry
+/// giving those that stand in its place ([`shapes_of`]), broken by every other entry.
 fn stretches<'t>(
     src: &BuildSources<'_>,
     deck: &DeckModel,
     index: usize,
     slide: &'t Node,
-    registry: &Registry,
+    entries: &Entries<'_>,
 ) -> Vec<Stretch<'t>> {
     let sites = src.built.sites.unit_run(index).iter();
     let frames: BTreeMap<String, UnitFrame> = sites
@@ -126,10 +126,11 @@ fn stretches<'t>(
     let mut out = vec![Stretch::default()];
     for entry in slide.children.iter().filter_map(child) {
         let mut shapes = Vec::new();
-        let units = shapes_of(entry, &mut shapes).then(|| {
+        let reads = is_written_on(slide, entry) && shapes_of(entries, entry, &mut shapes);
+        let units = reads.then(|| {
             let units = shapes.iter().map(|shape| {
                 let frame = frames.get(&shape.path.to_string())?;
-                unit(registry, shape, *frame)
+                unit(entries.registry, shape, *frame)
             });
             units.collect::<Option<Vec<DiagramUnit>>>()
         });
@@ -152,19 +153,43 @@ fn child(child: &Child) -> Option<&Node> {
     }
 }
 
-/// Adds the shapes `entry` draws to `out`, in order; false where it draws anything else.
-fn shapes_of<'t>(entry: &'t Node, out: &mut Vec<&'t Node>) -> bool {
-    match entry.component.as_str() {
-        "Shape" | "Connector" => {
-            out.push(entry);
+fn is_shape(node: &Node) -> bool {
+    matches!(node.component.as_str(), "Shape" | "Connector")
+}
+
+/// Adds the shapes that stand on the slide for `entry` to `out`, in order: itself, those a `Box`
+/// places, or the one a component of the deck draws, which is how the import writes a form the
+/// deck repeats. False where anything else stands there.
+fn shapes_of<'t>(entries: &Entries<'_>, entry: &'t Node, out: &mut Vec<&'t Node>) -> bool {
+    if is_shape(entry) {
+        out.push(entry);
+        return true;
+    }
+    if !entries.gives_way(entry) {
+        return false;
+    }
+    let mut stands = entry.children.iter().map(child);
+    if entry.component == "Box" {
+        return stands.all(|node| node.is_some_and(|node| shapes_of(entries, node, out)));
+    }
+    match (stands.next().flatten(), stands.next()) {
+        (Some(shape), None) if is_shape(shape) => {
+            out.push(shape);
             true
         }
-        // A `Box` drawn as a group is an element of its own.
-        "Box" if !entry.props.contains_key("group") => entry
-            .children
-            .iter()
-            .all(|c| child(c).is_some_and(|c| shapes_of(c, out))),
         _ => false,
+    }
+}
+
+/// Runs `f` on each shape [`shapes_of`] gives for `entry`, in the same order.
+fn each_shape(entry: &mut Node, f: &mut dyn FnMut(&mut Node)) {
+    if is_shape(entry) {
+        return f(entry);
+    }
+    for child in entry.children.iter_mut() {
+        if let Child::Node(node) = child {
+            each_shape(node, f);
+        }
     }
 }
 
@@ -227,27 +252,28 @@ struct Proof<'s> {
     src: &'s BuildSources<'s>,
     slide: &'s Node,
     stage: Stage,
+    entries: &'s Entries<'s>,
 }
 
 impl<'s> Proof<'s> {
-    fn new(src: &'s BuildSources<'s>, slide: &'s Node) -> Option<Self> {
+    fn new(src: &'s BuildSources<'s>, slide: &'s Node, entries: &'s Entries<'s>) -> Option<Self> {
         let layout = match slide.props.get("layout") {
             Some(Prop::String(layout)) => Some(layout.as_str()),
             _ => None,
         };
         let stage = stage(src.tree, layout).ok()?;
-        Some(Proof { src, slide, stage })
+        Some(Proof {
+            src,
+            slide,
+            stage,
+            entries,
+        })
     }
 
     /// The item that writes `of` as `read` in the first design that draws it, with the farthest
     /// a shape moves; none where every such call draws anything else.
-    fn item(
-        &self,
-        of: &Members<'_>,
-        read: &DiagramRead,
-        tolerance: i64,
-        registry: &Registry,
-    ) -> Option<Suggestion> {
+    fn item(&self, of: &Members<'_>, read: &DiagramRead, tolerance: i64) -> Option<Suggestion> {
+        let registry = self.entries.registry;
         let keys: Vec<&str> = of.shapes.iter().filter_map(|s| s.key.as_deref()).collect();
         if keys.len() < of.shapes.len() || self.is_named_elsewhere(&keys, of) {
             return None;
@@ -269,7 +295,7 @@ impl<'s> Proof<'s> {
             // The call draws at the versions the edit pins with it.
             let pins = library_pins(registry, self.src, (component, design.id)).ok()?;
             let files = pinned_beside(self.src.files, &pins).ok()?;
-            let (call, moved) = self.least(of, call, &files, registry)?;
+            let (call, moved) = self.least(of, call, &files)?;
             if moved > tolerance {
                 return None;
             }
@@ -310,9 +336,8 @@ impl<'s> Proof<'s> {
         of: &Members<'_>,
         call: Node,
         files: &dyn DocumentFiles,
-        registry: &Registry,
     ) -> Option<(Node, i64)> {
-        let shapes = renamed(of.shapes, &call, &Pins::of_files(files), registry)?;
+        let shapes = renamed(of, &call, &Pins::of_files(files), self.entries)?;
         let shapes = self.built(shapes, files)?;
         let without = |names: &[&str]| {
             let mut call = call.clone();
@@ -385,27 +410,34 @@ impl<'s> Proof<'s> {
     }
 }
 
-/// `shapes` under the keys the shapes `call` draws at the versions of `pins` have, in order, with
-/// no name of their own, so that a comparison meets each with the one the call draws; none where
-/// the call draws another number of them.
-fn renamed(shapes: &[&Node], call: &Node, pins: &Pins, registry: &Registry) -> Option<Vec<Child>> {
+/// The entries of `of` as they stand on their slide, their shapes under the keys the shapes `call`
+/// draws at the versions of `pins` have, in order, with no name of their own, so that a comparison
+/// meets each with the one the call draws; none where the call draws another number of them.
+fn renamed(
+    of: &Members<'_>,
+    call: &Node,
+    pins: &Pins,
+    entries: &Entries<'_>,
+) -> Option<Vec<Child>> {
     let mut slide = Node::new("Slide");
     slide.children.push(Child::from(call.clone()));
-    let (drawn, _) = registry.expand_tree_pinned(&slide, pins);
+    let (drawn, _) = entries.registry.expand_tree_pinned(&slide, pins);
     let mut drawn_shapes = Vec::new();
     let mut drawn = drawn.children.iter().filter_map(child);
-    if !drawn.all(|entry| shapes_of(entry, &mut drawn_shapes)) || drawn_shapes.len() != shapes.len()
+    if !drawn.all(|entry| shapes_of(entries, entry, &mut drawn_shapes))
+        || drawn_shapes.len() != of.shapes.len()
     {
         return None;
     }
-    let keys: BTreeMap<&str, Option<&str>> = shapes
+    let keys: BTreeMap<&str, Option<&str>> = of
+        .shapes
         .iter()
         .zip(&drawn_shapes)
         .filter_map(|(shape, drawn)| Some((shape.key.as_deref()?, drawn.key.as_deref())))
         .collect();
-    let renamed = shapes.iter().zip(&drawn_shapes).map(|(shape, drawn)| {
-        let mut shape = (*shape).clone();
-        shape.key.clone_from(&drawn.key);
+    let mut drawn = drawn_shapes.iter();
+    let mut rename = |shape: &mut Node| {
+        shape.key = drawn.next().and_then(|drawn| drawn.key.clone());
         shape.props.remove("name");
         // The shapes a connector joins.
         for end in ["from", "to"] {
@@ -416,7 +448,11 @@ fn renamed(shapes: &[&Node], call: &Node, pins: &Pins, registry: &Registry) -> O
                 *joined = key.to_owned();
             }
         }
-        Child::from(shape)
+    };
+    let renamed = of.entries.iter().map(|entry| {
+        let mut entry = Node::clone(entry);
+        each_shape(&mut entry, &mut rename);
+        Child::from(entry)
     });
     Some(renamed.collect())
 }

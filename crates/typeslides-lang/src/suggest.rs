@@ -9,11 +9,16 @@
 //! colors equal to a theme slot (R11b, `theme-colour`); values a shape's text applies the
 //! same without (R10, `inherit`); and the spell-check state and language of runs
 //! (`normalise`). Beside them stand the shapes a design of the library draws (`library`).
+//!
+//! An item edits what the slide's module writes and the deck draws once: the source of an element
+//! that a component or a `map` draws, or that another module holds, can draw others too, and an edit
+//! made for the one would change them all.
 
 mod library;
 
 use crate::ast::SLIDES_LANG;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -24,6 +29,7 @@ use typeslides_author::{print_element, print_value};
 use typeslides_doc::{DeckModel, deck_config, element_form, omit_inherited, slide_theme_colors};
 use typeslides_model::deck::Master;
 use typeslides_registry::Registry;
+use typeslides_registry::contract::{DeckComponents, Drawing, Drawn};
 use typeslides_registry::restructure::{SHAPE_COMPONENTS, near_boxes};
 
 use crate::build_diff::{BuildSources, slide_node};
@@ -169,6 +175,7 @@ impl SuggestionCache {
         let keys: BTreeSet<&str> = deck.slides.iter().map(|s| s.key.as_str()).collect();
         self.slides.retain(|key, _| keys.contains(key.as_str()));
         let mut out = Vec::new();
+        let mut entries = None;
         for (index, slide) in deck.slides.iter().enumerate() {
             let Some(hash) = src.built.parts.hash_at(index) else {
                 continue;
@@ -183,7 +190,10 @@ impl SuggestionCache {
                 continue;
             }
             let items = match (node, module) {
-                (Some(node), Some(_)) => slide_suggestions(src, deck_model, index, node, tolerance),
+                (Some(node), Some(_)) => {
+                    let entries = entries.get_or_insert_with(|| Entries::of(src));
+                    slide_suggestions(src, deck_model, (index, node), tolerance, entries)
+                }
                 _ => Vec::new(),
             };
             self.found += 1;
@@ -222,22 +232,114 @@ fn marked_module<'s>(src: &BuildSources<'s>, slide: &Node) -> Option<&'s [u8]> {
     is_marked(line).then_some(module)
 }
 
-/// The shape-tree elements of `slide`: its entries and the members of its groups, in order.
+/// What tells the entries of a slide apart: the registry, and the deck's own components.
+struct Entries<'r> {
+    registry: &'r Registry,
+    deck: Arc<DeckComponents>,
+}
+
+impl Entries<'_> {
+    fn of(src: &BuildSources<'_>) -> Self {
+        let registry = Registry::shared();
+        Entries {
+            registry,
+            deck: DeckComponents::of_files(registry, src.files),
+        }
+    }
+
+    /// Whether the children of `node` stand in its place: a `Box` places them, and a tree design
+    /// of the deck drew them for its call. A `Box` drawn as a group is an element of its own.
+    fn gives_way(&self, node: &Node) -> bool {
+        if node.component == "Box" {
+            return !node.props.contains_key("group");
+        }
+        let Some((tag, design)) = self.deck.call_of(self.registry, node) else {
+            return false;
+        };
+        matches!(
+            self.deck.drawing(self.registry, tag, &design),
+            Some(Ok(Drawing {
+                drawn: Drawn::Tree { .. },
+                ..
+            }))
+        )
+    }
+
+    /// Whether `node` is an element of a shape tree, or stands for some.
+    fn is_entry(&self, node: &Node) -> bool {
+        let component = node.component.as_str();
+        SHAPE_COMPONENTS.contains(&component) || component == "Box" || self.gives_way(node)
+    }
+
+    /// Adds to `out` the keys of the elements of `before` that `after` writes otherwise. One that
+    /// holds others is among them where it changes itself.
+    fn changed_elements(&self, before: &Node, after: &Node, out: &mut Vec<String>) {
+        let mut itself =
+            before.props != after.props || before.children.len() != after.children.len();
+        for (x, y) in before.children.iter().zip(&after.children) {
+            match (x, y) {
+                (Child::Node(x), Child::Node(y)) if same_node(x, y) => {}
+                (Child::Node(x), Child::Node(y)) if self.is_entry(x) => {
+                    self.changed_elements(x, y, out);
+                }
+                (x, y) => itself |= x != y,
+            }
+        }
+        if itself {
+            out.extend(before.key.clone());
+        }
+    }
+}
+
+/// Whether the module of `slide` writes `node`, and no component and no `map` draws it: an edit of
+/// its source changes nothing else.
+fn is_written_on(slide: &Node, node: &Node) -> bool {
+    let module = |node: &Node| node.source.as_ref().map(|source| source.file.clone());
+    node.call_stack.is_empty() && node.map_items.is_empty() && module(node) == module(slide)
+}
+
+/// [`is_written_on`] of `node` and of all it holds.
+fn is_written_out_on(slide: &Node, node: &Node) -> bool {
+    let held = |child: &Child| match child {
+        Child::Node(node) => is_written_out_on(slide, node),
+        Child::Text(_) => true,
+    };
+    is_written_on(slide, node) && node.children.iter().all(held)
+}
+
+/// `node` with `change` made to it and to every node under it, those that are written on `slide`;
+/// none where nothing changes.
+fn with_changes(slide: &Node, node: &Node, change: &dyn Fn(&Node) -> Option<Node>) -> Option<Node> {
+    let mut out = is_written_on(slide, node).then(|| change(node)).flatten();
+    for (at, child) in node.children.iter().enumerate() {
+        if let Child::Node(held) = child
+            && let Some(after) = with_changes(slide, held, change)
+        {
+            out.get_or_insert_with(|| node.clone()).children[at] = after.into();
+        }
+    }
+    out
+}
+
+/// The shape-tree elements of `slide` that are written out on it: its entries and the members of
+/// its groups, in order.
 fn elements(slide: &Node) -> Vec<&Node> {
-    fn walk<'n>(node: &'n Node, out: &mut Vec<&'n Node>) {
+    fn walk<'n>(slide: &Node, node: &'n Node, out: &mut Vec<&'n Node>) {
         for c in &node.children {
             if let Child::Node(n) = c
                 && SHAPE_COMPONENTS.contains(&n.component.as_str())
             {
-                out.push(n);
+                if is_written_out_on(slide, n) {
+                    out.push(n);
+                }
                 if n.component == "Group" {
-                    walk(n, out);
+                    walk(slide, n, out);
                 }
             }
         }
     }
     let mut out = Vec::new();
-    walk(slide, &mut out);
+    walk(slide, slide, &mut out);
     out
 }
 
@@ -246,31 +348,40 @@ fn elements(slide: &Node) -> Vec<&Node> {
 fn slide_suggestions(
     src: &BuildSources<'_>,
     deck_model: &DeckModel,
-    index: usize,
-    slide: &Node,
+    (index, slide): (usize, &Node),
     tolerance: i64,
+    entries: &Entries<'_>,
 ) -> Vec<Suggestion> {
-    let registry = Registry::shared();
+    let registry = entries.registry;
     let key = deck_model.deck.slides[index].key.clone();
-    let elements = elements(slide);
     let mut out = Vec::new();
+    // The item that makes `change` to every node of the slide's elements. An entry is edited with
+    // all it holds at once, so that a tag written anew has the changes under it.
     let each = |kind: SuggestionKind,
-                equality: Option<Equality>,
-                changed: Vec<(&Node, Node)>|
+                equality: Equality,
+                change: &dyn Fn(&Node) -> Option<Node>|
      -> Option<Suggestion> {
+        let held = slide.children.iter().filter_map(|child| match child {
+            Child::Node(entry) if entries.is_entry(entry) => Some(&**entry),
+            _ => None,
+        });
+        let changed: Vec<(&Node, Node)> = held
+            .filter_map(|entry| Some((entry, with_changes(slide, entry, change)?)))
+            .collect();
         if changed.is_empty() {
             return None;
         }
         let mut edits = Vec::new();
+        let mut elements = Vec::new();
         for (before, after) in &changed {
             edits.extend(node_edits(src, before, after));
+            entries.changed_elements(before, after, &mut elements);
         }
-        let keys = changed.iter().filter_map(|(b, _)| b.key.clone()).collect();
         Some(Suggestion {
             kind,
             slide: key.clone(),
-            elements: keys,
-            equality,
+            elements,
+            equality: Some(equality),
             moved: None,
             clears_residue: clears_residue(registry, slide, &changed),
             edits,
@@ -279,7 +390,13 @@ fn slide_suggestions(
         })
     };
     // R12's forms: two elements or more of one form on the slide.
-    out.extend(component_suggestions(src, slide, &elements, &key, registry));
+    out.extend(component_suggestions(
+        src,
+        slide,
+        &elements(slide),
+        &key,
+        registry,
+    ));
     // The shapes a design of the library draws.
     out.extend(library_suggestions(
         src,
@@ -287,12 +404,13 @@ fn slide_suggestions(
         (index, &key),
         slide,
         tolerance,
-        registry,
+        entries,
     ));
     // R13's runs within the tolerance.
     let library = |c: &str| registry.meta(c).and_then(|m| m.expands_to);
     let unit = authoring_unit(src.tree);
-    for near in near_boxes(slide, tolerance, &library) {
+    let movable = |node: &Node| is_written_out_on(slide, node);
+    for near in near_boxes(slide, tolerance, &library, &movable) {
         let mut edits = Vec::new();
         for (n, &m) in near.members.iter().enumerate() {
             let Some(Child::Node(member)) = slide.children.get(m) else {
@@ -333,55 +451,30 @@ fn slide_suggestions(
     // R11b.
     let slots = slide_theme_colors(&deck_model.deck, index);
     if !slots.is_empty() {
-        let mut changed = Vec::new();
-        for e in &elements {
-            each_node(e, &mut |n| {
-                if let Some((after, _)) = registry.theme_slots(n, &slots) {
-                    changed.push((n, after));
-                }
-            });
-        }
         out.extend(each(
             SuggestionKind::ThemeColour,
-            Some(Equality::Normalisation),
-            changed,
+            Equality::Normalisation,
+            &|node| Some(registry.theme_slots(node, &slots)?.0),
         ));
     }
     // R10.
     let omitted = omit_inherited(src.tree, src.built, index);
-    let changed: Vec<(&Node, Node)> = elements
-        .iter()
-        .filter_map(|e| {
-            let after = node_at(&omitted, &e.path.to_string())?;
-            (!same_node(e, after)).then(|| (*e, after.clone()))
-        })
-        .collect();
-    out.extend(each(SuggestionKind::Inherit, Some(Equality::C), changed));
-    // The proofing normalisation.
-    let mut changed = Vec::new();
-    for e in &elements {
-        each_node(e, &mut |n| {
-            if let Some((after, _)) = registry.drop_proofing(n) {
-                changed.push((n, after));
-            }
-        });
+    if let Some(omitted) = node_at(&omitted, &slide.path.to_string()) {
+        out.extend(each(SuggestionKind::Inherit, Equality::C, &|node| {
+            let after = node_at(omitted, &node.path.to_string())?;
+            (after.props != node.props).then(|| Node {
+                props: after.props.clone(),
+                ..node.clone()
+            })
+        }));
     }
+    // The proofing normalisation.
     out.extend(each(
         SuggestionKind::Normalise,
-        Some(Equality::Normalisation),
-        changed,
+        Equality::Normalisation,
+        &|node| Some(registry.drop_proofing(node)?.0),
     ));
     out
-}
-
-/// Runs `f` on `node` and every node under it.
-fn each_node<'n>(node: &'n Node, f: &mut dyn FnMut(&'n Node)) {
-    f(node);
-    for c in &node.children {
-        if let Child::Node(n) = c {
-            each_node(n, f);
-        }
-    }
 }
 
 /// Whether two nodes write the same: component, key, props and children, wherever their

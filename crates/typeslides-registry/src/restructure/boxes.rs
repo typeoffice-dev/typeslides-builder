@@ -531,17 +531,18 @@ pub struct NearBox {
 /// first's) at gaps within `tolerance` of the first gap, each written as an absolutely placed
 /// `Box` at the run's median gap whose children state their own sizes (R13's third form), with
 /// how far that moves the member it moves most. `library` names what a library component
-/// expands to.
+/// expands to; a sibling `movable` refuses breaks the run.
 pub fn near_boxes(
     part: &Node,
     tolerance: i64,
     library: &dyn Fn(&str) -> Option<&'static str>,
+    movable: &dyn Fn(&Node) -> bool,
 ) -> Vec<NearBox> {
     let children = &part.children;
     let styles = Styles::new();
     let rect_of = |i: usize| -> Option<Rect> {
         match children.get(i) {
-            Some(Child::Node(n)) => rect(n, library, &styles),
+            Some(Child::Node(n)) if movable(n) => rect(n, library, &styles),
             _ => None,
         }
     };
