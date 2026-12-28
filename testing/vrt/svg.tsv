@@ -199,7 +199,7 @@ feature-deck	tables/styles-4	10063	0	edges and glyphs anti-aliased apart by cair
 feature-deck	text-effects/glow-outline	22165	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart
 feature-deck	text-effects/gradient-runs	17557	0	edges and glyphs anti-aliased apart by cairo and vello_cpu; gradient steps one or two levels apart (8-bit colour rounding)
 feature-deck	text-effects/outlined-glyphs	17843	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
-feature-deck	text-effects/run-shadows	33966	1534	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; strong pixels form a one-pixel ring at the outer boundary of the glow and shadow around the glyphs (1071) and an edge of the hard shadow (462), which typecore-raster moves by whole pixels, 3 for 2.51
+feature-deck	text-effects/run-shadows	34700	1497	edges and glyphs anti-aliased apart by cairo and vello_cpu; smooth shading (gradient, shadow, glow or bevel) a few levels apart; strong pixels form a one-pixel ring at the outer boundary of the glow and shadow around the glyphs (1034) and an edge of the hard shadow (462), which typecore-raster moves by whole pixels, 3 for 2.51
 feature-deck	text-effects/underline-styles	4468	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
 feature-deck	text/anchor-centre	8080	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
 feature-deck	text/autonumber-levels	27809	0	edges and glyphs anti-aliased apart by cairo and vello_cpu
