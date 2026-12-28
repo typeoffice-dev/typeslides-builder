@@ -7,9 +7,11 @@ Each slide's tolerance in `testing/vrt/powerpoint-slides.tsv` is the count measu
 ## Method
 
 - References: PowerPoint 16.114 (build 16.114.26101123), macOS 26.6.2, `pdftocairo` 26.08.0,
-  rendered by `testing/reference render`, one session per deck. Three sessions rendered all 205
-  slides byte for byte the same (noise 0, `testing/vrt/powerpoint/noise.tsv`), except
-  `drawing/diagram-cache`, whose reference comes from one session (F3).
+  rendered by `testing/reference render`, one session per deck. Another session renders every slide
+  byte for byte the same (noise 0, `testing/vrt/powerpoint/noise.tsv`), except 29 slides of
+  `charts` and `chart-axes`: PowerPoint sets the titles and the lines of a chart a fraction of a
+  pixel apart from one session to the next, in up to 3804 pixels of a slide, 45 of them strong.
+  Every tolerance lies above its slide's noise.
 - Each deck slide's differing and strong counts are split into the title and look-at band (above
   1.5 in on layout `check`, above 0.53 in on `check-tall`) and the content area below it. A slide
   lifted from a fixture moves by whole pixels, so its content-area counts are compared with the old
@@ -89,9 +91,7 @@ baseline, or in an East Asian face 1.3 times the extent; its spacing percents ar
 line. Calibri's line is 1.2207 of the size, so the node text stands lower than the same body in a
 text box, by whole points that grow down the node (`testing/powerpoint-probes/smartart-text`). The
 renderer sets a diagram's text by that line (`BodyProperties::face_lines`), and the slide's
-remaining strong pixels are the nodes' and arrows' edges and the title band. The reference of this
-slide comes from one PowerPoint session (its two exports byte for byte the same); its noise across
-sessions is not measured.
+remaining strong pixels are the nodes' and arrows' edges and the title band.
 
 ### F4. Chart titles and tick labels take the room their face gives (renderer, fixed)
 
