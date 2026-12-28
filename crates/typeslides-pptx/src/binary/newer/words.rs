@@ -16,6 +16,9 @@ pub(crate) struct Words {
     stretches: Vec<(usize, Look)>,
     /// Where the paragraphs end.
     breaks: Vec<usize>,
+    /// The small letters among those shown as capitals, by the places the copy marks. The older text
+    /// holds the capitals.
+    small: Vec<usize>,
     /// The spacings of each paragraph.
     spacings: Vec<Spacings>,
     fit: Option<Fit>,
@@ -95,6 +98,13 @@ impl Words {
                     Fld(field) => (1, &field.r_pr),
                     M(_) => return None,
                 };
+                if let R(run) = piece
+                    && shown_as_capitals(properties.as_deref())
+                {
+                    let marks = run.t.as_deref().unwrap_or_default().encode_utf16();
+                    let small = marks.enumerate().filter(|(_, mark)| *mark == SMALL);
+                    words.small.extend(small.map(|(n, _)| at + n));
+                }
                 at += count;
                 words.stretches.push((at, of(properties.as_deref())?));
             }
@@ -128,14 +138,31 @@ impl Words {
         Some(&self.stretches.get(self.stretch(at))?.1)
     }
 
-    /// Whether `text` is the text the copy was made of: as long, with the same paragraphs, and with
-    /// runs that look the same as far as both state it. A version that knows nothing of the copy
-    /// alters the older text alone, which then stands by itself.
+    /// Writes the letters of `text`, which the copy agrees with, small again where they are shown as
+    /// capitals and were typed small.
+    pub fn restore_small(&self, text: &mut [u16]) {
+        for at in &self.small {
+            if let Some(letter) = text.get_mut(*at)
+                && let Some(small) = small_of(*letter)
+            {
+                *letter = small;
+            }
+        }
+    }
+
+    /// Whether `text` is the text the copy was made of: as long, with the same paragraphs, with
+    /// runs that look the same as far as both state it, and with a capital wherever the copy marks a
+    /// small letter shown as one. A version that knows nothing of the copy alters the older text
+    /// alone, which then stands by itself.
     pub fn agrees(&self, text: &Text) -> bool {
         let chars = text.chars.strip_suffix(&[0x0D]).unwrap_or(&text.chars);
         let ends = chars.iter().enumerate().filter(|(_, c)| **c == 0x0D);
         let ends = ends.map(|(at, _)| at).chain([chars.len()]);
         if !ends.eq(self.breaks.iter().copied()) {
+            return false;
+        }
+        let capital = |at: &usize| chars.get(*at).copied().and_then(small_of).is_some();
+        if !self.small.iter().all(capital) {
             return false;
         }
         let scale = self.fit.as_ref().map_or(WHOLE, |fit| fit.scale);
@@ -160,6 +187,29 @@ impl Words {
 /// The most bytes the pieces of XML of one look take. Each piece of the text states its look again, and
 /// a gradient of ten colours under every effect takes a tenth of it.
 pub(super) const LOOK: usize = 64 * 1024;
+
+/// What stands in a copy for a small letter; a space stands for every other character.
+const SMALL: u16 = b'_' as u16;
+
+/// Whether letters of `properties` are shown as capitals, small or whole ones.
+fn shown_as_capitals(properties: Option<&a::TextCharacterProperties>) -> bool {
+    let shown = properties.and_then(|own| listed(&own.cap, a::TextCapsType::from_token));
+    shown.is_some_and(|shown| shown != "none")
+}
+
+/// The small letter of the capital `letter`; none for a character that is no capital of one small
+/// letter, such as the sharp s, which PowerPoint 16.114 leaves among capitals and then takes nothing
+/// from the copy.
+fn small_of(letter: u16) -> Option<u16> {
+    let letter = char::from_u32(u32::from(letter))?;
+    let mut small = letter.to_lowercase();
+    let (small, None) = (small.next()?, small.next()) else {
+        return None;
+    };
+    (small != letter && small.to_uppercase().eq([letter]))
+        .then(|| u16::try_from(u32::from(small)).ok())
+        .flatten()
+}
 
 /// A whole in thousandths of a percent.
 const WHOLE: i64 = 100_000;

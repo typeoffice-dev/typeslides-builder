@@ -591,6 +591,9 @@ pub(crate) fn text_body(
         return out;
     }
     let mut text: Vec<u16> = t.chars.clone();
+    if let Some(words) = words {
+        words.restore_small(&mut text);
+    }
     if text.last() == Some(&0x0D) {
         text.pop();
     }

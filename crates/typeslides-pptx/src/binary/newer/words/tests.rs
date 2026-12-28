@@ -74,9 +74,9 @@ fn what_the_older_format_cannot_state_comes_from_the_copy() {
         position: Some(30),
         ..Chars::default()
     };
-    let text = older("It glows", &[(8, glows)]);
+    let text = older("It GLOWS", &[(8, glows)]);
     let plain_agrees = older(
-        "It glows",
+        "It GLOWS",
         &[(3, Chars::default()), (5, text.runs[0].props.clone())],
     );
     // The first run of the copy says 18 points, not raised and not underlined.
@@ -145,6 +145,32 @@ fn a_text_of_another_length_or_other_paragraphs_was_altered() {
     assert!(!words.agrees(&text("on\rtwo")));
     assert!(!words.agrees(&text("one tw")));
     assert!(!words.agrees(&text("")));
+}
+
+#[test]
+fn letters_shown_as_capitals_are_small_again_where_the_copy_marks_them() {
+    let capitals = PLAIN.replace("cap=\"none\"", "cap=\"small\"");
+    let copy = |blanks: &str| {
+        let paragraph = format!("<a:p>{}{}</a:p>", run(PLAIN, "__ "), run(&capitals, blanks));
+        words(&paragraph).unwrap()
+    };
+    let text = |chars: &str| older(chars, &[(chars.encode_utf16().count(), Chars::default())]);
+    let given = text("no MIXED \u{c4}pfel \u{ac00}");
+    // Letters that are no capitals where the copy marks small ones were typed since.
+    assert!(!copy(" ____  ____  ").agrees(&given));
+    let given = text("NO MIXED \u{c4}PFEL \u{ac00}");
+    let marked = copy(" ____  ____  ");
+    assert!(marked.agrees(&given));
+    let xml = written(&given, Some(&marked));
+    assert!(xml.contains(" cap=\"small\""), "{xml}");
+    assert!(xml.contains("<a:t>NO </a:t>"), "{xml}");
+    assert!(
+        xml.contains("<a:t>Mixed \u{c4}pfel \u{ac00}</a:t>"),
+        "{xml}"
+    );
+    // A sharp s has no capital of its own.
+    assert!(!copy("______").agrees(&text("NO STRA\u{df}E")));
+    assert!(copy("____ _").agrees(&text("NO STRA\u{df}E")));
 }
 
 #[test]
