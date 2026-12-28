@@ -359,7 +359,7 @@ fn a_master_or_theme_edit_lays_out_every_slide_of_that_master() {
 }
 
 #[test]
-fn a_presentation_config_or_font_change_lays_out_every_slide() {
+fn a_presentation_or_font_change_lays_out_every_slide_and_a_config_change_what_it_moves() {
     let fonts = common::app_fonts();
     let mut files = deck();
     let mut memo = first(&files, &fonts);
@@ -382,7 +382,8 @@ fn a_presentation_config_or_font_change_lays_out_every_slide() {
         &fonts,
         &changed(&[".typeslides/config.json"]),
     );
-    assert_eq!(did, Did(3, 0, 2, 0));
+    // The rules the review checks by are no input of a layout.
+    assert_eq!(did, Did(0, 3, 0, 2));
     // A config edit of the versions it pins alone reaches the build through the expansions
     // that read them: no slide calls a component it moves, so every layout is kept.
     let config = String::from_utf8(files[".typeslides/config.json"].clone()).expect("UTF-8");

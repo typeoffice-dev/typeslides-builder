@@ -1389,7 +1389,8 @@ fn a_finding_of_a_theme_slot_pair_names_the_first_text_it_stands_behind() {
         "{}",
     );
     let (finding, low) = low_contrast(&files, Code::ContrastThemeSlot);
-    assert_eq!(finding.element, None);
+    let of = finding.element.as_ref().map(|e| e.component.as_str());
+    assert_eq!(of, Some("Theme"));
     assert_eq!((low.slide, low.words), (1, None));
 }
 

@@ -199,7 +199,7 @@ fn a_corrected_picture_is_written_as_powerpoint_writes_one_and_imports_back() {
 /// writes the same blip again.
 #[test]
 fn a_picture_with_a_transparency_and_an_extension_imports_with_its_file_as_src() {
-    let rest = r#"blipFill={{ blip: { alphaModFix: { amt: 60000 }, extLst: { ext: [{ uri: "{28A0092B-C50C-407E-A947-70E740481C1C}", useLocalDpi: { val: false } }] } } }}"#;
+    let rest = r#"blipFill={{ blip: { alphaModFix: { amt: "60%" }, extLst: { ext: [{ uri: "{28A0092B-C50C-407E-A947-70E740481C1C}", useLocalDpi: { val: false } }] } } }}"#;
     for corrections in ["", r#"corrections={{ brightness: "20%" }}"#] {
         let picture =
             format!(r#"<Picture key="box" {FRAME} src="img/logo.png" {corrections} {rest} />"#);
@@ -238,15 +238,16 @@ fn a_picture_with_a_transparency_and_an_extension_imports_with_its_file_as_src()
         .unwrap_or_else(|e| panic!("{e}"));
         let reverted = &imported.report.reverted;
         assert!(reverted.is_empty(), "{reverted:#?}");
-        let sources: String = imported
+        // The deck's video and sound name their own files elsewhere.
+        let source = imported
             .files
             .iter()
             .filter(|(path, _)| path.ends_with(".tsx"))
             .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
-            .collect();
-        assert!(sources.contains(" src=\"media/"), "{sources}");
-        assert!(sources.contains("alphaModFix"), "{sources}");
-        assert!(!sources.contains("rEmbed"), "{sources}");
+            .find(|s| s.contains("alphaModFix"))
+            .expect("a source states the transparency");
+        assert!(source.contains(" src=\"media/"), "{source}");
+        assert!(!source.contains("rEmbed"), "{source}");
         let rebuilt = export_pptx(&imported.files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(blip(&rebuilt), written);
     }

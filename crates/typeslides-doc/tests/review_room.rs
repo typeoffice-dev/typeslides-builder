@@ -143,7 +143,7 @@ fn items_made_shorter_than_they_are_written_are_information_at_the_layout() {
 #[test]
 fn the_slides_own_layout_and_a_document_components_are_told_of() {
     let mut files = deck(
-        "    <Slide layout=\"title-content\" key=\"own\">\n      <Shape key=\"wide\" geometry=\"rect\" width=\"40cm\" height=\"1cm\" flexShrink={0} />\n    </Slide>\n    <Slide layout=\"title-content\" key=\"parts\">\n      <Row at=\"2cm auto auto 2cm\" />\n      <Row at=\"8cm auto auto 2cm\" />\n    </Slide>",
+        "    <Slide layout=\"title-content\" key=\"own\">\n      <Shape key=\"wide\" geometry=\"rect\" width=\"40cm\" height=\"1cm\" flexShrink={0} />\n    </Slide>\n    <Slide layout=\"title-content\" key=\"parts\">\n      <Row at=\"2cm auto auto 2cm\" />\n    </Slide>\n    <Slide layout=\"title-content\" key=\"more\">\n      <Row at=\"8cm auto auto 2cm\" />\n    </Slide>",
         "{}",
     );
     let entry = String::from_utf8(files["deck.tsx"].clone()).unwrap();
@@ -182,9 +182,10 @@ fn the_layouts_a_library_component_makes_are_not_told_of() {
         "{}",
     );
     let built = build(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
-    let (plan, laid) = laid_slide(&built, 0).expect("the slide is laid out");
+    let (_, laid) = laid_slide(&built, 0).expect("the slide is laid out");
+    let short = |key| !laid.shrunk_in(key).is_empty() || !laid.overflow(key).is_empty();
     assert!(
-        plan.boxes.keys().any(|key| !laid.shrunk_in(key).is_empty()),
+        laid.nodes.keys().any(short),
         "a row of the component is short of room"
     );
     let found = review(&built, &files, None);

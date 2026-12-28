@@ -174,7 +174,7 @@ fn words_tried_at_another_size_stand_where_a_build_of_that_size_puts_them() {
         let items = stated.iter().fold(ITEMS.to_string(), |items, words| {
             let run = format!("{{ t: \"{words}");
             assert_eq!(items.matches(&run).count(), 1);
-            items.replace(&run, &format!("{{ rPr: {{ sz: 1200 }}, t: \"{words}"))
+            items.replace(&run, &format!("{{ rPr: {{ sz: \"12pt\" }}, t: \"{words}"))
         });
         let after = build(&deck_of(column, &items), ENTRY, Some(&fonts));
         let after = after.unwrap_or_else(|e| panic!("{e}"));

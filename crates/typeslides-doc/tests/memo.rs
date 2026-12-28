@@ -526,10 +526,10 @@ fn an_edit_of_the_format_rules_writes_no_slide_again() {
 
     config["policy"]["minFontSize"] = json!("13");
     files.insert(CONFIG.into(), serde_json::to_vec(&config).unwrap());
-    let unread = memo
-        .build(&files, ENTRY, Some(&fonts), &changed(&[CONFIG]))
-        .unwrap();
-    assert_same(&unread, &build(&files, ENTRY, Some(&fonts)).unwrap());
+    let told = |built: Result<Built, DocError>| built.err().map(|e| e.to_string());
+    let unread = told(memo.build(&files, ENTRY, Some(&fonts), &changed(&[CONFIG])));
+    assert!(unread.is_some());
+    assert_eq!(unread, told(build(&files, ENTRY, Some(&fonts))));
 }
 
 #[test]
