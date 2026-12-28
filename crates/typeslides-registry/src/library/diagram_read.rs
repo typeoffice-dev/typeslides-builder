@@ -31,26 +31,14 @@ impl UnitFrame {
         (self.x + self.w / 2.0, self.y + self.h / 2.0)
     }
 
-    /// It as the `frame` of a call, each length settled ([`settled`]).
-    pub fn as_prop(&self) -> Prop {
-        let side = |v: f64| long(settled(v));
-        obj([
-            ("x", side(self.x)),
-            ("y", side(self.y)),
-            ("width", side(self.w)),
-            ("height", side(self.h)),
-        ])
+    fn corner(&self) -> (f64, f64) {
+        (self.x, self.y)
     }
+}
 
-    /// The frame of `w` by `h` about `centre`.
-    fn about(centre: (f64, f64), w: f64, h: f64) -> Self {
-        UnitFrame {
-            x: centre.0 - w / 2.0,
-            y: centre.1 - h / 2.0,
-            w,
-            h,
-        }
-    }
+/// The top left corner of the square of `side` about `centre`.
+fn corner_about(centre: (f64, f64), side: f64) -> (f64, f64) {
+    (centre.0 - side / 2.0, centre.1 - side / 2.0)
 }
 
 /// One shape of a slide as a diagram's reader takes it.
@@ -75,10 +63,25 @@ pub struct DiagramRead {
     pub expansion: &'static str,
     /// How many units it takes.
     pub units: usize,
-    /// The call's roles and settings, those of its look last ([`LOOK`]).
+    /// The call's roles and settings, those of its look last ([`LOOK`]), and the sides of its
+    /// box the diagram fills: `width`, `height`. Along any other side its settings make its size.
     pub props: BTreeMap<String, Prop>,
-    /// Where the call is placed.
-    pub frame: UnitFrame,
+    /// Where the top left corner of the call stands on its slide, in EMU.
+    pub corner: (f64, f64),
+}
+
+impl DiagramRead {
+    /// The props that place the call at its corner, as an item of the slide's layout out of the
+    /// flow; each length settled ([`settled`]).
+    pub fn placed(&self) -> [(String, Prop); 2] {
+        let side = |v: f64| length(settled(v).round_ties_even() as i64);
+        let (x, y) = self.corner;
+        let inset = format!("{} auto auto {}", side(y), side(x));
+        [
+            ("position".to_string(), text("absolute")),
+            ("inset".to_string(), text(&inset)),
+        ]
+    }
 }
 
 /// The settings a diagram draws its text by, which its expansion chooses where a call has none.
@@ -186,16 +189,13 @@ fn chevron_steps(units: &[DiagramUnit], tolerance: f64) -> Option<DiagramRead> {
     let props = [
         ("items", labels(&units[..count])),
         ("stepHeight", long(height)),
+        ("width", long(settled(last.x + last.w - first.frame.x))),
     ];
     Some(DiagramRead {
         expansion: "chevron_steps",
         units: count,
         props: with_look(props, first, true),
-        frame: UnitFrame {
-            w: last.x + last.w - first.frame.x,
-            h: height,
-            ..first.frame
-        },
+        corner: first.frame.corner(),
     })
 }
 
@@ -217,12 +217,11 @@ fn cycle(units: &[DiagramUnit], tolerance: f64) -> Option<DiagramRead> {
     if (chosen - node).abs() > 1.0 {
         props.push(("nodeSize", long(node)));
     }
-    let side = diameter + node;
     Some(DiagramRead {
         expansion: "cycle",
         units: 2 * n,
         props: with_look(props, first, true),
-        frame: UnitFrame::about((top.0, top.1 + diameter / 2.0), side, side),
+        corner: corner_about((top.0, top.1 + diameter / 2.0), diameter + node),
     })
 }
 
@@ -254,12 +253,11 @@ fn hub_spoke(units: &[DiagramUnit], tolerance: f64) -> Option<DiagramRead> {
     if (node * 1.2 - middle).abs() > 1.0 {
         props.push(("centerSize", long(middle)));
     }
-    let side = 2.0 * radius + node.max(middle);
     Some(DiagramRead {
         expansion: "hub_spoke",
         units: 1 + 2 * spokes.len(),
         props: with_look(props, first, true),
-        frame: UnitFrame::about(centre, side, side),
+        corner: corner_about(centre, 2.0 * radius + node.max(middle)),
     })
 }
 
@@ -288,18 +286,13 @@ fn venn(units: &[DiagramUnit], tolerance: f64) -> Option<DiagramRead> {
     if let Some(shared) = shared {
         props.push(("shared", text(&shared.text)));
     }
-    let (centres, w, h) = venn_centres(n, size, overlap);
+    let (centres, _, _) = venn_centres(n, size, overlap);
     let (at, of) = (first.frame.centre(), centres[0]);
     Some(DiagramRead {
         expansion: "venn",
         units: n + usize::from(shared.is_some()),
         props: with_look(props, first, false),
-        frame: UnitFrame {
-            x: at.0 - of.0,
-            y: at.1 - of.1,
-            w,
-            h,
-        },
+        corner: (at.0 - of.0, at.1 - of.1),
     })
 }
 
@@ -336,12 +329,7 @@ fn tapered_stack(units: &[DiagramUnit], tolerance: f64) -> Option<DiagramRead> {
         expansion: "tapered_stack",
         units: count,
         props: with_look(props, first, true),
-        frame: UnitFrame {
-            x: base.frame.x,
-            y: first.frame.y,
-            w: width,
-            h: height * count as f64,
-        },
+        corner: (base.frame.x, first.frame.y),
     })
 }
 
@@ -357,15 +345,16 @@ fn quadrant(units: &[DiagramUnit], tolerance: f64) -> Option<DiagramRead> {
     if !in_rows || b.x < a.x + a.w || c.y < a.y + a.h {
         return None;
     }
+    let props = [
+        ("items", labels(cells)),
+        ("width", long(settled(d.x + d.w - a.x))),
+        ("height", long(settled(d.y + d.h - a.y))),
+    ];
     Some(DiagramRead {
         expansion: "quadrant",
         units: 4,
-        props: with_look([("items", labels(cells))], &cells[0], false),
-        frame: UnitFrame {
-            w: d.x + d.w - a.x,
-            h: d.y + d.h - a.y,
-            ..a
-        },
+        props: with_look(props, &cells[0], false),
+        corner: a.corner(),
     })
 }
 
@@ -411,6 +400,8 @@ fn lanes(units: &[DiagramUnit], tolerance: f64) -> Option<DiagramRead> {
         ("lanes", labels(names)),
         ("steps", num(steps as f64)),
         ("items", Prop::List(placed)),
+        ("width", long(settled(label + column * steps as f64))),
+        ("height", long(settled(first.h * rows as f64))),
     ];
     // The width a call without `laneLabelWidth` draws.
     if label != 1_371_600.0 {
@@ -420,10 +411,6 @@ fn lanes(units: &[DiagramUnit], tolerance: f64) -> Option<DiagramRead> {
         expansion: "lanes",
         units: rows + items.len(),
         props: with_look(props, item, true),
-        frame: UnitFrame {
-            w: label + column * steps as f64,
-            h: first.h * rows as f64,
-            ..first
-        },
+        corner: first.corner(),
     })
 }

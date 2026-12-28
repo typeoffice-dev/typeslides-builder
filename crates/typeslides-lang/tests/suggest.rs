@@ -253,7 +253,8 @@ fn slides(files: &Files) -> String {
 
 #[test]
 fn shapes_a_diagram_of_the_library_draws_are_offered_as_its_call() {
-    let at = "key=\"d\" frame={{ x: \"3cm\", y: \"3cm\", width: \"12cm\", height: \"6cm\" }}";
+    let at =
+        "key=\"d\" position=\"absolute\" inset=\"3cm auto auto 3cm\" width=\"12cm\" height=\"6cm\"";
     let round = "key=\"d\" position=\"absolute\" inset=\"1cm auto auto 9cm\"";
     let three = "items={[\"Plan\", \"Build\", \"Ship\"]}";
     let cases = [

@@ -265,7 +265,7 @@ impl<'s> Proof<'s> {
             call.props.clone_from(&read.props);
             call.props
                 .insert(DESIGN_PROP.to_owned(), Prop::String(design.id.to_owned()));
-            call.props.insert("frame".to_owned(), read.frame.as_prop());
+            call.props.extend(read.placed());
             // The call draws at the versions the edit pins with it.
             let pins = library_pins(registry, self.src, (component, design.id)).ok()?;
             let files = pinned_beside(self.src.files, &pins).ok()?;

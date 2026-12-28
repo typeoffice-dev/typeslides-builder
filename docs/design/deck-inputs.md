@@ -786,6 +786,8 @@ CLI는 `typeslides diff <덱> <파일.pptx> --json`이다.
   도형을 읽지 않는다.
 - 도형의 키와 이름은 호출의 것으로 바뀐다. 그래서 다른 연결선이나 애니메이션이 가리키는 도형은 후보로 두지 않는다.
 - 호출에는 도형에서 읽은 값 가운데 디자인이 스스로 정하지 않는 것만 쓰고, 원문 편집은 그 컴포넌트와 디자인의 버전을 함께 고정한다.
+- 호출의 위치는 `position="absolute"`와 `inset`으로 쓴다. 상자의 크기에 맞춰 그리는 디자인은 그 크기도 쓴다. `ProcessSteps`에는 `width`를,
+  `Quadrant`와 `Lanes`에는 `width`와 `height`를 쓰고, 나머지 디자인은 역할 값과 설정으로 크기가 정해지므로 크기를 쓰지 않는다.
 
 허용 거리는 덱 정책의 `alignmentTolerance`이고, 정책이 없으면 가져오기 설정의 `layoutTolerance`(기본 0.1cm)다. 정리 항목은
 슬라이드마다 계산하고, 슬라이드의 빌드 해시 · 트리에서의 위치 · 모듈 원문이 모두 같으면 계산해 둔 목록을 다시 쓴다(모양이 바뀌지 않는 정리 항목은 원문만 바꾸므로 빌드 해시만으로는 구별하지 못한다). CLI는 `typeslides suggest <덱> [--settings <가져오기 설정>] --json`이고 `layoutTolerance`를 가져오기 설정 파일에서 읽는다. MCP 도구는 `restructure_suggestions`다.
