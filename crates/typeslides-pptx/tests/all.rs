@@ -13,6 +13,7 @@ mod binary_animations;
 mod binary_contents;
 mod binary_layouts;
 mod binary_limits;
+mod binary_settings;
 mod binary_tables;
 mod binary_texts;
 mod chart_parts;

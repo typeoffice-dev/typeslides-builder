@@ -339,7 +339,6 @@ fn what_a_deck_holds_that_is_not_read_is_named_for_the_part_it_belongs_to() {
             &[
                 "the black and white settings of shapes",
                 "the locks of shapes",
-                "the view settings",
             ]
         ),])
     );
@@ -349,10 +348,8 @@ fn what_a_deck_holds_that_is_not_read_is_named_for_the_part_it_belongs_to() {
             presentation,
             &[
                 "the header and footer settings of masters and notes",
-                "the print settings",
                 "the black and white settings of shapes",
                 "the locks of shapes",
-                "the view settings",
                 "records of the types 0x1773, 0x178C, 0x178D",
             ]
         ),])

@@ -209,6 +209,17 @@ pub(crate) mod kind {
     pub const CSTRING: u16 = 0x0FBA;
     pub const SLIDE_LIST_WITH_TEXT: u16 = 0x0FF0;
     pub const USER_EDIT_ATOM: u16 = 0x0FF5;
+    pub const PRINT_OPTIONS_ATOM: u16 = 0x1770;
+    pub const SLIDE_VIEW: u16 = 0x03FA;
+    pub const SLIDE_VIEW_ATOM: u16 = 0x03FE;
+    pub const GUIDE_ATOM: u16 = 0x03FB;
+    pub const VIEW_INFO_ATOM: u16 = 0x03FD;
+    pub const OUTLINE_VIEW: u16 = 0x0407;
+    pub const SORTER_VIEW: u16 = 0x0408;
+    pub const NOTES_TEXT_VIEW: u16 = 0x0413;
+    pub const NORMAL_VIEW: u16 = 0x0414;
+    pub const NORMAL_VIEW_ATOM: u16 = 0x0415;
+    pub const GRID_SPACING_10_ATOM: u16 = 0x040D;
     pub const PERSIST_DIRECTORY_ATOM: u16 = 0x1772;
     pub const ANIMATION_INFO: u16 = 0x1014;
     pub const ANIMATION_INFO_ATOM: u16 = 0x0FF1;

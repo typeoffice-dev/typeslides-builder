@@ -818,6 +818,92 @@ def fitted(base):
     return deck
 
 
+def settings(base):
+    """What a presentation is set to beside what it shows: names of slides, the locks and the black and white modes of
+    shapes, headers and footers of masters, guides and the grid, what is printed, tags, and what is said about the file."""
+    deck = Deck(base)
+    deck.part("ppt/media/image1.png", checks(24, 24))
+    deck.defaults = {"png": "image/png"}
+    place = lambda i: (400_000 + i % 5 * 2_250_000, 1_500_000 + i // 5 * 1_200_000, 2_000_000, 900_000)
+    locked = lambda name: name and f' {name}="1"'
+
+    def one(i, name, locks="", mode=""):
+        return (
+            f'<p:sp><p:nvSpPr><p:cNvPr id="{i + 10}" name="{name}"/><p:cNvSpPr>{locks}</p:cNvSpPr><p:nvPr/></p:nvSpPr><p:spPr{mode}>{xfrm(*place(i))}'
+            '<a:prstGeom prst="roundRect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="4080C0"/></a:solidFill><a:ln w="19050"><a:solidFill><a:srgbClr val="C04000"/></a:solidFill></a:ln></p:spPr>'
+            f'<p:txBody><a:bodyPr anchor="ctr"/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1200"/><a:t>{name}</a:t></a:r></a:p></p:txBody></p:sp>'
+        )
+
+    of_shapes = "noGrp noSelect noRot noChangeAspect noMove noResize noEditPoints noAdjustHandles noChangeArrowheads noChangeShapeType noTextEdit".split()
+    deck.slide(title("Locks of shapes") + "".join(one(i, n or "none", f"<a:spLocks{locked(n)}/>" if n else "") for i, n in enumerate(["", *of_shapes])))
+    of_pictures = "noGrp noSelect noRot noChangeAspect noMove noResize noCrop".split()
+    picture = lambda i, n: (
+        f'<p:pic><p:nvPicPr><p:cNvPr id="{i + 10}" name="{n or "none"}"/><p:cNvPicPr><a:picLocks{locked(n)}/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+        f'<p:spPr>{xfrm(*place(i))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
+    )
+    line_of = lambda i, n: (
+        f'<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="{i + 10}" name="line {n}"/><p:cNvCxnSpPr><a:cxnSpLocks{locked(n)}/></p:cNvCxnSpPr><p:nvPr/></p:nvCxnSpPr><p:spPr>{xfrm(*place(i))}<a:prstGeom prst="line"><a:avLst/></a:prstGeom>'
+        '<a:ln w="19050"><a:solidFill><a:srgbClr val="C04000"/></a:solidFill></a:ln></p:spPr></p:cxnSp>'
+    )
+    group = lambda i, n: (
+        f'<p:grpSp><p:nvGrpSpPr><p:cNvPr id="{i + 10}" name="group {n}"/><p:cNvGrpSpPr><a:grpSpLocks{locked(n)}/></p:cNvGrpSpPr><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="{place(i)[0]}" y="{place(i)[1]}"/><a:ext cx="2000000" cy="900000"/>'
+        f'<a:chOff x="{place(i)[0]}" y="{place(i)[1]}"/><a:chExt cx="2000000" cy="900000"/></a:xfrm></p:grpSpPr>{one(i, f"in {n}").replace(f"id=\"{i + 10}\"", f"id=\"{i + 60}\"", 1)}</p:grpSp>'
+    )
+    others = [picture(i, n) for i, n in enumerate(["", *of_pictures])]
+    others += [line_of(i + 8, n) for i, n in enumerate(("noMove", "noEditPoints", "noChangeAspect"))]
+    others += [group(i + 11, n) for i, n in enumerate(("noUngrp", "noRot", "noChangeAspect", "noMove"))]
+    deck.slide(title("Locks of others") + "".join(others), [("rId2", "image", "../media/image1.png")])
+    modes = "clr auto gray ltGray invGray grayWhite blackGray blackWhite black white hidden".split()
+    deck.slide(title("Black and white") + "".join(one(i, m, "", f' bwMode="{m}"') for i, m in enumerate(modes)))
+    deck.slide(title("A ground"), ground='<p:bg bwMode="white"><p:bgPr><a:solidFill><a:srgbClr val="FFE0C0"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>')
+    deck.slide(title("With tags").replace("<p:nvPr>", '<p:nvPr userDrawn="1">'), [("rId3", "tags", "../tags/tag2.xml")])
+    for n in range(1, 6):
+        name = f"ppt/slides/slide{n}.xml"
+        deck.parts[name] = deck.parts[name].replace(b"<p:cSld>", f'<p:cSld name="Page {n}">'.encode("utf8"))
+    name = "ppt/slides/slide5.xml"
+    deck.parts[name] = deck.parts[name].replace(b"</p:cSld>", b'<p:custDataLst><p:tags r:id="rId3"/></p:custDataLst></p:cSld>')
+    # Of the headers and footers the slides show no footer, the notes no date.
+    name = "ppt/slideMasters/slideMaster1.xml"
+    deck.parts[name] = deck.parts[name].replace(b"<p:txStyles>", b'<p:hf ftr="0" hdr="0"/><p:txStyles>').replace(b"<p:sldMaster ", b'<p:sldMaster preserve="1" ')
+    name = "ppt/notesMasters/notesMaster1.xml"
+    deck.parts[name] = re.sub(rb"(<p:clrMap [^>]*/>)", rb'\1<p:hf dt="0"/>', deck.parts[name], count=1)
+    tag = lambda *pairs: DECL + f'<p:tagLst {NS}>' + "".join(f'<p:tag name="{k}" val="{v}"/>' for k, v in pairs) + "</p:tagLst>"
+    kind = CT + "presentationml.tags+xml"
+    deck.part("ppt/tags/tag1.xml", tag(("OWNER", "Corpus"), ("STATE", "draft &amp; checked")), kind)
+    deck.part("ppt/tags/tag2.xml", tag(("PAGE", "five")), kind)
+    deck.lists = '<p:custDataLst><p:tags r:id="rId92"/></p:custDataLst>'
+    deck.part("ppt/presProps.xml", DECL + f'<p:presentationPr {NS}><p:prnPr prnWhat="handouts6" clrMode="gray" hiddenSlides="0" scaleToFitPaper="1" frameSlides="1"/></p:presentationPr>', CT + "presentationml.presProps+xml")
+    scale = lambda n: f'<p:cViewPr varScale="1"><p:scale><a:sx n="{n}" d="100"/><a:sy n="{n}" d="100"/></p:scale><p:origin x="-120" y="-60"/></p:cViewPr>'
+    deck.part(
+        "ppt/viewProps.xml",
+        DECL + f'<p:viewPr {NS} lastView="sldSorterView"><p:normalViewPr showOutlineIcons="0"><p:restoredLeft sz="22000"/><p:restoredTop sz="71000"/></p:normalViewPr>'
+        f'<p:slideViewPr><p:cSldViewPr snapToGrid="1" snapToObjects="1" showGuides="1">{scale(70)}<p:guideLst><p:guide orient="horz" pos="1000"/><p:guide orient="horz" pos="3000"/><p:guide pos="1500"/><p:guide pos="6000"/></p:guideLst></p:cSldViewPr></p:slideViewPr>'
+        f'<p:sorterViewPr>{scale(50)}</p:sorterViewPr><p:notesTextViewPr>{scale(100)}</p:notesTextViewPr><p:notesViewPr><p:cSldViewPr>{scale(80)}<p:guideLst><p:guide orient="horz" pos="2880"/><p:guide pos="2160"/></p:guideLst></p:cSldViewPr></p:notesViewPr>'
+        '<p:gridSpacing cx="180000" cy="180000"/></p:viewPr>',
+        CT + "presentationml.viewProps+xml",
+    )
+    deck.presentation_rels = [("rId91", "presProps", "presProps.xml"), ("rId92", "tags", "tags/tag1.xml"), ("rId93", "viewProps", "viewProps.xml")]
+    deck.part(
+        "docProps/core.xml",
+        DECL + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+        "<dc:title>Settings &amp; more &#51228;&#47785;</dc:title><dc:subject>What a file says of itself</dc:subject><dc:creator>Ada Example</dc:creator><cp:keywords>one, two</cp:keywords><dc:description>A comment&#10;on two lines</dc:description>"
+        '<cp:category>Tests</cp:category><cp:contentStatus>Final</cp:contentStatus><dcterms:created xsi:type="dcterms:W3CDTF">2004-05-06T07:08:09Z</dcterms:created></cp:coreProperties>',
+        "application/vnd.openxmlformats-package.core-properties+xml",
+    )
+    deck.part("docProps/app.xml", DECL + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Manager>Grace Example</Manager><Company>Example &amp; Co</Company><HyperlinkBase>https://example.com/base/</HyperlinkBase></Properties>', CT + "extended-properties+xml")
+    kinds = [("Client", "lpwstr", "Example"), ("Count", "i4", "42"), ("Share", "r8", "0.25"), ("Checked", "bool", "true"), ("Due", "filetime", "2005-06-07T00:00:00Z")]
+    deck.part(
+        "docProps/custom.xml",
+        DECL + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">'
+        + "".join(f'<property fmtid="{{D5CDD505-2E9C-101B-9397-08002B2CF9AE}}" pid="{i}" name="{n}"><vt:{k}>{v}</vt:{k}></property>' for i, (n, k, v) in enumerate(kinds, 2)) + "</Properties>",
+        CT + "custom-properties+xml",
+    )
+    more = [("rId71", "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties", "docProps/core.xml"), ("rId72", "extended-properties", "docProps/app.xml"), ("rId73", "custom-properties", "docProps/custom.xml")]
+    body = re.search(r"<Relationships[^>]*>(.*)</Relationships>", rels(more), re.S)[1]
+    deck.parts["_rels/.rels"] = deck.parts["_rels/.rels"].replace(b"</Relationships>", body.encode("utf8") + b"</Relationships>")
+    return deck
+
+
 def bullets(base):
     """Numbers, pictures as bullets and fonts of further scripts, stated by the master for the levels of its texts, by
     the paragraphs of a placeholder and by those of a text box."""
@@ -1012,6 +1098,7 @@ def main():
     faces(base).write(out / "old-faces.pptx")
     cast(base).write(out / "old-cast.pptx")
     fitted(base).write(out / "old-fitted.pptx")
+    settings(base).write(out / "old-settings.pptx")
     shades(base).write(out / "old-shades.pptx")
     bullets(base).write(out / "old-bullets.pptx")
     kinds(base).write(out / "old-kinds.pptx")

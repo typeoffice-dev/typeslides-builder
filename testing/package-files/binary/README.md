@@ -26,6 +26,8 @@ marks, objects and shows; those of transitions and animations state their effect
 | `tables.ppt` | tables: cells merged both ways, borders of their own, a table style, texts in cells |
 | `marks.ppt`, `marks-in-outline.ppt` | numbers of every scheme, pictures and characters before the paragraphs of a slide master, of placeholders and of a text box; in the second the texts of the placeholders stand in the outline (`outline_texts.py` of the probe) |
 | `number-fonts.ppt` | `marks.ppt` with the bullets of the body text left in the text's font and each number given one of three fonts of its own (`number_fonts.py` of the probe) |
+| `settings.ppt` | names of slides, the views with their guides and grid, what is printed, locks and black and white modes of shapes, headers and footers of masters, tags, and what is said about the file |
+| `page-names.ppt` | a name on every slide, notes page and master (`page_names.py` of the probe) |
 | `transitions.ppt` | every slide transition in every direction, with a sound, by a click and after a time |
 | `builds.ppt` | texts that appear a paragraph at a time, by every level, in reverse and with their shape |
 | `emphases.ppt` | the emphasis effects |

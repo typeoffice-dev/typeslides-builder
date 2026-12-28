@@ -44,6 +44,7 @@ mod theme;
 mod timing;
 mod transition;
 mod unread;
+mod views;
 mod written;
 mod xml;
 
@@ -90,6 +91,7 @@ use text::{Defaults, LAST_TEXT_TYPE, MasterStyle, Styles, Text, read_texts};
 use theme::{Design, color_map, theme_xml};
 use timing::page_timing;
 use unread::{Left, PRESENTATION, Unread};
+use views::{print_xml, views_xml};
 use written::{Parts, Written};
 use xml::{Colors, Context, Rels, esc, footer_places, shape_numbers, write_shapes};
 
@@ -715,7 +717,8 @@ pub(crate) fn convert(
                 .unwrap_or_default()
         };
         let xml = format!(
-            "{DECL}<p:sldMaster {NS}><p:cSld>{background}<p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree></p:cSld>{color_map}<p:sldLayoutIdLst>{layout_ids}</p:sldLayoutIdLst>{motion}<p:txStyles><p:titleStyle>{}</p:titleStyle><p:bodyStyle>{}</p:bodyStyle><p:otherStyle>{}</p:otherStyle></p:txStyles></p:sldMaster>",
+            "{DECL}<p:sldMaster {NS}><p:cSld{}>{background}<p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree></p:cSld>{color_map}<p:sldLayoutIdLst>{layout_ids}</p:sldLayoutIdLst>{motion}<p:txStyles><p:titleStyle>{}</p:titleStyle><p:bodyStyle>{}</p:bodyStyle><p:otherStyle>{}</p:otherStyle></p:txStyles></p:sldMaster>",
+            m.sheet.name_attribute(),
             style(&[0]),
             style(&[1]),
             style(&[4]),
@@ -912,8 +915,12 @@ pub(crate) fn convert(
         if notes_master.is_some() {
             written.insert(notes_master_ref, name.clone());
         }
+        let named = notes_master
+            .as_ref()
+            .map(Sheet::name_attribute)
+            .unwrap_or_default();
         let xml = format!(
-            "{DECL}<p:notesMaster {NS}><p:cSld><p:bg><p:bgRef idx=\"1001\"><a:schemeClr val=\"bg1\"/></p:bgRef></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree></p:cSld>{notes_color_map}<p:notesStyle>{notes_style}</p:notesStyle></p:notesMaster>"
+            "{DECL}<p:notesMaster {NS}><p:cSld{named}><p:bg><p:bgRef idx=\"1001\"><a:schemeClr val=\"bg1\"/></p:bgRef></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree></p:cSld>{notes_color_map}<p:notesStyle>{notes_style}</p:notesStyle></p:notesMaster>"
         );
         parts.push(&name, xml)?;
         parts.push(&rels_name(&name), rels.xml())?;
@@ -1069,8 +1076,9 @@ pub(crate) fn convert(
             write_shapes(&mut nshapes, &nsheet.shapes, &cx, &mut nrels, &mut ids);
             stop.refuse(&cx, &nname)?;
             unread.take(&name, &cx.left);
+            let named = nsheet.name_attribute();
             let xml = format!(
-                "{DECL}<p:notes {NS}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{nshapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>"
+                "{DECL}<p:notes {NS}><p:cSld{named}><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{nshapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>"
             );
             parts.push(&nname, xml)?;
             parts.push(&rels_name(&nname), nrels.xml())?;
@@ -1099,8 +1107,9 @@ pub(crate) fn convert(
             parts.push(&part, xml)?;
             content_types.push((part, format!("{CT}presentationml.comments+xml")));
         }
+        let named = slide.name_attribute();
         let xml = format!(
-            "{DECL}<p:sld {NS}{show}{master_shapes}><p:cSld>{background}<p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>{motion}</p:sld>"
+            "{DECL}<p:sld {NS}{show}{master_shapes}><p:cSld{named}>{background}<p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>{motion}</p:sld>"
         );
         parts.push(&name, xml)?;
         parts.push(&rels_name(&name), rels.xml())?;
@@ -1152,12 +1161,13 @@ pub(crate) fn convert(
             own + &further_levels(s, &[], Deeper::Letters, &default_cx, rels)
         })
         .unwrap_or_default();
-    if let Some(tag) = doc
-        .child(kind::DOC_INFO_LIST)
-        .and_then(|list| program_tag(&list, "___PPT10"))
-    {
-        authors.stated(&tag);
-    }
+    let views = doc.child(kind::DOC_INFO_LIST).and_then(|list| {
+        let tag = program_tag(&list, "___PPT10");
+        if let Some(tag) = &tag {
+            authors.stated(tag);
+        }
+        views_xml(&list, tag.as_ref(), streams.last_view)
+    });
     if let Some(xml) = authors.xml(DECL, NS) {
         let part = "ppt/commentAuthors.xml";
         presentation_rels.add(&format!("{REL}commentAuthors"), "commentAuthors.xml", false);
@@ -1167,10 +1177,15 @@ pub(crate) fn convert(
             format!("{CT}presentationml.commentAuthors+xml"),
         ));
     }
-    if let Some(settings) = doc
-        .child(kind::SHOW_SETTINGS)
-        .and_then(|r| settings_xml(&r, &shows, &default_cx.colors))
-    {
+    let settings: String = [
+        doc.child(kind::PRINT_OPTIONS_ATOM).map(|r| print_xml(&r)),
+        doc.child(kind::SHOW_SETTINGS)
+            .and_then(|r| settings_xml(&r, &shows, &default_cx.colors)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    if !settings.is_empty() {
         let part = "ppt/presProps.xml";
         presentation_rels.add(&format!("{REL}presProps"), "presProps.xml", false);
         parts.push(
@@ -1178,6 +1193,12 @@ pub(crate) fn convert(
             format!("{DECL}<p:presentationPr {NS}>{settings}</p:presentationPr>"),
         )?;
         content_types.push((part.into(), format!("{CT}presentationml.presProps+xml")));
+    }
+    if let Some(xml) = views {
+        let part = "ppt/viewProps.xml";
+        presentation_rels.add(&format!("{REL}viewProps"), "viewProps.xml", false);
+        parts.push(part, xml)?;
+        content_types.push((part.into(), format!("{CT}presentationml.viewProps+xml")));
     }
     if let Some(styles) = copies.table_styles(&doc) {
         let part = "ppt/tableStyles.xml";

@@ -67,6 +67,7 @@ fn survey_of(document: Vec<u8>, persist: BTreeMap<u32, usize>) -> Vec<(String, S
         pictures: Vec::new(),
         persist,
         document_ref: DOCUMENT_ID,
+        last_view: 1,
     };
     let mut unread = Unread::default();
     survey(
@@ -200,6 +201,7 @@ fn persist_objects_that_overlap_are_looked_at_up_to_a_bound() {
     let streams = Streams {
         pictures: Vec::new(),
         document_ref: DOCUMENT_ID,
+        last_view: 1,
         document,
         persist,
     };

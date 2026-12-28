@@ -13,6 +13,7 @@ use super::record::{Record, kind};
 use super::text::{LAST_TEXT_TYPE, MasterStyle, Text, read_master_style, read_texts};
 use super::theme::{self, Design};
 use super::transition::Transition;
+use super::xml::esc;
 
 /// EMU per master unit: a master unit is 1/576 inch.
 pub(crate) const EMU_PER_MASTER: f64 = 914_400.0 / 576.0;
@@ -71,6 +72,8 @@ pub(crate) struct Shape {
 pub(crate) struct Sheet {
     pub shapes: Vec<Shape>,
     pub scheme: Option<Scheme>,
+    /// The name a person or a macro gave the page.
+    pub name: Option<String>,
     /// The name and the further colour schemes of a main master.
     pub design: Design,
     pub background: Option<Props>,
@@ -88,6 +91,16 @@ pub(crate) struct Sheet {
     pub styles: Vec<(u16, MasterStyle)>,
     /// The header and footer settings the sheet states for itself.
     pub headers_footers: Option<HeadersFooters>,
+}
+
+impl Sheet {
+    /// The attribute of `p:cSld` that names the page.
+    pub fn name_attribute(&self) -> String {
+        match self.name.as_deref() {
+            None | Some("") => String::new(),
+            Some(name) => format!(" name=\"{}\"", esc(name)),
+        }
+    }
 }
 
 /// A `HeadersFootersContainer` ([MS-PPT] 2.4.15.1): which of the date, the slide number and
@@ -194,6 +207,10 @@ pub(crate) fn read_sheet(container: &Record<'_>, outline: &[Arc<Text>]) -> Sheet
         .find(|r| r.kind == kind::COLOR_SCHEME_ATOM && r.instance == 1)
         .and_then(|r| theme::scheme(&r));
     sheet.design = Design::read(container);
+    sheet.name = container
+        .children()
+        .find(|r| r.kind == kind::CSTRING && r.instance == 3)
+        .map(|r| r.string());
     if let Some(info) = container.child(kind::SLIDE_SHOW_SLIDE_INFO_ATOM) {
         let flags = info.u16(10).unwrap_or(0);
         sheet.hidden = flags & 0x4 != 0;

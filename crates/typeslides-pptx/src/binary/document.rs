@@ -42,6 +42,8 @@ pub(crate) struct Streams {
     pub persist: BTreeMap<u32, usize>,
     /// The persist identifier of the document container.
     pub document_ref: u32,
+    /// The view the file was saved in ([MS-PPT] 2.13.42 `ViewTypeEnum`).
+    pub last_view: u16,
 }
 
 impl Streams {
@@ -186,6 +188,7 @@ pub(crate) fn open(
         .filter(|o| Record::at(&document, *o).is_some_and(|r| r.kind == kind::USER_EDIT_ATOM))
         .ok_or_else(|| damaged("the current user names no user edit"))?;
     let (persist, document_ref, crypt_ref) = walk_edits(&document, newest)?;
+    let last_view = Record::at(&document, newest).and_then(|edit| edit.u16(24));
     if let Some(crypt_ref) = crypt_ref {
         let key = {
             let session = persist
@@ -230,6 +233,7 @@ pub(crate) fn open(
         pictures,
         persist,
         document_ref,
+        last_view: last_view.unwrap_or(1),
     })
 }
 

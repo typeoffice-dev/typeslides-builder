@@ -343,8 +343,9 @@ impl Walk<'_> {
                 self.settings(PRESENTATION, &Props::read(record), None);
                 Pass
             }
-            // The colours last used in menus and dialogs.
-            (Within::DrawingGroup, 0xF11A | 0xF11E) => Leave(Left::ViewSettings),
+            // The colours used last and those of the buttons of a program, which PowerPoint leaves
+            // out too.
+            (Within::DrawingGroup, 0xF11A | 0xF11E) => Pass,
             (Within::Extension, k) => extension_step(k, record),
             (Within::Sheet { .. } | Within::Environment, kind::TX_MASTER_STYLE_ATOM) => Pass,
             (Within::Sheet { slide }, k) => sheet_step(k, slide, record),
@@ -642,7 +643,7 @@ fn document_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
         0x0406 => Leave(Left::MailEnvelope),
         // The reader counts the table styles when it cannot read them.
         kind::TABLE_STYLES => Pass,
-        0x1770 => Leave(Left::PrintSettings),
+        kind::PRINT_OPTIONS_ATOM => Pass,
         k => Leave(Left::Record(k)),
     }
 }
@@ -651,7 +652,11 @@ fn document_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
 fn doc_info_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
     match k {
         // The views of slides, notes, the outline and the sorter.
-        0x03FA | 0x0407 | 0x0408 | 0x0413 | 0x0414 => Step::Leave(Left::ViewSettings),
+        kind::SLIDE_VIEW
+        | kind::OUTLINE_VIEW
+        | kind::SORTER_VIEW
+        | kind::NOTES_TEXT_VIEW
+        | kind::NORMAL_VIEW => Step::Pass,
         other::VBA_INFO => {
             let holds = record
                 .child(other::VBA_INFO_ATOM)
@@ -702,9 +707,8 @@ fn sheet_step<'r>(k: u16, slide: bool, record: &Record<'r>) -> Step<'r> {
         kind::DRAWING => Into(Within::Drawing, record.children()),
         // The scheme of the page, and those a master offers in its place.
         kind::COLOR_SCHEME_ATOM => Pass,
-        // The name of a master's design; the other one is the page's.
-        kind::CSTRING if record.instance == 2 => Pass,
-        kind::CSTRING => Leave(Left::Names),
+        // The name of a master's design, and the page's own.
+        kind::CSTRING if matches!(record.instance, 2 | 3) => Pass,
         0x3714 => Leave(Left::SlideLibrary),
         // The theme and the colour map of a slide of its own.
         kind::THEME | kind::COLOR_MAPPING if slide => Leave(Left::NewerCopy),
@@ -759,7 +763,8 @@ fn extension_step<'r>(k: u16, record: &Record<'r>) -> Step<'r> {
         0x2B0B | 0x2B0D | 0x0424 => Leave(Left::NewerCopy),
         // Whether the pictures are to be made smaller when the file is saved.
         0x0425 => Pass,
-        0x040D | 0x36B1 => Leave(Left::ViewSettings),
+        // The grid, and which toolbars of a program stood open.
+        kind::GRID_SPACING_10_ATOM | 0x36B1 => Pass,
         // What the assistant no longer warns of, which part of a font is embedded, and whether
         // names are taken out when the file is saved.
         0x177A | 0x32C8 | 0x36B0 => Pass,
