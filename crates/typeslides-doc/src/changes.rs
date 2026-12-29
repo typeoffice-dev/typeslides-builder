@@ -1,11 +1,12 @@
 //! The slides two builds differ in, and the slides of a build by key.
 //!
-//! A slide's drawing depends on its own part, the slide layout and master it inherits from with
-//! the theme, the presentation's default text style and table styles, and the parts and files
-//! those relate. [`changes_between`] finds the slides whose applied values may differ and
-//! [`drawn_changes_between`] adds those whose related parts or files differ. [`Fresh`] finds
-//! the same from the slides a build made fresh ([`crate::Memo::fresh_slides`]) instead of from
-//! every slide.
+//! A slide's drawing, its notes page's with it, depends on its own parts, the slide layout and
+//! master it inherits from with the theme and its overrides, the presentation's default text
+//! style and table styles, and the parts and files those relate, with the files a chart or a
+//! diagram among them relates. [`changes_between`] finds the slides whose applied values may
+//! differ and [`drawn_changes_between`] adds those whose related parts or files differ.
+//! [`Fresh`] finds the same from the slides a build made fresh ([`crate::Memo::fresh_slides`])
+//! instead of from every slide.
 //!
 //! Bound of [`SlideKeys`]: one key and one layout name per slide of the last build, made again
 //! only when the slide count changes or a fresh slide carries another key or layout than the
@@ -15,13 +16,14 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use typecore_doc::Built;
-use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
+use typecore_model::relationship::Relationship;
 use typecore_registry::part::PartChanges;
 use typeslides_model::deck::{Deck, Layout, Master};
 use typeslides_model::schema::p;
 use typeslides_registry::kinds::SLIDE;
 
 use crate::DeckModel;
+use crate::same::same_drawn;
 
 /// The slides whose part, or a part they inherit from, differs between the builds `old`
 /// and `new`. A slide is found in `old` by its key and is the same part where the builds
@@ -66,10 +68,12 @@ pub fn changes_between_counting(old: &Built, new: &Built) -> (PartChanges, usize
 }
 
 /// Whether every slide's applied values or drawing may differ between the decks: their table
-/// styles differ, or their presentations differ in a field a slide reads
+/// styles or a file those name differ, or their presentations differ in a field a slide reads
 /// ([`presentation_redraws`]).
 fn redraws_all(old: &Deck, new: &Deck) -> bool {
     old.table_styles != new.table_styles
+        || old.table_styles_rels != new.table_styles_rels
+        || related_differ(old, new, [&new.table_styles_rels])
         || presentation_redraws(&old.presentation, &new.presentation)
 }
 
@@ -145,12 +149,12 @@ fn read_by_slides(presentation: &p::Presentation) -> impl PartialEq + '_ {
 }
 
 /// The slides whose drawing may differ between `old` and `new`: those `applied` names
-/// (what [`changes_between`] reports for the two builds), and those whose slide, layout or
-/// master relates a file whose bytes changed under the same path, or a chart, extended
-/// chart or diagram part that changed (with the files the chart parts relate). A drawing
+/// (what [`changes_between`] reports for the two builds), and those whose slide, layout,
+/// master or a theme or notes page of theirs relates a file whose bytes changed under the same
+/// path, or a chart, extended chart or diagram that changed or relates such a file. A drawing
 /// depends on all of these, applied values on the parts alone. Where a slide's hash is the
-/// same, the parts it relates are (the hash covers them by content) and only the files
-/// they relate are compared; a layout's and a master's relations are read once per layout.
+/// same, so is everything it relates (the hash covers it by content) and nothing of it is
+/// compared; a layout's and a master's relations are read once per layout.
 pub fn drawn_changes_between(old: &Built, new: &Built, applied: &PartChanges) -> PartChanges {
     let mut changes = applied.clone();
     if changes.all {
@@ -172,19 +176,10 @@ pub fn drawn_changes_between(old: &Built, new: &Built, applied: &PartChanges) ->
             .index(&slide.key)
             .and_then(|from| old.parts.hash_at(from))
             .is_some_and(|a| new.parts.hash_at(index) == Some(a));
-        let own = slide.rels.iter().any(|rel| {
-            if hashed {
-                files_differ(old_deck, new_deck, &rel.target)
-            } else {
-                target_differs(old_deck, new_deck, &rel.target)
-            }
-        });
+        let own = !hashed && related_differ(old_deck, new_deck, slide.all_rels());
         let inherited = *layouts.entry(slide.layout.as_str()).or_insert_with(|| {
-            layout
-                .rels
-                .iter()
-                .chain(&master.rels)
-                .any(|rel| target_differs(old_deck, new_deck, &rel.target))
+            related_differ(old_deck, new_deck, layout.all_rels())
+                || related_differ(old_deck, new_deck, master.own_rels())
         });
         if own || inherited {
             changes.insert(SLIDE, &slide.key);
@@ -240,59 +235,23 @@ fn inherited<'d>(deck: &'d Deck, layout: &str) -> Option<(&'d Master, &'d Layout
         .find_map(|m| m.layouts.iter().find(|l| l.key == layout).map(|l| (m, l)))
 }
 
-/// Whether what `target` names differs between `old` and `new`, where both decks state the
-/// relationship alike (the part holding it is equal in both).
-fn target_differs(old: &Deck, new: &Deck, target: &RelTarget) -> bool {
-    match target {
-        RelTarget::Asset(path) => old.assets.id(path) != new.assets.id(path),
-        RelTarget::Chart(i) => match (old.charts.get(*i), new.charts.get(*i)) {
-            (Some(a), Some(b)) => a != b || rels_differ(old, new, &b.rels),
-            (a, b) => a.is_some() != b.is_some(),
-        },
-        RelTarget::ExtendedChart(i) => {
-            match (old.extended_charts.get(*i), new.extended_charts.get(*i)) {
-                (Some(a), Some(b)) => a != b || rels_differ(old, new, &b.rels),
-                (a, b) => a.is_some() != b.is_some(),
-            }
-        }
-        RelTarget::Diagram(i) => old.diagrams.get(*i) != new.diagrams.get(*i),
-        RelTarget::External(_)
-        | RelTarget::Product(ProductTarget::Unit(_))
-        | RelTarget::Workbook
-        | RelTarget::Product(ProductTarget::Part(_))
-        | RelTarget::Internal(_) => false,
-    }
-}
-
-/// Whether a file `target` names, or one the chart part it names relates, has other bytes in
-/// `new` than in `old`, the parts themselves known to be alike.
-fn files_differ(old: &Deck, new: &Deck, target: &RelTarget) -> bool {
-    match target {
-        RelTarget::Asset(path) => old.assets.id(path) != new.assets.id(path),
-        RelTarget::Chart(i) => new
-            .charts
-            .get(*i)
-            .is_some_and(|c| rels_differ(old, new, &c.rels)),
-        RelTarget::ExtendedChart(i) => new
-            .extended_charts
-            .get(*i)
-            .is_some_and(|c| rels_differ(old, new, &c.rels)),
-        _ => false,
-    }
-}
-
-/// Whether a file a chart part relates has other bytes in `new` than in `old`.
-fn rels_differ(old: &Deck, new: &Deck, rels: &[Relationship]) -> bool {
-    rels.iter().any(|rel| match &rel.target {
-        RelTarget::Asset(path) => old.assets.id(path) != new.assets.id(path),
-        _ => false,
-    })
+/// Whether a relationship of `lists` names other content in `new` than in `old`, where both
+/// decks state the lists alike (the parts holding them are equal in both).
+fn related_differ<const N: usize>(old: &Deck, new: &Deck, lists: [&[Relationship]; N]) -> bool {
+    lists
+        .into_iter()
+        .flatten()
+        .any(|rel| !same_drawn(old, new, &rel.target))
 }
 
 /// Whether two masters give their slides the same values: the master part and its theme.
 /// Its other layouts are not inherited by a slide.
 fn same_master(a: &Master, b: &Master) -> bool {
-    a.key == b.key && a.master == b.master && a.rels == b.rels && a.theme == b.theme
+    a.key == b.key
+        && a.master == b.master
+        && a.rels == b.rels
+        && a.theme == b.theme
+        && a.theme_rels == b.theme_rels
 }
 
 /// The slides of one build by key and by the slide layout they name.
@@ -464,26 +423,14 @@ impl Fresh<'_> {
                 .index(&slide.key)
                 .and_then(|from| self.old.parts.hash_at(from))
                 .is_some_and(|a| self.new.parts.hash_at(index) == Some(a));
-            let own = slide.rels.iter().any(|rel| match hashed {
-                true => files_differ(old_deck, new_deck, &rel.target),
-                false => target_differs(old_deck, new_deck, &rel.target),
-            });
-            if own {
+            if !hashed && related_differ(old_deck, new_deck, slide.all_rels()) {
                 changes.insert(SLIDE, &slide.key);
             }
         }
         for master in &new_deck.masters {
-            let master_differs = master
-                .rels
-                .iter()
-                .any(|rel| target_differs(old_deck, new_deck, &rel.target));
+            let master_differs = related_differ(old_deck, new_deck, master.own_rels());
             for layout in &master.layouts {
-                let differs = master_differs
-                    || layout
-                        .rels
-                        .iter()
-                        .any(|rel| target_differs(old_deck, new_deck, &rel.target));
-                if !differs {
+                if !master_differs && !related_differ(old_deck, new_deck, layout.all_rels()) {
                     continue;
                 }
                 for &index in self.new_keys.naming_layout(&layout.key) {

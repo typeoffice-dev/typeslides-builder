@@ -106,6 +106,7 @@ mod preview_build;
 mod provenance;
 mod read_questions;
 mod readonly_recommended;
+mod referred_files;
 mod registry_memo;
 mod registry_standing;
 mod relink_hazards;

@@ -614,16 +614,12 @@ impl Kept {
     /// The files and the slides the relationships of the slide and of the parts it added name, in
     /// order.
     fn named(&self) -> impl Iterator<Item = &RelTarget> {
-        let notes = self.slide.notes.iter().flat_map(|notes| &notes.rels);
-        let charts = self.out.charts.iter().flat_map(|chart| {
-            let shapes = chart.user_shapes.iter().flat_map(|shapes| &shapes.rels);
-            chart.rels.iter().chain(shapes)
-        });
-        let extended = self.out.extended_charts.iter().flat_map(|c| &c.rels);
-        let diagrams = self.out.diagrams.iter();
-        let diagrams = diagrams.flat_map(|d| d.data_rels.iter().chain(&d.drawing_rels));
-        let rels = self.slide.rels.iter().chain(notes).chain(charts);
-        rels.chain(extended)
+        let charts = self.out.charts.iter().flat_map(|c| c.all_rels());
+        let extended = self.out.extended_charts.iter().flat_map(|c| c.all_rels());
+        let diagrams = self.out.diagrams.iter().flat_map(|d| d.all_rels());
+        let lists = self.slide.all_rels().into_iter().chain(charts);
+        lists
+            .chain(extended)
             .chain(diagrams)
             .map(|rel| &rel.target)
             .filter(|target| {
