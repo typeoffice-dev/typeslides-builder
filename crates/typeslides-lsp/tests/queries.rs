@@ -587,6 +587,43 @@ fn a_shape_key_takes_the_effects_and_the_connectors_of_its_part_along() {
     assert!(text_of(&files, cover).contains("key=\"from\""));
 }
 
+/// A slide and a shape of it may have one key: each is what its own references name.
+#[test]
+fn a_shape_with_the_key_of_its_slide_is_renamed_and_found_apart_from_it() {
+    let shape = "<Shape key=\"plan\"";
+    let slide = "<Slide layout=\"title-content\" key=";
+    let tied = TIED.replace("\"from\"", "\"plan\"");
+    let tied = tied.replace(
+        "target=\"to\" trigger=\"plan\"",
+        "target=\"plan\" trigger=\"to\"",
+    );
+    let files = written(quarterly(), PLAN, "</Slide>", &tied);
+    let names = "SmartArt, Animate, Appear, Connector, Shape,";
+    let files = written(files, PLAN, "SmartArt,", names);
+    let link = "href=\"slide:cover\"";
+    let files = written(files, "slides/media.tsx", link, "href=\"slide:plan\"");
+    let product = Slides::default();
+    let mut docs = built(&files, &product);
+    let text = text_of(&files, PLAN);
+    let at = value_in(&files, PLAN, "target=\"plan\"");
+    let found = definition_at(&mut docs, &product, PLAN, at).expect("a definition");
+    assert_eq!(found.range.start, text.find(shape).unwrap() + 1);
+
+    for at in [shape, "target=\"plan\""] {
+        let (files, places) = renamed(&files, PLAN, at, "start");
+        assert_eq!(places, BTreeMap::from([(PLAN.to_string(), 3)]), "{at}");
+        assert!(text_of(&files, PLAN).contains(&format!("{slide}\"plan\"")));
+        // The name of the slide is free for a shape.
+        let (back, _) = renamed(&files, PLAN, "<Shape key=\"start\"", "plan");
+        assert_eq!(text_of(&back, PLAN), text, "{at}");
+    }
+    // The slide's own key is the first of the module.
+    let (files, places) = renamed(&files, PLAN, "key=\"plan\"", "outlook");
+    let both = [(PLAN, 1), ("slides/media.tsx", 1)];
+    assert_eq!(places, both.map(|(path, n)| (path.to_string(), n)).into());
+    assert!(text_of(&files, PLAN).contains(shape));
+}
+
 #[test]
 fn a_name_with_characters_of_the_source_is_written_as_a_string_that_reads_as_it() {
     let product = Slides::default();

@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::ops::Range;
+use std::ptr;
 
 use typecore_author::edit::{is_plain_string, js_string, literal_text as literal_written};
 use typecore_author::{ElementRanges, Literal, StructureIndex, Tag, element_at, position};
@@ -10,7 +11,7 @@ use typecore_registry::{Node, Source};
 use typeslides_doc::{PLAN, plan_rows_renamed};
 use typeslides_registry::key_names::{KeyName, shapes_named, slides_named};
 
-use super::{part_of, standing_on};
+use super::{part_of, shapes_beside, standing_on};
 use crate::Slides;
 use crate::slides::said;
 use typecore_lsp::{
@@ -173,12 +174,18 @@ pub fn rename_at(
         }
     } else if matches!(v.attribute.as_str(), "key" | "target" | "anchor") {
         let here = here.ok_or_else(|| refused(Changed, "rename-not-in-build"))?;
-        let part = standing_on(part_of(tree, here));
-        free(part.iter().any(|n| n.key.as_deref() == Some(new_name)))?;
-        for n in part {
-            if n.key.as_deref() == Some(&old) {
-                sites.push(Site::of(n, "key", &old));
-            }
+        let part = part_of(tree, here);
+        // Nothing names a part but a slide by its key.
+        let of_part = v.attribute == "key" && ptr::eq(here, part);
+        let (keyed, naming) = match of_part {
+            true => (vec![part], Vec::new()),
+            false => (shapes_beside(tree, here), standing_on(part)),
+        };
+        let has = |n: &&Node, name: &str| n.key.as_deref() == Some(name);
+        free(keyed.iter().any(|n| has(n, new_name)))?;
+        let keyed = keyed.into_iter().filter(|n| has(n, &old));
+        sites.extend(keyed.map(|n| Site::of(n, "key", &old)));
+        for n in naming {
             sites.extend(Site::naming(n, shapes_named(n), &old));
         }
     } else {

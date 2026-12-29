@@ -27,13 +27,6 @@ pub(crate) use server::{definition, rename};
 #[cfg(feature = "server")]
 pub(crate) use symbols::{document_symbols, workspace_symbols};
 
-/// The slide node holding a node of the tree.
-pub(crate) fn slide_of<'t>(tree: &'t Node, target: &Node) -> Option<&'t Node> {
-    nodes(tree, &|n| n.component == "Slide")
-        .into_iter()
-        .find(|s| !nodes(s, &|n| ptr::eq(n, target)).is_empty())
-}
-
 /// The node of the part `target` stands on, itself for one that makes a part; the root for a node
 /// of no part.
 fn part_of<'t>(tree: &'t Node, target: &Node) -> &'t Node {
@@ -57,6 +50,12 @@ fn standing_on(part: &Node) -> Vec<&Node> {
         left.extend(own.collect::<Vec<_>>().into_iter().rev());
     }
     out
+}
+
+/// The nodes of the part `target` stands on that a shape's key names one of. The part is none of
+/// them: the key of a slide names the slide, though a shape of it has the same.
+fn shapes_beside<'t>(tree: &'t Node, target: &Node) -> Vec<&'t Node> {
+    standing_on(part_of(tree, target)).split_off(1)
 }
 
 /// Where a deck value written at byte `offset` of the module at `path` is defined: a slide
@@ -90,11 +89,8 @@ pub fn definition_at(
         }
         (None, "target" | "anchor") => {
             let here = node_of(docs, &snapshot, &index, path, v.element);
-            here.and_then(|h| slide_of(tree, h)).and_then(|s| {
-                nodes(s, &|n| n.key.as_deref() == Some(value.as_str()))
-                    .into_iter()
-                    .next()
-            })
+            let named = |n: &&Node| n.key.as_deref() == Some(value.as_str());
+            here.and_then(|h| shapes_beside(tree, h).into_iter().find(named))
         }
         (None, "slides") if component == "CustomShow" => nodes(tree, &|n| {
             n.component == "Slide" && n.key.as_deref() == Some(value.as_str())
