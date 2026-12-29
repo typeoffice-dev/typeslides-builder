@@ -4,8 +4,10 @@
 //! The schema says which elements those are: one it requires the reference of, and one it requires
 //! an element of that goes. So a chart takes the graphic frame it is shown in along, and a sound
 //! the time node that plays it. An element left without anything it held goes too, unless it says
-//! something itself or the element around it has to hold one, and a few are named here
-//! ([`CARRIERS`]) that the schema lets stand empty and that do nothing then.
+//! something itself or the element around it has to hold one, and so do a few that the schema lets
+//! stand empty and that do nothing then ([`Frame::goes`]).
+
+mod frame;
 
 use std::borrow::Cow;
 use std::collections::HashSet;
@@ -15,6 +17,7 @@ use quick_xml::events::{BytesStart, Event};
 use typecore_ooxml::{FieldBinding, FieldKind, TypeBinding, attribute_value};
 use typeslides_model::schema::PRESENTATION_EXTENSIONS;
 
+use self::frame::{Branches, Called, Cause, Cut, Fallback, Frame, What};
 use super::super::reading::Reference;
 
 /// What becomes of a reference.
@@ -40,17 +43,6 @@ pub(super) struct Kept {
     /// The numbers of the shapes that stay without their sound or video.
     pub(super) silent: Vec<String>,
 }
-
-/// The fields of an element without which it does nothing, though the schema lets it stand: the
-/// shapes of a group, what a time node plays, the files of a font.
-const CARRIERS: &[(&str, &[&str])] = &[
-    ("p:grpSp", &["choice"]),
-    ("p:cTn", &["child_tn_lst"]),
-    (
-        "p:embeddedFont",
-        &["regular", "bold", "italic", "bold_italic"],
-    ),
-];
 
 /// The elements that give a shape the file it plays.
 const FILES: [&str; 4] = [
@@ -131,135 +123,6 @@ pub(super) fn cut(
         alone,
         silent,
     })
-}
-
-/// A piece of the XML that goes, and what stands in its place.
-struct Cut {
-    from: usize,
-    to: usize,
-    with: String,
-}
-
-impl Cut {
-    fn out(from: usize, to: usize) -> Self {
-        Cut {
-            from,
-            to,
-            with: String::new(),
-        }
-    }
-}
-
-/// Why an element goes: the element that names what is lost, and what that is.
-struct Cause {
-    element: String,
-    names: String,
-    /// A line tells of it by a name.
-    told: bool,
-}
-
-/// What an element is known by in a line: a shape's name, a font's.
-struct Called {
-    name: String,
-    /// The number of a shape.
-    number: Option<String>,
-    /// The shape lost the file it plays.
-    silent: bool,
-}
-
-enum What {
-    Typed(TypeBinding),
-    /// `mc:AlternateContent` in an element of the type.
-    Alternate(TypeBinding, Branches),
-    /// A branch of one.
-    Branch(TypeBinding),
-    /// An element the model does not type, kept as written.
-    Unbound,
-}
-
-/// What an `mc:AlternateContent` is left with.
-#[derive(Default)]
-struct Branches {
-    choices: usize,
-    fallback: Option<Fallback>,
-    /// A branch went.
-    fewer: bool,
-}
-
-/// What an `mc:Fallback` holds: from where to where, and where the name of each element ends.
-struct Fallback {
-    from: usize,
-    to: usize,
-    names: Vec<usize>,
-    /// The namespaces it declares.
-    declared: String,
-}
-
-/// An element whose end is not read yet.
-struct Frame<'x> {
-    name: &'x str,
-    /// Where its start tag begins, and where that ends.
-    start: usize,
-    inner: usize,
-    what: What,
-    /// The field that holds it of the element around it.
-    field: Option<&'static FieldBinding>,
-    /// It states nothing but namespaces.
-    bare: bool,
-    /// It names by a `uri` what it holds.
-    holder: bool,
-    /// The namespaces it declares, as written.
-    declared: String,
-    /// Where the names of the elements it holds end, for those that stay.
-    names: Vec<usize>,
-    /// The fields an element of which stays, and those an element of which went. An element the
-    /// type does not declare counts as one of a field without a name.
-    stays: Vec<&'static str>,
-    went: Vec<&'static str>,
-    /// Why it goes, or the first of what went.
-    cause: Option<Cause>,
-    /// It names what is lost itself.
-    lost: bool,
-    called: Option<Called>,
-    /// How many cuts and lines there were before it.
-    cuts: usize,
-    lines: usize,
-}
-
-impl Frame<'_> {
-    /// Whether an element of `field` went and none stays.
-    fn is_without(&self, field: &str) -> bool {
-        self.went.contains(&field) && !self.stays.contains(&field)
-    }
-
-    /// Whether it is nothing any more.
-    fn goes(&self) -> bool {
-        let binding = match &self.what {
-            _ if self.lost => return true,
-            _ if self.went.is_empty() => return false,
-            What::Typed(binding) => binding,
-            What::Branch(_) => return self.stays.is_empty(),
-            What::Alternate(..) | What::Unbound => return false,
-        };
-        let held = |f: &&FieldBinding| matches!(f.kind, FieldKind::Child | FieldKind::Choice);
-        let mut fields = binding.fields.iter().filter(held);
-        if fields.any(|f| f.required && self.is_without(f.field)) {
-            return true;
-        }
-        let carried = CARRIERS.iter().find(|(name, _)| *name == self.name);
-        if let Some((_, fields)) = carried
-            && fields.iter().any(|f| self.went.contains(f))
-            && !fields.iter().any(|f| self.stays.contains(f))
-        {
-            return true;
-        }
-        if !self.stays.is_empty() {
-            return false;
-        }
-        let needed = self.field.is_some_and(|f| f.required && !f.many);
-        let is_list = || binding.fields.iter().filter(held).all(|f| f.many);
-        self.holder || self.bare && (!needed || is_list())
-    }
 }
 
 struct Walk<'x, 'j> {
