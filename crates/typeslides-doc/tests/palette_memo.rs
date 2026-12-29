@@ -1,5 +1,5 @@
-//! A library diagram chooses its text colors from the theme of its slide's master, so an edit
-//! to a theme color writes again the slides holding a diagram and no other, and the memoized
+//! A library diagram chooses its text colors from the theme colors in force on its slide, so an
+//! edit to a theme color writes again the slides holding a diagram and no other, and the memoized
 //! build equals the full build. The slides are in a section, so each is one expansion the
 //! registry keeps from the build before.
 
@@ -8,9 +8,9 @@ use crate::common;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use typecore_doc::Changed;
-use typecore_doc::Files;
-use typeslides_doc::{ENTRY, Memo, build, read_folder};
+use typecore_doc::{Built, Changed, Files};
+use typecore_ooxml::write_fragment;
+use typeslides_doc::{DeckModel, ENTRY, Memo, build, read_folder};
 
 fn catalog() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/components/catalog")
@@ -164,4 +164,99 @@ fn an_edit_that_leaves_the_theme_colors_takes_every_expansion() {
         (1, units - 1),
         "only the edited slide is expanded again, the theme leaving the palette as it was"
     );
+}
+
+/// A color map with the two backgrounds and the two texts in each other's place.
+const SWAPPED: &str = r#"{ bg1: "dk1", tx1: "lt1", bg2: "dk2", tx2: "lt2", accent1: "accent1", accent2: "accent2", accent3: "accent3", accent4: "accent4", accent5: "accent5", accent6: "accent6", hlink: "hlink", folHlink: "folHlink" }"#;
+
+/// The names of the colors the words of `built`'s first slide state, in their order.
+fn words(built: &Built) -> Vec<String> {
+    let xml = write_fragment(&DeckModel::of(built).deck.slides[0].slide, "p:sld");
+    let runs = xml.split("<a:rPr").skip(1);
+    runs.filter_map(|run| {
+        run.split("</a:rPr>")
+            .next()?
+            .split("<a:schemeClr val=\"")
+            .nth(1)
+    })
+    .map(|named| named.split('"').next().unwrap_or_default().to_string())
+    .collect()
+}
+
+/// [`deck`] with `props` on the diagram's slide and `held` in it.
+fn deck_with(props: &str, held: &str) -> Files {
+    let mut files = deck();
+    edit(
+        &mut files,
+        "diagram.tsx",
+        "import { Quadrant, Slide, Title }",
+        "import { Quadrant, Slide, ThemeOverride, Title }",
+    );
+    let slide = format!("<Slide layout=\"obj\" key=\"diagram\" {props}>\n{held}");
+    edit(
+        &mut files,
+        "diagram.tsx",
+        "<Slide layout=\"obj\" key=\"diagram\">",
+        &slide,
+    );
+    files
+}
+
+#[test]
+fn a_diagram_takes_the_colors_in_force_on_its_slide() {
+    let words_of = |files: &Files| words(&build(files, ENTRY, None).unwrap());
+    let light = |name: &str| match name {
+        "tx1" => "bg1".to_string(),
+        _ => "tx1".to_string(),
+    };
+    // Dark words on the light fills and light ones on the dark, whichever name gives them.
+    let plain = words_of(&deck());
+    assert!(plain.contains(&"tx1".to_string()) && plain.contains(&"bg1".to_string()));
+    let kept = r"clrMapOvr={{ masterClrMapping: true }}";
+    assert_eq!(words_of(&deck_with(kept, "")), plain);
+    let swapped = format!("clrMapOvr={{{{ overrideClrMapping: {SWAPPED} }}}}");
+    let found = words_of(&deck_with(&swapped, ""));
+    assert_eq!(found, plain.iter().map(|n| light(n)).collect::<Vec<_>>());
+
+    // Every accent of the slide's own scheme is dark.
+    let slots = [
+        ("dk1", "000000"),
+        ("lt1", "FFFFFF"),
+        ("dk2", "000000"),
+        ("lt2", "FFFFFF"),
+    ];
+    let accents = [
+        "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink",
+    ];
+    let colors = slots
+        .into_iter()
+        .chain(accents.map(|slot| (slot, "102030")));
+    let colors = colors.map(|(slot, hex)| format!("{slot}: {{ srgbClr: {{ val: \"{hex}\" }} }}"));
+    let own = format!(
+        "<ThemeOverride clrScheme={{{{ name: \"Dark\", {} }}}} />",
+        colors.collect::<Vec<_>>().join(", ")
+    );
+    let found = words_of(&deck_with("", &own));
+    let filled = found.iter().filter(|name| *name == "bg1").count();
+    assert_eq!(filled, 4, "{found:?}");
+}
+
+#[test]
+fn an_edit_of_the_masters_color_map_writes_again_the_diagram_slide() {
+    let fonts = common::app_fonts();
+    let mut files = deck();
+    let mut memo = Memo::default();
+    let first = memo
+        .build(&files, ENTRY, Some(&fonts), &Changed::All)
+        .unwrap();
+    const MASTER: &str = "_shared/master.tsx";
+    let mapped = format!("<Master id=\"example\" clrMap={{{SWAPPED}}}");
+    edit(&mut files, MASTER, "<Master id=\"example\"", &mapped);
+    let second = memo
+        .build(&files, ENTRY, Some(&fonts), &changed(MASTER))
+        .unwrap();
+    assert_ne!(words(&second), words(&first));
+    let full = build(&files, ENTRY, Some(&fonts)).unwrap();
+    assert_eq!(words(&second), words(&full));
+    assert!(second == full, "the builds differ");
 }

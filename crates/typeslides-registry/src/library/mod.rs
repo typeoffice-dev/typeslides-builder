@@ -1,5 +1,5 @@
 //! The library components' expansions: each one a pure function of a call's props and
-//! children, and of the palette of the master its slide stands on where it asks for that,
+//! children, and of the theme colors in force on its slide where it asks for those,
 //! that returns a tree of registered components (`docs/design/agent-authoring.md`,
 //! component tiers and entry points).
 //!
@@ -56,7 +56,7 @@ pub mod files;
 pub(crate) mod generated;
 mod js;
 mod merge;
-mod palette;
+pub mod palette;
 pub mod pins;
 mod raise;
 pub(crate) use raise::Candidates;
@@ -99,7 +99,7 @@ pub(crate) struct Call<'n> {
     declared: Option<Vec<&'static str>>,
     /// The props read that `declared` does not hold.
     undeclared: &'n RefCell<Vec<String>>,
-    /// The palette of the master the call's slide stands on, `None` where none is known.
+    /// The theme colors in force on the call's slide, `None` where none are known.
     palette: Option<&'n Palette>,
     /// Set when the expansion asks for the palette.
     consulted: Option<&'n Cell<bool>>,
@@ -148,7 +148,7 @@ impl<'n> Call<'n> {
         self.props.remove(name).filter(|p| *p != Prop::Null)
     }
 
-    /// The palette of the master the call's slide stands on, `None` where none is known.
+    /// The theme colors in force on the call's slide, `None` where none are known.
     /// An expansion that asks is expanded again when the palette changes, so it asks only
     /// where its result depends on it.
     pub fn palette(&self) -> Option<Palette> {
@@ -220,7 +220,7 @@ fn read_structure(
     }
 }
 
-/// What a library call is expanded in: the palettes of the deck's masters, the palette of
+/// What a library call is expanded in: the palettes of the deck's layouts, the palette of
 /// the slide the call stands on, and whether an expansion asked for it; the deck structure,
 /// the key of the slide the call stands on, where the structure's reads are noted, the
 /// library versions the deck pins and the ones the expansion read.
@@ -307,7 +307,7 @@ impl<'a> Scope<'a> {
     }
 
     /// The scope inside `node`: a master gives its own palette, a slide that of the layout it
-    /// names.
+    /// names with what it states itself.
     fn entering(self, node: &Node) -> Self {
         match node.component.as_str() {
             "Master" => Scope {
@@ -1866,7 +1866,7 @@ pub(crate) struct Expansions {
     taken: PathSet,
     /// The deck structure the last build gathered.
     structure: Option<StructureMemo>,
-    /// The masters' palettes and the pins the last build expanded with.
+    /// The layouts' palettes and the pins the last build expanded with.
     settings: Option<(Palettes, Pins)>,
     /// The keys of the slides whose number and title an expansion kept here reads, gathered
     /// when an edit first changes a title and dropped by a build of the whole tree.
@@ -1895,8 +1895,8 @@ struct KeptExpansion {
     checks: Vec<Diagnostic>,
     /// What expanding it found.
     findings: Vec<Diagnostic>,
-    /// The palette of the master it stood on, and whether its expansion read that palette:
-    /// it is taken again only while the palette it read is the one it stands on.
+    /// The palette it stood in, and whether its expansion read that palette: it is taken again
+    /// only while the palette it read is the one it stands in.
     palette: Option<Palette>,
     consulted: bool,
     /// The deck components its expansion asked for, with the fingerprint of their records:

@@ -92,14 +92,13 @@ struct Look {
     /// The text color the author gave; none leaves each unit's to its fill.
     color: Option<Prop>,
     size: Prop,
-    /// The palette of the master the diagram's slide stands on, read only where `color` is
-    /// none.
+    /// The theme colors in force on the diagram's slide, read only where `color` is none.
     palette: Option<Palette>,
 }
 
 impl Look {
     /// The text color of a unit filled with `fill`: the author's, else the one of `bg1` and
-    /// `tx1` that stands further from the fill in the master's theme.
+    /// `tx1` that stands further from the fill in the theme colors in force.
     fn text_on(&self, fill: &Prop) -> Prop {
         match &self.color {
             Some(color) => color.clone(),

@@ -1,6 +1,7 @@
-//! The theme colors a library call is expanded in: the palette of the master its slide
-//! stands on, read from the authored tree before any master is built, and the choice of a
-//! text color that stands out from a fill in it.
+//! The theme colors in force in a part, read from the authored tree before any part is built:
+//! those of the master a slide stands on, in place of which its slide layout, the slide itself, a
+//! notes page or a chart may state its own ([`overridden`]). A library call is expanded in those
+//! of its slide, which choose a text color that stands out from a fill.
 //!
 //! An expansion is a function of its call, so the palette is part of what it is given
 //! ([`Registry::expand_in`](crate::Registry)): an expansion that reads it says so, and the
@@ -16,20 +17,18 @@ use typecore_color::{
 
 use typecore_registry::node::{Child, Node, Prop};
 
-/// A master's colors: its theme's scheme and its color map.
-pub(crate) type Palette = ColorResolver;
+/// The theme colors in force in a part: a color scheme and a color map.
+pub type Palette = ColorResolver;
 
-/// The palettes of a deck's masters, by the id of each layout they hold: a slide names its
-/// layout, and the layout is in one master.
+/// The palettes of a deck's slide layouts, by id: a slide names its layout.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub(crate) struct Palettes {
     by_layout: BTreeMap<String, Option<Palette>>,
 }
 
 impl Palettes {
-    /// The palettes of the masters among `root`'s children. A layout the first master
-    /// holding its id gives is the one a slide names; a layout that takes its own colors
-    /// (a `ThemeOverride`) has none.
+    /// The palettes of the layouts of the masters among `root`'s children. A layout the first
+    /// master holding its id gives is the one a slide names.
     pub fn of(root: &Node) -> Self {
         let mut by_layout = BTreeMap::new();
         for master in nodes(root).filter(|n| n.component == "Master") {
@@ -38,27 +37,48 @@ impl Palettes {
                 let Some(Prop::String(id)) = layout.props.get("id") else {
                     continue;
                 };
-                let own = nodes(layout).any(|n| n.component == "ThemeOverride")
-                    || layout.props.contains_key("clrMapOvr");
                 by_layout
                     .entry(id.clone())
-                    .or_insert(if own { None } else { palette });
+                    .or_insert_with(|| overridden(palette?, layout));
             }
         }
         Palettes { by_layout }
     }
 
-    /// The palette of the slide `slide`: that of the layout it names, none for a slide that
-    /// maps the colors itself.
+    /// The palette of the slide `slide`: that of the layout it names, with what the slide
+    /// states itself.
     pub fn of_slide(&self, slide: &Node) -> Option<Palette> {
-        if slide.props.contains_key("clrMapOvr") {
+        let Some(Prop::String(layout)) = slide.props.get("layout") else {
             return None;
-        }
-        match slide.props.get("layout") {
-            Some(Prop::String(layout)) => self.by_layout.get(layout).copied().flatten(),
-            _ => None,
-        }
+        };
+        overridden((*self.by_layout.get(layout)?)?, slide)
     }
+}
+
+/// The palette in force inside `node`, a slide layout, a slide, a notes page or a chart that
+/// follows a part of `palette`: the color scheme is the one its own `ThemeOverride` states, where
+/// it states one, and the color map the one its `clrMapOvr` states. A chart states the map
+/// itself; the others state it as `overrideClrMapping`, and with `masterClrMapping` keep the one
+/// they follow. `None` where a scheme or a map it states is not twelve plain values.
+#[must_use]
+pub fn overridden(palette: Palette, node: &Node) -> Option<Palette> {
+    let own = nodes(node).find(|n| n.component == "ThemeOverride");
+    let scheme = match own.and_then(|own| own.props.get("clrScheme")) {
+        Some(Prop::Object(colors)) => color_scheme(colors)?,
+        Some(_) => return None,
+        None => palette.scheme,
+    };
+    let map = match node.props.get("clrMapOvr") {
+        None => palette.map,
+        Some(Prop::Object(over)) => match over.get("overrideClrMapping") {
+            Some(Prop::Object(map)) => color_map(map)?,
+            Some(_) => return None,
+            None if over.contains_key("masterClrMapping") => palette.map,
+            None => color_map(over)?,
+        },
+        Some(_) => return None,
+    };
+    Some(ColorResolver::new(scheme, map))
 }
 
 fn nodes(parent: &Node) -> impl Iterator<Item = &Node> {
@@ -79,8 +99,19 @@ pub(crate) fn of_master(master: &Node) -> Option<Palette> {
     let Some(Prop::Object(colors)) = elements.get("clrScheme") else {
         return None;
     };
+    let scheme = color_scheme(colors)?;
+    let map = match master.props.get("clrMap") {
+        None => ColorMap::default(),
+        Some(Prop::Object(o)) => color_map(o)?,
+        Some(_) => return None,
+    };
+    Some(ColorResolver::new(scheme, map))
+}
+
+/// The twelve colors of a `clrScheme`; `None` where one is not one plain color.
+fn color_scheme(colors: &BTreeMap<String, Prop>) -> Option<ColorScheme> {
     let slot = |key: SchemeColorKey| plain_color(colors.get(key.as_str())?);
-    let scheme = ColorScheme {
+    Some(ColorScheme {
         dk1: slot(SchemeColorKey::Dk1)?,
         lt1: slot(SchemeColorKey::Lt1)?,
         dk2: slot(SchemeColorKey::Dk2)?,
@@ -93,13 +124,7 @@ pub(crate) fn of_master(master: &Node) -> Option<Palette> {
         accent6: slot(SchemeColorKey::Accent6)?,
         hlink: slot(SchemeColorKey::Hlink)?,
         fol_hlink: slot(SchemeColorKey::FolHlink)?,
-    };
-    let map = match master.props.get("clrMap") {
-        None => ColorMap::default(),
-        Some(Prop::Object(o)) => color_map(o)?,
-        Some(_) => return None,
-    };
-    Some(ColorResolver::new(scheme, map))
+    })
 }
 
 /// A theme color given as one plain color: `{ srgbClr: { val } }`, or a system color by the
@@ -120,7 +145,7 @@ fn plain_color(value: &Prop) -> Option<Rgb> {
     }
 }
 
-/// A master's `clrMap`: the slot each of the twelve names stands for.
+/// A color map: the slot each of the twelve names stands for.
 fn color_map(o: &BTreeMap<String, Prop>) -> Option<ColorMap> {
     let key = |name: &str| match o.get(name) {
         Some(Prop::String(v)) => v.parse::<SchemeColorKey>().ok(),
@@ -269,6 +294,38 @@ mod tests {
         master
     }
 
+    /// A color map with the two backgrounds and the two texts in each other's place.
+    fn swapped() -> Prop {
+        object([
+            ("bg1", "dk1".into()),
+            ("tx1", "lt1".into()),
+            ("bg2", "dk2".into()),
+            ("tx2", "lt2".into()),
+            ("accent1", "accent1".into()),
+            ("accent2", "accent2".into()),
+            ("accent3", "accent3".into()),
+            ("accent4", "accent4".into()),
+            ("accent5", "accent5".into()),
+            ("accent6", "accent6".into()),
+            ("hlink", "hlink".into()),
+            ("folHlink", "folHlink".into()),
+        ])
+    }
+
+    /// `node` with a theme override of its own that holds `elements`.
+    fn with_override(node: Node, elements: Option<(&str, Prop)>) -> Node {
+        let mut own = Node::new("ThemeOverride");
+        own.props
+            .extend(elements.map(|(name, value)| (name.to_string(), value)));
+        node.child(own)
+    }
+
+    /// `node` with `clrMapOvr` stated as `value`.
+    fn mapped(mut node: Node, value: Prop) -> Node {
+        node.props.insert("clrMapOvr".into(), value);
+        node
+    }
+
     fn scheme(name: &str) -> Prop {
         object([("scheme", name.into())])
     }
@@ -324,21 +381,7 @@ mod tests {
 
     #[test]
     fn a_color_map_that_swaps_the_ground_swaps_the_choice() {
-        let swapped = object([
-            ("bg1", "dk1".into()),
-            ("tx1", "lt1".into()),
-            ("bg2", "dk2".into()),
-            ("tx2", "lt2".into()),
-            ("accent1", "accent1".into()),
-            ("accent2", "accent2".into()),
-            ("accent3", "accent3".into()),
-            ("accent4", "accent4".into()),
-            ("accent5", "accent5".into()),
-            ("accent6", "accent6".into()),
-            ("hlink", "hlink".into()),
-            ("folHlink", "folHlink".into()),
-        ]);
-        let palette = of_master(&master(Some(swapped))).expect("the theme reads");
+        let palette = of_master(&master(Some(swapped()))).expect("the theme reads");
         // bg1 is the dark color here, so the light accent4 takes it.
         assert_eq!(name_of(&text_on(&scheme("accent4"), Some(&palette))), "bg1");
     }
@@ -390,5 +433,75 @@ mod tests {
         slide.props.insert("layout".into(), "obj".into());
         slide.props.insert("clrMapOvr".into(), object([]));
         assert_eq!(palettes.of_slide(&slide), None);
+    }
+
+    #[test]
+    fn what_a_part_states_itself_stands_in_place_of_what_it_follows() {
+        let palette = of_master(&master(None)).expect("the theme reads");
+        let gray = |slot: &SchemeColorKey| (slot.as_str().to_string(), srgb("808080"));
+        let grays = Prop::Object(SchemeColorKey::ALL.iter().map(gray).collect());
+        let gray = Rgb::new(0x80, 0x80, 0x80);
+
+        // The scheme and the map each by themselves.
+        assert_eq!(overridden(palette, &Node::new("Slide")), Some(palette));
+        let fonts = with_override(Node::new("Slide"), Some(("fontScheme", object([]))));
+        assert_eq!(overridden(palette, &fonts), Some(palette));
+        let colors = with_override(Node::new("Slide"), Some(("clrScheme", grays)));
+        let own = overridden(palette, &colors).expect("the scheme reads");
+        assert_eq!((own.scheme.accent2, own.map), (gray, palette.map));
+        let map = object([("overrideClrMapping", swapped())]);
+        let own = overridden(palette, &mapped(Node::new("Slide"), map.clone()));
+        let own = own.expect("the map reads");
+        assert_eq!(
+            (own.scheme, own.map.bg1),
+            (palette.scheme, SchemeColorKey::Dk1)
+        );
+        let both = overridden(palette, &mapped(colors, map)).expect("both read");
+        assert_eq!((both.scheme.dk1, both.map.bg1), (gray, SchemeColorKey::Dk1));
+
+        // `masterClrMapping` keeps the map the part follows, and a chart states its map itself.
+        let kept = mapped(
+            Node::new("Slide"),
+            object([("masterClrMapping", Prop::Bool(true))]),
+        );
+        assert_eq!(overridden(own, &kept), Some(own));
+        let chart = overridden(palette, &mapped(Node::new("Chart"), swapped()));
+        assert_eq!(chart, Some(own));
+
+        // Nothing is told of what is not twelve plain values.
+        let partial = object([("dk1", srgb("808080"))]);
+        let partial = with_override(Node::new("Slide"), Some(("clrScheme", partial)));
+        assert_eq!(overridden(palette, &partial), None);
+        let unread = object([("overrideClrMapping", Prop::Bool(true))]);
+        assert_eq!(
+            overridden(palette, &mapped(Node::new("Slide"), unread)),
+            None
+        );
+    }
+
+    #[test]
+    fn a_slide_takes_what_its_layout_and_the_slide_itself_state() {
+        let grays = |hex: &str| {
+            let slots = SchemeColorKey::ALL.iter();
+            Prop::Object(
+                slots
+                    .map(|slot| (slot.as_str().to_string(), srgb(hex)))
+                    .collect(),
+            )
+        };
+        let mut layout = Node::new("Layout");
+        layout.props.insert("id".into(), "own".into());
+        let layout = with_override(layout, Some(("clrScheme", grays("808080"))));
+        let layout = mapped(layout, object([("overrideClrMapping", swapped())]));
+        let palettes = Palettes::of(&Node::new("Presentation").child(master(None).child(layout)));
+        let mut slide = Node::new("Slide");
+        slide.props.insert("layout".into(), "own".into());
+        let of_layout = palettes.of_slide(&slide).expect("the layout's colors");
+        assert_eq!(of_layout.scheme.accent1, Rgb::new(0x80, 0x80, 0x80));
+        assert_eq!(of_layout.map.bg1, SchemeColorKey::Dk1);
+        let slide = with_override(slide, Some(("clrScheme", grays("404040"))));
+        let of_slide = palettes.of_slide(&slide).expect("the slide's colors");
+        assert_eq!(of_slide.scheme.accent1, Rgb::new(0x40, 0x40, 0x40));
+        assert_eq!(of_slide.map.bg1, SchemeColorKey::Dk1);
     }
 }
