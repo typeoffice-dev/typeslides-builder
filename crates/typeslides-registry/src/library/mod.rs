@@ -1900,10 +1900,14 @@ impl KeptExpansion {
     /// (whose edits name columns of the text as it was), which leave the expansion to be made
     /// again.
     fn take(&mut self, node: &Node, unchanged: bool) -> Option<(Node, bool)> {
-        if unchanged || self.written == *node {
+        let moves = if unchanged {
+            None
+        } else {
+            Moves::between_items(&self.written, node)?
+        };
+        let Some(moves) = moves else {
             return Some((self.expanded.take()?, false));
-        }
-        let moves = Moves::between_items(&self.written, node)?;
+        };
         let mut expanded = self.expanded.take()?;
         let checks = self
             .checks

@@ -504,10 +504,10 @@ impl<'m> Slides<'m> {
     /// build at the path `kept` stood at, with no position moved, is the node `kept` was built
     /// from; one taken with its positions moved is walked like any other.
     fn moves(&self, kept: &Node, node: &Node) -> Option<Option<Moves>> {
-        if kept.path == node.path && self.memo.expansions.taken(&node.path) || kept == node {
+        if kept.path == node.path && self.memo.expansions.taken(&node.path) {
             Some(None)
         } else {
-            Moves::between(kept, node).map(Some)
+            Moves::between(kept, node)
         }
     }
 
