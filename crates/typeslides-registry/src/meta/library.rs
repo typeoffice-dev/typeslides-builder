@@ -298,16 +298,11 @@ const SOUND_PROPS: &[PropMeta] = &[
         "How long it fades in and out.",
     )
     .unit(Unit::Seconds),
-    optional("volume", NUMBER, "Its volume, from 0 to 1.")
+    optional("volume", NUMBER, "Its volume.")
         .range(Some(0.0), Some(1.0))
         .default("0.8"),
     optional("muted", TsType::Name("boolean"), "Whether it plays muted.").default("false"),
-    optional(
-        "loop",
-        TsType::Name("boolean"),
-        "Whether it plays again at its end.",
-    )
-    .default("false"),
+    optional("loop", TsType::Name("boolean"), "Whether it repeats.").default("false"),
     optional(
         "slides",
         NUMBER,
@@ -332,7 +327,7 @@ const SOUND_PROPS: &[PropMeta] = &[
     optional(
         "frame",
         TsType::Name("Frame"),
-        "Where its icon stands; the slide's centre when absent.",
+        "Where its icon stands; the centre when absent.",
     )
     .unit(Unit::Length),
     advanced(
@@ -1222,10 +1217,10 @@ pub(crate) const RECORDS: &[Record] = &[
         area: None,
         summary: "A sound placed on a slide.",
         guidance: Some(Guidance {
-            use_when: "Music or a sound plays with a slide, on a click or across the slides after it.",
+            use_when: "Music or a sound plays with a slide, on a click or across slides.",
             instead: &[
                 ("the presenter's recorded voice", "Narration"),
-                ("a sound the viewer starts by clicking its picture", "Picture"),
+                ("a sound played by a click on its picture", "Picture"),
             ],
         }),
         children: ChildRule::None,

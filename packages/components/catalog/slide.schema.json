@@ -11666,7 +11666,7 @@
             },
             "frame": {
               "$ref": "#/$defs/Frame",
-              "description": "Where its icon stands; the slide's centre when absent."
+              "description": "Where its icon stands; the centre when absent."
             },
             "hideInShow": {
               "description": "Whether the show leaves its icon out while it is stopped.",
@@ -11688,7 +11688,7 @@
               "description": "The file's length."
             },
             "loop": {
-              "description": "Whether it plays again at its end.",
+              "description": "Whether it repeats.",
               "type": "boolean"
             },
             "muted": {
@@ -11748,7 +11748,7 @@
               "type": "object"
             },
             "volume": {
-              "description": "Its volume, from 0 to 1.",
+              "description": "Its volume.",
               "type": "number"
             }
           },

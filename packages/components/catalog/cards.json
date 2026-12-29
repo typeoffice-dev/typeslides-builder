@@ -36799,10 +36799,10 @@
         },
         {
           "component": "Picture",
-          "when": "a sound the viewer starts by clicking its picture"
+          "when": "a sound played by a click on its picture"
         }
       ],
-      "use": "Music or a sound plays with a slide, on a click or across the slides after it."
+      "use": "Music or a sound plays with a slide, on a click or across slides."
     },
     "name": "Sound",
     "props": {
@@ -36842,7 +36842,7 @@
         },
         {
           "default": 0.8,
-          "description": "Its volume, from 0 to 1.",
+          "description": "Its volume.",
           "name": "volume",
           "range": {
             "max": 1.0,
@@ -36858,7 +36858,7 @@
         },
         {
           "default": false,
-          "description": "Whether it plays again at its end.",
+          "description": "Whether it repeats.",
           "name": "loop",
           "type": "boolean"
         },
@@ -36883,7 +36883,7 @@
           "type": "({ name: string; at: number | string })[]"
         },
         {
-          "description": "Where its icon stands; the slide's centre when absent.",
+          "description": "Where its icon stands; the centre when absent.",
           "name": "frame",
           "type": "Frame",
           "unit": "length"

@@ -1350,8 +1350,8 @@ export declare const SmartArt: S.Component<{
 /**
  * A sound placed on a slide.
  *
- * Use when: Music or a sound plays with a slide, on a click or across the slides after it.
- * Instead: `Narration` for the presenter's recorded voice; `Picture` for a sound the viewer starts by clicking its picture.
+ * Use when: Music or a sound plays with a slide, on a click or across slides.
+ * Instead: `Narration` for the presenter's recorded voice; `Picture` for a sound played by a click on its picture.
  */
 export declare const Sound: S.Component<{
   /** The sound (.mp3, .m4a or .wav) in the deck's files. */
@@ -1377,7 +1377,7 @@ export declare const Sound: S.Component<{
    */
   fade?: { in?: number | string; out?: number | string };
   /**
-   * Its volume, from 0 to 1.
+   * Its volume.
    * Range: 0 to 1. Default: `0.8`.
    */
   volume?: number;
@@ -1387,7 +1387,7 @@ export declare const Sound: S.Component<{
    */
   muted?: boolean;
   /**
-   * Whether it plays again at its end.
+   * Whether it repeats.
    * Default: `false`.
    */
   loop?: boolean;
@@ -1404,7 +1404,7 @@ export declare const Sound: S.Component<{
   /** Named times of the file. */
   bookmarks?: ({ name: string; at: number | string })[];
   /**
-   * Where its icon stands; the slide's centre when absent.
+   * Where its icon stands; the centre when absent.
    * Unit: length.
    */
   frame?: S.Frame;
