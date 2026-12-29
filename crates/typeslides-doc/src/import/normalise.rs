@@ -2,14 +2,14 @@
 //! rewrites run: the deck-wide verdict judges the restructured deck against this tree, since
 //! a normalisation changes what the deck writes on purpose.
 
-use typecore_registry::{Child, Node, Prop};
+use typecore_registry::{Child, Node};
 use typeslides_model::deck::Deck;
 use typeslides_registry::Registry;
 use typeslides_registry::restructure::{PART_COMPONENTS, Rewrite, SHAPE_COMPONENTS};
 
 use super::Normalisations;
 use super::report::ImportReport;
-use crate::lint::{master_of_layout, theme_colors};
+use crate::theme_slots::{Colors, DeckColors};
 
 /// `root` with the normalisations `asked` applied, each counted in `report`.
 pub(super) fn normalise(
@@ -23,42 +23,31 @@ pub(super) fn normalise(
         return root.clone();
     }
     let mut out = root.clone();
+    let colors = DeckColors::of(deck);
     let mut masters = 0;
     for child in &mut out.children {
         let Child::Node(part) = child else { continue };
-        // The theme colors a part's hex colors are matched against: its master's.
-        let slots = match part.component.as_str() {
-            "Master" => {
-                let s = deck.masters.get(masters).map(|m| theme_colors(&m.theme));
-                masters += 1;
-                s
-            }
-            "Slide" => match part.props.get("layout") {
-                Some(Prop::String(layout)) => {
-                    master_of_layout(deck, layout).map(|m| theme_colors(&deck.masters[m].theme))
-                }
-                _ => None,
-            },
-            _ => None,
-        };
-        normalise_tree(
-            registry,
-            part,
-            asked,
-            slots.as_deref().unwrap_or(&[]),
-            report,
-        );
+        let mut around = Colors::default();
+        if part.component == "Master" {
+            around = Colors::of(colors.of_master(masters));
+            masters += 1;
+        }
+        normalise_tree(registry, part, asked, (&colors, &around), report);
     }
     out
 }
 
+/// Applies the normalisations `asked` to `node`, which stands where the theme colors `around` are
+/// in force in a deck of `deck`.
 fn normalise_tree(
     registry: &Registry,
     node: &mut Node,
     asked: &Normalisations,
-    slots: &[(&str, String)],
+    (deck, around): (&DeckColors, &Colors),
     report: &mut ImportReport,
 ) {
+    let own = deck.inside(around, node);
+    let colors = own.as_ref().unwrap_or(around);
     if PART_COMPONENTS.contains(&node.component.as_str()) && asked.merge_cards {
         let at = registry.shape_tree_entries(node);
         let entries: Vec<Child> = at.iter().map(|&i| node.children[i].clone()).collect();
@@ -95,17 +84,16 @@ fn normalise_tree(
         }
     }
     if asked.theme_colours
-        && !slots.is_empty()
         && node.component != "Theme"
         && node.component != "ThemeOverride"
-        && let Some((out, n)) = registry.theme_slots(node, slots)
+        && let Some((out, n)) = registry.theme_slots(node, colors.slots())
     {
         node.props = out.props;
         report.count(Rewrite::ThemeSlots).applied += n;
     }
     for child in &mut node.children {
         if let Child::Node(n) = child {
-            normalise_tree(registry, n, asked, slots, report);
+            normalise_tree(registry, n, asked, (deck, colors), report);
         }
     }
 }

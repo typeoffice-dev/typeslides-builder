@@ -379,6 +379,41 @@ fn an_element_written_anew_has_the_changes_of_what_it_holds() {
 }
 
 #[test]
+fn an_item_names_a_color_by_the_slot_that_gives_it_on_its_slide() {
+    let slots = [
+        "dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5",
+        "accent6", "hlink", "folHlink",
+    ];
+    // The theme gives the color by `dk2`, the slide's own scheme by `accent5` alone.
+    let own = slots.map(|slot| {
+        let hex = if slot == "accent5" {
+            "1F4E79"
+        } else {
+            "808080"
+        };
+        format!("{slot}: {{ srgbClr: {{ val: \"{hex}\" }} }}")
+    });
+    let own = format!(
+        "<ThemeOverride clrScheme={{{{ name: \"Own\", {} }}}} />",
+        own.join(", ")
+    );
+    let shape = "<Shape key=\"a\" geometry=\"rect\" fill=\"#1F4E79\" frame={{ x: \"2cm\", y: \"5cm\", width: \"8cm\", height: \"2cm\" }} />";
+    for (held, slot) in [(String::new(), "dk2"), (own, "accent5")] {
+        let (files, items) = marked("ThemeOverride", "", &(held + shape));
+        let found = of(&items, SuggestionKind::ThemeColour);
+        let [item] = found.as_slice() else {
+            panic!("one item: {items:#?}")
+        };
+        let after = with_item(&files, item);
+        let source = String::from_utf8_lossy(&after[ENTRY]).into_owned();
+        assert!(
+            source.contains(&format!("fill={{{{ scheme: \"{slot}\" }}}}")),
+            "{slot}: {source}"
+        );
+    }
+}
+
+#[test]
 fn an_item_reaches_what_a_group_a_box_and_a_component_of_the_deck_hold() {
     let shape = |key: &str, place: &str| {
         format!("<Shape key=\"{key}\" geometry=\"rect\" fill=\"#1F4E79\" {place} />")

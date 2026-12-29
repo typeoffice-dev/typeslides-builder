@@ -37,6 +37,7 @@ mod same;
 mod slide_stub;
 mod slides_memo;
 mod terms;
+mod theme_slots;
 mod timings;
 mod variants;
 mod write_back;
@@ -56,7 +57,7 @@ pub use changes::{
     presentation_redraws,
 };
 pub use check::{package_diagnostics, package_diagnostics_deferred, package_diagnostics_with};
-pub use cleanup::{element_form, omit_inherited, slide_theme_colors};
+pub use cleanup::{element_form, omit_inherited};
 pub use config::{
     Breathing, CONFIG, Contrast, DeckConfig, DeckPolicy, FontSlot, Length, LintSettings, Ratio,
     Repetition, Rhythm, TextRole, Typography, config_schema, deck_config,
@@ -112,6 +113,7 @@ pub use same::{
 };
 pub use slides_memo::{SlidesMemo, SlidesWork};
 pub use terms::{GLOSSARY, TermReview};
+pub use theme_slots::SlideColors;
 pub use timings::{RecordedTimes, timing_clear_edit, timings_edit};
 use typecore_doc::data;
 use typecore_doc::data::DataInputs;

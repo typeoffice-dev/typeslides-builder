@@ -185,12 +185,10 @@ impl DeckCode {
             || match self {
                 DeckCode::Substituted => old.named != new.named || old.asked != new.asked,
                 DeckCode::Contrast => {
-                    old.layout_id != new.layout_id || {
-                        let judged = old.lows.iter().map(Low::judged);
-                        !judged.eq(new.lows.iter().map(Low::judged))
-                    }
+                    let judged = old.lows.iter().map(Low::judged);
+                    !judged.eq(new.lows.iter().map(Low::judged))
                 }
-                DeckCode::Unanchored => old.layout_id != new.layout_id || old.sizes != new.sizes,
+                DeckCode::Unanchored => old.sizes != new.sizes,
                 DeckCode::Divergent => {
                     old.layout_id != new.layout_id
                         || old.background != new.background
@@ -316,7 +314,6 @@ async fn judge_with(
             .map(|(i, s)| Visual {
                 index: *i,
                 key: &s.key,
-                layout: &s.layout_id,
                 lows: &s.lows,
                 sizes: &s.sizes,
             })

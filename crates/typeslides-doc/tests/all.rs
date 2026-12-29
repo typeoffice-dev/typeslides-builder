@@ -135,6 +135,7 @@ mod terms;
 mod terms_dictionary;
 mod text_memo;
 mod timings;
+mod theme_slots;
 mod tree_designs;
 #[path = "tsx_deck/main.rs"]
 mod tsx_deck;

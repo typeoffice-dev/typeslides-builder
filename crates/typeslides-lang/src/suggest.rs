@@ -26,7 +26,7 @@ use typecore_registry::part::PartHash;
 use typecore_registry::profile::is_marked;
 use typecore_registry::{Child, Node, Prop, Source};
 use typeslides_author::{print_element, print_value};
-use typeslides_doc::{DeckModel, deck_config, element_form, omit_inherited, slide_theme_colors};
+use typeslides_doc::{DeckModel, SlideColors, deck_config, element_form, omit_inherited};
 use typeslides_model::deck::Master;
 use typeslides_registry::Registry;
 use typeslides_registry::contract::{DeckComponents, Drawing, Drawn};
@@ -473,14 +473,12 @@ fn slide_suggestions(
         });
     }
     // R11b.
-    let slots = slide_theme_colors(&deck_model.deck, index);
-    if !slots.is_empty() {
-        out.extend(each(
-            SuggestionKind::ThemeColour,
-            Equality::Normalisation,
-            &|node| Some(registry.theme_slots(node, &slots)?.0),
-        ));
-    }
+    let colors = SlideColors::of(&deck_model.deck, index, slide);
+    out.extend(each(
+        SuggestionKind::ThemeColour,
+        Equality::Normalisation,
+        &|node| Some(registry.theme_slots(node, &colors.slots_at(node))?.0),
+    ));
     // R10.
     let omitted = omit_inherited(src.tree, src.built, index);
     if let Some(omitted) = node_at(&omitted, &slide.path.to_string()) {

@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use typecore_color::{ResolvedColor, Rgb};
 use typecore_doc::Built;
 use typecore_registry::{Code, Diagnostic, ElementPath, ExpectedRange};
+use typeslides_model::resolve::Scope;
 use typeslides_registry::kinds::MASTER;
 
 use super::found::Found;
@@ -14,7 +15,7 @@ use super::inventory::{Item, Kind, Paint, Rect, Slide};
 use super::layout::cm;
 use crate::DeckModel;
 use crate::config::DeckPolicy;
-use crate::lint::theme_colors;
+use crate::theme_slots::{palette_of, slide_palette, slots_of};
 
 /// The visual codes of one slide: `density`, `letter-spacing-cjk`, `line-pitch-tight` and
 /// `alignment-drift`.
@@ -220,9 +221,10 @@ pub(super) struct Low {
     pub location: Vec<usize>,
     pub ratio: f64,
     pub threshold: f64,
-    /// The text's theme slot and its background's, where both are slots.
-    pub pair: Option<(String, String)>,
-    /// The theme colors of the slide's master that stand against the background at the
+    /// The text's theme slot and its background's, where both are slots of the theme of the
+    /// slide's master.
+    pub pair: Option<Pair>,
+    /// The theme colors in force on the slide that stand against the background at the
     /// threshold.
     pub passing: Vec<String>,
     /// The color the text stands on.
@@ -231,14 +233,18 @@ pub(super) struct Low {
     pub words: Option<LowWords>,
 }
 
+/// Two slots of a theme: that of a text and that of its background.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Pair {
+    /// The key of the master whose theme it is.
+    pub master: String,
+    pub text: String,
+    pub back: String,
+}
+
 /// What the contrast codes judge of a [`Low`]: its location, its ratio and threshold, its theme
 /// slots and the theme colors that pass.
-type LowJudged<'l> = (
-    &'l [usize],
-    (f64, f64),
-    Option<&'l (String, String)>,
-    &'l [String],
-);
+type LowJudged<'l> = (&'l [usize], (f64, f64), Option<&'l Pair>, &'l [String]);
 
 /// Characters of one paragraph of a text body: from the one at `from` up to the one at `to`,
 /// a line break counted as one.
@@ -277,9 +283,11 @@ fn reaches(rgb: Rgb, background: Rgb, threshold: f64) -> bool {
     rgb.contrast_ratio(background) + 1e-9 >= threshold
 }
 
-/// A pair of theme slots as `contrast-theme-slot` names it.
-fn pair_name((text, back): &(String, String)) -> String {
-    format!("{text} on {back}")
+impl Pair {
+    /// The pair as `contrast-theme-slot` names it.
+    fn name(&self) -> String {
+        format!("{} on {}", self.text, self.back)
+    }
 }
 
 impl Low {
@@ -297,17 +305,16 @@ impl Low {
     /// text.
     pub fn is_of(&self, finding: &Diagnostic) -> bool {
         let named = finding.expected.first();
-        self.pair.as_ref().map(pair_name).as_ref() == named && named.is_some()
+        self.pair.as_ref().map(Pair::name).as_ref() == named && named.is_some()
     }
 }
 
-/// One slide as the deck-wide visual codes read it: its index, key and slide layout, the
-/// lowest contrast of each of its texts under its threshold ([`lows`]) and the sizes of each
-/// of its texts that no text role names ([`sizes`]).
+/// One slide as the deck-wide visual codes read it: its index and key, the lowest contrast of
+/// each of its texts under its threshold ([`lows`]) and the sizes of each of its texts that no
+/// text role names ([`sizes`]).
 pub(super) struct Visual<'v> {
     pub index: usize,
     pub key: &'v str,
-    pub layout: &'v str,
     pub lows: &'v [Low],
     pub sizes: &'v [(Vec<usize>, Vec<i64>)],
 }
@@ -319,6 +326,7 @@ type Worst = (f64, f64, Option<(String, String)>);
 pub(super) fn lows(slide: &Slide<'_>, model: &DeckModel, policy: &DeckPolicy) -> Vec<Low> {
     let c = &policy.contrast;
     let mut out = Vec::new();
+    let mut themed = None;
     for (ii, item) in slide.items.iter().enumerate() {
         let Some(text) = item.text.as_ref().filter(|t| t.visible()) else {
             continue;
@@ -365,11 +373,16 @@ pub(super) fn lows(slide: &Slide<'_>, model: &DeckModel, policy: &DeckPolicy) ->
             worst = Some((ratio, threshold, slot.clone().zip(bg_slot.clone())));
         }
         if let Some((ratio, threshold, pair)) = worst {
+            let master = *themed.get_or_insert_with(|| theme_master(model, slide));
             out.push(Low {
                 location: item.location.clone(),
                 ratio,
                 threshold,
-                pair,
+                pair: master.zip(pair).map(|(master, (text, back))| Pair {
+                    master: master.to_string(),
+                    text,
+                    back,
+                }),
                 passing: passing_slots(model, slide, bg, threshold),
                 background: bg,
                 words: words.filter(|_| !whole),
@@ -381,46 +394,40 @@ pub(super) fn lows(slide: &Slide<'_>, model: &DeckModel, policy: &DeckPolicy) ->
 
 /// `contrast-low` and `contrast-theme-slot` over the slides' lows ([`lows`]): text whose
 /// applied color stands against the solid color behind it under the WCAG 2 ratio the policy
-/// sets (3.0 for large text, 4.5 otherwise, by default). A pair of theme slots behind such text
-/// on two or more elements is one deck-level diagnostic at the theme in place of theirs.
+/// sets (3.0 for large text, 4.5 otherwise, by default). A pair of slots of one theme behind such
+/// text on two or more elements is one deck-level diagnostic at the theme in place of theirs.
 pub(super) fn contrast(slides: &[Visual<'_>], built: &Built, out: &mut Found) {
-    let deck_model = DeckModel::of(built);
     let lows: Vec<(&Visual<'_>, &Low)> = slides
         .iter()
         .flat_map(|s| s.lows.iter().map(move |l| (s, l)))
         .collect();
-    let mut by_pair: BTreeMap<(String, String), Vec<usize>> = BTreeMap::new();
+    let mut by_pair: BTreeMap<&Pair, Vec<usize>> = BTreeMap::new();
     for (n, (_, low)) in lows.iter().enumerate() {
         if let Some(pair) = &low.pair {
-            by_pair.entry(pair.clone()).or_default().push(n);
+            by_pair.entry(pair).or_default().push(n);
         }
     }
     let mut in_theme_diagnostic = vec![false; lows.len()];
-    for ((text_slot, back_slot), members) in &by_pair {
+    for (pair, members) in &by_pair {
         if members.len() < 2 {
             continue;
         }
         members.iter().for_each(|m| in_theme_diagnostic[*m] = true);
-        let (slide, first) = lows[members[0]];
-        let master = deck_model
-            .deck
-            .masters
-            .iter()
-            .find(|m| m.layouts.iter().any(|l| l.key == slide.layout));
-        let theme_site = master
-            .and_then(|m| built.sites.theme(MASTER, &m.key).cloned())
-            .unwrap_or_default();
+        let (_, first) = lows[members[0]];
+        let theme_site = built.sites.theme(MASTER, &pair.master).cloned();
         out.push(
             Diagnostic::new(
                 Code::ContrastThemeSlot,
                 format!(
-                    "text in the theme color {text_slot} on {back_slot} stands under the contrast threshold on {} elements: the theme's pair of colors is too close",
+                    "text in the theme color {} on {} stands under the contrast threshold on {} elements: the theme's pair of colors is too close",
+                    pair.text,
+                    pair.back,
                     members.len()
                 ),
             )
             .actual(format!("{:.2}", first.ratio))
-            .expected([pair_name(&(text_slot.clone(), back_slot.clone())), format!("{} elements", members.len())])
-            .at(theme_site),
+            .expected([pair.name(), format!("{} elements", members.len())])
+            .at(theme_site.unwrap_or_default()),
         );
     }
     for (n, (slide, low)) in lows.iter().enumerate() {
@@ -447,28 +454,31 @@ pub(super) fn contrast(slides: &[Visual<'_>], built: &Built, out: &mut Found) {
     }
 }
 
-/// The theme colors of the slide's master that stand against `background` at `threshold`
-/// or more, as an author names them.
+/// The key of `slide`'s master, where the slide draws in the colors of its theme: neither the
+/// slide nor its layout states others.
+fn theme_master<'d>(model: &'d DeckModel, slide: &Slide<'_>) -> Option<&'d str> {
+    let deck = &model.deck;
+    let at = deck
+        .masters
+        .iter()
+        .position(|m| m.layouts.iter().any(|l| l.key == slide.layout))?;
+    let theme = palette_of(&Scope::master(deck, at).ok()?);
+    (slide_palette(deck, slide.index) == theme).then_some(deck.masters[at].key.as_str())
+}
+
+/// The theme colors in force on the slide that stand against `background` at `threshold` or
+/// more, as an author names them.
 fn passing_slots(
     model: &DeckModel,
     slide: &Slide<'_>,
     background: Rgb,
     threshold: f64,
 ) -> Vec<String> {
-    let Some(master) = model
-        .deck
-        .masters
-        .iter()
-        .find(|m| m.layouts.iter().any(|l| l.key == slide.layout))
-    else {
-        return Vec::new();
-    };
-    theme_colors(&master.theme)
+    slide_palette(&model.deck, slide.index)
         .into_iter()
-        .filter_map(|(slot, hex)| {
-            let rgb = Rgb::from_hex(&hex).ok()?;
-            reaches(rgb, background, threshold).then(|| format!("{{ scheme: \"{slot}\" }}"))
-        })
+        .flat_map(slots_of)
+        .filter(|(_, rgb)| reaches(*rgb, background, threshold))
+        .map(|(slot, _)| format!("{{ scheme: \"{slot}\" }}"))
         .collect()
 }
 

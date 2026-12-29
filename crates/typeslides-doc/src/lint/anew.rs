@@ -61,14 +61,13 @@ impl ModuleLints {
 
 impl LintMemo {
     /// What the tree lints find of `children`, the children of a root of `count` that stand
-    /// otherwise than the last build met them, in `deck`, beside what they found then; it
-    /// changes nothing here. `build` is the number of the registry's last build of a whole tree
+    /// otherwise than the last build met them, beside what they found then; it changes nothing
+    /// here. `build` is the number of the registry's last build of a whole tree
     /// ([`SlideMemo::builds`]). `None` where what is kept is not of that build.
     pub(crate) fn anew<'c>(
         &self,
         count: usize,
         children: impl Iterator<Item = &'c ChildAnew>,
-        deck: &Deck,
         profiles: &Profiles,
         config: &DeckConfig,
         build: u64,
@@ -82,7 +81,8 @@ impl LintMemo {
         {
             return None;
         }
-        let colors = self.hex.masters.as_ref()?;
+        // A build that follows an edit keeps every theme and every color map of the deck.
+        let colors = self.hex.colors.as_ref()?;
         let registry = Registry::shared();
         let mut out = Relinted::default();
         for child in children {
@@ -120,13 +120,12 @@ impl LintMemo {
             }
             let hex: Vec<(usize, HexRead)> = read
                 .into_iter()
-                .map(|(place, slide)| {
-                    // A master reads its own theme.
-                    let master = match child.master() {
-                        true => held[place].master,
-                        false => slide_master(slide, deck),
+                .map(|(place, part)| {
+                    let followed = match child.master() {
+                        true => held[place].followed,
+                        false => colors.followed(part),
                     };
-                    (place, HexRead::of(slide, master, colors, profiles))
+                    (place, HexRead::of(part, followed, colors, profiles))
                 })
                 .collect();
             for (place, now) in &hex {

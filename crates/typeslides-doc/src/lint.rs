@@ -4,9 +4,7 @@
 //! reports a hex color equal to a color of the theme its part follows (`hex-theme`).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::Arc;
 
-use typecore_model::schema::a;
 use typecore_registry::steps::yield_now;
 use typecore_registry::{
     Applicability, Child, Code, Diagnostic, ElementPath, Fix, Node, PathMap, Profile, Profiles,
@@ -16,9 +14,11 @@ use typecore_registry::{
 use crate::fix_kinds::WRITE_COMPONENT;
 use typeslides_model::deck::Deck;
 use typeslides_registry::meta::{PropSource, TsType};
+use typeslides_registry::palette::Palette;
 use typeslides_registry::{Registry, SlideMemo};
 
 use crate::config::DeckConfig;
+use crate::theme_slots::{Colors, DeckColors};
 
 mod anew;
 
@@ -72,21 +72,17 @@ pub(crate) async fn tree_lints(
     out
 }
 
-/// What `hex-theme` found under each child of the root of the last tree it read, with the
-/// masters whose theme colors it read and those colors: taken again for a child the registry's
-/// build found written the same that reads the same colors. The entries stand in the order of
-/// the root's element children, where the registry's build finds each child's
-/// ([`SlideMemo::child_from`]).
+/// What `hex-theme` found under each child of the root of the last tree it read, with the theme
+/// colors it followed: taken again for a child the registry's build found written the same that
+/// follows the same colors. The entries stand in the order of the root's element children, where
+/// the registry's build finds each child's ([`SlideMemo::child_from`]).
 ///
 /// Bound: one entry per child of the last tree's root.
 #[derive(Debug, Clone, Default)]
 struct HexMemo {
     children: Vec<Option<HexChild>>,
-    /// Each master's colors, as the last build read them.
-    masters: Option<Vec<ThemeColors>>,
-    /// Each master's layout keys, as the last build read them: a slide follows the master by
-    /// the layout key it names.
-    layouts: Option<Vec<Vec<String>>>,
+    /// The colors the deck's masters, slides and notes pages follow, as the last build read them.
+    colors: Option<DeckColors>,
 }
 
 /// What `hex-theme` found of one child of the root: of the master or the slide it is, or of
@@ -96,12 +92,11 @@ struct HexChild {
     reads: Vec<HexRead>,
 }
 
-/// What `hex-theme` found of one master or slide, with the master it follows, where it follows
-/// one, and that master's colors.
+/// What `hex-theme` found of one master or slide, with the colors it follows: a master's own
+/// theme, or those of a slide and of its notes page ([`DeckColors::followed`]).
 #[derive(Debug, Clone, Default)]
 struct HexRead {
-    master: Option<usize>,
-    colors: Option<ThemeColors>,
+    followed: [Option<Palette>; 2],
     found: Vec<Diagnostic>,
 }
 
@@ -113,29 +108,19 @@ impl HexChild {
 }
 
 impl HexRead {
-    /// What the rule finds of `node`, a master or a slide that follows `master`, where the
-    /// masters' colors are `colors`.
+    /// What the rule finds of `node`, a master or a slide that follows `followed` in a deck of
+    /// `colors`.
     fn of(
         node: &Node,
-        master: Option<usize>,
-        colors: &[ThemeColors],
+        followed: [Option<Palette>; 2],
+        colors: &DeckColors,
         profiles: &Profiles,
     ) -> HexRead {
-        let Some(slots) = master.and_then(|m| colors.get(m)) else {
-            return HexRead::default();
-        };
         let mut found = Vec::new();
-        hex_in(node, slots, profiles, &mut found);
-        HexRead {
-            master,
-            colors: Some(Arc::clone(slots)),
-            found,
-        }
+        hex_in(node, colors, &Colors::of(followed[0]), profiles, &mut found);
+        HexRead { followed, found }
     }
 }
-
-/// A theme's color slots that hold a plain RGB color ([`theme_colors`]).
-type ThemeColors = Arc<[(&'static str, String)]>;
 
 /// What `library-first` found under each grandchild of the root of the last tree it read,
 /// for the next build to take where the registry's build found the grandchild written the
@@ -476,42 +461,6 @@ pub(crate) fn within_residue(registry: &Registry, basic: &Node, call: &Node, rat
 
 // theme-colour
 
-/// A theme's color slots that hold a plain RGB color, with that color in upper case.
-pub(crate) fn theme_colors(theme: &a::OfficeStyleSheet) -> Vec<(&'static str, String)> {
-    let Some(scheme) = theme
-        .theme_elements
-        .as_deref()
-        .and_then(|t| t.clr_scheme.as_deref())
-    else {
-        return Vec::new();
-    };
-    let slots: [(&'static str, &Option<Box<a::Color2>>); 12] = [
-        ("dk1", &scheme.dk1),
-        ("lt1", &scheme.lt1),
-        ("dk2", &scheme.dk2),
-        ("lt2", &scheme.lt2),
-        ("accent1", &scheme.accent1),
-        ("accent2", &scheme.accent2),
-        ("accent3", &scheme.accent3),
-        ("accent4", &scheme.accent4),
-        ("accent5", &scheme.accent5),
-        ("accent6", &scheme.accent6),
-        ("hlink", &scheme.hlink),
-        ("folHlink", &scheme.fol_hlink),
-    ];
-    slots
-        .into_iter()
-        .filter_map(|(slot, color)| {
-            let hex = match color.as_deref()?.choice.as_ref()? {
-                a::Color2ChoiceChoice::SrgbClr(c) => c.val.as_ref().map(|v| v.to_string())?,
-                a::Color2ChoiceChoice::SysClr(c) => c.last_clr.as_ref().map(|v| v.to_string())?,
-                _ => return None,
-            };
-            Some((slot, hex.to_uppercase()))
-        })
-        .collect()
-}
-
 /// Every hex color a prop value states, with the top-level prop it is under: a `#RRGGBB`
 /// string or an `srgbClr` object's `val`.
 pub fn hex_colors(value: &Prop, out: &mut Vec<String>) {
@@ -543,13 +492,6 @@ pub fn hex_colors(value: &Prop, out: &mut Vec<String>) {
     }
 }
 
-/// The master a slide follows, by the layout key it names.
-pub(crate) fn master_of_layout(deck: &Deck, layout: &str) -> Option<usize> {
-    deck.masters
-        .iter()
-        .position(|m| m.layouts.iter().any(|l| l.key == layout))
-}
-
 async fn hex_theme(
     root: &Node,
     deck: &Deck,
@@ -557,34 +499,19 @@ async fn hex_theme(
     memo: Option<(&mut HexMemo, &SlideMemo, bool)>,
     out: &mut Vec<Diagnostic>,
 ) {
-    let colors: Vec<ThemeColors> = deck
-        .masters
-        .iter()
-        .map(|m| theme_colors(&m.theme).into())
-        .collect();
+    let colors = DeckColors::of(deck);
     let mut memo = memo.map(|(memo, slides, holds)| {
         if !holds {
             memo.children.clear();
-            memo.masters = None;
-            memo.layouts = None;
+            memo.colors = None;
         }
         (memo, slides)
     });
-    let layouts: Vec<Vec<String>> = deck
-        .masters
-        .iter()
-        .map(|m| m.layouts.iter().map(|l| l.key.clone()).collect())
-        .collect();
-    // The masters' colors as the last build read them: where they are the same, a child
-    // reading the same masters reads the same colors. Where their layouts are the same too, a
-    // child written as before follows the masters it followed.
+    // Where the deck's colors are the ones the last build read, a child written as before
+    // follows the ones it followed.
     let same_colors = memo
         .as_ref()
-        .is_some_and(|(memo, _)| memo.masters.as_ref() == Some(&colors));
-    let same_masters = same_colors
-        && memo
-            .as_ref()
-            .is_some_and(|(memo, _)| memo.layouts.as_ref() == Some(&layouts));
+        .is_some_and(|(memo, _)| memo.colors.as_ref() == Some(&colors));
     let mut before = memo
         .as_mut()
         .map(|(memo, _)| std::mem::take(&mut memo.children))
@@ -607,30 +534,26 @@ async fn hex_theme(
         let unchanged = memo
             .as_ref()
             .is_some_and(|(_, slides)| slides.unchanged_child(at));
-        // A child written as before under the same masters finds what it found.
+        // A child written as before in the same colors finds what it found.
         if unchanged
-            && same_masters
+            && same_colors
             && let Some(kept) = kept
         {
             out.extend(kept.found().cloned());
             next.push(Some(kept));
             continue;
         }
-        // The slides the child reads a theme for, each with the master it follows.
-        let reads: Vec<(&Node, Option<usize>)> = match part.component.as_str() {
-            "Master" => vec![(part, Some(masters - 1).filter(|m| *m < deck.masters.len()))],
-            "Slide" => vec![(part, slide_master(part, deck))],
+        // The master the child is, or the slides it is or holds, each with the colors it follows.
+        let slide = |slide| (slide, colors.followed(slide));
+        let reads: Vec<(&Node, [Option<Palette>; 2])> = match part.component.as_str() {
+            "Master" => vec![(part, [colors.of_master(masters - 1), None])],
             "Section" => children(part)
                 .filter(|n| n.component == "Slide")
-                .map(|n| (n, slide_master(n, deck)))
+                .map(slide)
                 .collect(),
-            _ => Vec::new(),
+            _ => vec![slide(part)],
         };
-        let read_as = |was: &HexRead, master: Option<usize>| {
-            was.master == master
-                && (same_colors || was.colors.as_ref() == master.map(|m| &colors[m]))
-        };
-        // A child written as before that reads the same colors finds what it found.
+        // A child written as before that follows the same colors finds what it found.
         if unchanged
             && let Some(kept) = kept
             && kept.reads.len() == reads.len()
@@ -638,7 +561,7 @@ async fn hex_theme(
                 .reads
                 .iter()
                 .zip(&reads)
-                .all(|(was, (_, m))| read_as(was, *m))
+                .all(|(was, (_, followed))| was.followed == *followed)
         {
             out.extend(kept.found().cloned());
             next.push(Some(kept));
@@ -647,43 +570,43 @@ async fn hex_theme(
         let mut child = HexChild {
             reads: Vec::with_capacity(reads.len()),
         };
-        for (node, master) in reads {
+        for (node, followed) in reads {
             child
                 .reads
-                .push(HexRead::of(node, master, &colors, profiles));
-            if master.is_some() {
-                yield_now().await;
-            }
+                .push(HexRead::of(node, followed, &colors, profiles));
+            yield_now().await;
         }
         out.extend(child.found().cloned());
         next.push(memo.is_some().then_some(child));
     }
     if let Some((memo, _)) = memo {
         memo.children = next;
-        memo.masters = Some(colors);
-        memo.layouts = Some(layouts);
+        memo.colors = Some(colors);
     }
 }
 
-/// The master a slide follows, by the layout key it names.
-fn slide_master(slide: &Node, deck: &Deck) -> Option<usize> {
-    let Some(Prop::String(layout)) = slide.props.get("layout") else {
-        return None;
-    };
-    master_of_layout(deck, layout)
-}
-
-fn hex_in(node: &Node, colors: &[(&str, String)], profiles: &Profiles, out: &mut Vec<Diagnostic>) {
+/// Adds what the rule finds of `node`, which stands where `around` are in force in a deck of
+/// `deck`.
+fn hex_in(
+    node: &Node,
+    deck: &DeckColors,
+    around: &Colors,
+    profiles: &Profiles,
+    out: &mut Vec<Diagnostic>,
+) {
     // A theme states the colors themselves.
     if node.component == "Theme" || node.component == "ThemeOverride" {
         return;
     }
+    let own = deck.inside(around, node);
+    let colors = own.as_ref().unwrap_or(around);
     if authored(node, profiles) {
         for (prop, value) in &node.props {
             let mut found = Vec::new();
             hex_colors(value, &mut found);
             for hex in found {
                 let slots: Vec<&str> = colors
+                    .slots()
                     .iter()
                     .filter(|(_, c)| *c == hex)
                     .map(|(slot, _)| *slot)
@@ -709,6 +632,6 @@ fn hex_in(node: &Node, colors: &[(&str, String)], profiles: &Profiles, out: &mut
         }
     }
     for child in children(node) {
-        hex_in(child, colors, profiles, out);
+        hex_in(child, deck, colors, profiles, out);
     }
 }

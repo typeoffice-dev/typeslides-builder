@@ -77,7 +77,7 @@ pub(crate) async fn patched(
     } = patch;
     let children = kept.children();
     let count = root.children.len();
-    let mut linted = lints.anew(count, children, &deck, profiles, config, slides.builds())?;
+    let mut linted = lints.anew(count, children, profiles, config, slides.builds())?;
     findings.append(&mut linted.findings);
     findings.extend(found);
     let diagnostics = with_findings(&before.diagnostics, findings)?;
