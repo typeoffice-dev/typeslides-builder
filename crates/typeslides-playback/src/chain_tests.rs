@@ -1,6 +1,8 @@
 //! Effects that wait for one another over many steps (`docs/design/playback.md`, 「슬라이드에서 일어난 일」):
 //! each starts at its time however many there are before it, and following them ends.
 
+use std::time::Instant;
+
 use crate::growth_tests::{grows_with_its_size, starts};
 use crate::stage_tests::{NOW, Running, Tree, WITH_SLIDE, after, dials, of_node};
 use crate::tests::deck;
@@ -119,7 +121,7 @@ fn a_slide_of_many_effects_that_wait_for_one_another_is_not_read_for_each() {
     let decks = [2000, 6000].map(|count| deck(&[woven(count, |_| NOW.to_owned())]));
     grows_with_its_size(|_| {
         decks.each_ref().map(|deck| {
-            let from = std::time::Instant::now();
+            let from = Instant::now();
             let read = SlideTimeline::read(deck, 0).expect("the slide reads");
             let took = from.elapsed();
             assert_eq!(said(read.unplayed()), [NOT_FOLLOWED]);

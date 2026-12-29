@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-use typecore_model::relationship::{ProductTarget, RelTarget};
+use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
 use typeslides_pptx::{Content, Disassembled, Package, assemble, disassemble, read, write};
 
 use crate::missing_target_cases::{Case, cases};
@@ -420,7 +420,7 @@ fn listed(third: bool) -> Disassembled {
 /// The keys of the slides that `ids` name among the relationships `rels`.
 fn keys<'i>(
     ids: impl IntoIterator<Item = &'i Option<String>>,
-    rels: &[typecore_model::relationship::Relationship],
+    rels: &[Relationship],
 ) -> Vec<String> {
     let key = |id: &Option<String>| {
         let rel = rels.iter().find(|r| Some(&r.id) == id.as_ref());
