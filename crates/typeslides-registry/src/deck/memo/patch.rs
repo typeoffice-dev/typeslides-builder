@@ -564,9 +564,9 @@ impl SlideMemo {
 
 impl KeptMaster {
     /// Whether this master, built again, stands where `held`, the one the last build kept, stood
-    /// with every other part of the deck as it is: the same theme, slide layouts, layout roots
-    /// and named files, and a shape run where `held` has one. Neither has a plan of its own or
-    /// adds a chart, a diagram or a tag list.
+    /// with every other part of the deck as it is: the same theme, color map, slide layouts,
+    /// layout roots and named files, and a shape run where `held` has one. Neither has a plan of
+    /// its own or adds a chart, a diagram or a tag list.
     fn stands_for(&self, held: &KeptMaster) -> bool {
         let alone = |out: &Output| {
             out.plan.is_empty()
@@ -582,6 +582,7 @@ impl KeptMaster {
             && self.master.rels == held.master.rels
             && self.master.theme == held.master.theme
             && self.master.theme_rels == held.master.theme_rels
+            && self.master.master.clr_map == held.master.master.clr_map
             && self.master.layouts == held.master.layouts
             && self.roots == held.roots
     }
@@ -621,6 +622,7 @@ impl Kept {
         lists
             .chain(extended)
             .chain(diagrams)
+            .flatten()
             .map(|rel| &rel.target)
             .filter(|target| {
                 matches!(

@@ -696,7 +696,7 @@ fn every_kind_of_edit_builds_as_the_full_build() {
 
 /// The edits of the master, one after another: what each is, the text it takes out and the one it
 /// puts in, and which build it is followed by.
-const MASTER_EDITS: [(&str, &str, &str, By); 9] = [
+const MASTER_EDITS: [(&str, &str, &str, By); 10] = [
     (
         "its title moved",
         "y: \"0.76cm\"",
@@ -723,6 +723,12 @@ const MASTER_EDITS: [(&str, &str, &str, By); 9] = [
         By::Patch,
     ),
     ("a blank line", "      <Theme", "\n      <Theme", By::Patch),
+    (
+        "its color map",
+        "<Master id=\"corporate\"",
+        "<Master id=\"corporate\" clrMap={{ bg1: \"lt1\", tx1: \"dk1\", bg2: \"lt2\", tx2: \"dk2\", accent1: \"accent2\", accent2: \"accent1\", accent3: \"accent3\", accent4: \"accent4\", accent5: \"accent5\", accent6: \"accent6\", hlink: \"hlink\", folHlink: \"folHlink\" }}",
+        By::Whole,
+    ),
     (
         "the name of a layout",
         "제목 및 내용",
