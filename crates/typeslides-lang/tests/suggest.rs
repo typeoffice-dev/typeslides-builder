@@ -280,6 +280,85 @@ fn what_a_component_or_a_map_draws_is_no_candidate() {
     assert_eq!(kinds(&step, called), []);
 }
 
+/// The files of `deck` with its slide in a component of a module of its own, marked as an import's,
+/// and one call of the component for each key of `calls`.
+fn drawn_by_a_component(deck: &Files, calls: &[&str]) -> Files {
+    let entry = String::from_utf8(deck[ENTRY].clone()).expect("a module is text");
+    let (imports, _) = entry
+        .split_once("import { ExampleMaster }")
+        .expect("the imports");
+    let (before, slide) = entry.split_once("    <Slide").expect("a slide");
+    let (slide, after) = slide.split_once("</Slide>\n").expect("its end");
+    let slide = format!("<Slide{slide}</Slide>").replace("key=\"only\"", "key={id}");
+    let module = format!(
+        "{IMPORT_MARKER}\n{imports}\nexport default function One({{ id }}) {{\n  return (\n    {slide}\n  );\n}}\n"
+    );
+    let calls: String = calls
+        .iter()
+        .map(|id| format!("    <One id=\"{id}\" />\n"))
+        .collect();
+    let before = before.replace(
+        "\nexport default",
+        "import One from \"./slides/one\";\n\nexport default",
+    );
+    let mut files = deck.clone();
+    files.insert(ENTRY.into(), format!("{before}{calls}{after}").into_bytes());
+    files.insert("slides/one.tsx".into(), module.into_bytes());
+    files
+}
+
+#[test]
+fn a_slide_one_component_draws_gives_the_items_of_what_it_writes() {
+    let deck = deck();
+    let once = drawn_by_a_component(&deck, &["first"]);
+    let items = items_of(&once);
+    let kinds: Vec<_> = items.iter().map(|item| item.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            SuggestionKind::Component,
+            SuggestionKind::Layout,
+            SuggestionKind::ThemeColour,
+            SuggestionKind::Inherit,
+            SuggestionKind::Normalise,
+        ]
+    );
+    // Each applies in the component's module, and is offered no more.
+    for item in &items {
+        let after = with_item(&once, item);
+        assert_eq!(after[ENTRY], once[ENTRY], "{:?}", item.kind);
+        assert_ne!(after["slides/one.tsx"], once["slides/one.tsx"]);
+        let left = items_of(&after);
+        assert!(
+            of(&left, item.kind).is_empty(),
+            "{:?}: {left:#?}",
+            item.kind
+        );
+    }
+    // Called for two slides, the source draws both.
+    let twice = drawn_by_a_component(&deck, &["first", "second"]);
+    assert_eq!(items_of(&twice), []);
+}
+
+#[test]
+fn a_second_call_of_the_component_takes_the_items_of_its_slide_away() {
+    let deck = deck();
+    let mut cache = SuggestionCache::default();
+    let mut found = |files: &Files| {
+        let (built, tree) = built(run(files, ENTRY, None)).expect("the deck builds");
+        let src = BuildSources {
+            files,
+            built: &built,
+            tree: &tree,
+        };
+        cache.suggestions(&src, &SuggestOptions::default()).len()
+    };
+    let once = drawn_by_a_component(&deck, &["first"]);
+    assert_eq!(found(&once), 5);
+    assert_eq!(found(&drawn_by_a_component(&deck, &["first", "second"])), 0);
+    assert_eq!(found(&once), 5);
+}
+
 #[test]
 fn an_element_written_anew_has_the_changes_of_what_it_holds() {
     // The fill is no attribute of the tag, so the item writes the whole shape.

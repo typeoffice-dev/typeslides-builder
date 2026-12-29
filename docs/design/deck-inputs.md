@@ -770,6 +770,9 @@ CLI는 `typeslides diff <덱> <파일.pptx> --json`이다.
 만들어질 수 있어 후보로 두지 않는다. 한 요소에 맞춘 편집이 나머지 요소도 바꾸기 때문이다. `theme-colour` · `inherit` · `normalise`는
 배치(`Box`)와 그룹 안의 요소, 덱 컴포넌트의 호출에 쓴 글도 고친다.
 
+슬라이드 전체를 컴포넌트 함수에 쓴 모듈(`export default function One()`, 덱에서는 `<One />`)은 그 함수로 만든 슬라이드가 하나일 때만
+후보를 찾는다. 이때 함수에 쓴 요소를 슬라이드에 직접 쓴 요소로 본다. 함수를 여러 번 부르거나 `map`으로 만든 슬라이드에는 정리 항목이 없다.
+
 | 종류 | 후보 | 등급 |
 | --- | --- | --- |
 | `library` | 공용 컴포넌트의 관계 다이어그램이 그리는 도형들. 역할 값과 설정을 도형에서 읽은 컴포넌트 호출 | C, 요소가 움직이면 등급 없음(이동 거리를 적는다) |
@@ -794,7 +797,7 @@ CLI는 `typeslides diff <덱> <파일.pptx> --json`이다.
   `Quadrant`와 `Lanes`에는 `width`와 `height`를 쓰고, 나머지 디자인은 역할 값과 설정으로 크기가 정해지므로 크기를 쓰지 않는다.
 
 허용 거리는 덱 정책의 `alignmentTolerance`이고, 정책이 없으면 가져오기 설정의 `layoutTolerance`(기본 0.1cm)다. 정리 항목은
-슬라이드마다 계산하고, 슬라이드의 빌드 해시 · 트리에서의 위치 · 모듈 원문이 모두 같으면 계산해 둔 목록을 다시 쓴다(모양이 바뀌지 않는 정리 항목은 원문만 바꾸므로 빌드 해시만으로는 구별하지 못한다). CLI는 `typeslides suggest <덱> [--settings <가져오기 설정>] --json`이고 `layoutTolerance`를 가져오기 설정 파일에서 읽는다. MCP 도구는 `restructure_suggestions`다.
+슬라이드마다 계산하고, 슬라이드의 빌드 해시 · 트리 안의 위치 · 모듈 원문이 모두 같으면 계산해 둔 목록을 다시 쓴다(모양이 바뀌지 않는 정리 항목은 원문만 바꾸므로 빌드 해시만으로는 구별하지 못한다). CLI는 `typeslides suggest <덱> [--settings <가져오기 설정>] --json`이고 `layoutTolerance`를 가져오기 설정 파일에서 읽는다. MCP 도구는 `restructure_suggestions`다.
 
 ## 증분 검토
 

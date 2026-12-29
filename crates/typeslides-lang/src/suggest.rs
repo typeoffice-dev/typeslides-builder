@@ -17,14 +17,14 @@
 mod library;
 
 use crate::ast::SLIDES_LANG;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use schemars::JsonSchema;
 use serde::Serialize;
 use typecore_registry::part::PartHash;
 use typecore_registry::profile::is_marked;
-use typecore_registry::{Child, Node, Prop};
+use typecore_registry::{Child, Node, Prop, Source};
 use typeslides_author::{print_element, print_value};
 use typeslides_doc::{DeckModel, deck_config, element_form, omit_inherited, slide_theme_colors};
 use typeslides_model::deck::Master;
@@ -137,7 +137,8 @@ struct SlideItems {
     /// Where the slide stands in the tree, which its items' edits name their elements by.
     path: String,
     /// The slide's module: an item that keeps what the slide draws changes its source alone. None
-    /// for one without the import marker, which has no item.
+    /// for one without the import marker and for a slide its source does not draw alone, which
+    /// have no item.
     module: Option<Vec<u8>>,
     items: Vec<Suggestion>,
 }
@@ -176,13 +177,19 @@ impl SuggestionCache {
         self.slides.retain(|key, _| keys.contains(key.as_str()));
         let mut out = Vec::new();
         let mut entries = None;
+        let nodes: Vec<Option<&Node>> = (0..deck.slides.len())
+            .map(|index| slide_node(src, index))
+            .collect();
+        let alone = drawn_alone(&nodes);
         for (index, slide) in deck.slides.iter().enumerate() {
             let Some(hash) = src.built.parts.hash_at(index) else {
                 continue;
             };
-            let node = slide_node(src, index);
+            let node = nodes[index];
             let path = node.map(|node| node.path.to_string()).unwrap_or_default();
-            let module = node.and_then(|node| marked_module(src, node));
+            let module = node
+                .filter(|_| alone[index])
+                .and_then(|node| marked_module(src, node));
             if let Some(kept) = self.slides.get(&slide.key)
                 && kept.are_of(hash, &path, module)
             {
@@ -291,11 +298,28 @@ impl Entries<'_> {
     }
 }
 
-/// Whether the module of `slide` writes `node`, and no component and no `map` draws it: an edit of
-/// its source changes nothing else.
+/// Whether the module of `slide` writes `node` where it writes the slide, and no component and no
+/// `map` draws it there: an edit of its source changes nothing else, `slide` being one its source
+/// draws alone ([`drawn_alone`]).
 fn is_written_on(slide: &Node, node: &Node) -> bool {
     let module = |node: &Node| node.source.as_ref().map(|source| source.file.clone());
-    node.call_stack.is_empty() && node.map_items.is_empty() && module(node) == module(slide)
+    node.call_stack == slide.call_stack
+        && node.map_items.is_empty()
+        && module(node) == module(slide)
+}
+
+/// Which of the deck's slides `nodes` their source draws alone. A component called for several
+/// slides draws each of them, and so does the callback of a `map`.
+fn drawn_alone<'t>(nodes: &[Option<&'t Node>]) -> Vec<bool> {
+    let source = |node: &Option<&'t Node>| node.and_then(|node| node.source.as_ref());
+    let mut drawn: HashMap<&Source, usize> = HashMap::new();
+    for source in nodes.iter().filter_map(source) {
+        *drawn.entry(source).or_default() += 1;
+    }
+    nodes
+        .iter()
+        .map(|node| source(node).is_some_and(|source| drawn[source] == 1))
+        .collect()
 }
 
 /// [`is_written_on`] of `node` and of all it holds.
