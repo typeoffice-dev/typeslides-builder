@@ -112,6 +112,7 @@ mod registry_standing;
 mod relink_hazards;
 mod relink_values;
 mod replaced_parts;
+mod returned_keys;
 mod review;
 mod review_memo;
 mod review_room;
@@ -134,8 +135,8 @@ mod substitutions;
 mod terms;
 mod terms_dictionary;
 mod text_memo;
-mod timings;
 mod theme_slots;
+mod timings;
 mod tree_designs;
 #[path = "tsx_deck/main.rs"]
 mod tsx_deck;

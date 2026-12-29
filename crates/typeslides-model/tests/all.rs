@@ -15,13 +15,14 @@ mod chartex_readings;
 mod extension_bindings;
 mod geometry;
 mod presentation_extensions;
+mod renamed_keys;
 #[path = "resolve/main.rs"]
 mod resolve;
 mod resolve_color;
-mod resolve_shape;
 mod resolve_overrides;
-mod resolve_table;
+mod resolve_shape;
 mod resolve_styles;
+mod resolve_table;
 mod schema_families;
 mod sdk_gaps;
 mod shape_edit;

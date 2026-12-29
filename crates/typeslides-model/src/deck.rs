@@ -18,6 +18,7 @@ use typecore_model::relationship::{RelKind, RelTarget, Relationship};
 use typecore_model::schema::{a, thm15};
 
 mod relationships;
+mod renaming;
 
 /// Every part of a deck that the deck's sources describe.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

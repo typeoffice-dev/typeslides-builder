@@ -742,7 +742,8 @@ CLI는 `typeslides diff <덱 A> <덱 B> --json`, MCP 도구는 `deck_diff`다.
 「식별자」). PowerPoint는 사용자가 고친 도형의 `a16:creationId`를 유지한다.
 
 - `import_against(pptx, now: &Built)`는 PPTX를 가져오면서 `creationId`가 지금 덱의 값과 같은 슬라이드와 요소에 그 키를 준다.
-  키로 정해지는 슬라이드의 식별자는 가져온 원문에 적지 않는다. 짝이 없는 요소는 가져오기의 키 규칙으로 키를 받는다. 파일을
+  키로 정해지는 슬라이드의 식별자는 가져온 원문에 적지 않는다. 짝이 없는 요소는 가져오기의 키 규칙으로 키를 받는다. 슬라이드를
+  가리키는 관계(도형과 메모와 SmartArt의 링크, 재구성한 쇼, 개요 보기의 목록)와 섹션, 보존된 파트는 바뀐 키를 따라간다. 파일을
   마지막으로 저장한 사람은 `Properties::of(deck)`의 `last_modified_by`이다.
 - `pptx_changes(now, returned) -> PptxChanges`는 `deck_diff(now, returned)`의 차이를 지금 원문의 편집으로 바꾼다. 바뀐 필드는
   출처 리터럴을 고치는 `AstEdit`이 되고, 더한 도형은 슬라이드 끝의 자유 위치 요소(가져온 기본 컴포넌트 TSX), 지운 요소는 요소

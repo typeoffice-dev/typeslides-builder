@@ -6,41 +6,68 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use typecore_doc::Built;
-use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
 use typeslides_model::deck::{Deck, Layout};
 use typeslides_model::schema::p;
 use typeslides_model::slide_ids::slide_creation_id;
 
 use crate::DeckModel;
 
+/// The new keys of units of a returned file, by the keys they have: `units` holds each one's own
+/// key and, for one the deck knows, its key there, which the first unit known by it takes. A unit
+/// whose own key another one takes is given the next free one, its key with a number.
+fn new_keys(units: &[(&str, Option<&str>)]) -> BTreeMap<String, String> {
+    let mut taken = BTreeSet::new();
+    let known: Vec<Option<&str>> = units
+        .iter()
+        .map(|(_, known)| known.filter(|key| taken.insert(*key)))
+        .collect();
+    let mut used: BTreeSet<String> = units
+        .iter()
+        .map(|(own, _)| *own)
+        .chain(taken.iter().copied())
+        .map(str::to_owned)
+        .collect();
+    let mut keys = BTreeMap::new();
+    for ((own, _), known) in units.iter().zip(known) {
+        let key = match known {
+            Some(known) => known.to_owned(),
+            None if !taken.contains(own) => continue,
+            None => {
+                let mut numbered = (2..).map(|n: u32| format!("{own}-{n}"));
+                let Some(free) = numbered.find(|key| !used.contains(key)) else {
+                    continue;
+                };
+                used.insert(free.clone());
+                free
+            }
+        };
+        if key != *own {
+            keys.insert((*own).to_owned(), key);
+        }
+    }
+    keys
+}
+
 /// Renames each master of `deck` to the key the master at its place in `now` has, and each
 /// slide layout to the key of the layout at its place in that master where both name the
-/// same layout (`p:cSld@name`) or neither names one, with every slide that follows it.
+/// same layout (`p:cSld@name`) or neither names one.
 pub(super) fn rename_layouts(deck: &mut Deck, now: &Built) {
-    let mut renamed: BTreeMap<String, String> = BTreeMap::new();
-    let now_model = DeckModel::of(now);
-    for (master, then) in deck.masters.iter_mut().zip(&now_model.deck.masters) {
-        master.key.clone_from(&then.key);
-        for (layout, was) in master.layouts.iter_mut().zip(&then.layouts) {
-            let name = |l: &Layout| l.layout.c_sld.as_deref().and_then(|c| c.name.clone());
-            if name(layout) == name(was) && layout.key != was.key {
-                renamed.insert(layout.key.clone(), was.key.clone());
-            }
-        }
+    let now = &DeckModel::of(now).deck.masters;
+    let name = |l: &Layout| l.layout.c_sld.as_deref().and_then(|c| c.name.clone());
+    let mut masters = Vec::new();
+    let mut layouts = Vec::new();
+    for (at, master) in deck.masters.iter().enumerate() {
+        let then = now.get(at);
+        masters.push((master.key.as_str(), then.map(|then| then.key.as_str())));
+        layouts.extend(master.layouts.iter().enumerate().map(|(at, layout)| {
+            let was = then.and_then(|then| then.layouts.get(at));
+            let known = was.filter(|was| name(layout) == name(was));
+            (layout.key.as_str(), known.map(|was| was.key.as_str()))
+        }));
     }
-    // Keys the renaming frees or takes are swapped as a whole, so no two layouts share one.
-    for master in &mut deck.masters {
-        for layout in &mut master.layouts {
-            if let Some(to) = renamed.get(&layout.key) {
-                layout.key.clone_from(to);
-            }
-        }
-    }
-    for slide in &mut deck.slides {
-        if let Some(to) = renamed.get(&slide.layout) {
-            Arc::make_mut(slide).layout.clone_from(to);
-        }
-    }
+    let (masters, layouts) = (new_keys(&masters), new_keys(&layouts));
+    deck.rename_masters(&masters);
+    deck.rename_layouts(&layouts);
 }
 
 /// The `p14:creationId` the common slide data of a slide holds.
@@ -71,10 +98,8 @@ fn take_slide_id(slide: &mut p::Slide) {
 }
 
 /// Renames each slide of `deck` whose `p14:creationId` is the one a slide of `now` was
-/// written with to that slide's key, with every reference to it: the sections, and the
-/// relationships of the presentation, the masters, the slide layouts, the slides and their
-/// notes. A slide whose name another one takes now is given the next free name. The identifier
-/// goes where the slide of `now` states none: its key says it.
+/// written with to that slide's key. The identifier goes where the slide of `now` states none:
+/// its key says it.
 pub(super) fn rename_slides(deck: &mut Deck, now: &Built) {
     let now = &DeckModel::of(now).deck.slides;
     let written: BTreeMap<i64, &str> = now
@@ -91,67 +116,19 @@ pub(super) fn rename_slides(deck: &mut Deck, now: &Built) {
         .filter(|s| slide_id(&s.slide).is_none())
         .map(|s| s.key.as_str())
         .collect();
-    let mut renamed: BTreeMap<String, String> = BTreeMap::new();
-    for slide in &deck.slides {
-        if let Some(key) = slide_id(&slide.slide).and_then(|id| written.get(&id)) {
-            renamed.insert(slide.key.clone(), (*key).to_string());
-        }
-    }
-    if renamed.is_empty() {
-        return;
-    }
-    let taken: BTreeSet<String> = renamed.values().cloned().collect();
-    let mut used: BTreeSet<String> = taken.clone();
-    for slide in &deck.slides {
-        if renamed.contains_key(&slide.key) {
-            continue;
-        }
-        if taken.contains(&slide.key) {
-            let mut n = 2;
-            let mut key = format!("{}-{n}", slide.key);
-            while used.contains(&key) || deck.slides.iter().any(|s| s.key == key) {
-                n += 1;
-                key = format!("{}-{n}", slide.key);
-            }
-            used.insert(key.clone());
-            renamed.insert(slide.key.clone(), key);
-        }
-    }
-    let rename = |key: &mut String| {
-        if let Some(to) = renamed.get(key.as_str()) {
-            key.clone_from(to);
-        }
-    };
-    let relink = |rels: &mut Vec<Relationship>| {
-        for rel in rels {
-            if let RelTarget::Product(ProductTarget::Unit(key)) = &mut rel.target
-                && let Some(to) = renamed.get(key.as_str())
-            {
-                key.clone_from(to);
-            }
-        }
-    };
-    relink(&mut deck.presentation_rels);
-    for master in &mut deck.masters {
-        relink(&mut master.rels);
-        for layout in &mut master.layouts {
-            relink(&mut layout.rels);
-        }
-    }
+    let known = |slide: &p::Slide| slide_id(slide).and_then(|id| written.get(&id).copied());
+    let slides: Vec<_> = deck
+        .slides
+        .iter()
+        .map(|s| (s.key.as_str(), known(&s.slide)))
+        .collect();
+    let keys = new_keys(&slides);
+    deck.rename_slides(&keys);
     for slide in &mut deck.slides {
-        let slide = Arc::make_mut(slide);
-        rename(&mut slide.key);
-        relink(&mut slide.rels);
         if slide_id(&slide.slide) == Some(slide_creation_id(&slide.key))
             && unstated.contains(slide.key.as_str())
         {
-            take_slide_id(&mut slide.slide);
+            take_slide_id(&mut Arc::make_mut(slide).slide);
         }
-        if let Some(notes) = &mut slide.notes {
-            relink(&mut notes.rels);
-        }
-    }
-    for section in &mut deck.sections {
-        section.slides.iter_mut().for_each(rename);
     }
 }
