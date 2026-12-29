@@ -354,6 +354,29 @@ fn a_groups_shadow_is_cast_from_all_of_its_children() {
     );
 }
 
+/// Groups in groups draw their effects from copies of all that stands in them, as many as a page's groups
+/// copy together. The groups around those are drawn without theirs, each reported.
+#[test]
+fn groups_past_what_a_page_copies_are_drawn_without_their_effects() {
+    let commands = 100_000;
+    let side = r#"<a:lnTo><a:pt x="0" y="100"/></a:lnTo><a:lnTo><a:pt x="100" y="0"/></a:lnTo>"#;
+    let path = side.repeat(commands / 2);
+    let geometry = format!(
+        r#"<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="100" h="100"><a:moveTo><a:pt x="0" y="0"/></a:moveTo>{path}</a:path></a:pathLst></a:custGeom>"#
+    );
+    let child = shape(SMALL, 0, &format!("{geometry}{BLACK}"), "");
+    let cast = list(&[&below(60, 0)]);
+    let nested = (0..24).fold(child, |inner, _| group(SMALL, 1.0, &cast, &inner));
+    let drawn = render_in(nested, &Fonts::new());
+    let shadows = filtered(&drawn).len();
+    assert_eq!(shadows, (1 << 21) / commands);
+    let left_out = drawn
+        .approximated
+        .iter()
+        .filter(|a| a.what.contains("the most the groups of a page copy"));
+    assert_eq!(shadows + left_out.count(), 24);
+}
+
 /// The glow, the soft edges and the inner shadow of a shape are its face's: its words are drawn
 /// plain beside them, and alone where the shape has neither a fill nor a line.
 #[test]
