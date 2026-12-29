@@ -9,7 +9,7 @@ use typecore_model::chart::{
     BarShape, ErrorBarDirection, ErrorBarType, ErrorValueType, LegendPosition, MarkerSymbol,
     PictureFormat, TrendlineType,
 };
-use typecore_model::resolve::{Effects, Fill};
+use typecore_model::resolve::Fill;
 use typecore_model::schema::a;
 
 const SER: &str = "<c:idx val=\"0\"/><c:order val=\"0\"/>";
@@ -30,8 +30,9 @@ fn reads_the_series_marker() {
     let marker = chart.series[0].marker.expect("a marker");
     assert_eq!(marker.symbol, Some(MarkerSymbol::Diamond));
     assert_eq!(marker.size, Some(7));
-    assert_eq!(fill_rgb(marker.look.fill), Some(Rgb::new(0x12, 0x34, 0x56)));
-    assert_eq!(line_rgb(marker.look.line), Some(Rgb::new(0x65, 0x43, 0x21)));
+    let look = marker.look.expect("a look");
+    assert_eq!(fill_rgb(look.fill), Some(Rgb::new(0x12, 0x34, 0x56)));
+    assert_eq!(line_rgb(look.line), Some(Rgb::new(0x65, 0x43, 0x21)));
 }
 
 #[test]
@@ -340,48 +341,6 @@ fn a_legend_stating_no_position_stands_at_the_bottom() {
     assert_eq!(
         held.data().legend.expect("a legend").position,
         LegendPosition::B
-    );
-}
-
-#[test]
-fn reads_the_remaining_data_point_settings() {
-    let held = plot(&format!(
-        concat!(
-            "<c:bar3DChart><c:barDir val=\"col\"/><c:ser>{}<c:dPt>",
-            "<c:idx val=\"1\"/><c:invertIfNegative val=\"1\"/>",
-            "<c:marker><c:symbol val=\"star\"/></c:marker>",
-            "<c:bubble3D val=\"1\"/><c:explosion val=\"25\"/>",
-            "<c:spPr><a:solidFill><a:srgbClr val=\"ABCDEF\"/></a:solidFill>",
-            "<a:ln w=\"6350\"><a:solidFill><a:srgbClr val=\"FEDCBA\"/></a:solidFill></a:ln>",
-            "<a:effectLst><a:glow rad=\"127000\"><a:srgbClr val=\"FF0000\"/></a:glow></a:effectLst>",
-            "</c:spPr>",
-            "<c:pictureOptions><c:applyToEnd val=\"1\"/></c:pictureOptions>",
-            "</c:dPt></c:ser></c:bar3DChart>"
-        ),
-        SER
-    ));
-    let chart = held.data();
-    let point = &chart.series[0].data_points[0];
-    assert_eq!(point.idx, 1);
-    assert_eq!(point.color.map(|c| c.rgb), Some(Rgb::new(0xAB, 0xCD, 0xEF)));
-    assert_eq!(point.explosion, Some(25.0));
-    assert_eq!(point.invert_if_negative, Some(true));
-    assert_eq!(point.bubble_3d, Some(true));
-    assert_eq!(
-        point.marker.and_then(|m| m.symbol),
-        Some(MarkerSymbol::Star)
-    );
-    assert_eq!(
-        point.picture_options.and_then(|o| o.apply_to_end),
-        Some(true)
-    );
-    assert_eq!(line_rgb(point.look.line), Some(Rgb::new(0xFE, 0xDC, 0xBA)));
-    let Some(Effects::List(effects)) = point.look.effects else {
-        panic!("an effect list: {:?}", point.look.effects);
-    };
-    assert_eq!(
-        effects.glow.as_deref().and_then(|g| g.rad).map(|r| r.0),
-        Some(127_000)
     );
 }
 

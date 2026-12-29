@@ -8,6 +8,7 @@ mod boxed_children;
 mod chart;
 mod chart_axes;
 mod chart_labels;
+mod chart_points;
 mod chart_series;
 mod chartex;
 mod chartex_readings;
