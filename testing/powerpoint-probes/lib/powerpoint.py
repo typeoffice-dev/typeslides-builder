@@ -223,6 +223,8 @@ def presentations(timeout: float = 15) -> list[str] | None:
         return []
     status, out = osascript(
         f'tell application "{APP}"\nwith timeout of {int(timeout)} seconds\n'
+        # With none open PowerPoint answers a missing value for the names, whose text reads as a name.
+        'if (count of presentations) is 0 then return ""\n'
         "set AppleScript's text item delimiters to linefeed\n"
         "return (name of every presentation) as text\nend timeout\nend tell",
         timeout=timeout + 5,
