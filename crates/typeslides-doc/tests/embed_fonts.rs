@@ -4,13 +4,13 @@
 
 use crate::common;
 
-use common::{app_fonts, files, fixture_face, font_deck_of, lay_out_in_app_fonts};
+use common::{app_fonts, files, fixture_face, font, font_deck_of, lay_out_in_app_fonts, n, theme};
 use typecore_doc::Built;
 use typecore_doc::Files;
 use typecore_font::embedded::embedded_face_bytes;
 use typecore_model::relationship::{RelKind, RelTarget};
 use typecore_ooxml::value::Value;
-use typecore_registry::{Child, Node, Prop};
+use typecore_registry::{Child, Node, Prop, object};
 use typeslides_doc::{
     DeckModel, EmbedFonts, FaceSource, FontEmbedding, NotEmbeddedReason, Slot, text_resolver,
     write_pptx_embedding,
@@ -223,6 +223,58 @@ fn a_substitute_is_not_embedded_under_the_family_it_stands_in_for() {
     );
     assert_eq!(carlito.not_embedded, []);
     assert_eq!(carlito.embedded[0].source, FaceSource::App);
+}
+
+/// A slide and a layout show the words of their master in their own theme, so the face an override
+/// of theirs names for them is embedded.
+#[test]
+fn the_face_an_override_gives_the_words_of_a_master_is_embedded() {
+    let words = object([(
+        "p",
+        Prop::List(vec![object([("r", object([("t", WORDS.into())]))])]),
+    )]);
+    let place = object([
+        ("off", object([("x", n(0.0)), ("y", n(0.0))])),
+        ("ext", object([("cx", n(914_400.0)), ("cy", n(914_400.0))])),
+    ]);
+    let shape = Node::new("Shape")
+        .keyed("words")
+        .prop("spPr", object([("xfrm", place)]))
+        .prop("txBody", words);
+    let overridden = |part: Node, fonts: Option<&str>| {
+        let Some(typeface) = fonts else { return part };
+        let scheme = object([
+            ("name", "o".into()),
+            ("majorFont", font(typeface)),
+            ("minorFont", font(typeface)),
+        ]);
+        part.child(Node::new("ThemeOverride").prop("fontScheme", scheme))
+    };
+    let families = |of_layout: Option<&str>, of_slide: Option<&str>| -> Vec<String> {
+        let deck_files = files([(FOLDER_FACE, fixture_face("DejaVuSans.ttf"))]);
+        let master = Node::new("Master")
+            .prop("id", "m".into())
+            .child(theme())
+            .child(overridden(
+                Node::new("Layout").prop("id", "l".into()),
+                of_layout,
+            ))
+            .child(shape.clone());
+        let slide = Node::new("Slide").prop("layout", "l".into());
+        let root = Node::new("Presentation")
+            .child(master)
+            .child(overridden(slide, of_slide));
+        let built = lay_out_in_app_fonts(&root, &deck_files);
+        let (_, _, report) = export(&built, &deck_files, EmbedFonts::Used);
+        report
+            .embedded
+            .into_iter()
+            .map(|face| face.family)
+            .collect()
+    };
+    assert_eq!(families(None, None), [""; 0]);
+    assert_eq!(families(None, Some(FAMILY)), [FAMILY]);
+    assert_eq!(families(Some(FAMILY), None), [FAMILY]);
 }
 
 /// Makes the run of [`font_deck_of`]'s deck bold.

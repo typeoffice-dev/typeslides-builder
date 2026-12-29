@@ -368,36 +368,44 @@ fn face_is(face: &FontFace, style: FontStyle) -> bool {
 /// The families the deck's text takes and the slots it takes them in, and its characters.
 fn uses(deck: &Deck) -> Uses {
     let mut uses = Uses::default();
-    for index in 0..deck.slides.len() {
-        if let Ok(scope) = Scope::slide(deck, index) {
-            let tree = deck.slides[index].slide.c_sld.as_deref();
-            walk(
-                &scope,
-                tree.and_then(|c| c.sp_tree.as_deref()),
-                true,
-                &mut uses,
-            );
+    let mut read = |scope: &Scope<'_>, c_sld: Option<&p::CommonSlideData>, placeholders| {
+        walk(
+            scope,
+            c_sld.and_then(|c| c.sp_tree.as_deref()),
+            placeholders,
+            &mut uses,
+        );
+    };
+    for (index, slide) in deck.slides.iter().enumerate() {
+        let Ok(scope) = Scope::slide(deck, index) else {
+            continue;
+        };
+        read(&scope, slide.slide.c_sld.as_deref(), true);
+        // The slide shows its layout's and its master's words in its own theme.
+        if slide.theme_override.is_some()
+            && let Some((master, layout)) = deck.masters.iter().find_map(|master| {
+                let layout = master.layouts.iter().find(|l| l.key == slide.layout)?;
+                Some((master, layout))
+            })
+        {
+            if let Some(scope) = scope.layout_under() {
+                read(&scope, layout.layout.c_sld.as_deref(), false);
+            }
+            read(&scope.master_under(), master.master.c_sld.as_deref(), false);
         }
     }
     for (m, master) in deck.masters.iter().enumerate() {
+        let c_sld = master.master.c_sld.as_deref();
         if let Ok(scope) = Scope::master(deck, m) {
-            let tree = master.master.c_sld.as_deref();
-            walk(
-                &scope,
-                tree.and_then(|c| c.sp_tree.as_deref()),
-                false,
-                &mut uses,
-            );
+            read(&scope, c_sld, false);
         }
         for (l, layout) in master.layouts.iter().enumerate() {
-            if let Ok(scope) = Scope::layout(deck, m, l) {
-                let tree = layout.layout.c_sld.as_deref();
-                walk(
-                    &scope,
-                    tree.and_then(|c| c.sp_tree.as_deref()),
-                    false,
-                    &mut uses,
-                );
+            let Ok(scope) = Scope::layout(deck, m, l) else {
+                continue;
+            };
+            read(&scope, layout.layout.c_sld.as_deref(), false);
+            if layout.theme_override.is_some() {
+                read(&scope.master_under(), c_sld, false);
             }
         }
     }
