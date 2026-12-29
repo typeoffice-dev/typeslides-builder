@@ -308,11 +308,18 @@ impl Product for Slides {
         })
     }
 
-    fn hold_replaced(&self, memo: &dyn PartMemo, was: &Built, is: &Built, replaced: &mut Replaced) {
+    fn hold_replaced(
+        &self,
+        memo: &mut dyn PartMemo,
+        was: &Built,
+        is: &Built,
+        replaced: &mut Replaced,
+    ) {
         let memo = memo
-            .as_any()
-            .downcast_ref::<SlidesMemo>()
+            .as_any_mut()
+            .downcast_mut::<SlidesMemo>()
             .expect("the memo hands the presentation's step the memo it made");
+        memo.slides.hold_replaced(replaced);
         hold_replaced(was, is, memo.fresh_slides(), replaced);
     }
 

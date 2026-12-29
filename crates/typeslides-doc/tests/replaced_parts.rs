@@ -79,6 +79,31 @@ fn an_edit_of_every_slide_is_freed_between_other_work() {
     }
 }
 
+/// What the build before kept of its slides to take them again, the slide and what its element
+/// expanded to, is freed after the build that takes nothing from it, beside the slide's element.
+#[test]
+fn what_the_build_before_kept_of_a_slide_is_freed_after_the_next_build() {
+    let fonts = common::app_fonts();
+    for sections in [false, true] {
+        let (_, mut memo, before, watched) = replaced(sections, &fonts);
+        // While the build before is shown, only what nobody shows is let go of: the elements of
+        // its tree beside what was kept.
+        let mut freed = 0;
+        loop {
+            match memo.free_replaced(8) {
+                0 => break,
+                some => freed += some,
+            }
+        }
+        assert!(
+            freed > 2 * 59,
+            "{freed} parts were freed, sections {sections}"
+        );
+        assert_eq!(watched.alive(), (60, 60), "sections {sections}");
+        drop(before);
+    }
+}
+
 /// The builds that follow free a share each, so an owner that frees nothing itself holds only
 /// what the last builds replaced.
 #[test]
@@ -97,7 +122,7 @@ fn the_builds_that_follow_free_a_share_each() {
         held = memo.held_replaced();
         letters += 1;
     }
-    assert!((2..10).contains(&letters), "{letters} letters freed them");
+    assert!((2..12).contains(&letters), "{letters} letters freed them");
 }
 
 #[test]
@@ -111,5 +136,5 @@ fn a_letter_leaves_as_many_parts_in_a_deck_five_times_larger() {
         memo.held_replaced()
     });
     assert_eq!(left[0], left[1]);
-    assert!(left[0] <= 6, "{} parts", left[0]);
+    assert!(left[0] <= 8, "{} parts", left[0]);
 }

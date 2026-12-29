@@ -35,7 +35,7 @@ use typecore_registry::node::{
 use typecore_registry::queries::Accepted;
 use typecore_registry::steps::yield_now;
 use typecore_registry::write::prop_names;
-use typecore_registry::{Code, Diagnostic, Severity};
+use typecore_registry::{Code, Diagnostic, Replaced, Severity};
 
 mod anew;
 pub(crate) use anew::Reexpanded;
@@ -927,7 +927,9 @@ impl Registry {
             kept: std::mem::take(&mut kept.kept),
             unchanged,
             repointed: 0,
+            replaced: Vec::new(),
         };
+        kept.replaced.clear();
         kept.taken.clear();
         kept.whole_missed.clear();
         kept.fresh.clear();
@@ -1116,6 +1118,7 @@ impl Registry {
         kept.whole = whole_now;
         kept.whole_build = unchanged.builds;
         kept.repointed += previous.repointed;
+        kept.replaced = previous.left();
         let mut findings = found.checks;
         findings.append(&mut found.expansions);
         let checked = memo.findings.clone();
@@ -1249,28 +1252,31 @@ impl Registry {
             Some(t) => Some(t),
             None => previous.take(node),
         };
-        if let Some((k, expanded, moved)) = candidate
-            && (!k.consulted || k.palette == palette)
-            && standing
-                .structure
-                .is_none_or(|s| k.reads.hold_in(s, standing.here))
-            && k.asked.iter().all(|(tag, fingerprint)| {
-                scope.deck.and_then(|d| d.fingerprint(tag)) == Some(*fingerprint)
-            })
-            && k.versions
-                .iter()
-                .all(|(key, v)| scope.pins.version_of(key) == *v)
-        {
-            found.checks.extend(k.checks.iter().cloned());
-            found.expansions.extend(k.findings.iter().cloned());
-            kept.reused += 1;
-            if moved {
-                kept.moved += 1;
-            } else {
-                kept.taken.insert(node.path.clone());
+        if let Some((mut k, expanded, moved)) = candidate {
+            if (!k.consulted || k.palette == palette)
+                && standing
+                    .structure
+                    .is_none_or(|s| k.reads.hold_in(s, standing.here))
+                && k.asked.iter().all(|(tag, fingerprint)| {
+                    scope.deck.and_then(|d| d.fingerprint(tag)) == Some(*fingerprint)
+                })
+                && k.versions
+                    .iter()
+                    .all(|(key, v)| scope.pins.version_of(key) == *v)
+            {
+                found.checks.extend(k.checks.iter().cloned());
+                found.expansions.extend(k.findings.iter().cloned());
+                kept.reused += 1;
+                if moved {
+                    kept.moved += 1;
+                } else {
+                    kept.taken.insert(node.path.clone());
+                }
+                kept.kept.insert(node.path.clone(), k);
+                return Some(expanded);
             }
-            kept.kept.insert(node.path.clone(), k);
-            return Some(expanded);
+            k.expanded = Some(expanded);
+            previous.replaced.push(Arc::new(k));
         }
         let checks = found.checks.len();
         self.check_children(node, &mut found.checks, scope);
@@ -1563,6 +1569,8 @@ struct Previous<'a> {
     unchanged: &'a WrittenMemo,
     /// The entries taken that took the node written now in place of an equal one.
     repointed: u64,
+    /// The entries this build takes nothing from.
+    replaced: Vec<Arc<KeptExpansion>>,
 }
 
 impl Previous<'_> {
@@ -1572,12 +1580,22 @@ impl Previous<'_> {
     /// ([`WrittenMemo::repointed_under`]), so it holds the tree of this build alone.
     fn take(&mut self, node: &Node) -> Option<(KeptExpansion, Node, bool)> {
         let mut k = self.kept.remove(&node.path)?;
-        let (expanded, moved) = k.take(node, self.unchanged.same(&node.path))?;
+        let Some((expanded, moved)) = k.take(node, self.unchanged.same(&node.path)) else {
+            self.replaced.push(Arc::new(k));
+            return None;
+        };
         if !moved && self.unchanged.repointed_under(&node.path) {
             k.written = node.clone();
             self.repointed += 1;
         }
         Some((k, expanded, moved))
+    }
+
+    /// The entries the build took nothing from, once it is done.
+    fn left(self) -> Vec<Arc<KeptExpansion>> {
+        let mut replaced = self.replaced;
+        replaced.extend(self.kept.into_values().map(Arc::new));
+        replaced
     }
 }
 
@@ -1827,6 +1845,9 @@ pub(crate) struct Expansions {
     whole: Vec<Option<WholeChild>>,
     /// How many grandchildren the whole children hold.
     under_whole: usize,
+    /// The expansions kept of the build before the last that the last build took nothing from
+    /// ([`Expansions::hold_replaced`]).
+    replaced: Vec<Arc<KeptExpansion>>,
     /// What the last build found of the other children of its root that are no library call,
     /// by place among its element children.
     loose: BTreeMap<usize, Loose>,
@@ -1944,6 +1965,12 @@ impl Expansions {
     /// The expansions kept.
     pub(crate) fn held(&self) -> usize {
         self.kept.len() + self.under_whole
+    }
+
+    /// Hands `replaced` the expansions of the build before the last that the last build took
+    /// nothing from.
+    pub(crate) fn hold_replaced(&mut self, replaced: &mut Replaced) {
+        replaced.list(&std::mem::take(&mut self.replaced), &[], None);
     }
 
     /// The deck structure the last build expanded with.

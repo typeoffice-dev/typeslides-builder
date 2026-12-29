@@ -70,7 +70,7 @@ use crate::tags;
 use typecore_registry::node::{ElementPath, Shared};
 use typecore_registry::profile::Profile;
 use typecore_registry::sites::UnitTable;
-use typecore_registry::{Bakes, BuildProgress};
+use typecore_registry::{Bakes, BuildProgress, Replaced};
 
 /// What the last build kept of each slide and master.
 #[derive(Debug, Clone, Default)]
@@ -79,6 +79,9 @@ pub struct SlideMemo {
     slides: Vec<Option<Kept>>,
     /// Each master of the last build by index.
     masters: Vec<Option<KeptMaster>>,
+    /// The slides kept of the build before the last that the last build took nothing from
+    /// ([`SlideMemo::hold_replaced`]).
+    replaced: Vec<Arc<Kept>>,
     /// The layout ids of the last build's masters, in order.
     layouts: Vec<String>,
     /// The expansions of the last build's slides and of the other grandchildren of its root.
@@ -164,6 +167,14 @@ impl SlideMemo {
             progress: None,
             ..self.clone()
         }
+    }
+
+    /// Hands `replaced` what the last build took nothing from of what the build before it kept:
+    /// its slides, and the expansions of its root's grandchildren. An edit of every slide leaves
+    /// as many as the deck has, to be freed between other work rather than in the build.
+    pub fn hold_replaced(&mut self, replaced: &mut Replaced) {
+        replaced.list(&std::mem::take(&mut self.replaced), &[], None);
+        self.expansions.hold_replaced(replaced);
     }
 
     /// The corrected pictures the builds computed: those remembered for the next build to take
@@ -417,6 +428,7 @@ impl<'m> Slides<'m> {
         memo.taken.clear();
         memo.asked.clear();
         memo.asking = None;
+        memo.replaced.clear();
         // The index leaves the memo with the slides it counts, so a build that stops early
         // leaves neither.
         let comment_index = std::mem::take(&mut memo.comment_index);
@@ -666,9 +678,10 @@ impl<'m> Slides<'m> {
     /// elements of its slides: the last build's, less the slides no slide of this build took,
     /// with the changes of the slides it built or moved.
     pub(super) fn finish(mut self) -> (CommentIndex, SlideTally) {
-        for kept in self.previous.iter().flatten() {
+        for kept in self.previous.into_iter().flatten() {
             self.comment_index.remove(&kept.slide.key, &kept.comments);
             self.tally.remove(&kept.slide);
+            self.memo.replaced.push(Arc::new(kept));
         }
         self.memo.slides = self.kept;
         self.memo.layouts = self
@@ -950,6 +963,7 @@ impl Builder<'_> {
             // Built again below, which counts what the slide yields now.
             slides.comment_index.remove(&kept.slide.key, &before);
             slides.tally.remove(&kept.slide);
+            slides.memo.replaced.push(Arc::new(kept));
         }
         let (authors, legacy) = (self.author_calls.len(), self.legacy_calls.len());
         self.positions_read = false;

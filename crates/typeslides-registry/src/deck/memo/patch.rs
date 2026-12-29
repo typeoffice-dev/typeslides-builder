@@ -539,13 +539,15 @@ impl SlideMemo {
         );
         self.expansions
             .take(root, children.iter().zip(expanded).collect(), rewritten);
+        self.replaced.clear();
         for (at, kept) in slides {
             if let Some(asking) = &mut self.asking {
                 for (source, ..) in &kept.inputs.numbers {
                     asking.entry(source.clone()).or_default().insert(at);
                 }
             }
-            self.slides[at] = Some(kept);
+            let before = self.slides[at].replace(kept);
+            self.replaced.extend(before.map(Arc::new));
         }
         for (at, kept) in masters {
             if let Some(outside) = &mut self.outside {

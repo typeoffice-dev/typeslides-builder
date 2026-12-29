@@ -172,6 +172,7 @@ impl Expansions {
                 kept,
                 unchanged: &unchanged,
                 repointed: 0,
+                replaced: Vec::new(),
             },
             taken: Taken::default(),
             kept: &mut ran,
@@ -205,8 +206,10 @@ impl Expansions {
                 )
             }
         };
-        let repointed = under_way.previous.repointed;
+        let previous = under_way.previous;
+        let (repointed, replaced) = (previous.repointed, previous.left());
         ran.repointed += repointed;
+        ran.replaced = replaced;
         Some(Reexpanded {
             inner,
             checks,
@@ -287,6 +290,7 @@ impl Expansions {
         }
         // Every other expansion stands.
         self.reused += self.held() as u64;
+        self.replaced.clear();
         for (anew, again) in children {
             if let Some(read) = self.titles_read.as_mut() {
                 read.extend(again.reads().flat_map(titled).cloned());
@@ -313,10 +317,12 @@ impl Expansions {
                     // The changed slides were counted as standing above.
                     self.reused -= slides.len() as u64;
                     if let Some(whole) = self.whole.get_mut(anew.at).and_then(Option::as_mut) {
-                        whole.take(inner, slides, checks, findings);
+                        let before = whole.take(inner, slides, checks, findings);
+                        self.replaced.extend(before);
                     }
                 }
             }
+            self.replaced.append(&mut ran.replaced);
             self.expanded += ran.expanded;
             self.reused += ran.reused;
             self.moved += ran.moved;
@@ -328,20 +334,24 @@ impl Expansions {
 
 impl WholeChild {
     /// Makes `slides`, the changed ones of this section, part of it: it expands to `inner`, and
-    /// `checks` and `findings` are the runs of its findings they change.
+    /// `checks` and `findings` are the runs of its findings they change. Answers the expansions
+    /// they stand in place of.
     fn take(
         &mut self,
         inner: Shared,
         slides: Vec<SlideAnew>,
         checks: Vec<Swap<Diagnostic>>,
         findings: Vec<Swap<Diagnostic>>,
-    ) {
+    ) -> Vec<Arc<KeptExpansion>> {
         self.inner = inner;
         let facts = Arc::make_mut(&mut self.facts);
-        for (at, (path, entry)) in slides {
+        let mut replaced = Vec::with_capacity(slides.len());
+        for (at, slide) in slides {
+            let (_, entry) = &slide;
             facts[at] = entry.facts.clone();
             self.reads_structure |= !entry.reads.is_empty();
-            self.entries[at] = (path, entry);
+            let (_, before) = std::mem::replace(&mut self.entries[at], slide);
+            replaced.push(Arc::new(before));
         }
         let (own, entries) = (&self.own, &self.entries);
         put_runs(&mut self.checks, checks, || {
@@ -352,6 +362,7 @@ impl WholeChild {
             let slides = entries.iter().flat_map(|(_, e)| &e.findings);
             slides.cloned().collect()
         });
+        replaced
     }
 }
 
@@ -394,6 +405,8 @@ impl Registry {
             fresh.push((at, (path.clone(), entry)));
             yield_now().await;
         }
+        // They are copies: `held` holds the entries themselves until its slides are replaced.
+        previous.replaced.clear();
         Some((Shared::from(inner), fresh))
     }
 }
