@@ -153,12 +153,16 @@ impl Words {
     /// Whether `text` is the text the copy was made of: as long, with the same paragraphs, with
     /// runs that look the same as far as both state it, and with a capital wherever the copy marks a
     /// small letter shown as one. A version that knows nothing of the copy alters the older text
-    /// alone, which then stands by itself.
+    /// alone, which then stands by itself. So does a text with an empty paragraph after its first:
+    /// PowerPoint 16.114 takes no copy of it (`testing/powerpoint-probes/binary-ppt`, `old-asides`).
     pub fn agrees(&self, text: &Text) -> bool {
-        let chars = text.chars.strip_suffix(&[0x0D]).unwrap_or(&text.chars);
+        let chars = &text.chars;
         let ends = chars.iter().enumerate().filter(|(_, c)| **c == 0x0D);
         let ends = ends.map(|(at, _)| at).chain([chars.len()]);
         if !ends.eq(self.breaks.iter().copied()) {
+            return false;
+        }
+        if self.breaks.windows(2).any(|ends| ends[1] == ends[0] + 1) {
             return false;
         }
         let capital = |at: &usize| chars.get(*at).copied().and_then(small_of).is_some();
@@ -337,6 +341,23 @@ impl Look {
         Look {
             of_level: true,
             ..self
+        }
+    }
+
+    /// This look over the look `under`, as far as the older format has properties for them.
+    pub(super) fn over(&self, under: &Look) -> Look {
+        Look {
+            bold: self.bold.or(under.bold),
+            italic: self.italic.or(under.italic),
+            size: self.size.or(under.size),
+            raised: self.raised.or(under.raised),
+            underline: self.underline.clone().or_else(|| under.underline.clone()),
+            plain_color: if self.fill.is_empty() {
+                under.plain_color.clone()
+            } else {
+                self.plain_color.clone()
+            },
+            ..Look::default()
         }
     }
 

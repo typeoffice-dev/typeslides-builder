@@ -411,6 +411,9 @@ pub(crate) type Styles = Vec<(u16, Arc<MasterStyle>)>;
 #[derive(Debug, Clone, Default)]
 pub(crate) struct MasterStyle {
     pub levels: Vec<(Para, Chars)>,
+    /// The levels, a bit for each, that a version without the newer copies altered after the copies
+    /// were made (`Copies::mark_altered`).
+    pub altered: u16,
 }
 
 /// Reads a `TxMasterStyleAtom` of text type `instance`.
@@ -443,7 +446,7 @@ pub(crate) fn read_master_style(record: &Record<'_>) -> MasterStyle {
         };
         levels.push((para, chars));
     }
-    MasterStyle { levels }
+    MasterStyle { levels, altered: 0 }
 }
 
 /// The properties of text the document states beneath every style (its `TextPFExceptionAtom` and
@@ -486,6 +489,7 @@ impl Defaults {
                 .iter()
                 .map(|(para, chars)| (self.para.over(para), self.chars.over(chars)))
                 .collect(),
+            altered: style.altered,
         }
     }
 }

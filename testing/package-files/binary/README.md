@@ -16,10 +16,10 @@ Apache-2.0) that `crates/typeslides-pptx/tests/binary.rs` reads:
 | `ppt_with_png_encrypted.ppt` | the same with a picture, password `password` |
 | `57272_corrupted_usereditatom.ppt` | a `Current User` stream that names no user edit, which PowerPoint refuses |
 
-Decks PowerPoint for Mac 16.114 saved in the older format, without the copies newer versions put
-beside their shapes. `testing/powerpoint-probes/binary-ppt/make_decks.py` writes the ones of tables,
-marks, objects and shows; those of transitions and animations state their effects as the probes
-`transitions`, `animation-xml`, `layout-text` and `time-dials` do:
+Decks PowerPoint for Mac 16.114 saved in the older format, all but `copies.ppt` without the copies
+newer versions put beside their shapes. `testing/powerpoint-probes/binary-ppt/make_decks.py` writes the
+ones of tables, marks, objects, shows and copies; those of transitions and animations state their
+effects as the probes `transitions`, `animation-xml`, `layout-text` and `time-dials` do:
 
 | Deck | What it carries |
 | --- | --- |
@@ -36,6 +36,7 @@ marks, objects and shows; those of transitions and animations state their effect
 | `objects.ppt` | embedded objects shown by their picture and as an icon, and a linked one |
 | `shows.ppt` | comments of two authors, custom shows, a kiosk show of some slides, a hidden slide, actions on a click and on the pointer |
 | `window.ppt` | a show in a window with its scroll bar, of a custom show, without narration and animation |
+| `copies.ppt` | texts of placeholders and of text boxes with the newer copies beside them, each with a part of 14.5 points, which the older format rounds: empty paragraphs first, inside and last, spacings, bullets, levels |
 
 `powerpoint/` holds PowerPoint for Mac 16.114's own conversion of each of the first ten decks and of
 the decks it saved (opened and saved as a PPTX): what the conversion is compared with. The name of

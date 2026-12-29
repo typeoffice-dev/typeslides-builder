@@ -150,3 +150,37 @@ fn a_number_is_in_the_font_its_bullet_takes() {
     }
     assert_eq!(number_fonts(&ours), expected);
 }
+
+/// Of each text of the slide `xml`: its letters, how many paragraphs it has, and whether some of it is
+/// of 14.5 points, which the newer copy beside the text holds and the older text rounds to 14.
+fn halves(xml: &str) -> Vec<(String, usize, bool)> {
+    let inside = |xml: &str, end: &str| xml.split(end).next().unwrap().to_string();
+    xml.split("<p:txBody>")
+        .skip(1)
+        .map(|body| {
+            let body = inside(body, "</p:txBody>");
+            let letters = body.split("<a:t>").skip(1).map(|t| inside(t, "</a:t>"));
+            (
+                letters.collect(),
+                paragraphs(&body).len(),
+                body.contains("sz=\"1450\""),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn the_copy_of_a_text_is_taken_where_powerpoint_takes_it() {
+    let (ours, theirs) = conversions("copies");
+    let mut sized = [0, 0];
+    for n in 1..=27 {
+        let name = format!("ppt/slides/slide{n}.xml");
+        let expected = halves(&part(&theirs, &name));
+        assert_eq!(halves(&part(&ours, &name)), expected, "{name}");
+        for (letters, _, taken) in expected {
+            sized[usize::from(taken)] += usize::from(letters.contains("half a point"));
+        }
+    }
+    // Both kinds are among them: the texts left as the older format holds them, and those taken.
+    assert_eq!(sized, [8, 40]);
+}

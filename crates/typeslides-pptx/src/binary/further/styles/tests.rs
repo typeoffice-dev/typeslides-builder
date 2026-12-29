@@ -36,6 +36,7 @@ fn read(records_9: &[Vec<u8>], records_10: &[Vec<u8>]) -> FurtherStyles {
 fn levels(count: usize) -> MasterStyle {
     MasterStyle {
         levels: vec![(Para::default(), Chars::default()); count],
+        ..MasterStyle::default()
     }
 }
 

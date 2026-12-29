@@ -6,7 +6,7 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use super::Placeholder;
-use super::body::{shown_number, text_body, wordart_body};
+use super::body::{shown_number, stands_on_altered, text_body, wordart_body};
 use super::bullets::Bullets;
 use super::escher::{Color, prop};
 use super::font::Fonts;
@@ -570,7 +570,7 @@ fn write_shape(
         s.text
             .as_ref()
             .map(|t| {
-                let words = words.filter(|words| words.agrees(t));
+                let words = words.filter(|words| words.agrees(t) && !stands_on_altered(t, cx));
                 text_body(s, t, words.as_ref(), cx, rels, false)
             })
             .unwrap_or_default()

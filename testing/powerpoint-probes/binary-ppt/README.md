@@ -116,18 +116,18 @@ and the back colour of a pattern; behind a shape without a fill it is the ground
 
 ## What it takes from the copy of a text
 
-From the deck `old-words`. The copy beside a shape holds its text with every letter blanked out.
+From the decks `old-words` and `old-asides`. The copy beside a shape holds its text with every letter
+blanked out.
 
 | Part | Rule |
 | --- | --- |
 | Look of the letters | From the copy where the older text is unaltered: fill, line, effects, highlight, underline, strike, capitals, spacing, half points, the size kerning begins at, the theme's fonts |
 | A frame that shrinks its text | `a:normAutofit` with the sizes and spacings of the copy: the older text holds what the frame left of them |
 | A shape the older format cannot show | Stands there as a picture; its copy holds the whole text |
+| A text with an empty paragraph after its first | The older text alone, in a placeholder and in a text box, whatever size the empty paragraph states: a part of 14.5 points is one of 14. An empty first paragraph, a paragraph of a space and one of a line break leave the copy in use |
+| A text on a level of its master's style that was altered after the copy was made | The older text alone: the titles of eight slides whose masters' titles were changed from 40 to 30 points in the older styles, as a version without the copies changes them |
 
-Two decks were read in which PowerPoint leaves the copies aside and keeps the older text, where the
-reader takes the copies: one whose master had a style altered after the copies were made, and
-`old-fitted`, for a reason not found. A run of 14.5 points in `old-fitted` is one of 14 in PowerPoint
-on the slides that shrink nothing.
+A text that ends in the mark of a paragraph has an empty paragraph more.
 
 ## What it makes of a timeline
 

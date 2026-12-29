@@ -78,6 +78,27 @@ impl LayoutCopy {
             .map_or(&[], |tree| &tree.choice)
     }
 
+    /// The text styles of its placeholders of the text type `ty` ([MS-PPT] 2.13.33 `TextTypeEnum`):
+    /// those of the titles (0) or of the bodies (1).
+    pub fn list_styles(&self, ty: u16) -> impl Iterator<Item = &a::TextListStyle> {
+        let placed = move |shape: &&p::GroupShapeChoiceChoice| {
+            let placeholder = properties(shape).and_then(|(_, placeholder, _)| placeholder);
+            placeholder.is_some_and(|placeholder| {
+                let kind = placeholder.type_.as_ref().map(Value::format);
+                match rect_type(kind.as_deref().unwrap_or("obj")) {
+                    "title" | "ctrTitle" => ty == 0,
+                    "subTitle" | "body" => ty == 1,
+                    _ => false,
+                }
+            })
+        };
+        let shapes = self.shapes().iter().filter(placed).take(PLACES);
+        shapes.filter_map(|shape| match shape {
+            p::GroupShapeChoiceChoice::Sp(shape) => shape.tx_body.as_deref()?.lst_style.as_deref(),
+            _ => None,
+        })
+    }
+
     /// The numbers its shapes hold.
     pub fn numbers(&self) -> Vec<u32> {
         self.shapes()

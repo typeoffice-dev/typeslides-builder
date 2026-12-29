@@ -140,11 +140,45 @@ fn a_text_of_another_length_or_other_paragraphs_was_altered() {
     let words = words(&two).unwrap();
     let text = |chars: &str| older(chars, &[(7, Chars::default())]);
     assert!(words.agrees(&text("one\rtw")));
-    assert!(words.agrees(&text("one\rtw\r")));
+    assert!(!words.agrees(&text("one\rtw\r")));
     assert!(!words.agrees(&text("one\rtwo")));
     assert!(!words.agrees(&text("on\rtwo")));
     assert!(!words.agrees(&text("one tw")));
     assert!(!words.agrees(&text("")));
+}
+
+/// The copy of a text whose first paragraph is empty is taken, that of one with a later empty one is not.
+#[test]
+fn a_text_with_an_empty_paragraph_after_its_first_stands_by_itself() {
+    let taken = |paragraphs: &[&str]| {
+        let copied = paragraphs.iter().map(|text| match text.len() {
+            0 => String::from("<a:p/>"),
+            letters => format!("<a:p>{}</a:p>", run(PLAIN, &" ".repeat(letters))),
+        });
+        let chars = paragraphs.join("\r");
+        let text = older(&chars, &[(chars.len() + 1, Chars::default())]);
+        words(&copied.collect::<String>()).unwrap().agrees(&text)
+    };
+    assert!(taken(&["", "one"]));
+    assert!(taken(&["one", " ", "two"]));
+    for aside in [
+        &["one", "", "two"][..],
+        &["one", ""],
+        &["one", "", ""],
+        &["", "", "one"],
+    ] {
+        assert!(!taken(aside), "{aside:?}");
+    }
+}
+
+/// A text that ends in the mark of a paragraph has an empty one after it.
+#[test]
+fn an_empty_last_paragraph_is_written() {
+    for (chars, paragraphs) in [("one", 1), ("one\r", 2), ("one\r\r", 3), ("", 1), ("\r", 2)] {
+        let text = older(chars, &[(chars.len() + 1, Chars::default())]);
+        let xml = written(&text, None);
+        assert_eq!(xml.matches("<a:p>").count(), paragraphs, "{chars:?}: {xml}");
+    }
 }
 
 #[test]

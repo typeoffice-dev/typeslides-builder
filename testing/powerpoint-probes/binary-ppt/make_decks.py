@@ -818,6 +818,61 @@ def fitted(base):
     return deck
 
 
+def asides(base):
+    """Texts whose looks the older format holds but for one run, so that a copy stands beside each: in placeholders that take their
+    paragraphs' looks from the master and in text boxes, each with one thing stated by its paragraphs."""
+    deck = Deck(base)
+    run = lambda text, more="": f'<a:r><a:rPr lang="en-US"{more}/><a:t>{text}</a:t></a:r>'
+    newer = run("half a point", ' sz="1450"')
+    line = lambda runs, inside="", more="": f'<a:p><a:pPr{more}>{inside}</a:pPr>{runs}</a:p>'
+    points = lambda tag, n: f'<a:{tag}><a:spcPts val="{n}"/></a:{tag}>'
+    share = lambda tag, n: f'<a:{tag}><a:spcPct val="{n}"/></a:{tag}>'
+    none = points("spcBef", 0)
+    empty = "<a:p/>"
+    texts = {
+        "nothing stated": line(run("Plain ") + newer),
+        "kerned from 24": line(run("Plain ") + run("kerned", ' kern="2400"')),
+        "capitals": line(run("Plain ") + run("capitals", ' cap="all"')),
+        "none before": line(run("Plain ") + newer, none),
+        "12 points before": line(run("Plain ") + newer, points("spcBef", 1200)),
+        "20 % before": line(run("Plain ") + newer, share("spcBef", 20000)),
+        "none before, 6 points after": line(run("Plain ") + newer, none + points("spcAft", 600)),
+        "none before, 50 % after": line(run("Plain ") + newer, none + share("spcAft", 50000)),
+        "none before, lines of 80 %": line(run("Plain ") + newer, share("lnSpc", 80000) + none),
+        "none before, lines of 30 points": line(run("Plain ") + newer, points("lnSpc", 3000) + none),
+        "none before, words not broken": line(run("Plain ") + newer, none, ' latinLnBrk="0" hangingPunct="0"'),
+        "none before, no bullet": line(run("Plain ") + newer, none + "<a:buNone/>"),
+        "none before, another bullet": line(run("Plain ") + newer, none + '<a:buFont typeface="Arial"/><a:buChar char="-"/>'),
+        "none before, centred": line(run("Plain ") + newer, none, ' algn="ctr"'),
+        "none before, level 2": line(run("Plain ") + newer, none, ' lvl="1"'),
+        "none before, two paragraphs": line(run("Plain"), none) + line(run("Plain ") + newer, none),
+        "none before, an empty paragraph": line(run("Plain"), none) + f"<a:p><a:pPr>{none}</a:pPr></a:p>" + line(run("Plain ") + newer, none),
+        "two paragraphs": line(run("Plain")) + line(run("Plain ") + newer),
+        "none before, one of 24 points": line(run("Plain ", ' sz="2400"') + newer, none),
+        "an empty paragraph first": empty + line(run("Plain ") + newer),
+        "an empty paragraph last": line(run("Plain ") + newer) + empty,
+        "two empty paragraphs last": line(run("Plain ") + newer) + empty * 2,
+        "an empty paragraph of a size": line(run("Plain ") + newer) + '<a:p><a:endParaRPr lang="en-US" sz="1800"/></a:p>' + line(run("Plain")),
+        "a paragraph of a space": line(run("Plain ") + newer) + line(run(" ")) + line(run("Plain")),
+        "a paragraph of a line break": line(run("Plain ") + newer) + line("<a:br/>") + line(run("Plain")),
+        "none before, four levels": "".join(line(run(f"Level {n + 1} ") + (newer if n == 3 else ""), none, f' lvl="{n}"') for n in range(4)),
+    }
+    held = lambda text: (
+        '<p:sp><p:nvSpPr><p:cNvPr id="4" name="Content 3"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/>'
+        f'<p:txBody><a:bodyPr><a:noAutofit/></a:bodyPr><a:lstStyle/>{text}</p:txBody></p:sp>'
+    )
+    box = lambda i, text: (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{i}" name="Box {i}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm(250_000 + (i - 10) % 6 * 1_950_000, 1_500_000 + (i - 10) // 6 * 1_000_000, 1_850_000, 900_000)}'
+        f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>{text}</p:txBody></p:sp>'
+    )
+    deck.layout = "../slideLayouts/slideLayout1.xml"
+    for heading, text in texts.items():
+        deck.slide(title(heading) + held(text))
+    deck.layout = "../slideLayouts/slideLayout2.xml"
+    deck.slide(title("In text boxes") + "".join(box(10 + i, text) for i, text in enumerate(texts.values())))
+    return deck
+
+
 def settings(base):
     """What a presentation is set to beside what it shows: names of slides, the locks and the black and white modes of
     shapes, headers and footers of masters, guides and the grid, what is printed, tags, and what is said about the file."""
@@ -1098,6 +1153,7 @@ def main():
     faces(base).write(out / "old-faces.pptx")
     cast(base).write(out / "old-cast.pptx")
     fitted(base).write(out / "old-fitted.pptx")
+    asides(base).write(out / "old-asides.pptx")
     settings(base).write(out / "old-settings.pptx")
     shades(base).write(out / "old-shades.pptx")
     bullets(base).write(out / "old-bullets.pptx")

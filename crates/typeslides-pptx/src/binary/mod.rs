@@ -443,6 +443,7 @@ pub(crate) fn convert(
             if let Some(of) = of
                 && let Some(copy) = copied.next()
             {
+                copies.mark_altered(&container, Some(&copy), &mut styles);
                 composites.push((
                     copy,
                     Composite {
@@ -455,6 +456,7 @@ pub(crate) fn convert(
                 ));
                 continue;
             }
+            copies.mark_altered(&container, None, &mut styles);
             let number = masters.len() + 1;
             written.insert(e.persist, master_part(number));
             masters.push(Master {

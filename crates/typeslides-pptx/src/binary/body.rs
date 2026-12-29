@@ -449,14 +449,32 @@ fn whole_level(cx: &Context<'_>, ty: u32, i: usize) -> (Para, Chars) {
             .and_then(|st| st.levels.get(i).cloned())
             .unwrap_or_default()
     };
-    match ty {
-        5..=8 => {
-            let (base_para, base_chars) = level(if ty == 6 { 0 } else { 1 });
+    match whole_type(ty) {
+        whole if whole != ty => {
+            let (base_para, base_chars) = level(whole);
             let (para, chars) = level(ty);
             (base_para.over(&para), base_chars.over(&chars))
         }
         _ => level(ty),
     }
+}
+
+/// The text type whose master style the one of `ty` states its changes over: the title's for a
+/// centre title, the body's for a centre or partial body, else its own.
+fn whole_type(ty: u32) -> u32 {
+    match ty {
+        6 => 0,
+        5 | 7 | 8 => 1,
+        whole => whole,
+    }
+}
+
+/// Whether a paragraph of `t` stands on a level of its master's style that was altered after the
+/// newer copies were made ([`MasterStyle::altered`]).
+pub(crate) fn stands_on_altered(t: &Text, cx: &Context<'_>) -> bool {
+    let altered = master_style(cx, whole_type(t.text_type)).map_or(0, |style| style.altered);
+    let on = |level: u16| altered.checked_shr(u32::from(level)).unwrap_or(0) & 1 == 1;
+    altered != 0 && (t.paras.is_empty() && on(0) || t.paras.iter().any(|run| on(run.level)))
 }
 
 /// The text style of the slide's layout placeholder a slide's placeholder takes: the one of its
@@ -535,7 +553,7 @@ fn placeholder_style(s: &Shape, t: &Text, cx: &Context<'_>) -> Option<MasterStyl
             (para, chars)
         })
         .collect();
-    Some(MasterStyle { levels })
+    Some(MasterStyle { levels, altered: 0 })
 }
 
 /// The type of the texts of shapes that are no placeholder ([MS-PPT] 2.13.33 `Tx_TYPE_OTHER`).
@@ -593,9 +611,6 @@ pub(crate) fn text_body(
     let mut text: Vec<u16> = t.chars.clone();
     if let Some(words) = words {
         words.restore_small(&mut text);
-    }
-    if text.last() == Some(&0x0D) {
-        text.pop();
     }
     let paragraphs: Vec<&[u16]> = text.split(|c| *c == 0x0D).collect();
     // Where each character run ends, so finding a character's run is a search, not a walk.

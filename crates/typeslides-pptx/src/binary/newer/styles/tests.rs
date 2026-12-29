@@ -1,10 +1,13 @@
 use super::*;
+use crate::binary::body::stands_on_altered;
 use crate::binary::body::style_levels;
 use crate::binary::levels::further_levels;
-use crate::binary::newer::tests::{MAIN, copy};
+use crate::binary::newer::tests::{MAIN, copy, with_copy};
 use crate::binary::record::kind;
-use crate::binary::test_records::{Listed, atom};
-use crate::binary::text::{Chars, MasterStyle, Para, TextColor};
+use crate::binary::sheet::Shape;
+use crate::binary::test_records::{Listed, atom, container, record};
+use crate::binary::text::{Chars, MasterStyle, Para, Run, Text, TextColor};
+use crate::binary::xml::{Context, Rels, shape_numbers, write_shapes};
 use typeslides_model::resolve::body_style_levels;
 
 const SHADOW: &str = "<a:effectLst><a:outerShdw blurRad=\"38100\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:outerShdw></a:effectLst>";
@@ -36,6 +39,7 @@ fn written(looks: &[Look]) -> String {
     };
     let style = MasterStyle {
         levels: vec![(Para::default(), letters); 2],
+        ..MasterStyle::default()
     };
     let listed = Listed::default();
     style_levels(
@@ -83,6 +87,159 @@ fn a_level_that_looks_otherwise_was_altered() {
     assert_eq!(written(styles.looks(0)), written(&[]));
 }
 
+/// A level of a style whose letters are of `size` hundredths of a point.
+fn sized(n: u8, size: u16) -> String {
+    format!("<a:lvl{n}pPr><a:defRPr sz=\"{size}\"/></a:lvl{n}pPr>")
+}
+
+/// A master whose copy states titles of 40 points and bodies of 28 and 24, merged with a slide layout
+/// of titles of 60 points and bodies of 32.
+fn merged() -> Vec<u8> {
+    let styles = format!(
+        "<p:txStyles {MAIN}><p:titleStyle>{}</p:titleStyle><p:bodyStyle>{}{}</p:bodyStyle></p:txStyles>",
+        sized(1, 4000),
+        sized(1, 2800),
+        sized(2, 2400)
+    );
+    let placeholder = |kind: &str, size: u16| {
+        format!(
+            "<p:sp><p:nvSpPr><p:cNvPr id=\"2\" name=\"\"/><p:cNvSpPr/><p:nvPr><p:ph type=\"{kind}\"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle>{}</a:lstStyle><a:p/></p:txBody></p:sp>",
+            sized(1, size)
+        )
+    };
+    let layout = format!(
+        "<p:sldLayout {MAIN}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{}{}</p:spTree></p:cSld></p:sldLayout>",
+        placeholder("ctrTitle", 6000),
+        placeholder("subTitle", 3200)
+    );
+    container(
+        kind::MAIN_MASTER,
+        &[
+            atom(kind::TEXT_STYLES, &copy("slideMaster", &styles, &[], &[])),
+            record(
+                0,
+                0,
+                kind::CONTENT_MASTER_INFO,
+                &copy("slideLayout", &layout, &[], &[]),
+            ),
+        ],
+    )
+}
+
+/// The older styles of the titles, the bodies and the notes, of levels of the sizes `title`, `body`
+/// and 12 points, with the levels marked that the copies of [`merged`] were not made of.
+fn marked(with_layout: bool, title: u16, body: [u16; 2]) -> Styles {
+    let style = |sizes: &[u16]| {
+        let level = |size: &u16| {
+            let letters = Chars {
+                size: Some(*size),
+                ..Chars::default()
+            };
+            (Para::default(), letters)
+        };
+        Arc::new(MasterStyle {
+            levels: sizes.iter().map(level).collect(),
+            ..MasterStyle::default()
+        })
+    };
+    let mut styles = vec![(0, style(&[title])), (1, style(&body)), (2, style(&[12]))];
+    let bytes = merged();
+    let page = Record::read(&bytes).unwrap().0;
+    let copies = Copies::default();
+    let layouts = copies.layouts(&page).0;
+    copies.mark_altered(&page, layouts.first().filter(|_| with_layout), &mut styles);
+    styles
+}
+
+#[test]
+fn a_level_neither_the_copy_nor_the_layout_states_is_marked() {
+    for (with_layout, title, body, expected) in [
+        (false, 40, [28, 24], [0, 0, 0]),
+        (false, 30, [28, 20], [1, 2, 0]),
+        (false, 60, [32, 24], [1, 1, 0]),
+        (true, 60, [32, 24], [0, 0, 0]),
+        (true, 40, [28, 24], [0, 0, 0]),
+        (true, 30, [32, 20], [1, 2, 0]),
+    ] {
+        let marks: Vec<u16> = (marked(with_layout, title, body).iter())
+            .map(|(_, style)| style.altered)
+            .collect();
+        assert_eq!(marks, expected, "{with_layout} {title} {body:?}");
+    }
+}
+
+#[test]
+fn a_text_stands_on_an_altered_level_by_any_of_its_paragraphs() {
+    let styles = marked(false, 30, [28, 20]);
+    let listed = Listed::default();
+    let cx = Context {
+        styles: &styles,
+        ..listed.context(1 << 20)
+    };
+    let stands = |text_type: u32, levels: &[u16]| {
+        let paragraph = |level: &u16| Run {
+            count: 4,
+            level: *level,
+            props: Para::default(),
+        };
+        let text = Text {
+            text_type,
+            chars: vec![0x61; 3],
+            paras: levels.iter().map(paragraph).collect(),
+            ..Text::default()
+        };
+        stands_on_altered(&text, &cx)
+    };
+    // A title, and a centre title over the same level.
+    assert!(stands(0, &[0]) && stands(6, &[0]) && stands(0, &[]));
+    // A body and a half one, whose second level is the altered one.
+    assert!(!stands(1, &[0]) && !stands(1, &[]) && !stands(1, &[2]));
+    assert!(stands(1, &[0, 1]) && stands(7, &[1]));
+    // Notes, and a level no style has.
+    assert!(!stands(2, &[0]) && !stands(0, &[40]));
+}
+
+#[test]
+fn a_text_whose_style_was_altered_takes_nothing_from_its_copy() {
+    let xml = format!(
+        "<p:sp {MAIN}><p:nvSpPr><p:cNvPr id=\"7\" name=\"\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:p><a:r><a:rPr spc=\"300\"/><a:t>     </a:t></a:r></a:p></p:txBody></p:sp>"
+    );
+    let shapes = [Shape {
+        spid: 7,
+        shape_type: 202,
+        rect: [1, 2, 3, 4],
+        props: with_copy(&copy("shapeXml", &xml, &[], &[])),
+        text: Some(Arc::new(Text {
+            text_type: 4,
+            chars: "older".encode_utf16().collect(),
+            ..Text::default()
+        })),
+        ..Shape::default()
+    }];
+    let written = |altered: u16| {
+        let style = MasterStyle {
+            levels: vec![(Para::default(), Chars::default())],
+            altered,
+        };
+        let styles = [(4, Arc::new(style))];
+        let listed = Listed::default();
+        let cx = Context {
+            styles: &styles,
+            ..listed.context(1 << 20)
+        };
+        let mut out = String::new();
+        let mut numbers = shape_numbers(&shapes);
+        write_shapes(&mut out, &shapes, &cx, &mut Rels::default(), &mut numbers);
+        out
+    };
+    let (taken, left) = (written(0), written(1));
+    assert!(
+        taken.contains("older") && taken.contains(" spc=\"300\""),
+        "{taken}"
+    );
+    assert!(left.contains("older") && !left.contains(" spc="), "{left}");
+}
+
 #[test]
 fn a_copy_that_holds_no_text_styles_is_not_read() {
     assert!(read("<p:txStyles").is_none());
@@ -101,6 +258,7 @@ fn further(looks: &StyleLooks, ty: u16) -> String {
     };
     let style = MasterStyle {
         levels: vec![(para, Chars::default())],
+        ..MasterStyle::default()
     };
     let listed = Listed::default();
     further_levels(

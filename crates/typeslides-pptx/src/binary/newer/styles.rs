@@ -5,14 +5,18 @@
 //! does those of a text: what the older style states stands by its value, the rest by the copy. The
 //! levels the older format has none for are the copy's.
 
+use std::sync::Arc;
+
 use typecore_model::schema::a;
 use typeslides_model::read_part;
 use typeslides_model::schema::p;
 
 use super::Copies;
+use super::pages::LayoutCopy;
 use super::words::{LOOK, Look, fragment};
 use crate::binary::levels::{Deep, Deeper};
-use crate::binary::record::Record;
+use crate::binary::record::{Record, kind};
+use crate::binary::text::Styles;
 use crate::binary::xml::Rels;
 
 /// How the levels of the texts of a master look.
@@ -91,6 +95,63 @@ impl Copies {
             other: read(styles.other_style)?,
         })
     }
+
+    /// Marks the levels of `styles`, those of the master `page`, whose letters look otherwise than
+    /// the copy of the styles says. A version that knows nothing of the copies altered them, and
+    /// PowerPoint 16.114 then takes no copy of a text that stands on such a level. A master that is
+    /// the slide layout `layout` merged with its master may look as any placeholder of the layout does.
+    pub fn mark_altered(
+        &self,
+        page: &Record<'_>,
+        layout: Option<&LayoutCopy>,
+        styles: &mut Styles,
+    ) {
+        let Some(copy) = page
+            .child(kind::TEXT_STYLES)
+            .and_then(|atom| self.open(atom.data))
+            .and_then(|opened| {
+                read_part::<p::SlideMasterTextStyles>(opened.main("/slideMaster")?.1).ok()
+            })
+        else {
+            return;
+        };
+        for (ty, style) in styles {
+            let list = match ty {
+                0 => &copy.title_style,
+                1 => &copy.body_style,
+                4 => &copy.other_style,
+                _ => continue,
+            };
+            let Some(looks) = list.as_deref().map(letters) else {
+                continue;
+            };
+            let placed = || {
+                layout
+                    .into_iter()
+                    .flat_map(|layout| layout.list_styles(*ty))
+            };
+            let altered = |n: usize| {
+                let own = &style.levels[n].1;
+                let stands = |look: &Look| look.stands_for(own);
+                !stands(&looks[n])
+                    && !placed().any(|list| stands(&letters(list)[n].over(&looks[n])))
+            };
+            let altered = (0..style.levels.len().min(looks.len()))
+                .filter(|n| altered(*n))
+                .fold(0, |marks, n| marks | 1 << n);
+            if altered != 0 {
+                Arc::make_mut(style).altered = altered;
+            }
+        }
+    }
+}
+
+/// How the letters of each level of `list` look; a level that takes too much says nothing.
+fn letters(list: &a::TextListStyle) -> [Look; 9] {
+    levels(list).map(|level| {
+        let letters = level.and_then(|level| level.def_r_pr.as_deref());
+        Look::of(letters, false, &mut Some).unwrap_or_default()
+    })
 }
 
 /// The nine levels of `list`.

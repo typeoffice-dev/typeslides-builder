@@ -500,7 +500,7 @@ fn a_merged_layout_keeps_only_the_shapes_the_master_does_not_hold() {
 }
 
 /// Properties that state the copy `data`.
-fn with_copy(data: &[u8]) -> Props {
+pub(super) fn with_copy(data: &[u8]) -> Props {
     let mut table = (0x8000 | prop::NEWER_COPY).to_le_bytes().to_vec();
     table.extend(u32::try_from(data.len()).unwrap().to_le_bytes());
     table.extend(data);
