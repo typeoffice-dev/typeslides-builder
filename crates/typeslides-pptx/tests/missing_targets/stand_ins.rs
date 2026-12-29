@@ -7,26 +7,27 @@ use super::{Change, SHOWS, SLIDE, changed, dangling, deck, on_the_slide, text, w
 use crate::package_files::edited;
 
 /// A choice that holds nothing but ink the package lacks.
-const LOST_INK: &str = concat!(
+pub(super) const LOST_INK: &str = concat!(
     "<mc:Choice xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" Requires=\"p14\">",
     "<p:contentPart p14:bwMode=\"auto\" r:id=\"rIdInk\"><p14:nvContentPartPr>",
     "<p14:cNvPr id=\"95\" name=\"Lost ink\"/><p14:cNvContentPartPr/><p14:nvPr/></p14:nvContentPartPr>",
     "<p14:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"9\" cy=\"9\"/></p14:xfrm></p:contentPart></mc:Choice>",
 );
 
-const COMPATIBILITY: &str =
+pub(super) const COMPATIBILITY: &str =
     "xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"";
 
-const STAND_IN: &str = concat!(
+pub(super) const STAND_IN: &str = concat!(
     "<p:sp><p:nvSpPr><p:cNvPr id=\"97\" name=\"Stands in\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>",
     "<p:spPr/></p:sp>",
 );
 
 /// Lost ink with `held` in its place for an application that cannot show it. What it holds takes
-/// the prefix `x` for a namespace of its own.
+/// the prefix `x` for a namespace of its own. The tags around it name what the package lacks too.
 fn ink_or(held: &str) -> String {
+    let names = "r:id=\"rIdNone\"";
     format!(
-        "<mc:AlternateContent {COMPATIBILITY}>{LOST_INK}<mc:Fallback xmlns=\"\" xmlns:x=\"urn:around\">{held}</mc:Fallback></mc:AlternateContent>"
+        "<mc:AlternateContent {COMPATIBILITY} {names}>{LOST_INK}<mc:Fallback xmlns=\"\" xmlns:x=\"urn:around\" {names}>{held}</mc:Fallback></mc:AlternateContent>"
     )
 }
 
@@ -34,6 +35,7 @@ fn ink_or(held: &str) -> String {
 fn what_stands_in_for_lost_content_reads_whatever_it_declares_and_names() {
     let declared = STAND_IN.replacen("<p:sp>", &format!("<p:sp {COMPATIBILITY}>"), 1);
     let mark = "<x:mark r:embed=\"rIdMark\" xmlns:x=\"urn:example\" of=\"1\"/>";
+    let commented = mark.replace("/>", "><!-- <x:in r:id=\"rIdNone\"/> --></x:mark>");
     for held in [
         STAND_IN.to_string(),
         declared,
@@ -41,6 +43,8 @@ fn what_stands_in_for_lost_content_reads_whatever_it_declares_and_names() {
         ink_or(STAND_IN),
         // An element whose first attribute names what the package lacks as well.
         format!("{mark}{STAND_IN}"),
+        // A comment that reads like such an element.
+        format!("{commented}{STAND_IN}"),
         ink_or(&format!("{mark}{STAND_IN}")),
     ] {
         let ends = format!("{}</p:spTree>", ink_or(&held));
@@ -54,7 +58,7 @@ fn what_stands_in_for_lost_content_reads_whatever_it_declares_and_names() {
         let xml = text(&package, SLIDE);
         assert!(!xml.contains("AlternateContent"), "{xml}");
         let marks: Vec<&str> = xml.split('<').filter(|t| t.starts_with("x:mark")).collect();
-        assert_eq!(marks.len(), usize::from(held.contains(mark)), "{xml}");
+        assert_eq!(marks.len(), usize::from(held.contains("<x:mark ")), "{xml}");
         for mark in marks {
             assert!(
                 !mark.contains("r:embed") && mark.contains("of=\"1\""),

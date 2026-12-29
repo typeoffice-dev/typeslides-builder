@@ -179,7 +179,7 @@ impl Held<'_> {
         if named.iter().all(|r| judge(r, true) == Verdict::Stays) {
             return Ok(None);
         }
-        let kept = match cut(&xml, of, &named, &judge, AGAIN_BYTES - *again) {
+        let kept = match cut(&xml, of, &judge, AGAIN_BYTES - *again) {
             Ok(kept) => kept,
             Err(ReadFailure::TooLarge) => return Err(past_bound(name)),
             Err(ReadFailure::Malformed | ReadFailure::TooDeep) => return Ok(None),

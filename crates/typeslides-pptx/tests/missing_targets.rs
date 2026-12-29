@@ -2,12 +2,15 @@
 //! reference of the deck read names something the deck holds. PowerPoint 16.114's own answers to the
 //! same decks: `testing/powerpoint-probes/missing-targets`.
 
+mod any_tree;
 mod stand_ins;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
+use quick_xml::Reader;
+use quick_xml::events::Event;
 use typecore_model::relationship::{ProductTarget, RelTarget, Relationship};
 use typeslides_pptx::{Content, Disassembled, Package, assemble, disassemble, read, write};
 
@@ -195,19 +198,24 @@ fn text(package: &Package, name: &str) -> String {
     }
 }
 
-/// Each `r:` attribute of `xml` as its element, its name and its value.
+/// Each `r:` attribute of the tags of `xml` as its element, its name and its value.
 fn references(xml: &str) -> Vec<(String, String, String)> {
+    let mut reader = Reader::from_str(xml);
     let mut out = Vec::new();
-    for tag in xml.split('<').skip(1) {
-        let tag = tag.split('>').next().unwrap_or_default();
-        let element = tag.split([' ', '/']).next().unwrap_or_default();
-        for attribute in tag.split(" r:").skip(1) {
-            let (name, value) = attribute.split_once("=\"").expect("an attribute");
-            let value = value.split('"').next().unwrap_or_default();
-            out.push((element.to_string(), name.to_string(), value.to_string()));
+    loop {
+        let tag = match reader.read_event().unwrap() {
+            Event::Start(tag) | Event::Empty(tag) => tag,
+            Event::Eof => return out,
+            _ => continue,
+        };
+        for attribute in tag.attributes() {
+            let attribute = attribute.unwrap();
+            if let Some(name) = attribute.key.as_ref().strip_prefix("r:") {
+                let element = tag.name().as_ref().to_string();
+                out.push((element, name.to_string(), attribute.value.to_string()));
+            }
         }
     }
-    out
 }
 
 /// The references of `package` that name no relationship of their part, and the relationships that

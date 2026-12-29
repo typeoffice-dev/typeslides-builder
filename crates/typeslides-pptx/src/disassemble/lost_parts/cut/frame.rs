@@ -15,18 +15,21 @@ const CARRIERS: &[(&str, &[&str])] = &[
 ];
 
 /// A piece of the XML that goes, and what stands in its place.
-pub(super) struct Cut {
+#[derive(Default)]
+pub(super) struct Cut<'x> {
     pub(super) from: usize,
     pub(super) to: usize,
     pub(super) with: String,
+    /// The value of the reference it is, for one that goes out of its element.
+    pub(super) reference: Option<&'x str>,
 }
 
-impl Cut {
+impl Cut<'_> {
     pub(super) fn out(from: usize, to: usize) -> Self {
         Cut {
             from,
             to,
-            with: String::new(),
+            ..Cut::default()
         }
     }
 }
@@ -84,9 +87,9 @@ pub(super) struct Declaration {
 /// An element whose end is not read yet.
 pub(super) struct Frame<'x> {
     pub(super) name: &'x str,
-    /// Where its start tag begins, and where that ends.
+    /// Where its start tag begins: for a branch that takes the place of the element around it, where
+    /// that of the element does.
     pub(super) start: usize,
-    pub(super) inner: usize,
     pub(super) what: What,
     /// The field that holds it of the element around it.
     pub(super) field: Option<&'static FieldBinding>,
@@ -106,7 +109,7 @@ pub(super) struct Frame<'x> {
     /// It names what is lost itself.
     pub(super) lost: bool,
     pub(super) called: Option<Called>,
-    /// How many cuts and lines there were before it.
+    /// How many cuts there were before `start`, and lines before it.
     pub(super) cuts: usize,
     pub(super) lines: usize,
 }

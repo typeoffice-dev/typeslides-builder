@@ -10,7 +10,6 @@
 mod frame;
 
 use std::borrow::Cow;
-use std::collections::HashSet;
 
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
@@ -18,7 +17,7 @@ use typecore_ooxml::{FieldBinding, FieldKind, ReadFailure, TypeBinding, attribut
 use typeslides_model::schema::PRESENTATION_EXTENSIONS;
 
 use self::frame::{Branches, Called, Cause, Cut, Declaration, Frame, Held, What};
-use super::super::reading::Reference;
+use super::super::reading::{Reference, references};
 
 /// What becomes of a reference.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,23 +68,20 @@ pub(super) fn shown(text: &str, most: usize) -> String {
     text.chars().take(most).collect()
 }
 
-/// `xml`, whose root element is of `root`'s type, without what `judge` says goes of its
-/// `references` and without what is nothing then. `judge` is told whether the schema requires the
-/// reference. The namespace declarations written again take no more than `room` bytes: refused past
-/// that, as XML that does not parse is.
+/// `xml`, whose root element is of `root`'s type, without what `judge` says goes of its references
+/// and without what is nothing then. `judge` is told whether the schema requires the reference. The
+/// namespace declarations written again take no more than `room` bytes: refused past that, as XML
+/// that does not parse is.
 pub(super) fn cut(
     xml: &str,
     root: TypeBinding,
-    references: &[Reference<'_>],
     judge: &dyn Fn(&Reference<'_>, bool) -> Verdict,
     room: usize,
 ) -> Result<Kept, ReadFailure> {
     let mut walk = Walk {
         xml,
         root,
-        references,
         judge,
-        next: 0,
         stack: Vec::new(),
         cuts: Vec::new(),
         lines: Vec::new(),
@@ -119,17 +115,13 @@ pub(super) fn cut(
         again,
         ..
     } = walk;
-    // An element is cut from its `<` on, a reference from the white space before it, and nothing
-    // where a declaration is written.
-    let out = cuts.iter().filter(|cut| cut.to > cut.from);
-    let from: HashSet<usize> = out.map(|cut| cut.from).collect();
-    let alone = references.iter().filter(|r| from.contains(&r.start));
-    let alone = alone.map(|r| r.value.to_string()).collect();
     let mut out = String::with_capacity(xml.len());
+    let mut alone = Vec::new();
     let mut at = 0;
     for cut in cuts {
-        out.push_str(&xml[at..cut.from]);
+        out.push_str(xml.get(at..cut.from).ok_or(ReadFailure::Malformed)?);
         out.push_str(&cut.with);
+        alone.extend(cut.reference.map(str::to_owned));
         at = cut.to;
     }
     out.push_str(&xml[at..]);
@@ -145,12 +137,10 @@ pub(super) fn cut(
 struct Walk<'x, 'j> {
     xml: &'x str,
     root: TypeBinding,
-    references: &'j [Reference<'x>],
     judge: &'j dyn Fn(&Reference<'_>, bool) -> Verdict,
-    /// The first reference no tag was read of.
-    next: usize,
     stack: Vec<Frame<'x>>,
-    cuts: Vec<Cut>,
+    /// What goes, one after another: none begins before the end of the one before.
+    cuts: Vec<Cut<'x>>,
     lines: Vec<String>,
     silent: Vec<String>,
     /// The bytes of the declarations written again so far.
@@ -166,7 +156,6 @@ impl<'x> Walk<'x, '_> {
         let mut frame = Frame {
             name,
             start,
-            inner: end,
             what,
             field,
             bare: true,
@@ -193,9 +182,6 @@ impl<'x> Walk<'x, '_> {
             frame.bare = false;
             frame.holder |= key == "uri";
         }
-        if !self.gives_place(&mut frame) {
-            self.declare(&frame, name_end);
-        }
         self.name(tag, name);
         if name == "p:custShow" {
             frame.called = attribute(tag, "name").map(|name| Called {
@@ -204,13 +190,17 @@ impl<'x> Walk<'x, '_> {
                 silent: false,
             });
         }
-        self.judged(&mut frame, end);
+        // The tag of a branch that takes the place of the element around goes, whatever it states.
+        if !self.takes_place(&mut frame, end) {
+            self.declare(&frame, name_end);
+            self.judged(&mut frame, start, end);
+        }
         self.stack.push(frame);
     }
 
-    /// Gives the place of the `mc:AlternateContent` around to what the branch `frame` opening here
-    /// holds, where it is the fallback and no choice is left. Whether it does.
-    fn gives_place(&mut self, frame: &mut Frame<'x>) -> bool {
+    /// Gives the place of the `mc:AlternateContent` around to what the branch `frame` holds, whose
+    /// start tag ends at `end`, where it is the fallback and no choice is left. Whether it does.
+    fn takes_place(&mut self, frame: &mut Frame<'x>, end: usize) -> bool {
         let Some(around) = self.stack.last_mut() else {
             return false;
         };
@@ -223,8 +213,9 @@ impl<'x> Walk<'x, '_> {
         }
         around.gives_place = true;
         frame.gives_place = true;
-        self.cuts.truncate(around.cuts);
-        self.cuts.push(Cut::out(around.start, frame.inner));
+        (frame.start, frame.cuts) = (around.start, around.cuts);
+        self.cuts.truncate(frame.cuts);
+        self.cuts.push(Cut::out(frame.start, end));
         true
     }
 
@@ -244,9 +235,8 @@ impl<'x> Walk<'x, '_> {
         if !with.is_empty() {
             self.again += with.len();
             self.cuts.push(Cut {
-                from: name_end,
-                to: name_end,
                 with,
+                ..Cut::out(name_end, name_end)
             });
         }
     }
@@ -292,24 +282,26 @@ impl<'x> Walk<'x, '_> {
         }
     }
 
-    /// Judges the references of the start tag of `frame`, which ends at `end`.
-    fn judged(&mut self, frame: &mut Frame<'x>, end: usize) {
+    /// Judges the references of the start tag of `frame`, which stands from `start` to `end`.
+    fn judged(&mut self, frame: &mut Frame<'x>, start: usize, end: usize) {
         // The file a shape plays is named twice, and goes as one.
         let with_file = frame.name == MEDIA
             && self
                 .shape()
                 .and_then(|at| self.stack[at].called.as_ref())
                 .is_some_and(|shape| shape.silent);
-        while let Some(reference) = self.references.get(self.next).filter(|r| r.start < end) {
-            self.next += 1;
+        for reference in references(&self.xml[start..end]) {
             let required = frame.name == MEDIA
                 || matches!(&frame.what, What::Typed(t) if t.fields.iter().any(|f| {
                     f.required && f.kind == FieldKind::Attribute && f.xml == reference.name
                 }));
-            match (self.judge)(reference, required) {
+            match (self.judge)(&reference, required) {
                 Verdict::Stays => {}
                 Verdict::Goes(names) => {
-                    self.cuts.push(Cut::out(reference.start, reference.end));
+                    self.cuts.push(Cut {
+                        reference: Some(reference.value),
+                        ..Cut::out(start + reference.start, start + reference.end)
+                    });
                     if let Some(names) = names {
                         let of = self.of();
                         self.lines.push(format!(

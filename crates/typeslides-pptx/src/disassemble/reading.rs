@@ -879,10 +879,19 @@ pub(super) struct Reference<'x> {
     pub(super) value: &'x str,
 }
 
-/// The `r:` attributes of the start tags of `xml`, in document order, found in one pass: text
-/// between tags and the values of other attributes are skipped, never searched again.
+/// What begins with `<` and holds no tag, and how each ends: comments, character data and
+/// processing instructions.
+const TAGLESS: [(&str, &str); 3] = [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")];
+
+/// The `r:` attributes of the start tags of `xml`, in document order, found in one pass: what
+/// stands between tags and the values of other attributes are skipped, never searched again.
 pub(super) fn references(xml: &str) -> Vec<Reference<'_>> {
     let bytes = xml.as_bytes();
+    // Where what stands before `at` ends, white space left out.
+    let ends = |at: usize| {
+        let last = bytes[..at].iter().rposition(|b| !b.is_ascii_whitespace());
+        last.map_or(0, |last| last + 1)
+    };
     let mut out = Vec::new();
     let mut in_tag = false;
     let mut tag = 0;
@@ -890,6 +899,15 @@ pub(super) fn references(xml: &str) -> Vec<Reference<'_>> {
     while i < bytes.len() {
         match bytes[i] {
             b'<' => {
+                let tagless = TAGLESS.iter().find(|(open, _)| xml[i..].starts_with(open));
+                if let Some((open, close)) = tagless {
+                    let from = i + open.len();
+                    let Some(len) = xml[from..].find(close) else {
+                        break;
+                    };
+                    i = from + len + close.len();
+                    continue;
+                }
                 in_tag = true;
                 tag = i + 1;
             }
@@ -900,23 +918,24 @@ pub(super) fn references(xml: &str) -> Vec<Reference<'_>> {
                     break;
                 };
                 let end = i + 1 + len;
-                let eq = i.checked_sub(1).filter(|e| bytes[*e] == b'=');
+                let eq = ends(i).checked_sub(1).filter(|e| bytes[*e] == b'=');
                 if let Some(eq) = eq {
+                    let name = ends(eq);
                     // The name runs back to the white space before it; the scan stops at a
                     // quote or `<` too, so it never walks into an earlier value.
-                    let before = bytes[..eq]
+                    let before = bytes[..name]
                         .iter()
                         .rposition(|b| b.is_ascii_whitespace() || matches!(b, b'"' | b'\'' | b'<'));
                     if let Some(w) = before
                         && bytes[w].is_ascii_whitespace()
-                        && bytes[w + 1..eq].starts_with(b"r:")
+                        && bytes[w + 1..name].starts_with(b"r:")
                     {
                         let element = xml[tag..].split(|c: char| c.is_ascii_whitespace()).next();
                         out.push(Reference {
                             start: w,
                             end: end + 1,
                             element: element.unwrap_or_default(),
-                            name: &xml[w + 1..eq],
+                            name: &xml[w + 1..name],
                             value: &xml[i + 1..end],
                         });
                     }
@@ -954,6 +973,22 @@ mod tests {
         }
         xml.push_str("</p:sld>");
         xml
+    }
+
+    #[test]
+    fn a_reference_stands_in_a_start_tag_white_space_around_its_equals_sign_or_not() {
+        let xml = "<?m <a r:id=\"1\"?><!-- <a r:id=\"2\"> ' --><p:a b='>' r:id\n=\t\"3\"><![CDATA[<a r:id=\"4\">]]> r:id=\"5\"</p:a><p:c d = 'r:id=\"6\"' r:e='7'/><!-- <a r:id=\"8\">";
+        let named: Vec<(&str, &str, &str, &str)> = references(xml)
+            .iter()
+            .map(|r| (r.element, r.name, r.value, &xml[r.start..r.end]))
+            .collect();
+        assert_eq!(
+            named,
+            [
+                ("p:a", "r:id", "3", " r:id\n=\t\"3\""),
+                ("p:c", "r:e", "7", " r:e='7'"),
+            ]
+        );
     }
 
     #[test]
