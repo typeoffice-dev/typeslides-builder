@@ -3,8 +3,12 @@ unsupported. Run with `python3 -m unittest discover -s testing/coverage -p 'test
 import json
 import os
 import re
+import sys
 import tempfile
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import typecore_checkout  # noqa: E402
 
 import join
 
@@ -229,12 +233,14 @@ class JoinTest(unittest.TestCase):
             apart = join.no_instance(json.load(f), rows)
         exempt = join.no_instance(entries, rows - set(apart), "render allowlist")
         repository = os.path.dirname(os.path.dirname(here))
+        shared = typecore_checkout.root()
         for e in entries:
             self.assertTrue(e["reason"])
             self.assertTrue([r for r in exempt if r not in drawn and join.matches(e, r)], e)
-            # A source file a reason points at exists.
+            # A source file a reason points at exists, a shared crate's in the TypeCORE checkout.
             for path in re.findall(r"crates/[\w./-]+\.rs", e["reason"]):
-                self.assertTrue(os.path.exists(os.path.join(repository, path)), f"{path} in {e['reason']}")
+                holder = shared if path.startswith("crates/typecore-") else repository
+                self.assertTrue(os.path.exists(os.path.join(holder, path)), f"{path} in {e['reason']}")
 
 
 if __name__ == "__main__":
