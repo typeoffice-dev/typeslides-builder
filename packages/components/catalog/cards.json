@@ -36893,6 +36893,11 @@
         },
         {
           "group": "advanced",
+          "name": "placeholder",
+          "type": "PlaceholderSpec"
+        },
+        {
+          "group": "advanced",
           "name": "icon",
           "type": "string"
         },

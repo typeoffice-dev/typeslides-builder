@@ -178,16 +178,28 @@ pub(crate) fn main_sequence_mut(
 /// A picture that carries a sound: its audio file and its media both name the file (`rIdAudio`,
 /// `rIdMedia`), and it is drawn as the icon `rIdIcon`. `numbered` holds the attributes that name
 /// it, `frame` is its box (x, y, cx, cy in EMU), none where the caller writes a frame of its own,
-/// and `settings` is what its `p14:media` holds.
+/// and `settings` is what its `p14:media` holds. One that is `placed`, the caller stating the
+/// placeholder it fills, joins no group and states no geometry, as PowerPoint 16.114 writes one.
 pub(crate) fn media_picture_xml(
     numbered: &str,
     frame: Option<(i64, i64, i64, i64)>,
     settings: &str,
+    placed: bool,
 ) -> String {
-    let frame = frame.map_or_else(String::new, |(x, y, cx, cy)| {
+    let mut shape = frame.map_or_else(String::new, |(x, y, cx, cy)| {
         format!(r#"<a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>"#)
     });
+    let locks = if placed {
+        r#"noGrp="1" "#
+    } else {
+        shape.push_str(r#"<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>"#);
+        ""
+    };
+    // An element without anything in it holds no prop the caller's frame could join.
+    if !shape.is_empty() {
+        shape = format!("<p:spPr>{shape}</p:spPr>");
+    }
     format!(
-        r#"<p:pic {NAMESPACES}><p:nvPicPr><p:cNvPr {numbered}><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><a:audioFile r:link="rIdAudio"/><p:extLst><p:ext uri="{MEDIA_EXTENSION}"><p14:media r:embed="rIdMedia">{settings}</p14:media></p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="rIdIcon"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>{frame}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"#
+        r#"<p:pic {NAMESPACES}><p:nvPicPr><p:cNvPr {numbered}><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr><a:picLocks {locks}noChangeAspect="1"/></p:cNvPicPr><p:nvPr><a:audioFile r:link="rIdAudio"/><p:extLst><p:ext uri="{MEDIA_EXTENSION}"><p14:media r:embed="rIdMedia">{settings}</p14:media></p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="rIdIcon"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>{shape}</p:pic>"#
     )
 }

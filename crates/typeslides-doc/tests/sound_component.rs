@@ -105,6 +105,45 @@ fn an_imported_sound_is_its_call_again_and_the_effects_beside_it_are_components(
     assert_eq!(deck(&again), imported.files);
 }
 
+/// The icon of a sound may fill a placeholder of its slide's layout, as PowerPoint puts one in, and
+/// stands at its own frame there too.
+#[test]
+fn a_sound_in_a_placeholder_is_its_call_again() {
+    let placeholder = r#"placeholder={{ idx: 40, type: "media" }}"#;
+    let frame = r#"frame={{ height: "2cm", width: "2cm", x: "2cm", y: "3cm" }}"#;
+    let files = sounding(&format!(
+        r#"      <SG.Sound key="rain" src="media/sound/rain.mp3" length={{12}} {placeholder} {frame} />"#
+    ));
+    let package = export_pptx(&files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    let read = |package: &[u8]| {
+        import_pptx_with_options(package, &ImportOptions::default())
+            .unwrap_or_else(|e| panic!("{e}"))
+    };
+    let imported = read(&package);
+    let sounds = &imported.report.rewrites["R9a"];
+    assert_eq!(sounds.applied, 1, "{}", imported.report);
+    let modules = imported
+        .files
+        .iter()
+        .filter(|(path, _)| path.ends_with(".tsx"));
+    let sound = modules
+        .map(|(_, bytes)| String::from_utf8_lossy(bytes))
+        .find_map(|text| {
+            text.split_once("<Sound")
+                .map(|(_, sound)| sound.to_string())
+        })
+        .expect("the slide's sound");
+    let sound = sound
+        .split_once("/>")
+        .expect("an element without children")
+        .0;
+    for stated in [placeholder, frame] {
+        assert!(sound.contains(stated), "{stated}: {sound}");
+    }
+    let again = export_pptx(&imported.files, ENTRY, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(read(&again).files, imported.files);
+}
+
 /// A narration is read before the sounds of its slide and added after them, so a slide with both
 /// comes back as both calls.
 #[test]

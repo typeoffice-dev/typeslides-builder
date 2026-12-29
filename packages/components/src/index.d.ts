@@ -1408,6 +1408,8 @@ export declare const Sound: S.Component<{
    * Unit: length.
    */
   frame?: S.Frame;
+  /** The placeholder of the slide's layout its icon takes the place of; the icon keeps its own frame. */
+  placeholder?: S.PlaceholderSpec;
   /**
    * The picture it is drawn as, in the deck's files.
    * Default: `"media/sound/icon.png"`.

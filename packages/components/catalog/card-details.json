@@ -12593,6 +12593,12 @@
       "group": "advanced",
       "name": "name",
       "type": "string"
+    },
+    "placeholder": {
+      "description": "The placeholder of the slide's layout its icon takes the place of; the icon keeps its own frame.",
+      "group": "advanced",
+      "name": "placeholder",
+      "type": "PlaceholderSpec"
     }
   },
   "Spin": {

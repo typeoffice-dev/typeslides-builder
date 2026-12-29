@@ -12,7 +12,8 @@ use typecore_lang::ast::lower;
 use typecore_registry::{Child, Node};
 use typeslides_doc::{Code, ENTRY, build, evaluate, read_folder};
 use typeslides_lang::{
-    LayoutChangePlan, LayoutChoice, Treatment, layout_change_edits, layout_change_plan,
+    LayoutChangePlan, LayoutChoice, PlaceholderChange, Treatment, layout_change_edits,
+    layout_change_plan,
 };
 
 use crate::common;
@@ -311,6 +312,73 @@ fn a_title_moved_to_a_centred_title_is_written_as_one() {
         "{text}"
     );
     assert_eq!(count(&out, Code::PlaceholderUnpaired), kept - 1);
+}
+
+/// The deck with a sound on the slide `titleOnly`, which follows the layout `obj` there and fills a
+/// placeholder of media that one lacks: `obj` holds any content, and `secHead` holds media.
+fn sounding() -> Files {
+    let mut files = deck();
+    let mut write = |file: &str, pairs: &[(&str, &str)]| {
+        let mut text = String::from_utf8(files[file].clone()).expect("UTF-8");
+        for (from, to) in pairs {
+            assert!(text.contains(from), "{file}: {from}");
+            text = text.replacen(from, to, 1);
+        }
+        files.insert(file.into(), text.into_bytes());
+    };
+    write(
+        "_shared/master.tsx",
+        &[
+            (
+                "<Shape key=\"body\" placeholder={{ type: \"body\", idx: 1 }} />",
+                "<Shape key=\"body\" placeholder={{ idx: 1 }} frame={left} />",
+            ),
+            (
+                "<Shape key=\"body\" placeholder={{ type: \"body\", idx: 1 }}\n",
+                "<Shape key=\"body\" placeholder={{ type: \"media\", idx: 2 }}\n",
+            ),
+        ],
+    );
+    write(
+        ENTRY,
+        &[
+            ("SlideNumber, ", "SlideNumber, Sound, "),
+            (
+                "<Slide layout=\"titleOnly\" key=\"titleOnly\">",
+                "<Slide layout=\"obj\" key=\"titleOnly\">\n      <Sound key=\"rain\" src=\"_shared/media/sample.wav\" icon=\"_shared/media/sample.png\" placeholder={{ type: \"media\", idx: 2 }} frame={{ x: \"20cm\", y: \"5cm\", width: \"2cm\", height: \"2cm\" }} />",
+            ),
+        ],
+    );
+    files
+}
+
+#[test]
+fn a_sound_goes_to_a_placeholder_of_media_or_of_any_content_and_to_no_other() {
+    let files = sounding();
+    let sound = |layout: &str| {
+        let plan = plan(&files, "titleOnly", layout);
+        let named = "Sound[\"rain\"]";
+        let of = |c: &PlaceholderChange| c.element.ends_with(named);
+        let change = plan.placeholders.into_iter().find(of).expect("the sound");
+        let moves = change.treatments.iter().filter_map(|t| match t {
+            Treatment::Move { to } => Some(to.type_.clone()),
+            _ => None,
+        });
+        (change.paired.map(|to| to.type_), moves.collect::<Vec<_>>())
+    };
+    assert_eq!(sound("secHead"), (Some("media".into()), Vec::new()));
+    assert_eq!(sound("obj"), (None, vec!["obj".to_string()]));
+    assert_eq!(sound("picTx"), (None, Vec::new()));
+
+    // Its icon stands where it stood.
+    let plan = plan(&files, "titleOnly", "obj");
+    let choice = move_to(&plan, "Sound[\"rain\"]", "obj");
+    let out = changed(&files, "titleOnly", "obj", &[choice]);
+    let text = entry(&out);
+    assert!(
+        text.contains("placeholder={{ type: \"obj\", idx: 1 }} frame={{ x: \"20cm\", y: \"5cm\","),
+        "{text}"
+    );
 }
 
 #[test]

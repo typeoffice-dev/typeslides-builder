@@ -1596,6 +1596,7 @@ PowerPoint 16.114는 두 무늬를 모두 Microsoft C 런타임의 `rand` 점화
 | `hideInShow` | 쇼에서 숨기기 | `showWhenStopped="0"` |
 | `bookmarks`의 `name`, `at` | 책갈피 | `p14:bmkLst` |
 | `frame` | 아이콘의 자리. 없으면 슬라이드 가운데의 한 변 64 pt 정사각형 | `a:xfrm` |
+| `placeholder`의 `type`, `idx` | 아이콘을 넣은 슬라이드 레이아웃의 개체 틀. 아이콘의 위치와 크기는 이때도 `frame`으로 정한다 | `p:nvPr`의 `p:ph`. `a:picLocks`에 `noGrp`를 쓰고 `a:prstGeom`은 쓰지 않는다(PowerPoint 16.114에서 측정) |
 | `icon`(기본 `media/sound/icon.png`), `descr` | 아이콘 그림과 그 대체 텍스트 | `p:blipFill`, `p:cNvPr`의 `descr` |
 | `name` | 선택 창에 표시하는 아이콘의 이름. 없으면 확장자를 뺀 파일 이름 | `p:cNvPr`의 `name` |
 
@@ -1623,6 +1624,8 @@ PowerPoint 16.114는 기본값인 `numSld="1"`을 지워 저장하고, 나머지
 
 PowerPoint 16.114의 「삽입 › 오디오 › 파일의 오디오」는 2초 WAV 파일을 다음 형태로 넣었다. 이름은 파일 이름이고, 아이콘은
 슬라이드 가운데에 한 변 812800 EMU(64 pt)의 정사각형이다(960 × 540 pt 슬라이드에서 `a:off` (5689600, 3022600)).
+슬라이드에 비어 있는 미디어 개체 틀이나 내용 개체 틀이 있으면 같은 크기의 아이콘을 그 개체 틀의 가운데에 놓고, 그림에
+`p:ph`와 `a:xfrm`을 함께 쓴다.
 재생 명령은 클릭 단계(`nodeType="clickEffect"`)의 `playFrom(0.0)`이고 그 `dur`가 파일 길이(2000)다. 미디어 노드는
 `vol="80000"`만 쓰므로 `numSld`는 1이고 멈춘 뒤에도 보인다. 편집기가 프레젠테이션 단계에 끌어 놓은 소리를 슬라이드와
 함께 시작하고 쇼에서 숨기는 것은 편집기의 기본값이며, 아이콘의 위치와 크기는 PowerPoint와 같게 둔다.

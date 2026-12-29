@@ -209,8 +209,12 @@ impl Registry {
         if let Some(descr) = &named.descr {
             props.insert("descr".to_string(), Prop::String(descr.clone()));
         }
-        // Where a picture stands is its convenience prop, which the call takes as it is.
+        // Where a picture stands and the placeholder it fills are its convenience props, which the
+        // call takes as they are.
         props.insert("frame".to_string(), picture.props.get("frame")?.clone());
+        if let Some(placeholder) = picture.props.get("placeholder") {
+            props.insert("placeholder".to_string(), placeholder.clone());
+        }
         props.insert("src".to_string(), Prop::String(src));
         if icon != ICON {
             props.insert("icon".to_string(), Prop::String(icon));
@@ -462,6 +466,32 @@ mod tests {
             panic!("{:?}", raised.entries);
         };
         assert_eq!(back.props, on_one_slide.props);
+    }
+
+    #[test]
+    fn a_sound_that_fills_a_placeholder_is_written_and_read_back_in_it() {
+        let r = registry();
+        let filled = object([("type", "media".into()), ("idx", Prop::Number(13.0))]);
+        let call = sound("rain").prop("placeholder", filled);
+        let (entries, timing) = lowered(slice::from_ref(&call));
+        let nothing = Prop::Object(BTreeMap::new());
+        let still = r.timing_node(&nothing).expect("a timing");
+        let xml = r
+            .slide_timing_xml(&entries, &still, &BTreeMap::new(), None)
+            .expect("writes");
+        for stated in [
+            r#"<p:ph type="media" idx="13"/><a:audioFile "#,
+            r#"<a:picLocks noGrp="1" noChangeAspect="1"/>"#,
+            "<a:xfrm>",
+        ] {
+            assert!(xml.contains(stated), "{stated}: {xml}");
+        }
+        assert!(!xml.contains("prstGeom"), "{xml}");
+        let raised = r.raise_sound("rain", &timing, &entries).expect("reads");
+        let [Child::Node(back)] = &raised.entries[..] else {
+            panic!("{:?}", raised.entries);
+        };
+        assert_eq!(back.props, call.props);
     }
 
     #[test]

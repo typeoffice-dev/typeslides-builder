@@ -137,11 +137,21 @@ const TABLE_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/table"
 /// The URI of the graphic data that shows a diagram.
 const DIAGRAM_URI: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 
+/// Whether `picture` is what a sound or a video is drawn as.
+fn carries_media(picture: &p::Picture) -> bool {
+    let properties = picture
+        .nv_pic_pr
+        .as_deref()
+        .and_then(|nv| nv.nv_pr.as_deref());
+    properties.is_some_and(|properties| properties.choice.is_some())
+}
+
 /// What a slide placeholder `ph` on `node` holds: a shape what its type is for, a picture
 /// or graphic frame what it shows.
 fn holds(node: Placed<'_>, ph: &p::Placeholder) -> PlaceholderContent {
     match node {
         Placed::Shape(_) => content_of(&placeholder_type(ph)),
+        Placed::Picture(picture) if carries_media(picture) => PlaceholderContent::Other,
         Placed::Picture(_) => PlaceholderContent::Picture,
         Placed::Frame(f) => {
             let uri = f
@@ -348,7 +358,8 @@ fn frame_literal(frame: &Rect) -> String {
 /// leaves without a pair the treatment `choices` name for it, its first (keep it where it
 /// stands) when they name none. A plan on the layout the slide follows already writes the
 /// treatments chosen alone. A placeholder chosen to move to the very one it pairs with, or moved
-/// on the layout its slide has, stands where the layout places it: its own `frame` goes.
+/// on the layout its slide has, stands where the layout places it: its own `frame` goes. The icon
+/// of a `Sound` has no other place than its frame, so it keeps that.
 pub fn layout_change_edits(
     tree: &Node,
     plan: &LayoutChangePlan,
@@ -369,8 +380,10 @@ pub fn layout_change_edits(
             value: format!("{:?}", plan.to),
         });
     }
-    let has_frame =
-        |element: &str| node_at(tree, element).is_some_and(|node| node.props.contains_key("frame"));
+    let has_frame = |element: &str| {
+        node_at(tree, element)
+            .is_some_and(|node| node.component != "Sound" && node.props.contains_key("frame"))
+    };
     let unplaced = |element: &str| AstEdit::RemoveProp {
         target: at(element),
         prop: "frame".into(),

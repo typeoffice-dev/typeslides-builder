@@ -376,7 +376,8 @@ impl Sound {
     }
 
     /// The picture that carries the sound of the call `node`, keyed `key`: where the call says, in
-    /// the box `frame` (x, y, cx, cy in EMU) where it says nothing.
+    /// the box `frame` (x, y, cx, cy in EMU) where it says nothing. It fills the placeholder the
+    /// call states.
     ///
     /// # Errors
     ///
@@ -397,10 +398,13 @@ impl Sound {
         if let Some(descr) = &self.descr {
             named.push_str(&format!(r#" descr="{}""#, xml_escaped(descr)));
         }
-        let xml = media_picture_xml(&named, frame, &self.settings_xml());
+        let placed = stated(node, "placeholder").is_some();
+        let xml = media_picture_xml(&named, frame, &self.settings_xml(), placed);
         let (mut picture, _) = registry.node_from_xml("p:CT_Picture", &xml, &targets)?;
-        if let Some(frame) = stated(node, "frame") {
-            picture.props.insert("frame".to_string(), frame.clone());
+        for own in ["frame", "placeholder"] {
+            if let Some(value) = stated(node, own) {
+                picture.props.insert(own.to_string(), value.clone());
+            }
         }
         picture.key = Some(key.to_string());
         picture.source = node.source.clone();

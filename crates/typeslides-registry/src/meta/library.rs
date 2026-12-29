@@ -336,6 +336,11 @@ const SOUND_PROPS: &[PropMeta] = &[
     )
     .unit(Unit::Length),
     advanced(
+        "placeholder",
+        TsType::Name("PlaceholderSpec"),
+        "The placeholder of the slide's layout its icon takes the place of; the icon keeps its own frame.",
+    ),
+    advanced(
         "icon",
         STRING,
         "The picture it is drawn as, in the deck's files.",

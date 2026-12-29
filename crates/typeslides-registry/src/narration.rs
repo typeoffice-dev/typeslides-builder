@@ -626,7 +626,7 @@ pub const PICTURE_NAME: &str = "Audio";
 fn picture_xml(name: &str, frame: (i64, i64, i64, i64), trim: Option<&Trim>) -> String {
     let named = format!(r#"name="{}""#, xml_escaped(name));
     let settings = trim.map_or_else(String::new, trim_xml);
-    media_picture_xml(&named, Some(frame), &settings)
+    media_picture_xml(&named, Some(frame), &settings, false)
 }
 
 /// `trim` as the file writes it, nothing where it leaves nothing out.
