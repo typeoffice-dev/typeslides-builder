@@ -3,6 +3,7 @@
 //! carets.
 
 use std::cmp::Reverse;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -11,11 +12,11 @@ use serde_json::{Value, json};
 use typecore_author::parse_work;
 use typecore_doc::{Built, Changed, Files};
 use typecore_lsp::{
-    Documents, LspProduct, Options, Snapshot, completion_at, hover_at, hover_place, module_texts,
-    nodes, prop_str, quick_fixes, source_range,
+    Documents, LspProduct, Options, Snapshot, TextChange, completion_at, hover_at, hover_place,
+    module_texts, nodes, prop_str, quick_fixes, source_range,
 };
 use typecore_model::language::Language;
-use typecore_registry::{Node, Source, SourceEdit};
+use typecore_registry::{Code, Diagnostic, Node, Severity, Source, SourceEdit};
 use typeslides_lang::{
     SlideReport, layout_of_built_slides, masters_unmeasured, slide_titles, slides_with_source,
 };
@@ -409,7 +410,181 @@ fn a_module_written_is_parsed_once_and_keeps_its_places_while_it_does_not_parse(
 
 /// The byte in the value of the attribute written `written` in [`PLAN`].
 fn in_value(files: &Files, written: &str) -> usize {
-    text_of(files, PLAN).find(written).unwrap() + written.find('"').unwrap() + 1
+    value_in(files, PLAN, written)
+}
+
+/// The byte in the value of the attribute written `written` in the module `path`.
+fn value_in(files: &Files, path: &str, written: &str) -> usize {
+    text_of(files, path).find(written).unwrap() + written.find('"').unwrap() + 1
+}
+
+/// `files` with `changes` made, each against the text as it was.
+fn changed(mut files: Files, mut changes: Vec<(String, TextChange)>) -> Files {
+    changes.sort_by_key(|(path, change)| (path.clone(), Reverse(change.range.start)));
+    for (path, change) in changes {
+        let mut text = text_of(&files, &path);
+        text.replace_range(change.range, &change.text);
+        files.insert(path, text.into_bytes());
+    }
+    files
+}
+
+/// The files of the deck once the name written `written` in the module `path` is `name`, which the
+/// deck builds with, and how many places each file has it at.
+fn renamed(
+    files: &Files,
+    path: &str,
+    written: &str,
+    name: &str,
+) -> (Files, BTreeMap<String, usize>) {
+    let product = Slides::default();
+    let mut docs = built(files, &product);
+    let at = value_in(files, path, written);
+    let changes = rename_at(&mut docs, path, at, name)
+        .map_err(|refusal| refusal.said.text(Language::English))
+        .unwrap();
+    let mut places = BTreeMap::new();
+    for (path, _) in &changes {
+        *places.entry(path.clone()).or_insert(0) += 1;
+    }
+    let files = changed(files.clone(), changes);
+    assert_eq!(errors(&files), [""; 0], "{places:?}");
+    (files, places)
+}
+
+/// What the deck of `files` is told that names a slide or a shape it lacks, and every error.
+fn errors(files: &Files) -> Vec<String> {
+    let docs = built(files, &Slides::default());
+    let Some(build) = docs.good() else {
+        return vec!["the deck does not build".into()];
+    };
+    let told = build.report.diagnostics.iter();
+    let lacks = |d: &Diagnostic| d.code == Code::PlanSlideMissing;
+    told.filter(|d| d.severity == Severity::Error || lacks(d))
+        .map(|d| format!("{}: {}", d.code.as_str(), d.message))
+        .collect()
+}
+
+/// `files` with `from` in the module `path` written as `to`.
+fn written(mut files: Files, path: &str, from: &str, to: &str) -> Files {
+    let text = text_of(&files, path);
+    assert!(text.contains(from), "{path}: {from}");
+    files.insert(path.into(), text.replacen(from, to, 1).into_bytes());
+    files
+}
+
+/// The quarterly deck whose slide `media` also refers to the cover by its number, and which has a
+/// plan of three of its slides.
+fn planned() -> Files {
+    let mut files = written(
+        quarterly(),
+        "slides/media.tsx",
+        "표지로</R>",
+        "표지로</R> <SlideRef key=\"ref\" to=\"cover\" format=\"{n}쪽\" />",
+    );
+    files = written(files, "slides/media.tsx", "Slide,", "Slide, SlideRef,");
+    let plan = r#"{
+  "audience": "board", "purpose": "report", "outcome": "approve", "coreMessage": "growth",
+  "delivery": "presented", "readingMode": "balanced",
+  "slides": [
+    { "key": "cover", "title": "표지", "coreMessage": "cover" },
+    { "key": "results", "title": "실적", "coreMessage": "results" }
+  ]
+}
+"#;
+    files.insert(".typeslides/plan.json".into(), plan.into());
+    files
+}
+
+/// The files of the deck `files` that name the cover `name`: the slide itself, the custom show, a
+/// link, a slide reference and the row of the plan.
+fn cover_named(files: &Files, name: &str) -> [bool; 5] {
+    let holds = |path: &str, text: String| text_of(files, path).contains(&text);
+    [
+        holds("slides/cover.tsx", format!("key=\"{name}\""))
+            || holds("deck.tsx", format!("<Cover key=\"{name}\"")),
+        holds("deck.tsx", format!("slides={{[\"{name}\", \"results\"]}}")),
+        holds("slides/media.tsx", format!("href=\"slide:{name}\"")),
+        holds("slides/media.tsx", format!("to=\"{name}\"")),
+        holds(".typeslides/plan.json", format!("{{ \"key\": \"{name}\",")),
+    ]
+}
+
+#[test]
+fn a_slide_key_takes_its_links_its_references_the_shows_and_the_plan_along() {
+    let files = planned();
+    assert_eq!(cover_named(&files, "cover"), [true; 5]);
+    for (path, at) in [
+        ("slides/cover.tsx", "key=\"cover\""),
+        ("deck.tsx", "[\"cover"),
+    ] {
+        let (files, places) = renamed(&files, path, at, "front");
+        assert_eq!(cover_named(&files, "front"), [true; 5], "{places:?}");
+        assert_eq!(places.values().sum::<usize>(), 5, "{places:?}");
+    }
+}
+
+#[test]
+fn a_key_a_slide_takes_from_its_call_is_written_anew_there() {
+    let files = written(planned(), "slides/cover.tsx", " key=\"cover\"", "");
+    let files = written(files, "deck.tsx", "<Cover />", "<Cover key=\"cover\" />");
+    for at in ["key=\"cover\"", "[\"cover"] {
+        let (files, _) = renamed(&files, "deck.tsx", at, "front");
+        assert_eq!(cover_named(&files, "front"), [true; 5]);
+    }
+}
+
+#[test]
+fn a_name_an_expression_makes_is_refused_where_it_stands() {
+    let product = Slides::default();
+    let files = written(
+        planned(),
+        "slides/media.tsx",
+        "href=\"slide:cover\"",
+        "href={\"slide:\" + \"cover\"}",
+    );
+    let mut docs = built(&files, &product);
+    let at = value_in(&files, "slides/cover.tsx", "key=\"cover\"");
+    let refusal = rename_at(&mut docs, "slides/cover.tsx", at, "front").unwrap_err();
+    assert_eq!(
+        refusal.said.text(Language::English),
+        "href at slides/media.tsx:15 is not written as a literal; rename it there"
+    );
+}
+
+/// The shapes of the plan's slide that name each other: an effect started by a click on another
+/// shape, a connector between two, and a shape of the notes page with the key of one of them.
+const TIED: &str = r#"<Shape key="from" geometry="rect" frame={{ x: "1cm", y: "14cm", width: "2cm", height: "1cm" }} />
+      <Shape key="to" geometry="rect" frame={{ x: "6cm", y: "14cm", width: "2cm", height: "1cm" }} />
+      <Connector key="line" geometry="line" from={{ shape: "from", site: 3 }} to={{ shape: "to", site: 1 }}
+        frame={{ x: "3cm", y: "14cm", width: "3cm", height: "1cm" }} />
+      <Animate>
+        <Appear target="to" />
+        <Appear target="to" trigger="from" />
+      </Animate>
+    </Slide>"#;
+
+#[test]
+fn a_shape_key_takes_the_effects_and_the_connectors_of_its_part_along() {
+    let files = written(quarterly(), PLAN, "</Slide>", TIED);
+    let names = "SmartArt, Animate, Appear, Connector, Shape,";
+    let files = written(files, PLAN, "SmartArt,", names);
+    let own = "<Shape key=\"from\" geometry=\"rect\" \
+        frame={{ x: \"1cm\", y: \"9cm\", width: \"2cm\", height: \"1cm\" }} />";
+    let cover = "slides/cover.tsx";
+    let files = written(files, cover, "</Slide>", &format!("{own}</Slide>"));
+    let files = written(files, cover, "Slide,", "Shape, Slide,");
+    let (files, places) = renamed(&files, PLAN, "key=\"from\"", "start");
+    assert_eq!(places, BTreeMap::from([(PLAN.to_string(), 3)]));
+    let text = text_of(&files, PLAN);
+    assert!(
+        text.contains("from={{ shape: \"start\", site: 3 }}"),
+        "{text}"
+    );
+    assert!(text.contains("trigger=\"start\""), "{text}");
+    let (files, places) = renamed(&files, PLAN, "key=\"to\"", "end");
+    assert_eq!(places, BTreeMap::from([(PLAN.to_string(), 4)]));
+    assert!(text_of(&files, cover).contains("key=\"from\""));
 }
 
 #[test]
@@ -419,14 +594,9 @@ fn a_name_with_characters_of_the_source_is_written_as_a_string_that_reads_as_it(
     let mut files = quarterly();
     let at = in_value(&files, "layout=\"title-content\"");
     let mut docs = built(&files, &product);
-    let mut changes = rename_at(&mut docs, PLAN, at, name).unwrap();
-    changes.sort_by_key(|(path, change)| (path.clone(), Reverse(change.range.start)));
+    let changes = rename_at(&mut docs, PLAN, at, name).unwrap();
     let places = changes.len();
-    for (path, change) in changes {
-        let mut text = text_of(&files, &path);
-        text.replace_range(change.range, &change.text);
-        files.insert(path, text.into_bytes());
-    }
+    files = changed(files, changes);
     let docs = built(&files, &product);
     let build = docs.good().expect("the deck builds with the name");
     let tree = build.tree.as_ref().unwrap();

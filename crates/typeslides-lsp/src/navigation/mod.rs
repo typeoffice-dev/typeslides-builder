@@ -11,7 +11,8 @@ mod symbols;
 
 use std::ptr;
 
-use typecore_registry::Node;
+use typecore_registry::{Child, Node};
+use typeslides_registry::restructure::PART_COMPONENTS;
 
 use crate::Slides;
 use crate::values::enclosing_slide;
@@ -31,6 +32,31 @@ pub(crate) fn slide_of<'t>(tree: &'t Node, target: &Node) -> Option<&'t Node> {
     nodes(tree, &|n| n.component == "Slide")
         .into_iter()
         .find(|s| !nodes(s, &|n| ptr::eq(n, target)).is_empty())
+}
+
+/// The node of the part `target` stands on, itself for one that makes a part; the root for a node
+/// of no part.
+fn part_of<'t>(tree: &'t Node, target: &Node) -> &'t Node {
+    let parts = nodes(tree, &|n| PART_COMPONENTS.contains(&n.component.as_str()));
+    let holds = |part: &&Node| standing_on(part).into_iter().any(|n| ptr::eq(n, target));
+    parts.into_iter().find(holds).unwrap_or(tree)
+}
+
+/// `part` and the nodes that stand on it, in tree order: what a part inside it holds, as the notes
+/// page of a slide does, stands on that part.
+fn standing_on(part: &Node) -> Vec<&Node> {
+    let mut out = Vec::new();
+    let mut left = vec![part];
+    while let Some(node) = left.pop() {
+        out.push(node);
+        let inside = node.children.iter().filter_map(|child| match child {
+            Child::Node(n) => Some(&**n),
+            Child::Text(_) => None,
+        });
+        let own = inside.filter(|n| !PART_COMPONENTS.contains(&n.component.as_str()));
+        left.extend(own.collect::<Vec<_>>().into_iter().rev());
+    }
+    out
 }
 
 /// Where a deck value written at byte `offset` of the module at `path` is defined: a slide

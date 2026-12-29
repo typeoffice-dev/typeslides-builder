@@ -38,6 +38,7 @@ mod deck_records;
 mod emit;
 #[cfg(test)]
 mod growth;
+pub mod key_names;
 pub mod kinds;
 pub mod kit_lists;
 pub mod kits;

@@ -1,19 +1,107 @@
 //! Rename (`docs/design/agent-authoring.md`, language server, features): a slide layout id,
 //! a slide key or a shape key renamed where it is defined and wherever the deck refers to it.
 
+use std::collections::BTreeMap;
 use std::ops::Range;
 
 use typecore_author::edit::{is_plain_string, js_string, literal_text as literal_written};
-use typecore_author::{ElementRanges, Tag, Value, element_at, position};
+use typecore_author::{ElementRanges, Literal, StructureIndex, Tag, element_at, position};
 use typecore_registry::{Node, Source};
+use typeslides_doc::{PLAN, plan_rows_renamed};
+use typeslides_registry::key_names::{KeyName, shapes_named, slides_named};
 
-use super::slide_of;
+use super::{part_of, standing_on};
 use crate::Slides;
 use crate::slides::said;
 use typecore_lsp::{
-    Documents, Refusal, RefusalKind, TextChange, current, literal_text, node_of, nodes, prop_str,
-    value_at,
+    Documents, Refusal, RefusalKind, Snapshot, TextChange, built_start, current, literal_text,
+    node_of, nodes, prop_str, value_at,
 };
+
+/// A prop that holds what is renamed.
+struct Site<'t> {
+    node: &'t Node,
+    prop: &'t str,
+    /// The entries of its value the text stands in, the outermost first.
+    entries: Vec<&'t str>,
+    text: String,
+    /// How often it holds the text there.
+    times: usize,
+}
+
+impl<'t> Site<'t> {
+    /// `prop` of `node`, whose value is the name.
+    fn of(node: &'t Node, prop: &'t str, name: &str) -> Self {
+        Site {
+            node,
+            prop,
+            entries: Vec::new(),
+            text: name.to_string(),
+            times: 1,
+        }
+    }
+
+    /// The places among `named`, the names of slides or of shapes `node` holds, that name `key`.
+    fn naming(
+        node: &'t Node,
+        named: BTreeMap<KeyName<'t>, usize>,
+        key: &str,
+    ) -> impl Iterator<Item = Self> {
+        named
+            .into_iter()
+            .filter(move |(name, _)| name.key == key)
+            .map(move |(name, times)| Site {
+                node,
+                prop: name.prop,
+                entries: name.entries,
+                text: name.text,
+                times,
+            })
+    }
+
+    /// The elements that may write the prop, the one that does first where several do: the node's
+    /// own and, for a key, the calls it was made through, whose key a node written with none takes.
+    fn places(&self) -> impl Iterator<Item = &'t Source> {
+        let calls = match self.prop {
+            "key" => &self.node.call_stack[..],
+            _ => &[],
+        };
+        self.node.source.iter().chain(calls)
+    }
+
+    /// Where the prop is written: the element's source, the text its positions count in and the
+    /// element; none where no module of the deck writes it.
+    fn written<'s>(
+        &self,
+        snapshot: &'s Snapshot<Slides>,
+    ) -> Option<(&'t Source, &'s str, ElementRanges)> {
+        self.places().find_map(|source| {
+            let text = snapshot.text(&source.file)?;
+            let element = element_at(&source.file, text, source).ok()??;
+            element.attribute(self.prop)?;
+            Some((source, text, element))
+        })
+    }
+}
+
+/// The node the element of `index` at `element` made: its own, or what the function component it
+/// calls gave.
+fn made_by<'s>(
+    docs: &Documents<Slides>,
+    snapshot: &'s Snapshot<Slides>,
+    index: &StructureIndex,
+    path: &str,
+    element: usize,
+) -> Option<&'s Node> {
+    if let Some(node) = node_of(docs, snapshot, index, path, element) {
+        return Some(node);
+    }
+    let start = index.elements[element].ranges.range.start;
+    let (line, column) = built_start(docs, snapshot, path, start)?;
+    let calls = |s: &Source| s.file == path && (s.line, s.column) == (line, column);
+    let made = nodes(snapshot.tree.as_ref()?, &|n| n.call_stack.iter().any(calls));
+    made.into_iter().next()
+}
 
 /// The slide layout id, slide key or shape key written at byte `offset` of the module at
 /// `path` renamed to `new_name` where it is defined and wherever the deck refers to it: the
@@ -52,44 +140,46 @@ pub fn rename_at(
         )),
         false => Ok(()),
     };
-    // (node, attribute, object key or list) to rewrite.
-    let mut sites: Vec<(&Node, &str)> = Vec::new();
+    let mut sites: Vec<Site<'_>> = Vec::new();
+    let here = made_by(docs, &snapshot, &index, path, v.element);
+    let of_slide = match v.attribute.as_str() {
+        "key" => is("Slide") || here.is_some_and(|n| n.component == "Slide"),
+        "slides" => true,
+        _ => false,
+    };
     if (v.attribute == "id" && is("Layout")) || (v.attribute == "layout" && is("Slide")) {
         let named = |n: &Node| n.component == "Layout" && prop_str(n, "id") == Some(new_name);
         free(!nodes(tree, &named).is_empty())?;
         for n in nodes(tree, &|n| {
             n.component == "Layout" && prop_str(n, "id") == Some(&old)
         }) {
-            sites.push((n, "id"));
+            sites.push(Site::of(n, "id", &old));
         }
         for n in nodes(tree, &|n| {
             n.component == "Slide" && prop_str(n, "layout") == Some(&old)
         }) {
-            sites.push((n, "layout"));
+            sites.push(Site::of(n, "layout", &old));
         }
-    } else if v.attribute == "key" && is("Slide") || v.attribute == "slides" {
+    } else if of_slide {
         let named = |n: &Node| n.component == "Slide" && n.key.as_deref() == Some(new_name);
         free(!nodes(tree, &named).is_empty())?;
         for n in nodes(tree, &|n| {
             n.component == "Slide" && n.key.as_deref() == Some(&old)
         }) {
-            sites.push((n, "key"));
+            sites.push(Site::of(n, "key", &old));
         }
-        for n in nodes(tree, &|n| n.component == "CustomShow") {
-            sites.push((n, "slides"));
+        for n in nodes(tree, &|_| true) {
+            sites.extend(Site::naming(n, slides_named(n), &old));
         }
     } else if matches!(v.attribute.as_str(), "key" | "target" | "anchor") {
-        let here = node_of(docs, &snapshot, &index, path, v.element)
-            .ok_or_else(|| refused(Changed, "rename-not-in-build"))?;
-        let slide = slide_of(tree, here).unwrap_or(tree);
-        free(!nodes(slide, &|n| n.key.as_deref() == Some(new_name)).is_empty())?;
-        for n in nodes(slide, &|n| n.key.as_deref() == Some(&old)) {
-            sites.push((n, "key"));
-        }
-        for attr in ["target", "anchor"] {
-            for n in nodes(slide, &|n| prop_str(n, attr) == Some(&old)) {
-                sites.push((n, attr));
+        let here = here.ok_or_else(|| refused(Changed, "rename-not-in-build"))?;
+        let part = standing_on(part_of(tree, here));
+        free(part.iter().any(|n| n.key.as_deref() == Some(new_name)))?;
+        for n in part {
+            if n.key.as_deref() == Some(&old) {
+                sites.push(Site::of(n, "key", &old));
             }
+            sites.extend(Site::naming(n, shapes_named(n), &old));
         }
     } else {
         return Err(Refusal::new(
@@ -102,28 +192,23 @@ pub fn rename_at(
     }
     let mut changes: Vec<(String, TextChange)> = Vec::new();
     let mut seen: Vec<(String, Range<usize>)> = Vec::new();
-    for (node, attr) in sites {
-        let Some(source) = &node.source else { continue };
-        let Some(built) = snapshot.text(&source.file) else {
-            continue;
-        };
-        let Ok(Some(element)) = element_at(&source.file, built, source) else {
-            continue;
-        };
-        let ranges = literal_ranges(&element, attr, &old);
-        if ranges.is_empty() && element.attribute(attr).is_some() && attr != "slides" {
-            return Err(Refusal::new(
-                Failed,
-                said(
-                    "rename-not-literal",
-                    vec![
-                        ("attribute", attr.to_string()),
-                        ("file", source.file.clone()),
-                        ("line", source.line.to_string()),
-                    ],
-                ),
+    for site in sites {
+        let written_in = site.written(&snapshot);
+        let ranges = written_in.as_ref().map(|(.., element)| {
+            let value = element.attribute(site.prop).and_then(|a| a.value.as_ref());
+            let reads = |l: &Literal| literal_text(l).as_deref() == Some(site.text.as_str());
+            value.map_or_else(Vec::new, |v| v.literals(&site.entries, &reads))
+        });
+        let place = written_in.map(|(source, text, _)| (source, text));
+        let (Some((source, built)), Some(ranges)) =
+            (place, ranges.filter(|r| r.len() >= site.times))
+        else {
+            let at = place.map(|(source, _)| source).or(site.places().next());
+            return Err(at.map_or_else(
+                || refused(Changed, "rename-not-in-build"),
+                |at| not_literal(site.prop, &at.file, at.line),
             ));
-        }
+        };
         for r in ranges {
             let s = Source {
                 file: source.file.clone(),
@@ -152,11 +237,39 @@ pub fn rename_at(
                 .text(&source.file)
                 .map(|t| t.into_owned())
                 .unwrap_or_default();
-            let (range, text) = written(&text, now, new_name);
+            let name = match site.text.strip_suffix(&old) {
+                Some(before) => format!("{before}{new_name}"),
+                None => new_name.to_string(),
+            };
+            let (range, text) = written(&text, now, &name);
             changes.push((source.file.clone(), TextChange { range, text }));
         }
     }
+    if of_slide && let Some(plan) = docs.text(PLAN) {
+        let renamed = BTreeMap::from([(old, new_name.to_string())]);
+        let rows = plan_rows_renamed(&plan, &renamed).map_err(|_| not_literal("key", PLAN, 1))?;
+        changes.extend(rows.into_iter().map(|patch| {
+            let (range, text) = (patch.range, patch.text);
+            (patch.file, TextChange { range, text })
+        }));
+    }
     Ok(changes)
+}
+
+/// That `prop` of the element at `line` of `file` holds what is renamed and does not write it as a
+/// literal.
+fn not_literal(prop: &str, file: &str, line: u32) -> Refusal {
+    Refusal::new(
+        RefusalKind::Failed,
+        said(
+            "rename-not-literal",
+            vec![
+                ("attribute", prop.to_string()),
+                ("file", file.to_string()),
+                ("line", line.to_string()),
+            ],
+        ),
+    )
 }
 
 /// What writes `name` in place of the literal at `at` of `source`, and the bytes it replaces: the
@@ -172,24 +285,4 @@ fn written(source: &str, at: Range<usize>, name: &str) -> (Range<usize>, String)
         }
         _ => literal_written(source, &at, &string),
     }
-}
-
-/// The ranges of the literals equal to `old` an attribute is written with: the value, or
-/// the items of a list.
-fn literal_ranges(element: &ElementRanges, attr: &str, old: &str) -> Vec<Range<usize>> {
-    let Some(value) = element.attribute(attr).and_then(|a| a.value.as_ref()) else {
-        return Vec::new();
-    };
-    let mut out = Vec::new();
-    let mut stack = vec![value];
-    while let Some(v) = stack.pop() {
-        match v {
-            Value::Literal(l) if literal_text(&l.value).as_deref() == Some(old) => {
-                out.push(l.range.clone());
-            }
-            Value::Array { items, .. } => stack.extend(items),
-            _ => {}
-        }
-    }
-    out
 }

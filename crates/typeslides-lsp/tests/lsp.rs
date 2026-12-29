@@ -371,7 +371,7 @@ fn a_code_name_is_found_where_the_deck_imports_it() {
 }
 
 #[test]
-fn a_slide_key_renames_in_the_custom_show_too() {
+fn a_slide_key_renames_in_the_custom_show_and_in_links_too() {
     let mut c = Client::start(quarterly(), json!({}));
     c.open("slides/cover.tsx");
     c.built();
@@ -392,6 +392,8 @@ fn a_slide_key_renames_in_the_custom_show_too() {
     );
     let deck = changes[&uri(ENTRY)].as_array().unwrap();
     assert_eq!(deck.len(), 1, "the custom show's slides: {edit:#}");
+    let link = changes[&uri("slides/media.tsx")].as_array().unwrap();
+    assert_eq!(link[0]["newText"], "slide:front", "{edit:#}");
     c.shutdown();
 }
 

@@ -10,6 +10,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use typecore_author::edit::JsonStep::{Item, Key};
+use typecore_author::edit::{EditError, JsonText, Patch};
 use typecore_model::schema::a;
 use typecore_ooxml::Value;
 use typeslides_model::deck::Deck;
@@ -68,6 +70,27 @@ pub fn read_plan(files: &dyn DocumentFiles) -> Result<Option<PlanFile>, Box<Diag
         let column = u32::try_from(e.column()).unwrap_or(1).max(1);
         invalid(e.to_string(), line, column)
     })
+}
+
+/// The patches that name a slide by its new key in each row of the plan file, which reads `text`,
+/// that names it by the key it had (`renamed`: the key it had, its new key). A plan that does not
+/// read names no slide.
+///
+/// # Errors
+///
+/// A row that could not be written in the file's own form.
+pub fn plan_rows_renamed(
+    text: &str,
+    renamed: &BTreeMap<String, String>,
+) -> Result<Vec<Patch>, EditError> {
+    let Ok(plan) = serde_json::from_str::<PlanFile>(text) else {
+        return Ok(Vec::new());
+    };
+    let text = JsonText::of(PLAN, text)?;
+    let rows = plan.slides.iter().enumerate();
+    rows.filter_map(|(at, row)| Some((at, renamed.get(&row.key)?)))
+        .map(|(at, key)| text.set(&[Key("slides"), Item(at), Key("key")], key))
+        .collect()
 }
 
 /// A text body's text: its paragraphs' runs and fields, paragraphs joined by line feeds.
