@@ -3,15 +3,24 @@
 //! parts an element shows compared as part of it.
 
 use std::collections::BTreeSet;
+use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 
 use typecore_doc::Built;
 use typecore_doc::Changed;
 use typecore_doc::Files;
+use typecore_model::parts::{ChartDrawing, ThemeOverride};
+use typecore_model::schema::a;
+use typecore_ooxml::Emu;
 use typeslides_doc::SlideDiff;
 use typeslides_doc::{
-    DeckDiff, DeckModel, ENTRY, Memo, SlideChange, build, deck_diff, read_folder, slide_difference,
+    DeckDiff, DeckModel, ENTRY, Memo, SlideChange, build, deck_diff, import_pptx, read_folder,
+    slide_difference,
 };
+use typeslides_model::deck::Deck;
+use typeslides_model::schema::{p, p188};
+use typeslides_pptx::{assemble, disassemble, read, write};
 
 fn quarterly() -> Files {
     read_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/decks/quarterly"))
@@ -195,6 +204,111 @@ fn a_chart_value_is_a_field_of_the_chart_element() {
             .iter()
             .any(|f| f.difference.left == "21" && f.difference.right == "25"),
         "{element:#?}"
+    );
+}
+
+/// The deck of the corpus at `path`.
+fn corpus(path: &str) -> Deck {
+    let decks = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testing/corpus/decks");
+    let bytes = fs::read(decks.join(path)).unwrap();
+    disassemble(&read(&bytes).unwrap()).unwrap().deck
+}
+
+/// The paths told for the one slide that differs once `change` is made to `deck`, each deck
+/// imported from its file: those of the slide before those of its elements.
+fn told(deck: &Deck, change: impl FnOnce(&mut Deck)) -> Vec<String> {
+    let imported = |deck: &Deck| {
+        let package = write(&assemble(deck).unwrap()).unwrap();
+        built(&import_pptx(&package).unwrap().files)
+    };
+    let mut after = deck.clone();
+    change(&mut after);
+    let diff = deck_diff(&imported(deck), &imported(&after));
+    let slide = one_slide(&diff);
+    assert!(
+        slide.added.is_empty() && slide.removed.is_empty(),
+        "{slide:#?}"
+    );
+    let elements = slide.changed.iter().flat_map(|element| &element.fields);
+    let fields = slide.fields.iter().chain(elements);
+    fields
+        .map(|field| field.difference.path.0.clone())
+        .collect()
+}
+
+#[test]
+fn every_part_a_chart_or_a_diagram_relates_is_compared_with_it() {
+    let paths = told(&corpus("shapecrawler/005-chart.pptx"), |deck| {
+        let chart = &mut deck.charts[0];
+        chart.style.as_mut().expect("a chart style").id = Some(1);
+        chart.colors.as_mut().expect("its colors").id = Some(1);
+        chart.user_shapes = Some(ChartDrawing::default());
+        let own = chart.theme_override.as_mut().expect("a theme override");
+        let colors = own.styles.clr_scheme.as_mut().expect("its color scheme");
+        colors.name = Some("Other".into());
+    });
+    assert_eq!(
+        paths,
+        [
+            "chart/chartStyle@id",
+            "chart/colorStyle@id",
+            "chart/themeOverride/clrScheme@name",
+            "chart/userShapes"
+        ]
+    );
+    let paths = told(&corpus("tika/testPPT_diagramData.pptx"), |deck| {
+        let diagram = &mut deck.diagrams[0];
+        let version = || Some("1.0".to_string());
+        diagram.layout.as_mut().expect("a layout").min_ver = version();
+        diagram.style.as_mut().expect("a style").min_ver = version();
+        diagram.colors.as_mut().expect("its colors").min_ver = version();
+    });
+    assert_eq!(
+        paths,
+        [
+            "diagram/layoutDef@minVer",
+            "diagram/styleDef@minVer",
+            "diagram/colorsDef@minVer"
+        ]
+    );
+}
+
+#[test]
+fn every_part_beside_a_slide_is_compared_with_it() {
+    let mut deck = corpus("powerpoint/comments-modern.pptx");
+    let from = corpus("shapecrawler/autoshape-case012.pptx");
+    let notes = from.slides.iter().find_map(|slide| slide.notes.clone());
+    Arc::make_mut(&mut deck.slides[0]).notes = notes;
+    deck.notes_master = from.notes_master;
+    let elements = deck.masters[0].theme.theme_elements.as_deref();
+    let colors = elements.and_then(|elements| elements.clr_scheme.clone());
+    let mut own = ThemeOverride::default();
+    own.styles.clr_scheme = Some(colors.expect("the theme's colors"));
+    let paths = told(&deck, |deck| {
+        let slide = Arc::make_mut(&mut deck.slides[0]);
+        slide.theme_override = Some(own.clone());
+        slide.notes.as_mut().expect("its notes").theme_override = Some(own);
+        slide.comments[0].status = Some(p188::CommentStatus::Closed);
+        slide.legacy_comments.push(p::Comment {
+            author_id: Some(0),
+            idx: Some(1),
+            text: Some("Seen".into()),
+            pos: Some(Box::new(a::Point2D {
+                x: Some(Emu(0)),
+                y: Some(Emu(0)),
+                ..Default::default()
+            })),
+            ..Default::default()
+        });
+    });
+    assert_eq!(
+        paths,
+        [
+            "comments/cm[0]@status",
+            "themeOverride",
+            "legacyComments",
+            "notes/themeOverride"
+        ]
     );
 }
 

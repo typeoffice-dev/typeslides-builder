@@ -207,7 +207,7 @@
           "type": "array"
         },
         "fields": {
-          "description": "What differs outside the slide's elements: its own properties, background,\ntransition and timing, and its notes under `notes/`; paths relative to the slide.",
+          "description": "What differs outside the slide's elements: its own properties, background,\ntransition and timing, its theme override under `themeOverride/`, its comments under\n`comments/` and `legacyComments/`, and its notes under `notes/`; paths relative to the\nslide.",
           "items": {
             "$ref": "#/$defs/FieldChange"
           },

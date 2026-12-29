@@ -6,13 +6,16 @@
 //!
 //! An element's paths are relative to the element (`spPr/xfrm/off@x`, `txBody/p[1]/r/t#text`);
 //! a chart, extended chart or diagram the element shows is compared as part of it, under
-//! `chart/`, `chartex/` and `diagram/`. A shape number another element refers to (a
-//! connector's ends) is compared as the element it numbers, so numbers moving with the
-//! elements around them make no difference.
+//! `chart/`, `chartex/` and `diagram/`, and each part a chart or a diagram relates under the
+//! name of its root element there (`chart/themeOverride/clrScheme/...`). A chart's workbook
+//! and a diagram's drawing are not compared: the chart's own part holds the values it draws,
+//! and the drawing is laid out from the diagram's data and definitions. A shape number another
+//! element refers to (a connector's ends) is compared as the element it numbers, so numbers
+//! moving with the elements around them make no difference.
 
 mod hash;
 
-pub(crate) use hash::{HashBasis, slide_hash};
+pub(crate) use hash::{HashBasis, same_drawn, slide_hash};
 pub(super) use hash::{Hashing, target};
 use typecore_doc::Built;
 
@@ -21,7 +24,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::Serialize;
+use typecore_model::assets::AssetId;
 use typecore_model::ids::ELEMENT_CREATION_ID_URI;
+use typecore_model::parts::{Chart, Diagram, ExtendedChart, ThemeOverride};
 use typecore_model::relationship::{ProductTarget, RelKind, RelTarget, Relationship};
 use typecore_model::schema::a;
 use typecore_ooxml::{Choice, Element as _, Writer};
@@ -29,7 +34,7 @@ use typecore_registry::Source;
 use typecore_registry::sites::{ShapeSite, Sites};
 use typeslides_model::deck::{Deck, Slide};
 use typeslides_model::references::SHAPE_REFERENCES;
-use typeslides_model::schema::p;
+use typeslides_model::schema::{p, p188};
 use typeslides_registry::kinds::SLIDE;
 
 use super::canonical::{Element, canonicalise, read_element};
@@ -70,7 +75,9 @@ pub struct SlideDiff {
     /// The elements both builds have that differ or moved.
     pub changed: Vec<ElementDiff>,
     /// What differs outside the slide's elements: its own properties, background,
-    /// transition and timing, and its notes under `notes/`; paths relative to the slide.
+    /// transition and timing, its theme override under `themeOverride/`, its comments under
+    /// `comments/` and `legacyComments/`, and its notes under `notes/`; paths relative to the
+    /// slide.
     pub fields: Vec<FieldChange>,
 }
 
@@ -703,35 +710,71 @@ fn compare_entries(
         return;
     };
     compare_plain("", &le, &re, out);
-    // The parts the element shows.
-    for (kind, l) in &lt {
-        let r = rt.iter().find(|(k, _)| k == kind).map(|(_, e)| e);
-        match r {
-            Some(r) => compare_plain(kind, l, r, out),
+    compare_parts(&lt, &rt, out);
+}
+
+/// The canonical form of a part beside the one it belongs to, with the path its fields are told
+/// under.
+type Part = (&'static str, Element);
+
+/// Compares the parts of two sides, those of one path with each other.
+fn compare_parts(left: &[Part], right: &[Part], out: &mut Vec<Difference>) {
+    let absent = || "absent".to_string();
+    for (path, l) in left {
+        match right.iter().find(|(p, _)| p == path) {
+            Some((_, r)) => compare_plain(path, l, r, out),
             None => out.push(Difference {
-                path: FieldPath::new(kind.clone()),
+                path: FieldPath::new(*path),
                 left: l.name.clone(),
-                right: "absent".into(),
+                right: absent(),
             }),
         }
     }
-    for (kind, r) in &rt {
-        if !lt.iter().any(|(k, _)| k == kind) {
+    for (path, r) in right {
+        if !left.iter().any(|(p, _)| p == path) {
             out.push(Difference {
-                path: FieldPath::new(kind.clone()),
-                left: "absent".into(),
+                path: FieldPath::new(*path),
+                left: absent(),
                 right: r.name.clone(),
             });
         }
     }
 }
 
+/// Adds to `out` the part `write` writes, whose relationships are `rels`, under `path`; a second
+/// one of a path is left out.
+fn add_part(
+    out: &mut Vec<Part>,
+    deck: &Deck,
+    path: &'static str,
+    rels: &[Relationship],
+    write: impl FnOnce(&mut Writer),
+) {
+    if out.iter().any(|(p, _)| *p == path) {
+        return;
+    }
+    let mut w = Writer::default();
+    write(&mut w);
+    let side = Side {
+        deck,
+        rels,
+        numbers: BTreeMap::new(),
+    };
+    out.extend(canonical_xml(&side, &w.finish()).map(|part| (path, part)));
+}
+
+/// Adds to `out` the theme override `own` under `path`, where there is one.
+fn add_override(out: &mut Vec<Part>, deck: &Deck, path: &'static str, own: Option<&ThemeOverride>) {
+    if let Some(ThemeOverride { styles, rels }) = own {
+        add_part(out, deck, path, rels, |w| {
+            styles.write(w, "a:themeOverride")
+        });
+    }
+}
+
 /// The canonical form of a shape-tree element ([`canonical_xml`]), a group written without
-/// its members, with the canonical form of each part it shows, by kind.
-fn canonical(
-    side: &Side<'_>,
-    child: &p::GroupShapeChoiceChoice,
-) -> Option<(Element, Vec<(String, Element)>)> {
+/// its members, with the canonical form of each part it shows.
+fn canonical(side: &Side<'_>, child: &p::GroupShapeChoiceChoice) -> Option<(Element, Vec<Part>)> {
     let mut w = Writer::default();
     match child {
         p::GroupShapeChoiceChoice::GrpSp(g) => {
@@ -788,8 +831,9 @@ fn name_numbers(e: &mut Element, names: &BTreeMap<String, String>) {
 }
 
 /// Writes each relationship ID (`r:embed`, `r:id`, ...) as what it targets: a file by its
-/// path and content, another slide by its key, an address as written, a part the element
-/// shows by its kind (compared as part of the element).
+/// path and content, of which the content alone is compared ([`one_file`]), another slide by
+/// its key, an address as written, a part the element shows by its kind (compared as part of
+/// the element).
 fn name_relationships(e: &mut Element, side: &Side<'_>) {
     for (name, value) in e.attributes.iter_mut() {
         if !name.starts_with("r:") {
@@ -820,8 +864,8 @@ fn name_relationships(e: &mut Element, side: &Side<'_>) {
 
 /// The canonical form of each part an element shows through the relationships it names
 /// (`raw` is the element as written, its relationship IDs not yet named): a chart, an extended
-/// chart and a diagram's data, by kind, each kind once.
-fn shown(side: &Side<'_>, raw: &Element) -> Vec<(String, Element)> {
+/// chart and a diagram, each with the parts it relates, the first of its kind.
+fn shown(side: &Side<'_>, raw: &Element) -> Vec<Part> {
     fn ids<'e>(e: &'e Element, out: &mut Vec<&'e str>) {
         out.extend(
             e.attributes
@@ -835,56 +879,157 @@ fn shown(side: &Side<'_>, raw: &Element) -> Vec<(String, Element)> {
     }
     let mut named = Vec::new();
     ids(raw, &mut named);
-    let mut out: Vec<(String, Element)> = Vec::new();
-    for id in named {
-        let Some(rel) = side.rels.iter().find(|r| r.id == id) else {
-            continue;
-        };
-        let mut w = Writer::default();
-        let (kind, rels) = match &rel.target {
-            RelTarget::Chart(i) => match side.deck.charts.get(*i) {
-                Some(c) => {
-                    c.chart.write(&mut w, "c:chartSpace");
-                    ("chart", c.rels.as_slice())
-                }
-                None => continue,
-            },
-            RelTarget::ExtendedChart(i) => match side.deck.extended_charts.get(*i) {
-                Some(c) => {
-                    c.chart.write(&mut w, "cx:chartSpace");
-                    ("chartex", c.rels.as_slice())
-                }
-                None => continue,
-            },
-            RelTarget::Diagram(i) if rel.kind == RelKind::DiagramData => {
-                match side.deck.diagrams.get(*i) {
-                    Some(d) => {
-                        d.data.write(&mut w, "dgm:dataModel");
-                        ("diagram", d.data_rels.as_slice())
-                    }
-                    None => continue,
-                }
-            }
-            _ => continue,
-        };
-        if out.iter().any(|(k, _)| k == kind) {
-            continue;
-        }
-        let part = Side {
-            deck: side.deck,
-            rels,
-            numbers: BTreeMap::new(),
-        };
-        if let Some(e) = canonical_xml(&part, &w.finish()) {
-            out.push((kind.to_string(), e));
-        }
+    let deck = side.deck;
+    let targets = || {
+        let related = named
+            .iter()
+            .filter_map(|id| side.rels.iter().find(|r| r.id == *id));
+        related.map(|rel| (rel.kind, &rel.target))
+    };
+    let mut out = Vec::new();
+    let chart = targets().find_map(|(_, to)| match to {
+        RelTarget::Chart(i) => deck.charts.get(*i),
+        _ => None,
+    });
+    if let Some(chart) = chart {
+        add_chart(&mut out, deck, chart);
+    }
+    let extended = targets().find_map(|(_, to)| match to {
+        RelTarget::ExtendedChart(i) => deck.extended_charts.get(*i),
+        _ => None,
+    });
+    if let Some(chart) = extended {
+        add_extended_chart(&mut out, deck, chart);
+    }
+    let diagram = targets().find_map(|(kind, to)| match to {
+        RelTarget::Diagram(i) if kind == RelKind::DiagramData => deck.diagrams.get(*i),
+        _ => None,
+    });
+    if let Some(diagram) = diagram {
+        add_diagram(&mut out, deck, diagram);
     }
     out
 }
 
+fn add_chart(out: &mut Vec<Part>, deck: &Deck, chart: &Chart) {
+    add_part(out, deck, "chart", &chart.rels, |w| {
+        chart.chart.write(w, "c:chartSpace");
+    });
+    if let Some(style) = &chart.style {
+        add_part(out, deck, "chart/chartStyle", &[], |w| {
+            style.write(w, "cs:chartStyle");
+        });
+    }
+    if let Some(colors) = &chart.colors {
+        add_part(out, deck, "chart/colorStyle", &[], |w| {
+            colors.write(w, "cs:colorStyle");
+        });
+    }
+    if let Some(shapes) = &chart.user_shapes {
+        add_part(out, deck, "chart/userShapes", &shapes.rels, |w| {
+            shapes.drawing.write(w, "c:userShapes");
+        });
+    }
+    let own = chart.theme_override.as_ref();
+    add_override(out, deck, "chart/themeOverride", own);
+}
+
+fn add_extended_chart(out: &mut Vec<Part>, deck: &Deck, chart: &ExtendedChart) {
+    add_part(out, deck, "chartex", &chart.rels, |w| {
+        chart.chart.write(w, "cx:chartSpace");
+    });
+    if let Some(style) = &chart.style {
+        add_part(out, deck, "chartex/chartStyle", &[], |w| {
+            style.write(w, "cs:chartStyle");
+        });
+    }
+    if let Some(colors) = &chart.colors {
+        add_part(out, deck, "chartex/colorStyle", &[], |w| {
+            colors.write(w, "cs:colorStyle");
+        });
+    }
+    let own = chart.theme_override.as_ref();
+    add_override(out, deck, "chartex/themeOverride", own);
+}
+
+fn add_diagram(out: &mut Vec<Part>, deck: &Deck, diagram: &Diagram) {
+    add_part(out, deck, "diagram", &diagram.data_rels, |w| {
+        diagram.data.write(w, "dgm:dataModel");
+    });
+    if let Some(layout) = &diagram.layout {
+        add_part(out, deck, "diagram/layoutDef", &[], |w| {
+            layout.write(w, "dgm:layoutDef");
+        });
+    }
+    if let Some(style) = &diagram.style {
+        add_part(out, deck, "diagram/styleDef", &[], |w| {
+            style.write(w, "dgm:styleDef");
+        });
+    }
+    if let Some(colors) = &diagram.colors {
+        add_part(out, deck, "diagram/colorsDef", &[], |w| {
+            colors.write(w, "dgm:colorsDef");
+        });
+    }
+}
+
+/// The canonical form of each part of a slide beside the slide's own: its theme override, its
+/// comments of both kinds and its notes page with that page's theme override.
+fn beside(deck: &Deck, slide: &Slide) -> Vec<Part> {
+    let mut out = Vec::new();
+    add_override(
+        &mut out,
+        deck,
+        "themeOverride",
+        slide.theme_override.as_ref(),
+    );
+    if !slide.comments.is_empty() {
+        let list = p188::CommentList {
+            cm: slide.comments.clone(),
+            ..Default::default()
+        };
+        add_part(&mut out, deck, "comments", &slide.comment_rels, |w| {
+            list.write(w, "p188:cmLst");
+        });
+    }
+    if !slide.legacy_comments.is_empty() {
+        let list = p::CommentList {
+            cm: slide.legacy_comments.clone(),
+            ..Default::default()
+        };
+        add_part(&mut out, deck, "legacyComments", &[], |w| {
+            list.write(w, "p:cmLst");
+        });
+    }
+    if let Some(notes) = &slide.notes {
+        add_part(&mut out, deck, "notes", &notes.rels, |w| {
+            notes.notes.write(w, "p:notes");
+        });
+        let own = notes.theme_override.as_ref();
+        add_override(&mut out, deck, "notes/themeOverride", own);
+    }
+    out
+}
+
+/// Whether the two values of `told` name one file by two paths ([`name_relationships`]), which is
+/// no difference: PowerPoint names the files of a deck anew when it saves it.
+fn one_file(told: &Difference) -> bool {
+    let content = |value: &str| -> Option<String> {
+        let (_, id) = value.rsplit_once(' ')?;
+        let whole =
+            id.len() == 2 * size_of::<AssetId>() && id.bytes().all(|b| b.is_ascii_hexdigit());
+        whole.then(|| id.to_owned())
+    };
+    let attribute = told.path.0.rsplit_once('@').map(|(_, name)| name);
+    attribute.is_some_and(|name| name.starts_with("r:"))
+        && content(&told.left).is_some_and(|left| content(&told.right) == Some(left))
+}
+
 /// Compares two canonical elements at `path` (relative, empty for the element itself).
 fn compare_plain(path: &str, l: &Element, r: &Element, out: &mut Vec<Difference>) {
-    compare_own(path, l, r, out);
+    let mut own = Vec::new();
+    compare_own(path, l, r, &mut own);
+    out.extend(own.into_iter().filter(|told| !one_file(told)));
     let join = |segment: &str| {
         if path.is_empty() {
             segment.to_string()
@@ -915,7 +1060,7 @@ fn compare_plain(path: &str, l: &Element, r: &Element, out: &mut Vec<Difference>
 }
 
 /// Compares what two slides hold outside their elements: the slide part without its shape
-/// tree's entries, and its notes.
+/// tree's entries, and the parts [`beside`] it.
 fn compare_slides(
     left: &Side<'_>,
     l: &Slide,
@@ -945,24 +1090,5 @@ fn compare_slides(
             right: r.layout.clone(),
         });
     }
-    let notes = |side: &Side<'_>, slide: &Slide| {
-        let n = slide.notes.as_ref()?;
-        let mut w = Writer::default();
-        n.notes.write(&mut w, "p:notes");
-        let notes_side = Side {
-            deck: side.deck,
-            rels: &n.rels,
-            numbers: BTreeMap::new(),
-        };
-        canonical_xml(&notes_side, &w.finish())
-    };
-    match (notes(left, l), notes(right, r)) {
-        (Some(le), Some(re)) => compare_plain("notes", &le, &re, out),
-        (None, None) => {}
-        (le, re) => out.push(Difference {
-            path: FieldPath::new("notes"),
-            left: if le.is_some() { "notes" } else { "absent" }.into(),
-            right: if re.is_some() { "notes" } else { "absent" }.into(),
-        }),
-    }
+    compare_parts(&beside(left.deck, l), &beside(right.deck, r), out);
 }
