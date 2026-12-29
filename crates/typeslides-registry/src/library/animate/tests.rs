@@ -453,7 +453,8 @@ fn a_trigger_that_is_half_a_bookmark_is_refused() {
     }
 }
 
-/// As the import prints a timing: every field that may repeat as a list.
+/// As the import prints a timing: every field that may repeat as a list, and an angle or a
+/// percent with its unit.
 fn printed(value: &Prop, key: &str) -> Prop {
     match value {
         Prop::Object(o) => {
@@ -464,9 +465,11 @@ fn printed(value: &Prop, key: &str) -> Prop {
             }
         }
         Prop::List(items) => Prop::List(items.iter().map(|i| printed(i, "")).collect()),
-        // A percent keeps its unit.
         Prop::Number(v) if ["accel", "decel", "spd"].contains(&key) => {
             Prop::String(format!("{}%", v / 1000.0))
+        }
+        Prop::Number(v) if ["by", "rAng"].contains(&key) => {
+            Prop::String(format!("{}deg", v / 60_000.0))
         }
         other => other.clone(),
     }

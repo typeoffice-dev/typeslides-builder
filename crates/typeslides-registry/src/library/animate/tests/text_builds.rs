@@ -35,7 +35,7 @@ fn shape(key: &str, paragraphs: &[(f64, &str)], filled: bool) -> Child {
 }
 
 /// The call read back from the timing a slide of `shapes` writes with `call`, as an import reads
-/// it: from its XML, the shapes named by their keys.
+/// it: from its XML, the shapes named by their keys and the values printed with their units.
 pub(super) fn read_from(shapes: &[Child], call: &Node, language: Option<&str>) -> Node {
     let xml = written(shapes, call, language).unwrap_or_else(|f| panic!("{f:?}"));
     let mut timing = xml[xml.find("<p:timing").expect("a timing")..]
@@ -51,7 +51,7 @@ pub(super) fn read_from(shapes: &[Child], call: &Node, language: Option<&str>) -
         .expect("the timing reads");
     assert!(lost.is_empty(), "{lost:?}");
     registry()
-        .raise_timing(&Prop::Object(node.props), shapes, language)
+        .raise_timing(&printed(&Prop::Object(node.props), ""), shapes, language)
         .expect("the timing raises")
 }
 

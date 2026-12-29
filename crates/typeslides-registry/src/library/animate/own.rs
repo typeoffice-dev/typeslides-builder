@@ -159,10 +159,7 @@ impl Own {
                 let subtype = number(at(ctn, &["presetSubtype"])).unwrap_or(0.0);
                 Own::Side(FROM.iter().find(|(_, s)| *s == subtype)?.0)
             }
-            Takes::Turn => Own::Turn(match at(first("animRot")?, &["by"])? {
-                Prop::Number(n) => *n,
-                stated => angle(stated)?,
-            }),
+            Takes::Turn => Own::Turn(turn(at(first("animRot")?, &["by"])?)?),
             Takes::Size => Own::Size(match first("animScale") {
                 Some(scale) => {
                     let by = |axis: &str| at(scale, &["by", axis]).and_then(thousandths);
@@ -251,6 +248,15 @@ fn angle(stated: &Prop) -> Option<f64> {
     };
     let degrees = stated.strip_suffix("deg")?.trim().parse::<f64>().ok()?;
     degrees.is_finite().then(|| js::round(degrees * DEGREE))
+}
+
+/// The angle a time node states, in 60,000ths of a degree: a number is in that unit, a text
+/// carries its own.
+pub(super) fn turn(value: &Prop) -> Option<f64> {
+    match value {
+        Prop::Number(n) => Some(*n),
+        stated => angle(stated),
+    }
 }
 
 fn stated_angle(turn: f64) -> Prop {
@@ -428,8 +434,7 @@ impl Marks {
                 None => None,
             },
             angle: match at(motion, &["rAng"]) {
-                Some(Prop::Number(turn)) => Some(*turn),
-                Some(_) => return None,
+                Some(stated) => Some(turn(stated)?),
                 None => None,
             },
             center: match at(motion, &["rCtr"]) {

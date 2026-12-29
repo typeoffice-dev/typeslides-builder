@@ -7,7 +7,7 @@ use super::super::{js, node, num, obj, text};
 use super::divide::{ShapeText, TOGETHER, divide, target, widened};
 use super::effect::{Entry, KEPT, Start};
 use super::nodes::{at, children, list, number, one, thousandths};
-use super::own::Own;
+use super::own::{Own, turn};
 use super::parts::Parts;
 use super::play::Play;
 use super::presets::PRESETS;
@@ -287,7 +287,7 @@ fn strip_id(value: &mut Prop) {
 
 /// Whether two time nodes write the same: a field that may repeat is a list or its one
 /// element, a time node list names its kinds or lists its choices, and a number may be stated
-/// as text or as a percent.
+/// as text, as a percent or as an angle.
 pub(super) fn same(a: &Prop, b: &Prop) -> bool {
     match (one(a), one(b)) {
         (Prop::Object(a), Prop::Object(b)) => {
@@ -305,7 +305,8 @@ pub(super) fn same(a: &Prop, b: &Prop) -> bool {
         }
         (Prop::Number(n), stated @ Prop::String(_))
         | (stated @ Prop::String(_), Prop::Number(n)) => {
-            number(Some(stated)).or_else(|| thousandths(stated)) == Some(*n)
+            let read = number(Some(stated)).or_else(|| thousandths(stated));
+            read.or_else(|| turn(stated)) == Some(*n)
         }
         (a, b) => a == b,
     }

@@ -15,8 +15,10 @@ use typeslides_doc::{
     read_folder, same_deck,
 };
 use typeslides_doc::{Imported, evaluate};
+use typeslides_registry::effect_presets;
 
 use crate::common;
+use common::plan_deck::with_plan;
 
 fn repository(path: &str) -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -263,6 +265,49 @@ fn an_imported_timing_gains_no_build_list_it_did_not_state() {
             !after.contains("grpId") && !after.contains("bldLst"),
             "{slide}: {after}"
         );
+    }
+}
+
+/// R9: an effect comes back from the package it was written to as the component that writes it,
+/// whatever unit the import states its values in.
+#[test]
+fn every_effect_comes_back_as_the_component_that_writes_it() {
+    let names: Vec<&str> = effect_presets().map(|p| p.name).collect();
+    let mut calls: Vec<String> = names
+        .iter()
+        .map(|name| format!("<SG.{name} target=\"note\" />"))
+        .collect();
+    calls.push(r#"<SG.Spin target="note" by="-90deg" />"#.into());
+    calls.push(
+        r#"<SG.MotionPath target="note" marks={{ points: "AA", angle: "45deg", center: { x: "12.5%", y: "0%" } }} />"#
+            .into(),
+    );
+    let files = with_plan(
+        "// typecore: imported",
+        &format!(
+            r##"      <SG.TextBox key="note" frame={{{{ x: "11cm", y: "14cm", width: "9cm", height: "2cm" }}}} fill="#DCE6F2">Note</SG.TextBox>
+      <SG.Animate>{}</SG.Animate>"##,
+            calls.concat()
+        ),
+    );
+    let package = export_pptx(&files, ENTRY, None).expect("exports");
+    let imported =
+        import_pptx_with_options(&package, &options(ImportForm::Identity)).expect("imports");
+    let module = imported
+        .files
+        .values()
+        .map(|file| String::from_utf8_lossy(file))
+        .find(|text| text.contains("<Animate>") && text.contains("Note"))
+        .expect("a module animates the note");
+    let (_, animated) = module.split_once("<Animate>").expect("its effects");
+    let (animated, _) = animated.split_once("</Animate>").expect("their end");
+    assert!(!animated.contains("<Kept"), "{animated}");
+    let read = |name: &str| animated.matches(&format!("<{name} ")).count();
+    for name in names {
+        let written = calls
+            .iter()
+            .filter(|c| c.starts_with(&format!("<SG.{name} ")));
+        assert_eq!(read(name), written.count(), "{name}: {animated}");
     }
 }
 
