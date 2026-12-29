@@ -16,11 +16,6 @@ workspace = true
 name = "typeslides"
 path = "src/main.rs"
 
-# The earlier name of the command, answered for one release: it names `typeslides` and runs it.
-[[bin]]
-name = "sg"
-path = "src/bin/sg.rs"
-
 [dependencies]
 typeslides-doc = { workspace = true }
 typecore-doc = { workspace = true }

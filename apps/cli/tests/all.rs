@@ -21,6 +21,5 @@ mod paginate;
 mod query;
 mod render;
 mod saved_at;
-mod sg_shim;
 mod variants;
 mod versions;
