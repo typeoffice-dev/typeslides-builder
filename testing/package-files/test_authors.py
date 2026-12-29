@@ -28,6 +28,7 @@ ALLOWED_DIGESTS = {
     "6264ba2a656008d29d6dc84b6025dc1ccb7ee6597e1fe2f1d22bc087beecdeb0",
     "9551dadbf76a27457946e70d1aebebe2132f8d3bce6378d216c11853524dd3a6",
     "b9f00a2252474410f992662710d5635c578415220cdd6127cb159bfdf71ec51f",
+    "71cc1d46f768718306eef654c98422aa81cc2c14fc7ad27f7bc9de84dc5e31ac",
 }
 
 PACKAGES = (".pptx", ".potx", ".ppsx", ".pptm", ".zip", ".docx", ".xlsx", ".xlsm", ".thmx")
